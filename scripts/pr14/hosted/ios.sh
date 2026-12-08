@@ -45,21 +45,35 @@ xcrun simctl launch "$device" "$bundle"
 wait_for_controls relaunched
 
 ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token"
-xcodebuild -workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release \
-  -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$build" \
-  -resultBundlePath "$RUNNER_TEMP/ios-session.xcresult" CODE_SIGNING_ALLOWED=NO test >"$RUNNER_TEMP/ios-test.log" 2>&1 || {
-    grep -E 'error:|failed -|Executed [0-9]+ test' "$RUNNER_TEMP/ios-test.log" | tail -15
-    exit 1
-}
-xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ios-session.xcresult" --output-path "$RUNNER_TEMP/ios-attachments"
-python3 - "$RUNNER_TEMP/ios-attachments" "$out" <<'PYTHON'
+run_session() {
+    local phase=$1 method=$2
+    local result="$RUNNER_TEMP/$phase.xcresult"
+    xcodebuild -workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release \
+      -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$build" \
+      "-only-testing:SignedSession/SignedSession/$method" -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO test >"$RUNNER_TEMP/$phase.log" 2>&1 || {
+        grep -E 'error:|failed -|Executed [0-9]+ test' "$RUNNER_TEMP/$phase.log" | tail -15
+        return 1
+    }
+    xcrun xcresulttool get test-results summary --path "$result" >"$out/$phase-summary.json"
+    xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/$phase-attachments"
+    python3 - "$RUNNER_TEMP/$phase-attachments" "$out" "$phase" <<'PYTHON'
 import json, pathlib, shutil, sys
-folder, out = map(pathlib.Path, sys.argv[1:])
+folder, out = map(pathlib.Path, sys.argv[1:3])
+phase = sys.argv[3]
 items = json.loads((folder / "manifest.json").read_bytes())
-for phase in ("authenticated-ios", "restored-ios"):
-    photos = [a for test in items for a in test["attachments"] if a["suggestedHumanReadableName"].startswith(phase)]
-    if len(photos) != 1:
-        sys.exit(f"Expected one {phase} screenshot")
-    shutil.copy2(folder / photos[0]["exportedFileName"], out / f"{phase}.png")
+photos = [a for test in items for a in test["attachments"] if a["suggestedHumanReadableName"].startswith(phase)]
+if len(photos) != 1:
+    sys.exit(f"Expected one {phase} screenshot")
+shutil.copy2(folder / photos[0]["exportedFileName"], out / f"{phase}.png")
 PYTHON
-xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/ios-session.xcresult" >"$out/test-summary.json"
+}
+run_session authenticated-ios testAuthenticatedSession
+python3 "$script/recovery.py" checkpoint "$out"
+repo=$(cd "$script/../../.." && pwd)
+(
+    cd "$repo"
+    python3 "$script/recovery.py" restart "$out"
+)
+cp "$RUNNER_TEMP/mobile-token" SignedSession/session.txt
+run_session restored-ios testRestoreAfterBackendRestart
+python3 "$script/recovery.py" verify "$out"

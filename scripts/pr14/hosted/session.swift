@@ -1,6 +1,15 @@
 import XCTest
 
 final class SignedSession: XCTestCase {
+    private func authorize(_ app: XCUIApplication) throws {
+        let field = app.secureTextFields["Local access token"]
+        XCTAssertTrue(field.exists)
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "session", withExtension: "txt"))
+        let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        field.tap()
+        field.typeText(token)
+    }
+
     func testAuthenticatedSession() throws {
         let app = XCUIApplication()
         app.launch()
@@ -8,15 +17,13 @@ final class SignedSession: XCTestCase {
         XCTAssertTrue(read.waitForExistence(timeout: 45))
         read.tap()
         XCTAssertTrue(app.staticTexts["Request failed"].waitForExistence(timeout: 45))
-        let field = app.secureTextFields["Local access token"]
-        XCTAssertTrue(field.exists)
-        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "session", withExtension: "txt"))
-        let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        field.tap()
-        field.typeText(token)
+        try authorize(app)
         read.tap()
         let answers = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "field-tech"))
         XCTAssertTrue(answers.firstMatch.waitForExistence(timeout: 150))
+        // The fixture access token lives for 20 seconds. The assistant must renew
+        // it without prompting the operator or repeating the workspace action.
+        Thread.sleep(forTimeInterval: 21)
         app.buttons["Ask about this node"].tap()
         let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in answers.count == 2 }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 150), .completed)
@@ -29,15 +36,19 @@ final class SignedSession: XCTestCase {
         add(picture)
 
         app.terminate()
+    }
+
+    func testRestoreAfterBackendRestart() throws {
+        let app = XCUIApplication()
         app.launch()
         let restore = app.buttons["Restore previous execution"]
         XCTAssertTrue(restore.waitForExistence(timeout: 45))
         restore.tap()
         XCTAssertTrue(app.staticTexts["Request failed"].waitForExistence(timeout: 45))
-        field.tap()
-        field.typeText(token)
+        try authorize(app)
         restore.tap()
-        XCTAssertTrue(answers.firstMatch.waitForExistence(timeout: 150))
+        let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "field-tech")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 150))
         let restored = XCTAttachment(screenshot: app.screenshot())
         restored.name = "restored-ios"
         restored.lifetime = .keepAlways

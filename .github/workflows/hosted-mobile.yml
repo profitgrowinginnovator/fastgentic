@@ -18,20 +18,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - id: components
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/mobile-fixtures.tgz
+          key: mobile-components-v1-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/binstall/v0.1.0.json') }}
+      - if: steps.components.outputs.cache-hit != 'true'
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
-      - run: python3 scripts/pr14/hosted/backend.py release
+      - if: steps.components.outputs.cache-hit != 'true'
+        run: python3 scripts/pr14/hosted/backend.py release
       - id: toolchain
+        if: steps.components.outputs.cache-hit != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             /private/tmp/fastgentic-p3-qualification
             ~/.cargo/registry
           key: mobile-p3-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'scripts/install-p3-toolchain.py', 'spikes/p3/toolchain/artifacts.json') }}
-      - if: steps.toolchain.outputs.cache-hit != 'true'
+      - if: steps.components.outputs.cache-hit != 'true' && steps.toolchain.outputs.cache-hit != 'true'
         run: python3 scripts/install-p3-toolchain.py
-      - run: python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
+      - if: steps.components.outputs.cache-hit != 'true'
+        run: python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mobile-components
@@ -120,6 +129,7 @@ jobs:
           python3 scripts/pr14/hosted/backend.py release
           python3 scripts/pr14/hosted/backend.py unpack "$RUNNER_TEMP/mobile-fixtures.tgz"
           python3 scripts/pr14/demo.py --state-dir "$RUNNER_TEMP/state" --token-file "$RUNNER_TEMP/mobile-token" >"$RUNNER_TEMP/backend.log" 2>&1 &
+          echo "$!" >"$RUNNER_TEMP/fastgentic-demo.pid"
           for attempt in {1..60}; do
             if test -s "$RUNNER_TEMP/mobile-token"; then exit 0; fi
             sleep 1
