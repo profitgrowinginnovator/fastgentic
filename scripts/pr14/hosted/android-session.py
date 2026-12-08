@@ -87,3 +87,14 @@ capture("share-sheet")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")
 wait("return from share sheet", lambda nodes: len(answers(nodes)) == 2)
 print("Android displayed its share sheet and returned to the authenticated workspace", flush=True)
+# Interrupt only the starter's loopback tunnel. Metro remains available in debug builds.
+adb("reverse", "--remove", "tcp:49414")
+try:
+    tap("Read topology record")
+    wait("backend unreachable", lambda nodes: any(n.get("text") == "Request failed" for n in nodes))
+finally:
+    adb("reverse", "tcp:49414", "tcp:49414")
+tap("Read topology record")
+wait("workspace recovered", lambda nodes: len(answers(nodes)) == 2 and
+     all(n.get("text") != "Request failed" for n in nodes))
+print("The workspace reported the interrupted connection and recovered after reconnect", flush=True)
