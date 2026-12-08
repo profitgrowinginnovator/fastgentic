@@ -17,6 +17,15 @@ fn segment<'a>(option: &'a Option<String>, profile: &'a Value, key: &str) -> Res
         .ok_or_else(|| format!("set an explicit GCP {key}").into())
 }
 
+#[derive(Debug)]
+struct ApiStatus(reqwest::StatusCode);
+impl std::fmt::Display for ApiStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Google control plane returned HTTP {}", self.0)
+    }
+}
+impl std::error::Error for ApiStatus {}
+
 struct Api {
     http: Client,
     credentials: google_cloud_auth::credentials::Credentials,
@@ -61,7 +70,7 @@ impl Api {
         }
         let mut response = request.send().await?;
         if !response.status().is_success() {
-            return Err(format!("Google control plane returned HTTP {}", response.status()).into());
+            return Err(ApiStatus(response.status()).into());
         }
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
@@ -519,7 +528,9 @@ pub(super) async fn deploy(
         // A direct create is atomic even if the name becomes occupied after preflight.
         match get(url.clone()).await {
             Ok(_) => return Err("initial release requires an unused service name".into()),
-            Err(e) if e.to_string() == "Google control plane returned HTTP 404 Not Found" => {}
+            Err(e)
+                if e.downcast_ref::<ApiStatus>()
+                    .is_some_and(|status| status.0 == reqwest::StatusCode::NOT_FOUND) => {}
             Err(e) => return Err(e),
         }
         None

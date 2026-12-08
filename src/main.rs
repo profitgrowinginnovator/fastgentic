@@ -49,6 +49,11 @@ enum Action {
         #[arg(short = 'o', long)]
         output: PathBuf,
     },
+    /// Sign a composed infrastructure component and its deployment bindings.
+    PackageProfile {
+        #[command(flatten)]
+        options: ProfileOptions,
+    },
     /// Verify a signed component. Example: fastgentic inspect application.wasm
     Inspect {
         artifact: PathBuf,
@@ -162,6 +167,25 @@ enum Action {
         shell: clap_complete::Shell,
     },
 }
+#[derive(clap::Args, Serialize)]
+struct ProfileOptions {
+    #[arg(long)]
+    component: PathBuf,
+    #[arg(long)]
+    lock: PathBuf,
+    #[arg(long)]
+    bindings: PathBuf,
+    #[arg(long)]
+    signing_key: PathBuf,
+    #[arg(long)]
+    key_id: String,
+    #[arg(long)]
+    tenant: String,
+    #[arg(long)]
+    expiry_ms: u64,
+    #[arg(long)]
+    output: PathBuf,
+}
 #[derive(Subcommand, Serialize)]
 enum SiteAction {
     Activate {
@@ -190,6 +214,18 @@ enum SiteAction {
 #[derive(Subcommand, Serialize)]
 #[serde(tag = "action", rename_all = "kebab-case")]
 enum SdkAction {
+    /// Serve the offline SDK profile on authenticated loopback HTTP.
+    Serve {
+        directory: PathBuf,
+        #[arg(long, default_value_t = 49414)]
+        port: u16,
+        #[arg(long)]
+        token_file: PathBuf,
+        #[arg(long)]
+        web_assets: Option<PathBuf>,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
     /// Copy a React or React Native starter and the local SDK release tarballs.
     Init {
         directory: PathBuf,

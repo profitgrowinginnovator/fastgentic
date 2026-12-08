@@ -79,7 +79,7 @@ fn build(source: &Path, output: &Path, key: &SigningKey) -> Result<String> {
         layout.join("oci-layout"),
         br#"{"imageLayoutVersion":"1.0.0"}"#,
     )?;
-    fs::rename(layout, output)?;
+    publish_directory(&layout, output)?;
     Ok(fastgentic_kernel::artifact::digest(&bytes))
 }
 fn content(layout: &Path, desc: &Value, kind: &str, max: u64) -> Result<Vec<u8>> {

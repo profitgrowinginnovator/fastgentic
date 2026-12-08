@@ -12,7 +12,7 @@ python3 scripts/cargo-v4.py build -p fastgentic-host --locked --offline
 Use an operator-owned Ed25519 PEM outside the bundle. Replace the key path and expiry with your release policy. The packager requires a new output directory and verifies the composed digest against its lock. The following example binds just the artifact service from the signed infrastructure.
 
 ```sh
-python3 scripts/package-infrastructure.py --component target/pr-05/local.wasm \
+fastgentic package-profile --component target/pr-05/local.wasm \
   --lock target/pr-05/local.lock.json --bindings examples/infrastructure/artifact-binding.json \
   --signing-key "$SIGNING_KEY" --key-id local --tenant local --expiry-ms "$EXPIRY_MS" \
   --output target/local-package

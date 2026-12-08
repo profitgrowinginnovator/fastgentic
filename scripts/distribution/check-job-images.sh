@@ -6,9 +6,6 @@ trap 'rm -rf "$stage"' EXIT
 cp "${1:?supply a compiled Linux fastgentic-cloud-job}" "$stage/"
 for job in dispatcher smoke; do
   base='gcr.io/distroless/base-debian13@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252'
-  if [[ $job == dispatcher ]]; then
-    base='docker.io/library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0'
-  fi
   image="fastgentic-$job:qualification"
   docker build --build-arg "RUNTIME_BASE=$base" -f "$root/deployment/$job/Dockerfile" -t "$image" "$stage"
   docker save -o "$stage/image.tar" "$image"

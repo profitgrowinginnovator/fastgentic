@@ -249,6 +249,6 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     let stamp = fastgentic_kernel::artifact::digest(&serde_json::to_vec(
         &json!({"Dockerfile":digest(dir.join("Dockerfile"))?,"ingress.json":digest(dir.join("ingress.json"))?}),
     )?);
-    fs::rename(dir, &output)?;
+    publish_directory(&dir, &output)?;
     Ok(json!({"context":output,"release":stamp}))
 }

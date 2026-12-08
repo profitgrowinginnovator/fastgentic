@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix="fg-release-", dir="/tmp") as directory:
     (cli,) = work.glob("*/bin/fastgentic")
     tools = work / "tools"
     tools.mkdir()
-    for name in ("node", "npm", "python3", "openssl", "sh"):
+    for name in ("node", "npm", "sh"):
         binary = shutil.which(name)
         if not binary:
             raise SystemExit(f"Install the documented prerequisite {name} and retry")
@@ -64,8 +64,8 @@ with tempfile.TemporaryDirectory(prefix="fg-release-", dir="/tmp") as directory:
     for assets in ([], ["--web-assets", "my-web"]):
         server = subprocess.Popen(
             [
-                "python3",
-                "fastgentic-sdk/start.py",
+                str(cli),
+                "sdk", "serve", "fastgentic-sdk",
                 "--port",
                 "0",
                 "--token-file",

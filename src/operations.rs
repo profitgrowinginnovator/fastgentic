@@ -2,7 +2,9 @@ mod bundle;
 mod cloud;
 mod image;
 mod local;
+mod profile;
 mod sdk;
+mod sdk_server;
 mod site;
 use super::{Action, Cli, Failure};
 use ed25519_dalek::{
@@ -71,6 +73,36 @@ async fn command(lib: &Path, mut c: Command) -> Result<Vec<u8>> {
         );
     }
     Ok(result.stdout)
+}
+// Publish a complete directory atomically without replacing a pre-existing empty directory.
+fn publish_directory(source: &Path, dest: &Path) -> std::io::Result<()> {
+    #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+    {
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        Ok(renameat_with(
+            CWD,
+            source,
+            CWD,
+            dest,
+            RenameFlags::NOREPLACE,
+        )?)
+    }
+    #[cfg(windows)]
+    {
+        fs::rename(source, dest)
+    }
+    #[cfg(not(any(
+        target_vendor = "apple",
+        target_os = "linux",
+        target_os = "android",
+        windows
+    )))]
+    {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "exclusive directory publication unavailable",
+        ))
+    }
 }
 fn copy_tree(src: &Path, dest: &Path) -> Result<()> {
     fs::create_dir(dest)?;
@@ -179,19 +211,7 @@ fn init(lib: &Path, path: &Path, example: Option<&str>) -> Result<Value> {
         root.join(".gitignore"),
         ".fastgentic/\n*.wasm\n*.release.json\n*.oci/\n",
     )?;
-    // Reserve the destination exclusively. Rename can otherwise replace an existing empty directory.
-    let mut dirs = fs::DirBuilder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        dirs.mode(0o700);
-    }
-    dirs.create(path)?;
-    // Windows cannot rename a directory over an existing directory.
-    for entry in fs::read_dir(root)? {
-        let entry = entry?;
-        fs::rename(entry.path(), path.join(entry.file_name()))?;
-    }
+    publish_directory(root, path)?;
     Ok(json!({"directory":path,"environment":"local"}))
 }
 fn sign(
@@ -338,6 +358,9 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
     )
 }
 pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
+    if let Action::PackageProfile { options } = &cli.command {
+        return Ok(Some(profile::package(options)?));
+    }
     if let Action::Site { directory, action } = &cli.command {
         return Ok(Some(site::operate(lib, directory, action).await?));
     }
@@ -522,6 +545,27 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         Action::Package {
             artifact, output, ..
         } => bundle::package(lib, &config, artifact, output).await?,
+        Action::Sdk {
+            action:
+                crate::SdkAction::Serve {
+                    directory,
+                    port,
+                    token_file,
+                    web_assets,
+                    state_dir,
+                },
+        } => {
+            sdk_server::serve(
+                lib,
+                directory,
+                *port,
+                token_file,
+                web_assets.as_deref(),
+                state_dir.as_deref(),
+            )
+            .await?;
+            Value::Null
+        }
         Action::Sdk {
             action:
                 crate::SdkAction::Init {

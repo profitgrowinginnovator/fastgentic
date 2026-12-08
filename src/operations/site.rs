@@ -168,7 +168,7 @@ fn snapshot(source: &Path, dest: &Path, expected: Option<&str>) -> Result<Value>
     drop(stmt);
     drop(db);
     selected(&tree, "active")?;
-    fs::rename(tree, dest)?;
+    publish_directory(&tree, &dest)?;
     Ok(json!(pin))
 }
 async fn invoke(

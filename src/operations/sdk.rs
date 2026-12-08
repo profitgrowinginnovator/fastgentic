@@ -144,10 +144,6 @@ pub(super) fn init(lib: &Path, dir: &Path, target: &SdkTarget, packages: &Path) 
             json!(format!("file:vendor/{name}"));
     }
     write(root.join("package.json"), &manifest)?;
-    fs::create_dir(&dest)?;
-    for e in fs::read_dir(root)? {
-        let e = e?;
-        fs::rename(e.path(), dest.join(e.file_name()))?;
-    }
+    publish_directory(root, &dest)?;
     Ok(json!({"directory":dest,"target":target,"install":"npm install"}))
 }

@@ -18,13 +18,13 @@ To copy through an OCI-compatible transport, use ORAS with the tag `release`. Fo
 
 ### Native scheduler and smoke job images (migration branch)
 
-Build the job binary on Linux for the destination architecture. Use a Debian slim base pinned by SHA-256 for the dispatcher, which installs psql and CA certificates. The smoke job only needs a compatible runtime and CA certificates. The dispatcher retains the private ready view, read-only session and verify-full PostgreSQL settings. The smoke job requires the same operator-bound service resource, audience and workload identity as the existing job.
+Build the job binary on Linux for the destination architecture. The dispatcher build stage installs psql on Debian slim and copies the native executable, shared libraries and licence notices into the pinned glibc runtime. The smoke job only needs a compatible runtime and CA certificates. The dispatcher retains the private ready view, read-only session and verify-full PostgreSQL settings. The smoke job requires the same operator-bound service resource, audience and workload identity as the existing job.
 
 ```sh
 cargo build --release --locked -p fastgentic-ingress --features cloud-jobs --bin fastgentic-cloud-job
 stage=$(mktemp -d)
 cp target/release/fastgentic-cloud-job "$stage/"
-docker build --build-arg RUNTIME_BASE="$PINNED_DEBIAN_BASE" -f deployment/dispatcher/Dockerfile -t fastgentic-dispatcher:qualification "$stage"
+docker build --build-arg RUNTIME_BASE="$PINNED_RUNTIME_BASE" -f deployment/dispatcher/Dockerfile -t fastgentic-dispatcher:qualification "$stage"
 docker save -o "$stage/dispatcher.tar" fastgentic-dispatcher:qualification
 python3 scripts/distribution/inspect_payload.py image "$stage/dispatcher.tar"
 docker build --build-arg RUNTIME_BASE="$PINNED_RUNTIME_BASE" -f deployment/smoke/Dockerfile -t fastgentic-smoke:qualification "$stage"

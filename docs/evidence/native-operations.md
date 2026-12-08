@@ -20,4 +20,12 @@ Formatting, native allowlists (170 kernel and 171 host packages), vendored WIT a
 
 Gitleaks 8.30.1 scanned 554 files with zero findings. Four scanner regression tests passed, including a hidden lower-layer Python file and extensionless source.
 
-Pending evidence includes full container deployment and authenticated deploy/status/rollback, real scheduler and smoke jobs, all SDK demo workflows, recovery with pending work, full retained regression/security tests and six-platform release qualification. No release artefact was published for this migration.
+The exported Podman production image passed full layer inspection and started as UID 65532. The retained local PostgreSQL image suite passed readiness and the signed hello invocation, replaced the container, then resumed a checkpoint. Independent PostgreSQL results were one effect and one receipt. The scheduler tick assertion in this suite uses its retained Python reference and does not qualify the native dispatcher identity flow.
+
+An offline operator installed a second signed application version (OCI manifest fea39b3381d1903257618b203d3b043900a13d3ab9ec4148cf1ed9b9fcdf9e8e), activated it, ran it, restored the earlier active revision and ran it again. The local execution table held three executions across the transitions. A real native GCP deployment dry-run completed with an empty PATH without reading cloud credentials.
+
+The native package-profile command reproduced the reference deployment JSON, lock and Ed25519 signatures for the artifact-store binding. Four retained signed kernel tests passed. After updating webpki-root-certs to 1.0.12, cargo audit found zero vulnerabilities and one allowed unmaintained-chrono warning.
+
+The SDK payload scan passed. With Node 24 and a PATH containing only the public CLI and frontend tools, the consumer installed the three packed npm packages, built the generated web starter and initialized the bare React Native starter. Through the Rust SDK server, both bundled and generated web assets reached the signed assistant and returned field-tech for edge-a. The earlier test failed on missing TLS provider initialization, which was corrected. This check does not establish mobile device qualification.
+
+Pending evidence includes authenticated Google deployment/status/rollback, native scheduler and smoke identity flows, remaining example workflows, full retained regression/security tests and six-platform release qualification. No release artefact was published for this migration.
