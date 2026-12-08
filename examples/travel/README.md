@@ -37,8 +37,22 @@ fastgentic export rebuilt.wasm -o second.json
 cmp exported.json second.json
 ```
 
+## Exercise the synthetic MCP supplier
+
+From a checkout, install the pinned Python client/server dependencies into a virtual environment and run the integration check:
+
+```sh
+python3 -m venv .venv-travel
+.venv-travel/bin/pip install -r scripts/pr08/requirements.txt
+.venv-travel/bin/python examples/travel/mcp/check.py
+```
+
+The supplier uses MCP Streamable HTTP on loopback with a disposable bearer token. It reports the cancelled FG101, searches both alternatives and records simulated reservations in a temporary SQLite database. Replaying the same case and option returns the original reference across a supplier restart. A different option for an already booked case is rejected. The database represents the mock supplier’s reservations.
+
+With the [qualified outbound profile](../../docs/evidence/PR-08.md) and [pinned host](../../docs/evidence/PR-11.md) present, append `--signed-client` to exercise all three tools through the WASI MCP client. The standalone supplier test has a booking grant solely to test that interface. The application policy flow has no such grant. The end-to-end journey still needs the approval-controlled booking call.
+
 ## Remaining traveller journey
 
-The fare assessment uses the two fixed offers in the signed application. It performs no search or booking. PR-15 remains open for the travel case record and history, authenticated MCP status/search/booking tools, policy retrieval, recorded recommendation, traveller and manager tasks, and idempotent booking after approval. The existing A2A adapter implements SendMessage. Its handler returns method-not-found for GetTask and rejects follow-ups carrying taskId or contextId. A client cannot yet watch this travel case through both pauses.
+The fare assessment uses the two fixed offers in the signed application. It performs no search or booking. PR-15 remains open for the travel case record and history, wiring the MCP tools into the approved business flow, policy retrieval, recorded recommendation, traveller and manager tasks, and idempotent booking after approval. The existing A2A adapter implements SendMessage. Its handler returns method-not-found for GetTask and rejects follow-ups carrying taskId or contextId. A client cannot yet watch this travel case through both pauses.
 
 The next slice is a persisted disruption case and traveller choice using the existing signed system-of-record and human-work guests. Then bind authenticated travel MCP tools and policy retrieval, attach the recommendation worker with no booking grant, and qualify the manager and retry paths. A2A status and continuation need tenant- and actor-bound execution access. The local work can proceed independently of Cloud Run and mobile qualification.
