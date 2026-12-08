@@ -9,7 +9,7 @@ mod site;
 use super::{Action, Cli, Failure};
 use ed25519_dalek::{
     Signer, SigningKey,
-    pkcs8::{DecodePrivateKey, EncodePrivateKey},
+    pkcs8::{DecodePrivateKey, EncodePrivateKey, EncodePublicKey},
 };
 use serde_json::{Value, json};
 use std::{
@@ -162,6 +162,10 @@ fn init(lib: &Path, path: &Path, example: Option<&str>) -> Result<Value> {
     let mut key_file = tempfile::NamedTempFile::new_in(&state)?;
     key_file.write_all(pem.as_bytes())?;
     key_file.persist_noclobber(state.join("development.pem"))?;
+    let public_pem = key
+        .verifying_key()
+        .to_public_key_pem(ed25519_dalek::pkcs8::spki::der::pem::LineEnding::LF)?;
+    fs::write(state.join("development.pub.pem"), public_pem)?;
     write(
         state.join("trust.json"),
         &json!({"development":{"public_key":hex::encode(key.verifying_key().to_bytes()),"revoked":false,"valid_until_unix_ms":EXPIRY}}),

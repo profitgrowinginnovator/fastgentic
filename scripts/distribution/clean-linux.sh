@@ -90,7 +90,7 @@ run "$project" build exported.json -o rebuilt.wasm
 run "$project" package application.wasm --target oci -o release.oci
 
 # The harness provisions the public trust anchor outside the networkless container.
-openssl pkey -pubout -in "$stage/work/example/.fastgentic/development.pem" -out "$stage/work/trust.pem"
+cp "$stage/work/example/.fastgentic/development.pub.pem" "$stage/work/trust.pem"
 release_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"].split(":")[1])' "$stage/work/example/release.oci/index.json")
 run /work install /work/example/release.oci /work/site/releases --trust /work/trust.pem
 run /work site /work/site activate "$release_id"
