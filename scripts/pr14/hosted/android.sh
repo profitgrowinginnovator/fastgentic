@@ -4,13 +4,12 @@ project=$1
 out=$2
 mkdir -p "$out"
 cd "$project/android"
-./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2
+./gradlew --no-daemon --build-cache :app:assembleRelease -PreactNativeArchitectures=x86_64 --max-workers=2
 unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
 tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
 keytool -genkeypair -alias smoke -keystore "$RUNNER_TEMP/smoke.p12" -storepass ephemeral -keypass ephemeral -dname CN=Simulator -keyalg RSA -validity 1
 "$tools" sign --ks "$RUNNER_TEMP/smoke.p12" --ks-pass pass:ephemeral --out "$RUNNER_TEMP/starter.apk" "$unsigned"
 image='system-images;android-36;google_apis;x86_64'
-sdkmanager "$image" emulator platform-tools
 echo no | avdmanager create avd --name fastgentic --package "$image" --device pixel_6
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 emulator="$ANDROID_HOME/emulator/emulator"
