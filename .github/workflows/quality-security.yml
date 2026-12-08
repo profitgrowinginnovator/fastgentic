@@ -17,8 +17,9 @@ jobs:
         with:
           persist-credentials: false
       - run: cargo fmt --all --check
-      - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts --all-targets -- -D warnings
-      - run: cargo test --locked -p fastgentic-contracts
+      - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings
+      - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
+      - run: cargo test --locked -p fastgentic --bin fastgentic
       - run: python3 scripts/pr13/cloud-controls.py -v
       - run: python3 scripts/binstall/test_cache.py -v
   security:
