@@ -42,7 +42,7 @@ fn start() -> std::io::Result<()> {
 }
 fn main() {
     if let Err(err) = start() {
-        eprintln!("fastgentic: install Python 3.12+ and ensure it is on PATH: {err}");
+        eprintln!("fastgentic: install Python 3.11+ and ensure it is on PATH: {err}");
         std::process::exit(1);
     }
 }

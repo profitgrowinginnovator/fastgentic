@@ -87,6 +87,12 @@ jobs:
             minisign -S -s "$key" -m "$asset" -x "$asset.sig"
             minisign -V -p scripts/binstall/release.pub -m "$asset" -x "$asset.sig"
           done
+      - name: Install the pinned cargo-binstall validator
+        run: |
+          curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
+          echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $RUNNER_TEMP/binstall.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$RUNNER_TEMP" cargo-binstall
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
       - name: Verify public assets and publish their Cargo manifest

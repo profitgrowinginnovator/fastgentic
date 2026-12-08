@@ -8,8 +8,8 @@ import sys
 import tarfile
 import tempfile
 
-if sys.version_info < (3, 12):
-    sys.exit("Fastgentic requires Python 3.12 or newer.")
+if sys.version_info < (3, 11):
+    sys.exit("Fastgentic requires Python 3.11 or newer.")
 digest = sys.argv[1]
 if os.name == "nt":
     cache = Path(os.environ["LOCALAPPDATA"]) / "Fastgentic" / "Cache"
@@ -37,7 +37,19 @@ if not cli.is_file():
             for entry in tar:
                 if not (entry.isdir() or entry.isfile()):
                     sys.exit("Unexpected release archive entry.")
-                tar.extract(entry, tree, filter="data")
+                # Resolve each member under a fresh, private directory. Never
+                # materialize links or reuse an already extracted file.
+                member = Path(entry.name)
+                path = (tree / member).resolve()
+                if member.anchor or not path.is_relative_to(tree.resolve()):
+                    sys.exit("Release archive path escapes its root.")
+                if entry.isdir():
+                    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+                else:
+                    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    with tar.extractfile(entry) as src, path.open("xb") as out:
+                        shutil.copyfileobj(src, out)
+                    path.chmod(0o700 if entry.mode & 0o111 else 0o600)
         try:
             tree.rename(dest)
         except OSError:
