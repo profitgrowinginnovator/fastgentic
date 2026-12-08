@@ -32,6 +32,16 @@ class Controls(unittest.TestCase):
         "state_schema": 1,
     }
 
+    def test_status_after_rollback(self):
+        status = {"latestReadyRevisionName": "candidate", "traffic": [
+            {"revisionName": "baseline", "percent": 100},
+            {"revisionName": "candidate", "tag": "candidate"},
+        ]}
+        with patch.object(driver, "command", return_value=json.dumps({"status": status})):
+            result = driver.cloud({"target": "gcp", "op": "status"}, {"gcp": self.destination})
+        self.assertEqual(result["revision"], "candidate")
+        self.assertEqual(result["traffic"], [{"revision": "baseline", "percent": 100}])
+
     def test_qualification_placement(self):
         config = dict(network="fixture", subnet="run", vpc_egress="all-traffic", max_instances=1)
         self.assertEqual(cloud.placement(config),

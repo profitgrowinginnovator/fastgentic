@@ -782,6 +782,11 @@ def cloud(c, config):
         return {
             "endpoint": status.get("url"),
             "revision": status.get("latestReadyRevisionName"),
+            "traffic": [
+                {"revision": entry["revisionName"], "percent": entry["percent"]}
+                for entry in status.get("traffic", [])
+                if entry.get("percent", 0) > 0
+            ],
             "ready": any(
                 v.get("type") == "Ready" and v.get("status") == "True"
                 for v in status.get("conditions", [])
