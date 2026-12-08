@@ -58,3 +58,12 @@ run "$project" inspect application.wasm
 run "$project" export application.wasm -o exported.json
 run "$project" build exported.json -o rebuilt.wasm
 run "$project" package application.wasm --target oci -o release.oci
+
+if [[ -n ${3:-} ]]; then
+  cp -R "$3" "$stage/work/cloud"
+  run /work/cloud package application.wasm --target cloud-run -o image
+  run /work/cloud deploy application.wasm --target gcp --dry-run
+  docker build --platform linux/amd64 -t "$image" "$stage/work/cloud/image"
+  docker save -o "$stage/production.tar" "$image"
+  python3 "$(dirname "$0")/inspect_payload.py" image "$stage/production.tar"
+fi

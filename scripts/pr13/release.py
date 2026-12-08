@@ -107,6 +107,11 @@ for path, name in (
     (ROOT / "sdk/babel.config.js", "babel.config.js"),
 ):
     copy(path, lib / "sdk" / name)
+for example in ("onboarding","invoice"):
+    for name in ("application.json","input.json","example.json"):
+        src = ROOT / "examples" / example / name
+        if src.is_file():
+            copy(src, lib / "examples" / example / name)
 for source in (ROOT / "examples/travel").glob("*.json"):
     copy(source, lib / "examples/travel" / source.name)
 travel = ROOT / "examples/travel"

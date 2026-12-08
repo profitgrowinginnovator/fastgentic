@@ -23,6 +23,19 @@ fastgentic run application.wasm --profile local
 
 In terminal 2, run `cd hello` and `fastgentic invoke hello.echo --input input.json`. The execution returns `{"message":"hello"}`. Stop the server with Ctrl-C.
 
+## Native release candidate examples
+
+The Rust migration branch bundles invoice validation and customer onboarding. With a candidate installer, initialize a new directory and compile its application:
+
+```sh
+fastgentic init demo-invoice --example invoice
+cd demo-invoice
+fastgentic build application.json -o application.wasm
+fastgentic run application.wasm --profile local
+```
+
+From a second terminal in that directory, run `fastgentic invoke invoice.validate --input input.json`. For onboarding, use `fastgentic init demo-onboarding --example onboarding` and invoke `onboarding.start` after building and starting the application. The released v0.1.0 instructions are below.
+
 ## Repository examples
 
 Choose one row. From the repository root, run its **prepare** command once. The helper creates a new project with synthetic input and local signing material, then prints the exact `fastgentic run` and `fastgentic invoke` commands. Run those two commands in separate terminals **inside the new project directory**. You can edit input.json and invoke again. Choose a fresh directory to reset a demo.

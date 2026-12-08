@@ -12,6 +12,7 @@ use std::{
 };
 mod build;
 mod publish;
+mod sdk;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPO: &str = "profitgrowinginnovator/fastgentic";
 const BASE: &str = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb";
@@ -37,6 +38,10 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    Sdk {
+        manifest: PathBuf,
+        archive: PathBuf,
+    },
     Build {
         target: String,
         version: String,
@@ -138,6 +143,7 @@ fn supported_version(version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
             supported_version(&version)?;
             build::build(&target, &version)

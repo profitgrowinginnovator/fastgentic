@@ -86,9 +86,71 @@ jobs:
           path: dist/main/fastgentic-*
           if-no-files-found: error
           retention-days: 7
+  production-fixture:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: [self-hosted, macOS, ARM64, fastgentic-p3]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: binary-aarch64-apple-darwin
+          path: dist/qualification
+      - name: Build and restart the release image against isolated TLS PostgreSQL
+        shell: bash
+        run: |
+          set -eu
+          : "${FASTGENTIC_QUALIFIED_ASSETS:?configure the qualified assets directory}"
+          : "${LIMA_HOME:?configure the isolated PostgreSQL qualification VM}"
+          for f in pr-10/durable-profile/infrastructure.wasm x86_64-unknown-linux-gnu/release/fastgentic-host x86_64-unknown-linux-musl/release/fastgentic-ingress; do
+            mkdir -p "target/$(dirname "$f")"
+            cp "$FASTGENTIC_QUALIFIED_ASSETS/$f" "target/$f"
+          done
+          export XDG_CACHE_HOME="$RUNNER_TEMP/fg-cache-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          chmod +x dist/qualification/fastgentic-aarch64-apple-darwin
+          dist/qualification/fastgentic-aarch64-apple-darwin doctor
+          export FASTGENTIC_PACKAGING_FIXTURE="$GITHUB_WORKSPACE/dist/cloud-project"
+          cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
+          test -x "$cli"
+          python3 scripts/pr13/image-test.py "$cli"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-packaging-fixture
+          path: dist/cloud-project
+          if-no-files-found: error
+          retention-days: 1
+  production-packaging:
+    needs: production-fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-packaging-fixture
+          path: dist/cloud-project
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: binary-x86_64-unknown-linux-gnu
+          path: dist/qualification
+      - name: Trace production packaging without a network or Python
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y strace
+          export XDG_CACHE_HOME="$RUNNER_TEMP/fg-cache"
+          asset=dist/qualification/fastgentic-x86_64-unknown-linux-gnu
+          chmod +x "$asset"
+          "$asset" doctor
+          cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
+          test -x "$cli"
+          scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, build]
+    needs: [version, build, production-packaging]
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 25

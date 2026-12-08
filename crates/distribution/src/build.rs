@@ -215,6 +215,14 @@ fn assemble(
     ] {
         copy(src, lib.join("sdk").join(dest))?;
     }
+    for example in ["onboarding", "invoice"] {
+        for name in ["application.json", "input.json", "example.json"] {
+            let path = Path::new("examples").join(example).join(name);
+            if path.is_file() {
+                copy(path, lib.join("examples").join(example).join(name))?;
+            }
+        }
+    }
     let travel = Path::new("examples/travel");
     let out = lib.join("examples/travel");
     for entry in fs::read_dir(travel)? {

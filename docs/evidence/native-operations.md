@@ -26,8 +26,12 @@ An offline operator installed a second signed application version (OCI manifest 
 
 The native package-profile command reproduced the reference deployment JSON, lock and Ed25519 signatures for the artifact-store binding. Four retained signed kernel tests passed. After updating webpki-root-certs to 1.0.12, cargo audit found zero vulnerabilities and one allowed unmaintained-chrono warning.
 
-The SDK payload scan passed. With Node 24 and a PATH containing only the public CLI and frontend tools, the consumer installed the three packed npm packages, built the generated web starter and initialized the bare React Native starter. Through the Rust SDK server, both bundled and generated web assets reached the signed assistant and returned field-tech for edge-a. The earlier test failed on missing TLS provider initialization, which was corrected. This check does not establish mobile device qualification.
+The SDK payload scan passed. The native distribution tool also constructs an SDK archive from a reviewed declarative profile and rejects component digest changes. With Node 24 and a PATH containing only the public CLI and frontend tools, the consumer installed the three packed npm packages, built the generated web starter and initialized the bare React Native starter. Through the Rust SDK server, both bundled and generated web assets reached the signed assistant and returned field-tech for edge-a. The earlier test failed on missing TLS provider initialization, which was corrected. This check does not establish mobile device qualification.
 
 Pending evidence includes authenticated Google deployment/status/rollback, native scheduler and smoke identity flows, remaining example workflows, full retained regression/security tests and six-platform release qualification. No release artefact was published for this migration.
 
 The native release orchestrator passes Clippy with warnings denied. The controlled native Cloud Run tests covered status, revision ownership, compatible traffic restoration with ETag and rejection before mutation on schema incompatibility. Live Google identity remains unqualified.
+
+The SDK archive built by the Rust distribution command had SHA-256 a0491c08545dd24879afc038914db1472f16fa251ad6dffd7bdd35012a25646a. Both independent Node consumer requests passed. The signed onboarding template passed its two declared cases with an empty PATH.
+
+[CLI command timings and assertions](native-operations/local-acceptance.log) · [PostgreSQL counts](native-operations/postgres-image.log) · [SDK consumer observations](native-operations/sdk-consumer.log) · [Hosted dispatcher and image scan](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/48117723539/job/147659572961)

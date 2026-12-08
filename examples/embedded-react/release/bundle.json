@@ -1,0 +1,22 @@
+{
+  "databases": {
+    "seed/sql/business.sqlite": "examples/embedded-react/release/seed.sql"
+  },
+  "files": {
+    "LICENSE": "LICENSE",
+    "README.md": "docs/sdk/release-quickstart.md",
+    "app.js": "target/pr-14/app.js",
+    "components/1ba1dd76c8ba85c3fc7fe90e2abea485183a2209f6ed9ca46d0fc35dd1d0ebd3.wasm": "target/pr-12/dispatch/application.wasm",
+    "components/21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8.wasm": "target/pr-12/application/application.wasm",
+    "components/92aa8b737b577bee6658e96c412bee6fd4e7f3a59e7e658b07c199a2476646cd.wasm": "target/pr-14/onboarding/application.wasm",
+    "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm": "target/pr-14/embedded-infrastructure.wasm",
+    "headless.mjs": "target/pr-14/headless.mjs",
+    "index.html": "examples/embedded-react/index.html",
+    "packages/fastgentic-client-0.1.0.tgz": "target/pr-14/packages/fastgentic-client-0.1.0.tgz",
+    "packages/fastgentic-react-0.1.0.tgz": "target/pr-14/packages/fastgentic-react-0.1.0.tgz",
+    "packages/fastgentic-react-native-0.1.0.tgz": "target/pr-14/packages/fastgentic-react-native-0.1.0.tgz",
+    "packages/react-native-community-template-0.88.2.tgz": "target/pr-14/packages/react-native-community-template-0.88.2.tgz",
+    "profile.json": "examples/embedded-react/release/profile.json",
+    "seed/statements/read_node.sql": "examples/network/read_node.sql"
+  }
+}

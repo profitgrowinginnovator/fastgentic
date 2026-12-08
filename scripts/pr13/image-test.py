@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import runpy
 import secrets
+import shutil
 import shlex
 import subprocess
 import sys
@@ -15,7 +16,6 @@ root = Path(__file__).resolve().parents[2]
 cli = Path(sys.argv[1]).resolve()
 lib = cli.parent.parent / "libexec/fastgentic"
 suite = runpy.run_path(str(root / "scripts/pr10/store-conformance.py"))
-pack = runpy.run_path(str(root / "scripts/package-infrastructure.py"))["package"]
 cfgfile = Path(os.environ["LIMA_HOME"]) / "enterprise/ssh.config"
 
 
@@ -158,16 +158,10 @@ with tempfile.TemporaryDirectory() as tmp:
             )
             infra = root / "target/pr-10/durable-profile/infrastructure.wasm"
             write(work / "lock.json", {"composed": sha(infra)})
-            pack(
-                infra,
-                work / "lock.json",
-                work / "bindings.json",
-                key,
-                "operations",
-                "acme",
-                4102444800000,
-                site / "infra",
-            )
+            call([cli, "package-profile", "--component", infra, "--lock", work / "lock.json",
+                  "--bindings", work / "bindings.json", "--signing-key", key, "--key-id", "operations",
+                  "--tenant", "acme", "--expiry-ms", "4102444800000", "--output", site / "infra"],
+                 cwd=site, env={**os.environ, "PATH": ""})
             dep = json.loads((site / "infra/deployment.json").read_bytes())
             for field in ("component", "release"):
                 dep["routes"]["state"][field] = "infra/" + dep["routes"]["state"][field]
@@ -196,7 +190,7 @@ with tempfile.TemporaryDirectory() as tmp:
             }
             write(site / "prod.json", dep)
             args = [cli, "deploy", "application.wasm", "--target", "gcp", "--dry-run"]
-            plan = call(args, cwd=site)
+            plan = call(args, cwd=site, env={**os.environ, "PATH": ""})
             assert call(args, cwd=site) == plan
             print("deterministic plan", plan.decode(), flush=True)
             call(
@@ -209,8 +203,24 @@ with tempfile.TemporaryDirectory() as tmp:
                     "-o",
                     "image",
                 ],
-                cwd=site,
+                cwd=site, env={**os.environ, "PATH": ""},
             )
+            # Export only public signatures and verified components for the Linux release gate.
+            if destination := os.environ.get("FASTGENTIC_PACKAGING_FIXTURE"):
+                fixture = Path(destination)
+                fixture.mkdir(parents=True, exist_ok=False)
+                portable = {k: v for k, v in config["gcp"].items()
+                            if k not in ("linux_host", "linux_ingress", "linux_host_sha256", "linux_ingress_sha256")}
+                write(fixture / "fastgentic.json", {"gcp": portable})
+                for name in ["prod.json", "production-trust.json", *[
+                    route[k] for route in dep["routes"].values() for k in ("component", "release")
+                ]]:
+                    src = (site / name).resolve()
+                    if not src.is_relative_to(site.resolve()) or src.suffix not in (".wasm", ".json"):
+                        raise ValueError("invalid packaging fixture input")
+                    dst = fixture / name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src, dst)
             for filename in ("password", "config.json", "ca.der"):
                 secret = (work / "store" / filename).read_bytes()
                 assert all(

@@ -56,7 +56,8 @@ jobs:
           target/ui-venv/bin/python scripts/pr14/mobile-simulation.py
       - name: Exercise the installed SDK release and retained Rust regressions
         run: |
-          python3 scripts/pr14/package-demo.py target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          cargo run --locked -p fastgentic-distribution -- sdk examples/embedded-react/release/bundle.json target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          python3 scripts/distribution/inspect_payload.py archive target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/pr14/release-consumer.py target/pr-13/fastgentic-macos-arm64.tar.gz target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/check-native-boundary.py
           cargo test --locked -p fastgentic-kernel --test signed_runtime --test invoice

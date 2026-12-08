@@ -171,8 +171,29 @@ fn init(lib: &Path, path: &Path, example: Option<&str>) -> Result<Value> {
         let app = read(root.join("application.json"))?;
         let mut scopes = Vec::new();
         let mut public = serde_json::Map::new();
-        for cap in app["exports"].as_object().ok_or("missing exports")?.keys() {
+        let descriptor = t.join("example.json");
+        let named_routes;
+        let routes: Vec<&str> = if descriptor.is_file() {
+            named_routes = read(&descriptor)?;
+            named_routes["public"]
+                .as_array()
+                .ok_or("expected example public routes")?
+                .iter()
+                .map(|v| v.as_str().ok_or("invalid example route"))
+                .collect::<std::result::Result<_, _>>()?
+        } else {
+            app["exports"]
+                .as_object()
+                .ok_or("missing exports")?
+                .keys()
+                .map(String::as_str)
+                .collect()
+        };
+        for cap in routes {
             id(cap)?;
+            if descriptor.is_file() && app["capabilities"].get(cap).is_none() {
+                return Err(format!("unknown example capability {cap}").into());
+            }
             public.insert(
                 format!("{}.{}", string(&app, "application_id")?, cap),
                 json!(cap),
