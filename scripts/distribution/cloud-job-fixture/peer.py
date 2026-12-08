@@ -55,6 +55,7 @@ class Handler(BaseHTTPRequestHandler):
 metadata = ThreadingHTTPServer(("0.0.0.0", 80), Handler)
 secure = ThreadingHTTPServer(("0.0.0.0", 443), Handler)
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls.minimum_version = ssl.TLSVersion.TLSv1_2
 tls.load_cert_chain("/tls/server.crt", "/tls/server.key")
 secure.socket = tls.wrap_socket(secure.socket, server_side=True)
 Thread(target=metadata.serve_forever, daemon=True).start()

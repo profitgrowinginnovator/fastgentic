@@ -26,6 +26,34 @@ impl std::fmt::Display for ApiStatus {
 }
 impl std::error::Error for ApiStatus {}
 
+/// Bind ADC headers to the Google control-plane APIs used by this operator.
+fn google_endpoint(input: &str) -> Result<reqwest::Url> {
+    let uri: http::Uri = input.parse()?;
+    let authority = uri
+        .authority()
+        .ok_or("missing Google API authority")?
+        .as_str();
+    if uri.scheme() != Some(&http::uri::Scheme::HTTPS)
+        || !matches!(
+            authority,
+            "artifactregistry.googleapis.com"
+                | "cloudresourcemanager.googleapis.com"
+                | "cloudscheduler.googleapis.com"
+                | "iam.googleapis.com"
+                | "iamcredentials.googleapis.com"
+                | "logging.googleapis.com"
+                | "run.googleapis.com"
+                | "secretmanager.googleapis.com"
+                | "serviceusage.googleapis.com"
+        )
+    {
+        return Err("expected an approved HTTPS Google API endpoint".into());
+    }
+    let resource = uri.path_and_query().ok_or("missing Google API resource")?;
+    Ok(reqwest::Url::parse(&format!(
+        "https://{authority}{resource}"
+    ))?)
+}
 struct Api {
     http: Client,
     credentials: google_cloud_auth::credentials::Credentials,
@@ -55,6 +83,7 @@ impl Api {
         })
     }
     async fn request(&self, method: Method, url: String, body: Option<Value>) -> Result<Value> {
+        let url = google_endpoint(&url)?;
         let CacheableResource::New { data: headers, .. } = tokio::time::timeout(
             Duration::from_secs(30),
             self.credentials.headers(http::Extensions::new()),
@@ -743,6 +772,20 @@ pub(super) async fn preflight(project: &str) -> Result<Value> {
 mod tests {
     use super::*;
     use std::cell::Cell;
+    #[test]
+    fn credentialed_requests_require_an_approved_https_authority() {
+        let valid = "https://run.googleapis.com/v2/projects/example?fields=name";
+        assert_eq!(google_endpoint(valid).unwrap().as_str(), valid);
+        for url in [
+            "http://run.googleapis.com/v2/projects/example",
+            "https://example.invalid/v2/projects/example",
+            "https://run.googleapis.com:444/v2/projects/example",
+            "https://example.invalid@run.googleapis.com/v2/projects/example",
+        ] {
+            assert!(google_endpoint(url).is_err());
+        }
+    }
+
     struct ControlledService {
         patched: Cell<bool>,
         schema: &'static str,
