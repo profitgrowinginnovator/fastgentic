@@ -56,6 +56,8 @@ jobs:
           rustc --edition=2024 --test scripts/distribution/test-windows-grants.rs -o "$env:RUNNER_TEMP/fg-ownership-tests.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP/fg-ownership-tests.exe" --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     runs-on: ubuntu-24.04
     steps:
@@ -190,7 +192,7 @@ jobs:
           scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, build, production-packaging]
+    needs: [version, windows-grants, build, production-packaging]
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 25

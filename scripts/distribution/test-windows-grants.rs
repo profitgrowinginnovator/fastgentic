@@ -121,3 +121,23 @@ fn process_ownership_and_crash_cleanup() {
         "failed acquisitions must unwind every ancestor"
     );
 }
+
+#[test]
+fn account_peer() {
+    let Some(root) = env::var_os("FG_GRANT_ACCOUNT_ROOT") else {
+        return;
+    };
+    let root = PathBuf::from(root);
+    let _sibling =
+        acquire(&root.join("readonly")).expect("shared ancestors must admit the second account");
+    assert!(
+        File::create(root.join("readonly/forbidden")).is_err(),
+        "peer must have no write access to this mount"
+    );
+    let owner = acquire(&root.join("owner"));
+    if env::var_os("FG_GRANT_EXPECT_FREE").is_some() {
+        owner.expect("other account must obtain the leaf after owner exit");
+    } else {
+        assert!(owner.is_err(), "two accounts acquired the same leaf");
+    }
+}
