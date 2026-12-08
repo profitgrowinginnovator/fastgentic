@@ -1,8 +1,8 @@
 # Fastgentic
 
-When a network link goes down, who should act? A Fastgentic application can look up the on-call engineer, check the maintenance calendar, retrieve the right playbook and ask a model for a recommendation. The business flow pauses for the engineer. When they confirm the repair, the same execution resumes and records who closed it.
+**Your flight was cancelled. Get home.** The last train costs £145. A flight gets you to London fifteen minutes earlier for £385. Which one can you take under company policy? Run the first part of the Travel Disruption Assistant and get an answer from a signed Fastgentic business flow.
 
-The application is a signed WASI P3 component. Its infrastructure profile connects it to records, knowledge, models and protocols. You can run the application locally and deploy the same application WASM to a private Cloud Run revision.
+The full PR-15 journey brings together an agentic worker, retrieved travel policy, a case system of record, MCP travel tools and two human decisions, exposed through A2A. Today you can run the fare assessment locally. [Travel example and implementation status](examples/travel/README.md)
 
 ## Install and run locally
 
@@ -21,34 +21,37 @@ fastgentic doctor
 
 Until publication, use a qualified release archive. The CLI carries its compiler, kernel and composition tools. The first invocation unpacks them into a private cache. A measured clean-room hello quickstart took 120.8 seconds including compilation and tests. Starting a previously built application skips compilation. [Offline installation and prerequisites](docs/getting-started.md)
 
-## Try the network incident demo
+## Try the travel assistant
 
-From a checkout with the network reference components, model weights and local MCP client dependencies prepared, run:
-
-```sh
-python3 examples/network/demo.py edge-incident
-```
-
-Watch one synthetic outage move through the topology database, deterministic diagnosis, access-controlled playbook retrieval and an authenticated MCP maintenance-calendar tool. A local Gemma worker recommends the next action. The CLI returns a waiting execution ID. The demo then delivers a field engineer’s confirmation and prints a receipt containing the engineer, playbook, calendar result and model token count. The signed application and local state stay in `edge-incident`. [One-time demo setup](examples/README.md#network-incident-demo)
-
-An A2A client can also ask the same application for the engineer assigned to `edge-a`. Run the local A2A SendMessage example from the prepared checkout:
+With the example-enabled release installed, start a project and run it:
 
 ```sh
-target/pr-12/client-env/bin/python scripts/pr12/protocols.py send
+fastgentic init trip --example travel
+cd trip
+fastgentic build application.json -o application.wasm
+fastgentic run application.wasm --profile local
 ```
+
+From another terminal in the trip directory, ask about each alternative:
+
+```sh
+fastgentic invoke travel.assess --input input.json
+fastgentic invoke travel.assess --input flight.json
+```
+
+Each invocation checkpoints after checking the option ID. Run `fastgentic resume EXECUTION_ID` with the ID returned by each runnable receipt. The train is within policy. The flight receipt names policy TRAVEL-4.2 and flags the manager decision. The [example walkthrough](examples/travel/README.md) includes both test cases and a canonical JSON round-trip.
 
 ### Take the application to Cloud Run
 
-Configure the demo project's `fastgentic.json` with your operator-provided GCP profile, signed production bindings for the incident services, external PostgreSQL execution store and authenticated scheduler. From a machine with access to that private environment, run:
+With a signed production profile, external PostgreSQL execution store, authenticated scheduler and private GCP environment configured for your application, the public CLI stages the same application WASM at zero traffic:
 
 ```sh
-cd edge-incident
 fastgentic deploy application.wasm --target gcp --dry-run
 fastgentic deploy application.wasm --target gcp --yes
 fastgentic status --target gcp
 ```
 
-The first command after `cd` prints the plan offline. The approved deployment stages a candidate at zero traffic and calls its configured smoke capability. Promotion is a separate operator action. Live GCP qualification is still open. [GCP configuration and rollback](docs/deploy/gcp-cloud-run.md)
+The dry run is offline. Live deployment of the travel example has not been qualified. [GCP prerequisites and rollback](docs/deploy/gcp-cloud-run.md)
 
 ### Start with hello
 

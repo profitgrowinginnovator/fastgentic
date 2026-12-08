@@ -76,6 +76,8 @@ for path, name in (
     (ROOT / "sdk/babel.config.js", "babel.config.js"),
 ):
     copy(path, lib / "sdk" / name)
+for source in (ROOT / "examples/travel").glob("*.json"):
+    copy(source, lib / "examples/travel" / source.name)
 copy(ROOT / "LICENSE", dest / "LICENSE")
 from notices import collect
 

@@ -36,7 +36,12 @@ struct Cli {
 #[serde(tag = "op", rename_all = "kebab-case")]
 enum Action {
     /// Create a project. Example: fastgentic init hello
-    Init { directory: PathBuf },
+    Init {
+        directory: PathBuf,
+        /// Initialize a bundled example project.
+        #[arg(long)]
+        example: Option<String>,
+    },
     /// Validate with the compiler. Example: fastgentic validate application.json
     Validate { source: PathBuf },
     /// Compose and sign. Example: fastgentic build application.json -o application.wasm

@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "application_id": "travel",
+  "version": "1.0.0",
+  "capabilities": {
+    "assess": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "fields": {
+          "option": "text",
+          "arrival": "text",
+          "fare_gbp": "integer",
+          "requires_manager": "boolean",
+          "policy": "text"
+        },
+        "inputs": [
+          "option"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "option",
+            "equals": "train-1840",
+            "yes": [],
+            "no": [
+              {
+                "op": "branch",
+                "field": "option",
+                "equals": "flight-1930",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "branch",
+            "field": "option",
+            "equals": "train-1840",
+            "yes": [
+              {
+                "op": "set",
+                "into": "arrival",
+                "value": "21:05"
+              },
+              {
+                "op": "set",
+                "into": "fare_gbp",
+                "value": 145
+              },
+              {
+                "op": "set",
+                "into": "requires_manager",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "policy",
+                "value": "TRAVEL-4.2"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "arrival",
+                "value": "20:50"
+              },
+              {
+                "op": "set",
+                "into": "fare_gbp",
+                "value": 385
+              },
+              {
+                "op": "set",
+                "into": "requires_manager",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "policy",
+                "value": "TRAVEL-4.2"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "option": "option",
+          "arrival": "arrival",
+          "fare_gbp": "fare_gbp",
+          "requires_manager": "requires_manager",
+          "policy": "policy"
+        }
+      },
+      "permissions": []
+    }
+  },
+  "exports": {
+    "assess": {
+      "protocols": []
+    }
+  },
+  "tests": {
+    "train-1840": {
+      "capability": "assess",
+      "input": {
+        "option": "train-1840"
+      },
+      "expected": {
+        "option": "train-1840",
+        "arrival": "21:05",
+        "fare_gbp": 145,
+        "requires_manager": false,
+        "policy": "TRAVEL-4.2"
+      }
+    },
+    "flight-1930": {
+      "capability": "assess",
+      "input": {
+        "option": "flight-1930"
+      },
+      "expected": {
+        "option": "flight-1930",
+        "arrival": "20:50",
+        "fare_gbp": 385,
+        "requires_manager": true,
+        "policy": "TRAVEL-4.2"
+      }
+    }
+  }
+}

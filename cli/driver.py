@@ -57,7 +57,15 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def init(path):
+def init(path, example=None):
+    template = None
+    if example is not None:
+        if not example.isascii() or not example.isalnum():
+            raise ValueError("expected an alphanumeric example name")
+        template = LIB / "examples" / example
+        if not template.is_dir():
+            raise ValueError(f"example {example!r} is unavailable in this release")
+
     path.mkdir(mode=0o700, parents=False)
     state = path / SITE
     state.mkdir(mode=0o700)
@@ -115,6 +123,15 @@ def init(path):
             },
         },
     )
+    if template:
+        for source in template.glob("*.json"):
+            shutil.copyfile(source, path / source.name)
+        definition = read(path / "application.json")
+        config = read(path / CFG)
+        exports = definition["exports"]
+        config.update(public={definition["application_id"] + "." + cap: cap for cap in exports},
+                      scopes=["invoke:" + cap for cap in exports])
+        write(path / CFG, config)
     (path / ".gitignore").write_text(".fastgentic/\n*.wasm\n*.release.json\n*.oci/\n")
     return {"directory": str(path), "environment": "local"}
 
@@ -540,7 +557,7 @@ def main():
     elif env != "local":
         raise ValueError("unsupported local environment")
     elif op == "init":
-        result = init(Path(c["directory"]))
+        result = init(Path(c["directory"]), c.get("example"))
     elif op == "sdk":
         result = runpy.run_path(str(LIB / "sdk_init.py"))["generate"](LIB, c["action"])
     elif op == "doctor":
