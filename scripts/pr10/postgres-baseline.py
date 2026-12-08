@@ -201,12 +201,8 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         if sys.argv[1:] == ["--serve"]:
-            # Credential input comes over the private SSH stream.
-            database, password = json.loads(sys.stdin.readline())
+            database = json.loads(sys.stdin.readline())
             assert database.startswith("fgsuite_") and database.isidentifier()
-            assert len(password) == 64 and all(
-                c in "0123456789abcdef" for c in password
-            )
             write_pool_users(work / "users", [database])
             proc = start_pool(work, database)
             try:
