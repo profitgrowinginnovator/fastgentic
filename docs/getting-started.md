@@ -1,6 +1,6 @@
 # Install and run
 
-Use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. Developer machines need Python 3.11+ on PATH as python3, OpenSSL 3 and a filesystem that supports Unix sockets. Installation and execution are offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
+For the public Cargo installation, see the [README](../README.md#install-and-run-locally). For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. Developer machines need Python 3.11+ on PATH as python3, OpenSSL 3 and a filesystem that supports Unix sockets. Installation and execution are offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
 
 From the directory containing the macOS arm64 archive:
 

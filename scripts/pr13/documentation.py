@@ -59,7 +59,9 @@ for page in pages:
             continue
         if not (page.parent / link.split("#")[0]).exists():
             raise ValueError(f"{page}: missing {link}")
-blocks = re.findall(r"```sh\n(.*?)\n```", (root / "README.md").read_text(), re.S)
+readme = (root / "README.md").read_text()
+hello = readme.split("<!-- hello-start -->", 1)[1].split("<!-- hello-end -->", 1)[0]
+blocks = re.findall(r"```sh\n(.*?)\n```", hello, re.S)
 with tempfile.TemporaryDirectory(
     prefix="fgdocs-", dir="/tmp"
 ) as tmp, contextlib.ExitStack() as stack:
