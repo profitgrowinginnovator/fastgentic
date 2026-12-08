@@ -89,6 +89,32 @@ run "$project" export application.wasm -o exported.json
 run "$project" build exported.json -o rebuilt.wasm
 run "$project" package application.wasm --target oci -o release.oci
 
+# The harness provisions the public trust anchor outside the networkless container.
+openssl pkey -pubout -in "$stage/work/example/.fastgentic/development.pem" -out "$stage/work/trust.pem"
+release_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"].split(":")[1])' "$stage/work/example/release.oci/index.json")
+run /work install /work/example/release.oci /work/site/releases --trust /work/trust.pem
+run /work site /work/site activate "$release_id"
+run /work site /work/site run active caller echo hello.echo@1 /work/example/input.json | tee "$stage/before.log"
+grep -Fq '"status": "completed"' "$stage/before.log"
+run /work site /work/site backup /work/backup | tee "$stage/backup.log"
+pin=$(sed -n 's/^"\([0-9a-f]\{64\}\)"$/\1/p' "$stage/backup.log")
+test "${#pin}" = 64
+run /work site /work/backup restore /work/restored "$pin"
+run /work site /work/restored run active caller echo hello.echo@1 /work/example/input.json | tee "$stage/after.log"
+grep -Fq '"status": "completed"' "$stage/after.log"
+python3 - "$stage/work" <<'CHECK'
+import sqlite3
+import sys
+from pathlib import Path
+
+for name, expected in [("site", 1), ("restored", 2)]:
+    path = Path(sys.argv[1]) / name / "state/executions.sqlite"
+    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
+        count = db.execute("select count(*) from executions").fetchone()[0]
+        assert count == expected, (name, count, expected)
+    print(name, "independent execution count", count)
+CHECK
+
 if [[ -n ${3:-} ]]; then
   cp -R "$3" "$stage/work/cloud"
   run /work/cloud package application.wasm --target cloud-run -o image
