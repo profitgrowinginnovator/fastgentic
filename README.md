@@ -1,8 +1,10 @@
 # Fastgentic
 
-Fastgentic is a fast, security-focused agentic framework for business workflows. Let an agent research a decision, use deterministic rules to decide who can approve it, and checkpoint the work while a person responds. All three steps belong to one durable execution model. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets. Build an application once and reuse it across compatible infrastructure profiles.
+**Your flight is cancelled. The airline has booked you a complimentary seat on hold.**
 
-**Your flight was cancelled. Get home.** A £145 train gets you to London at 21:05. A £385 flight arrives fifteen minutes earlier. Company policy allows £250. Run the travel assistant locally, choose the flight, then restart the service. The case remembers the choice and still requires a manager.
+There’s a £145 train to London at 21:05. A £385 flight gets you there fifteen minutes sooner. Your company pays up to £250. Pick the flight in the [travel demo](#try-the-travel-assistant), pull the plug halfway through, and start the service again. Your choice is still there. So is the need for a manager’s approval. Even WebAssembly can’t sign your expense report.
+
+Fastgentic is a fast, security-focused agentic framework for business work that can outlast a process. An agent can research a choice, a deterministic rule can set the spending limit, and a person can decide what happens next. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets.
 
 ## What you can build
 
