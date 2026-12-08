@@ -2,7 +2,7 @@
 
 **Your flight was cancelled. Get home.** The last train costs £145. A flight gets you to London fifteen minutes earlier for £385. Which one can you take under company policy? Run the first part of the Travel Disruption Assistant and get an answer from a signed Fastgentic business flow.
 
-The full PR-15 journey brings together an agentic worker, retrieved travel policy, a case system of record, MCP travel tools and two human decisions, exposed through A2A. Today you can run the fare assessment locally. [Travel example and implementation status](examples/travel/README.md)
+The full PR-15 journey brings together an agentic worker, retrieved travel policy, a case system of record, MCP travel tools and two human decisions, exposed through A2A. Today you can assess a fare, open a disruption case and recover the traveller’s recorded choice after a local restart. [Travel example and implementation status](examples/travel/README.md)
 
 ## Install and run locally
 

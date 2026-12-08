@@ -27,6 +27,20 @@ fastgentic invoke travel.assess --input flight.json
 
 Each invocation checkpoints after checking the option ID. Run `fastgentic resume EXECUTION_ID` with the ID returned by each runnable receipt. Read the receipt’s `output_json`. The train returns `requires_manager: false`; the flight returns `true`. Stop the local service with Ctrl-C. Use a fresh directory to start again.
 
+## Open a case and record the traveller’s choice
+
+With the service running, open the synthetic FG101 case. Its saved preferences and original flight are returned with status `awaiting_choice`. Choose one of the two alternatives:
+
+```sh
+fastgentic invoke travel.open_case --input case.json
+fastgentic invoke travel.choose --input choose-flight.json
+fastgentic invoke travel.case_status --input lookup.json
+```
+
+The £385 flight moves the case to `awaiting_manager`. To try the train on a new case, use `choose-train.json` and set the same new `case_id` in the open, choice and lookup inputs. The train moves to `choice_recorded`. Restart the service in the same project and repeat the lookup. Repeating an identical choice returns the stored decision. A conflicting choice is rejected. A local developer identity operates this single-user example.
+
+The signed system-of-record capability calls the SQLite provider through named statements. A transaction writes the case and its audit event together. The business database lives at `.fastgentic/state-sql/business.sqlite`, separate from execution checkpoints. The project’s declarative schema is in [schema.sql](schema.sql).
+
 ## Test and round-trip the signed application
 
 ```sh
@@ -53,6 +67,6 @@ With the [qualified outbound profile](../../docs/evidence/PR-08.md) and [pinned 
 
 ## Remaining traveller journey
 
-The fare assessment uses the two fixed offers in the signed application. It performs no search or booking. PR-15 remains open for the travel case record and history, wiring the MCP tools into the approved business flow, policy retrieval, recorded recommendation, traveller and manager tasks, and idempotent booking after approval. The existing A2A adapter implements SendMessage. Its handler returns method-not-found for GetTask and rejects follow-ups carrying taskId or contextId. A client cannot yet watch this travel case through both pauses.
+The fare assessment uses the two fixed offers in the signed application. It performs no search or booking. PR-15 remains open for the authenticated human-task lifecycle, wiring the MCP tools into the approved business flow, policy retrieval, recorded recommendation, traveller and manager tasks, and idempotent booking after approval. The existing A2A adapter implements SendMessage. Its handler returns method-not-found for GetTask and rejects follow-ups carrying taskId or contextId. A client cannot yet watch this travel case through both pauses.
 
-The next slice is a persisted disruption case and traveller choice using the existing signed system-of-record and human-work guests. Then bind authenticated travel MCP tools and policy retrieval, attach the recommendation worker with no booking grant, and qualify the manager and retry paths. A2A status and continuation need tenant- and actor-bound execution access. The local work can proceed independently of Cloud Run and mobile qualification.
+The next slice is to bind traveller and manager identities to expiring, durable human tasks. Then bind authenticated travel MCP tools and policy retrieval, attach the recommendation worker with no booking grant, and qualify the manager and retry paths. A2A status and continuation need tenant- and actor-bound execution access. The local work can proceed independently of Cloud Run and mobile qualification.

@@ -95,10 +95,255 @@
         }
       },
       "permissions": []
+    },
+    "open_case": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "entities": {
+          "disruption": {
+            "fields": {
+              "case_id": "text",
+              "original_flight": "text",
+              "preference": "text",
+              "status": "text",
+              "choice": "text"
+            },
+            "key": "case_id",
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "status": "text",
+          "choice": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "status": "status",
+          "choice": "choice"
+        },
+        "schema_version": 1,
+        "statements": [
+          {
+            "id": "open_case",
+            "entity": "disruption",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "original_flight",
+                "original_flight"
+              ],
+              [
+                "preference",
+                "preference"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "confirm_open",
+            "entity": "disruption",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "original_flight",
+                "original_flight"
+              ],
+              [
+                "preference",
+                "preference"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "original_flight",
+              "preference",
+              "choice",
+              "status"
+            ]
+          }
+        ]
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:confirm_open",
+        "sql:open_case"
+      ]
+    },
+    "case_status": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "entities": {
+          "disruption": {
+            "fields": {
+              "case_id": "text",
+              "original_flight": "text",
+              "preference": "text",
+              "status": "text",
+              "choice": "text"
+            },
+            "key": "case_id",
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "status": "text",
+          "choice": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "status": "status",
+          "choice": "choice"
+        },
+        "schema_version": 1,
+        "statements": [
+          {
+            "id": "read_case",
+            "entity": "disruption",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "original_flight",
+              "preference",
+              "choice",
+              "status"
+            ]
+          }
+        ]
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:read_case"
+      ]
+    },
+    "choose": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "entities": {
+          "disruption": {
+            "fields": {
+              "case_id": "text",
+              "original_flight": "text",
+              "preference": "text",
+              "status": "text",
+              "choice": "text"
+            },
+            "key": "case_id",
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "choice": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "status": "text",
+          "choice": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "status": "status",
+          "choice": "choice"
+        },
+        "schema_version": 1,
+        "statements": [
+          {
+            "id": "choose_option",
+            "entity": "disruption",
+            "mode": "write",
+            "parameters": [
+              [
+                "choice",
+                "choice"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "confirm_choice",
+            "entity": "disruption",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "choice",
+                "choice"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "original_flight",
+              "preference",
+              "choice",
+              "status"
+            ]
+          }
+        ]
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:choose_option",
+        "sql:confirm_choice"
+      ]
     }
   },
   "exports": {
     "assess": {
+      "protocols": []
+    },
+    "open_case": {
+      "protocols": []
+    },
+    "case_status": {
+      "protocols": []
+    },
+    "choose": {
       "protocols": []
     }
   },

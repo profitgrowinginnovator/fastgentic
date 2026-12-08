@@ -29,3 +29,9 @@ JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home target/pr-
 ```
 
 The selected Apple toolchain is Command Line Tools. Full Xcode and a compatible iOS simulator runtime are needed for the iOS starter. JavaScript bundle builds and browser-based mobile simulations have passed. Native rendering, OS permission prompts, secure storage, lifecycle recovery and device hardware remain unqualified on both platforms. [Native preflight](../evidence/pr-14/native-preflight.log)
+
+## Testing iOS without a local Xcode installation
+
+A standard GitHub-hosted macOS runner can build the bare React Native starter and run the iOS simulator. Xcode, CocoaPods build products and simulator devices stay on the runner. Record the runner image, `xcodebuild -version` and `xcrun simctl list runtimes` with each run. [GitHub macOS image inventory](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md)
+
+For PR-14 qualification, give the job the verified CLI release, packed npm SDKs and the same signed application used on Android. Start the Fastgentic test service on that runner so the simulator can reach it, install and launch the generated starter, and retain device test logs and screenshots with credentials redacted. A simulator exercises native rendering, permission dialogs and lifecycle transitions. Hardware-dependent capabilities need separate physical-device evidence.

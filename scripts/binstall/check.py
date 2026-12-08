@@ -12,6 +12,8 @@ from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pr13"))
 from acceptance import run, service
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "examples/travel"))
+from check_case import check as check_case_store
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("dist", type=Path)
@@ -57,3 +59,4 @@ with tempfile.TemporaryDirectory(prefix="fastgentic-install-") as tmp:
             result = json.loads(receipt["output_json"])
             assert (result["fare_gbp"], result["requires_manager"]) == expected, result
             print(result, flush=True)
+    check_case_store(cli, project)
