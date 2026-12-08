@@ -1,0 +1,203 @@
+{
+  "schema_version": "1.0",
+  "application_id": "invoice",
+  "version": "1.0.0",
+  "capabilities": {
+    "intake": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "fields": {
+          "id": "text",
+          "supplier": "text",
+          "lines": "integers",
+          "approved": "boolean",
+          "total": "integer",
+          "line": "integer"
+        },
+        "inputs": [
+          "id",
+          "supplier",
+          "lines",
+          "approved"
+        ],
+        "steps": [
+          {
+            "op": "call",
+            "target": "validate",
+            "contract": "invoice.validate@1",
+            "input": {
+              "approved": "approved"
+            },
+            "output": {
+              "approved": "approved"
+            }
+          },
+          {
+            "op": "set",
+            "into": "total",
+            "value": 0
+          },
+          {
+            "op": "for_each",
+            "items": "lines",
+            "item": "line",
+            "limit": 32,
+            "body": [
+              {
+                "op": "add",
+                "into": "total",
+                "left": "total",
+                "right": "line"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "save",
+            "contract": "invoice.save@1",
+            "input": {
+              "id": "id",
+              "supplier": "supplier",
+              "total": "total"
+            },
+            "output": {
+              "id": "id",
+              "total": "total"
+            }
+          }
+        ],
+        "outputs": {
+          "id": "id",
+          "total": "total"
+        }
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:save",
+        "invoke:sql",
+        "invoke:validate",
+        "sql:find_invoice",
+        "sql:save_invoice"
+      ]
+    },
+    "validate": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "fields": {
+          "approved": "boolean"
+        },
+        "inputs": [
+          "approved"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "approved",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "approved": "approved"
+        }
+      },
+      "permissions": []
+    },
+    "save": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "entities": {
+          "invoice": {
+            "fields": {
+              "id": "text",
+              "supplier": "text",
+              "total": "integer"
+            },
+            "key": "id",
+            "relations": [
+              {
+                "field": "supplier",
+                "entity": "supplier",
+                "key": "id"
+              }
+            ]
+          },
+          "supplier": {
+            "fields": {
+              "id": "text"
+            },
+            "key": "id",
+            "relations": []
+          }
+        },
+        "inputs": {
+          "id": "text",
+          "supplier": "text",
+          "total": "integer"
+        },
+        "output_types": {
+          "id": "text",
+          "total": "integer"
+        },
+        "outputs": {
+          "id": "id",
+          "total": "total"
+        },
+        "schema_version": 1,
+        "statements": [
+          {
+            "id": "save_invoice",
+            "entity": "invoice",
+            "mode": "write",
+            "parameters": [
+              [
+                "id",
+                "id"
+              ],
+              [
+                "supplier",
+                "supplier"
+              ],
+              [
+                "total",
+                "total"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "find_invoice",
+            "entity": "invoice",
+            "mode": "read",
+            "parameters": [
+              [
+                "id",
+                "id"
+              ]
+            ],
+            "columns": [
+              "id",
+              "total"
+            ]
+          }
+        ]
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:find_invoice",
+        "sql:save_invoice"
+      ]
+    }
+  },
+  "exports": {
+    "intake": {
+      "protocols": []
+    }
+  }
+}

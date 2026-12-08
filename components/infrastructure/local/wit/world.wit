@@ -1,0 +1,63 @@
+package fastgentic:profile@0.1.0;
+world local {
+    import fastgentic:definition/data@0.1.0;
+    import state: interface {
+        use fastgentic:runtime/types@0.1.0.{context, step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+    import fastgentic:runtime/host@0.1.0;
+    export fastgentic:runtime/application@0.1.0;
+}
+
+world enterprise {
+    include local;
+    import remote-sql: interface {
+        use fastgentic:runtime/types@0.1.0.{context, step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+}
+
+world enterprise-with-secrets {
+    include enterprise;
+    import transit: interface {
+        use fastgentic:runtime/types@0.1.0.{context, step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+}
+
+world enterprise-broker {
+    include enterprise-with-secrets;
+    import broker: interface {
+        use fastgentic:runtime/types@0.1.0.{context,step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+}
+
+world enterprise-review {
+    include enterprise-broker;
+    import identity-provider: interface {
+        use fastgentic:runtime/types@0.1.0.{context,step-result};
+        step: async func(context: context,input:list<u8>,checkpoint:option<list<u8>>)->step-result;
+    }
+    import language-model: interface {
+        use fastgentic:runtime/types@0.1.0.{context,step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+    import human-work: interface {
+        use fastgentic:runtime/types@0.1.0.{context,step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+}
+
+world enterprise-identity {
+    include enterprise;
+    import identity-provider: interface {
+        use fastgentic:runtime/types@0.1.0.{context,step-result};
+        step: async func(context: context,input:list<u8>,checkpoint:option<list<u8>>)->step-result;
+    }
+}
+
+world local-protocols {
+    include local;
+    import fastgentic:execution/delegation@0.1.0;
+}

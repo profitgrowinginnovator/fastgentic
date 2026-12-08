@@ -1,0 +1,17 @@
+package fastgentic:composed;
+let producer = new fastgentic:producer { ... };
+let consumer = new fastgentic:consumer {
+    "fastgentic:probe/echo@0.1.0": producer["fastgentic:probe/echo@0.1.0"],
+    ...
+};
+export consumer.run;
+
+export consumer["streaming"];
+export consumer["cancel-stream"];
+export consumer["nested"];
+export consumer["hold"];
+export consumer["filesystem"];
+export consumer["tcp"];
+export producer["fastgentic:probe/echo@0.1.0"];
+export consumer.https;
+export consumer.concurrent;

@@ -1,0 +1,1 @@
+{"adapters":["http@1"],"profile":"enterprise-review","providers":{"artifacts":"nats-object-store@1","execution-store":"postgres@1","identity":"vault-oidc@1","model":"authenticated-ollama@1","queue":"jetstream@1","secrets":"vault-transit@1","sql":"postgres@1","workforce":"sqlite-workforce@1"},"schema_version":"1"}

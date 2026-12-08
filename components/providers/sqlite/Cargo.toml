@@ -1,0 +1,27 @@
+[package]
+license.workspace = true
+name = "fastgentic-sqlite-provider"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[[bin]]
+name = "sqlite-provider"
+path = "src/main.rs"
+[dependencies]
+wit-bindgen.workspace = true
+serde_json = { workspace = true, features = ["raw_value", "arbitrary_precision"] }
+rusqlite.workspace = true
+libsqlite3-sys.workspace = true
+fastgentic-contracts.workspace = true
+serde.workspace = true
+
+sha2.workspace = true
+hex.workspace = true
+
+[build-dependencies]
+cc.workspace = true
+
+[features]
+workforce = []
+audited-workforce = ["workforce"]
+execution-history = []

@@ -1,0 +1,36 @@
+package fastgentic:probe@0.1.0;
+
+interface echo {
+    resource token {
+        constructor(value: u32);
+        get: func() -> u32;
+    }
+    exchange: async func(payload: list<u8>) -> list<u8>;
+    source: async func(count: u32) -> tuple<stream<u8>, future<u32>>;
+    stats: func() -> tuple<u32, u32>;
+    mark: func(value: u32) -> u32;
+    allocate: func(bytes: u32) -> u32;
+}
+
+interface host {
+    pause: async func(milliseconds: u32);
+    dispatch: async func(depth: u32, payload: list<u8>) -> result<list<u8>, string>;
+}
+
+world producer {
+    export echo;
+}
+
+world consumer {
+    import echo;
+    import host;
+    export run: async func(payload: list<u8>) -> list<u8>;
+    export streaming: async func(count: u32) -> tuple<u32, u32, u32>;
+    export cancel-stream: async func() -> tuple<u32, u32>;
+    export nested: async func(depth: u32, payload: list<u8>) -> result<list<u8>, string>;
+    export concurrent: async func(milliseconds: u32) -> u32;
+    export hold: async func();
+    export filesystem: async func(path: string, write: bool) -> bool;
+    export https: async func(authority: string) -> result<u16, string>;
+    export tcp: async func(address: string) -> bool;
+}

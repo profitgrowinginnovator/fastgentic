@@ -1,0 +1,751 @@
+use crate::{Error, json, sandbox};
+use ed25519_dalek::{Signer, SigningKey};
+use fastgentic_kernel::{
+    artifact::{self, Manifest, SignedRelease},
+    contracts::{ABI, MAX_PAYLOAD},
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json as value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::Read,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Artifact {
+    pub path: PathBuf,
+    pub sha256: String,
+    pub world: String,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Binding {
+    pub dependency: String,
+    pub export: String,
+}
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Extension {
+    pub id: String,
+    pub definition_schema: Value,
+    pub input_schema: Value,
+    pub output_schema: Value,
+    pub runtime: Artifact,
+    pub lowering: Option<Artifact>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub derived_contracts: bool,
+    pub requires: BTreeSet<String>,
+    pub bindings: BTreeMap<String, Binding>,
+    pub effects: String,
+    pub execution: String,
+    pub permissions: BTreeSet<String>,
+    pub conformance: Vec<String>,
+}
+#[derive(Serialize, Deserialize)]
+pub struct Lock {
+    pub schema: u32,
+    pub definition_sha256: String,
+    pub sources: BTreeMap<String, String>,
+    pub components: BTreeMap<String, Artifact>,
+    pub manifests: BTreeMap<String, String>,
+    pub graph: BTreeMap<String, BTreeSet<String>>,
+}
+pub struct Tools {
+    pub wac: PathBuf,
+    pub wasm_tools: PathBuf,
+}
+impl Tools {
+    pub fn qualified() -> Self {
+        let root = PathBuf::from(
+            std::env::var("P3_DEV_ROOT")
+                .unwrap_or_else(|_| "/private/tmp/fastgentic-p3-qualification".into()),
+        );
+        Self {
+            wac: root.join("wac/bin/wac"),
+            wasm_tools: root.join("wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
+        }
+    }
+}
+pub struct Product {
+    pub component: Vec<u8>,
+    pub definition: Vec<u8>,
+    pub lock: Lock,
+    pub capability: String,
+    pub permissions: BTreeSet<String>,
+}
+impl Product {
+    pub fn sign(
+        &self,
+        key_id: String,
+        key: &SigningKey,
+        tenant: String,
+        contract: String,
+        expiry: u64,
+    ) -> Result<Vec<u8>, Error> {
+        self.sign_entry(&self.capability, key_id, key, tenant, contract, expiry)
+    }
+    pub fn sign_entry(
+        &self,
+        entry: &str,
+        key_id: String,
+        key: &SigningKey,
+        tenant: String,
+        contract: String,
+        expiry: u64,
+    ) -> Result<Vec<u8>, Error> {
+        let def = json::parse(&self.definition)?;
+        let config = def["capabilities"]
+            .get(entry)
+            .ok_or(Error::Invalid("unknown capability"))?;
+        let permissions = serde_json::from_value(config["permissions"].clone())?;
+        let manifest = serde_json::to_string(&Manifest {
+            schema: 1,
+            abi: ABI.into(),
+            sha256: artifact::digest(&self.component),
+            tenant,
+            capability: entry.to_owned(),
+            contract,
+            max_grants: permissions,
+            valid_until_unix_ms: expiry,
+        })?;
+        let signature = hex::encode(key.sign(manifest.as_bytes()).to_bytes());
+        Ok(serde_json::to_vec(&SignedRelease {
+            key_id,
+            manifest,
+            signature,
+        })?)
+    }
+}
+fn read(path: &Path, limit: usize) -> Result<Vec<u8>, Error> {
+    let mut bytes = vec![];
+    std::fs::File::open(path)?
+        .take((limit + 1) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > limit {
+        return Err(Error::Invalid("file size limit"));
+    }
+    Ok(bytes)
+}
+fn local(root: &Path, path: &Path) -> Result<PathBuf, Error> {
+    if path.is_absolute() {
+        return Err(Error::Invalid("absolute dependency path"));
+    }
+    let resolved = root.join(path).canonicalize()?;
+    if !resolved.starts_with(root) {
+        return Err(Error::Invalid("dependency escapes source root"));
+    }
+    Ok(resolved)
+}
+fn no_remote_or_secrets(value: &Value) -> Result<(), Error> {
+    match value {
+        Value::Object(map) => {
+            for (key, value) in map {
+                if [
+                    "api_key",
+                    "password",
+                    "access_token",
+                    "private_key",
+                    "client_secret",
+                ]
+                .contains(&key.as_str())
+                {
+                    return Err(Error::Invalid(
+                        "credential values must be injected separately",
+                    ));
+                }
+                if key == "$ref" && !value.as_str().is_some_and(|s| s.starts_with('#')) {
+                    return Err(Error::Invalid("external schema references are forbidden"));
+                }
+                no_remote_or_secrets(value)?;
+            }
+        }
+        Value::Array(values) => {
+            for value in values {
+                no_remote_or_secrets(value)?;
+            }
+        }
+        _ => (),
+    }
+    Ok(())
+}
+fn schema(schema: &Value, value: Option<&Value>) -> Result<(), Error> {
+    no_remote_or_secrets(schema)?;
+    let validator = jsonschema::options()
+        .with_draft(jsonschema::Draft::Draft202012)
+        .build(schema)
+        .map_err(|_| Error::Schema)?;
+    if value.is_some_and(|value| !validator.is_valid(value)) {
+        return Err(Error::Schema);
+    }
+    Ok(())
+}
+fn merge(left: &mut Value, right: Value) -> Result<(), Error> {
+    let (Value::Object(left), Value::Object(right)) = (left, right) else {
+        return Err(Error::Invalid("modules must be objects"));
+    };
+    for (key, value) in right {
+        if let Some(prior) = left.get_mut(&key) {
+            merge(prior, value)?;
+        } else {
+            left.insert(key, value);
+        }
+    }
+    Ok(())
+}
+fn source(
+    root: &Path,
+    path: &Path,
+    stack: &mut BTreeSet<PathBuf>,
+    sources: &mut BTreeMap<String, String>,
+) -> Result<Value, Error> {
+    if stack.len() >= 16 {
+        return Err(Error::Invalid("module depth"));
+    }
+    let full = local(root, path)?;
+    if !stack.insert(full.clone()) {
+        return Err(Error::Invalid("module cycle"));
+    }
+    let bytes = read(&full, MAX_PAYLOAD)?;
+    sources.insert(
+        full.strip_prefix(root)
+            .map_err(|_| Error::Invalid("source root"))?
+            .to_string_lossy()
+            .into_owned(),
+        artifact::digest(&bytes),
+    );
+    if sources.len() > 32 {
+        return Err(Error::Invalid("module count"));
+    }
+    let mut value = json::parse(&bytes)?;
+    let includes = value
+        .as_object_mut()
+        .ok_or(Error::Invalid("application must be object"))?
+        .remove("$include");
+    let mut result = value!({});
+    if let Some(includes) = includes {
+        for include in includes.as_array().ok_or(Error::Invalid("include list"))? {
+            let include = include.as_str().ok_or(Error::Invalid("include path"))?;
+            let relative = full
+                .parent()
+                .ok_or(Error::Invalid("module directory"))?
+                .strip_prefix(root)
+                .map_err(|_| Error::Invalid("module root"))?
+                .join(include);
+            merge(&mut result, source(root, &relative, stack, sources)?)?;
+        }
+    }
+    merge(&mut result, value)?;
+    stack.remove(&full);
+    Ok(result)
+}
+fn registry(root: &Path) -> Result<BTreeMap<String, (Extension, String)>, Error> {
+    let mut registry = BTreeMap::new();
+    let mut remaining_bytes = match std::env::var("FASTGENTIC_REGISTRY_BYTE_BUDGET") {
+        Ok(value) => value
+            .parse::<usize>()
+            .map_err(|_| Error::Invalid("registry byte budget"))?,
+        Err(std::env::VarError::NotPresent) => 4 * 1024 * 1024,
+        Err(_) => return Err(Error::Invalid("registry byte budget")),
+    };
+    let mut files = std::fs::read_dir(root)?
+        .map(|v| v.map(|v| v.path()))
+        .collect::<Result<Vec<_>, _>>()?;
+    files.sort();
+    for path in files {
+        if !path
+            .file_name()
+            .is_some_and(|v| v.to_string_lossy().ends_with(".extension.json"))
+        {
+            continue;
+        }
+        let bytes = read(&path, MAX_PAYLOAD.min(remaining_bytes))?;
+        remaining_bytes -= bytes.len();
+        let value = json::parse(&bytes)?;
+        no_remote_or_secrets(&value)?;
+        let extension: Extension = serde_json::from_value(value)?;
+        if extension.id.is_empty()
+            || extension.id.len() > 128
+            || !extension
+                .id
+                .split('@')
+                .next()
+                .is_some_and(|name| name.contains(':') || name.contains('.'))
+            || !extension.id.contains('@')
+            || extension.runtime.world.is_empty()
+            || extension.conformance.is_empty()
+            || extension.permissions.len() > 64
+        {
+            return Err(Error::Invalid("extension manifest"));
+        }
+        schema(&extension.definition_schema, None)?;
+        schema(&extension.input_schema, None)?;
+        schema(&extension.output_schema, None)?;
+        if extension.effects.is_empty() || extension.execution.is_empty() {
+            return Err(Error::Invalid("execution metadata"));
+        }
+        let digest = artifact::digest(&bytes);
+        if registry
+            .insert(extension.id.clone(), (extension, digest))
+            .is_some()
+        {
+            return Err(Error::Invalid("duplicate kind"));
+        }
+    }
+    Ok(registry)
+}
+fn resolve(
+    id: &str,
+    registry: &BTreeMap<String, (Extension, String)>,
+    active: &mut BTreeSet<String>,
+    order: &mut Vec<String>,
+) -> Result<(), Error> {
+    if order.iter().any(|item| item == id) {
+        return Ok(());
+    }
+    if !active.insert(id.into()) {
+        return Err(Error::Invalid("component cycle"));
+    }
+    let (entry, _) = registry.get(id).ok_or(Error::UnknownKind)?;
+    for dependency in &entry.requires {
+        resolve(dependency, registry, active, order)?;
+    }
+    for binding in entry.bindings.values() {
+        if !entry.requires.contains(&binding.dependency) {
+            return Err(Error::Invalid("undeclared binding dependency"));
+        }
+    }
+    active.remove(id);
+    order.push(id.into());
+    Ok(())
+}
+// A WAC-bound dependency executes inside its caller's store. The host can
+// attenuate grants at a dispatch boundary, but cannot do so at an internal call.
+fn check_binding_permissions(
+    root: &Extension,
+    grants: &BTreeSet<String>,
+    registry: &BTreeMap<String, (Extension, String)>,
+) -> Result<(), Error> {
+    let mut stack = vec![root];
+    let mut visited = BTreeSet::new();
+    while let Some(entry) = stack.pop() {
+        if !visited.insert(&entry.id) {
+            continue;
+        }
+        if !grants.is_subset(&entry.permissions) {
+            return Err(Error::Invalid("static dependency permission ceiling"));
+        }
+        for binding in entry.bindings.values() {
+            stack.push(
+                &registry
+                    .get(&binding.dependency)
+                    .ok_or(Error::UnknownKind)?
+                    .0,
+            );
+        }
+    }
+    Ok(())
+}
+fn artifact(root: &Path, reference: &Artifact) -> Result<Vec<u8>, Error> {
+    let bytes = read(&local(root, &reference.path)?, 32 * 1024 * 1024)?;
+    if artifact::digest(&bytes) != reference.sha256 {
+        return Err(Error::Digest);
+    }
+    if bytes.get(..8) != Some(b"\0asm\x0d\0\x01\0") {
+        return Err(Error::Incompatible);
+    }
+    Ok(bytes)
+}
+fn tool(path: &Path, args: &[String], directory: &Path) -> Result<(), Error> {
+    let log =
+        std::fs::File::create(directory.join(
+            format!("{}.log",path.file_name().ok_or(Error::Composition)?.to_string_lossy()),
+        ))?;
+    let mut command = Command::new(path);
+    command
+        .args(args)
+        .current_dir(directory)
+        .stdin(std::process::Stdio::null())
+        .stdout(log.try_clone()?)
+        .stderr(log);
+    // Poll the process rather than letting a tool hang the compiler indefinitely.
+    let mut child = command.spawn()?;
+    let start = std::time::Instant::now();
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return if status.success() {
+                Ok(())
+            } else {
+                Err(Error::Composition)
+            };
+        }
+        if start.elapsed() > std::time::Duration::from_secs(30) {
+            child.kill()?;
+            child.wait()?;
+            return Err(Error::Composition);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+/// Embed a canonical definition behind the existing WIT data interface.
+pub fn embed_definition(input: &Path, out: &Path) -> Result<(), Error> {
+    let value = json::parse(&read(input, MAX_PAYLOAD)?)?;
+    no_remote_or_secrets(&value)?;
+    let canonical = json::canonical(&value)?;
+    std::fs::write(out, data_component(&canonical, &canonical))?;
+    Ok(())
+}
+fn data_component(definition: &[u8], lowered: &[u8]) -> String {
+    let escape = |bytes: &[u8]| {
+        bytes
+            .iter()
+            .map(|b| format!("\\{b:02x}"))
+            .collect::<String>()
+    };
+    let mut descriptor = 16u32.to_le_bytes().to_vec();
+    descriptor.extend((definition.len() as u32).to_le_bytes());
+    descriptor.extend((16 + definition.len() as u32).to_le_bytes());
+    descriptor.extend((lowered.len() as u32).to_le_bytes());
+    let mut payload = definition.to_vec();
+    payload.extend(lowered);
+    let pages = (payload.len() + 16).div_ceil(65_536).max(1);
+    format!(
+        r#"(component
+        (core module $m
+          (memory (export "memory") {pages})
+          (data (i32.const 0) "{}")
+          (data (i32.const 16) "{}")
+          (func (export "get") (result i32) (i32.const 0))
+          (func (export "get-lowered") (result i32) (i32.const 8)))
+        (core instance $i (instantiate $m))
+        (func $get (result (list u8)) (canon lift (core func $i "get") (memory (core memory $i "memory"))))
+        (func $lowered (result (list u8)) (canon lift (core func $i "get-lowered") (memory (core memory $i "memory"))))
+        (instance $data (export "get" (func $get)) (export "get-lowered" (func $lowered)))
+        (export "fastgentic:definition/data@0.1.0" (instance $data)))"#,
+        escape(&descriptor),
+        escape(&payload)
+    )
+}
+/// Compose registered implementations and bind their signed capability names.
+pub async fn compile(
+    source_path: &Path,
+    registry_path: &Path,
+    work: &Path,
+    tools: &Tools,
+) -> Result<Product, Error> {
+    let source_path = source_path.canonicalize()?;
+    let root = source_path
+        .parent()
+        .ok_or(Error::Invalid("source directory"))?;
+    let mut sources = BTreeMap::new();
+    let mut definition = source(
+        root,
+        Path::new(
+            source_path
+                .file_name()
+                .ok_or(Error::Invalid("source file"))?,
+        ),
+        &mut BTreeSet::new(),
+        &mut sources,
+    )?;
+    no_remote_or_secrets(&definition)?;
+    schema(
+        &value!({"type":"object","required":["schema_version","application_id","version","capabilities"],"additionalProperties":false,"properties":{"schema_version":{"const":"1.0"},"application_id":{"type":"string","minLength":1,"maxLength":128},"version":{"type":"string","minLength":1},"capabilities":{"type":"object","minProperties":1},"exports":{"type":"object"},"schemas":{"type":"object"},"ui":{"type":"object"},"policies":{"type":"object"},"dependencies":{"type":"object"},"triggers":{"type":"object"},"tests":{"type":"object"}}}),
+        Some(&definition),
+    )?;
+    let caps = definition["capabilities"]
+        .as_object()
+        .ok_or(Error::Invalid("capabilities"))?;
+    let registry_path = registry_path.canonicalize()?;
+    let registry = registry(&registry_path)?;
+    let mut order = vec![];
+    let mut roots: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut authored_caps = serde_json::Map::new();
+    let mut lowered_caps = serde_json::Map::new();
+    for (capability, raw) in caps {
+        if capability.is_empty() || capability.len() > 128 {
+            return Err(Error::Invalid("capability ID"));
+        }
+        let mut cap = raw.clone();
+        let kind = cap["kind"]
+            .as_str()
+            .ok_or(Error::Invalid("kind"))?
+            .to_owned();
+        resolve(&kind, &registry, &mut BTreeSet::new(), &mut order)?;
+        let (extension, _) = registry.get(&kind).ok_or(Error::UnknownKind)?;
+        if extension.runtime.world != ABI {
+            return Err(Error::Incompatible);
+        }
+        schema(&extension.definition_schema, Some(&cap))?;
+        let mut authored_cap = cap.clone();
+        if let Some(lowering) = &extension.lowering {
+            if lowering.world != ABI {
+                return Err(Error::Incompatible);
+            }
+            let bytes = artifact(&registry_path, lowering)?;
+            let input = json::canonical(&cap)?;
+            let first = sandbox::lower(&bytes, input.clone()).await?;
+            let second = sandbox::lower(&bytes, input).await?;
+            if first != second {
+                return Err(Error::Lowering);
+            }
+            cap = json::parse(&first)?;
+            if cap["kind"] != kind {
+                return Err(Error::Lowering);
+            }
+            schema(&extension.definition_schema, Some(&cap))?;
+        }
+        let grants: BTreeSet<String> = match authored_cap.get("permissions") {
+            Some(v) => serde_json::from_value(v.clone())?,
+            None => extension.permissions.clone(),
+        };
+        if !grants.is_subset(&extension.permissions) {
+            return Err(Error::Invalid("permission exceeds registered ceiling"));
+        }
+        check_binding_permissions(extension, &grants, &registry)?;
+        let contract = |key: &str, fallback: &Value| -> Result<Value, Error> {
+            if !extension.derived_contracts {
+                return Ok(fallback.clone());
+            }
+            if extension.lowering.is_none() {
+                return Err(Error::Invalid("derived contracts require a validator"));
+            }
+            let derived = cap.get(key).ok_or(Error::Lowering)?;
+            schema(derived, None)?;
+            Ok(derived.clone())
+        };
+        for (key, expected) in [
+            (
+                "input_schema",
+                contract("input_schema", &extension.input_schema)?,
+            ),
+            (
+                "output_schema",
+                contract("output_schema", &extension.output_schema)?,
+            ),
+            ("effects", Value::String(extension.effects.clone())),
+            ("permissions", serde_json::to_value(grants)?),
+        ] {
+            for config in [&mut authored_cap, &mut cap] {
+                if config.get(key).is_some_and(|actual| actual != &expected) {
+                    return Err(Error::Invalid("incompatible registered contract"));
+                }
+                config
+                    .as_object_mut()
+                    .ok_or(Error::Invalid("capability"))?
+                    .insert(key.into(), expected.clone());
+            }
+        }
+        schema(&extension.definition_schema, Some(&cap))?;
+        schema(&extension.definition_schema, Some(&authored_cap))?;
+        roots.entry(kind).or_default().push(capability.clone());
+        authored_caps.insert(capability.clone(), authored_cap);
+        lowered_caps.insert(capability.clone(), cap);
+    }
+    let exports = definition["exports"].as_object();
+    if exports.is_some_and(|m| m.keys().any(|id| !caps.contains_key(id))) {
+        return Err(Error::Invalid("unknown exported capability"));
+    }
+    let capability = exports
+        .and_then(|m| m.keys().next())
+        .or_else(|| caps.keys().next())
+        .ok_or(Error::Invalid("empty application"))?
+        .clone();
+    let permissions = serde_json::from_value(authored_caps[&capability]["permissions"].clone())?;
+    let router = if roots.len() > 1 {
+        let a: Artifact = serde_json::from_slice(&read(&registry_path.join("router.json"), 8192)?)?;
+        if a.world != ABI {
+            return Err(Error::Incompatible);
+        }
+        Some(a)
+    } else {
+        None
+    };
+    let mut pins = serde_json::Map::new();
+    for id in &order {
+        let (entry, manifest) = registry.get(id).ok_or(Error::UnknownKind)?;
+        pins.insert(id.clone(),value!({"component_sha256":entry.runtime.sha256,"manifest_sha256":manifest,"lowering_sha256":entry.lowering.as_ref().map(|value|&value.sha256)}));
+    }
+    if let Some(a) = &router {
+        pins.insert("$router".into(), value!({"component_sha256":a.sha256}));
+    }
+    if let Some(existing) = definition.get("dependencies") {
+        for (id, pin) in existing
+            .as_object()
+            .ok_or(Error::Invalid("dependency lock"))?
+        {
+            if pins.get(id) != Some(pin) {
+                return Err(Error::Digest);
+            }
+        }
+    }
+    definition["dependencies"] = Value::Object(pins);
+    definition["capabilities"] = Value::Object(authored_caps);
+    let canonical = json::canonical(&definition)?;
+    let mut lowered_definition = definition;
+    lowered_definition["capabilities"] = Value::Object(lowered_caps);
+    let lowered = json::canonical(&lowered_definition)?;
+    if canonical.len() > MAX_PAYLOAD || lowered.len() > MAX_PAYLOAD {
+        return Err(Error::Invalid("definition size"));
+    }
+    std::fs::create_dir_all(work)?;
+    let work = work.canonicalize()?;
+    std::fs::write(work.join("definition.json"), &canonical)?;
+    std::fs::write(
+        work.join("definition.wat"),
+        data_component(&canonical, &lowered),
+    )?;
+    tool(
+        &tools.wasm_tools,
+        &[
+            "parse".into(),
+            "definition.wat".into(),
+            "-o".into(),
+            "definition.wasm".into(),
+        ],
+        &work,
+    )?;
+    let mut recipe =
+        "package fastgentic:application;\nlet definition = new fastgentic:data {};\n".to_owned();
+    let mut arguments = vec![
+        "compose".into(),
+        "compose.wac".into(),
+        "--dep".into(),
+        format!("fastgentic:data={}", work.join("definition.wasm").display()),
+    ];
+    let mut locked = BTreeMap::new();
+    let mut manifests = BTreeMap::new();
+    let mut graph = BTreeMap::new();
+    let mut aliases = BTreeMap::new();
+    for (index, id) in order.iter().enumerate() {
+        let (entry, manifest_digest) = registry.get(id).ok_or(Error::UnknownKind)?;
+        let bytes = artifact(&registry_path, &entry.runtime)?;
+        let filename = format!("runtime{index}.wasm");
+        std::fs::write(work.join(&filename), &bytes)?;
+        aliases.insert(id.clone(), index);
+        recipe.push_str(&format!(
+            "let node{index} = new fastgentic:runtime{index} {{\n"
+        ));
+        if roots.contains_key(id) {
+            recipe.push_str("  \"fastgentic:definition/data@0.1.0\": definition[\"fastgentic:definition/data@0.1.0\"],\n");
+        }
+        for (import, binding) in &entry.bindings {
+            let dependency = aliases
+                .get(&binding.dependency)
+                .ok_or(Error::Invalid("dependency order"))?;
+            recipe.push_str(&format!(
+                "  {}: node{dependency}[{}],\n",
+                serde_json::to_string(import)?,
+                serde_json::to_string(&binding.export)?
+            ));
+        }
+        recipe.push_str("  ...\n};\n");
+        arguments.extend([
+            "--dep".into(),
+            format!(
+                "fastgentic:runtime{index}={}",
+                work.join(filename).display()
+            ),
+        ]);
+        locked.insert(id.clone(), entry.runtime.clone());
+        manifests.insert(id.clone(), manifest_digest.clone());
+        graph.insert(id.clone(), entry.requires.clone());
+        if let Some(lowering) = &entry.lowering {
+            locked.insert(format!("{id}#lowering"), lowering.clone());
+        }
+    }
+    let mut branches: Vec<_> = roots
+        .into_iter()
+        .map(|(kind, caps)| (format!("node{}", aliases[&kind]), caps))
+        .collect();
+    if let Some(a) = router {
+        let path = work.join("router.wasm");
+        std::fs::write(&path, artifact(&registry_path, &a)?)?;
+        arguments.extend([
+            "--dep".into(),
+            format!("fastgentic:router={}", path.display()),
+        ]);
+        locked.insert("$router".into(), a);
+    }
+    let mut index = 0;
+    while branches.len() > 1 {
+        let mut next = Vec::new();
+        let mut iter = branches.into_iter();
+        while let Some((left, mut caps)) = iter.next() {
+            let Some((right, others)) = iter.next() else {
+                next.push((left, caps));
+                break;
+            };
+            let choices: BTreeMap<_, _> = caps
+                .iter()
+                .map(|id| (id, true))
+                .chain(others.iter().map(|id| (id, false)))
+                .collect();
+            let data = data_component(&canonical, &serde_json::to_vec(&choices)?);
+            let wat = format!("split{index}.wat");
+            let wasm = format!("split{index}.wasm");
+            std::fs::write(work.join(&wat), data)?;
+            tool(
+                &tools.wasm_tools,
+                &["parse".into(), wat, "-o".into(), wasm.clone()],
+                &work,
+            )?;
+            arguments.extend([
+                "--dep".into(),
+                format!("fastgentic:split{index}={}", work.join(wasm).display()),
+            ]);
+            recipe.push_str(&format!(r#"let split{index} = new fastgentic:split{index} {{}};
+let branch{index} = new fastgentic:router {{left: {left}["{ABI}"], right: {right}["{ABI}"], "fastgentic:definition/data@0.1.0": split{index}["fastgentic:definition/data@0.1.0"], ...}};
+"#));
+            caps.extend(others);
+            next.push((format!("branch{index}"), caps));
+            index += 1;
+        }
+        branches = next;
+    }
+    let (main, _) = branches.pop().ok_or(Error::Invalid("empty graph"))?;
+    recipe.push_str(&format!("export {main}[\"{ABI}\"];\n"));
+    std::fs::write(work.join("compose.wac"), recipe)?;
+    arguments.extend(["-o".into(), "application.wasm".into()]);
+    tool(&tools.wac, &arguments, &work)?;
+    tool(
+        &tools.wasm_tools,
+        &[
+            "validate".into(),
+            "--features".into(),
+            "all".into(),
+            "application.wasm".into(),
+        ],
+        &work,
+    )?;
+    let component = read(&work.join("application.wasm"), 32 * 1024 * 1024)?;
+    // Prove the generic ABI through actual nominal/typed host bindings.
+    let requirements = sandbox::check_abi(&component).await?;
+    std::fs::write(
+        work.join("application.resources.json"),
+        serde_json::to_vec_pretty(
+            &value!({"schema":1,"sha256":artifact::digest(&component),"requirements":requirements,"core_declarations":crate::declarations::read(&component)?}),
+        )?,
+    )?;
+    let lock = Lock {
+        schema: 1,
+        definition_sha256: artifact::digest(&canonical),
+        sources,
+        components: locked,
+        manifests,
+        graph,
+    };
+    std::fs::write(
+        work.join("application.lock.json"),
+        serde_json::to_vec_pretty(&lock)?,
+    )?;
+    Ok(Product {
+        component,
+        definition: canonical,
+        lock,
+        capability,
+        permissions,
+    })
+}

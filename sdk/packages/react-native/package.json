@@ -1,0 +1,28 @@
+{
+  "name": "@fastgentic/react-native",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@fastgentic/client": "0.1.0",
+    "@json-render/react-native": "0.23.2",
+    "@json-render/core": "0.23.2",
+    "zod": "^4",
+    "@fastgentic/react": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.2.3",
+    "react-native": "0.88.x"
+  }
+}

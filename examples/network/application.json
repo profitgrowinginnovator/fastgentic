@@ -1,0 +1,148 @@
+{
+  "application_id": "network",
+  "version": "1.0.0",
+  "schema_version": "1.0",
+  "capabilities": {
+    "topology": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "entities": {
+          "device": {
+            "fields": {
+              "node": "text",
+              "link": "text",
+              "engineer": "text"
+            },
+            "key": "node",
+            "relations": []
+          }
+        },
+        "inputs": {
+          "node": "text"
+        },
+        "outputs": {
+          "node": "node",
+          "link": "link",
+          "engineer": "engineer"
+        },
+        "output_types": {
+          "node": "text",
+          "link": "text",
+          "engineer": "text"
+        },
+        "schema_version": 1,
+        "statements": [
+          {
+            "id": "read_node",
+            "entity": "device",
+            "mode": "read",
+            "parameters": [
+              [
+                "node",
+                "node"
+              ]
+            ],
+            "columns": [
+              "node",
+              "link",
+              "engineer"
+            ]
+          }
+        ]
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:read_node"
+      ]
+    },
+    "diagnose": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "fields": {
+          "link": "text",
+          "action": "text"
+        },
+        "inputs": [
+          "link"
+        ],
+        "outputs": {
+          "action": "action"
+        },
+        "steps": [
+          {
+            "op": "branch",
+            "field": "link",
+            "equals": "down",
+            "yes": [
+              {
+                "op": "set",
+                "into": "action",
+                "value": "Inspect optical link and confirm power on site"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "action",
+                "value": "Verify link telemetry on site"
+              }
+            ]
+          }
+        ]
+      },
+      "permissions": []
+    },
+    "playbooks": {
+      "kind": "fastgentic.knowledge@1",
+      "config": {
+        "index": "policy-index",
+        "contract": "local.policy-index@1",
+        "top_k": 1
+      },
+      "permissions": [
+        "document:operations",
+        "fs:policy-index",
+        "index:read",
+        "invoke:policy-index",
+        "tcp:connect:127.0.0.1:49312"
+      ]
+    },
+    "incident": {
+      "kind": "network.incident@1",
+      "config": {
+        "operation": "triage"
+      },
+      "permissions": [
+        "document:operations",
+        "fs:mcp-client",
+        "fs:policy-index",
+        "fs:sql",
+        "index:read",
+        "invoke:diagnose",
+        "invoke:mcp-client",
+        "invoke:model",
+        "invoke:playbooks",
+        "invoke:policy-index",
+        "invoke:sql",
+        "invoke:topology",
+        "mcp:tool:maintenance_window",
+        "model:assess",
+        "sql:read_node",
+        "tcp:connect:127.0.0.1:49312",
+        "tcp:connect:127.0.0.1:49313"
+      ]
+    }
+  },
+  "exports": {
+    "topology": {
+      "protocols": [
+        "a2a",
+        "ag-ui"
+      ]
+    },
+    "incident": {
+      "protocols": []
+    }
+  }
+}

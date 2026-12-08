@@ -1,0 +1,157 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { FastgenticClient } from "@fastgentic/client";
+const input = { threadId: "case", runId: "run", text: "edge-a" };
+const started = { type: "RUN_STARTED", threadId: "case", runId: "run" };
+const end = { ...started, type: "RUN_FINISHED" };
+function fixture(events) {
+  let calls = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (_url, opts) => {
+      calls++;
+      assert.equal(opts.credentials, "omit");
+      assert.equal(opts.redirect, "error");
+      return new Response(
+        new ReadableStream({
+          start(stream) {
+            const bytes = new TextEncoder().encode(
+              events
+                .map((e) => "data: " + JSON.stringify(e) + "\r\n\r\n")
+                .join(""),
+            );
+            for (let i = 0; i < bytes.length; i += 3)
+              stream.enqueue(bytes.slice(i, i + 3));
+            stream.close();
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } },
+      );
+    },
+  });
+  return { client, calls: () => calls };
+}
+test("incremental UTF-8 decoding, CRLF and run correlation", async () => {
+  const events = [
+    started,
+    { type: "TEXT_MESSAGE_START", messageId: "m", role: "assistant" },
+    { type: "TEXT_MESSAGE_CONTENT", messageId: "m", delta: "héllo" },
+    { type: "TEXT_MESSAGE_END", messageId: "m" },
+    end,
+  ];
+  assert.deepEqual(
+    await Array.fromAsync(fixture(events).client.runAgent(input)),
+    events,
+  );
+});
+test("reject incomplete, unrelated and malformed streams without repeating a POST", async () => {
+  for (const events of [
+    [started],
+    [{ ...started, runId: "other" }],
+    [started, { type: "TEXT_MESSAGE_END", messageId: "x" }],
+    [started, { type: "unknown" }],
+  ]) {
+    const f = fixture(events);
+    await assert.rejects(Array.fromAsync(f.client.runAgent(input)));
+    assert.equal(f.calls(), 1);
+  }
+});
+test("credential origin restrictions and abort", async () => {
+  for (const endpoint of [
+    "http://example.org",
+    "https://user:x@example.org",
+    "https://example.org/?token=x",
+  ])
+    assert.throws(
+      () => new FastgenticClient({ endpoint, getAccessToken: async () => "" }),
+    );
+  const f = fixture([]);
+  await assert.rejects(
+    Array.fromAsync(f.client.runAgent(input, AbortSignal.abort())),
+  );
+  assert.equal(f.calls(), 0);
+});
+
+test("resume validates the returned execution and never retries rejected actions", async () => {
+  const result = {
+    execution: "case",
+    status: "waiting",
+    revision: 2,
+    output_json: null,
+    subscription: "review",
+    failure: null,
+  };
+  let calls = 0;
+  let reply = result;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (url, init) => {
+      calls++;
+      assert.equal(url.pathname, "/resume");
+      assert.deepEqual(JSON.parse(init.body), { execution: "case" });
+      return Response.json(reply);
+    },
+  });
+  assert.deepEqual(await client.resume("case"), result);
+  reply = { ...result, execution: "other" };
+  await assert.rejects(client.resume("case"), /identity mismatch/);
+  reply = { ...result, revision: -1 };
+  await assert.rejects(client.resume("case"), /Invalid execution response/);
+  assert.equal(calls, 3);
+});
+
+test("reject a mismatched execution, unoffered control and invalid event cursor", async () => {
+  const snapshot = {
+    execution: "sample",
+    status: "completed",
+    revision: 5,
+    output_json: "{}",
+    subscription: null,
+    failure: null,
+  };
+  let reply = {
+    snapshot,
+    events: [{ id: "other:2:event", kind: "claim", revision: 2 }],
+    cursor: "other:2:event",
+    more: false,
+    reset: false,
+  };
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "synthetic",
+    fetch: async () => Response.json(reply),
+  });
+  await assert.rejects(client.history("sample"), /Invalid history event/);
+  reply = {
+    ...reply,
+    events: [],
+    cursor: null,
+    snapshot: { ...snapshot, execution: "another" },
+  };
+  await assert.rejects(client.history("sample"), /identity mismatch/);
+  reply = { protocol: 1, components: ["Unknown@1"] };
+  await assert.rejects(
+    client.negotiate(["NetworkTopology@1"]),
+    /Incompatible session/,
+  );
+});
+
+test("concurrent SDK reads share credential renewal and a later call can refresh", async () => {
+  let tokens = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => {
+      tokens++;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      return "temporary";
+    },
+    fetch: async () =>
+      Response.json({ protocol: 1, capabilities: ["network.topology"] }),
+  });
+  await Promise.all([client.discover(), client.discover()]);
+  assert.equal(tokens, 1);
+  await client.discover();
+  assert.equal(tokens, 2);
+});

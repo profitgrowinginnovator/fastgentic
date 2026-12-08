@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "application_id": "conveyancing",
+  "version": "1.0.0",
+  "capabilities": {
+    "review": {
+      "kind": "fastgentic.human@1",
+      "config": {
+        "firm": "firm",
+        "jurisdiction": "EW",
+        "skill": "review",
+        "workforce": "workforce",
+        "contract": "workforce.claim@1",
+        "operation": "case",
+        "connection": "tcp:connect:127.0.0.1:49273",
+        "reference": {
+          "case_id": "case",
+          "original": "9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9",
+          "clause": "Inspection period: ten working days.",
+          "policy": "For this synthetic exercise the inspection period must be at least fifteen working days."
+        }
+      },
+      "permissions": [
+        "fs:workforce",
+        "invoke:model",
+        "invoke:workforce",
+        "model:assess",
+        "tcp:connect:127.0.0.1:49273",
+        "workforce:collect:case",
+        "workforce:offer:case"
+      ]
+    },
+    "research": {
+      "kind": "fastgentic.human@1",
+      "config": {
+        "firm": "firm",
+        "jurisdiction": "EW",
+        "skill": "review",
+        "workforce": "workforce",
+        "contract": "workforce.claim@1",
+        "operation": "research",
+        "connection": "tcp:connect:127.0.0.1:49273",
+        "reference": {
+          "case_id": "case",
+          "original": "9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9",
+          "clause": "Inspection period: ten working days.",
+          "policy": "For this synthetic exercise the inspection period must be at least fifteen working days."
+        }
+      },
+      "permissions": [
+        "delegate:research-agent",
+        "fs:workforce",
+        "invoke:model",
+        "invoke:research-agent",
+        "invoke:workforce",
+        "model:assess",
+        "tcp:connect:127.0.0.1:49273",
+        "workforce:human",
+        "workforce:research",
+        "workforce:verify-claim"
+      ]
+    },
+    "research-agent": {
+      "kind": "fastgentic.human@1",
+      "config": {
+        "firm": "firm",
+        "jurisdiction": "EW",
+        "skill": "review",
+        "workforce": "workforce",
+        "contract": "workforce.claim@1",
+        "operation": "research-worker",
+        "connection": "tcp:connect:127.0.0.1:49273",
+        "reference": {
+          "case_id": "case",
+          "original": "9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9",
+          "clause": "Inspection period: ten working days.",
+          "policy": "For this synthetic exercise the inspection period must be at least fifteen working days."
+        }
+      },
+      "permissions": [
+        "fs:workforce",
+        "invoke:model",
+        "invoke:workforce",
+        "model:assess",
+        "tcp:connect:127.0.0.1:49273",
+        "workforce:verify-claim"
+      ]
+    }
+  },
+  "exports": {
+    "review": {
+      "protocols": []
+    },
+    "research": {
+      "protocols": []
+    }
+  },
+  "ui": {
+    "review": {
+      "id": "case-review@1",
+      "widgets": [
+        "comparison",
+        "findings",
+        "actions"
+      ],
+      "resources": {
+        "workspace.js": "5c4275ccbb7f0a4f2a0bd5c99743dbb0a775b51dacf8786124f6cd0847b330d2",
+        "index.html": "05f2c7c8ec4755509c7254ace31111999e04ed2a28060211e102c858ac4c6ee0"
+      }
+    }
+  }
+}

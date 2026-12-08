@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "application_id": "onboarding",
+  "version": "1.0.0",
+  "capabilities": {
+    "start": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "fields": {
+          "reference": "text",
+          "consent": "boolean",
+          "stage": "text"
+        },
+        "inputs": [
+          "reference",
+          "consent"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "consent",
+            "equals": true,
+            "yes": [
+              {
+                "op": "set",
+                "into": "stage",
+                "value": "awaiting_identity_check"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "stage",
+                "value": "awaiting_consent"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "reference": "reference",
+          "stage": "stage"
+        }
+      },
+      "permissions": []
+    }
+  },
+  "exports": {
+    "start": {
+      "protocols": []
+    }
+  },
+  "tests": {
+    "awaiting_identity_check": {
+      "capability": "start",
+      "input": {
+        "reference": "synthetic-42",
+        "consent": true
+      },
+      "expected": {
+        "reference": "synthetic-42",
+        "stage": "awaiting_identity_check"
+      }
+    },
+    "awaiting_consent": {
+      "capability": "start",
+      "input": {
+        "reference": "synthetic-42",
+        "consent": false
+      },
+      "expected": {
+        "reference": "synthetic-42",
+        "stage": "awaiting_consent"
+      }
+    }
+  }
+}

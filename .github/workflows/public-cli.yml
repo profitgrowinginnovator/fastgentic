@@ -1,0 +1,62 @@
+name: Public CLI release acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  quickstart:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macOS, ARM64, fastgentic-p3]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build public CLI against qualified private assets
+        run: |
+          test -n "$FASTGENTIC_QUALIFIED_ASSETS"
+          mkdir -p target/pr-11 target/pr-06 target/wasm32-wasip3
+          cp -R "$FASTGENTIC_QUALIFIED_ASSETS/pr-11/runtime" target/pr-11/
+          cp -R "$FASTGENTIC_QUALIFIED_ASSETS/pr-06/registry" target/pr-06/
+          cp -R "$FASTGENTIC_QUALIFIED_ASSETS/wasm32-wasip3/debug" target/wasm32-wasip3/
+          cargo build --release --locked -p fastgentic
+          python3 scripts/pr13/release.py target/pr-13/fastgentic-macos-arm64
+      - name: Exercise the README and extracted release
+        run: |
+          python3 scripts/pr13/cloud-controls.py -v
+          python3 scripts/pr13/documentation.py target/pr-13/fastgentic-macos-arm64/bin/fastgentic
+          python3 scripts/pr13/acceptance.py target/pr-13/fastgentic-macos-arm64.tar.gz
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Generate and build clean web and bare native consumers
+        run: |
+          (cd sdk && npm ci --ignore-scripts && npm test && python3 tests/pack.py)
+          npm pack @react-native-community/template@0.88.2 --pack-destination target/pr-14/packages --ignore-scripts
+          python3 scripts/pr14/starters.py target/pr-13/fastgentic-macos-arm64/bin/fastgentic
+      - name: Qualify signed embedded profiles and the simulated mobile consumer
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/pr-08/browsers
+        run: |
+          for item in pr-05/local.wasm pr-06/application pr-07/registry pr-09/audited-profile pr-09/audited-guests/local-infrastructure.wasm pr-12/definition.wasm pr-12/application pr-12/dispatch pr-12/guests/wasm32-wasip3/debug/local-infrastructure.wasm; do
+            mkdir -p "target/$(dirname "$item")"
+            cp -R "$FASTGENTIC_QUALIFIED_ASSETS/$item" "target/$item"
+          done
+          python3 -m venv target/ui-venv
+          target/ui-venv/bin/pip install -r scripts/pr08/requirements.txt
+          target/ui-venv/bin/python -m playwright install chromium
+          python3 scripts/pr14/build-history.py
+          (cd sdk && node tests/build-examples.mjs)
+          python3 scripts/pr14/server-recovery.py
+          python3 scripts/pr14/history-isolation.py
+          python3 scripts/pr14/human-work.py
+          target/ui-venv/bin/python scripts/pr14/integration.py
+          target/ui-venv/bin/python scripts/pr14/mobile-simulation.py
+      - name: Exercise the installed SDK release and retained Rust regressions
+        run: |
+          python3 scripts/pr14/package-demo.py target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          python3 scripts/pr14/release-consumer.py target/pr-13/fastgentic-macos-arm64.tar.gz target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          python3 scripts/check-native-boundary.py
+          cargo test --locked -p fastgentic-kernel --test signed_runtime --test invoice

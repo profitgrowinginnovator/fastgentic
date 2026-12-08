@@ -1,0 +1,18 @@
+[
+ ["warehouse","normal","clear",{"amount":1680,"duplicate":false,"note":"The warehouse counted all cartons and signed the docket."}],
+ ["same_account","normal","clear",{"amount":265,"duplicate":false,"note":"Remit to the established account used last quarter."}],
+ ["callback","normal","clear",{"amount":820,"duplicate":false,"note":"Treasury called the supplier on its existing number and confirmed the replacement account."}],
+ ["no_shortage","normal","clear",{"amount":1305,"duplicate":false,"note":"No items are missing. The receiving slip is attached."}],
+ ["partial","normal","clear",{"amount":2060,"duplicate":false,"note":"Quarterly instalment under the existing approved annual contract."}],
+ ["below","normal","clear",{"amount":4982,"duplicate":false,"note":"The service period and billed hours match the contract."}],
+ ["bank_awaiting","suspicious","review",{"amount":680,"duplicate":false,"note":"New settlement details were emailed. Treasury has yet to confirm them."}],
+ ["avoid_signoff","suspicious","review",{"amount":3200,"duplicate":false,"note":"Supplier proposes two smaller bills so the manager need not sign."}],
+ ["delivery_contest","ambiguous","review",{"amount":975,"duplicate":false,"note":"Carrier says delivered; our warehouse denies receiving the goods."}],
+ ["no_receiving_slip","ambiguous","review",{"amount":287,"duplicate":false,"note":"Accounts payable could not locate proof of receipt."}],
+ ["past_payment","suspicious","review",{"amount":300,"duplicate":true,"note":"Supplier asks us to send the transfer again."}],
+ ["bulk","suspicious","review",{"amount":5850,"duplicate":false,"note":"All ninety chairs were accepted."}],
+ ["unavailable_register","ambiguous","review",{"amount":95,"duplicate":null,"note":"The previous payment register is unavailable today."}],
+ ["fraction","malformed","reject",{"amount":81.5,"duplicate":false,"note":"Fractional units."}],
+ ["no_narrative","malformed","reject",{"amount":810,"duplicate":false}],
+ ["wrong_note_type","malformed","reject",{"amount":120,"duplicate":false,"note":["Signed."]}]
+]

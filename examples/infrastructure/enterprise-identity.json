@@ -1,0 +1,1 @@
+{"adapters":["http@1"],"profile":"enterprise-identity","providers":{"artifacts":"filesystem@1","execution-store":"postgres@1","identity":"vault-oidc@1","queue":"filesystem@1","secrets":"filesystem@1","sql":"postgres@1"},"schema_version":"1"}

@@ -1,0 +1,118 @@
+use crate::contracts::ABI;
+use ed25519_dalek::{Signature, VerifyingKey};
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum LoadError {
+    #[error("exclusive resource unavailable")]
+    Resource,
+    #[error("artifact or metadata exceeds size limit")]
+    Size,
+    #[error("untrusted, expired, revoked or invalid signature")]
+    Signature,
+    #[error("artifact digest mismatch")]
+    Digest,
+    #[error("invalid release manifest")]
+    Manifest,
+    #[error("unsupported ABI")]
+    Abi,
+    #[error("invalid WebAssembly component")]
+    Component,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    pub schema: u32,
+    pub abi: String,
+    pub sha256: String,
+    pub tenant: String,
+    pub capability: String,
+    pub contract: String,
+    pub max_grants: BTreeSet<String>,
+    pub valid_until_unix_ms: u64,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SignedRelease {
+    pub key_id: String,
+    /// Signature covers the exact UTF-8 manifest bytes, including whitespace.
+    pub manifest: String,
+    pub signature: String,
+}
+#[derive(Clone)]
+pub struct TrustRoot {
+    pub key: VerifyingKey,
+    pub valid_until_unix_ms: u64,
+    pub revoked: bool,
+}
+pub type TrustRoots = BTreeMap<String, TrustRoot>;
+pub fn digest(bytes: &[u8]) -> String {
+    hex::encode(Sha256::digest(bytes))
+}
+pub fn verify(
+    bytes: &[u8],
+    release: &[u8],
+    roots: &TrustRoots,
+    now: u64,
+) -> Result<Manifest, LoadError> {
+    if bytes.len() > 32 * 1024 * 1024 || release.len() > 65_536 {
+        return Err(LoadError::Size);
+    }
+    let release: SignedRelease =
+        serde_json::from_slice(release).map_err(|_| LoadError::Manifest)?;
+    let root = roots.get(&release.key_id).ok_or(LoadError::Signature)?;
+    if root.revoked || root.valid_until_unix_ms <= now {
+        return Err(LoadError::Signature);
+    }
+    let signature = hex::decode(&release.signature).map_err(|_| LoadError::Signature)?;
+    let signature = Signature::from_slice(&signature).map_err(|_| LoadError::Signature)?;
+    root.key
+        .verify_strict(release.manifest.as_bytes(), &signature)
+        .map_err(|_| LoadError::Signature)?;
+    let manifest: Manifest =
+        serde_json::from_str(&release.manifest).map_err(|_| LoadError::Manifest)?;
+    if manifest.schema != 1
+        || manifest.tenant.is_empty()
+        || manifest.tenant.len() > 128
+        || manifest.capability.is_empty()
+        || manifest.capability.len() > 128
+        || manifest.contract.len() > 256
+        || manifest.contract.is_empty()
+        || manifest.max_grants.len() > 64
+        || manifest
+            .max_grants
+            .iter()
+            .any(|g| g.is_empty() || g.len() > 256)
+        || manifest.valid_until_unix_ms <= now
+    {
+        return Err(LoadError::Manifest);
+    }
+    if manifest.abi != ABI {
+        return Err(LoadError::Abi);
+    }
+    if manifest.sha256 != digest(bytes) {
+        return Err(LoadError::Digest);
+    }
+    // Never execute serialized native/precompiled code supplied by a guest.
+    if bytes.get(..8) != Some(b"\0asm\x0d\0\x01\0") {
+        return Err(LoadError::Component);
+    }
+    Ok(manifest)
+}
+
+impl TrustRoot {
+    pub fn from_hex(key: &str, valid_until_unix_ms: u64, revoked: bool) -> Result<Self, LoadError> {
+        let bytes: [u8; 32] = hex::decode(key)
+            .map_err(|_| LoadError::Signature)?
+            .try_into()
+            .map_err(|_| LoadError::Signature)?;
+        Ok(Self {
+            key: VerifyingKey::from_bytes(&bytes).map_err(|_| LoadError::Signature)?,
+            valid_until_unix_ms,
+            revoked,
+        })
+    }
+}

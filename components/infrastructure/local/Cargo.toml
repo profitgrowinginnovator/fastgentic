@@ -1,0 +1,32 @@
+[package]
+license.workspace = true
+name = "fastgentic-local-infrastructure"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[[bin]]
+name = "local-infrastructure"
+path = "src/main.rs"
+[dependencies]
+wit-bindgen.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+hex.workspace = true
+sha2.workspace = true
+ed25519-dalek.workspace = true
+httparse.workspace = true
+
+futures-util = { workspace = true, optional = true }
+wasip3 = { workspace = true, optional = true }
+
+[features]
+sharded-artifacts = []
+invoice-ai = []
+mcp = ["dep:futures-util", "dep:wasip3"]
+workforce = []
+remote-sql = []
+remote-secrets = ["remote-sql"]
+remote-broker = ["remote-secrets"]
+enterprise-review = ["remote-broker"]
+enterprise-identity = ["remote-sql"]
+protocol-adapters = ["mcp"]

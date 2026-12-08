@@ -1,0 +1,12 @@
+[package]
+license.workspace = true
+name = "fastgentic-human"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "../ai/build.rs"
+
+[dependencies]
+wit-bindgen.workspace = true
+serde.workspace = true
+serde_json.workspace = true

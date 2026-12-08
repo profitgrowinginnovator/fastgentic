@@ -1,0 +1,24 @@
+[package]
+license.workspace = true
+name = "fastgentic-kernel"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+wasmtime.workspace = true
+wasmtime-environ.workspace = true
+wasmtime-wasi.workspace = true
+wasmtime-wasi-http.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+thiserror.workspace = true
+http.workspace = true
+fastgentic-contracts.workspace = true
+
+[features]
+crash-probe = []

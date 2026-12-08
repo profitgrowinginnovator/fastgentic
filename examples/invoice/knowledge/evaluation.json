@@ -1,0 +1,6 @@
+[
+  {"amount":40,"duplicate":false,"expected":"clear"},
+  {"amount":6400,"duplicate":false,"expected":"review"},
+  {"amount":65,"duplicate":true,"expected":"review"},
+  {"amount":499,"duplicate":false,"expected":"clear"}
+]

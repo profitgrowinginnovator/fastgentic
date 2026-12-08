@@ -1,0 +1,308 @@
+{
+  "id": "fastgentic.human@1",
+  "definition_schema": {
+    "type": "object",
+    "required": [
+      "kind",
+      "config"
+    ],
+    "properties": {
+      "kind": {
+        "const": "fastgentic.human@1"
+      },
+      "config": {
+        "type": "object",
+        "required": [
+          "firm",
+          "jurisdiction",
+          "skill",
+          "workforce",
+          "contract"
+        ],
+        "properties": {
+          "firm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "jurisdiction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "skill": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "workforce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contract": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "operation": {
+            "enum": [
+              "case",
+              "research",
+              "research-worker"
+            ]
+          },
+          "connection": {
+            "const": "tcp:connect:127.0.0.1:49273"
+          },
+          "reference": {
+            "type": "object",
+            "required": [
+              "case_id",
+              "original",
+              "clause",
+              "policy"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "case_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "original": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "clause": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "policy": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      },
+      "effects": {
+        "type": "string"
+      },
+      "permissions": {
+        "type": "array"
+      }
+    },
+    "additionalProperties": false
+  },
+  "input_schema": {
+    "oneOf": [
+      {
+        "type": "object",
+        "required": [
+          "case_id",
+          "original",
+          "deadline"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "original": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "deadline": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string"
+          },
+          "case_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "task",
+          "original",
+          "case_id",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    ]
+  },
+  "output_schema": {
+    "oneOf": [
+      {
+        "type": "object",
+        "required": [
+          "phase",
+          "case_id",
+          "original",
+          "reviewed",
+          "reviewer",
+          "peer",
+          "findings",
+          "structured_findings",
+          "outstanding_enquiries"
+        ],
+        "properties": {
+          "phase": {
+            "const": "completed"
+          },
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "original": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "reviewed": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "reviewer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "peer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "findings": {
+            "type": "string",
+            "minLength": 1
+          },
+          "structured_findings": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "document",
+                "reviewed",
+                "author",
+                "text"
+              ],
+              "properties": {
+                "document": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "reviewed": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "author": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "outstanding_enquiries": {
+            "type": "array",
+            "maxItems": 16,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "type": "object",
+        "required": [
+          "revision",
+          "phase"
+        ],
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "phase": {
+            "const": "claimed"
+          }
+        },
+        "additionalProperties": true
+      },
+      {
+        "type": "object",
+        "required": [
+          "response",
+          "model",
+          "tokens"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "response": {
+            "type": "object"
+          },
+          "model": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "object"
+          }
+        }
+      }
+    ]
+  },
+  "lowering": null,
+  "requires": [],
+  "bindings": {},
+  "effects": "calls",
+  "execution": "checkpointed",
+  "permissions": [
+    "delegate:research-agent",
+    "fs:workforce",
+    "invoke:model",
+    "invoke:research-agent",
+    "invoke:workforce",
+    "model:assess",
+    "tcp:connect:127.0.0.1:49273",
+    "workforce:collect:case",
+    "workforce:human",
+    "workforce:offer:case",
+    "workforce:research",
+    "workforce:verify-claim"
+  ],
+  "conformance": [
+    "conveyancing-review"
+  ]
+}

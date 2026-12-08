@@ -1,0 +1,93 @@
+[package]
+license.workspace = true
+name = "fastgentic"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+clap.workspace = true
+clap_complete.workspace = true
+fastgentic-kernel.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[workspace]
+members = [
+    "components/capabilities/ai",
+    "components/capabilities/human",
+    "components/capabilities/records",
+    "components/capabilities/toy",
+    "components/fixtures/kernel",
+    "components/fixtures/lowering",
+    "components/fixtures/scale",
+    "components/infrastructure/local",
+    "components/providers/identity",
+    "components/providers/jetstream",
+    "components/providers/model",
+    "components/providers/postgres",
+    "components/providers/sqlite",
+    "components/providers/vault",
+    "components/router",
+    "crates/compiler",
+    "crates/contracts",
+    "crates/host",
+    "crates/kernel",
+    "spikes/component-counts",
+    "spikes/enterprise-egress",
+    "spikes/p3/consumer",
+    "spikes/p3/host",
+    "spikes/p3/producer",
+]
+resolver = "3"
+default-members = [".", "crates/kernel", "crates/host"]
+
+# Use scripts/refresh-build.sh to select current compatible releases and build.
+# Qualification uses Cargo.lock with --locked.
+[workspace.package]
+license = "MIT"
+
+[workspace.dependencies]
+base64 = "0.23"
+bytes = "1"
+cc = "1"
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+ed25519-dalek = "3"
+fallible-iterator = "0.3"
+fastgentic-contracts = { path = "crates/contracts" }
+fastgentic-kernel = { path = "crates/kernel" }
+futures = "0.3"
+futures-util = { version = "0.3", default-features = false }
+hex = "0.4"
+http = "1"
+http-body-util = "0.1"
+httparse = "1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+jsonschema = { version = "0.64", default-features = false, features = ["arbitrary-precision"] }
+libsqlite3-sys = { version = "0.40", features = ["bundled"] }
+postgres-protocol = "0.6"
+rusqlite = { version = "0.43", default-features = false, features = ["bundled", "fallible_uint"] }
+rustls = { version = "0.23", default-features = false, features = ["std", "ring", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+thiserror = "2"
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+wasip3 = { version = "0.11", default-features = false }
+wasmparser = { version = "0.264", default-features = false, features = ["component-model"] }
+wasmtime = { version = "51", default-features = false, features = ["component-model-async", "cranelift", "runtime", "std", "anyhow", "threads"] }
+wasmtime-environ = { version = "51", default-features = false, features = ["compile", "component-model"] }
+wasmtime-wasi = { version = "51", default-features = false, features = ["p3"] }
+wasmtime-wasi-http = { version = "51", default-features = false, features = ["p3"] }
+wit-bindgen = "0.64"
+
+[profile.dev.package.libsqlite3-sys]
+opt-level = 2
+
+# Signed component bytes are hashed on every dispatch, including in dev gates.
+[profile.dev.package.sha2]
+opt-level = 2

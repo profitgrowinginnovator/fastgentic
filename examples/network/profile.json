@@ -1,0 +1,36 @@
+{
+  "adapters": [
+    "http@1",
+    "mcp@1",
+    "a2a@1",
+    "ag-ui@1"
+  ],
+  "profile": "local",
+  "providers": {
+    "artifacts": "filesystem@1",
+    "execution-store": "sqlite@1",
+    "queue": "filesystem@1",
+    "secrets": "filesystem@1",
+    "sql": "sqlite@1",
+    "model": "ollama-generation@1",
+    "policy-index": "filesystem-minilm@1"
+  },
+  "schema_version": "1",
+  "bindings": {
+    "a2a": {
+      "target": "topology",
+      "contract": "network.topology@1",
+      "input_field": "node",
+      "task_grants": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:read_node"
+      ]
+    },
+    "ag-ui": {
+      "target": "topology",
+      "contract": "network.topology@1",
+      "input_field": "node"
+    }
+  }
+}

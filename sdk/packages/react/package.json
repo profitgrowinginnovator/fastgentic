@@ -1,0 +1,30 @@
+{
+  "name": "@fastgentic/react",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "MIT",
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "CHANGELOG.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hooks": {
+      "types": "./dist/hooks.d.ts",
+      "import": "./dist/hooks.js"
+    }
+  },
+  "dependencies": {
+    "@fastgentic/client": "0.1.0",
+    "@json-render/react": "0.23.2",
+    "@json-render/core": "0.23.2",
+    "zod": "^4"
+  },
+  "peerDependencies": {
+    "react": "^19.2.3"
+  }
+}

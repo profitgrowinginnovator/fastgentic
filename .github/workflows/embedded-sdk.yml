@@ -1,0 +1,28 @@
+name: Embedded SDK
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  packages:
+    name: SDK quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node tests/build-examples.mjs
+      - run: python3 tests/pack.py
+      - run: node tests/bundle-native.cjs

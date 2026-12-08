@@ -1,0 +1,50 @@
+# Draft contracts — validate and implement, not frozen ABI
+
+## Canonical application definition (illustrative)
+```json
+{
+  "schema_version": "1.0",
+  "application_id": "conveyancing",
+  "version": "1.0.0",
+  "capabilities": {
+    "review": {"kind": "fastgentic.human@1", "config": {}, "input_schema": {"type":"object"}, "output_schema": {"type":"object"}, "effects": "external_work", "permissions": ["case.review"]}
+  },
+  "exports": {"review": {"protocols": ["mcp", "http"]}},
+  "schemas": {}, "ui": {}, "policies": {}, "dependencies": {}, "triggers": {}, "tests": {}
+}
+```
+Use a generic capability map rather than fixed top-level sections for each kind; designer may group by kind. Example schemas above are placeholders only; production capability schemas must constrain actual inputs and outputs. Resolve references and reject ambiguous IDs, unknown fields where appropriate, incompatible contracts and missing mappings. Lockfile records component digest, WIT world, version and dependency graph. No secrets in JSON.
+
+## Infrastructure definition
+```json
+{
+  "schema_version":"1.0", "profile":"local",
+  "providers":{"execution-store":"sqlite@1","sql":"sqlite@1","artifacts":"filesystem@1","workforce":"local-workforce@1"},
+  "adapters":["http@1","mcp@1","mcp-apps@1"],
+  "bindings":{}, "policies":{}, "dependencies":{}
+}
+```
+Names resolve through locked manifests. Environment configuration and secrets injected separately. Provider contract compatibility validated before activation. Use generic dispatch across host boundary; typed WIT interfaces inside composition where possible.
+
+## WIT sketch
+This is pseudocode for design discussion, NOT compilable WIT. Generate and test real WIT using pinned P3 tools in PR-01.
+```
+application.describe() -> manifest
+application.step(context, input-or-resume-event, checkpoint?) -> async step-result
+application.export-definition() -> bytes
+application.resource(resource-id) -> async stream<byte>
+provider.invoke(context, contract-id, operation-id, payload) -> async result<payload,error>
+adapter.start(config) -> async result
+host.dispatch(grant, target, payload, effect-id) -> async result
+host.subscribe(grant, event-filter) -> subscription-reference
+```
+No raw guest pointers, cross-store resource handles or guest-supplied trusted actor identity. Separate streaming interface from durable state. Specify stream backpressure, bounded buffers, cancellation and disconnect semantics. All errors typed: invalid-input, denied, unavailable, conflict, timeout, unknown-effect, incompatible, internal. Retryability explicit; redact details.
+
+## Execution record
+Fields: execution_id, tenant_id, parent_id, application_digest, capability_id, actor_ref, policy_ref, state_schema_version, status, revision, checkpoint_ref, event_cursor, lease_fence, deadline, effect_journal_ref, output_ref, trace_id. Status: runnable, running, waiting, completed, failed, cancelled. Human substates live in capability state. Events include event_id, source, tenant, execution, expected revision, type, payload_ref, timestamp and authenticated producer. Store transition + outbox atomically; deduplicate; resume only after authorization. Record effect intent before dispatch, receipt after dispatch; reconcile ambiguous outcomes. Test crash before/after each boundary.
+
+## Artifact reference
+Immutable artifact ID/version, content digest, media type, byte length, storage reference, classification, provenance and parent version. Access through scoped provider, never arbitrary filesystem path. Scan uploads, validate media type, enforce size and retention. UI action envelope includes action ID, execution ID, expected revision, artifact version, idempotency key and payload; actor derived server-side.
+
+## Extension manifest
+Required: kind ID/version, definition JSON Schema, runtime digest/world, optional lowering digest, provider contract requirements, effects, execution semantics, permissions, conformance suite. Registry discovers manifest; compiler has no kind-specific branches. Adapter and provider manifests declare contract versions and required grants. Test unknown kind and new extension without host or compiler source changes. Generic compiler extension loading may be added once the basic manifest-driven path works; no native build hooks.

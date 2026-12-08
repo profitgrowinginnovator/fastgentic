@@ -1,0 +1,56 @@
+{
+  "host": {
+    "stores": 12,
+    "memory_bytes": 1207959552,
+    "table_elements": 1536000
+  },
+  "application": {
+    "store": {
+      "memories": 128,
+      "tables": 256,
+      "instances": 512,
+      "memory_bytes": 8388608,
+      "total_memory_bytes": 134217728,
+      "table_elements": 10000,
+      "total_table_elements": 128000,
+      "component_instances": 512
+    },
+    "budget": {
+      "stores": 8,
+      "memory_bytes": 1073741824,
+      "table_elements": 1024000
+    },
+    "tenant_reservations": {
+      "synthetic": {
+        "stores": 2,
+        "memory_bytes": 268435456,
+        "table_elements": 256000
+      }
+    }
+  },
+  "infrastructure": {
+    "store": {
+      "memories": 128,
+      "tables": 256,
+      "instances": 512,
+      "memory_bytes": 8388608,
+      "total_memory_bytes": 33554432,
+      "table_elements": 10000,
+      "total_table_elements": 128000,
+      "component_instances": 512
+    },
+    "budget": {
+      "stores": 4,
+      "memory_bytes": 134217728,
+      "table_elements": 512000
+    }
+  },
+  "infrastructure_routes": [
+    "execution-store",
+    "queue",
+    "artifacts",
+    "secrets",
+    "sql",
+    "http"
+  ]
+}

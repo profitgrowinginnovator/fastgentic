@@ -1,0 +1,20 @@
+{
+  "providers": {
+    "model": {
+      "ollama-generation@1": {
+        "package": "local",
+        "features": [
+          "invoice-ai"
+        ]
+      }
+    },
+    "policy-index": {
+      "filesystem-minilm@1": {
+        "package": "local",
+        "features": [
+          "invoice-ai"
+        ]
+      }
+    }
+  }
+}

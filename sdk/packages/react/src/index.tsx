@@ -1,0 +1,104 @@
+import {
+  JSONUIProvider,
+  Renderer,
+  type ComponentRenderProps,
+} from "@json-render/react";
+import { useAssistant, useWorkspace } from "./hooks.js";
+import type { AgentInput } from "@fastgentic/client";
+export * from "./hooks.js";
+
+const registry = {
+  Answer: ({ element }: ComponentRenderProps<{ text: string }>) => (
+    <output aria-live="polite">{element.props.text}</output>
+  ),
+};
+export function FastgenticAssistant({
+  request,
+  label = "Ask",
+  loadingLabel = "Working…",
+  errorLabel = "Request failed",
+}: {
+  request: () => AgentInput;
+  label?: string;
+  loadingLabel?: string;
+  errorLabel?: string;
+}) {
+  const { run, text, status } = useAssistant();
+  const spec = {
+    root: "answer",
+    elements: { answer: { type: "Answer", props: { text }, children: [] } },
+  };
+  return (
+    <section>
+      <button
+        type="button"
+        disabled={status === "loading"}
+        onClick={() => void run(request())}
+      >
+        {status === "loading" ? loadingLabel : label}
+      </button>
+      {status === "error" && <p role="alert">{errorLabel}</p>}
+      <JSONUIProvider registry={registry}>
+        <Renderer spec={spec} registry={registry} />
+      </JSONUIProvider>
+    </section>
+  );
+}
+
+export function FastgenticWorkspace({
+  application,
+  capability,
+  input,
+  executionId,
+  onExecution,
+  restoreLabel = "Restore previous execution",
+  label = "Submit",
+  resumeLabel = "Resume",
+  errorLabel = "Request failed",
+}: {
+  application: string;
+  capability: string;
+  input: unknown;
+  executionId?: string;
+  onExecution?: (value: import("@fastgentic/client").Execution) => void;
+  restoreLabel?: string;
+  label?: string;
+  resumeLabel?: string;
+  errorLabel?: string;
+}) {
+  const { execution, busy, error, invoke, resume, restore } =
+    useWorkspace(onExecution);
+  return (
+    <section aria-label={label} aria-busy={busy}>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void invoke(application, capability, input)}
+      >
+        {label}
+      </button>
+      {executionId && !execution && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void restore(executionId)}
+        >
+          {restoreLabel}
+        </button>
+      )}
+      {execution?.status === "runnable" && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void resume(execution.execution)}
+        >
+          {resumeLabel}
+        </button>
+      )}
+      {error && <p role="alert">{errorLabel}</p>}
+      <output aria-live="polite">
+        {execution?.output_json ?? execution?.status}
+      </output>
+    </section>
+  );
+}

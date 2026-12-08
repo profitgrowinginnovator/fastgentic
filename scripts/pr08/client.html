@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><title>Fastgentic MCP Apps test host</title>
+<iframe title="Invoice" sandbox="allow-scripts"></iframe>
+<script>
+const frame = document.querySelector("iframe");
+let initial;
+window.openApp = (html, result) => {initial=result;frame.srcdoc=html;};
+window.addEventListener("message", async event => {
+  if (event.source !== frame.contentWindow || event.origin !== "null" ||
+      event.data?.jsonrpc !== "2.0") return;
+  const {id, method, params} = event.data;
+  const reply = data => frame.contentWindow.postMessage({jsonrpc:"2.0", ...data}, "*");
+  if (method === "ui/initialize") reply({id,result:{protocolVersion:"2026-01-26",
+    hostInfo:{name:"Fastgentic test host",version:"1"},hostCapabilities:{serverTools:{}},hostContext:{}}});
+  else if (method === "ui/notifications/initialized")
+    reply({method:"ui/notifications/tool-result",params:initial});
+  else if (method === "tools/call") {
+    const result = await window.submitToServer(params);
+    reply({id,...result});
+  }
+});
+</script></html>

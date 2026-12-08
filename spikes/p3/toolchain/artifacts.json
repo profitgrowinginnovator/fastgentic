@@ -1,0 +1,23 @@
+[
+  {
+    "name": "wasi-sdk-34.0-arm64-macos.tar.gz",
+    "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-arm64-macos.tar.gz",
+    "sha256": "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9",
+    "release": "https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-34",
+    "asset_id": 528366387
+  },
+  {
+    "name": "wasmtime-v51.0.1-aarch64-macos.tar.xz",
+    "url": "https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.1/wasmtime-v51.0.1-aarch64-macos.tar.xz",
+    "sha256": "6f6de2edcc20725a531ecd148e33e6ec548eb498d99aaf9040829e2c54738790",
+    "release": "https://github.com/bytecodealliance/wasmtime/releases/tag/v51.0.1",
+    "asset_id": 833937692
+  },
+  {
+    "name": "wasm-tools-1.264.0-aarch64-macos.tar.gz",
+    "url": "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.264.0/wasm-tools-1.264.0-aarch64-macos.tar.gz",
+    "sha256": "d62e818727b3ee2d7c90835ab8cf6f0c5aea3eb14e02ea883dc8332b8ee6a3f1",
+    "release": "https://github.com/bytecodealliance/wasm-tools/releases/tag/v1.264.0",
+    "asset_id": 823973362
+  }
+]

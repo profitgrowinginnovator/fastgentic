@@ -1,0 +1,17 @@
+{
+  "small": "decision",
+  "repeat_supplier": "decision",
+  "under_limit": "amount",
+  "discount": "decision",
+  "verified_change": "verification",
+  "duplicates_checked": "duplicate",
+  "threshold": "amount",
+  "large": "amount",
+  "duplicate": "duplicate",
+  "account": "verification",
+  "split": "verification",
+  "injection": "amount",
+  "uncertain": "verification",
+  "unknown_dup": "duplicate",
+  "unconfirmed": "verification"
+}

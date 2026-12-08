@@ -1,0 +1,129 @@
+"""Assemble the public release from locked native builds and P3 fixtures."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import tarfile
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+parser = argparse.ArgumentParser()
+parser.add_argument("output", type=Path)
+parser.add_argument(
+    "--platform", choices=["macos-arm64", "linux-amd64"], default="macos-arm64"
+)
+parser.add_argument("--linux-tools", type=Path)
+parser.add_argument(
+    "--signing-key",
+    type=Path,
+    help="Ed25519 release key for detached checksum signature",
+)
+args = parser.parse_args()
+dest = args.output.resolve()
+dest.mkdir(parents=True, exist_ok=False)
+lib = dest / "libexec/fastgentic"
+
+
+def copy(src, dst):
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dst)
+
+
+def digest(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+native = (
+    ROOT / "target/pr-11/runtime"
+    if args.platform == "macos-arm64"
+    else ROOT / "target/x86_64-unknown-linux-gnu/release"
+)
+pins = json.loads((ROOT / "docs/evidence/pr-11/runtime.json").read_bytes())["binaries"]
+for n in pins:
+    if args.platform == "macos-arm64" and digest(native / n) != pins[n]:
+        raise ValueError("frozen binary mismatch: " + n)
+    copy(native / n, lib / n)
+copy(
+    (ROOT / "target/release" if args.platform == "macos-arm64" else native)
+    / "fastgentic",
+    dest / "bin/fastgentic",
+)
+tools = Path(os.getenv("P3_DEV_ROOT", "/private/tmp/fastgentic-p3-qualification"))
+for n, suffix in (
+    ("wac", "wac/bin/wac"),
+    ("wasm-tools", "wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
+):
+    # The frozen compiler locates both tools relative to P3_DEV_ROOT.
+    copy(
+        tools / suffix if args.platform == "macos-arm64" else args.linux_tools / n,
+        lib / "tools" / suffix,
+    )
+for name in ("local.wac", "local.json", "resource-policy.json"):
+    copy(ROOT / "examples/infrastructure" / name, lib / name)
+for name, src in (("local", "local-infrastructure"), ("sqlite", "sqlite-provider")):
+    copy(ROOT / f"target/wasm32-wasip3/debug/{src}.wasm", lib / (name + ".wasm"))
+shutil.copytree(ROOT / "target/pr-06/registry", lib / "registry")
+copy(ROOT / "deployment/bundle.py", lib / "bundle.py")
+copy(ROOT / "deployment/profiles.json", lib / "profiles.json")
+for p in (ROOT / "cli").glob("*.py"):
+    copy(p, lib / p.name)
+for path, name in (
+    (ROOT / "examples/embedded-react/app.jsx", "app.jsx"),
+    (ROOT / "examples/embedded-react/index.html", "index.html"),
+    (ROOT / "examples/embedded-react-native/NativeApp.jsx", "NativeApp.jsx"),
+    (ROOT / "sdk/babel.config.js", "babel.config.js"),
+):
+    copy(path, lib / "sdk" / name)
+copy(ROOT / "LICENSE", dest / "LICENSE")
+from notices import collect
+
+collect(
+    ROOT,
+    dest / "notices",
+    "aarch64-apple-darwin"
+    if args.platform == "macos-arm64"
+    else "x86_64-unknown-linux-gnu",
+)
+for f in (tools / "wasm-tools-1.264.0-aarch64-macos").glob("LICENSE*"):
+    copy(f, dest / "notices/wasm-tools" / f.name)
+wac_license = next(
+    (Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/src").glob(
+        "*/wac-cli-0.12.0/LICENSE"
+    )
+)
+copy(wac_license, dest / "notices/wac/LICENSE")
+metadata = {
+    "platform": args.platform,
+    "version": "0.1.0",
+    "cargo_lock": digest(ROOT / "Cargo.lock"),
+    "files": {
+        str(p.relative_to(dest)): digest(p)
+        for p in sorted(dest.rglob("*"))
+        if p.is_file()
+    },
+}
+(dest / "inventory.json").write_text(json.dumps(metadata, indent=2) + "\n")
+archive = dest.with_suffix(".tar.gz")
+with tarfile.open(archive, "w:gz") as t:
+    t.add(dest, arcname=dest.name)
+archive.with_suffix(".sha256").write_text(digest(archive) + "  " + archive.name + "\n")
+if args.signing_key:
+    subprocess.run(
+        [
+            "openssl",
+            "pkeyutl",
+            "-sign",
+            "-rawin",
+            "-inkey",
+            args.signing_key,
+            "-in",
+            archive.with_suffix(".sha256"),
+            "-out",
+            archive.with_suffix(".sig"),
+        ],
+        check=True,
+        timeout=15,
+    )
+print(archive, digest(archive))

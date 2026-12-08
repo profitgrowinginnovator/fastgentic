@@ -1,0 +1,105 @@
+// Read-only projection for an authenticated owner in the embedded SDK profile.
+use crate::fastgentic::runtime::types::{Context, ErrorCode};
+use fastgentic_contracts::execution::{Execution, OutboxEvent};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
+use serde::Deserialize;
+use serde_json::json;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Page {
+    op: String,
+    execution: String,
+    after: Option<String>,
+}
+
+pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
+    let req: Page = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
+    if !matches!(req.op.as_str(), "observe" | "share_reference")
+        || req.execution.len() > 160
+        || req.after.as_ref().is_some_and(|id| id.len() > 256)
+    {
+        return Err(ErrorCode::InvalidInput);
+    }
+    if !["fs:history", "execution:observe-own"]
+        .iter()
+        .all(|s| ctx.scopes.iter().any(|v| v == s))
+    {
+        return Err(ErrorCode::Denied);
+    }
+    // The host holds the exclusive directory lock across this read-only call.
+    // A pending journal must be recovered by the writable store before observation.
+    for name in [
+        "/data/executions.sqlite-journal",
+        "/data/executions.sqlite-wal",
+    ] {
+        if std::path::Path::new(name)
+            .try_exists()
+            .map_err(|_| ErrorCode::Unavailable)?
+        {
+            return Err(ErrorCode::Unavailable);
+        }
+    }
+    let mut db = Connection::open_with_flags(
+        "file:/data/executions.sqlite?immutable=1",
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+    )
+    .map_err(|_| ErrorCode::Unavailable)?;
+    let tx = db.transaction().map_err(|_| ErrorCode::Unavailable)?;
+    let schema: u32 = tx
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(|_| ErrorCode::Unavailable)?;
+    if schema != 1 {
+        return Err(ErrorCode::Incompatible);
+    }
+    let raw: String = tx
+        .query_row(
+            "SELECT record FROM executions WHERE tenant=? AND id=?",
+            params![ctx.tenant, req.execution],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|_| ErrorCode::Unavailable)?
+        .ok_or(ErrorCode::Denied)?;
+    let state: Execution = serde_json::from_str(&raw).map_err(|_| ErrorCode::Incompatible)?;
+    if state.actor != ctx.actor || state.tenant != ctx.tenant || state.id != req.execution {
+        return Err(ErrorCode::Denied);
+    }
+    if req.op == "share_reference" {
+        if !ctx.scopes.iter().any(|s| s == "execution:share-reference") {
+            return Err(ErrorCode::Denied);
+        }
+        return serde_json::to_vec(&json!({"execution":state.id})).map_err(|_| ErrorCode::Internal);
+    }
+    let after = match req.after.as_deref() {
+        None => Some(0_i64),
+        Some(event) => tx.query_row("SELECT rowid FROM outbox WHERE tenant=? AND event_id=? AND json_extract(payload,'$.execution')=?",
+            params![ctx.tenant,event,req.execution], |r|r.get(0)).optional().map_err(|_| ErrorCode::Unavailable)?,
+    };
+    let mut query = tx.prepare("SELECT payload FROM outbox WHERE tenant=? AND rowid>? AND json_extract(payload,'$.execution')=? ORDER BY rowid LIMIT 17").map_err(|_| ErrorCode::Unavailable)?;
+    let rows = query
+        .query_map(
+            params![ctx.tenant, after.unwrap_or(i64::MAX), req.execution],
+            |r| r.get::<_, String>(0),
+        )
+        .map_err(|_| ErrorCode::Unavailable)?;
+    let mut events = Vec::new();
+    for row in rows {
+        let event: OutboxEvent = serde_json::from_str(&row.map_err(|_| ErrorCode::Unavailable)?)
+            .map_err(|_| ErrorCode::Incompatible)?;
+        events.push(json!({"id":event.event_id,"kind":event.kind,"revision":event.revision}));
+    }
+    let more = events.len() > 16;
+    events.truncate(16);
+    let cursor = if after.is_none() {
+        tx.query_row("SELECT event_id FROM outbox WHERE tenant=? AND json_extract(payload,'$.execution')=? ORDER BY rowid DESC LIMIT 1",params![ctx.tenant,req.execution],|r|r.get::<_,String>(0)).optional().map_err(|_|ErrorCode::Unavailable)?
+    } else {
+        events
+            .last()
+            .and_then(|e| e["id"].as_str())
+            .map(str::to_owned)
+            .or(req.after)
+    };
+    serde_json::to_vec(&json!({"snapshot":{"execution":state.id,"revision":state.revision,"status":state.status,"output_json":state.output_json,"failure":state.failure,"subscription":state.subscription},
+        "events":events,"cursor":cursor,"more":more,"reset":after.is_none()})).map_err(|_|ErrorCode::Internal)
+}

@@ -1,0 +1,77 @@
+use fastgentic_records::{flow::Flow, sor::Sor};
+use serde_json::Value;
+wit_bindgen::generate!({path:"wit",world:"capability",generate_all});
+use fastgentic::runtime::types::{Context, ErrorCode, Failure, StepResult};
+struct Validator;
+impl exports::fastgentic::runtime::application::Guest for Validator {
+    fn describe() -> Vec<u8> {
+        br#"{"lowering":"records@1"}"#.to_vec()
+    }
+    fn export_definition() -> Vec<u8> {
+        Self::describe()
+    }
+    async fn step(_: Context, input: Vec<u8>, _: Option<Vec<u8>>) -> StepResult {
+        if let Some(bytes) = validate(&input) {
+            StepResult::Completed(bytes)
+        } else {
+            StepResult::Failed(Failure {
+                code: ErrorCode::InvalidInput,
+                retryable: false,
+            })
+        }
+    }
+}
+fn schema(fields: &fastgentic_records::Fields) -> Value {
+    use fastgentic_records::Ty;
+    use serde_json::json;
+    let integer = json!({"type":"integer","minimum":i64::MIN,"maximum":i64::MAX});
+    let properties: serde_json::Map<_, _> = fields
+        .iter()
+        .map(|(name, ty)| {
+            (
+                name.clone(),
+                match ty {
+                    Ty::Text => json!({"type":"string","maxLength":4096}),
+                    Ty::Integer => integer.clone(),
+                    Ty::Boolean => json!({"type":"boolean"}),
+                    Ty::Integers => json!({"type":"array","items":integer,"maxItems":128}),
+                },
+            )
+        })
+        .collect();
+    json!({"type":"object","properties":properties,"required":fields.keys().collect::<Vec<_>>(),"additionalProperties":false})
+}
+fn validate(input: &[u8]) -> Option<Vec<u8>> {
+    let mut v: Value = serde_json::from_slice(input).ok()?;
+    let (inputs, outputs) = match v["kind"].as_str()? {
+        "fastgentic.flow@1" => {
+            let f: Flow = serde_json::from_value(v["config"].clone()).ok()?;
+            if !f.validate() {
+                return None;
+            }
+            (
+                f.inputs
+                    .into_iter()
+                    .map(|name| (name.clone(), f.fields[&name]))
+                    .collect(),
+                f.outputs
+                    .into_iter()
+                    .map(|(name, source)| (name, f.fields[&source]))
+                    .collect(),
+            )
+        }
+        "fastgentic.sor@1" => {
+            let s: Sor = serde_json::from_value(v["config"].clone()).ok()?;
+            if !s.validate() {
+                return None;
+            }
+            (s.inputs, s.output_types)
+        }
+        _ => return None,
+    };
+    v["input_schema"] = schema(&inputs);
+    v["output_schema"] = schema(&outputs);
+    serde_json::to_vec(&v).ok()
+}
+export!(Validator);
+fn main() {}

@@ -1,0 +1,33 @@
+# Private Cloud Run deployment
+
+The public CLI can generate a Linux/amd64 runtime context and deployment plan offline. A live candidate requires an existing private Cloud Run service with a compatible baseline revision. The CLI stages a candidate at zero traffic. Traffic promotion is a separate operator action. [Qualification status](../evidence/PR-13.md)
+
+## Configure the project
+
+Place a `gcp` object in fastgentic.json. The executable configuration example is in the [isolated image test](../../scripts/pr13/image-test.py). Its localhost database and disposable signer apply only to the test environment.
+
+| Fields | Operator input |
+| --- | --- |
+| project, region, service, repository, service_account | Cloud Run destination, existing regional Docker repository and dedicated runtime identity |
+| deployment, trust, identity, public | Signed routes and manifests, trusted operations keys, fixed application principal, public capability-to-route map |
+| linux_host, linux_host_sha256, python_base | Qualified Linux executable and digest, base image pinned by digest |
+| secrets | Guest binding source paths under /secrets mapped to numbered Secret Manager versions, including CA, connection configuration and password |
+| network, subnet | Private route from the candidate to the external store |
+| max_instances, vpc_egress | Optional service-wide maximum and VPC egress routing. The dedicated qualification sets max_instances to 1 and vpc_egress to all-traffic on its private subnet. The CLI includes the exact flags in its dry run. |
+| scheduler_job, scheduler_target | Enabled regional OIDC job and expected HTTPS dispatcher URL. The external dispatcher must discover due executions and deliver their IDs to /resume. |
+| smoke_invoker, smoke | Internal caller with invoker access, capability, input and expected result |
+| state_schema | Persistent execution-store schema version (currently 1) |
+
+Provide execution limits and resource policy in the deployment. Give the store its own principal and TLS-enabled PostgreSQL binding. Restrict the smoke caller to the service. Restrict the runtime service account to the configured secret versions and network access. The build identity needs access to push to the selected repository and deploy as the runtime identity. The read-only inventory uses Cloud Run, Artifact Registry, IAM and Cloud Scheduler list access.
+
+## Plan and operate
+
+From the configured project, generate the context with `fastgentic package application.wasm --target cloud-run -o image`. Inspect the plan with `fastgentic deploy application.wasm --target gcp --dry-run`. Both commands verify signed components and run without cloud credentials.
+
+For an approved live change, the same deploy command with `--yes` invokes Docker Buildx and gcloud. Run inside the private ingress network, with registry authentication, gcloud credentials and permission to obtain an audience-bound ID token. The candidate returns its revision, tagged endpoint and immutable image digest after the smoke invocation. Each service maps callers admitted by Cloud Run IAM to one configured application principal. Isolate distinct authorities in separate services.
+
+Use `fastgentic status --target gcp` to read the latest ready revision, and `fastgentic logs --target gcp` for timestamp, severity, revision and HTTP status. Rollback takes an exact revision name. Inspect `fastgentic rollback --revision REVISION --dry-run` first. Executing with `--yes` requires ready revisions of the same service and compatible schema labels. Keep an earlier ready revision and its image digest for the rollback window.
+
+## Cost and cleanup
+
+Cloud Run requests, image storage, private networking, scheduler and database operation may incur charges. Scope qualification resources to a dedicated non-production target. After an approved test, restore traffic to the baseline before removing test revisions. An operator can delete a dedicated test revision with `gcloud run revisions delete REVISION --region REGION --project PROJECT`. Remove a dedicated image digest with `gcloud artifacts docker images delete IMAGE@DIGEST` once no retained revision uses it. Remove only fixture-owned jobs, bindings and data under their owner’s cleanup plan. [Cloud Run pricing](https://cloud.google.com/run/pricing)

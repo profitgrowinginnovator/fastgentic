@@ -1,0 +1,796 @@
+// Wire shapes accepted by the signed Fastgentic AG-UI adapter.
+export type AgentEvent =
+  | { type: "RUN_STARTED" | "RUN_FINISHED"; threadId: string; runId: string }
+  | { type: "TEXT_MESSAGE_START"; messageId: string; role: "assistant" }
+  | { type: "TEXT_MESSAGE_CONTENT"; messageId: string; delta: string }
+  | { type: "TEXT_MESSAGE_END"; messageId: string }
+  | { type: "RUN_ERROR"; message: string };
+
+export interface ClientOptions {
+  endpoint: string;
+  getAccessToken: () => Promise<string>;
+  fetch?: typeof fetch;
+  allowLocalHttp?: boolean;
+}
+export interface AgentInput {
+  threadId: string;
+  runId: string;
+  text: string;
+}
+export class FastgenticError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
+    super(message);
+  }
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function parseEvent(line: string): AgentEvent {
+  const e: unknown = JSON.parse(line);
+  if (record(e)) {
+    switch (e.type) {
+      case "RUN_STARTED":
+      case "RUN_FINISHED":
+        if (typeof e.threadId === "string" && typeof e.runId === "string")
+          return { type: e.type, threadId: e.threadId, runId: e.runId };
+        break;
+      case "RUN_ERROR":
+        if (typeof e.message === "string")
+          return { type: e.type, message: e.message };
+        break;
+      case "TEXT_MESSAGE_START":
+        if (typeof e.messageId === "string" && e.role === "assistant")
+          return { type: e.type, messageId: e.messageId, role: e.role };
+        break;
+      case "TEXT_MESSAGE_CONTENT":
+        if (typeof e.messageId === "string" && typeof e.delta === "string")
+          return { type: e.type, messageId: e.messageId, delta: e.delta };
+        break;
+      case "TEXT_MESSAGE_END":
+        if (typeof e.messageId === "string")
+          return { type: e.type, messageId: e.messageId };
+    }
+  }
+  throw new FastgenticError("Invalid AG-UI event");
+}
+
+export type ExecutionStatus =
+  "runnable" | "running" | "waiting" | "completed" | "cancelled" | "failed";
+export interface Execution {
+  execution: string;
+  revision: number;
+  status: ExecutionStatus;
+  output_json: string | null;
+  subscription: string | null;
+  failure: string | null;
+}
+const executionId = /^[A-Za-z0-9_-]{1,160}$/;
+function executionResult(value: unknown): Execution {
+  if (
+    !record(value) ||
+    typeof value.execution !== "string" ||
+    !executionId.test(value.execution) ||
+    typeof value.revision !== "number" ||
+    !Number.isSafeInteger(value.revision) ||
+    value.revision < 0 ||
+    ![
+      "runnable",
+      "running",
+      "waiting",
+      "completed",
+      "cancelled",
+      "failed",
+    ].includes(String(value.status)) ||
+    !["output_json", "subscription", "failure"].every(
+      (k) => value[k] === null || typeof value[k] === "string",
+    )
+  )
+    throw new FastgenticError("Invalid execution response");
+  return {
+    execution: value.execution,
+    revision: value.revision,
+    status: value.status as ExecutionStatus,
+    output_json: value.output_json as string | null,
+    subscription: value.subscription as string | null,
+    failure: value.failure as string | null,
+  };
+}
+
+export class FastgenticClient {
+  private readonly endpoint: URL;
+  private pendingToken?: Promise<string>;
+  constructor(private readonly options: ClientOptions) {
+    this.endpoint = new URL(options.endpoint);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(
+      this.endpoint.hostname,
+    );
+    if (
+      this.endpoint.username ||
+      this.endpoint.password ||
+      this.endpoint.search ||
+      this.endpoint.hash ||
+      !(
+        this.endpoint.protocol === "https:" ||
+        (options.allowLocalHttp && local && this.endpoint.protocol === "http:")
+      )
+    )
+      throw new FastgenticError(
+        "Expected HTTPS or explicitly enabled loopback HTTP",
+      );
+    if (!this.endpoint.pathname.endsWith("/")) this.endpoint.pathname += "/";
+  }
+
+  private token() {
+    this.pendingToken ??= Promise.resolve()
+      .then(this.options.getAccessToken)
+      .finally(() => {
+        this.pendingToken = undefined;
+      });
+    return this.pendingToken;
+  }
+
+  invoke(
+    request: { application: string; capability: string; input: unknown },
+    signal?: AbortSignal,
+  ): Promise<Execution> {
+    for (const name of [request.application, request.capability])
+      if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name))
+        throw new FastgenticError("Invalid public capability name");
+    return this.executionPost(
+      "invoke/" + request.application + "." + request.capability,
+      request.input,
+      signal,
+    );
+  }
+  async resume(execution: string, signal?: AbortSignal): Promise<Execution> {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    const result = await this.executionPost("resume", { execution }, signal);
+    if (result.execution !== execution)
+      throw new FastgenticError("Execution identity mismatch");
+    return result;
+  }
+  async delegate(scopes: readonly string[], signal?: AbortSignal) {
+    if (
+      !scopes.length ||
+      scopes.length > 128 ||
+      new Set(scopes).size !== scopes.length ||
+      !scopes.every(
+        (s) => typeof s === "string" && s.length > 0 && s.length <= 256,
+      )
+    )
+      throw new FastgenticError("Invalid delegation scopes");
+    const result = await this.postJson("identity/delegate", { scopes }, signal);
+    if (
+      !record(result) ||
+      result.contract_version !== 1 ||
+      typeof result.tenant !== "string" ||
+      typeof result.actor !== "string" ||
+      !Number.isSafeInteger(result.expires_unix_ms) ||
+      typeof result.expires_unix_ms !== "number" ||
+      result.expires_unix_ms <= Date.now() ||
+      !Array.isArray(result.scopes) ||
+      result.scopes.length !== scopes.length ||
+      !scopes.every(
+        (s) => result.scopes instanceof Array && result.scopes.includes(s),
+      )
+    )
+      throw new FastgenticError("Invalid delegation receipt");
+    return {
+      tenant: result.tenant,
+      actor: result.actor,
+      scopes: [...scopes],
+      expires: result.expires_unix_ms,
+    };
+  }
+  async discover(signal?: AbortSignal): Promise<readonly string[]> {
+    const value = await this.postJson("discover", {}, signal);
+    if (
+      !record(value) ||
+      value.protocol !== 1 ||
+      !Array.isArray(value.capabilities) ||
+      value.capabilities.length > 128 ||
+      !value.capabilities.every(
+        (c) =>
+          typeof c === "string" &&
+          /^[a-z][a-z0-9_-]{0,63}\.[a-z][a-z0-9_-]{0,63}$/.test(c),
+      ) ||
+      new Set(value.capabilities).size !== value.capabilities.length
+    )
+      throw new FastgenticError("Invalid capability discovery response");
+    return Object.freeze([...value.capabilities]);
+  }
+
+  async negotiate(
+    components: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<readonly string[]> {
+    if (
+      components.length > 64 ||
+      !components.every((c) =>
+        /^[A-Z][A-Za-z0-9]{0,63}@[1-9][0-9]{0,5}$/.test(c),
+      )
+    )
+      throw new FastgenticError("Invalid installed catalogue");
+    const offered = new Set(components);
+    const value = await this.postJson(
+      "session",
+      { protocol: 1, components: [...offered] },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.protocol !== 1 ||
+      !Array.isArray(value.components) ||
+      value.components.length === 0 ||
+      value.components.length > offered.size ||
+      !value.components.every((c) => typeof c === "string" && offered.has(c)) ||
+      new Set(value.components).size !== value.components.length
+    )
+      throw new FastgenticError("Incompatible session catalogue");
+    return Object.freeze([...value.components]);
+  }
+  async history(
+    execution: string,
+    after: string | null = null,
+    signal?: AbortSignal,
+  ) {
+    if (
+      !executionId.test(execution) ||
+      (after !== null && (typeof after !== "string" || after.length > 256))
+    )
+      throw new FastgenticError("Invalid history cursor");
+    const page = await this.postJson("history", { execution, after }, signal);
+    if (
+      !record(page) ||
+      typeof page.more !== "boolean" ||
+      typeof page.reset !== "boolean" ||
+      !(
+        page.cursor === null ||
+        (typeof page.cursor === "string" && page.cursor.length <= 256)
+      ) ||
+      !Array.isArray(page.events) ||
+      page.events.length > 16 ||
+      (page.reset && (page.events.length || page.more))
+    )
+      throw new FastgenticError("Invalid history page");
+    const snapshot = executionResult(page.snapshot);
+    if (snapshot.execution !== execution)
+      throw new FastgenticError("History identity mismatch");
+    const ids = new Set<string>();
+    let revision = 0;
+    const events = page.events.map((event: unknown) => {
+      if (
+        !record(event) ||
+        typeof event.id !== "string" ||
+        !event.id.startsWith(execution + ":") ||
+        ids.has(event.id) ||
+        event.id === after ||
+        typeof event.kind !== "string" ||
+        typeof event.revision !== "number" ||
+        !Number.isSafeInteger(event.revision) ||
+        event.revision < revision ||
+        event.revision > snapshot.revision
+      )
+        throw new FastgenticError("Invalid history event");
+      ids.add(event.id);
+      revision = event.revision;
+      return { id: event.id, kind: event.kind, revision };
+    });
+    if (
+      (!page.reset && (events.at(-1)?.id ?? after) !== page.cursor) ||
+      (page.more && !events.length)
+    )
+      throw new FastgenticError("History cursor mismatch");
+    return {
+      snapshot,
+      events,
+      cursor: page.cursor,
+      more: page.more,
+      reset: page.reset,
+    };
+  }
+
+  async *subscribe(
+    execution: string,
+    {
+      after = null,
+      signal,
+    }: { after?: string | null; signal?: AbortSignal } = {},
+  ) {
+    let cursor = after;
+    let failures = 0;
+    while (!signal?.aborted) {
+      try {
+        const page = await this.history(execution, cursor, signal);
+        failures = 0;
+        cursor = page.cursor;
+        yield page;
+        if (
+          !page.more &&
+          ["completed", "failed", "cancelled"].includes(page.snapshot.status)
+        )
+          return;
+        if (page.more) continue;
+      } catch (error) {
+        if (
+          signal?.aborted ||
+          ++failures > 3 ||
+          !(
+            error instanceof TypeError ||
+            (error instanceof FastgenticError &&
+              [429, 503, 504].includes(error.status ?? 0))
+          )
+        )
+          throw error;
+      }
+      // Only repeat the read-only observation. Wake promptly on unmount or logout.
+      await new Promise<void>((resolve, reject) => {
+        const delay = setTimeout(
+          () => {
+            signal?.removeEventListener("abort", abort);
+            resolve();
+          },
+          Math.min(8000, 500 * 2 ** failures) + Math.floor(Math.random() * 250),
+        );
+        function abort() {
+          clearTimeout(delay);
+          reject(new FastgenticError("Subscription disconnected"));
+        }
+        if (signal?.aborted) abort();
+        else signal?.addEventListener("abort", abort, { once: true });
+      });
+    }
+  }
+
+  async listTasks(
+    signal?: AbortSignal,
+  ): Promise<Array<{ task: string; revision: number }>> {
+    const result = await this.postJson(
+      "workforce/review",
+      { op: "list_tasks" },
+      signal,
+    );
+    if (
+      !record(result) ||
+      !Array.isArray(result.tasks) ||
+      result.tasks.length > 32
+    )
+      throw new FastgenticError("Invalid task list");
+    return result.tasks.map((row: unknown) => {
+      if (
+        !record(row) ||
+        typeof row.task !== "string" ||
+        !executionId.test(row.task) ||
+        typeof row.revision !== "number" ||
+        !Number.isSafeInteger(row.revision) ||
+        row.revision < 0
+      )
+        throw new FastgenticError("Invalid task row");
+      return { task: row.task, revision: row.revision };
+    });
+  }
+  async shareReference(
+    execution: string,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    const value = await this.postJson("share-reference", { execution }, signal);
+    if (
+      !record(value) ||
+      value.execution !== execution ||
+      Object.keys(value).length !== 1
+    )
+      throw new FastgenticError("Invalid share reference");
+    return execution;
+  }
+  async snapshot(execution: string, signal?: AbortSignal): Promise<Execution> {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    const result = await this.executionPost("snapshot", { execution }, signal);
+    if (result.execution !== execution)
+      throw new FastgenticError("Snapshot identity mismatch");
+    return result;
+  }
+  async cancel(
+    execution: string,
+    revision: number,
+    signal?: AbortSignal,
+  ): Promise<Execution> {
+    if (
+      !executionId.test(execution) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
+      throw new FastgenticError("Invalid cancellation");
+    const result = await this.executionPost(
+      "cancel",
+      { execution, revision },
+      signal,
+    );
+    if (
+      result.execution !== execution ||
+      result.status !== "cancelled" ||
+      result.revision <= revision
+    )
+      throw new FastgenticError("Invalid cancellation response");
+    return result;
+  }
+  private async executionPost(
+    path: string,
+    payload: unknown,
+    signal?: AbortSignal,
+  ): Promise<Execution> {
+    return executionResult(await this.postJson(path, payload, signal));
+  }
+
+  async claimTask(
+    task: string,
+    revision: number,
+    signal?: AbortSignal,
+  ): Promise<number> {
+    if (
+      !executionId.test(task) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0
+    )
+      throw new FastgenticError("Invalid task or revision");
+    const result = await this.postJson(
+      "workforce/review",
+      { task, revision },
+      signal,
+    );
+    if (
+      !record(result) ||
+      result.task !== task ||
+      result.revision !== revision + 1
+    )
+      throw new FastgenticError("Invalid claim receipt");
+    return revision + 1;
+  }
+
+  async saveReviewDraft(
+    task: string,
+    revision: number,
+    original: string,
+    findings: string,
+    signal?: AbortSignal,
+    requestId?: string,
+  ): Promise<number> {
+    if (
+      !executionId.test(task) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !/^[a-f0-9]{64}$/.test(original) ||
+      !findings ||
+      new TextEncoder().encode(findings).length > 2048
+    )
+      throw new FastgenticError("Invalid review draft");
+    if (requestId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
+      throw new FastgenticError("Invalid request ID");
+    const result = await this.postJson(
+      "workforce/review",
+      {
+        task,
+        revision,
+        original,
+        request_id: requestId,
+        action: { op: "draft", findings },
+      },
+      signal,
+    );
+    if (
+      !record(result) ||
+      result.revision !== revision + 1 ||
+      result.phase !== "claimed"
+    )
+      throw new FastgenticError("Invalid draft receipt");
+    return revision + 1;
+  }
+
+  async downloadOriginal(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ): Promise<Uint8Array> {
+    if (
+      !executionId.test(task) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !/^[a-f0-9]{64}$/.test(original)
+    )
+      throw new FastgenticError("Invalid document reference");
+    const value = await this.postJson(
+      "workforce/document",
+      { task, revision, original },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.digest !== original ||
+      typeof value.base64 !== "string"
+    )
+      throw new FastgenticError("Invalid document response");
+    const bytes = Uint8Array.from(atob(value.base64), (ch) => ch.charCodeAt(0));
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    if (
+      Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("") !==
+      original
+    )
+      throw new FastgenticError("Document digest mismatch");
+    return bytes;
+  }
+
+  async importReviewedDocument(
+    task: string,
+    bytes: Uint8Array,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    if (!executionId.test(task) || !bytes.length || bytes.length > 48000)
+      throw new FastgenticError("Invalid reviewed document size or task");
+    const value = await this.postJson(
+      "workforce/import",
+      { task, base64: btoa(String.fromCharCode(...bytes)) },
+      signal,
+    );
+    const hash = new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)),
+    );
+    const digest = Array.from(hash, (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    if (!record(value) || value.reviewed !== digest)
+      throw new FastgenticError("Invalid document import receipt");
+    return digest;
+  }
+
+  async submitReview(
+    task: string,
+    revision: number,
+    original: string,
+    reviewed: string,
+    signal?: AbortSignal,
+    requestId?: string,
+  ): Promise<number> {
+    if (
+      !executionId.test(task) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      ![original, reviewed].every((d) => /^[a-f0-9]{64}$/.test(d)) ||
+      original === reviewed
+    )
+      throw new FastgenticError("Invalid reviewed document");
+    if (requestId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
+      throw new FastgenticError("Invalid request ID");
+    const result = await this.postJson(
+      "workforce/review",
+      {
+        task,
+        revision,
+        original,
+        request_id: requestId,
+        action: { op: "submit", reviewed },
+      },
+      signal,
+    );
+    if (
+      !record(result) ||
+      result.phase !== "submitted" ||
+      result.revision !== revision + 1 ||
+      result.reviewed !== reviewed
+    )
+      throw new FastgenticError("Invalid review receipt");
+    return revision + 1;
+  }
+
+  private async postJson(
+    path: string,
+    payload: unknown,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const body = JSON.stringify(payload);
+    if (body === undefined || new TextEncoder().encode(body).length > 65536)
+      throw new FastgenticError("Input outside execution limits");
+    const controller = new AbortController(),
+      abort = () => controller.abort();
+    const timeout = setTimeout(abort, 190000);
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) abort();
+    try {
+      const stopped = new Promise<never>((_, reject) => {
+        if (controller.signal.aborted)
+          reject(new FastgenticError("Disconnected"));
+        else
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new FastgenticError("Disconnected")),
+            { once: true },
+          );
+      });
+      const token = await Promise.race([this.token(), stopped]);
+      if (!token || /[\r\n]/.test(token))
+        throw new FastgenticError("Access token unavailable");
+      const response = await (this.options.fetch ?? fetch)(
+        new URL(path, this.endpoint),
+        {
+          method: "POST",
+          redirect: "error",
+          credentials: "omit",
+          signal: controller.signal,
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body,
+        },
+      );
+      if (!response.ok)
+        throw new FastgenticError(
+          "Execution request rejected",
+          response.status,
+        );
+      if (
+        response.headers.get("content-type")?.split(";")[0] !==
+          "application/json" ||
+        !response.body
+      )
+        throw new FastgenticError("Expected JSON execution response");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+      let text = "",
+        size = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > 262144)
+            throw new FastgenticError("Execution response exceeds budget");
+          text += decoder.decode(value, { stream: true });
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      return JSON.parse(text + decoder.decode());
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+      controller.abort();
+    }
+  }
+  async *runAgent(
+    input: AgentInput,
+    signal?: AbortSignal,
+  ): AsyncGenerator<AgentEvent> {
+    for (const [value, limit] of [
+      [input.threadId, 128],
+      [input.runId, 128],
+      [input.text, 512],
+    ] as const)
+      if (!value || new TextEncoder().encode(value).length > limit)
+        throw new FastgenticError("Input outside adapter limits");
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal?.addEventListener("abort", abort, { once: true });
+    if (signal?.aborted) abort();
+    const timeout = setTimeout(abort, 120_000);
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    try {
+      const aborted = new Promise<never>((_, reject) => {
+        if (controller.signal.aborted)
+          reject(new FastgenticError("Disconnected"));
+        else
+          controller.signal.addEventListener(
+            "abort",
+            () => reject(new FastgenticError("Disconnected")),
+            { once: true },
+          );
+      });
+      const token = await Promise.race([this.token(), aborted]);
+      if (!token || /[\r\n]/.test(token))
+        throw new FastgenticError("Access token unavailable");
+      const res = await (this.options.fetch ?? fetch)(
+        new URL("agent", this.endpoint),
+        {
+          method: "POST",
+          redirect: "error",
+          credentials: "omit",
+          signal: controller.signal,
+          headers: {
+            Authorization: "Bearer " + token,
+            "Content-Type": "application/json",
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify({
+            threadId: input.threadId,
+            runId: input.runId,
+            messages: [{ id: input.runId, role: "user", content: input.text }],
+            state: {},
+            tools: [],
+            context: [],
+            forwardedProps: {},
+          }),
+        },
+      );
+      if (!res.ok) throw new FastgenticError("Request rejected", res.status);
+      if (
+        res.headers.get("content-type")?.split(";")[0] !==
+          "text/event-stream" ||
+        !res.body
+      )
+        throw new FastgenticError("Streaming transport unavailable");
+      reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+      let buffer = "",
+        received = 0,
+        started = false,
+        finished = false,
+        message: string | undefined;
+      while (!finished) {
+        const part = await reader.read();
+        if (part.done)
+          throw new FastgenticError("Disconnected before a terminal event");
+        received += part.value.byteLength;
+        if (received > 262144)
+          throw new FastgenticError("Event stream exceeds budget");
+        buffer += decoder.decode(part.value, { stream: true });
+        let split;
+        while ((split = /\r?\n\r?\n/.exec(buffer))) {
+          const block = buffer.slice(0, split.index);
+          buffer = buffer.slice(split.index + split[0].length);
+          const data = block
+            .split(/\r?\n/)
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5).replace(/^ /, ""))
+            .join("\n");
+          if (!data) continue;
+          const event = parseEvent(data);
+          if (event.type === "RUN_STARTED" || event.type === "RUN_FINISHED") {
+            if (
+              event.threadId !== input.threadId ||
+              event.runId !== input.runId ||
+              (event.type === "RUN_STARTED") === started ||
+              message !== undefined
+            )
+              throw new FastgenticError("Unexpected run boundary");
+            started = true;
+            finished = event.type === "RUN_FINISHED";
+          } else if (!started) throw new FastgenticError("Missing run start");
+          else if (event.type === "RUN_ERROR") finished = true;
+          else if (event.type === "TEXT_MESSAGE_START") {
+            if (message !== undefined || !event.messageId)
+              throw new FastgenticError("Unexpected message start");
+            message = event.messageId;
+          } else if ("messageId" in event) {
+            if (event.messageId !== message)
+              throw new FastgenticError("Unexpected message identity");
+            if (event.type === "TEXT_MESSAGE_END") message = undefined;
+          }
+          yield event;
+          if (finished) break;
+        }
+      }
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+      if (reader) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The transport may already have closed or aborted.
+        } finally {
+          reader.releaseLock();
+        }
+      }
+      controller.abort();
+    }
+  }
+}
+export { ComponentCatalogue, type ComponentDefinition } from "./catalogue.js";
