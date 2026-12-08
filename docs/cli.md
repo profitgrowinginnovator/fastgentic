@@ -52,6 +52,7 @@ Arguments:
   <DIRECTORY>  
 
 Options:
+      --example <EXAMPLE>          Initialize a bundled example project
       --json                       
       --verbose                    
       --quiet                      

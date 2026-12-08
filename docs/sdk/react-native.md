@@ -29,3 +29,13 @@ JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home target/pr-
 ```
 
 The selected Apple toolchain is Command Line Tools. Full Xcode and a compatible iOS simulator runtime are needed for the iOS starter. JavaScript bundle builds and browser-based mobile simulations have passed. Native rendering, OS permission prompts, secure storage, lifecycle recovery and device hardware remain unqualified on both platforms. [Native preflight](../evidence/pr-14/native-preflight.log)
+
+## Testing iOS without a local Xcode installation
+
+A standard GitHub-hosted macOS runner can build the bare React Native starter and run the iOS simulator. Xcode, CocoaPods build products and simulator devices stay on the runner. Record the runner image, `xcodebuild -version` and `xcrun simctl list runtimes` with each run. [GitHub macOS image inventory](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md)
+
+For PR-14 qualification, give the job the verified CLI release, packed npm SDKs and the same signed application used on Android. Start the Fastgentic test service on that runner so the simulator can reach it, install and launch the generated starter, and retain device test logs and screenshots with credentials redacted. A simulator exercises native rendering, permission dialogs and lifecycle transitions. Hardware-dependent capabilities need separate physical-device evidence.
+
+Android can run in parallel on a standard GitHub-hosted Ubuntu x86-64 runner. Use an API 36 x86-64 Android Virtual Device, check `emulator -accel-check`, then install the starter with ADB. Start the test service on the runner and use `adb reverse` for its loopback port as in the local Android walkthrough. Record the system image, application WASM digest, screenshots and redacted test results. Use the same digest and acceptance cases as the iOS job. [GitHub runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+
+The hosted mobile workflow caches npm downloads, Gradle dependencies and reusable build outputs, the API 36 system image, and CocoaPods downloads. Android image entries use the SDK package revision. CocoaPods entries include the Xcode build, CocoaPods version and dependency inputs. Each run boots a clean device and installs the current starter; emulator user data, app credentials and screenshots stay outside the cache. Pull-request caches can be reused on reruns of the same PR. A successful run on the default branch can warm caches for later PRs. GitHub may evict old entries. [GitHub cache scope and eviction](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)

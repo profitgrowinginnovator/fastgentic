@@ -1,0 +1,89 @@
+name: Hosted native starter
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/hosted-mobile.yml'
+      - 'scripts/pr14/hosted/**'
+      - 'sdk/**'
+      - 'cli/sdk_init.py'
+      - 'examples/embedded-react-native/**'
+permissions:
+  contents: read
+jobs:
+  render:
+    name: Native render (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: android, runner: ubuntu-24.04 }
+          - { platform: ios, runner: macos-26 }
+    concurrency:
+      group: hosted-native-${{ github.ref }}-${{ matrix.platform }}
+      cancel-in-progress: true
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - name: Cache Gradle dependencies and reusable build outputs
+        if: matrix.platform == 'android'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      - name: Identify the Android system image
+        id: image
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          package='system-images;android-36;google_apis;x86_64'
+          revision=$("$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | awk -F'|' -v name="$package" '{gsub(/^ +| +$/, "", $1); if ($1 == name) {gsub(/ /,"",$2); print $2}}' | tail -1)
+          [[ "$revision" =~ ^[0-9]+([.][0-9]+)*$ ]]
+          echo "path=$ANDROID_HOME/system-images/android-36/google_apis/x86_64" >> "$GITHUB_OUTPUT"
+          echo "key=android-image-v1-$RUNNER_OS-$RUNNER_ARCH-api36-google_apis-x86_64-$revision" >> "$GITHUB_OUTPUT"
+      - name: Restore Android system image
+        id: image-cache
+        if: matrix.platform == 'android'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.image.outputs.path }}
+          key: ${{ steps.image.outputs.key }}
+      - name: Verify or install Android system image
+        if: matrix.platform == 'android'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "system-images;android-36;google_apis;x86_64" emulator platform-tools'
+      - name: Save Android system image
+        if: matrix.platform == 'android' && steps.image-cache.outputs.cache-hit != 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.image.outputs.path }}
+          key: ${{ steps.image.outputs.key }}
+      - name: Identify CocoaPods toolchain
+        id: pods
+        if: matrix.platform == 'ios'
+        run: echo "toolchain=$(xcodebuild -version | awk '/Build version/ { print $3 }')-$(pod --version)" >> "$GITHUB_OUTPUT"
+      - name: Cache CocoaPods downloads
+        if: matrix.platform == 'ios'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pods.outputs.toolchain }}-${{ hashFiles('sdk/package-lock.json', 'cli/sdk_init.py') }}
+      - name: Build and pack the SDK and generate the bare starter
+        run: |
+          (cd sdk && npm ci --ignore-scripts && npm run build)
+          python3 scripts/pr14/hosted/prepare.py "$RUNNER_TEMP/starter"
+          (cd "$RUNNER_TEMP/starter" && npm install --ignore-scripts --no-audit)
+      - name: Build, install and check native views
+        run: bash scripts/pr14/hosted/${{ matrix.platform }}.sh "$RUNNER_TEMP/starter" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: native-render-${{ matrix.platform }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7

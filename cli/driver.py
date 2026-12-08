@@ -57,7 +57,15 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def init(path):
+def init(path, example=None):
+    template = None
+    if example is not None:
+        if not example.isascii() or not example.isalnum():
+            raise ValueError("expected an alphanumeric example name")
+        template = LIB / "examples" / example
+        if not template.is_dir():
+            raise ValueError(f"example {example!r} is unavailable in this release")
+
     path.mkdir(mode=0o700, parents=False)
     state = path / SITE
     state.mkdir(mode=0o700)
@@ -115,6 +123,24 @@ def init(path):
             },
         },
     )
+    if template:
+        for source in template.glob("*.json"):
+            shutil.copyfile(source, path / source.name)
+        definition = read(path / "application.json")
+        config = read(path / CFG)
+        exports = definition["exports"]
+        config.update(public={definition["application_id"] + "." + cap: cap for cap in exports},
+                      scopes=["invoke:" + cap for cap in exports])
+        if (template / "registry").is_dir():
+            shutil.copytree(template / "registry", state / "registry")
+            config["registry"] = str(SITE / "registry")
+        if (template / "seed.sqlite").is_file():
+            shutil.copyfile(template / "seed.sqlite", state / "seed.sqlite")
+            shutil.copytree(template / "statements", path / "statements")
+            statements = sorted(p.stem for p in (path / "statements").glob("*.sql"))
+            config["local_sql_statements"] = statements
+            config["scopes"].extend(["fs:sql", "invoke:sql", *["sql:" + n for n in statements]])
+        write(path / CFG, config)
     (path / ".gitignore").write_text(".fastgentic/\n*.wasm\n*.release.json\n*.oci/\n")
     return {"directory": str(path), "environment": "local"}
 
@@ -267,6 +293,26 @@ def deployment(artifact, config, state, folder):
             }
         ],
     }
+    if config.get("local_sql_statements"):
+        if "sql" in routes:
+            raise ValueError("application capability collides with the local sql provider")
+        grants = ["fs:sql", *["sql:" + name(n) for n in config["local_sql_statements"]]]
+        database = state.with_name(state.name + "-sql")
+        database.mkdir(mode=0o700, exist_ok=True)
+        if not (database / "business.sqlite").exists():
+            with tempfile.NamedTemporaryFile(dir=database) as seed:
+                with (SITE / "seed.sqlite").open("rb") as source:
+                    shutil.copyfileobj(source, seed)
+                seed.flush()
+                try:
+                    os.link(seed.name, database / "business.sqlite")
+                except FileExistsError:
+                    pass
+        release = folder / "local-sql.release.json"
+        write(release, sign(infra, "sql", "local.sql@1", grants, folder))
+        routes["sql"] = dict(component=str(infra), release=str(release), infrastructure=True,
+            files=[dict(scope="fs:sql", path=str(database.resolve()), guest_path="/data", read_only=False),
+                   dict(scope="fs:sql", path=str(Path("statements").resolve()), guest_path="/statements", read_only=True)])
     result = {
         "routes": routes,
         "identities": {
@@ -540,7 +586,7 @@ def main():
     elif env != "local":
         raise ValueError("unsupported local environment")
     elif op == "init":
-        result = init(Path(c["directory"]))
+        result = init(Path(c["directory"]), c.get("example"))
     elif op == "sdk":
         result = runpy.run_path(str(LIB / "sdk_init.py"))["generate"](LIB, c["action"])
     elif op == "doctor":

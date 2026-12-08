@@ -1,11 +1,14 @@
 # Run the examples
 
-Start in the repository root with the [Fastgentic CLI release](../docs/getting-started.md), Python 3.11+ and OpenSSL 3. Run `fastgentic --version` in both terminals. For a source checkout with the [qualified build assets](../CONTRIBUTING.md), assemble the updated macOS release once and add its bin directory to PATH in each terminal:
+Install the public CLI following the [installation instructions](../README.md#install-and-run-locally). Check `fastgentic doctor` in each terminal.
 
-```sh
-test -x target/examples-cli/bin/fastgentic || python3 scripts/pr13/release.py target/examples-cli
-export PATH="$PWD/target/examples-cli/bin:$PATH"
-```
+## Travel disruption assistant
+
+Run the bundled travel template to compare a train and a flight against the employer’s policy. [Install, run and test the signed flow](travel/README.md)
+
+## Network incident demo
+
+Prepare the [network reference components and A2A client environment](../docs/evidence/PR-12.md), the [local MCP peer environment](../docs/evidence/PR-08.md) and the [pinned model and embedding caches](../docs/evidence/PR-07.md). Use the qualified macOS reference environment with Ollama and free loopback ports 49312 and 49313. Allow about 4 GB for the temporary verified model copies. From the repository root run `python3 examples/network/demo.py edge-incident` with a new destination. The demo starts and stops its own model and calendar services. The CLI starts the incident as the operations identity. The fixture exercises delivery by a different identity, retries the event to check idempotency and resumes the original execution.
 
 ## Hello, from a clean install
 

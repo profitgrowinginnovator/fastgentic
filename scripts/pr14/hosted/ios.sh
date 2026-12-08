@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+project=$1
+out=$2
+script=$(cd "$(dirname "$0")" && pwd)
+mkdir -p "$out"
+cd "$project/ios"
+xcodebuild -version | tee "$out/xcode.txt"
+xcrun simctl list devices available -j >"$out/devices.json"
+device=$(python3 - "$out/devices.json" <<'PY'
+import json, sys
+devices = json.load(open(sys.argv[1]))["devices"]
+for runtime in reversed(sorted(devices)):
+    phones = [d for d in devices[runtime] if d["name"].startswith("iPhone") and d["isAvailable"]]
+    if ".iOS-" in runtime and phones:
+        print(phones[0]["udid"])
+        break
+else:
+    sys.exit("Runner has no available iPhone simulator")
+PY
+)
+xcrun simctl boot "$device"
+trap 'xcrun simctl shutdown "$device" || true' EXIT
+xcrun simctl bootstatus "$device" -b
+pod install
+build="$RUNNER_TEMP/fg-derived"
+xcodebuild -workspace HelloWorld.xcworkspace -scheme HelloWorld -configuration Release -destination "id=$device" -derivedDataPath "$build" CODE_SIGNING_ALLOWED=NO build >"$out/xcodebuild.log" 2>&1
+app="$build/Build/Products/Release-iphonesimulator/HelloWorld.app"
+bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+xcrun simctl install "$device" "$app"
+xcrun simctl launch "$device" "$bundle"
+swiftc "$script/visible.swift" -o "$RUNNER_TEMP/fg-visible"
+for attempt in {1..25}; do
+    xcrun simctl io "$device" screenshot "$out/ios.png"
+    if "$RUNNER_TEMP/fg-visible" "$out/ios.png" >"$out/visible.txt"; then exit 0; fi
+    sleep 2
+done
+exit 1

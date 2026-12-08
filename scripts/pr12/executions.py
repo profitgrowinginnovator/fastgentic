@@ -77,11 +77,11 @@ def delegate(s):
     )
 
 
-def incident(s):
+def incident(s, invoke=None, model_directory=None):
     isolate = runpy.run_path(str(root / "scripts/probe-invoice-model.py"))[
         "isolate_cache"
     ]
-    cache = s.work / "models"
+    cache = model_directory or s.work / "models"
     base = Path("manifests/registry.ollama.ai/library")
     isolate(
         cache,
@@ -167,14 +167,17 @@ def incident(s):
             "mcp-client",
         ]
         cfg = s.config("incident", routes, True)
-        run = s.call(
-            "run",
-            cfg,
-            "noc",
-            "incident",
-            "network.incident@1",
-            s.payload({"node": "edge-a"}),
-        )
+        if invoke:
+            run = invoke(cfg)
+        else:
+            run = s.call(
+                "run",
+                cfg,
+                "noc",
+                "incident",
+                "network.incident@1",
+                s.payload({"node": "edge-a"}),
+            )
         assert run["status"] == "waiting" and run["subscription"] == "field-edge-a", run
         confirm(s, cfg, run)
 
