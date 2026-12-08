@@ -30,9 +30,14 @@ def main(triple, version):
     if f"host: {triple}" not in host.splitlines():
         sys.exit(f"Native qualification requires {triple}.")
     # These prequalified inputs can be reused only for the same source and lock.
+    overlays = ("crates/kernel/src/filesystem.rs", "crates/kernel/src/filesystem/windows.rs")
+    pins = json.loads((ROOT / "scripts/binstall/windows-engine.json").read_bytes())
+    overlay = {name: subprocess.check_output(["git", "show", "HEAD:" + name]) for name in overlays}
+    if {name: hashlib.sha256(data).hexdigest() for name, data in overlay.items()} != pins:
+        sys.exit("Windows ownership source pin mismatch.")
     run("git", "diff", "--exit-code", "--quiet", BASE, "HEAD", "--", "Cargo.lock",
         "components", "wit", "crates/kernel", "crates/compiler", "crates/host",
-        "crates/contracts", "scripts/build-invoice.py")
+        "crates/contracts", "scripts/build-invoice.py", *[":(exclude)" + name for name in overlays])
     target = ROOT / "target"
     native = target / "release"
     suffix = ".exe" if os.name == "nt" else ""
@@ -64,10 +69,25 @@ def main(triple, version):
         if content.count(before) != 1:
             sys.exit("Review the release version series after changing the workspace version.")
         path.write_text(content.replace(before, before.replace("0.1.0", version)))
-    packages = ["-p", "fastgentic"]
+    run("cargo", "build", "--locked", "--release", "-p", "fastgentic")
     if triple not in SEEDS:
-        packages += ["-p", "fastgentic-host", "-p", "fastgentic-compiler"]
-    run("cargo", "build", "--locked", "--release", *packages)
+        frozen = temp / "engine-source"
+        run("git", "-c", "core.autocrlf=false", "worktree", "add", "--detach", frozen, BASE)
+        try:
+            expected = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())["cargo_lock"]
+            if hashlib.sha256((frozen / "Cargo.lock").read_bytes()).hexdigest() != expected:
+                sys.exit("Frozen engine dependency lock mismatch.")
+            if os.name == "nt":
+                for name, data in overlay.items():
+                    path = frozen / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+            run("cargo", "build", "--locked", "--release", "-p", "fastgentic-host",
+                "-p", "fastgentic-compiler", cwd=frozen, env={**os.environ, "CARGO_TARGET_DIR": str(frozen / "target")})
+            for name in ("fastgentic-host", "fastgentic-compiler"):
+                shutil.copy2(frozen / "target/release" / (name + suffix), native / (name + suffix))
+        finally:
+            run("git", "worktree", "remove", "--force", frozen)
     tools = temp / "tools/bin"
     tools.mkdir(parents=True)
     toolpaths = {"wac": "wac/bin/wac", "wasm-tools": "wasm-tools-1.264.0-aarch64-macos/wasm-tools"}
