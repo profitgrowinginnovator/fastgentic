@@ -1,0 +1,29 @@
+{
+  "workflow_run": 48133483566,
+  "tested_commit": "4ee30b0df216f1d957ab41260bc90cbc9be0ed24e23087bd227d5ee06f4b4f85",
+  "verification": "Recomputed from the final hosted installers and matched against their embedded inventories and qualification receipts.",
+  "windows": [
+    {
+      "compiler": "c1286f8cf2671dc316e0c3c249de94b9156223138655db47bf7b7c982bd0396b",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "05716c773e1dbb10d9a6bce3e009cf51bbe274195f56af8fefe41f2ddce0bb12",
+      "target": "x86_64-pc-windows-msvc",
+      "windows_overlay": {
+        "crates/kernel/src/filesystem.rs": "fa08b7996977ef9e12f271a42afba0c4e90463a08853c956558fbf07e062b646",
+        "crates/kernel/src/filesystem/windows.rs": "b8dfd86a1f089c10855d0cc1c7505a95a9ffb865598f2459437901284cafee0c"
+      },
+      "asset_sha256": "de60ddab54f4774e1cb0082db47f85a86f60b0afeb0d7e9eb31c8d80e4f5b704"
+    },
+    {
+      "compiler": "32ebc911694a882a4893b0e2293ead31ca2248f87152e5d8b0732765c5511327",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "b1c4d703c39f80db195a48b3451f6abe79ed6df120b138e8b278642460607a3d",
+      "target": "aarch64-pc-windows-msvc",
+      "windows_overlay": {
+        "crates/kernel/src/filesystem.rs": "fa08b7996977ef9e12f271a42afba0c4e90463a08853c956558fbf07e062b646",
+        "crates/kernel/src/filesystem/windows.rs": "b8dfd86a1f089c10855d0cc1c7505a95a9ffb865598f2459437901284cafee0c"
+      },
+      "asset_sha256": "9f93f2ec74969bee91aa1633770923d87a5356dcf5d832b47065cd52dd4629e4"
+    }
+  ]
+}
