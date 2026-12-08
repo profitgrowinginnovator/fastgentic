@@ -65,7 +65,7 @@ http-body-util = "0.1"
 httparse = "1"
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
-jsonschema = { version = "0.64", default-features = false, features = ["arbitrary-precision"] }
+jsonschema = { version = "0.65", default-features = false, features = ["arbitrary-precision"] }
 libsqlite3-sys = { version = "0.40", features = ["bundled"] }
 postgres-protocol = "0.6"
 rusqlite = { version = "0.43", default-features = false, features = ["bundled", "fallible_uint"] }
