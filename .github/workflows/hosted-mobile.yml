@@ -1,0 +1,44 @@
+name: Hosted native starter
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/hosted-mobile.yml'
+      - 'scripts/pr14/hosted/**'
+      - 'sdk/**'
+      - 'cli/sdk_init.py'
+      - 'examples/embedded-react-native/**'
+permissions:
+  contents: read
+jobs:
+  render:
+    name: Native render (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: android, runner: ubuntu-24.04 }
+          - { platform: ios, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and pack the SDK and generate the bare starter
+        run: |
+          (cd sdk && npm ci --ignore-scripts && npm run build)
+          python3 scripts/pr14/hosted/prepare.py "$RUNNER_TEMP/starter"
+          (cd "$RUNNER_TEMP/starter" && npm install --ignore-scripts --no-audit)
+      - name: Build, install and check native views
+        run: bash scripts/pr14/hosted/${{ matrix.platform }}.sh "$RUNNER_TEMP/starter" "$RUNNER_TEMP/evidence"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: native-render-${{ matrix.platform }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 7
