@@ -2,6 +2,7 @@
 name = "fastgentic"
 version = "@VERSION@"
 edition = "2024"
+include = ["src/main.rs", "src/cache.rs", "src/assets.json", "build.rs", "LICENSE", "README.md"]
 license = "MIT"
 description = "Fastgentic signed WASI application runtime"
 repository = "https://github.com/profitgrowinginnovator/fastgentic"

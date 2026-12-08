@@ -194,6 +194,40 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
     )
     .arg("doctor"))
 }
+// Verify the actual .crate bytes; Cargo generates the normalized manifests and lock.
+fn inspect_source_crate(path: &Path, version: &str) -> Result<()> {
+    let prefix = format!("fastgentic-{version}/");
+    let mut expected: BTreeSet<_> = [
+        "Cargo.toml",
+        "Cargo.toml.orig",
+        "Cargo.lock",
+        "LICENSE",
+        "README.md",
+        "build.rs",
+        "src/main.rs",
+        "src/cache.rs",
+        "src/assets.json",
+    ]
+    .into_iter()
+    .collect();
+    let file = flate2::read::GzDecoder::new(fs::File::open(path)?);
+    for entry in tar::Archive::new(file).entries()? {
+        let entry = entry?;
+        let path = entry.path()?;
+        let name = path
+            .to_str()
+            .and_then(|s| s.strip_prefix(&prefix))
+            .ok_or("invalid source package path")?;
+        if !entry.header().entry_type().is_file() || !expected.remove(name) {
+            return Err(format!("unexpected source crate member {name}").into());
+        }
+    }
+    if !expected.is_empty() {
+        return Err(format!("missing source crate members {expected:?}").into());
+    }
+    Ok(())
+}
+
 pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
     let dist = Path::new("dist/main");
     // Always start from an empty crate tree; stale generated files must never be uploaded.
@@ -205,6 +239,8 @@ pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
         .env("CARGO_TARGET_DIR", dir.join("target"))
         .args(["package", "--manifest-path"])
         .arg(&manifest))?;
+    let source_crate = dir.join(format!("target/package/fastgentic-{version}.crate"));
+    inspect_source_crate(&source_crate, version)?;
     binstall_test(dist, &manifest)?;
     if prepare_only {
         return Ok(());
@@ -305,8 +341,7 @@ pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
             .args(["publish", "--manifest-path"])
             .arg(manifest)),
         "200" => {
-            let src = dir.join(format!("target/package/fastgentic-{version}.crate"));
-            if read(info)?["version"]["checksum"] != hash(&src)? {
+            if read(info)?["version"]["checksum"] != hash(&source_crate)? {
                 return Err("crates.io already holds different package bytes".into());
             }
             Ok(())
