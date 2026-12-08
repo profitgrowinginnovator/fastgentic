@@ -40,7 +40,9 @@ with tempfile.TemporaryDirectory(prefix="fg-installed-") as directory:
         if server.poll() is None:
             if os.name == "nt":
                 # The Windows launcher waits for its CLI child. Clean up the whole test tree.
-                subprocess.run(["taskkill", "/PID", str(server.pid), "/T", "/F"], check=True, timeout=20)
+                stopped = subprocess.run(["taskkill", "/PID", str(server.pid), "/T", "/F"], timeout=20)
+                if stopped.returncode and server.poll() is None:
+                    stopped.check_returncode()
             else:
                 server.terminate()
         server.wait(timeout=30)

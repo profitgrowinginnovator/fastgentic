@@ -310,12 +310,10 @@ async fn wake(lib: &Path, site: &Path, actor: &str, limit: u32) -> Result<Value>
 pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Result<Value> {
     fs::create_dir_all(site)?;
     let site = site.canonicalize()?;
-    let lock = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(site.join("operator.lock"))?;
-    lock.try_lock()
-        .map_err(|_| "site is busy; retry after the active operation completes")?;
+    let _lock = lock_file(
+        &site.join("operator.lock"),
+        "site is busy; retry after the active operation completes",
+    )?;
     match action {
         SiteAction::Status => {
             let active = selected(&site, "active")?;

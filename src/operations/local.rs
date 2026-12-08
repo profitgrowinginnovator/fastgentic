@@ -17,13 +17,10 @@ fn private_dir(path: &Path) -> Result<()> {
     Ok(())
 }
 fn exclusive() -> Result<fs::File> {
-    let f = fs::OpenOptions::new()
-        .append(true)
-        .create(true)
-        .open(Path::new(SITE).join("service.lock"))?;
-    f.try_lock()
-        .map_err(|_| "a local service owns this project")?;
-    Ok(f)
+    lock_file(
+        &Path::new(SITE).join("service.lock"),
+        "a local service owns this project",
+    )
 }
 pub(super) async fn deployment(
     lib: &Path,

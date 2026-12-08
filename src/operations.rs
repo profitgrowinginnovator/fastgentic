@@ -23,6 +23,20 @@ use tokio::process::Command;
 
 type Result<T> = std::result::Result<T, Failure>;
 const EXPIRY: u64 = 2_000_000_000_000;
+fn lock_file(path: &Path, busy: &'static str) -> Result<fs::File> {
+    // Windows requires read or write access for LockFileEx. Append-only is insufficient.
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(std::fs::TryLockError::WouldBlock) => Err(busy.into()),
+        Err(std::fs::TryLockError::Error(error)) => Err(error.into()),
+    }
+}
 fn read(path: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
