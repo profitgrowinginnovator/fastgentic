@@ -13,14 +13,20 @@
     "VPC": [
       "fg13-q081527-net"
     ],
-    "subnets": [
-      "fg13-q081527-run"
-    ],
+    "subnets": [],
     "reserved addresses": [
       "fg13-q081527-psa"
     ],
     "private services connections": [
       "servicenetworking-googleapis-com"
     ]
+  },
+  "network_observed_at": "2026-12-08T21:21:42.016716+00:00",
+  "connection_deletion": {
+    "reason": "FLOW_SN_DC_RESOURCE_PREVENTING_DELETE_CONNECTION",
+    "operation": "operations/dcf.p40-537423717011-016828d5-918c-4ae7-bc4f-3bfdece41e5f",
+    "subject": "171113",
+    "message": "Failed to delete connection; Producer services (e.g. CloudSQL, Cloud Memstore, etc.) are still using this connection.",
+    "next": "After producer release, retry private service connection deletion, then release the reserved address and delete the VPC. Verify each by listing independently."
   }
 }
