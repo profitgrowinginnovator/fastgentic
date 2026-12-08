@@ -1,0 +1,32 @@
+name: Released CLI quickstart
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/released-quickstart.yml'
+      - 'scripts/pr13/acceptance.py'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  released-quickstart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the signed public release through crates.io
+        run: |
+          cargo install cargo-binstall --locked
+          cargo binstall fastgentic --no-confirm --strategies crate-meta-data --only-signed
+      - name: Exercise the installed release in an empty directory
+        run: |
+          fastgentic doctor
+          python3 - <<'PY'
+          import pathlib, runpy, shutil, tempfile
+          quickstart = runpy.run_path("scripts/pr13/acceptance.py")["quickstart"]
+          with tempfile.TemporaryDirectory() as work:
+              quickstart(shutil.which("fastgentic"), pathlib.Path(work))
+          PY

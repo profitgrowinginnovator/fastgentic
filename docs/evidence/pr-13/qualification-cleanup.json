@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-12-08T16:00:22.469318+00:00",
+  "qualification": "fg13-q081527",
+  "remaining": {
+    "Cloud Run services": [],
+    "Cloud Run jobs": [],
+    "Cloud SQL": [],
+    "scheduler jobs": [],
+    "secrets": [],
+    "registry": [],
+    "service accounts": [],
+    "certificate authority pools": [],
+    "VPC": [
+      "fg13-q081527-net"
+    ],
+    "subnets": [
+      "fg13-q081527-run"
+    ],
+    "reserved addresses": [
+      "fg13-q081527-psa"
+    ],
+    "private services connections": [
+      "servicenetworking-googleapis-com"
+    ]
+  }
+}
