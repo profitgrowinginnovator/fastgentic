@@ -4,11 +4,11 @@ use std::{
     fs::{File, OpenOptions},
     io,
     os::windows::{
-        ffi::OsStrExt,
-        fs::OpenOptionsExt,
+        ffi::{OsStrExt, OsStringExt},
+        fs::{MetadataExt, OpenOptionsExt},
         io::{AsRawHandle, FromRawHandle, OwnedHandle},
     },
-    path::{Component, Path, Prefix},
+    path::{Component, Path, PathBuf, Prefix},
     ptr,
 };
 
@@ -30,6 +30,7 @@ struct SecurityAttributes {
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GetFileInformationByHandleEx(file: Handle, class: i32, buffer: Handle, size: u32) -> i32;
+    fn GetFinalPathNameByHandleW(file: Handle, name: *mut u16, size: u32, flags: u32) -> u32;
     fn GetDriveTypeW(root: *const u16) -> u32;
     fn CreateNamedPipeW(
         name: *const u16,
@@ -56,21 +57,83 @@ unsafe extern "system" {
 fn wide(value: &OsStr) -> Vec<u16> {
     value.encode_wide().chain(Some(0)).collect()
 }
-fn check_volume(path: &Path) -> io::Result<()> {
-    let letter = match path.components().next() {
-        Some(Component::Prefix(p)) => match p.kind() {
-            Prefix::Disk(c) | Prefix::VerbatimDisk(c) => Some(c),
-            _ => None,
-        },
-        _ => None,
+fn open_directory(path: &Path, follow: bool) -> io::Result<File> {
+    const FILE_READ_ATTRIBUTES: u32 = 0x80;
+    const BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    let flags = if follow {
+        BACKUP_SEMANTICS
+    } else {
+        BACKUP_SEMANTICS | OPEN_REPARSE_POINT
+    };
+    let file = OpenOptions::new()
+        .access_mode(FILE_READ_ATTRIBUTES)
+        .share_mode(3) // allow read/write, deny moving the directory while granted
+        .custom_flags(flags)
+        .open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_dir() || (!follow && meta.file_attributes() & 0x400 != 0) {
+        return Err(io::Error::other(
+            "expected an ordinary directory in the resolved grant",
+        ));
     }
-    .ok_or_else(|| io::Error::other("Windows grants require a local drive"))?;
-    let drive = [u16::from(letter), 58, 92, 0];
-    // SAFETY: drive is a live, NUL-terminated drive root.
-    match unsafe { GetDriveTypeW(drive.as_ptr()) } {
-        2 | 3 | 5 | 6 => Ok(()), // removable, fixed, CD-ROM, RAM disk
-        _ => Err(io::Error::other("Windows grants require a local drive")),
+    Ok(file)
+}
+
+pub(super) fn acquire(path: &Path, locks: &mut Vec<File>) -> io::Result<PathBuf> {
+    let directory = open_directory(path, true)?;
+    let mut name = vec![0u16; 32768];
+    const VOLUME_NAME_GUID: u32 = 1;
+    // SAFETY: the owned handle is live and name has the advertised capacity.
+    let n = unsafe {
+        GetFinalPathNameByHandleW(
+            directory.as_raw_handle(),
+            name.as_mut_ptr(),
+            name.len() as u32,
+            VOLUME_NAME_GUID,
+        )
+    } as usize;
+    if n == 0 {
+        return Err(io::Error::last_os_error());
     }
+    if n >= name.len() {
+        return Err(io::Error::other(
+            "resolved Windows grant path exceeds limit",
+        ));
+    }
+    let path = PathBuf::from(std::ffi::OsString::from_wide(&name[..n]));
+    let mut parts = path.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else {
+        return Err(io::Error::other("missing volume GUID"));
+    };
+    if !matches!(prefix.kind(),Prefix::Verbatim(p) if p.to_string_lossy().starts_with("Volume{"))
+        || parts.next() != Some(Component::RootDir)
+    {
+        return Err(io::Error::other(
+            "Windows grants require a normalized local volume",
+        ));
+    }
+    // Start with the physical volume root. SUBST drives, case aliases and
+    // junctions must never shorten the set of ancestors held by the owner.
+    let mut root_name: Vec<_> = prefix.as_os_str().encode_wide().collect();
+    root_name.extend([92, 0]);
+    // SAFETY: root_name is a NUL-terminated volume root.
+    if !matches!(unsafe { GetDriveTypeW(root_name.as_ptr()) }, 2 | 3 | 5 | 6) {
+        return Err(io::Error::other("Windows grants require a local volume"));
+    }
+    let mut current = PathBuf::from(std::ffi::OsString::from_wide(
+        &root_name[..root_name.len() - 1],
+    ));
+    let mut components = parts.peekable();
+    lock(&current, components.peek().is_none(), locks)?;
+    while let Some(part) = components.next() {
+        let Component::Normal(child) = part else {
+            return Err(io::Error::other("invalid volume path"));
+        };
+        current.push(child);
+        lock(&current, components.peek().is_none(), locks)?;
+    }
+    Ok(current)
 }
 struct Descriptor(Handle);
 impl Drop for Descriptor {
@@ -137,20 +200,8 @@ fn ownership_pipe(identity: &FileIdInfo, exclusive: bool) -> io::Result<OwnedHan
     Ok(unsafe { OwnedHandle::from_raw_handle(pipe) })
 }
 
-pub(super) fn lock(ancestor: &Path, exclusive: bool, locks: &mut Vec<File>) -> io::Result<()> {
-    // A drive prefix on its own (e.g. C:) denotes a per-process working
-    // directory. Rust includes it after the actual root in verbatim ancestors.
-    if ancestor.parent().is_none() && ancestor.as_os_str().encode_wide().last() == Some(58) {
-        return Ok(());
-    }
-    check_volume(ancestor)?;
-    const FILE_READ_ATTRIBUTES: u32 = 0x80;
-    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
-    let directory = OpenOptions::new()
-        .access_mode(FILE_READ_ATTRIBUTES)
-        .share_mode(3) // allow read/write, deny moving the directory while granted
-        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-        .open(ancestor)?;
+fn lock(ancestor: &Path, exclusive: bool, locks: &mut Vec<File>) -> io::Result<()> {
+    let directory = open_directory(ancestor, false)?;
     let mut identity = FileIdInfo::default();
     const FILE_ID_INFO_CLASS: i32 = 18;
     // SAFETY: directory is open, the writable buffer has the SDK's FILE_ID_INFO layout.

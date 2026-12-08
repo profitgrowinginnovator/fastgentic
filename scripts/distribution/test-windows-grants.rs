@@ -15,9 +15,7 @@ use std::{
 fn acquire(path: &Path) -> io::Result<Vec<File>> {
     let path = path.canonicalize()?;
     let mut locks = Vec::new();
-    for dir in path.ancestors().collect::<Vec<_>>().into_iter().rev() {
-        windows::lock(dir, dir == path, &mut locks)?;
-    }
+    windows::acquire(&path, &mut locks)?;
     Ok(locks)
 }
 #[test]

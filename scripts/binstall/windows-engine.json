@@ -1,4 +1,4 @@
 {
-  "crates/kernel/src/filesystem.rs": "2f1d5300858643705392009a02db1cc363011782ba925f55cbbd34c2d71e49d5",
-  "crates/kernel/src/filesystem/windows.rs": "58689ffb15ef67b829bddef97402b0a321262f35f4c7abfe4d1f74366f66ba07"
+  "crates/kernel/src/filesystem.rs": "fa08b7996977ef9e12f271a42afba0c4e90463a08853c956558fbf07e062b646",
+  "crates/kernel/src/filesystem/windows.rs": "9ea20347c67320dadc1b9a5ce0c4e86d31dbfabd901025e6dacf11db89840dc2"
 }

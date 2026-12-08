@@ -48,22 +48,20 @@ pub(crate) fn acquire(
         }
         // Hierarchical shared-ancestor/exclusive-leaf locks also exclude nested
         // preopens owned by another host. Nonblocking acquisition cannot deadlock.
+        #[cfg(windows)]
+        {
+            grant.path =
+                windows::acquire(&grant.path, &mut locks).map_err(|_| LoadError::Resource)?;
+        }
+        #[cfg(not(windows))]
         for ancestor in grant.path.ancestors().collect::<Vec<_>>().into_iter().rev() {
-            #[cfg(windows)]
-            windows::lock(ancestor, ancestor == grant.path, &mut locks)
-                .map_err(|_| LoadError::Resource)?;
-            #[cfg(not(windows))]
-            {
-                // Lock the directory itself so hosts with different temporary
-                // directories still contend for the same filesystem object.
-                let file = File::open(ancestor).map_err(|_| LoadError::Resource)?;
-                if ancestor == grant.path {
-                    file.try_lock().map_err(|_| LoadError::Resource)?;
-                } else {
-                    file.try_lock_shared().map_err(|_| LoadError::Resource)?;
-                }
-                locks.push(file);
+            let file = File::open(ancestor).map_err(|_| LoadError::Resource)?;
+            if ancestor == grant.path {
+                file.try_lock().map_err(|_| LoadError::Resource)?;
+            } else {
+                file.try_lock_shared().map_err(|_| LoadError::Resource)?;
             }
+            locks.push(file);
         }
         bindings.push(grant);
     }
