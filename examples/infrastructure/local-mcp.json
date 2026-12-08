@@ -1,0 +1,25 @@
+{
+  "adapters": [
+    "http@1",
+    "mcp@1"
+  ],
+  "profile": "local",
+  "providers": {
+    "artifacts": "filesystem@1",
+    "execution-store": "sqlite@1",
+    "queue": "filesystem@1",
+    "secrets": "filesystem@1",
+    "sql": "sqlite@1",
+    "model": "ollama-generation@1",
+    "policy-index": "filesystem-minilm@1"
+  },
+  "schema_version": "1",
+  "bindings": {
+    "mcp": {
+      "application": "invoice",
+      "tools": [
+        "validate"
+      ]
+    }
+  }
+}

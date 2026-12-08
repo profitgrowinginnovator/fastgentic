@@ -1,0 +1,15 @@
+[package]
+license.workspace = true
+name = "fastgentic-toy-runtime"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[features]
+uppercase = []
+[[bin]]
+name = "toy-runtime"
+path = "src/main.rs"
+[dependencies]
+wit-bindgen.workspace = true
+serde.workspace = true
+serde_json.workspace = true

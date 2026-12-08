@@ -1,0 +1,12 @@
+{
+  "$include": ["application-ai.json"],
+  "exports": {"validate": {"protocols": ["mcp", "http"]}},
+  "ui": {
+    "validate": {
+      "catalogue": "fastgentic.form@1",
+      "title": "Invoice approval check",
+      "field": {"type": "checkbox", "name": "approved", "label": "Invoice has approval"},
+      "action": {"type": "submit", "label": "Check approval"}
+    }
+  }
+}

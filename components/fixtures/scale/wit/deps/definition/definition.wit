@@ -1,0 +1,6 @@
+package fastgentic:definition@0.1.0;
+interface data {
+    get: func() -> list<u8>;
+    get-lowered: func() -> list<u8>;
+}
+world definition-component { export data; }

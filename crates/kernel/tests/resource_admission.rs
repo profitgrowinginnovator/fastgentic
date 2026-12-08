@@ -1,0 +1,141 @@
+mod signed_support;
+use fastgentic_kernel::{Kernel, Limits, contracts::ErrorCode};
+use signed_support::*;
+use std::{path::PathBuf, time::Duration};
+use tokio_util::sync::CancellationToken;
+#[tokio::test]
+async fn trusted_resource_partitions_and_cancellation() {
+    use fastgentic_kernel::resources::{Budget, ResourcePolicy};
+    let mut policy = ResourcePolicy::local(8 << 20, 2);
+    policy.application.tenant_reservations.insert(
+        "acme".into(),
+        Budget {
+            stores: 1,
+            memory_bytes: policy.application.store.total_memory_bytes,
+            table_elements: policy.application.store.total_table_elements,
+        },
+    );
+    policy.infrastructure_routes.insert("status".into());
+    let kernel = Kernel::with_policy(roots(), Limits::default(), policy).unwrap();
+    let bytes = fixture();
+    for (route, tenant) in [("echo", "acme"), ("foreign", "other"), ("status", "acme")] {
+        kernel
+            .register(route.into(), bytes.clone(), release(&bytes, tenant))
+            .await
+            .unwrap();
+    }
+    let actor = |tenant: &str| {
+        let mut p = principal(tenant);
+        p.scopes.insert("invoke:status".into());
+        p
+    };
+    let invoke = async |tenant: &str, route: &str, input: &str, token| {
+        kernel
+            .invoke(
+                actor(tenant),
+                route.into(),
+                "example.echo@1".into(),
+                "partition".into(),
+                input.as_bytes().to_vec(),
+                token,
+            )
+            .await
+    };
+    for round in 0..3 {
+        let token = CancellationToken::new();
+        let pending = invoke("acme", "echo", r#"{"test":"wait"}"#, token.clone());
+        tokio::pin!(pending);
+        tokio::select! {r=&mut pending=>panic!("wait returned early: {r:?}"),_=tokio::time::sleep(Duration::from_millis(60))=>{}}
+        failed(
+            invoke("acme", "echo", "{}", Default::default()).await,
+            ErrorCode::Exhausted,
+        );
+        completed(invoke("other", "foreign", "{}", Default::default()).await);
+        completed(invoke("acme", "status", "{}", Default::default()).await);
+        let start = std::time::Instant::now();
+        token.cancel();
+        failed(pending.await, ErrorCode::Cancelled);
+        let cancel_us = start.elapsed().as_micros();
+        completed(invoke("acme", "echo", "{}", Default::default()).await);
+        println!(
+            "round={round} cancel_us={cancel_us} cancel_and_reuse_us={}",
+            start.elapsed().as_micros()
+        );
+    }
+    completed(invoke("acme", "echo", "{}", Default::default()).await);
+}
+
+#[tokio::test]
+async fn failed_preflight_preserves_working_route_and_reservation() {
+    use fastgentic_kernel::resources::ResourcePolicy;
+    let mut policy = ResourcePolicy::local(8 << 20, 1);
+    policy.application.store.tables = 2;
+    let kernel = Kernel::with_policy(roots(), Limits::default(), policy).unwrap();
+    let good = fixture();
+    kernel
+        .register("echo".into(), good.clone(), release(&good, "acme"))
+        .await
+        .unwrap();
+    // Existing PR-06 artifact has multiple actual tables. Re-signing it cannot raise operator limits.
+    let large = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/pr-06/application/application.wasm"),
+    )
+    .unwrap();
+    for _ in 0..2 {
+        let err = kernel
+            .register("echo".into(), large.clone(), release(&large, "acme"))
+            .await
+            .unwrap_err();
+        assert!(matches!(
+            err,
+            fastgentic_kernel::artifact::LoadError::Resource
+        ));
+        completed(invoke(&kernel, "{}").await);
+    }
+}
+
+#[tokio::test]
+async fn configured_fifty_store_limit_enforces_backpressure_then_recovers() {
+    use fastgentic_kernel::resources::ResourcePolicy;
+    let limits = Limits {
+        timeout: Duration::from_secs(60),
+        ..Default::default()
+    };
+    let kernel = Kernel::with_policy(roots(), limits, ResourcePolicy::local(8 << 20, 50)).unwrap();
+    let bytes = fixture();
+    kernel
+        .register("echo".into(), bytes.clone(), release(&bytes, "acme"))
+        .await
+        .unwrap();
+    for n in [1, 10, 50] {
+        let cancel = CancellationToken::new();
+        let mut pending = vec![];
+        for i in 0..n {
+            let mut call = Box::pin(kernel.invoke(
+                principal("acme"),
+                "echo".into(),
+                "example.echo@1".into(),
+                i.to_string(),
+                br#"{"test":"wait"}"#.to_vec(),
+                cancel.child_token(),
+            ));
+            // Poll each invocation through admission while retaining all earlier reservations.
+            tokio::select! {biased; r=&mut call=>panic!("unexpected early completion {r:?}"),_=std::future::ready(())=>{}}
+            pending.push(call);
+        }
+        if n == 50 {
+            failed(invoke(&kernel, "{}").await, ErrorCode::Exhausted);
+        }
+        let start = std::time::Instant::now();
+        cancel.cancel();
+        for call in pending {
+            failed(call.await, ErrorCode::Cancelled);
+        }
+        completed(invoke(&kernel, "{}").await);
+        println!(
+            "simultaneous={n} cancel_all_and_reuse_us={}",
+            start.elapsed().as_micros()
+        );
+    }
+}

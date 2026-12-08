@@ -1,0 +1,25 @@
+{
+  "fastgentic-kernel": [
+    "ed25519-dalek",
+    "fastgentic-contracts",
+    "hex",
+    "http",
+    "serde",
+    "serde_json",
+    "sha2",
+    "thiserror",
+    "tokio",
+    "tokio-util",
+    "wasmtime",
+    "wasmtime-environ",
+    "wasmtime-wasi",
+    "wasmtime-wasi-http"
+  ],
+  "fastgentic-host": [
+    "fastgentic-kernel",
+    "serde",
+    "serde_json",
+    "tokio",
+    "tokio-util"
+  ]
+}

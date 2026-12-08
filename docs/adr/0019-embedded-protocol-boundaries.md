@@ -1,0 +1,21 @@
+# ADR-0019 Embedded client protocol boundaries
+
+The PR-12 signed AG-UI route accepts one authenticated POST /agent per worker, then dispatches the capability selected by the signed profile. It flushes a run start before dispatch and wraps the result in assistant message events. The shared TypeScript client consumes this existing wire format, validates run/message boundaries and reports premature disconnect. It never repeats the POST. One endpoint corresponds to one operator-selected binding. An SDK-generated run ID correlates the stream. Durable execution IDs originate in the host.
+
+React and React Native share the client and React state hook. Both render the answer through the upstream JSON-render registry. The portable first element is plain text. Only installed code constructs this specification. Display strings are escaped by React or placed in a native Text. User interaction initiates requests. Unmount aborts the transport. The signed kernel, compiler and business application require no changes.
+
+The PR-13 HTTP ingress exposes invoke and resume with a fixed application identity behind authenticated ingress. PR-12 A2A supports SendMessage and submitted task IDs. The human-work and versioned artifact operations are already implemented in signed components. Each needs an authenticated HTTP binding enforcing the existing principal, revision and grant contracts before a browser or mobile SDK can expose it. The identity and delegation providers from PR-10 remain authoritative. The API lacks a qualified execution-scoped snapshot/cursor/replay contract. Neither thread IDs nor AG-UI run events establish resume or cancellation authority.
+
+The loopback demo serves an existing React shell and starts a bounded signed guest for each accepted request. It enforces exact origin and host, a private synthetic bearer, one active request and bounded payloads. The guest independently checks its signed grant and token hash. This allows a same-origin browser to qualify the real guest protocol. Production bearer validation, CORS policy, replay and device permissions need their respective gates. [Protocol adapter decision](0017-protocol-adapter-authority.md) · [Qualification](../evidence/PR-14.md)
+
+### Installed components and revisioned actions
+
+A customer registers each component version in application code. The wire representation selects an installed name and version and carries JSON props. The registered implementation validates both props and user actions and supplies its own renderer and handler. The SDK rejects unknown versions and bounds the size and depth of a specification. A required capability cannot acquire an automatic older fallback through this API. Full session negotiation still requires server support.
+
+Workspace invocations return the existing durable execution ID and revision. The embedded fixture forwards an explicit cancellation revision to the frozen host as the authenticated caller. Transport abort only disconnects the observer. The private Cloud Run service retains its own published route set. A tenant-aware embedded deployment must bind each authenticated request to its own authorised principal before exposing write operations.
+
+### Read-only history and reviewer receipts
+
+The embedded SQLite profile composes an observer into its single infrastructure component. The manifest grants only execution:observe-own and a read-only fs:history preopen to this route. The signed component checks authenticated actor and tenant before projecting the record and event page in one SQLite transaction. The native host already locks the directory across access. The observer rejects WAL and journal files requiring recovery, then opens a read-only immutable URI. This avoids a WASI VFS write-access probe on a read-only mount. The artifact, compiler interface and kernel ABI required no changes to existing signed applications.
+
+Draft and submission receipts share the review transition's transaction. The provider rechecks current clearance and assignment before receipt lookup, keys receipts by tenant, actor and request ID, and rejects reuse with a different request digest. Existing unkeyed submissions retain their revision-conflict response. Apply the additive workforce schema to the selected store before enabling keyed writes.

@@ -1,0 +1,16 @@
+[package]
+license.workspace = true
+name = "fastgentic-kernel-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[[bin]]
+name = "kernel-fixture"
+path = "src/main.rs"
+[dependencies]
+wit-bindgen.workspace = true
+serde_json.workspace = true
+wasip3 = { workspace = true, features = ["default"] }
+
+[features]
+delegation = []

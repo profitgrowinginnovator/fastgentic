@@ -1,0 +1,18 @@
+[package]
+license.workspace = true
+name = "p3-feasibility-host"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+wasmtime.workspace = true
+wasmtime-wasi.workspace = true
+wasmtime-wasi-http = { workspace = true, features = ["default-send-request"] }
+tokio.workspace = true
+futures.workspace = true
+rustls.workspace = true
+tokio-rustls.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+http.workspace = true
+http-body-util.workspace = true

@@ -1,0 +1,381 @@
+use ed25519_dalek::SigningKey;
+use fastgentic_compiler::{Artifact, Error, Extension, Tools, compile, json};
+use fastgentic_kernel::{
+    Kernel, Limits, Principal,
+    artifact::{TrustRoot, TrustRoots, digest},
+    contracts::{ABI, StepResult},
+};
+use serde_json::{Value, json as value};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    process::Command,
+};
+const EXPIRY: u64 = 4_102_444_800_000;
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap()
+}
+fn work(name: &str) -> PathBuf {
+    let path = root().join("target/pr-03").join(name);
+    if path.exists() {
+        std::fs::remove_dir_all(&path).unwrap();
+    }
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+fn component(name: &str) -> Vec<u8> {
+    std::fs::read(root().join("target/pr-03/components").join(name))
+        .expect("build real compiler fixtures first")
+}
+fn extension(id: &str, filename: &str, bytes: &[u8]) -> Extension {
+    Extension {
+        id: id.into(),
+        definition_schema: value!({"type":"object","required":["kind","config"],"additionalProperties":false,"properties":{"input_schema":{"type":"object"},"output_schema":{"type":"object"},"effects":{"type":"string"},"permissions":{"type":"array","items":{"type":"string"}},"kind":{"const":id},"config":{"type":"object","required":["prefix"],"properties":{"prefix":{"type":"string","maxLength":128},"ambient":{"type":"boolean"}},"additionalProperties":false}}}),
+        input_schema: value!({"type":"object","required":["text"],"properties":{"text":{"type":"string","maxLength":4096}},"additionalProperties":false}),
+        output_schema: value!({"type":"object","required":["text"],"properties":{"text":{"type":"string"}},"additionalProperties":false}),
+        runtime: Artifact {
+            path: filename.into(),
+            sha256: digest(bytes),
+            world: ABI.into(),
+        },
+        lowering: None,
+        derived_contracts: false,
+        requires: BTreeSet::new(),
+        bindings: Default::default(),
+        effects: "pure".into(),
+        execution: "deterministic".into(),
+        permissions: BTreeSet::new(),
+        conformance: vec!["text-schema-and-roundtrip".into()],
+    }
+}
+fn write_entry(registry: &Path, entry: &Extension) {
+    std::fs::write(
+        registry.join("entry.extension.json"),
+        serde_json::to_vec_pretty(entry).unwrap(),
+    )
+    .unwrap();
+}
+fn setup(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+    let dir = work(name);
+    let registry = dir.join("registry");
+    std::fs::create_dir(&registry).unwrap();
+    let bytes = component("text.wasm");
+    std::fs::write(registry.join("text.wasm"), &bytes).unwrap();
+    write_entry(&registry, &extension("example.text@1", "text.wasm", &bytes));
+    let sources = dir.join("sources");
+    std::fs::create_dir(&sources).unwrap();
+    for name in ["application.json", "base.json", "capabilities.json"] {
+        std::fs::copy(root().join("examples/toy").join(name), sources.join(name)).unwrap();
+    }
+    (dir, sources.join("application.json"), registry)
+}
+async fn execute(product: &fastgentic_compiler::Product) -> (Vec<u8>, StepResult) {
+    let key = SigningKey::from_bytes(&[11; 32]);
+    let roots: TrustRoots = [(
+        "public-test-key".into(),
+        TrustRoot {
+            key: key.verifying_key(),
+            valid_until_unix_ms: EXPIRY,
+            revoked: false,
+        },
+    )]
+    .into();
+    let kernel = Kernel::new(roots, Limits::default()).unwrap();
+    kernel
+        .register(
+            "app".into(),
+            product.component.clone(),
+            product
+                .sign(
+                    "public-test-key".into(),
+                    &key,
+                    "acme".into(),
+                    "example.text@1".into(),
+                    EXPIRY,
+                )
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let principal = Principal {
+        tenant: "acme".into(),
+        actor: "alice".into(),
+        scopes: ["invoke:app".into()].into(),
+    };
+    let exported = kernel
+        .export_definition(principal.clone(), "app".into())
+        .await
+        .unwrap();
+    let result = kernel
+        .invoke(
+            principal,
+            "app".into(),
+            "example.text@1".into(),
+            "compiled-test".into(),
+            br#"{"text":"Ada"}"#.to_vec(),
+            tokio_util::sync::CancellationToken::new(),
+        )
+        .await;
+    (exported, result)
+}
+fn output(result: StepResult) -> Value {
+    match result {
+        StepResult::Completed(value) => serde_json::from_slice(&value).unwrap(),
+        other => panic!("{other:?}"),
+    }
+}
+#[tokio::test]
+async fn real_composition_roundtrip_and_reproducible_build() {
+    let (dir, source, registry) = setup("roundtrip");
+    let first = compile(&source, &registry, &dir.join("first"), &Tools::qualified())
+        .await
+        .unwrap();
+    let second = compile(&source, &registry, &dir.join("second"), &Tools::qualified())
+        .await
+        .unwrap();
+    assert_eq!(
+        first.component, second.component,
+        "pinned WAC build must repeat byte-for-byte"
+    );
+    assert_eq!(first.definition, second.definition);
+    assert!(
+        String::from_utf8(first.definition.clone())
+            .unwrap()
+            .contains("184467440737095516161234567890")
+    );
+    assert!(
+        String::from_utf8(first.definition.clone())
+            .unwrap()
+            .contains("1.2300e-40")
+    );
+    let (exported, result) = execute(&first).await;
+    assert_eq!(
+        exported, first.definition,
+        "canonical JSON bytes must round-trip through actual WASM"
+    );
+    assert_eq!(output(result), value!({"text":"Hello Ada"}));
+    assert_eq!(first.lock.sources.len(), 3);
+    let canonical_source = dir.join("canonical-source.json");
+    std::fs::write(&canonical_source, &exported).unwrap();
+    let rebuilt = compile(
+        &canonical_source,
+        &registry,
+        &dir.join("rebuilt"),
+        &Tools::qualified(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(first.component, rebuilt.component);
+    let bytes = component("upper.wasm");
+    std::fs::write(registry.join("replacement.wasm"), &bytes).unwrap();
+    write_entry(
+        &registry,
+        &extension("example.text@1", "replacement.wasm", &bytes),
+    );
+    assert!(matches!(
+        compile(
+            &canonical_source,
+            &registry,
+            &dir.join("drift"),
+            &Tools::qualified()
+        )
+        .await,
+        Err(Error::Digest)
+    ));
+}
+#[tokio::test]
+async fn new_extension_without_host_or_compiler_rebuild() {
+    let (dir, source, registry) = setup("extension");
+    let compiler = PathBuf::from(env!("CARGO_BIN_EXE_fastgentic-compiler"));
+    let host = root().join("target/debug/fastgentic-host");
+    let compiler_before = digest(&std::fs::read(&compiler).unwrap());
+    let host_before = digest(&std::fs::read(&host).unwrap());
+    let command = |out: &Path| {
+        let result = Command::new(&compiler)
+            .args(["build"])
+            .arg(&source)
+            .arg(&registry)
+            .arg(out)
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    };
+    command(&dir.join("original"));
+    let bytes = component("upper.wasm");
+    std::fs::write(registry.join("upper.wasm"), &bytes).unwrap();
+    let manifest = extension("independent.uppercase@1", "upper.wasm", &bytes);
+    std::fs::write(
+        registry.join("upper.extension.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(source.parent().unwrap().join("capabilities.json"),br#"{"capabilities":{"main":{"kind":"independent.uppercase@1","config":{"prefix":"Hello "}}}}"#).unwrap();
+    command(&dir.join("extended"));
+    assert_eq!(digest(&std::fs::read(&compiler).unwrap()), compiler_before);
+    assert_eq!(digest(&std::fs::read(&host).unwrap()), host_before);
+    let product = compile(
+        &source,
+        &registry,
+        &dir.join("execute"),
+        &Tools::qualified(),
+    )
+    .await
+    .unwrap();
+    let (exported, result) = execute(&product).await;
+    assert_eq!(exported, product.definition);
+    assert_eq!(output(result), value!({"text":"HELLO ADA"}));
+    std::fs::write(dir.join("frozen-digests.json"),serde_json::to_vec_pretty(&value!({"host_before":host_before,"host_after":digest(&std::fs::read(host).unwrap()),"compiler_before":compiler_before,"compiler_after":digest(&std::fs::read(compiler).unwrap())})).unwrap()).unwrap();
+}
+#[tokio::test]
+async fn reject_unknown_schema_missing_dependency_digest_and_wit() {
+    let (dir, source, registry) = setup("negatives");
+    let bytes = component("text.wasm");
+    let base = extension("example.text@1", "text.wasm", &bytes);
+    let mut invalid = base.clone();
+    invalid.id = "other.kind@1".into();
+    write_entry(&registry, &invalid);
+    assert!(matches!(
+        compile(
+            &source,
+            &registry,
+            &dir.join("unknown"),
+            &Tools::qualified()
+        )
+        .await,
+        Err(Error::UnknownKind)
+    ));
+    invalid = base.clone();
+    invalid.definition_schema = value!({"type":"not-a-type"});
+    write_entry(&registry, &invalid);
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("schema"), &Tools::qualified()).await,
+        Err(Error::Schema)
+    ));
+    invalid = base.clone();
+    invalid.requires.insert("absent.provider@1".into());
+    write_entry(&registry, &invalid);
+    assert!(matches!(
+        compile(
+            &source,
+            &registry,
+            &dir.join("missing"),
+            &Tools::qualified()
+        )
+        .await,
+        Err(Error::UnknownKind)
+    ));
+    invalid = base.clone();
+    invalid.runtime.sha256 = "0".repeat(64);
+    write_entry(&registry, &invalid);
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("digest"), &Tools::qualified()).await,
+        Err(Error::Digest)
+    ));
+    invalid = base.clone();
+    let incompatible = component("incompatible.wasm");
+    std::fs::write(registry.join("bad.wasm"), &incompatible).unwrap();
+    invalid.runtime.path = "bad.wasm".into();
+    invalid.runtime.sha256 = digest(&incompatible);
+    write_entry(&registry, &invalid);
+    assert!(
+        compile(&source, &registry, &dir.join("wit"), &Tools::qualified())
+            .await
+            .is_err()
+    );
+    write_entry(&registry, &base);
+    std::fs::write(&source, br#"{"$include":["../outside.json"]}"#).unwrap();
+    std::fs::write(dir.join("outside.json"), b"{}").unwrap();
+    assert!(
+        compile(&source, &registry, &dir.join("escape"), &Tools::qualified())
+            .await
+            .is_err()
+    );
+    std::fs::write(&source, br#"{"$include":["application.json"]}"#).unwrap();
+    assert!(
+        compile(&source, &registry, &dir.join("cycle"), &Tools::qualified())
+            .await
+            .is_err()
+    );
+}
+#[tokio::test]
+async fn actual_lowering_and_ambient_authority_denial() {
+    let (dir, source, registry) = setup("lowering");
+    let bytes = component("text.wasm");
+    let lower = component("lowering.wasm");
+    std::fs::write(registry.join("lowering.wasm"), &lower).unwrap();
+    let mut entry = extension("example.text@1", "text.wasm", &bytes);
+    entry.lowering = Some(Artifact {
+        path: "lowering.wasm".into(),
+        sha256: digest(&lower),
+        world: ABI.into(),
+    });
+    write_entry(&registry, &entry);
+    let product = compile(
+        &source,
+        &registry,
+        &dir.join("lowered"),
+        &Tools::qualified(),
+    )
+    .await
+    .unwrap();
+    let (_, result) = execute(&product).await;
+    assert_eq!(output(result), value!({"text":"HELLO Ada"}));
+    assert!(
+        product
+            .lock
+            .components
+            .contains_key("example.text@1#lowering")
+    );
+    std::fs::write(source.parent().unwrap().join("capabilities.json"),br#"{"capabilities":{"main":{"kind":"example.text@1","config":{"prefix":"Hello ","ambient":true}}}}"#).unwrap();
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("denied"), &Tools::qualified()).await,
+        Err(Error::Lowering)
+    ));
+}
+#[test]
+fn duplicate_keys_are_never_silently_overwritten() {
+    assert!(json::parse(br#"{"capabilities":{"main":1,"main":2}}"#).is_err());
+}
+
+#[tokio::test]
+async fn static_dependencies_must_accept_the_entrys_effective_grants() {
+    let (dir, source, registry) = setup("binding-permissions");
+    let bytes = component("text.wasm");
+    let mut caller = extension("example.text@1", "text.wasm", &bytes);
+    caller.permissions.insert("invoice:read".into());
+    let mut intermediate = extension("example.format@1", "text.wasm", &bytes);
+    intermediate.permissions = caller.permissions.clone();
+    let leaf = extension("example.dictionary@1", "text.wasm", &bytes);
+    for (parent, dependency) in [
+        (&mut caller, intermediate.id.clone()),
+        (&mut intermediate, leaf.id.clone()),
+    ] {
+        parent.requires.insert(dependency.clone());
+        parent.bindings.insert(
+            "helper".into(),
+            fastgentic_compiler::Binding {
+                dependency,
+                export: ABI.into(),
+            },
+        );
+    }
+    write_entry(&registry, &caller);
+    for (name, entry) in [("format", intermediate), ("dictionary", leaf)] {
+        std::fs::write(
+            registry.join(format!("{name}.extension.json")),
+            serde_json::to_vec(&entry).unwrap(),
+        )
+        .unwrap();
+    }
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("out"), &Tools::qualified()).await,
+        Err(Error::Invalid("static dependency permission ceiling"))
+    ));
+}

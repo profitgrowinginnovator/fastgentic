@@ -1,0 +1,13 @@
+[package]
+license.workspace = true
+name = "fastgentic-lowering-fixture"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[[bin]]
+name = "lowering-fixture"
+path = "src/main.rs"
+[dependencies]
+wit-bindgen.workspace = true
+serde_json.workspace = true
+wasip3 = { workspace = true, features = ["default"] }

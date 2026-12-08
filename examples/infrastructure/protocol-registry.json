@@ -1,0 +1,16 @@
+{
+  "adapters": {
+    "a2a@1": {
+      "package": "local",
+      "features": [
+        "protocol-adapters"
+      ]
+    },
+    "ag-ui@1": {
+      "package": "local",
+      "features": [
+        "protocol-adapters"
+      ]
+    }
+  }
+}

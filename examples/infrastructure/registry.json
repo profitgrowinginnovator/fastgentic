@@ -1,0 +1,13 @@
+{
+  "providers": {
+    "artifacts": {
+      "filesystem@1": {"package": "local", "features": []},
+      "sharded-filesystem@1": {"package": "local", "features": ["sharded-artifacts"]}
+    },
+    "execution-store": {"sqlite@1": {"package": "sqlite", "features": []}},
+    "queue": {"filesystem@1": {"package": "local", "features": []}},
+    "secrets": {"filesystem@1": {"package": "local", "features": []}},
+    "sql": {"sqlite@1": {"package": "sqlite", "features": []}}
+  },
+  "adapters": {"http@1": {"package":"local","features":[]}}
+}

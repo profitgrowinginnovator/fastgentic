@@ -1,0 +1,19 @@
+[package]
+license.workspace = true
+name = "fastgentic-compiler"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+fastgentic-kernel.workspace = true
+serde.workspace = true
+serde_json = { workspace = true, features = ["arbitrary_precision", "raw_value"] }
+jsonschema.workspace = true
+thiserror.workspace = true
+wasmtime.workspace = true
+tokio.workspace = true
+ed25519-dalek.workspace = true
+hex.workspace = true
+wasmparser.workspace = true
+[dev-dependencies]
+tokio-util.workspace = true

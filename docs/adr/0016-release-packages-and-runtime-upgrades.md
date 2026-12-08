@@ -1,0 +1,9 @@
+# ADR-0016 — Offline release packages and runtime upgrades
+
+PR-11 packages the operator deployment manifest, signed components, host, installation instructions and operator utilities as OCI blobs. An Ed25519 signature over the canonical unsigned OCI manifest binds names, media types, sizes and SHA-256 digests. The signature travels inside the published manifest. The installer takes an independently provisioned public key, verifies bounded blobs and publishes a digest-named directory by rename.
+
+Use the highest stable non-yanked Wasmtime release at qualification time. Share the version across the engine, WASI and WASI HTTP dependencies. Review the resolved native dependency inventory, build with Cargo.lock, exercise the native async component probes and record binary hashes per qualification. Historical freezes remain the reference for comparisons. Compatible provider and application releases use the same qualified native host.
+
+The local operator serializes activation, worker invocations and snapshots under an advisory lock. New traffic selects the active digest or an explicit canary. A resume loads the signed application recorded in the execution through the host's retained-release support and current authorization policy. An external scheduler can restart workers from durable runnable records, expired leases and due timers. Backups include the active selector, releases, trust metadata and SQLite state. Restore requires the independently retained backup digest. Application rollback changes the selector and preserves database changes.
+
+The two PostgreSQL packaging profiles use a read-only private credential mount and explicit TLS endpoint. Production cloud placement, platform-specific host builds and external backup services require separate qualification. No WIT world, core abstraction or native provider was added.

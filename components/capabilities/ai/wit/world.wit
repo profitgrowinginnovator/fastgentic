@@ -1,0 +1,6 @@
+package fastgentic:ai@0.1.0;
+world capability {
+    import fastgentic:runtime/host@0.1.0;
+    import fastgentic:definition/data@0.1.0;
+    export fastgentic:runtime/application@0.1.0;
+}

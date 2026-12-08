@@ -1,0 +1,14 @@
+[package]
+license.workspace = true
+name = "fastgentic-postgres-egress-probe"
+edition = "2024"
+version = "0.1.0"
+publish = false
+build = "../../components/fixtures/kernel/build.rs"
+
+[dependencies]
+wit-bindgen.workspace = true
+rustls = { workspace = true, optional = true }
+
+[features]
+guest-tls = ["dep:rustls"]

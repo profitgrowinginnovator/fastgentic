@@ -1,0 +1,13 @@
+package fastgentic:routing@0.1.0;
+world route {
+    import fastgentic:definition/data@0.1.0;
+    import left: interface {
+        use fastgentic:runtime/types@0.1.0.{context, step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+    import right: interface {
+        use fastgentic:runtime/types@0.1.0.{context, step-result};
+        step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+    }
+    export fastgentic:runtime/application@0.1.0;
+}

@@ -1,0 +1,13 @@
+{
+  "identities": {
+    "local-user": {"tenant":"local","actor":"operator","scopes":["invoke:artifacts","fs:artifacts"]}
+  },
+  "routes": {
+    "artifacts": {
+      "capability":"artifacts",
+      "contract":"local.artifacts@1",
+      "max_grants":["fs:artifacts"],
+      "files":[{"scope":"fs:artifacts","path":"data","guest_path":"/data","read_only":false}]
+    }
+  }
+}

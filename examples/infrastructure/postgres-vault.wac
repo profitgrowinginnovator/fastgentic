@@ -1,0 +1,13 @@
+package fastgentic:infrastructure;
+let definition = new fastgentic:data {};
+let state = new fastgentic:sqlite { ... };
+let sql = new fastgentic:postgres { ... };
+let secrets = new fastgentic:vault { ... };
+let profile = new fastgentic:local {
+    "fastgentic:definition/data@0.1.0": definition["fastgentic:definition/data@0.1.0"],
+    state: state["fastgentic:runtime/application@0.1.0"],
+    transit: secrets["fastgentic:runtime/application@0.1.0"],
+    remote-sql: sql["fastgentic:runtime/application@0.1.0"],
+    ...
+};
+export profile["fastgentic:runtime/application@0.1.0"];

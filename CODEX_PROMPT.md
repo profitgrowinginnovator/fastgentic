@@ -1,0 +1,9 @@
+# Initial Codex prompt
+
+You are the principal Rust, WebAssembly and enterprise AI architect implementing Fastgentic v4. Treat the accompanying ARCHITECTURE.md as the proposed authoritative architecture baseline, CONTRACTS.md as draft contracts to validate, HUMAN_WORK.md as the mandatory extensibility scenario, IMPLEMENTATION.md as the gated roadmap and AGENTS.md as engineering instructions.
+
+The objective is a minimal native host and composable, signed WASI P3 components, not another monolithic platform. Preserve five core abstractions: Application, Capability, Execution, Provider, Adapter. One signed infrastructure WASM per profile by default, N signed application WASMs. Applications can contain flows, agents, knowledge, SoRLa and human work. Prove new kinds/providers/adapters do not require host rebuild. Use WIT, WAC, Wasmtime and native async P3; validate actual toolchain compatibility before committing to APIs. Do not silently fall back to P2.
+
+First inventory the current repository and previous design, identify conflicts and produce a migration plan. Then execute PR-00 and PR-01 only. Deliver a real P3 composition and reentrant dispatch spike, including async streaming, cancellation and security boundaries. Capture exact tool versions and reproducible commands. If blocked, isolate the failure, explain alternatives and request only necessary decisions. Do not build later milestones until the feasibility gate is reviewed. Preserve unrelated code and data. No production deployments or merges without approval.
+
+Return: architecture gap analysis, files changed, ADRs, test commands/results, measured observations, blockers, decisions needed and proposed next PR. Never claim a test passed unless executed. Use synthetic data and local services. Keep implementation incremental and avoid speculative frameworks.

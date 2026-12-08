@@ -1,0 +1,31 @@
+# React Native integration
+
+The bare starter embeds the workspace in a native screen. The host application supplies the endpoint, authentication and navigation. The native assistant uses Button, View and Text and requires a fetch implementation exposing incremental response-body reads.
+
+| Environment | Qualification |
+| --- | --- |
+| Bare React Native 0.88.2 | Generated native projects target iOS and Android. See the evidence for bundle and device results. |
+| Expo | Compatibility with Expo Go and custom development clients is unverified. |
+| Device lifecycle | Background, process termination, credential restoration and biometric or camera prompts need device qualification. |
+
+The [starter instructions](getting-started.md) cover loopback access. Use HTTPS and your application's authenticated session for remote endpoints. See the [native screen](../../examples/embedded-react-native/NativeApp.jsx) and [qualification evidence](../evidence/PR-14.md).
+
+For a local simulation with the qualified browser assets, run the following from the repository root. The test reserves loopback port 49414 and closes the server afterwards.
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH="$PWD/target/pr-08/browsers" target/pr-08/venv/bin/python scripts/pr14/mobile-simulation.py
+```
+
+This mounts the native starter with simulated touch controls in Chromium, submits the form against the signed application and checks that a full reload clears the entered credential. The simulator covers the form and SDK integration only. [Simulation result](../evidence/pr-14/mobile-simulation.log)
+
+ReviewedDocumentPicker accepts a task and the host's DocumentPicker implementation. requestPermission receives an AbortSignal. After permission is granted, pick returns the document bytes or null for cancellation. Account changes and unmount abort the current action. The signed editor service separately checks import authority and the document digest. The supplied simulation exercises denial and cancellation using DOM-backed controls.
+
+### Native qualification machine on December 8
+
+The release's bare template requests Android compile SDK 37, build-tools 37.0.0 and NDK 27.1.12297006. The isolated command-line tools are installed under target/pr-14/android-sdk on the qualification Mac. Review the applicable licences interactively before installing the platform, emulator and ARM64 system image:
+
+```sh
+JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home target/pr-14/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$PWD/target/pr-14/android-sdk" --licenses
+```
+
+The selected Apple toolchain is Command Line Tools. Full Xcode and a compatible iOS simulator runtime are needed for the iOS starter. JavaScript bundle builds and browser-based mobile simulations have passed. Native rendering, OS permission prompts, secure storage, lifecycle recovery and device hardware remain unqualified on both platforms. [Native preflight](../evidence/pr-14/native-preflight.log)

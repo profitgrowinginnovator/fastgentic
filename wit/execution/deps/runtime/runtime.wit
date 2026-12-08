@@ -1,0 +1,39 @@
+package fastgentic:runtime@0.1.0;
+
+interface types {
+    record context {
+        tenant: string,
+        actor: string,
+        execution: string,
+        capability: string,
+        deadline-unix-ms: u64,
+        trace: string,
+        idempotency: string,
+        scopes: list<string>,
+    }
+    enum error-code {
+        invalid-input, denied, unavailable, conflict, timeout,
+        unknown-effect, incompatible, internal, cancelled, exhausted,
+    }
+    record failure { code: error-code, retryable: bool }
+    record wait-state { checkpoint: list<u8>, subscription: string, deadline-unix-ms: option<u64> }
+    variant step-result {
+        completed(list<u8>), failed(failure), waiting(wait-state), runnable(list<u8>),
+    }
+}
+interface host {
+    use types.{step-result};
+    // Identity is deliberately absent: dispatch derives it from store state.
+    dispatch: async func(grant: string, target: string, contract: string,
+                         input: list<u8>, effect-id: string) -> step-result;
+}
+interface application {
+    use types.{context, step-result};
+    describe: func() -> list<u8>;
+    export-definition: func() -> list<u8>;
+    step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+}
+world application-component {
+    import host;
+    export application;
+}

@@ -1,0 +1,300 @@
+use clap::{CommandFactory, Parser, Subcommand};
+use fastgentic_kernel::{
+    Kernel, Limits, Principal,
+    artifact::{Manifest, SignedRelease, TrustRoot},
+};
+use serde::Serialize;
+use serde_json::{Value, json};
+use std::{
+    error::Error,
+    fs,
+    io::Write,
+    os::unix::process::CommandExt,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+#[derive(Parser, Serialize)]
+#[command(
+    version,
+    about = "Build, sign and operate Fastgentic applications",
+    after_help = "Start locally: fastgentic init hello"
+)]
+struct Cli {
+    #[arg(long, global = true)]
+    json: bool,
+    #[arg(long, global = true, conflicts_with = "quiet")]
+    verbose: bool,
+    #[arg(long, global = true)]
+    quiet: bool,
+    #[arg(long, global = true, env = "FASTGENTIC_ENV")]
+    environment: Option<String>,
+    #[command(subcommand)]
+    command: Action,
+}
+#[derive(Subcommand, Serialize)]
+#[serde(tag = "op", rename_all = "kebab-case")]
+enum Action {
+    /// Create a project. Example: fastgentic init hello
+    Init { directory: PathBuf },
+    /// Validate with the compiler. Example: fastgentic validate application.json
+    Validate { source: PathBuf },
+    /// Compose and sign. Example: fastgentic build application.json -o application.wasm
+    Build {
+        source: PathBuf,
+        #[arg(short = 'o', long)]
+        output: PathBuf,
+    },
+    /// Verify a signed component. Example: fastgentic inspect application.wasm
+    Inspect {
+        artifact: PathBuf,
+        #[arg(long)]
+        release: Option<PathBuf>,
+        #[arg(long)]
+        trust: Option<PathBuf>,
+    },
+    /// Read canonical bytes from signed WASM. Example: fastgentic export application.wasm -o exported.json
+    Export {
+        artifact: PathBuf,
+        #[arg(short = 'o', long)]
+        output: PathBuf,
+    },
+    /// Start local service. Example: fastgentic run application.wasm --profile local
+    Run {
+        artifact: PathBuf,
+        #[arg(long, default_value = "local")]
+        profile: String,
+        #[arg(long)]
+        deployment: Option<PathBuf>,
+        #[arg(long)]
+        identity: Option<String>,
+    },
+    /// Invoke through local service. Example: fastgentic invoke hello.echo --input input.json
+    Invoke {
+        capability: String,
+        #[arg(long)]
+        input: PathBuf,
+    },
+    /// Resume a durable invocation. Example: fastgentic resume EXECUTION
+    Resume { execution: String },
+    /// Run declared tests. Example: fastgentic test application.json
+    Test {
+        source: PathBuf,
+        /// Test a signed WASM against an explicitly selected fixture deployment.
+        #[arg(long, requires_all=["identity","cases"])]
+        deployment: Option<PathBuf>,
+        #[arg(long, requires = "deployment")]
+        identity: Option<String>,
+        #[arg(long, requires = "deployment")]
+        cases: Option<PathBuf>,
+    },
+    /// Generate an embedded client project.
+    Sdk {
+        #[command(subcommand)]
+        action: SdkAction,
+    },
+    /// Package signed releases. Example: fastgentic package application.wasm --target oci
+    Package {
+        artifact: PathBuf,
+        #[arg(long, default_value = "oci")]
+        target: String,
+        #[arg(short = 'o', long, default_value = "release.oci")]
+        output: PathBuf,
+    },
+    /// Plan a Cloud Run revision. Example: fastgentic deploy application.wasm --target gcp --dry-run
+    Deploy {
+        artifact: PathBuf,
+        #[command(flatten)]
+        cloud: Cloud,
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Read Cloud Run readiness. Example: fastgentic status --target gcp --service my-service
+    Status {
+        #[command(flatten)]
+        cloud: Cloud,
+    },
+    /// Read redacted Cloud Run logs. Example: fastgentic logs --target gcp --service my-service
+    Logs {
+        #[command(flatten)]
+        cloud: Cloud,
+    },
+    /// Plan revision traffic restoration. Example: fastgentic rollback --revision my-service-00001 --dry-run
+    Rollback {
+        #[command(flatten)]
+        cloud: Cloud,
+        #[arg(long)]
+        revision: String,
+        #[arg(long)]
+        dry_run: bool,
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Check the installed release. Example: fastgentic doctor
+    Doctor,
+    /// Remove local execution state after stopping the service. Example: fastgentic reset --yes
+    Reset {
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Generate shell completions. Example: fastgentic completions bash
+    Completions {
+        #[serde(skip)]
+        shell: clap_complete::Shell,
+    },
+}
+#[derive(Subcommand, Serialize)]
+#[serde(tag = "action", rename_all = "kebab-case")]
+enum SdkAction {
+    /// Copy a React or React Native starter and the local SDK release tarballs.
+    Init {
+        directory: PathBuf,
+        #[arg(long, value_enum)]
+        target: SdkTarget,
+        #[arg(long)]
+        packages: PathBuf,
+    },
+}
+#[derive(Clone, clap::ValueEnum, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum SdkTarget {
+    React,
+    ReactNative,
+}
+
+#[derive(clap::Args, Serialize)]
+struct Cloud {
+    #[arg(long, default_value = "gcp")]
+    target: String,
+    #[arg(long, env = "FASTGENTIC_PROJECT")]
+    project: Option<String>,
+    #[arg(long, env = "FASTGENTIC_REGION")]
+    region: Option<String>,
+    #[arg(long, env = "FASTGENTIC_SERVICE")]
+    service: Option<String>,
+}
+type Failure = Box<dyn Error>;
+async fn definition(
+    path: &Path,
+    root_path: &Path,
+    release_file: Option<&Path>,
+) -> Result<
+    (
+        Vec<u8>,
+        Manifest,
+        fastgentic_kernel::resources::InstanceCounts,
+    ),
+    Failure,
+> {
+    if fs::metadata(path)?.len() > 32 << 20 {
+        return Err("component exceeds 32 MiB".into());
+    }
+    let bytes = fs::read(path)?;
+    let release_path = release_file
+        .map(Path::to_owned)
+        .unwrap_or_else(|| path.with_extension("release.json"));
+    if fs::metadata(&release_path)?.len() > 65536 {
+        return Err("oversized release".into());
+    }
+    let release = fs::read(release_path)?;
+    let signed: SignedRelease = serde_json::from_slice(&release)?;
+    let roots: Value = serde_json::from_slice(&fs::read(root_path)?)?;
+    let key = &roots[&signed.key_id];
+    let trust = TrustRoot::from_hex(
+        key["public_key"].as_str().ok_or("unknown signing key")?,
+        key["valid_until_unix_ms"]
+            .as_u64()
+            .ok_or("missing trust expiry")?,
+        key["revoked"]
+            .as_bool()
+            .ok_or("missing revocation status")?,
+    )?;
+    let roots = [(signed.key_id, trust)].into();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_millis() as u64;
+    let m = fastgentic_kernel::artifact::verify(&bytes, &release, &roots, now)?;
+    let k = Kernel::new(roots, Limits::default())?;
+    let route = m.capability.clone();
+    let counts = fastgentic_kernel::resources::instance_counts(&bytes, &Default::default())?;
+    k.register(route.clone(), bytes, release).await?;
+    let actor = Principal {
+        actor: "inspector".into(),
+        tenant: m.tenant.clone(),
+        scopes: [format!("invoke:{route}")].into(),
+    };
+    let canonical = k
+        .export_definition(actor, route)
+        .await
+        .map_err(|e| format!("export failed {e:?}"))?;
+    Ok((canonical, m, counts))
+}
+async fn execute(cli: Cli) -> Result<(), Failure> {
+    if let Action::Completions { shell } = cli.command {
+        clap_complete::generate(
+            shell,
+            &mut Cli::command(),
+            "fastgentic",
+            &mut std::io::stdout(),
+        );
+        return Ok(());
+    }
+    let install = std::env::current_exe()?
+        .parent()
+        .and_then(Path::parent)
+        .ok_or("invalid installation")?
+        .join("libexec/fastgentic");
+    if let Action::Inspect { artifact, .. } | Action::Export { artifact, .. } = &cli.command {
+        let (release, trust) = match &cli.command {
+            Action::Inspect { release, trust, .. } => (release.as_deref(), trust.as_deref()),
+            _ => (None, None),
+        };
+        let (data, m, counts) = definition(
+            artifact,
+            trust.unwrap_or(Path::new(".fastgentic/trust.json")),
+            release,
+        )
+        .await?;
+        if let Action::Export { output, .. } = &cli.command {
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(output)?
+                .write_all(&data)?;
+            if !cli.quiet {
+                println!("{}", json!({"bytes":data.len(),"output":output}));
+            }
+        } else {
+            let d: Value = serde_json::from_slice(&data)?;
+            if !cli.quiet {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(
+                        &json!({"verified":true,"resources":counts,"manifest":m,"exports":d["exports"],"dependencies":d["dependencies"],"definition_sha256":fastgentic_kernel::artifact::digest(&data)})
+                    )?
+                );
+            }
+        }
+        return Ok(());
+    }
+    if !install.join("driver.py").is_file() {
+        return Err(
+            "incomplete installation: install the full Fastgentic release directory".into(),
+        );
+    }
+    Err(Command::new("python3")
+        .arg("-I")
+        .arg(install.join("driver.py"))
+        .arg(serde_json::to_string(&cli)?)
+        .exec()
+        .into())
+}
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    if let Err(e) = execute(Cli::parse()).await {
+        eprintln!("fastgentic: {e}");
+        std::process::exit(1)
+    }
+}

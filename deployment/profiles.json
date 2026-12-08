@@ -1,0 +1,5 @@
+{
+  "local": {"component": "target/pr-05/local.wasm", "sha256": "6984e6f700d4ecf453f762239681fd9e031cc967b9993f9b9567f0c9f2f4b76c", "store": "sqlite"},
+  "cloud": {"component": "target/pr-10/durable-profile/infrastructure.wasm", "sha256": "27ae91c37eb81098d3e6a3dea337ff6d13010f7eff4ee0f36d8a97b48564df0a", "store": "postgres"},
+  "sovereign": {"component": "target/pr-10/durable-profile/infrastructure.wasm", "sha256": "27ae91c37eb81098d3e6a3dea337ff6d13010f7eff4ee0f36d8a97b48564df0a", "store": "postgres"}
+}

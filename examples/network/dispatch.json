@@ -1,0 +1,30 @@
+{
+  "application_id": "dispatch",
+  "version": "1.0.0",
+  "schema_version": "1.0",
+  "capabilities": {
+    "lookup": {
+      "kind": "network.incident@1",
+      "config": {
+        "operation": "delegate",
+        "grants": [
+          "fs:sql",
+          "invoke:sql",
+          "sql:read_node"
+        ]
+      },
+      "permissions": [
+        "delegate:topology",
+        "fs:sql",
+        "invoke:sql",
+        "invoke:topology",
+        "sql:read_node"
+      ]
+    }
+  },
+  "exports": {
+    "lookup": {
+      "protocols": []
+    }
+  }
+}

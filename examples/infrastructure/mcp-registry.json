@@ -1,0 +1,10 @@
+{
+  "adapters": {
+    "mcp@1": {
+      "package": "local",
+      "features": [
+        "mcp"
+      ]
+    }
+  }
+}

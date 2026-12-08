@@ -1,0 +1,15 @@
+[package]
+license.workspace = true
+name = "fastgentic-ai-capabilities"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wit-bindgen.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[[bin]]
+name = "network-incident"
+path = "../../../examples/network/incident.rs"

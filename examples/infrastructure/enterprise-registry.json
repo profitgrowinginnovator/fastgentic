@@ -1,0 +1,22 @@
+{
+  "providers": {
+    "artifacts": {"filesystem@1": "local", "nats-object-store@1": "jetstream"},
+    "execution-store": {"sqlite@1": "sqlite", "postgres@1": "postgres"},
+    "identity": {"vault-oidc@1": "identity"},
+    "model": {"authenticated-ollama@1": "model"},
+    "queue": {"filesystem@1": "local", "jetstream@1": "jetstream"},
+    "secrets": {"filesystem@1": "local", "vault-transit@1": "vault"},
+    "sql": {"postgres@1": "postgres"},
+    "workforce": {"sqlite-workforce@1": "workforce"}
+  },
+  "adapters": {"http@1": "local"},
+  "packages": {
+    "identity": "target/pr-10/identity/fastgentic-identity-provider.wasm",
+    "jetstream": "target/pr-10/jetstream/fastgentic-jetstream-provider.wasm",
+    "model": "target/pr-10/model/fastgentic-model-provider.wasm",
+    "postgres": "target/pr-10/postgres/fastgentic-postgres-provider.wasm",
+    "sqlite": "target/pr-09/guests/sqlite-provider.wasm",
+    "vault": "target/pr-10/vault/fastgentic-vault-provider.wasm",
+    "workforce": "target/pr-09/audited-guests/sqlite-provider.wasm"
+  }
+}

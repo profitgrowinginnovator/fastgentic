@@ -1,0 +1,11 @@
+[package]
+license.workspace = true
+name = "p3-producer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[[bin]]
+name = "p3_producer"
+path = "src/main.rs"
+[dependencies]
+wit-bindgen = { workspace = true, features = ["async-spawn"] }
