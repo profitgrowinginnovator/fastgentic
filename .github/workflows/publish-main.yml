@@ -11,6 +11,8 @@ on:
       - 'src/**'
       - 'crates/release-installer/**'
       - 'crates/ingress/**'
+      - 'crates/kernel/src/filesystem*'
+      - 'crates/kernel/src/filesystem/**'
       - 'crates/distribution/**'
       - 'deployment/**'
       - 'Cargo.*'
@@ -47,6 +49,12 @@ jobs:
           $scratch = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/fg-grant-probe"
           rustc scripts/distribution/check-directory-locks.rs -o "$env:RUNNER_TEMP/fg-grant-probe.exe"
           & "$env:RUNNER_TEMP/fg-grant-probe.exe" $scratch.FullName
+      - name: Verify Windows ownership across processes, aliases and forced exit
+        shell: pwsh
+        run: |
+          rustc --edition=2024 --test scripts/distribution/test-windows-grants.rs -o "$env:RUNNER_TEMP/fg-ownership-tests.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/fg-ownership-tests.exe" --nocapture
   linux-ingress:
     runs-on: ubuntu-24.04
     steps:

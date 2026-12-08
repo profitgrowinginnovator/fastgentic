@@ -283,6 +283,35 @@ impl Drop for WorkspaceVersions {
     }
 }
 
+// Only this approved Windows ownership overlay may differ from the frozen engine.
+const WINDOWS_FILES: [&str; 2] = [
+    "crates/kernel/src/filesystem.rs",
+    "crates/kernel/src/filesystem/windows.rs",
+];
+
+fn windows_overlay(destination: Option<&Path>) -> Result<()> {
+    let pins = read("scripts/binstall/windows-engine.json")?;
+    if pins
+        .as_object()
+        .is_none_or(|obj| obj.len() != WINDOWS_FILES.len())
+    {
+        return Err("invalid Windows engine overlay inventory".into());
+    }
+    for path in WINDOWS_FILES {
+        // Read Git bytes so checkout CRLF conversion cannot change a qualified input.
+        let bytes = capture(Command::new("git").args(["show", &format!("HEAD:{path}")]))?;
+        if pins[path] != hex::encode(Sha256::digest(&bytes)) {
+            return Err(format!("Windows engine source pin differs for {path}").into());
+        }
+        if let Some(root) = destination {
+            let file = root.join(path);
+            fs::create_dir_all(file.parent().unwrap())?;
+            fs::write(file, bytes)?;
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn build(target: &str, version: &str) -> Result<()> {
     if !TARGETS.contains(&target) {
         return Err("unsupported release target".into());
@@ -305,7 +334,10 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         "crates/host",
         "crates/contracts",
         "scripts/build-invoice.py",
+        ":(exclude)crates/kernel/src/filesystem.rs",
+        ":(exclude)crates/kernel/src/filesystem/windows.rs",
     ]))?;
+    windows_overlay(None)?;
     let tmp = tempfile::tempdir()?;
     let work = tmp.path();
     let mac = if target == LINUX {
@@ -358,6 +390,9 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             {
                 return Err("frozen engine dependency lock mismatch".into());
             }
+            if cfg!(windows) {
+                windows_overlay(Some(&frozen))?;
+            }
             let target = work.join("engine-target");
             run(Command::new("cargo")
                 .args([
@@ -378,7 +413,7 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             Ok(())
         })();
         run(Command::new("git")
-            .args(["worktree", "remove"])
+            .args(["worktree", "remove", "--force"])
             .arg(&frozen))?;
         result?;
         for (tool, version) in [("wac-cli", "0.12.0"), ("wasm-tools", "1.264.0")] {
