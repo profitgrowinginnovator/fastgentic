@@ -33,15 +33,27 @@ timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\
 adb shell wm dismiss-keyguard
 adb install "$RUNNER_TEMP/starter.apk"
 adb shell am start -W -n com.helloworld/.MainActivity
-for attempt in {1..45}; do
-    adb shell uiautomator dump /sdcard/view.xml >/dev/null && adb pull /sdcard/view.xml "$out/view.xml" >/dev/null
-    if grep -qi 'Read topology record' "$out/view.xml" && grep -qi 'Ask about this node' "$out/view.xml"; then
-        adb exec-out screencap -p >"$out/android.png"
-        adb shell getprop ro.build.version.sdk | tee "$out/api.txt"
-        exit 0
-    fi
-    sleep 2
-done
-adb exec-out screencap -p >"$out/android.png"
-adb logcat -d -s ReactNativeJS AndroidRuntime >"$out/application.log"
-exit 1
+wait_for_controls() {
+    local phase=$1
+    for attempt in {1..45}; do
+        if adb shell uiautomator dump /sdcard/view.xml >/dev/null &&
+            adb pull /sdcard/view.xml "$out/$phase.xml" >/dev/null &&
+            grep -qi 'Read topology record' "$out/$phase.xml" &&
+            grep -qi 'Ask about this node' "$out/$phase.xml"; then
+            adb exec-out screencap -p >"$out/$phase.png"
+            return 0
+        fi
+        sleep 2
+    done
+    adb logcat -d -s ReactNativeJS AndroidRuntime >"$out/application.log"
+    return 1
+}
+wait_for_controls android
+adb shell input keyevent KEYCODE_HOME
+adb shell am start -W -n com.helloworld/.MainActivity
+wait_for_controls foreground
+adb shell am force-stop com.helloworld
+if adb shell pidof com.helloworld >/dev/null; then exit 1; fi
+adb shell am start -W -n com.helloworld/.MainActivity
+wait_for_controls relaunched
+adb shell getprop ro.build.version.sdk | tee "$out/api.txt"
