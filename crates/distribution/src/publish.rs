@@ -64,8 +64,60 @@ fn prepare(version: &str, dist: &Path, output: &Path) -> Result<()> {
     fs::write(output.join("Cargo.toml"), manifest)?;
     Ok(())
 }
+fn serve_asset(
+    mut stream: std::net::TcpStream,
+    dist: &Path,
+    allowed: &BTreeSet<String>,
+) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let mut line = String::new();
+    let mut request = BufReader::new((&stream).take(16384));
+    if request.read_line(&mut line).is_err() {
+        return Ok(());
+    }
+    let mut header = String::new();
+    while !matches!(header.as_str(), "\r\n" | "\n") {
+        header.clear();
+        if !matches!(request.read_line(&mut header), Ok(n) if n > 0) {
+            break;
+        }
+    }
+    if !matches!(header.as_str(), "\r\n" | "\n") {
+        return Ok(());
+    }
+    let parts: Vec<_> = line.split_ascii_whitespace().collect();
+    if parts.len() != 3
+        || !matches!(parts[0], "GET" | "HEAD")
+        || !parts[1]
+            .strip_prefix('/')
+            .is_some_and(|p| allowed.contains(p))
+    {
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        return Ok(());
+    }
+    let mut f = fs::File::open(dist.join(&parts[1][1..]))?;
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        f.metadata()?.len()
+    )?;
+    if parts[0] == "GET" {
+        io::copy(&mut f, &mut stream)?;
+    }
+    Ok(())
+}
+
 // Serve only the twelve known release files on loopback during cargo-binstall verification.
 fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
+    let rustc = String::from_utf8(capture(Command::new("rustc").arg("-vV"))?)?;
+    let native = rustc
+        .lines()
+        .find_map(|s| s.strip_prefix("host: "))
+        .filter(|target| TARGETS.contains(target))
+        .ok_or("unsupported binstall validation host")?;
     let temp = tempfile::tempdir()?;
     let listener = TcpListener::bind(("127.0.0.1", 0))?;
     listener.set_nonblocking(true)?;
@@ -81,8 +133,10 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
             .into_iter()
             .flat_map(|n| [format!("{n}.sig"), n])
             .collect();
+        let allowed = Arc::new(allowed);
+        let mut workers = Vec::new();
         while !finished.load(Ordering::Acquire) {
-            let (mut stream, _) = match listener.accept() {
+            let (stream, _) = match listener.accept() {
                 Ok(v) => v,
                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
                     std::thread::sleep(Duration::from_millis(10));
@@ -90,46 +144,25 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
                 }
                 Err(e) => return Err(e),
             };
-            stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-            stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-            let mut line = String::new();
-            let mut request = BufReader::new((&stream).take(16384));
-            if request.read_line(&mut line).is_err() {
+            workers.retain(|handle: &std::thread::JoinHandle<()>| !handle.is_finished());
+            if workers.len() >= 16 {
                 continue;
             }
-            let mut header = String::new();
-            while !matches!(header.as_str(), "\r\n" | "\n") {
-                header.clear();
-                if !matches!(request.read_line(&mut header), Ok(n) if n > 0) {
-                    break;
+            let allowed = allowed.clone();
+            let dist = dist.clone();
+            workers.push(std::thread::spawn(move || {
+                if let Err(error) = serve_asset(stream, &dist, &allowed)
+                    && !matches!(
+                        error.kind(),
+                        io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
+                    )
+                {
+                    eprintln!("Release fixture connection failed: {error}");
                 }
-            }
-            if !matches!(header.as_str(), "\r\n" | "\n") {
-                continue;
-            }
-            let parts: Vec<_> = line.split_ascii_whitespace().collect();
-            if parts.len() != 3
-                || !matches!(parts[0], "GET" | "HEAD")
-                || !parts[1]
-                    .strip_prefix('/')
-                    .is_some_and(|p| allowed.contains(p))
-            {
-                let _ = stream.write_all(
-                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-                );
-                continue;
-            }
-            let mut f = fs::File::open(dist.join(&parts[1][1..]))?;
-            if write!(
-                stream,
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                f.metadata()?.len()
-            )
-            .is_ok()
-                && parts[0] == "GET"
-            {
-                let _ = io::copy(&mut f, &mut stream);
-            }
+            }));
+        }
+        for handle in workers {
+            let _ = handle.join();
         }
         Ok(())
     });
@@ -139,6 +172,8 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
             "--no-track",
             "--disable-telemetry",
             "--only-signed",
+            "--targets",
+            native,
             "--allow-insecure-http",
             "--strategies",
             "crate-meta-data",

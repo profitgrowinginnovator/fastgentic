@@ -36,6 +36,52 @@ fastgentic run application.wasm --profile local
 
 From a second terminal in that directory, run `fastgentic invoke invoice.validate --input input.json`. For onboarding, use `fastgentic init demo-onboarding --example onboarding` and invoke `onboarding.start` after building and starting the application. The released v0.1.0 instructions are below.
 
+### Use your qualified extension registry
+
+From the checkout, the toy example uses its own registry. Start with the qualified PR-03 registry directory. The CLI copies no external runtime into the native host.
+
+```sh
+fastgentic init demo-toy
+cp examples/toy/{application,base,capabilities,input}.json demo-toy/
+cp examples/toy/local-config.json demo-toy/fastgentic.json
+cp -R target/pr-03/extension/registry demo-toy/.fastgentic/registry
+cd demo-toy
+fastgentic build application.json -o application.wasm
+fastgentic run application.wasm --profile local
+```
+
+In a second terminal in the project, run `fastgentic invoke toy.main --input input.json`.
+
+For the invoice definition with MCP presentation, the same procedure uses the qualified PR-07 registry. From the checkout:
+
+```sh
+fastgentic init demo-mcp
+cp examples/invoice/{application,application-ai,application-mcp,input}.json demo-mcp/
+cp examples/invoice/mcp-local-config.json demo-mcp/fastgentic.json
+cp -R target/pr-07/registry demo-mcp/.fastgentic/registry
+cd demo-mcp
+fastgentic build application-mcp.json -o application.wasm
+fastgentic run application.wasm --profile local
+```
+
+Invoke `fastgentic invoke invoice.validate --input input.json` in the project. This exercises the approval flow. The protocol client and server walkthrough below has separate prerequisites.
+
+### Sign and run an infrastructure profile
+
+From the checkout with the qualified PR-05 component and lock:
+
+```sh
+fastgentic init demo-store
+cp examples/infrastructure/artifact-project.json demo-store/fastgentic.json
+cp examples/infrastructure/artifact-input.json demo-store/input.json
+cd demo-store
+fastgentic package-profile --component ../target/pr-05/local.wasm --lock ../target/pr-05/local.lock.json --bindings ../examples/infrastructure/artifact-binding.json --signing-key .fastgentic/development.pem --key-id development --tenant local --expiry-ms 2000000000000 --output profile
+mkdir profile/data
+fastgentic run profile/infrastructure.wasm --deployment profile/deployment.json --identity local-user
+```
+
+In another terminal in the project, run `fastgentic invoke local.artifacts --input input.json`. The signed provider returns a SHA-256 digest and byte count.
+
 ## Repository examples
 
 Choose one row. From the repository root, run its **prepare** command once. The helper creates a new project with synthetic input and local signing material, then prints the exact `fastgentic run` and `fastgentic invoke` commands. Run those two commands in separate terminals **inside the new project directory**. You can edit input.json and invoke again. Choose a fresh directory to reset a demo.

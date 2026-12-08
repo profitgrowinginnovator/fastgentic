@@ -408,10 +408,40 @@ pub(super) async fn serve(
     tokio::pin!(stopping);
     loop {
         let (mut s, _) = tokio::select! {_= &mut stopping=>break,v=listener.accept()=>v?};
-        let reply:Result<Value>=async{
- #[cfg(windows)] {use hmac::Mac;let mut nonce=[0;32];getrandom::fill(&mut nonce)?;send(&mut s,&json!({"challenge":hex::encode(nonce)})).await?;let response=frame(&mut s,10).await?;let other:[u8;32]=hex::decode(string(&response,"challenge")?)?.try_into().map_err(|_|"invalid challenge")?;proof(&key,b"client",&nonce,&other)?.verify_slice(&hex::decode(string(&response,"proof")?)?).map_err(|_|"local service authentication failed")?;send(&mut s,&json!({"proof":hex::encode(proof(&key,b"server",&nonce,&other)?.finalize().into_bytes())})).await?;}
- let req=frame(&mut s,10).await?;
- match string(&req,"op")?{"invoke"=>{let (r,c)=routes.get(&string(&req,"capability")?.to_string()).ok_or("unsupported capability")?;host(lib,&dep,actor,r,Some((c,req.get("input").ok_or("missing input")?)),&dir).await},"resume"=>host(lib,&dep,actor,string(&req,"execution")?,None,&dir).await,_=>Err("unsupported invocation".into())}}.await;
+        let reply: Result<Value> = async {
+            #[cfg(windows)]
+            {
+                use hmac::Mac;
+                let mut nonce = [0; 32];
+                getrandom::fill(&mut nonce)?;
+                send(&mut s, &json!({"challenge": hex::encode(nonce)})).await?;
+                let response = frame(&mut s, 10).await?;
+                let challenge: [u8; 32] = hex::decode(string(&response, "challenge")?)?
+                    .try_into()
+                    .map_err(|_| "invalid challenge")?;
+                proof(&key, b"client", &nonce, &challenge)?
+                    .verify_slice(&hex::decode(string(&response, "proof")?)?)
+                    .map_err(|_| "local service authentication failed")?;
+                let signed = proof(&key, b"server", &nonce, &challenge)?
+                    .finalize()
+                    .into_bytes();
+                send(&mut s, &json!({"proof": hex::encode(signed)})).await?;
+            }
+            let req = frame(&mut s, 10).await?;
+            match string(&req, "op")? {
+                "invoke" => {
+                    let capability = string(&req, "capability")?;
+                    let (route, contract) = routes
+                        .get(&capability.to_owned())
+                        .ok_or("unsupported capability")?;
+                    let input = req.get("input").ok_or("missing input")?;
+                    host(lib, &dep, actor, route, Some((contract, input)), &dir).await
+                }
+                "resume" => host(lib, &dep, actor, string(&req, "execution")?, None, &dir).await,
+                _ => Err("unsupported invocation".into()),
+            }
+        }
+        .await;
         let _ = send(
             &mut s,
             &match reply {

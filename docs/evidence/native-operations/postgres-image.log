@@ -1,2 +1,2 @@
-build 352dde80bd9e65ef74b25ffb9c26bfdfc2d3c2494715c74926b5f6b2753b2d6f
+build d3218caf505ae357c6c0fb05335f0af4efcc5dd40b931a641af31a321a10354b
 PostgreSQL checkpoint survived replacement; ticks dispatched 1 then 0; independently verified effects and receipts b'1|1'

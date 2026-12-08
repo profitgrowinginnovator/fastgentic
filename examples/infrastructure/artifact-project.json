@@ -1,0 +1,6 @@
+{
+  "environment": "local",
+  "application": "profile/infrastructure.wasm",
+  "public": {"local.artifacts":"artifacts"},
+  "scopes": ["invoke:artifacts"]
+}

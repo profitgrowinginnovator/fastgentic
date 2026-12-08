@@ -1,0 +1,15 @@
+Inspected image successfully
+Traced doctor: 4 process execution calls
+Traced init: 2 process execution calls
+Traced validate: 6 process execution calls
+Traced build: 6 process execution calls
+Traced test: 11 process execution calls
+Traced invoke: 2 process execution calls
+Traced run: 3 process execution calls
+Traced inspect: 2 process execution calls
+Traced export: 2 process execution calls
+Traced build: 6 process execution calls
+Traced package: 2 process execution calls
+Traced package: 2 process execution calls
+Traced deploy: 2 process execution calls
+Inspected image successfully
