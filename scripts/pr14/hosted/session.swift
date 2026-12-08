@@ -38,5 +38,9 @@ final class SignedSession: XCTestCase {
         field.typeText(token)
         restore.tap()
         XCTAssertTrue(answers.firstMatch.waitForExistence(timeout: 150))
+        let restored = XCTAttachment(screenshot: app.screenshot())
+        restored.name = "restored-ios"
+        restored.lifetime = .keepAlways
+        add(restored)
     }
 }

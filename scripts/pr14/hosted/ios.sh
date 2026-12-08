@@ -56,8 +56,10 @@ python3 - "$RUNNER_TEMP/ios-attachments" "$out" <<'PYTHON'
 import json, pathlib, shutil, sys
 folder, out = map(pathlib.Path, sys.argv[1:])
 items = json.loads((folder / "manifest.json").read_bytes())
-photos = [a for test in items for a in test["attachments"] if a["suggestedHumanReadableName"].startswith("authenticated-ios")]
-if len(photos) != 1:
-    sys.exit("Expected one authenticated iOS screenshot")
-shutil.copy2(folder / photos[0]["exportedFileName"], out / "authenticated-ios.png")
+for phase in ("authenticated-ios", "restored-ios"):
+    photos = [a for test in items for a in test["attachments"] if a["suggestedHumanReadableName"].startswith(phase)]
+    if len(photos) != 1:
+        sys.exit(f"Expected one {phase} screenshot")
+    shutil.copy2(folder / photos[0]["exportedFileName"], out / f"{phase}.png")
 PYTHON
+xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/ios-session.xcresult" >"$out/test-summary.json"

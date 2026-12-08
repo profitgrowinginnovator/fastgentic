@@ -45,6 +45,22 @@ def native_project(packages, dest):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(contents.extractfile(entry).read())
                 path.chmod(0o755 if path.name == "gradlew" else 0o644)
+    main = dest / "android/app/src/main"
+    manifest = main / "AndroidManifest.xml"
+    manifest.write_text(manifest.read_text().replace(
+        'android:usesCleartextTraffic="${usesCleartextTraffic}"',
+        'android:networkSecurityConfig="@xml/network_security_config"',
+    ))
+    policy = main / "res/xml/network_security_config.xml"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_text("""<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain>127.0.0.1</domain>
+        <domain>localhost</domain>
+    </domain-config>
+</network-security-config>
+""")
     gradle = dest / "android/app/build.gradle"
     text = gradle.read_text()
     begin = text.index("    signingConfigs {")

@@ -7,6 +7,7 @@ test = project.new_target(:ui_test_bundle, 'SignedSession', :ios, '16.0')
 test.add_dependency(app)
 test.build_configurations.each do |config|
   config.build_settings.merge!(
+    'PRODUCT_NAME' => test.name,
     'PRODUCT_BUNDLE_IDENTIFIER' => 'org.fastgentic.qualification.uitests',
     'GENERATE_INFOPLIST_FILE' => 'YES', 'SWIFT_VERSION' => '5.0',
     'TEST_TARGET_NAME' => app.name, 'TARGETED_DEVICE_FAMILY' => '1,2'
