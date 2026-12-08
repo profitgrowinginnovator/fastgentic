@@ -22,7 +22,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: compute
-        run: echo "version=0.1.$(git rev-list --first-parent --count HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          series=$(cat scripts/distribution/release-series)
+          [[ "$series" =~ ^0\.2$ ]]
+          start=$(git log --first-parent -1 --format=%H -- scripts/distribution/release-series)
+          test -n "$start"
+          echo "version=$series.$(git rev-list --first-parent --count "$start..HEAD")" >> "$GITHUB_OUTPUT"
   build:
     needs: version
     strategy:
@@ -45,6 +50,15 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - name: Check Windows grants across accounts and process lifetimes
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          rustc --edition=2024 --test scripts/distribution/test-windows-grants.rs -o "$env:RUNNER_TEMP/ownership.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/ownership.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/ownership.exe"
       - name: Build and run the signed travel application with the packaged CLI
         run: python scripts/distribution/build.py ${{ matrix.target }} ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
