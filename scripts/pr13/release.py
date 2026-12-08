@@ -16,6 +16,8 @@ parser.add_argument(
     "--platform", choices=["macos-arm64", "linux-amd64"], default="macos-arm64"
 )
 parser.add_argument("--linux-tools", type=Path)
+parser.add_argument("--release-pins", type=Path, help="Platform-specific CLI, host and compiler hashes for this Cargo.lock")
+parser.add_argument("--native-dir", type=Path, help="Directory containing the three release executables")
 parser.add_argument(
     "--signing-key",
     type=Path,
@@ -42,15 +44,27 @@ native = (
     else ROOT / "target/x86_64-unknown-linux-gnu/release"
 )
 pins = json.loads((ROOT / "docs/evidence/pr-11/runtime.json").read_bytes())["binaries"]
+cli = (ROOT / "target/release" if args.platform == "macos-arm64" else native) / "fastgentic"
+if args.native_dir:
+    if not args.release_pins:
+        parser.error("--native-dir requires --release-pins")
+    native = args.native_dir.resolve()
+    cli = native / "fastgentic"
+if args.release_pins:
+    release = json.loads(args.release_pins.read_bytes())
+    if release["cargo_lock"] != digest(ROOT / "Cargo.lock"):
+        raise ValueError("release pins refer to a different Cargo.lock")
+    hashes = release["platforms"][args.platform]
+    if set(hashes) != {"fastgentic", "fastgentic-host", "fastgentic-compiler"}:
+        raise ValueError("incomplete release binary pins")
+    for name, expected in hashes.items():
+        if digest(cli if name == "fastgentic" else native / name) != expected:
+            raise ValueError("release binary mismatch: " + name)
 for n in pins:
-    if args.platform == "macos-arm64" and digest(native / n) != pins[n]:
+    if not args.release_pins and args.platform == "macos-arm64" and digest(native / n) != pins[n]:
         raise ValueError("frozen binary mismatch: " + n)
     copy(native / n, lib / n)
-copy(
-    (ROOT / "target/release" if args.platform == "macos-arm64" else native)
-    / "fastgentic",
-    dest / "bin/fastgentic",
-)
+copy(cli, dest / "bin/fastgentic")
 tools = Path(os.getenv("P3_DEV_ROOT", "/private/tmp/fastgentic-p3-qualification"))
 for n, suffix in (
     ("wac", "wac/bin/wac"),
