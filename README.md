@@ -24,14 +24,14 @@ The package targets Apple Silicon macOS and x86-64 GNU/Linux. Have Python 3.11+ 
 cargo install cargo-binstall --locked
 ```
 
-Once the first release is published, install Fastgentic and check the bundled tools:
+Install Fastgentic and check the bundled tools:
 
 ```sh
 cargo binstall fastgentic
 fastgentic doctor
 ```
 
-Until publication, use a qualified release archive. The CLI carries its compiler, kernel and composition tools. The first invocation unpacks them into a private cache. A measured clean-room hello quickstart took 120.8 seconds including compilation and tests. Starting a previously built application skips compilation. [Offline installation and prerequisites](docs/getting-started.md)
+The CLI carries its compiler, kernel and composition tools. The first invocation unpacks them into a private cache. A measured clean-room hello quickstart took 120.8 seconds including compilation and tests. Starting a previously built application skips compilation. [Offline installation and prerequisites](docs/getting-started.md)
 
 ## Try the travel assistant
 
