@@ -13,9 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
 parser.add_argument(
-    "--platform", choices=["macos-arm64", "linux-amd64"], default="macos-arm64"
+    "--platform", default="macos-arm64"
 )
 parser.add_argument("--linux-tools", type=Path)
+parser.add_argument("--native-dir", type=Path)
+parser.add_argument("--tool-notices", type=Path)
+parser.add_argument("--triple", help="Rust target triple for a platform distribution")
+parser.add_argument("--version", default="0.1.0")
 parser.add_argument(
     "--signing-key",
     type=Path,
@@ -42,24 +46,27 @@ native = (
     else ROOT / "target/x86_64-unknown-linux-gnu/release"
 )
 pins = json.loads((ROOT / "docs/evidence/pr-11/runtime.json").read_bytes())["binaries"]
+suffix = ".exe" if args.triple and "windows" in args.triple else ""
+if args.native_dir:
+    native = args.native_dir
 for n in pins:
-    if args.platform == "macos-arm64" and digest(native / n) != pins[n]:
+    if not args.native_dir and args.platform == "macos-arm64" and digest(native / n) != pins[n]:
         raise ValueError("frozen binary mismatch: " + n)
-    copy(native / n, lib / n)
+    copy(native / (n + suffix), lib / (n + suffix))
 copy(
-    (ROOT / "target/release" if args.platform == "macos-arm64" else native)
-    / "fastgentic",
-    dest / "bin/fastgentic",
+    (args.native_dir or (ROOT / "target/release" if args.platform == "macos-arm64" else native))
+    / ("fastgentic" + suffix),
+    dest / ("bin/fastgentic" + suffix),
 )
 tools = Path(os.getenv("P3_DEV_ROOT", "/private/tmp/fastgentic-p3-qualification"))
-for n, suffix in (
+for n, tool_path in (
     ("wac", "wac/bin/wac"),
     ("wasm-tools", "wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
 ):
     # The frozen compiler locates both tools relative to P3_DEV_ROOT.
     copy(
-        tools / suffix if args.platform == "macos-arm64" else args.linux_tools / n,
-        lib / "tools" / suffix,
+        args.linux_tools / (n + suffix) if args.linux_tools else tools / tool_path,
+        lib / "tools" / (tool_path + suffix),
     )
 for name in ("local.wac", "local.json", "resource-policy.json"):
     copy(ROOT / "examples/infrastructure" / name, lib / name)
@@ -97,21 +104,23 @@ from notices import collect
 collect(
     ROOT,
     dest / "notices",
-    "aarch64-apple-darwin"
-    if args.platform == "macos-arm64"
-    else "x86_64-unknown-linux-gnu",
+    args.triple or ("aarch64-apple-darwin" if args.platform == "macos-arm64" else "x86_64-unknown-linux-gnu"),
 )
-for f in (tools / "wasm-tools-1.264.0-aarch64-macos").glob("LICENSE*"):
-    copy(f, dest / "notices/wasm-tools" / f.name)
-wac_license = next(
-    (Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/src").glob(
-        "*/wac-cli-0.12.0/LICENSE"
+if args.tool_notices:
+    for name in ("wac", "wasm-tools"):
+        shutil.copytree(args.tool_notices / name, dest / "notices" / name)
+else:
+    for f in (tools / "wasm-tools-1.264.0-aarch64-macos").glob("LICENSE*"):
+        copy(f, dest / "notices/wasm-tools" / f.name)
+    wac_license = next(
+        (Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")) / "registry/src").glob(
+            "*/wac-cli-0.12.0/LICENSE"
+        )
     )
-)
-copy(wac_license, dest / "notices/wac/LICENSE")
+    copy(wac_license, dest / "notices/wac/LICENSE")
 metadata = {
     "platform": args.platform,
-    "version": "0.1.0",
+    "version": args.version,
     "cargo_lock": digest(ROOT / "Cargo.lock"),
     "files": {
         str(p.relative_to(dest)): digest(p)
@@ -122,7 +131,7 @@ metadata = {
 (dest / "inventory.json").write_text(json.dumps(metadata, indent=2) + "\n")
 archive = dest.with_suffix(".tar.gz")
 with tarfile.open(archive, "w:gz") as t:
-    t.add(dest, arcname=dest.name)
+    t.add(dest, arcname="." if args.triple else dest.name)
 archive.with_suffix(".sha256").write_text(digest(archive) + "  " + archive.name + "\n")
 if args.signing_key:
     subprocess.run(

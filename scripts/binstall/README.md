@@ -15,3 +15,15 @@ cargo package --manifest-path dist/binstall/crate/Cargo.toml
 Run `python3 scripts/binstall/check.py dist/binstall` on Apple Silicon macOS and x86-64 GNU/Linux. It uses a local HTTP server for cargo-binstall and requires a verified signature. After shutdown, the installed executable runs doctor, initializes the bundled PR-15 travel project, tests both fares, invokes the signed component and verifies a lossless export/rebuild. Binstall packages include the qualified private tools. A Cargo source install fetches the pinned payload on first use.
 
 After release approval, attach both executables and their .sig files to the GitHub release tagged vVERSION and verify their public URLs. Publish the generated crate with `cargo publish --manifest-path dist/binstall/crate/Cargo.toml`. Verify `cargo binstall --only-signed fastgentic` in a fresh environment. Keep the signing key outside the checkout.
+
+## Releases from main
+
+The Publish Fastgentic workflow builds macOS, Windows (MSVC), and GNU/Linux binaries for x86-64 and ARM64 on native runners. Each runner invokes the packaged CLI to build and test the travel application. All six jobs must pass before the publisher signs the binaries, publishes a GitHub release, verifies its public downloads and publishes the matching Cargo package.
+
+The patch number is the first-parent commit count on main. This gives each push a stable version and lets a failed job retry the same commit. Keep main protected against force pushes. The workflow retains the two frozen host/compiler pairs and portable P3 components from the checksum-pinned v0.1.0 payload. Changes to these inputs require a reviewed qualification update.
+
+### One-time setup for the release owner
+
+1. In GitHub, create the **release** Actions environment. Restrict its deployment branches to **main**. Set the environment secret **MINISIGN_SECRET_KEY** to the release signing key matching scripts/binstall/release.pub in Minisign's native two-line secret-key format. The non-interactive signer requires a passwordless key. Transfer the key using a secure credential manager and standard input. Avoid shell arguments, workflow logs and repository files.
+2. On crates.io, open the **fastgentic** crate's settings and add a GitHub trusted publisher for owner **profitgrowinginnovator**, repository **fastgentic**, workflow **publish-main.yml**, environment **release**. The workflow exchanges its GitHub OIDC identity for a short-lived publishing token.
+3. Merge through a pull request. The release appears under the version assigned to that main commit. Install with `cargo binstall --only-signed fastgentic`. Python 3.12+ and OpenSSL with Ed25519 support must be on PATH.

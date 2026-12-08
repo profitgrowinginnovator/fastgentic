@@ -1,0 +1,96 @@
+name: Publish Fastgentic
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - '.github/workflows/publish-main.yml'
+      - 'scripts/distribution/**'
+      - 'scripts/pr13/release.py'
+      - 'cli/**'
+      - 'src/**'
+permissions:
+  contents: read
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.compute.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: compute
+        run: echo "version=0.1.$(git rev-list --first-parent --count HEAD)" >> "$GITHUB_OUTPUT"
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: macos-15-intel, target: x86_64-apple-darwin}
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: windows-2025, target: x86_64-pc-windows-msvc}
+          - {runner: windows-11-arm, target: aarch64-pc-windows-msvc}
+          - {runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
+          - {runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - name: Build and run the signed travel application with the packaged CLI
+        run: python scripts/distribution/build.py ${{ matrix.target }} ${{ needs.version.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: binary-${{ matrix.target }}
+          path: dist/main/fastgentic-*
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: binary-*
+          path: dist/main
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Sign the six qualified assets
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$MINISIGN_SECRET_KEY" || { echo 'Configure MINISIGN_SECRET_KEY in the release environment'; exit 1; }
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          unset MINISIGN_SECRET_KEY
+          for asset in dist/main/fastgentic-*; do
+            minisign -S -s "$key" -m "$asset" -x "$asset.sig"
+            minisign -V -p scripts/binstall/release.pub -m "$asset" -x "$asset.sig"
+          done
+      - id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+      - name: Verify public assets and publish their Cargo manifest
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/distribution/publish.py ${{ needs.version.outputs.version }}

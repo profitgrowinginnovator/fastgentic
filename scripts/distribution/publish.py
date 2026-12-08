@@ -1,0 +1,114 @@
+"""Prepare the Cargo package and publish the exact signed assets for a main commit."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[2]
+DIST = ROOT / "dist/main"
+REPO = "profitgrowinginnovator/fastgentic"
+TARGETS = [arch + "-" + os_target for os_target in
+           ("apple-darwin", "pc-windows-msvc", "unknown-linux-gnu") for arch in ("x86_64", "aarch64")]
+
+
+def gh(*args):
+    return subprocess.check_output(["gh", *args], text=True).strip()
+
+
+def checksum(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def prepare(version):
+    if not re.fullmatch(r"0\.1\.[1-9][0-9]*", version):
+        raise ValueError("invalid release version")
+    key = (ROOT / "scripts/binstall/release.pub").read_text().splitlines()[-1]
+    crate = ROOT / "dist/crate"
+    src = crate / "src"
+    src.mkdir(parents=True, exist_ok=True)
+    meta = {}
+    url = f"https://github.com/{REPO}/releases/download/v{version}/"
+    for target in TARGETS:
+        name = "fastgentic-" + target + (".exe" if "windows" in target else "")
+        asset = DIST / name
+        run("minisign", "-V", "-P", key, "-m", asset, "-x", str(asset) + ".sig")
+        meta[target] = {"url": url + name, "sha256": checksum(asset)}
+    (src / "assets.json").write_text(json.dumps(meta, indent=2))
+    shutil.copyfile(ROOT / "scripts/distribution/source.rs", src / "main.rs")
+    shutil.copyfile(ROOT / "scripts/distribution/fetch.py", src / "fetch.py")
+    (crate / "build.rs").write_text('fn main() { println!("cargo:rustc-env=FASTGENTIC_TARGET={}", std::env::var("TARGET").unwrap()); }\n')
+    for filename in ("LICENSE", "README.md"):
+        shutil.copyfile(ROOT / filename, crate / filename)
+    (crate / "Cargo.toml").write_text(f"""[package]
+name = "fastgentic"
+version = "{version}"
+edition = "2024"
+license = "MIT"
+description = "Fastgentic signed WASI application runtime"
+repository = "https://github.com/{REPO}"
+[package.metadata.binstall]
+pkg-url = "{{ repo }}/releases/download/v{{ version }}/{{ name }}-{{ target }}{{ binary-ext }}"
+pkg-fmt = "bin"
+disabled-strategies = ["quick-install", "compile"]
+[package.metadata.binstall.signing]
+algorithm = "minisign"
+pubkey = "{key}"
+file = "{{ url }}.sig"
+[workspace]
+""")
+    return crate, meta
+
+
+def publish(version):
+    crate, meta = prepare(version)
+    manifest = crate / "Cargo.toml"
+    run("cargo", "package", "--manifest-path", manifest)
+    tag = "v" + version
+    head = os.environ["GITHUB_SHA"]
+    # A published release is immutable. A retry can finish an interrupted draft.
+    releases = json.loads(gh("api", "--paginate", "--slurp", f"repos/{REPO}/releases?per_page=100"))
+    existing = next((r for page in releases for r in page if r["tag_name"] == tag), None)
+    if existing and existing["target_commitish"] != head:
+        raise ValueError("release version already belongs to another commit")
+    if not existing:
+        gh("release", "create", tag, "--repo", REPO, "--target", head, "--draft",
+           "--title", f"Fastgentic {version}", "--notes", "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64.")
+    names = [s["url"].split("/")[-1] for s in meta.values()]
+    if existing is None or existing["draft"]:
+        gh("release", "upload", tag, "--repo", REPO, "--clobber",
+           *(str(DIST / (name + ext)) for name in names for ext in ("", ".sig")))
+        gh("release", "edit", tag, "--repo", REPO, "--draft=false")
+    if gh("api", f"repos/{REPO}/commits/{tag}", "--jq", ".sha") != head:
+        raise ValueError("public tag does not identify this build")
+    for name in names:
+        for ext in ("", ".sig"):
+            path = DIST / (name + ext)
+            with urllib.request.urlopen(f"https://github.com/{REPO}/releases/download/{tag}/{path.name}", timeout=180) as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != checksum(path):
+                    raise ValueError("public release bytes differ: " + path.name)
+    registry = f"https://crates.io/api/v1/crates/fastgentic/{version}"
+    try:
+        with urllib.request.urlopen(registry, timeout=30) as response:
+            published = json.load(response)["version"]["checksum"]
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+        run("cargo", "publish", "--manifest-path", manifest)
+    else:
+        if checksum(crate / f"target/package/fastgentic-{version}.crate") != published:
+            raise ValueError("crates.io already contains a different package")
+
+
+if __name__ == "__main__":
+    publish(sys.argv[1])

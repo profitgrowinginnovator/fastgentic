@@ -9,7 +9,6 @@ use std::{
     error::Error,
     fs,
     io::Write,
-    os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
 };
@@ -289,12 +288,18 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
             "incomplete installation: install the full Fastgentic release directory".into(),
         );
     }
-    Err(Command::new("python3")
+    let mut driver = Command::new(if cfg!(windows) { "python" } else { "python3" });
+    driver
         .arg("-I")
         .arg(install.join("driver.py"))
-        .arg(serde_json::to_string(&cli)?)
-        .exec()
-        .into())
+        .arg(serde_json::to_string(&cli)?);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        Err(driver.exec().into())
+    }
+    #[cfg(windows)]
+    std::process::exit(driver.status()?.code().unwrap_or(1))
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
