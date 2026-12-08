@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import shutil
 import subprocess
 import tempfile
 import time
@@ -68,8 +67,6 @@ with tempfile.TemporaryDirectory(
     work = Path(tmp)
     env_bin = work / "tools"
     env_bin.mkdir()
-    for name in ("python3", "openssl"):
-        (env_bin / name).symlink_to(shutil.which(name))
     os.environ.clear()
     os.environ.update(HOME=str(work), PATH=str(env_bin), LANG="C", TMPDIR="/tmp")
     cwd = work

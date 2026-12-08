@@ -32,16 +32,28 @@ fn image_base(s: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 fn linux_binary(g: &Value, name: &str, key: &str, lib: &Path, dest: &Path) -> Result<String> {
-    let p = g[key]
-        .as_str()
-        .map(PathBuf::from)
-        .unwrap_or_else(|| lib.join(name));
+    let bundled = lib.join("cloud/linux-amd64");
+    let (p, expected) = if let Some(path) = g[key].as_str() {
+        (
+            PathBuf::from(path),
+            string(g, &format!("{key}_sha256"))?.to_owned(),
+        )
+    } else {
+        let pins = read(bundled.join("pins.json")).map_err(|_| {
+            format!("install a release with cloud tools or configure {key} and {key}_sha256")
+        })?;
+        let pin = string(&pins, name)?.to_owned();
+        if g.get(format!("{key}_sha256")).is_some_and(|v| v != &pin) {
+            return Err("operator and release tool pins differ".into());
+        }
+        (bundled.join(name), pin)
+    };
     let b =
         fs::read(&p).map_err(|e| format!("provide a pinned Linux x86-64 {key} executable: {e}"))?;
     let hash = fastgentic_kernel::artifact::digest(&b);
     if b.get(..6) != Some(b"\x7fELF\x02\x01")
         || b.get(18..20) != Some(b"\x3e\x00")
-        || g[format!("{key}_sha256")] != hash
+        || expected != hash
     {
         return Err(format!("expected pinned Linux x86-64 {key}").into());
     }

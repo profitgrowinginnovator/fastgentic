@@ -68,7 +68,7 @@ def main(triple, version):
     run("cargo", "build", "--locked", "--release", "-p", "fastgentic")
     if triple not in SEEDS:
         frozen = temp / "engine-source"
-        run("git", "worktree", "add", "--detach", frozen, BASE)
+        run("git", "-c", "core.autocrlf=false", "worktree", "add", "--detach", frozen, BASE)
         try:
             released = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())
             if hashlib.sha256((frozen / "Cargo.lock").read_bytes()).hexdigest() != released["cargo_lock"]:
@@ -106,9 +106,28 @@ def main(triple, version):
     pins = temp / "pins.json"
     pins.write_text(json.dumps({"cargo_lock": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
                                 "platforms": {triple: binaries}}))
+    cloud_tools = target / "cloud-tools"
+    if triple == LINUX:
+        shutil.copy2(base / "fastgentic-host", cloud_tools / "fastgentic-host")
+    else:
+        # Other target payloads contain the frozen Linux engine for offline deployment packaging.
+        seed_url = "https://github.com/profitgrowinginnovator/fastgentic/releases/download/v0.1.0/fastgentic-" + LINUX
+        seed_path = temp / "linux-seed"
+        with urllib.request.urlopen(seed_url, timeout=180) as src, seed_path.open("wb") as dst:
+            shutil.copyfileobj(src, dst)
+        with seed_path.open("rb") as src:
+            if hashlib.file_digest(src, "sha256").hexdigest() != SEEDS[LINUX]:
+                sys.exit("Cloud host seed checksum mismatch.")
+        with zipfile.ZipFile(seed_path) as archive, archive.open("payload.tgz") as payload:
+            with tarfile.open(fileobj=payload, mode="r|gz") as inner:
+                for entry in inner:
+                    if entry.isfile() and entry.name.endswith("/libexec/fastgentic/fastgentic-host"):
+                        with (cloud_tools / "fastgentic-host").open("xb") as out:
+                            shutil.copyfileobj(inner.extractfile(entry), out)
+                        break
     run(sys.executable, "scripts/pr13/release.py", release, "--release-pins", pins, "--native-dir", native,
         "--platform", triple, "--triple", triple, "--version", version, "--linux-tools", tools,
-        "--tool-notices", lib_root / "notices")
+        "--tool-notices", lib_root / "notices", "--cloud-tools", cloud_tools)
     payload = release.with_suffix(".tar.gz")
     run(sys.executable, "scripts/distribution/inspect_payload.py", "archive", payload)
     with payload.open("rb") as src:

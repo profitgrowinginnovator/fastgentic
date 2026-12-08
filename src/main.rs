@@ -11,7 +11,6 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    process::Command,
 };
 
 #[derive(Parser, Serialize)]
@@ -335,23 +334,7 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         }
         return Ok(());
     }
-    if !install.join("driver.py").is_file() {
-        return Err(
-            "incomplete installation: install the full Fastgentic release directory".into(),
-        );
-    }
-    let mut driver = Command::new(if cfg!(windows) { "python" } else { "python3" });
-    driver
-        .arg("-I")
-        .arg(install.join("driver.py"))
-        .arg(serde_json::to_string(&cli)?);
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        Err(driver.exec().into())
-    }
-    #[cfg(windows)]
-    std::process::exit(driver.status()?.code().unwrap_or(1))
+    Err("unsupported command or package target; see fastgentic --help".into())
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {

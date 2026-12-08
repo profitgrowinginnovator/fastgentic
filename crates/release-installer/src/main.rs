@@ -13,6 +13,21 @@ fn invalid(s: &str) -> io::Error {
 }
 
 mod cache;
+fn portable_component(part: &std::ffi::OsStr) -> bool {
+    let Some(name) = part.to_str() else {
+        return false;
+    };
+    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    !name.contains(['\\', ':'])
+        && !name.ends_with([' ', '.'])
+        && !name.chars().any(char::is_control)
+        && !matches!(stem.as_str(), "CON" | "NUL" | "AUX" | "PRN")
+        && !["COM", "LPT"].iter().any(|p| {
+            stem.strip_prefix(p)
+                .is_some_and(|n| matches!(n, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"))
+        })
+}
+
 fn unpack(src: impl Read, root: &Path) -> io::Result<()> {
     let mut total = 0u64;
     for (i, entry) in tar::Archive::new(GzDecoder::new(src))
@@ -22,9 +37,11 @@ fn unpack(src: impl Read, root: &Path) -> io::Result<()> {
         let mut entry = entry?;
         let path = entry.path()?;
         if i >= 100_000
-            || path
-                .components()
-                .any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
+            || path.components().any(|c| match c {
+                Component::Normal(name) => !portable_component(name),
+                Component::CurDir => false,
+                _ => true,
+            })
         {
             return Err(invalid("invalid release archive path or entry count"));
         }
@@ -153,6 +170,21 @@ mod tests {
         assert!(install(&bytes, &hex::encode(Sha256::digest(&bytes)), cache.path()).is_err());
         assert!(install(&bytes, &"0".repeat(64), cache.path()).is_err());
         assert_eq!(cache.path().read_dir().unwrap().count(), 0);
+    }
+
+    #[test]
+    fn rejects_ambiguous_platform_paths() {
+        for name in [
+            "NUL.txt",
+            "file:stream",
+            "dir\\child",
+            "report.",
+            "COM1",
+            "LPT9.log",
+        ] {
+            assert!(!portable_component(name.as_ref()));
+        }
+        assert!(portable_component("fastgentic-host.exe".as_ref()));
     }
 
     #[test]

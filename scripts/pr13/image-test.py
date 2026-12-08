@@ -65,6 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "valid_until_unix_ms": 4102444800000,
             }
             elf = root / "target/x86_64-unknown-linux-gnu/release/fastgentic-host"
+            ingress = root / "target/x86_64-unknown-linux-musl/release/fastgentic-ingress"
             config["gcp"] = dict(
                 project="example-project",
                 service="fastgentic-test",
@@ -77,7 +78,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 deployment="prod.json",
                 linux_host=str(elf),
                 linux_host_sha256=sha(elf),
-                python_base="docker.io/library/python@sha256:807598ca5fc229ee3c3df79960185d05138befcd43ebc337d0a0ac3d19612285",
+                runtime_base="gcr.io/distroless/base-debian13@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252",
+                linux_ingress=str(ingress),
+                linux_ingress_sha256=sha(ingress),
+                max_instances=1,
                 scheduler_job="execution-tick",
                 scheduler_target="https://dispatcher.example.test/tick",
                 state_schema=1,
@@ -230,6 +234,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 ).decode(),
                 flush=True,
             )
+            remote(f"sudo podman save --format docker-archive -o {prefix}/image.tar {container} && sudo chmod 644 {prefix}/image.tar")
+            call(["scp", "-q", "-F", cfgfile, f"lima-enterprise:{prefix}/image.tar", work / "image.tar"])
+            call([sys.executable, root / "scripts/distribution/inspect_payload.py", "image", work / "image.tar"])
             volumes = " ".join(
                 f"-v {prefix}/store/{f}:/run/fastgentic-volumes/{hashlib.sha256(('/secrets/store/'+f).encode()).hexdigest()}/value:ro"
                 for f in ("password", "ca.der", "config.json")

@@ -349,6 +349,18 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
     {
         return Ok(Some(bundle::install(layout, releases, trust)?));
     }
+    if let Action::Deploy {
+        artifact,
+        cloud,
+        dry_run,
+        yes,
+    } = &cli.command
+    {
+        let config = read("fastgentic.json")?;
+        return Ok(Some(
+            cloud::deploy(lib, cloud, &config["gcp"], artifact, *dry_run, *yes).await?,
+        ));
+    }
     if let Action::Rollback {
         cloud,
         revision,

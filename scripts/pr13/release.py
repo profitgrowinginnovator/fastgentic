@@ -16,6 +16,7 @@ parser.add_argument(
     "--platform", default="macos-arm64"
 )
 parser.add_argument("--linux-tools", type=Path)
+parser.add_argument("--cloud-tools", type=Path)
 parser.add_argument("--release-pins", type=Path, help="Platform-specific CLI, host and compiler hashes for this Cargo.lock")
 parser.add_argument("--native-dir", type=Path, help="Directory containing the three release executables")
 parser.add_argument("--tool-notices", type=Path)
@@ -84,10 +85,21 @@ for name in ("local.wac", "local.json", "resource-policy.json"):
 for name, src in (("local", "local-infrastructure"), ("sqlite", "sqlite-provider")):
     copy(ROOT / f"target/wasm32-wasip3/debug/{src}.wasm", lib / (name + ".wasm"))
 shutil.copytree(ROOT / "target/pr-06/registry", lib / "registry")
-copy(ROOT / "deployment/bundle.py", lib / "bundle.py")
 copy(ROOT / "deployment/profiles.json", lib / "profiles.json")
-for p in (ROOT / "cli").glob("*.py"):
-    copy(p, lib / p.name)
+if args.cloud_tools:
+    pins = {}
+    for name in ("fastgentic-host", "fastgentic-ingress"):
+        src = args.cloud_tools / name
+        with src.open("rb") as f:
+            hdr = f.read(20)
+        if hdr[:6] != b"\x7fELF\x02\x01" or hdr[18:20] != b"\x3e\x00":
+            raise ValueError("expected Linux amd64 image executable")
+        copy(src, lib / "cloud/linux-amd64" / name)
+        pins[name] = digest(src)
+    expected = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())
+    if pins["fastgentic-host"] != expected["platforms"]["linux-amd64"]["fastgentic-host"]:
+        raise ValueError("cloud host differs from qualified release")
+    (lib / "cloud/linux-amd64/pins.json").write_text(json.dumps(pins))
 for path, name in (
     (ROOT / "examples/embedded-react/app.jsx", "app.jsx"),
     (ROOT / "examples/embedded-react/index.html", "index.html"),

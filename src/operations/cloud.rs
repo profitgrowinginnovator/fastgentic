@@ -242,3 +242,438 @@ pub(super) async fn rollback(
     };
     tokio::time::timeout(Duration::from_secs(900), poll).await?
 }
+
+fn safe_name(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 128
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+}
+
+async fn wait_operation(api: &Api, parent: &str, op: Value) -> Result<Value> {
+    let name = string(&op, "name")?.to_owned();
+    if !name
+        .strip_prefix(&format!("{parent}/operations/"))
+        .is_some_and(safe_name)
+    {
+        return Err("unexpected Google operation".into());
+    }
+    tokio::time::timeout(Duration::from_secs(900), async {
+        let mut current = op;
+        while current["done"] != true {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            current = api
+                .request(
+                    Method::GET,
+                    format!("https://run.googleapis.com/v2/{name}"),
+                    None,
+                )
+                .await?;
+        }
+        if current.get("error").is_some() {
+            return Err(
+                "Cloud Run operation failed; inspect service status and private logs".into(),
+            );
+        }
+        Ok(current["response"].clone())
+    })
+    .await?
+}
+
+async fn publish_image(api: &Api, dir: &Path, registry: &str, tag: &str) -> Result<String> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let tmp = tempfile::tempdir()?;
+    let CacheableResource::New { data: headers, .. } = tokio::time::timeout(
+        Duration::from_secs(30),
+        api.credentials.headers(http::Extensions::new()),
+    )
+    .await?
+    .map_err(|_| "registry authentication failed")?
+    else {
+        return Err("missing registry token".into());
+    };
+    let token = headers
+        .get(http::header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .ok_or("missing registry bearer token")?;
+    write(
+        tmp.path().join("config.json"),
+        &json!({"auths":{registry:{"auth":STANDARD.encode(format!("oauth2accesstoken:{token}"))}}}),
+    )?;
+    let metadata = tmp.path().join("metadata.json");
+    let mut cmd = Command::new("docker");
+    cmd.env("DOCKER_CONFIG", tmp.path())
+        .args([
+            "buildx",
+            "build",
+            "--platform",
+            "linux/amd64",
+            "--push",
+            "--provenance=false",
+            "--metadata-file",
+        ])
+        .arg(&metadata)
+        .args(["--tag", tag])
+        .arg(dir)
+        .stdin(Stdio::null())
+        .kill_on_drop(true);
+    // Do not forward subprocess diagnostics containing registry credentials.
+    if !tokio::time::timeout(
+        Duration::from_secs(900),
+        cmd.stdout(Stdio::null()).stderr(Stdio::null()).status(),
+    )
+    .await??
+    .success()
+    {
+        return Err("Docker buildx failed; verify the daemon, plugin and Artifact Registry writer permission".into());
+    }
+    let digest = read(metadata)?;
+    let hash = string(&digest, "containerimage.digest")?;
+    if !hash
+        .strip_prefix("sha256:")
+        .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("missing published image digest".into());
+    }
+    Ok(format!(
+        "{}@{hash}",
+        tag.rsplit_once(':').ok_or("invalid image tag")?.0
+    ))
+}
+
+pub(super) async fn deploy(
+    lib: &Path,
+    options: &crate::Cloud,
+    g: &Value,
+    app: &Path,
+    dry: bool,
+    yes: bool,
+) -> Result<Value> {
+    use base64::{Engine, engine::general_purpose::URL_SAFE};
+    if options.target != "gcp" {
+        return Err("expected target gcp".into());
+    }
+    let project = segment(&options.project, g, "project")?;
+    let region = segment(&options.region, g, "region")?;
+    let service = segment(&options.service, g, "service")?;
+    let repository = string(g, "repository")?;
+    let account = string(g, "service_account")?;
+    if !safe_name(repository)
+        || !account
+            .strip_suffix(&format!("@{project}.iam.gserviceaccount.com"))
+            .is_some_and(safe_name)
+        || g["state_schema"] != 1
+    {
+        return Err("invalid repository, service account or durable schema".into());
+    }
+    let scheduler = string(g, "scheduler_job")?;
+    let target = string(g, "scheduler_target")?;
+    if !safe_name(scheduler) || !target.starts_with("https://") {
+        return Err("invalid scheduler binding".into());
+    }
+    let first = g
+        .get("first_release")
+        .map(|v| v.as_bool().ok_or("invalid first_release"))
+        .transpose()?
+        .unwrap_or(false);
+    let max = g["max_instances"]
+        .as_u64()
+        .filter(|n| *n > 0 && *n <= 1000)
+        .ok_or("configure a positive max_instances limit")?;
+    let smoke = &g["smoke"];
+    let alias = string(smoke, "capability")?;
+    if g["public"].get(alias).is_none()
+        || !alias
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    {
+        return Err("unregistered smoke capability".into());
+    }
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path().join("context");
+    let stamp = image::package(lib, g, app, &dir).await?;
+    let release = string(&stamp, "release")?;
+    let registry = format!("{region}-docker.pkg.dev");
+    let tag = format!("{registry}/{project}/{repository}/{service}:{release}");
+    let secrets = g["secrets"].as_object().ok_or("missing secret bindings")?;
+    let mut mounts = Vec::new();
+    let mut volumes = Vec::new();
+    for (i, (path, reference)) in secrets.iter().enumerate() {
+        let (secret, version) = reference
+            .as_str()
+            .and_then(|s| s.split_once(':'))
+            .ok_or("missing secret version")?;
+        if !safe_name(secret)
+            || !version
+                .parse::<u64>()
+                .is_ok_and(|v| v > 0 && v.to_string() == version)
+        {
+            return Err("use explicit positive secret versions".into());
+        }
+        let name = format!("binding-{i}");
+        volumes.push(json!({"name":name,"secret":{"secret":secret,"items":[{"version":version,"path":"value"}]}}));
+        mounts.push(json!({"name":name,"mountPath":format!("/run/fastgentic-volumes/{}",fastgentic_kernel::artifact::digest(path.as_bytes()))}));
+    }
+    let mut template = json!({"serviceAccount":account,"labels":{"fastgentic-schema":"1"},"maxInstanceRequestConcurrency":1,
+        "volumes":volumes,"containers":[{"image":tag,"volumeMounts":mounts,"resources":{"limits":{"cpu":"1","memory":"2Gi"}}}]});
+    let mut flags = vec!["--min".into(), "0".into(), "--max".into(), max.to_string()];
+    if g.get("network").is_some() || g.get("subnet").is_some() || g.get("vpc_egress").is_some() {
+        let network = string(g, "network")?;
+        let subnet = string(g, "subnet")?;
+        if !safe_name(network) || !safe_name(subnet) {
+            return Err("invalid VPC network or subnet".into());
+        }
+        let egress = g["vpc_egress"].as_str().unwrap_or("private-ranges-only");
+        let policy = match egress {
+            "all-traffic" => "ALL_TRAFFIC",
+            "private-ranges-only" => "PRIVATE_RANGES_ONLY",
+            _ => return Err("invalid VPC egress".into()),
+        };
+        template["vpcAccess"] =
+            json!({"egress":policy,"networkInterfaces":[{"network":network,"subnetwork":subnet}]});
+        flags.extend(
+            [
+                "--network",
+                network,
+                "--subnet",
+                subnet,
+                "--vpc-egress",
+                egress,
+            ]
+            .map(str::to_owned),
+        );
+    }
+    let plan = json!({"project":project,"region":region,"service":service,"application_sha256":digest(app)?,"release":release,"image":tag,"schema":1,"scheduler_job":scheduler,"ingress":"internal","service_account":account,"secret_files":secrets.keys().collect::<Vec<_>>(),"secret_versions":secrets,"scheduler_target":target,"network":g["network"],"subnet":g["subnet"],"initial_traffic":if first{100}else{0},"placement_flags":flags});
+    if dry {
+        return Ok(plan);
+    }
+    if !yes {
+        return Err("inspect --dry-run and pass --yes to deploy".into());
+    }
+    let api = Api::new(project)?;
+    let parent = format!("projects/{project}/locations/{region}");
+    let resource = format!("{parent}/services/{service}");
+    let url = format!("https://run.googleapis.com/v2/{resource}");
+    let get = |url: String| api.request(Method::GET, url, None);
+    for name in ["run", "artifactregistry", "cloudscheduler", "secretmanager"] {
+        let svc=get(format!("https://serviceusage.googleapis.com/v1/projects/{project}/services/{name}.googleapis.com")).await?;
+        if svc["state"] != "ENABLED" {
+            return Err("required service API is disabled".into());
+        }
+    }
+    get(format!(
+        "https://artifactregistry.googleapis.com/v1/{parent}/repositories/{repository}"
+    ))
+    .await?;
+    get(format!(
+        "https://iam.googleapis.com/v1/projects/{project}/serviceAccounts/{account}"
+    ))
+    .await?;
+    let job = get(format!(
+        "https://cloudscheduler.googleapis.com/v1/{parent}/jobs/{scheduler}"
+    ))
+    .await?;
+    if job["state"] != "ENABLED"
+        || job["httpTarget"]["uri"] != target
+        || !job["httpTarget"]["oidcToken"]["serviceAccountEmail"].is_string()
+    {
+        return Err("external authenticated scheduler unavailable".into());
+    }
+    for value in secrets.values() {
+        let (s, v) = value
+            .as_str()
+            .and_then(|s| s.split_once(':'))
+            .ok_or("invalid secret binding")?;
+        let info = get(format!(
+            "https://secretmanager.googleapis.com/v1/projects/{project}/secrets/{s}/versions/{v}"
+        ))
+        .await?;
+        if info["state"] != "ENABLED" {
+            return Err("secret version is disabled".into());
+        }
+    }
+    let policy = api
+        .request(
+            Method::POST,
+            format!(
+                "https://cloudresourcemanager.googleapis.com/v1/projects/{project}:getIamPolicy"
+            ),
+            Some(json!({})),
+        )
+        .await?;
+    let private = |p: &Value| {
+        p["bindings"].as_array().is_some_and(|rows| {
+            rows.iter().all(|r| {
+                r["members"].as_array().is_some_and(|ms| {
+                    ms.iter()
+                        .all(|m| m != "allUsers" && m != "allAuthenticatedUsers")
+                })
+            })
+        })
+    };
+    if !private(&policy) {
+        return Err("public or ambiguous project IAM policy".into());
+    }
+    let live = if first {
+        // A direct create is atomic even if the name becomes occupied after preflight.
+        match get(url.clone()).await {
+            Ok(_) => return Err("initial release requires an unused service name".into()),
+            Err(e) if e.to_string() == "Google control plane returned HTTP 404 Not Found" => {}
+            Err(e) => return Err(e),
+        }
+        None
+    } else {
+        let live = get(url.clone()).await?;
+        if live["invokerIamDisabled"] == true
+            || live["ingress"] != "INGRESS_TRAFFIC_INTERNAL_ONLY"
+            || !private(&get(format!("{url}:getIamPolicy")).await?)
+        {
+            return Err("service requires private ingress and authenticated IAM".into());
+        }
+        Some(live)
+    };
+    let image = publish_image(&api, &dir, &registry, &tag).await?;
+    template["containers"][0]["image"] = json!(image);
+    let mut body = json!({"ingress":"INGRESS_TRAFFIC_INTERNAL_ONLY","invokerIamDisabled":false,"labels":{"fastgentic-schema":"1"},"template":template,"scaling":{"minInstanceCount":0,"maxInstanceCount":max}});
+    let op = if let Some(live) = live {
+        let mut targets = Vec::new();
+        for t in live["trafficStatuses"]
+            .as_array()
+            .ok_or("missing traffic")?
+        {
+            if t["tag"] == "candidate" && t["percent"].as_i64().unwrap_or(0) == 0 {
+                continue;
+            }
+            let rev = string(t, "revision")?
+                .rsplit('/')
+                .next()
+                .ok_or("missing revision")?;
+            if !owned_revision(service, rev) {
+                return Err("foreign traffic revision".into());
+            }
+            let mut target = json!({"type":"TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION","revision":rev,"percent":t["percent"].as_i64().unwrap_or(0)});
+            if t["tag"].is_string() && t["tag"] != "candidate" {
+                target["tag"] = t["tag"].clone();
+            }
+            targets.push(target);
+        }
+        if targets
+            .iter()
+            .map(|t| t["percent"].as_i64().unwrap_or(0))
+            .sum::<i64>()
+            != 100
+        {
+            return Err("ambiguous existing traffic".into());
+        }
+        targets.push(
+            json!({"type":"TRAFFIC_TARGET_ALLOCATION_TYPE_LATEST","percent":0,"tag":"candidate"}),
+        );
+        body["traffic"] = json!(targets);
+        body["etag"] = json!(string(&live, "etag")?);
+        body["name"] = json!(resource);
+        if let Some(labels) = live["labels"].as_object() {
+            for (k, v) in labels {
+                if k != "fastgentic-schema" {
+                    body["labels"][k] = v.clone();
+                }
+            }
+        }
+        api.request(
+            Method::PATCH,
+            format!("{url}?updateMask=template,traffic,scaling,labels,ingress,invokerIamDisabled"),
+            Some(body),
+        )
+        .await?
+    } else {
+        api.request(
+            Method::POST,
+            format!("https://run.googleapis.com/v2/{parent}/services?serviceId={service}"),
+            Some(body),
+        )
+        .await?
+    };
+    wait_operation(&api, &parent, op).await?;
+    let live = get(url).await?;
+    let ready = string(&live, "latestReadyRevision")?
+        .rsplit('/')
+        .next()
+        .ok_or("missing ready revision")?;
+    let aud = string(&live, "uri")?;
+    let dest = if first {
+        aud
+    } else {
+        let row = live["trafficStatuses"]
+            .as_array()
+            .and_then(|rows| {
+                rows.iter().find(|r| {
+                    r["tag"] == "candidate"
+                        && r["revision"].as_str().and_then(|n| n.rsplit('/').next()) == Some(ready)
+                })
+            })
+            .ok_or("candidate revision unavailable")?;
+        string(row, "uri")?
+    };
+    let endpoint = |s: &str| {
+        reqwest::Url::parse(s).is_ok_and(|u| {
+            u.host_str()
+                .is_some_and(|h| h.ends_with(".run.app") && s == format!("https://{h}"))
+        })
+    };
+    if !endpoint(aud) || !endpoint(dest) {
+        return Err("unexpected Cloud Run endpoint".into());
+    }
+    if let Some(job) = g["smoke_job"].as_str() {
+        if !safe_name(job) {
+            return Err("invalid smoke job".into());
+        }
+        let path = format!("https://run.googleapis.com/v2/{parent}/jobs/{job}");
+        let info = get(path.clone()).await?;
+        if info["template"]["template"]["serviceAccount"] != string(g, "smoke_invoker")? {
+            return Err("private smoke job uses a different caller".into());
+        }
+        let command = URL_SAFE.encode(serde_json::to_vec(
+            &json!({"url":dest,"audience":aud,"smoke":smoke}),
+        )?);
+        let op=api.request(Method::POST,format!("{path}:run"),Some(json!({"overrides":{"containerOverrides":[{"env":[{"name":"FASTGENTIC_SMOKE","value":command}]}]}}))).await?;
+        let result = wait_operation(&api, &parent, op).await?;
+        if !result["conditions"].as_array().is_some_and(|rows| {
+            rows.iter()
+                .any(|r| r["type"] == "Completed" && r["state"] == "CONDITION_SUCCEEDED")
+        }) {
+            return Err("private smoke execution incomplete".into());
+        }
+    } else {
+        let caller = string(g, "smoke_invoker")?;
+        if !caller
+            .strip_suffix(&format!("@{project}.iam.gserviceaccount.com"))
+            .is_some_and(safe_name)
+        {
+            return Err("configure a bound smoke_invoker service account".into());
+        }
+        let id=api.request(Method::POST,format!("https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{caller}:generateIdToken"),Some(json!({"audience":aud,"includeEmail":true}))).await?;
+        let mut response = api
+            .http
+            .post(format!("{dest}/invoke/{alias}"))
+            .timeout(Duration::from_secs(200))
+            .bearer_auth(string(&id, "token")?)
+            .json(&smoke["input"])
+            .send()
+            .await?
+            .error_for_status()?;
+        let mut data = Vec::new();
+        while let Some(chunk) = response.chunk().await? {
+            if data.len() + chunk.len() > 65536 {
+                return Err("oversized smoke response".into());
+            }
+            data.extend_from_slice(&chunk);
+        }
+        let receipt: Value = serde_json::from_slice(&data)?;
+        if receipt["status"] != "completed"
+            || serde_json::from_str::<Value>(string(&receipt, "output_json")?)? != smoke["expected"]
+        {
+            return Err("candidate smoke result differs".into());
+        }
+    }
+    Ok(json!({"revision":ready,"candidate":dest,"image":image,"promoted":first}))
+}
