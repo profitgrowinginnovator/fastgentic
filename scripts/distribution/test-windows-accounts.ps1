@@ -24,16 +24,17 @@ try {
     }
     if ($owner.HasExited -or !(Select-String -Path "$base/ready" -Pattern 'GRANT_READY' -Quiet)) { throw 'owner failed to start' }
     $peerScript = @'
-$ErrorActionPreference = 'Stop'
-$env:FG_GRANT_ACCOUNT_ROOT = $PSScriptRoot
-if (Test-Path "$PSScriptRoot/free") { $env:FG_GRANT_EXPECT_FREE='1' }
-& "$PSScriptRoot/tests.exe" --exact account_peer --nocapture *> "$PSScriptRoot/result/peer.log"
-exit $LASTEXITCODE
+@echo off
+set "FG_GRANT_ACCOUNT_ROOT=%~dp0."
+if exist "%~dp0free" set "FG_GRANT_EXPECT_FREE=1"
+"%~dp0tests.exe" --exact account_peer --nocapture > "%~dp0result\peer.log" 2>&1
+exit /b %errorlevel%
 '@
-    Set-Content "$base/peer.ps1" $peerScript
-    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot/System32/WindowsPowerShell/v1.0/powershell.exe" -Argument "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File `"$base/peer.ps1`""
+    Set-Content "$base/peer.cmd" $peerScript -Encoding ascii
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\cmd.exe" -Argument "/d /c `"$base\peer.cmd`"" -WorkingDirectory $base
     $principal = New-ScheduledTaskPrincipal -UserId 'S-1-5-19' -LogonType ServiceAccount
-    $task = Register-ScheduledTask -TaskName $tag -Action $action -Principal $principal
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+    $task = Register-ScheduledTask -TaskName $tag -Action $action -Principal $principal -Settings $settings
     foreach ($mode in @('held','released')) {
         if ($mode -eq 'released') {
             $owner.Kill()
@@ -44,6 +45,10 @@ exit $LASTEXITCODE
         for ($i = 0; $i -lt 150; $i++) {
             if ((Test-Path "$base/result/peer.log") -and (Get-ScheduledTask -TaskName $tag).State -ne 'Running') { break }
             Start-Sleep -Milliseconds 100
+        }
+        if (!(Test-Path "$base/result/peer.log")) {
+            $info = Get-ScheduledTaskInfo -TaskName $tag
+            throw ("Local Service did not write the {0} result. Task state {1}, result 0x{2:X8}, last run {3}" -f $mode, (Get-ScheduledTask -TaskName $tag).State, $info.LastTaskResult, $info.LastRunTime)
         }
         Get-Content "$base/result/peer.log"
         if ((Get-ScheduledTaskInfo -TaskName $tag).LastTaskResult -ne 0 -or
