@@ -29,8 +29,9 @@ def main(triple, version):
     host = subprocess.check_output(["rustc", "-vV"], text=True)
     if f"host: {triple}" not in host.splitlines():
         sys.exit(f"Native qualification requires {triple}.")
-    # These prequalified inputs can be reused only for the same source and lock.
-    run("git", "diff", "--exit-code", "--quiet", BASE, "HEAD", "--", "Cargo.lock",
+    # Qualified components retain their source, and native engines retain the release lock.
+    # The operator CLI builds against the current workspace lock independently.
+    run("git", "diff", "--exit-code", "--quiet", BASE, "HEAD", "--",
         "components", "wit", "crates/kernel", "crates/compiler", "crates/host",
         "crates/contracts", "scripts/build-invoice.py")
     target = ROOT / "target"
@@ -64,10 +65,21 @@ def main(triple, version):
         if content.count(before) != 1:
             sys.exit("Review the release version series after changing the workspace version.")
         path.write_text(content.replace(before, before.replace("0.1.0", version)))
-    packages = ["-p", "fastgentic"]
+    run("cargo", "build", "--locked", "--release", "-p", "fastgentic")
     if triple not in SEEDS:
-        packages += ["-p", "fastgentic-host", "-p", "fastgentic-compiler"]
-    run("cargo", "build", "--locked", "--release", *packages)
+        frozen = temp / "engine-source"
+        run("git", "worktree", "add", "--detach", frozen, BASE)
+        try:
+            released = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())
+            if hashlib.sha256((frozen / "Cargo.lock").read_bytes()).hexdigest() != released["cargo_lock"]:
+                sys.exit("Frozen engine dependency lock mismatch.")
+            engine_target = temp / "engine-target"
+            run("cargo", "build", "--locked", "--release", "-p", "fastgentic-host", "-p",
+                "fastgentic-compiler", cwd=frozen, env={**os.environ, "CARGO_TARGET_DIR": str(engine_target)})
+            for name in ("fastgentic-host", "fastgentic-compiler"):
+                shutil.copy2(engine_target / "release" / (name + suffix), native / (name + suffix))
+        finally:
+            run("git", "worktree", "remove", str(frozen))
     tools = temp / "tools/bin"
     tools.mkdir(parents=True)
     toolpaths = {"wac": "wac/bin/wac", "wasm-tools": "wasm-tools-1.264.0-aarch64-macos/wasm-tools"}
@@ -98,13 +110,17 @@ def main(triple, version):
         "--platform", triple, "--triple", triple, "--version", version, "--linux-tools", tools,
         "--tool-notices", lib_root / "notices")
     payload = release.with_suffix(".tar.gz")
+    run(sys.executable, "scripts/distribution/inspect_payload.py", "archive", payload)
     with payload.open("rb") as src:
         digest = hashlib.file_digest(src, "sha256").hexdigest()
     dist = ROOT / "dist/main"
     dist.mkdir(parents=True, exist_ok=True)
     output = dist / ("fastgentic-" + triple + suffix)
-    run("rustc", "--edition=2024", "-O", "scripts/distribution/bootstrap.rs", "-o", output,
+    run("cargo", "build", "--release", "--locked", "-p", "fastgentic-release-installer",
         env={**os.environ, "RELEASE_ARCHIVE": str(payload), "RELEASE_SHA256": digest})
+    shutil.copy2(target / "release" / ("fastgentic-release-installer" + suffix), output)
+    if triple == LINUX:
+        run("bash", "scripts/distribution/clean-linux.sh", output, release)
     run(output, "--version")
     run(output, "doctor")
     project = temp / "trip"

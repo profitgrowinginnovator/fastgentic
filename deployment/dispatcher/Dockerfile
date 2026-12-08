@@ -1,9 +1,7 @@
-# Use the same approved Debian-based Python image digest as the application ingress.
-ARG PYTHON_BASE
-FROM ${PYTHON_BASE}
+# The build context contains the Linux Rust job binary. RUNTIME_BASE is a pinned Debian image.
+ARG RUNTIME_BASE
+FROM ${RUNTIME_BASE}
 RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client ca-certificates && rm -rf /var/lib/apt/lists/*
-WORKDIR /opt/dispatcher
-COPY tick.py server.py ./
+COPY --chmod=0555 fastgentic-cloud-job /usr/local/bin/fastgentic-cloud-job
 USER 65532:65532
-ENV PYTHONDONTWRITEBYTECODE=1
-ENTRYPOINT ["python3", "server.py"]
+ENTRYPOINT ["/usr/local/bin/fastgentic-cloud-job","dispatcher"]

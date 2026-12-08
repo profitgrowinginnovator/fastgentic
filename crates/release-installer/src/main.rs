@@ -1,0 +1,174 @@
+use flate2::read::GzDecoder;
+use sha2::{Digest, Sha256};
+use std::fs::{self, OpenOptions};
+use std::io::{self, Read};
+use std::path::{Component, Path, PathBuf};
+use std::process::Command;
+
+const PAYLOAD: (&[u8], &str) = include!(concat!(env!("OUT_DIR"), "/payload.rs"));
+const LIMIT: u64 = 2 << 30;
+
+fn invalid(s: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, s)
+}
+
+mod cache;
+fn unpack(src: impl Read, root: &Path) -> io::Result<()> {
+    let mut total = 0u64;
+    for (i, entry) in tar::Archive::new(GzDecoder::new(src))
+        .entries()?
+        .enumerate()
+    {
+        let mut entry = entry?;
+        let path = entry.path()?;
+        if i >= 100_000
+            || path
+                .components()
+                .any(|c| !matches!(c, Component::Normal(_) | Component::CurDir))
+        {
+            return Err(invalid("invalid release archive path or entry count"));
+        }
+        let dest = root.join(path);
+        let kind = entry.header().entry_type();
+        if kind.is_dir() {
+            fs::create_dir_all(dest)?;
+        } else if kind.is_file() {
+            total = total
+                .checked_add(entry.size())
+                .filter(|n| *n <= LIMIT)
+                .ok_or_else(|| invalid("release exceeds extraction budget"))?;
+            fs::create_dir_all(dest.parent().ok_or_else(|| invalid("missing parent"))?)?;
+            let mut opts = OpenOptions::new();
+            opts.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                opts.mode(if entry.header().mode()? & 0o111 != 0 {
+                    0o700
+                } else {
+                    0o600
+                });
+            }
+            let mut file = opts.open(dest)?;
+            if io::copy(&mut entry, &mut file)? != entry.size() {
+                return Err(invalid("truncated release member"));
+            }
+        } else {
+            return Err(invalid("unsupported release member"));
+        }
+    }
+    Ok(())
+}
+
+fn install(bytes: &[u8], digest: &str, cache: &Path) -> io::Result<PathBuf> {
+    if bytes.is_empty()
+        || bytes.len() as u64 > LIMIT
+        || digest.len() != 64
+        || !digest.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return Err(invalid("missing or invalid embedded release"));
+    }
+    let dest = cache.join(digest);
+    let cli = Path::new("bin").join(format!("fastgentic{}", std::env::consts::EXE_SUFFIX));
+    let validate = |root: &Path| -> io::Result<()> {
+        for p in [root.to_owned(), root.join("bin")] {
+            if !p.symlink_metadata()?.is_dir() {
+                return Err(invalid("invalid release cache"));
+            }
+        }
+        if !root.join(&cli).symlink_metadata()?.is_file() {
+            return Err(invalid("missing release executable"));
+        }
+        Ok(())
+    };
+    if dest.try_exists()? {
+        validate(&dest)?;
+        return Ok(dest.join(cli));
+    }
+    if hex::encode(Sha256::digest(bytes)) != digest {
+        return Err(invalid("embedded release SHA-256 mismatch"));
+    }
+    let stage = tempfile::tempdir_in(cache)?;
+    let tree = stage.path().join("release");
+    fs::create_dir(&tree)?;
+    unpack(bytes, &tree)?;
+    validate(&tree)?;
+    if let Err(err) = fs::rename(&tree, &dest) {
+        if !dest.try_exists()? {
+            return Err(err);
+        }
+        validate(&dest)?;
+    }
+    Ok(dest.join(cli))
+}
+
+fn start() -> io::Result<()> {
+    let path = install(
+        PAYLOAD.0,
+        PAYLOAD.1,
+        &cache::cache_directory(if cfg!(windows) {
+            "Fastgentic"
+        } else {
+            "fastgentic"
+        })?,
+    )?;
+    let mut cmd = Command::new(path);
+    cmd.args(std::env::args_os().skip(1));
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        Err(cmd.exec())
+    }
+    #[cfg(windows)]
+    std::process::exit(cmd.status()?.code().unwrap_or(1))
+}
+fn main() {
+    if let Err(e) = start() {
+        eprintln!("fastgentic: {e}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use flate2::{Compression, write::GzEncoder};
+
+    fn archive(names: &[&str]) -> Vec<u8> {
+        let mut tar = tar::Builder::new(GzEncoder::new(Vec::new(), Compression::fast()));
+        for name in names {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(1);
+            header.set_mode(0o755);
+            tar.append_data(&mut header, name, &b"x"[..]).unwrap();
+        }
+        tar.into_inner().unwrap().finish().unwrap()
+    }
+
+    #[test]
+    fn rejects_duplicate_members_and_corruption_without_installing() {
+        let cache = tempfile::tempdir().unwrap();
+        let name = format!("bin/fastgentic{}", std::env::consts::EXE_SUFFIX);
+        let bytes = archive(&[&name, &name]);
+        assert!(install(&bytes, &hex::encode(Sha256::digest(&bytes)), cache.path()).is_err());
+        assert!(install(&bytes, &"0".repeat(64), cache.path()).is_err());
+        assert_eq!(cache.path().read_dir().unwrap().count(), 0);
+    }
+
+    #[test]
+    fn concurrent_installers_observe_one_complete_release() {
+        let cache = tempfile::tempdir().unwrap();
+        let name = format!("bin/fastgentic{}", std::env::consts::EXE_SUFFIX);
+        let bytes = archive(&[&name]);
+        let sha = hex::encode(Sha256::digest(&bytes));
+        std::thread::scope(|scope| {
+            let workers: Vec<_> = (0..8)
+                .map(|_| scope.spawn(|| install(&bytes, &sha, cache.path())))
+                .collect();
+            for worker in workers {
+                assert_eq!(fs::read(worker.join().unwrap().unwrap()).unwrap(), b"x");
+            }
+        });
+        assert_eq!(cache.path().read_dir().unwrap().count(), 1);
+    }
+}

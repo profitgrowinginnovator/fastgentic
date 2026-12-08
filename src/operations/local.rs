@@ -1,0 +1,425 @@
+use super::*;
+use std::collections::BTreeMap;
+use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::time::timeout;
+
+const SITE: &str = ".fastgentic";
+const MAX: u64 = 1 << 20;
+fn private_dir(path: &Path) -> Result<()> {
+    let mut b = fs::DirBuilder::new();
+    b.recursive(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        b.mode(0o700);
+    }
+    b.create(path)?;
+    Ok(())
+}
+fn exclusive() -> Result<fs::File> {
+    let f = fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(Path::new(SITE).join("service.lock"))?;
+    f.try_lock()
+        .map_err(|_| "a local service owns this project")?;
+    Ok(f)
+}
+pub(super) async fn deployment(
+    lib: &Path,
+    cfg: &Value,
+    artifact: &Path,
+    state: &Path,
+    folder: &Path,
+) -> Result<PathBuf> {
+    private_dir(state)?;
+    let state = state.canonicalize()?;
+    let infra = PathBuf::from(string(cfg, "infrastructure")?);
+    if !infra.try_exists()? {
+        build(lib, cfg, Path::new("infrastructure.json"), Some(&infra)).await?;
+    }
+    let infra = infra.canonicalize()?;
+    for component in [artifact, &infra] {
+        crate::definition(component, Path::new(".fastgentic/trust.json"), None).await?;
+    }
+    let bindings = read(artifact.with_extension("routes.json"))?;
+    let mut routes = serde_json::Map::new();
+    for (cap, release) in bindings.as_object().ok_or("invalid routes")? {
+        id(cap)?;
+        if cap == "execution-store" {
+            return Err("reserved store route".into());
+        }
+        let path = folder.join(format!("{cap}.json"));
+        write(&path, release)?;
+        routes.insert(cap.clone(), json!({"component":artifact,"release":path}));
+    }
+    routes.insert("execution-store".into(),json!({"component":infra,"release":infra.with_extension("release.json"),"infrastructure":true,"files":[{"scope":"fs:state","path":state,"guest_path":"/data","read_only":false}]}));
+    if let Some(names) = cfg["local_sql_statements"]
+        .as_array()
+        .filter(|n| !n.is_empty())
+    {
+        if routes.contains_key("sql") {
+            return Err("application capability collides with the local sql provider".into());
+        }
+        let mut grants = vec!["fs:sql".into(), "invoke:sql".into()];
+        for n in names {
+            grants.push(format!(
+                "sql:{}",
+                id(n.as_str().ok_or("invalid statement name")?)?
+            ));
+        }
+        let mut name = state
+            .file_name()
+            .ok_or("invalid state path")?
+            .to_os_string();
+        name.push("-sql");
+        let database = state.with_file_name(name);
+        private_dir(&database)?;
+        let db = database.join("business.sqlite");
+        if !db.try_exists()? {
+            let mut tmp = tempfile::NamedTempFile::new_in(&database)?;
+            std::io::copy(
+                &mut fs::File::open(".fastgentic/seed.sqlite")?,
+                tmp.as_file_mut(),
+            )?;
+            if let Err(e) = tmp.persist_noclobber(&db)
+                && e.error.kind() != std::io::ErrorKind::AlreadyExists
+            {
+                return Err(e.into());
+            }
+        }
+        let release = folder.join("local-sql.release.json");
+        write(&release, &sign(&infra, "sql", "local.sql@1", grants, cfg)?)?;
+        routes.insert("sql".into(),json!({"component":infra,"release":release,"infrastructure":true,"files":[{"scope":"fs:sql","path":database,"guest_path":"/data","read_only":false},{"scope":"fs:sql","path":Path::new("statements").canonicalize()?,"guest_path":"/statements","read_only":true}]}));
+    }
+    let path = folder.join("deployment.json");
+    write(
+        &path,
+        &json!({"routes":routes,"identities":{"caller":{"tenant":"local","actor":"developer","scopes":cfg["scopes"]},"store":{"tenant":"local","actor":"store","scopes":["invoke:execution-store","fs:state","execution-store.manage"]}},"trust_roots":read(".fastgentic/trust.json")?,"resource_policy":read(lib.join("resource-policy.json"))?,"execution_limits":{"deadline_ms":60000,"fuel":200000000,"dispatch_depth":8},"execution_store":{"identity":"store","route":"execution-store","contract":"local.execution-store@1","policy_ref":"local"}}),
+    )?;
+    Ok(path)
+}
+async fn host(
+    lib: &Path,
+    dep: &Path,
+    actor: &str,
+    route: &str,
+    call: Option<(&str, &Value)>,
+    folder: &Path,
+) -> Result<Value> {
+    let mut c = Command::new(tool(lib, "fastgentic-host"));
+    if let Some((contract, input)) = call {
+        let path = folder.join("request.json");
+        write(&path, input)?;
+        c.arg("run")
+            .arg(dep)
+            .arg(actor)
+            .arg(route)
+            .arg(contract)
+            .arg(path);
+    } else {
+        c.arg("resume").arg(dep).arg(actor).arg(route);
+    }
+    let v: Value = serde_json::from_slice(&command(lib, c).await?)?;
+    if matches!(v["status"].as_str(), Some("failed" | "cancelled")) {
+        return Err(format!("execution {}: {}", v["status"], v["failure"]).into());
+    }
+    Ok(v)
+}
+fn contract(base: &Path, r: &Value, artifact: &Path) -> Result<String> {
+    if base.join(string(r, "component")?).canonicalize()? != artifact {
+        return Err("route outside selected application".into());
+    }
+    let release = read(base.join(string(r, "release")?))?;
+    let manifest: Value = serde_json::from_str(string(&release, "manifest")?)?;
+    Ok(string(&manifest, "contract")?.into())
+}
+pub(super) async fn test(
+    lib: &Path,
+    config: &Value,
+    source: &Path,
+    fixture: Option<(&Path, &str, &Path)>,
+) -> Result<Value> {
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path().canonicalize()?;
+    let (dep, artifact, actor, tests) = if let Some((dep, actor, cases)) = fixture {
+        if source.extension().is_none_or(|e| e != "wasm") {
+            return Err("fixture deployment tests require the signed WASM path".into());
+        }
+        (
+            dep.canonicalize()?,
+            source.canonicalize()?,
+            actor,
+            read(cases)?,
+        )
+    } else {
+        let artifact = dir.join("application.wasm");
+        build(lib, config, source, Some(&artifact)).await?;
+        (
+            deployment(lib, config, &artifact, &dir.join("state"), &dir).await?,
+            artifact,
+            "caller",
+            read(source)?["tests"].clone(),
+        )
+    };
+    let cfg = read(&dep)?;
+    if cfg["identities"].get(actor).is_none() {
+        return Err("unknown fixture identity".into());
+    }
+    let mut passed = vec![];
+    for (label, case) in tests
+        .as_object()
+        .filter(|t| !t.is_empty())
+        .ok_or("no declared tests")?
+    {
+        let fields = case.get("expected_fields");
+        if case.as_object().is_none_or(|x| x.len() != 3)
+            || case.get("input").is_none()
+            || (fields.is_none() == case.get("expected").is_none())
+        {
+            return Err(format!("tests.{label}: unsupported test contract").into());
+        }
+        let cap = string(case, "capability")?;
+        let ct = contract(
+            dep.parent().ok_or("invalid deployment")?,
+            &cfg["routes"][cap],
+            &artifact,
+        )?;
+        let mut result = host(lib, &dep, actor, cap, Some((&ct, &case["input"])), &dir).await?;
+        for _ in 0..32 {
+            if result["status"] != "runnable" {
+                break;
+            }
+            result = host(lib, &dep, actor, string(&result, "execution")?, None, &dir).await?;
+        }
+        if result["status"] != "completed" {
+            return Err(format!("tests.{label}: execution did not complete").into());
+        }
+        let actual: Value = serde_json::from_str(string(&result, "output_json")?)?;
+        let matches = if let Some(f) = fields {
+            f.as_object()
+                .filter(|m| !m.is_empty())
+                .is_some_and(|m| m.iter().all(|(k, v)| actual.get(k) == Some(v)))
+        } else {
+            actual == case["expected"]
+        };
+        if !matches {
+            return Err(format!("tests.{label}: output differs from expected").into());
+        }
+        passed.push(label);
+    }
+    Ok(json!({"passed":passed}))
+}
+
+async fn frame(stream: &mut (impl AsyncRead + Unpin), secs: u64) -> Result<Value> {
+    let mut data = Vec::new();
+    let mut reader = BufReader::new(stream.take(MAX + 1));
+    timeout(
+        Duration::from_secs(secs),
+        reader.read_until(b'\n', &mut data),
+    )
+    .await??;
+    if data.len() as u64 > MAX || data.last() != Some(&b'\n') {
+        return Err("invalid message length".into());
+    }
+    Ok(serde_json::from_slice(&data)?)
+}
+async fn send(stream: &mut (impl AsyncWrite + Unpin), v: &Value) -> Result<()> {
+    let mut data = serde_json::to_vec(v)?;
+    data.push(b'\n');
+    if data.len() as u64 > MAX {
+        return Err("message exceeds limit".into());
+    }
+    timeout(Duration::from_secs(10), stream.write_all(&data)).await??;
+    Ok(())
+}
+#[cfg(unix)]
+fn endpoint() -> Result<PathBuf> {
+    Ok(PathBuf::from(".fastgentic/service.sock"))
+}
+#[cfg(windows)]
+fn endpoint() -> Result<PathBuf> {
+    let p = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("missing LOCALAPPDATA")?)
+        .join("Fastgentic/Sessions");
+    private_dir(&p)?;
+    let absolute = std::path::absolute(SITE)?.to_string_lossy().to_lowercase();
+    Ok(p.join(format!(
+        "{}.json",
+        fastgentic_kernel::artifact::digest(absolute.as_bytes())
+    )))
+}
+#[cfg(windows)]
+fn proof(
+    key: &[u8],
+    label: &[u8],
+    server: &[u8],
+    client: &[u8],
+) -> Result<hmac::Hmac<sha2::Sha256>> {
+    use hmac::{KeyInit, Mac};
+    let mut mac =
+        hmac::Hmac::<sha2::Sha256>::new_from_slice(key).map_err(|_| "invalid session key")?;
+    mac.update(label);
+    mac.update(server);
+    mac.update(client);
+    Ok(mac)
+}
+pub(super) async fn client(req: Value) -> Result<Value> {
+    #[cfg(unix)]
+    let mut s = tokio::net::UnixStream::connect(endpoint()?).await?;
+    #[cfg(windows)]
+    let mut s = {
+        use hmac::Mac;
+        let params = read(endpoint()?)?;
+        let port = u16::try_from(params["port"].as_u64().ok_or("invalid session port")?)?;
+        let key = hex::decode(string(&params, "key")?)?;
+        let mut s = timeout(
+            Duration::from_secs(10),
+            tokio::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, port)),
+        )
+        .await??;
+        let nonce: [u8; 32] = hex::decode(string(&frame(&mut s, 10).await?, "challenge")?)?
+            .try_into()
+            .map_err(|_| "invalid challenge")?;
+        let mut local = [0; 32];
+        getrandom::fill(&mut local)?;
+        send(&mut s,&json!({"challenge":hex::encode(local),"proof":hex::encode(proof(&key,b"client",&nonce,&local)?.finalize().into_bytes())})).await?;
+        proof(&key, b"server", &nonce, &local)?
+            .verify_slice(&hex::decode(string(&frame(&mut s, 10).await?, "proof")?)?)
+            .map_err(|_| "invalid local service identity")?;
+        s
+    };
+    send(&mut s, &req).await?;
+    let result = frame(&mut s, 245).await?;
+    if let Some(err) = result["error"].as_str() {
+        return Err(err.to_owned().into());
+    }
+    Ok(result.get("ok").ok_or("invalid response")?.clone())
+}
+pub(super) fn reset(yes: bool) -> Result<Value> {
+    if !yes {
+        return Err("pass --yes to remove project execution history".into());
+    }
+    let _lock = exclusive()?;
+    let p = Path::new(".fastgentic/state");
+    if p.try_exists()? {
+        fs::remove_dir_all(p)?;
+    }
+    Ok(json!({"reset":true}))
+}
+pub(super) async fn serve(
+    lib: &Path,
+    config: &Value,
+    artifact: &Path,
+    profile: &str,
+    fixture: Option<&Path>,
+    actor: Option<&str>,
+    quiet: bool,
+) -> Result<()> {
+    if profile != "local" {
+        return Err("unknown local profile".into());
+    }
+    let _lock = exclusive()?;
+    let artifact = artifact.canonicalize()?;
+    let tmp = tempfile::tempdir()?;
+    let dir = tmp.path().canonicalize()?;
+    let (dep, actor) = match fixture {
+        Some(p) => (
+            p.canonicalize()?,
+            actor.ok_or("select a configured identity")?,
+        ),
+        None => (
+            deployment(lib, config, &artifact, Path::new(".fastgentic/state"), &dir).await?,
+            "caller",
+        ),
+    };
+    let cfg = read(&dep)?;
+    if cfg["identities"].get(actor).is_none() {
+        return Err("select a configured identity".into());
+    }
+    let base = dep.parent().ok_or("invalid deployment path")?;
+    if !cfg["routes"]
+        .as_object()
+        .ok_or("missing routes")?
+        .values()
+        .any(|r| {
+            r["component"]
+                .as_str()
+                .and_then(|p| base.join(p).canonicalize().ok())
+                .as_ref()
+                == Some(&artifact)
+        })
+    {
+        return Err("artifact missing from deployment".into());
+    }
+    let mut routes = BTreeMap::new();
+    for (alias, cap) in config["public"]
+        .as_object()
+        .ok_or("missing public bindings")?
+    {
+        let cap = cap.as_str().ok_or("invalid public binding")?;
+        routes.insert(
+            alias,
+            (cap, contract(base, &cfg["routes"][cap], &artifact)?),
+        );
+    }
+    let path = endpoint()?;
+    if path.try_exists()? {
+        fs::remove_file(&path)?;
+    }
+    #[cfg(unix)]
+    let listener = {
+        use std::os::unix::fs::PermissionsExt;
+        let l = tokio::net::UnixListener::bind(&path)?;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+        l
+    };
+    #[cfg(windows)]
+    let (listener, key) = {
+        let l = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await?;
+        let mut key = [0; 32];
+        getrandom::fill(&mut key)?;
+        write(
+            &path,
+            &json!({"port":l.local_addr()?.port(),"key":hex::encode(key)}),
+        )?;
+        (l, key)
+    };
+    struct Remove(PathBuf);
+    impl Drop for Remove {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+    let _remove = Remove(path.clone());
+    if !quiet {
+        println!(
+            "{}",
+            json!({"endpoint":path,"capabilities":routes.keys().collect::<Vec<_>>()})
+        );
+    }
+    #[cfg(unix)]
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    let stopping = async {
+        #[cfg(unix)]
+        tokio::select! {_=term.recv()=>{},_=tokio::signal::ctrl_c()=>{}}
+        #[cfg(windows)]
+        let _ = tokio::signal::ctrl_c().await;
+    };
+    tokio::pin!(stopping);
+    loop {
+        let (mut s, _) = tokio::select! {_= &mut stopping=>break,v=listener.accept()=>v?};
+        let reply:Result<Value>=async{
+ #[cfg(windows)] {use hmac::Mac;let mut nonce=[0;32];getrandom::fill(&mut nonce)?;send(&mut s,&json!({"challenge":hex::encode(nonce)})).await?;let response=frame(&mut s,10).await?;let other:[u8;32]=hex::decode(string(&response,"challenge")?)?.try_into().map_err(|_|"invalid challenge")?;proof(&key,b"client",&nonce,&other)?.verify_slice(&hex::decode(string(&response,"proof")?)?).map_err(|_|"local service authentication failed")?;send(&mut s,&json!({"proof":hex::encode(proof(&key,b"server",&nonce,&other)?.finalize().into_bytes())})).await?;}
+ let req=frame(&mut s,10).await?;
+ match string(&req,"op")?{"invoke"=>{let (r,c)=routes.get(&string(&req,"capability")?.to_string()).ok_or("unsupported capability")?;host(lib,&dep,actor,r,Some((c,req.get("input").ok_or("missing input")?)),&dir).await},"resume"=>host(lib,&dep,actor,string(&req,"execution")?,None,&dir).await,_=>Err("unsupported invocation".into())}}.await;
+        let _ = send(
+            &mut s,
+            &match reply {
+                Ok(v) => json!({"ok":v}),
+                Err(e) => json!({"error":e.to_string()}),
+            },
+        )
+        .await;
+    }
+    Ok(())
+}

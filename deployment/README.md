@@ -15,3 +15,21 @@ Run `python3 scripts/pr11/build-runtime.py` from the repository with the locked 
 The local qualification consumes the PR-05 composed local infrastructure and two retained PR-09/10 fixture binaries. On macOS run `sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 scripts/pr11/qualify.py`. For PostgreSQL, start the isolated PR-10 enterprise VM and run `LIMA_HOME=/private/tmp/fg09-vm python3 scripts/pr11/private_postgres.py`. Each invocation creates fresh test-only signing material. Rebuilding identical payloads with the same key reproduces the OCI digest. Different signing keys produce different release digests.
 
 To copy through an OCI-compatible transport, use ORAS with the tag `release`. For example, `oras cp --from-oci-layout --to-oci-layout source:release destination:release` copies a signed release entirely on disk. Transferring a layout and its signature does not transfer authority to trust its signing key.
+
+### Native scheduler and smoke job images (migration branch)
+
+Build the job binary on Linux for the destination architecture. Use a Debian slim base pinned by SHA-256 for the dispatcher, which installs psql and CA certificates. The smoke job only needs a compatible runtime and CA certificates. The dispatcher retains the private ready view, read-only session and verify-full PostgreSQL settings. The smoke job requires the same operator-bound service resource, audience and workload identity as the existing job.
+
+```sh
+cargo build --release --locked -p fastgentic-ingress --features cloud-jobs --bin fastgentic-cloud-job
+stage=$(mktemp -d)
+cp target/release/fastgentic-cloud-job "$stage/"
+docker build --build-arg RUNTIME_BASE="$PINNED_DEBIAN_BASE" -f deployment/dispatcher/Dockerfile -t fastgentic-dispatcher:qualification "$stage"
+docker save -o "$stage/dispatcher.tar" fastgentic-dispatcher:qualification
+python3 scripts/distribution/inspect_payload.py image "$stage/dispatcher.tar"
+docker build --build-arg RUNTIME_BASE="$PINNED_RUNTIME_BASE" -f deployment/smoke/Dockerfile -t fastgentic-smoke:qualification "$stage"
+docker save -o "$stage/smoke.tar" fastgentic-smoke:qualification
+python3 scripts/distribution/inspect_payload.py image "$stage/smoke.tar"
+```
+
+Python in these commands runs the external qualification harness. Only promote an image after both static inspection and the authenticated job integration pass.

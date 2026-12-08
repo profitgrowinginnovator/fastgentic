@@ -9,6 +9,10 @@ on:
       - 'scripts/pr13/release.py'
       - 'cli/**'
       - 'src/**'
+      - 'crates/release-installer/**'
+      - 'crates/ingress/**'
+      - 'deployment/**'
+      - 'Cargo.*'
 permissions:
   contents: read
 jobs:
@@ -45,6 +49,9 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      - name: Install Linux execution tracer
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: sudo apt-get update -qq && sudo apt-get install -y strace
       - name: Build and run the signed travel application with the packaged CLI
         run: python scripts/distribution/build.py ${{ matrix.target }} ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

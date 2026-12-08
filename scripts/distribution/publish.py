@@ -47,10 +47,10 @@ def prepare(version):
         name = "fastgentic-" + target + (".exe" if "windows" in target else "")
         asset = DIST / name
         run("minisign", "-V", "-P", key, "-m", asset, "-x", str(asset) + ".sig")
-        meta[target] = {"url": url + name, "sha256": checksum(asset)}
+        meta[target] = {"url": url + name, "sha256": checksum(asset), "size": asset.stat().st_size}
     (src / "assets.json").write_text(json.dumps(meta, indent=2))
     shutil.copyfile(ROOT / "scripts/distribution/source.rs", src / "main.rs")
-    shutil.copyfile(ROOT / "scripts/distribution/fetch.py", src / "fetch.py")
+    shutil.copyfile(ROOT / "crates/release-installer/src/cache.rs", src / "cache.rs")
     (crate / "build.rs").write_text('fn main() { println!("cargo:rustc-env=FASTGENTIC_TARGET={}", std::env::var("TARGET").unwrap()); }\n')
     for filename in ("LICENSE", "README.md"):
         shutil.copyfile(ROOT / filename, crate / filename)
@@ -61,6 +61,13 @@ edition = "2024"
 license = "MIT"
 description = "Fastgentic signed WASI application runtime"
 repository = "https://github.com/{REPO}"
+[dependencies]
+sha2 = "0.11"
+hex = "0.4"
+tempfile = "3"
+serde_json = "1"
+[target.'cfg(unix)'.dependencies]
+rustix = {{ version = "1", features = ["process"] }}
 [package.metadata.binstall]
 pkg-url = "{{ repo }}/releases/download/v{{ version }}/{{ name }}-{{ target }}{{ binary-ext }}"
 pkg-fmt = "bin"

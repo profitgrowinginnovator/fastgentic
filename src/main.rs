@@ -1,3 +1,4 @@
+mod operations;
 use clap::{CommandFactory, Parser, Subcommand};
 use fastgentic_kernel::{
     Kernel, Limits, Principal,
@@ -105,6 +106,19 @@ enum Action {
         #[arg(short = 'o', long, default_value = "release.oci")]
         output: PathBuf,
     },
+    /// Operate a local release site and its durable state.
+    Site {
+        directory: PathBuf,
+        #[command(subcommand)]
+        action: SiteAction,
+    },
+    /// Verify and install a signed offline OCI release into a local release directory.
+    Install {
+        layout: PathBuf,
+        releases: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
+    },
     /// Plan a Cloud Run revision. Example: fastgentic deploy application.wasm --target gcp --dry-run
     Deploy {
         artifact: PathBuf,
@@ -147,6 +161,31 @@ enum Action {
     Completions {
         #[serde(skip)]
         shell: clap_complete::Shell,
+    },
+}
+#[derive(Subcommand, Serialize)]
+enum SiteAction {
+    Activate {
+        release: String,
+    },
+    Run {
+        release: String,
+        identity: String,
+        route: String,
+        contract: String,
+        input: PathBuf,
+    },
+    Wake {
+        identity: String,
+        #[arg(long, default_value_t = 8)]
+        limit: u32,
+    },
+    Backup {
+        destination: PathBuf,
+    },
+    Restore {
+        destination: PathBuf,
+        trusted_digest: String,
     },
 }
 #[derive(Subcommand, Serialize)]
@@ -283,6 +322,19 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         }
         return Ok(());
     }
+    if let Some(result) = operations::dispatch(&cli, &install).await? {
+        if !cli.quiet && !matches!(cli.command, Action::Run { .. }) {
+            println!(
+                "{}",
+                if cli.json {
+                    serde_json::to_string(&result)?
+                } else {
+                    serde_json::to_string_pretty(&result)?
+                }
+            );
+        }
+        return Ok(());
+    }
     if !install.join("driver.py").is_file() {
         return Err(
             "incomplete installation: install the full Fastgentic release directory".into(),
@@ -303,6 +355,8 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    #[cfg(unix)]
+    rustix::process::umask(rustix::fs::Mode::from_bits_truncate(0o077));
     if let Err(e) = execute(Cli::parse()).await {
         eprintln!("fastgentic: {e}");
         std::process::exit(1)
