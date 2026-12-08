@@ -10,8 +10,8 @@ tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
 keytool -genkeypair -alias smoke -keystore "$RUNNER_TEMP/smoke.p12" -storepass ephemeral -keypass ephemeral -dname CN=Simulator -keyalg RSA -validity 1
 "$tools" sign --ks "$RUNNER_TEMP/smoke.p12" --ks-pass pass:ephemeral --out "$RUNNER_TEMP/starter.apk" "$unsigned"
 image='system-images;android-36;google_apis;x86_64'
-echo no | avdmanager create avd --name fastgentic --package "$image" --device pixel_6
-sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name fastgentic --package "$image" --device pixel_6
+sudo chown "$(id -u):$(id -g)" /dev/kvm
 emulator="$ANDROID_HOME/emulator/emulator"
 "$emulator" -accel-check | tee "$out/acceleration.txt"
 "$emulator" -avd fastgentic -accel on -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >"$out/emulator.log" 2>&1 &
