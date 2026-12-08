@@ -94,21 +94,10 @@ jobs:
           path: dist/main
           merge-multiple: true
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
-      - name: Sign the six qualified assets
+      - name: Sign and verify the qualified release assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          test -n "$MINISIGN_SECRET_KEY" || { echo 'Configure MINISIGN_SECRET_KEY in the release environment'; exit 1; }
-          umask 077
-          key=$(mktemp)
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
-          unset MINISIGN_SECRET_KEY
-          for asset in dist/main/fastgentic-*; do
-            minisign -S -s "$key" -m "$asset" -x "$asset.sig"
-            minisign -V -p scripts/binstall/release.pub -m "$asset" -x "$asset.sig"
-          done
+        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
       - name: Install the pinned cargo-binstall validator
         run: |
           curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
