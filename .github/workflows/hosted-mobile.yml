@@ -19,6 +19,9 @@ jobs:
         include:
           - { platform: android, runner: ubuntu-24.04 }
           - { platform: ios, runner: macos-26 }
+    concurrency:
+      group: hosted-native-${{ github.ref }}-${{ matrix.platform }}
+      cancel-in-progress: true
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
