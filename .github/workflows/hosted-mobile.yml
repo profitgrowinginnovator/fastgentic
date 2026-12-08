@@ -11,7 +11,34 @@ on:
 permissions:
   contents: read
 jobs:
+  fixtures:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - run: python3 scripts/pr14/hosted/backend.py release
+      - id: toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            /private/tmp/fastgentic-p3-qualification
+            ~/.cargo/registry
+          key: mobile-p3-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'scripts/install-p3-toolchain.py', 'spikes/p3/toolchain/artifacts.json') }}
+      - if: steps.toolchain.outputs.cache-hit != 'true'
+        run: python3 scripts/install-p3-toolchain.py
+      - run: python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mobile-components
+          path: ${{ runner.temp }}/mobile-fixtures.tgz
+          retention-days: 3
   render:
+    needs: fixtures
     name: Native render (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -79,6 +106,25 @@ jobs:
           (cd sdk && npm ci --ignore-scripts && npm run build)
           python3 scripts/pr14/hosted/prepare.py "$RUNNER_TEMP/starter"
           (cd "$RUNNER_TEMP/starter" && npm install --ignore-scripts --no-audit)
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: mobile-components
+          path: ${{ runner.temp }}
+      - name: Install the released host and start the signed application
+        env:
+          FASTGENTIC_MOBILE_PLATFORM: ${{ matrix.platform == 'ios' && 'macos-arm64' || 'linux-amd64' }}
+        run: |
+          python3 scripts/pr14/hosted/backend.py release
+          python3 scripts/pr14/hosted/backend.py unpack "$RUNNER_TEMP/mobile-fixtures.tgz"
+          python3 scripts/pr14/demo.py --state-dir "$RUNNER_TEMP/state" --token-file "$RUNNER_TEMP/mobile-token" >"$RUNNER_TEMP/backend.log" 2>&1 &
+          for attempt in {1..60}; do
+            if test -s "$RUNNER_TEMP/mobile-token"; then exit 0; fi
+            sleep 1
+          done
+          exit 1
       - name: Build, install and check native views
         run: bash scripts/pr14/hosted/${{ matrix.platform }}.sh "$RUNNER_TEMP/starter" "$RUNNER_TEMP/evidence"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

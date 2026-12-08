@@ -23,7 +23,7 @@ def run(*args):
     )
 
 
-def build():
+def build(sqlite=None):
     for name, digest in pins.items():
         assert sha(native / name) == digest
     registry = out / "registry"
@@ -112,7 +112,7 @@ def build():
     pieces = {
         "data": out / "definition.wasm",
         "local": guest / "local-infrastructure.wasm",
-        "sqlite": root / "target/pr-09/guests/sqlite-provider.wasm",
+        "sqlite": sqlite or root / "target/pr-09/guests/sqlite-provider.wasm",
     }
     path = out / "infrastructure.wasm"
     run(

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+script=$(cd "$(dirname "$0")" && pwd)
 project=$1
 out=$2
 mkdir -p "$out"
@@ -57,3 +58,5 @@ if adb shell pidof com.helloworld >/dev/null; then exit 1; fi
 adb shell am start -W -n com.helloworld/.MainActivity
 wait_for_controls relaunched
 adb shell getprop ro.build.version.sdk | tee "$out/api.txt"
+
+python3 "$script/android-session.py" --token-file "$RUNNER_TEMP/mobile-token" --evidence "$out"

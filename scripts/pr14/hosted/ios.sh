@@ -43,3 +43,21 @@ wait_for_controls ios
 xcrun simctl terminate "$device" "$bundle"
 xcrun simctl launch "$device" "$bundle"
 wait_for_controls relaunched
+
+ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token"
+xcodebuild -workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release \
+  -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$build" \
+  -resultBundlePath "$RUNNER_TEMP/ios-session.xcresult" CODE_SIGNING_ALLOWED=NO test >"$RUNNER_TEMP/ios-test.log" 2>&1 || {
+    grep -E 'error:|failed -|Executed [0-9]+ test' "$RUNNER_TEMP/ios-test.log" | tail -15
+    exit 1
+}
+xcrun xcresulttool export attachments --path "$RUNNER_TEMP/ios-session.xcresult" --output-path "$RUNNER_TEMP/ios-attachments"
+python3 - "$RUNNER_TEMP/ios-attachments" "$out" <<'PYTHON'
+import json, pathlib, shutil, sys
+folder, out = map(pathlib.Path, sys.argv[1:])
+items = json.loads((folder / "manifest.json").read_bytes())
+photos = [a for test in items for a in test["attachments"] if a["suggestedHumanReadableName"].startswith("authenticated-ios")]
+if len(photos) != 1:
+    sys.exit("Expected one authenticated iOS screenshot")
+shutil.copy2(folder / photos[0]["exportedFileName"], out / "authenticated-ios.png")
+PYTHON
