@@ -1,7 +1,7 @@
 """Private workflow driver. Public arguments are parsed by the Rust executable."""
 import contextlib
-import fcntl
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path
@@ -17,7 +17,8 @@ import tempfile
 import time
 
 LIB = Path(__file__).resolve().parent
-PUBLIC = LIB.parent.parent / "bin/fastgentic"
+SUFFIX = ".exe" if os.name == "nt" else ""
+PUBLIC = LIB.parent.parent / ("bin/fastgentic" + SUFFIX)
 SITE = Path(".fastgentic")
 EXPIRY_MS = 2_000_000_000_000
 MAX = 1 << 20
@@ -437,7 +438,15 @@ def app_tests(command):
 def exclusive():
     with (SITE / "service.lock").open("a") as f:
         try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except PermissionError as exc:
+            raise ValueError("cannot acquire the local service lock") from exc
         except BlockingIOError:
             raise ValueError("a local service owns this project")
         yield
@@ -458,6 +467,12 @@ def send(conn, obj):
 
 
 def endpoint():
+    if os.name == "nt":
+        # Keep the session secret in the user's profile even for a shared project.
+        folder = Path(os.environ["LOCALAPPDATA"]) / "Fastgentic" / "Sessions"
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        key = os.path.normcase(str(SITE.resolve())).encode()
+        return folder / (hashlib.sha256(key).hexdigest() + ".json")
     # Unix socket path length on Darwin is 104 bytes.
     return SITE / "service.sock"
 
@@ -467,7 +482,7 @@ def serve(c, config, quiet):
         raise ValueError("unknown local profile")
     artifact = Path(c["artifact"]).resolve()
     with exclusive(), tempfile.TemporaryDirectory() as temp, socket.socket(
-        socket.AF_UNIX
+        socket.AF_INET if os.name == "nt" else socket.AF_UNIX
     ) as listener:
         folder = Path(temp)
         if c["deployment"]:
@@ -495,8 +510,14 @@ def serve(c, config, quiet):
             contracts[alias] = (route, m["contract"])
         path = endpoint()
         path.unlink(missing_ok=True)
-        listener.bind(str(path))
-        path.chmod(0o600)
+        if os.name == "nt":
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            listener.bind(("127.0.0.1", 0))
+            key = secrets.token_bytes(32)
+            write(path, {"port": listener.getsockname()[1], "key": key.hex()})
+        else:
+            listener.bind(str(path))
+            path.chmod(0o600)
         listener.listen(8)
         listener.settimeout(0.5)
         stopped = False
@@ -521,6 +542,15 @@ def serve(c, config, quiet):
                 with conn:
                     conn.settimeout(10)
                     try:
+                        if os.name == "nt":
+                            nonce = secrets.token_bytes(32)
+                            send(conn, {"challenge": nonce.hex()})
+                            proof = frame(conn)
+                            client_nonce = bytes.fromhex(proof["challenge"])
+                            expected = hmac.digest(key, b"client" + nonce + client_nonce, "sha256")
+                            if not hmac.compare_digest(expected.hex(), proof["proof"]):
+                                raise ValueError("local service authentication failed")
+                            send(conn, {"proof": hmac.digest(key, b"server" + nonce + client_nonce, "sha256").hex()})
                         request = frame(conn)
                         if request["op"] == "invoke":
                             route, contract = contracts[request["capability"]]
@@ -548,6 +578,7 @@ def serve(c, config, quiet):
                         reply = {"ok": value}
                     except (
                         KeyError,
+                        TypeError,
                         ValueError,
                         OSError,
                         subprocess.SubprocessError,
@@ -562,9 +593,21 @@ def serve(c, config, quiet):
 
 
 def client(request):
-    with socket.socket(socket.AF_UNIX) as conn:
+    with socket.socket(socket.AF_INET if os.name == "nt" else socket.AF_UNIX) as conn:
         conn.settimeout(245)
-        conn.connect(str(endpoint()))
+        if os.name == "nt":
+            session = read(endpoint())
+            key = bytes.fromhex(session["key"])
+            conn.connect(("127.0.0.1", session["port"]))
+            nonce = bytes.fromhex(frame(conn)["challenge"])
+            client_nonce = secrets.token_bytes(32)
+            send(conn, {"challenge": client_nonce.hex(), "proof": hmac.digest(
+                key, b"client" + nonce + client_nonce, "sha256").hex()})
+            expected = hmac.digest(key, b"server" + nonce + client_nonce, "sha256")
+            if not hmac.compare_digest(expected.hex(), frame(conn)["proof"]):
+                raise ValueError("invalid local service identity")
+        else:
+            conn.connect(str(endpoint()))
         send(conn, request)
         res = frame(conn)
     if "error" in res:
@@ -619,7 +662,7 @@ def main():
             .strip(),
             "project": CFG.is_file(),
             "tools": {
-                n: sha(LIB / n)
+                n: sha(LIB / (n + SUFFIX if n.startswith("fastgentic-") else n))
                 for n in (
                     "fastgentic-host",
                     "fastgentic-compiler",
@@ -680,7 +723,7 @@ def package(c, config):
         assets.mkdir()
         shutil.copy2(app, assets / "application.wasm")
         shutil.copy2(infra, assets / "infrastructure.wasm")
-        shutil.copy2(LIB / "fastgentic-host", assets / "fastgentic-host")
+        shutil.copy2(LIB / ("fastgentic-host" + SUFFIX), assets / "fastgentic-host")
         for route, r in cfg["routes"].items():
             sig = name(route) + ".release.json"
             command(PUBLIC, "inspect", r["component"], "--release", r["release"])
