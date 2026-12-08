@@ -19,8 +19,9 @@ jobs:
           persist-credentials: false
       - name: Install the signed public release through crates.io
         run: |
-          cargo install cargo-binstall --locked
-          cargo binstall fastgentic --no-confirm --strategies crate-meta-data --only-signed
+          rustup toolchain install stable --profile minimal
+          cargo +stable install cargo-binstall --locked
+          cargo +stable binstall fastgentic --no-confirm --strategies crate-meta-data --only-signed
       - name: Exercise the installed release in an empty directory
         run: |
           fastgentic doctor
