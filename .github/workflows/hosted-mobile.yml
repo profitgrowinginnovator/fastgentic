@@ -59,6 +59,8 @@ jobs:
       group: hosted-native-${{ github.ref }}-${{ matrix.platform }}
       cancel-in-progress: true
     runs-on: ${{ matrix.runner }}
+    env:
+      FASTGENTIC_MOBILE_PLATFORM: ${{ matrix.platform == 'ios' && 'macos-arm64' || 'linux-amd64' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -123,8 +125,6 @@ jobs:
           name: mobile-components
           path: ${{ runner.temp }}
       - name: Install the released host and start the signed application
-        env:
-          FASTGENTIC_MOBILE_PLATFORM: ${{ matrix.platform == 'ios' && 'macos-arm64' || 'linux-amd64' }}
         run: |
           python3 scripts/pr14/hosted/backend.py release
           python3 scripts/pr14/hosted/backend.py unpack "$RUNNER_TEMP/mobile-fixtures.tgz"

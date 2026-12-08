@@ -123,13 +123,46 @@ wait("system camera permission", lambda nodes: any(n.get("package", "").endswith
 capture("android-camera-permission")
 system_button("permission_deny_button")
 wait("camera denied", lambda nodes: any(n.get("text") == "Camera permission denied" for n in nodes))
+picker_packages = set()
+for action in ("android.provider.action.PICK_IMAGES", "android.intent.action.OPEN_DOCUMENT", "android.intent.action.GET_CONTENT"):
+    resolved = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", action, "-t", "'image/*'").decode()
+    for package in re.findall(r"^([a-zA-Z0-9_.]+)/", resolved, re.MULTILINE):
+        if package not in ("android", "com.helloworld"):
+            picker_packages.add(package)
+
+
+def picker_nodes(nodes):
+    return [n for n in nodes if n.get("package") in picker_packages or
+            n.get("package", "").endswith((".photopicker", ".documentsui")) or
+            "providers.media" in n.get("package", "")]
+
+
+def pick_sample(nodes):
+    for n in picker_nodes(nodes):
+        label = " ".join([n.get("content-desc", ""), n.get("text", "")]).casefold()
+        resource = n.get("resource-id", "").split("/")[-1]
+        if ("fastgentic-document" in label or resource == "icon_thumbnail" or
+                label.startswith(("photo taken ", "photo, "))):
+            return n.get("bounds")
+    return None
+
+
 tap("Choose document photo")
-wait("system photo picker", lambda nodes: any("photopicker" in n.get("resource-id", "").lower()
-     or "providers.media" in n.get("package", "") for n in nodes))
-adb("shell", "input", "keyevent", "KEYCODE_BACK")
-wait("picker cancellation", lambda nodes: any(n.get("text") == "Selection cancelled" for n in nodes))
-tap("Choose document photo")
-system_button("icon_thumbnail")
-wait("selected document preview", lambda nodes: any(n.get("text") == "Document preview ready" for n in nodes))
+try:
+    wait("system photo picker", picker_nodes)
+    capture("android-system-picker")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    wait("picker cancellation", lambda nodes: any(n.get("text") == "Selection cancelled" for n in nodes))
+    tap("Choose document photo")
+    bounds = wait("seeded synthetic document photo", pick_sample)
+    x, y, xx, yy = map(int, re.findall(r"\d+", bounds))
+    adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
+    wait("selected document preview", lambda nodes: any(n.get("text") == "Document preview ready" for n in nodes))
+except TimeoutError:
+    nodes = tree()
+    print("System packages and view identifiers at timeout:",
+          sorted({(n.get("package", ""), n.get("resource-id", "")) for n in nodes}), flush=True)
+    capture("android-picker-timeout")
+    raise
 capture("android-document-preview")
 print("System camera permission denied, picker cancelled, then synthetic photo selected for preview", flush=True)
