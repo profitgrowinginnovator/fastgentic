@@ -25,6 +25,56 @@ def run(*args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
 
+def checksum(path):
+    with path.open("rb") as src:
+        return hashlib.file_digest(src, "sha256").hexdigest()
+
+
+def frozen_engines(triple, version, temp, native, receipt, run_id):
+    suffix = ".exe" if os.name == "nt" else ""
+    names = {f"fastgentic-{kind}{suffix}": receipt[kind] for kind in ("host", "compiler")}
+    bundle = "fastgentic-engines-" + triple + ".zip"
+    if version == "0.2.0":
+        # Bootstrap the durable release from the exact native acceptance job.
+        run("gh", "run", "download", str(run_id), "--repo", "profitgrowinginnovator/fastgentic",
+            "--name", "binary-" + triple, "--dir", temp / "qualified")
+        asset = temp / "qualified" / ("fastgentic-" + triple + suffix)
+        if checksum(asset) != receipt["asset_sha256"]:
+            sys.exit("Qualified installer digest mismatch.")
+        asset.chmod(0o700)
+        cache = temp / "qualified-cache"
+        cache.mkdir(mode=0o700)
+        env = {**os.environ, "LOCALAPPDATA": str(cache), "XDG_CACHE_HOME": str(cache)}
+        run(asset, "doctor", env=env, timeout=300)
+        for name, digest in names.items():
+            matches = [path for path in cache.rglob(name) if path.is_file() and checksum(path) == digest]
+            if len(matches) != 1:
+                sys.exit("Expected one qualified engine matching " + name)
+            shutil.copy2(matches[0], native / name)
+        dest = ROOT / "dist/main"
+        dest.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(dest / bundle, "w", compression=zipfile.ZIP_DEFLATED) as z:
+            for name in sorted(names):
+                entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                z.writestr(entry, (native / name).read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+    else:
+        url = "https://github.com/profitgrowinginnovator/fastgentic/releases/download/v0.2.0/" + bundle
+        archive = temp / bundle
+        with urllib.request.urlopen(url, timeout=180) as response, archive.open("xb") as dst:
+            shutil.copyfileobj(response, dst)
+        with zipfile.ZipFile(archive) as z:
+            if sorted(z.namelist()) != sorted(names):
+                sys.exit("Unexpected frozen engine archive contents.")
+            for name, digest in names.items():
+                if z.getinfo(name).file_size > 200_000_000:
+                    sys.exit("Engine exceeds the release size bound.")
+                data = z.read(name)
+                if hashlib.sha256(data).hexdigest() != digest:
+                    sys.exit("Frozen engine digest mismatch: " + name)
+                (native / name).write_bytes(data)
+                (native / name).chmod(0o755)
+
+
 def main(triple, version):
     host = subprocess.check_output(["rustc", "-vV"], text=True)
     if f"host: {triple}" not in host.splitlines():
@@ -70,24 +120,10 @@ def main(triple, version):
             sys.exit("Review the release version series after changing the workspace version.")
         path.write_text(content.replace(before, before.replace("0.1.0", version)))
     run("cargo", "build", "--locked", "--release", "-p", "fastgentic")
+    evidence = json.loads((ROOT / "scripts/binstall/v0.2.0-engines.json").read_bytes())
+    receipt = next(r for r in evidence["platforms"] if r["target"] == triple)
     if triple not in SEEDS:
-        frozen = temp / "engine-source"
-        run("git", "-c", "core.autocrlf=false", "worktree", "add", "--detach", frozen, BASE)
-        try:
-            expected = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())["cargo_lock"]
-            if hashlib.sha256((frozen / "Cargo.lock").read_bytes()).hexdigest() != expected:
-                sys.exit("Frozen engine dependency lock mismatch.")
-            if os.name == "nt":
-                for name, data in overlay.items():
-                    path = frozen / name
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(data)
-            run("cargo", "build", "--locked", "--release", "-p", "fastgentic-host",
-                "-p", "fastgentic-compiler", cwd=frozen, env={**os.environ, "CARGO_TARGET_DIR": str(frozen / "target")})
-            for name in ("fastgentic-host", "fastgentic-compiler"):
-                shutil.copy2(frozen / "target/release" / (name + suffix), native / (name + suffix))
-        finally:
-            run("git", "worktree", "remove", "--force", frozen)
+        frozen_engines(triple, version, temp, native, receipt, evidence["workflow_run"])
     tools = temp / "tools/bin"
     tools.mkdir(parents=True)
     toolpaths = {"wac": "wac/bin/wac", "wasm-tools": "wasm-tools-1.264.0-aarch64-macos/wasm-tools"}
@@ -105,6 +141,9 @@ def main(triple, version):
     release = temp / "bundle"
     binaries = {name: hashlib.sha256((native / (name + suffix)).read_bytes()).hexdigest()
                 for name in ("fastgentic", "fastgentic-host", "fastgentic-compiler")}
+    for kind in ("compiler", "host"):
+        if binaries["fastgentic-" + kind] != receipt[kind]:
+            sys.exit("Qualified native binary digest mismatch: " + kind)
     if triple in SEEDS:
         released = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())
         platform = "macos-arm64" if triple == MAC else "linux-amd64"

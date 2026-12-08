@@ -29,6 +29,9 @@ jobs:
           test -n "$start"
           echo "version=$series.$(git rev-list --first-parent --count "$start..HEAD")" >> "$GITHUB_OUTPUT"
   build:
+    permissions:
+      actions: read
+      contents: read
     needs: version
     strategy:
       fail-fast: false
@@ -60,6 +63,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/ownership.exe"
       - name: Build and run the signed travel application with the packaged CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: python scripts/distribution/build.py ${{ matrix.target }} ${{ needs.version.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
