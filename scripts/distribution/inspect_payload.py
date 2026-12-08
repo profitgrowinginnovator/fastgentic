@@ -4,12 +4,13 @@ import ast
 import gzip
 import io
 import json
+import mmap
 from pathlib import PurePosixPath
 import re
 import tarfile
 import zipfile
 
-NAME = re.compile(r"^(?:libpython.*|python(?:w|[0-9.]+)?(?:\.exe)?|pypy.*|site-packages|dist-packages|__pycache__)$", re.I)
+NAME = re.compile(r"^(?:libpython.*|python(?:w|[0-9.]+)?(?:\.exe|\.dll)?|pypy.*|site-packages|dist-packages|__pycache__)$", re.I)
 SHEBANG = re.compile(rb"^\#![^\r\n]{0,240}\b(?:python(?:w|[0-9.]+)?|pypy[0-9.]*)\b", re.I)
 ABI = (b"Py_Initialize\0", b"Py_Main\0", b"PyRun_SimpleString\0", b"Py_InitializeFromConfig\0")
 
@@ -18,6 +19,8 @@ def member(name, data, depth=0):
     path = PurePosixPath(name.replace("\\", "/"))
     if any(NAME.fullmatch(p) for p in path.parts) or path.suffix.lower() in {".py", ".pyc", ".pyo", ".pyw", ".whl", ".pyd", ".pyz"}:
         raise ValueError(f"Python package or file: {name}")
+    if len(data) >= 16 and data[2:4] == b"\r\n" and 3300 <= int.from_bytes(data[:2], "little") < 4000 and int.from_bytes(data[4:8], "little") in (0, 1, 3):
+        raise ValueError(f"Python bytecode header: {name}")
     if SHEBANG.search(data[:256]) or any(marker in data for marker in ABI):
         raise ValueError(f"Python executable content: {name}")
     if len(data) <= 2**20 and b"\0" not in data:
@@ -77,7 +80,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["archive", "image"])
     parser.add_argument("file")
+    parser.add_argument("--embedded-in", help="also verify that the exact inspected archive is embedded in this native asset")
     args = parser.parse_args()
+    if args.embedded_in:
+        with open(args.file, "rb") as payload, open(args.embedded_in, "rb") as asset:
+            with mmap.mmap(payload.fileno(), 0, access=mmap.ACCESS_READ) as src, mmap.mmap(asset.fileno(), 0, access=mmap.ACCESS_READ) as exe:
+                if exe.find(src) < 0:
+                    raise ValueError("native installer differs from the inspected release payload")
     with tarfile.open(args.file) as source:
         (image if args.mode == "image" else inspect)(source)
     print("Inspected " + args.mode + " successfully")

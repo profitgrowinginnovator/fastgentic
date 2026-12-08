@@ -83,6 +83,14 @@ impl Api {
     }
 }
 
+trait ControlPlane {
+    async fn request(&self, method: Method, url: String, body: Option<Value>) -> Result<Value>;
+}
+impl ControlPlane for Api {
+    async fn request(&self, method: Method, url: String, body: Option<Value>) -> Result<Value> {
+        Api::request(self, method, url, body).await
+    }
+}
 pub(super) async fn observe(options: &crate::Cloud, g: &Value, logs: bool) -> Result<Value> {
     if options.target != "gcp" {
         return Err("expected target gcp".into());
@@ -90,7 +98,15 @@ pub(super) async fn observe(options: &crate::Cloud, g: &Value, logs: bool) -> Re
     let project = segment(&options.project, g, "project")?;
     let region = segment(&options.region, g, "region")?;
     let service = segment(&options.service, g, "service")?;
-    let api = Api::new(project)?;
+    observe_service(&Api::new(project)?, project, region, service, logs).await
+}
+async fn observe_service(
+    api: &impl ControlPlane,
+    project: &str,
+    region: &str,
+    service: &str,
+    logs: bool,
+) -> Result<Value> {
     if logs {
         let filter = format!(
             r#"resource.type="cloud_run_revision" AND resource.labels.service_name="{service}" AND resource.labels.location="{region}""#
@@ -133,10 +149,6 @@ pub(super) async fn rollback(
     if !owned_revision(service, revision) || g["state_schema"] != 1 {
         return Err("incompatible schema or revision belongs to another service".into());
     }
-    let parent = format!("projects/{project}/locations/{region}");
-    let resource = format!("{parent}/services/{service}");
-    let url = format!("https://run.googleapis.com/v2/{resource}");
-    let traffic = json!([{"type":"TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION","revision":revision,"percent":100}]);
     if dry {
         return Ok(
             json!({"project":project,"region":region,"service":service,"mutations":0,"state_schema":1,
@@ -146,7 +158,20 @@ pub(super) async fn rollback(
     if !yes {
         return Err("inspect --dry-run and pass --yes to restore traffic".into());
     }
-    let api = Api::new(project)?;
+    restore_traffic(&Api::new(project)?, project, region, service, g, revision).await
+}
+async fn restore_traffic(
+    api: &impl ControlPlane,
+    project: &str,
+    region: &str,
+    service: &str,
+    g: &Value,
+    revision: &str,
+) -> Result<Value> {
+    let parent = format!("projects/{project}/locations/{region}");
+    let resource = format!("{parent}/services/{service}");
+    let url = format!("https://run.googleapis.com/v2/{resource}");
+    let traffic = json!([{"type":"TRAFFIC_TARGET_ALLOCATION_TYPE_REVISION","revision":revision,"percent":100}]);
     let live = api.request(Method::GET, url.clone(), None).await?;
     if live["invokerIamDisabled"] == true || live["ingress"] != "INGRESS_TRAFFIC_INTERNAL_ONLY" {
         return Err("rollback requires private ingress and invoker IAM".into());
@@ -212,44 +237,17 @@ pub(super) async fn rollback(
             Some(json!({"name":resource,"etag":string(&live,"etag")?,"traffic":traffic})),
         )
         .await?;
-    let name = string(&operation, "name")?;
-    let id = name
-        .strip_prefix(&format!("{parent}/operations/"))
-        .ok_or("foreign Google operation")?;
-    if id.is_empty()
-        || !id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
-    {
-        return Err("invalid Google operation".into());
+    wait_operation(api, &parent, operation).await?;
+    let result = api.request(Method::GET, url, None).await?;
+    if !result["trafficStatuses"].as_array().is_some_and(|rows| {
+        rows.iter().any(|r| {
+            r["percent"] == 100
+                && r["revision"].as_str().and_then(|s| s.rsplit('/').next()) == Some(revision)
+        })
+    }) {
+        return Err("rollback traffic not confirmed".into());
     }
-    let poll = async {
-        let mut op = operation.clone();
-        while op["done"] != true {
-            tokio::time::sleep(Duration::from_secs(2)).await;
-            op = api
-                .request(
-                    Method::GET,
-                    format!("https://run.googleapis.com/v2/{name}"),
-                    None,
-                )
-                .await?;
-        }
-        if op.get("error").is_some() {
-            return Err("Cloud Run rollback failed".into());
-        }
-        let result = api.request(Method::GET, url, None).await?;
-        if !result["trafficStatuses"].as_array().is_some_and(|rows| {
-            rows.iter().any(|r| {
-                r["percent"] == 100
-                    && r["revision"].as_str().and_then(|s| s.rsplit('/').next()) == Some(revision)
-            })
-        }) {
-            return Err("rollback traffic not confirmed".into());
-        }
-        Ok(json!({"revision":revision,"traffic":100}))
-    };
-    tokio::time::timeout(Duration::from_secs(900), poll).await?
+    Ok(json!({"revision":revision,"traffic":100}))
 }
 
 fn safe_name(s: &str) -> bool {
@@ -259,7 +257,7 @@ fn safe_name(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
 }
 
-async fn wait_operation(api: &Api, parent: &str, op: Value) -> Result<Value> {
+async fn wait_operation(api: &impl ControlPlane, parent: &str, op: Value) -> Result<Value> {
     let name = string(&op, "name")?.to_owned();
     if !name
         .strip_prefix(&format!("{parent}/operations/"))
@@ -687,4 +685,149 @@ pub(super) async fn deploy(
         }
     }
     Ok(json!({"revision":ready,"candidate":dest,"image":image,"promoted":first}))
+}
+
+pub(super) async fn preflight(project: &str) -> Result<Value> {
+    let option = Some(project.to_string());
+    let cfg = Value::Null;
+    let project = segment(&option, &cfg, "project")?;
+    let api = Api::new(project)?;
+    let mut missing = std::collections::BTreeSet::new();
+    for service in [
+        "compute",
+        "run",
+        "artifactregistry",
+        "cloudscheduler",
+        "secretmanager",
+        "sqladmin",
+        "servicenetworking",
+        "iam",
+    ] {
+        let name = format!("{service}.googleapis.com");
+        let status = api
+            .request(
+                Method::GET,
+                format!(
+                    "https://serviceusage.googleapis.com/v1/projects/{project}/services/{name}"
+                ),
+                None,
+            )
+            .await?;
+        if status["state"] != "ENABLED" {
+            missing.insert(name);
+        }
+    }
+    let mut risks = Vec::new();
+    if missing.contains("compute.googleapis.com") {
+        for (constraint, message) in [
+            (
+                "compute.skipDefaultNetworkCreation",
+                "Compute activation can create a project-wide default VPC, regional subnets and inbound firewall rules",
+            ),
+            (
+                "iam.automaticIamGrantsForDefaultServiceAccounts",
+                "Compute activation can grant a default service account a project-wide Editor role",
+            ),
+        ] {
+            let policy=api.request(Method::POST,format!("https://cloudresourcemanager.googleapis.com/v1/projects/{project}:getEffectiveOrgPolicy"),
+                Some(json!({"constraint":format!("constraints/{constraint}")}))).await?;
+            if policy["booleanPolicy"]["enforced"] != true {
+                risks.push(message);
+            }
+        }
+    }
+    Ok(json!({"project":project,"missing":missing,"activation_risks":risks}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    struct ControlledService {
+        patched: Cell<bool>,
+        schema: &'static str,
+        acknowledged: bool,
+    }
+    const RESOURCE: &str = "projects/fixture/locations/europe-west2/services/example";
+    impl ControlPlane for ControlledService {
+        async fn request(&self, method: Method, url: String, body: Option<Value>) -> Result<Value> {
+            let active = if self.patched.get() && self.acknowledged {
+                "example-00001"
+            } else {
+                "example-00002"
+            };
+            if method == Method::PATCH {
+                assert_eq!(
+                    url,
+                    format!("https://run.googleapis.com/v2/{RESOURCE}?updateMask=traffic")
+                );
+                let req = body.unwrap();
+                assert_eq!(req["etag"], "etag-test");
+                assert_eq!(req["traffic"][0]["percent"], 100);
+                assert_eq!(req["traffic"][0]["revision"], "example-00001");
+                self.patched.set(true);
+                return Ok(
+                    json!({"name":"projects/fixture/locations/europe-west2/operations/rollback","done":true,"response":{}}),
+                );
+            }
+            assert_eq!(method, Method::GET);
+            if url.ends_with(RESOURCE) {
+                return Ok(
+                    json!({"uri":"https://example.run.app","latestReadyRevision":format!("{RESOURCE}/revisions/{active}"),
+                "terminalCondition":{"state":"CONDITION_SUCCEEDED"},"etag":"etag-test","ingress":"INGRESS_TRAFFIC_INTERNAL_ONLY",
+                "trafficStatuses":[{"revision":active,"percent":100}]}),
+                );
+            }
+            if url.ends_with("/jobs/tick") {
+                return Ok(
+                    json!({"state":"ENABLED","httpTarget":{"uri":"https://dispatch.run.app/tick","oidcToken":{"serviceAccountEmail":"caller@fixture.invalid"}}}),
+                );
+            }
+            let revision = url.rsplit('/').next().unwrap();
+            if owned_revision("example", revision) {
+                return Ok(
+                    json!({"name":format!("{RESOURCE}/revisions/{revision}"),"labels":{"fastgentic-schema":self.schema},"conditions":[{"type":"Ready","state":"CONDITION_SUCCEEDED"}]}),
+                );
+            }
+            Err("unexpected control-plane request".into())
+        }
+    }
+    #[tokio::test]
+    async fn rollback_checks_all_schemas_then_confirms_actual_traffic() {
+        let profile =
+            json!({"scheduler_job":"tick","scheduler_target":"https://dispatch.run.app/tick"});
+        for (schema, ack, ok, mutated) in [
+            ("1", true, true, true),
+            ("2", true, false, false),
+            ("1", false, false, true),
+        ] {
+            let api = ControlledService {
+                patched: Cell::new(false),
+                schema,
+                acknowledged: ack,
+            };
+            let before = observe_service(&api, "fixture", "europe-west2", "example", false)
+                .await
+                .unwrap();
+            assert_eq!(before["revision"], "example-00002");
+            assert_eq!(before["ready"], true);
+            let result = restore_traffic(
+                &api,
+                "fixture",
+                "europe-west2",
+                "example",
+                &profile,
+                "example-00001",
+            )
+            .await;
+            assert_eq!(result.is_ok(), ok);
+            assert_eq!(api.patched.get(), mutated);
+            if ok {
+                let after = observe_service(&api, "fixture", "europe-west2", "example", false)
+                    .await
+                    .unwrap();
+                assert_eq!(after["revision"], "example-00001");
+            }
+        }
+    }
 }

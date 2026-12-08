@@ -58,6 +58,7 @@ members = [
     "crates/host",
     "crates/kernel",
     "crates/release-installer",
+    "crates/distribution",
     "crates/ingress",
     "spikes/component-counts",
     "spikes/enterprise-egress",
@@ -118,6 +119,7 @@ wasmtime-environ = { version = "51", default-features = false, features = ["comp
 wasmtime-wasi = { version = "51", default-features = false, features = ["p3"] }
 wasmtime-wasi-http = { version = "51", default-features = false, features = ["p3"] }
 wit-bindgen = "0.64"
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 [profile.dev.package.libsqlite3-sys]
 opt-level = 2

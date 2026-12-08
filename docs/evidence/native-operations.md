@@ -8,7 +8,7 @@ Local machine was macOS arm64. An isolated release tree contained the Rust CLI, 
 | Inspect, export, rebuild | The exported definition was 1,055 bytes. Rebuilt WASM matched SHA-256 640135159bf8774c6b1171f14b683b4a176c680355e03aa854ec0430274892ee. |
 | Local run and invoke | Unix-socket hello.echo completed at revision 2 with output {"message":"hello"}. |
 | Offline OCI and installation | Signed layout 39f2bd3ed3562ae8fa058ff5b1e4bdd183d291fb9f0d14d92d991c15da799944 installed and activated. The site ran hello.echo and returned completed. |
-| Backup, restore and wake | Restored snapshot f658aa9b9d80b225a559f262fc022931f5847a77bf25b418ce687ab99df56865. Wake found zero pending executions. Recovery of an in-flight execution across restart requires a separate test. |
+| Backup, restore and wake | Restored snapshot f658aa9b9d80b225a559f262fc022931f5847a77bf25b418ce687ab99df56865. Wake found zero pending executions. The retained CLI acceptance run later stopped a runnable nested execution and resumed it from a new process. It passed in 787.356 seconds, including independent assertions over execution and effect records. |
 | Native cache tests | cargo test --offline --locked -p fastgentic-release-installer passed three tests for ambiguous platform paths, corruption/duplicate rejection and eight concurrent installers. |
 | Historical cloud control regression | python3 scripts/pr13/cloud-controls.py passed six tests of the old implementation. This does not qualify the new REST implementation. |
 | Native ingress | Built x86_64-unknown-linux-musl on macOS. Docker Desktop 29.1.3 returned HTTP 500 for /v1.52/version. A network-isolated x86_64 QEMU guest subsequently executed the packaged binary as UID 65532 in the inspected glibc root filesystem. GET /live returned {"live":true}. Secret files held synthetic values, so this tests startup and HTTP liveness only. |
@@ -18,7 +18,7 @@ Frozen macOS host was f662f93c8e92c235d3634790968b62d70c99b197bc885fe70436a5226a
 
 Formatting, native allowlists (170 kernel and 171 host packages), vendored WIT and Clippy for the CLI, installer, ingress and native job code passed.
 
-Gitleaks 8.30.1 scanned 554 files with zero findings. Four scanner regression tests passed, including a hidden lower-layer Python file and extensionless source.
+Gitleaks 8.30.1 scanned 554 files with zero findings. Five scanner regression tests passed, including a hidden lower-layer Python file and extensionless source.
 
 The exported Podman production image passed full layer inspection and started as UID 65532. The retained local PostgreSQL image suite passed readiness and the signed hello invocation, replaced the container, then resumed a checkpoint. Independent PostgreSQL results were one effect and one receipt. The scheduler tick assertion in this suite uses its retained Python reference and does not qualify the native dispatcher identity flow.
 
@@ -29,3 +29,5 @@ The native package-profile command reproduced the reference deployment JSON, loc
 The SDK payload scan passed. With Node 24 and a PATH containing only the public CLI and frontend tools, the consumer installed the three packed npm packages, built the generated web starter and initialized the bare React Native starter. Through the Rust SDK server, both bundled and generated web assets reached the signed assistant and returned field-tech for edge-a. The earlier test failed on missing TLS provider initialization, which was corrected. This check does not establish mobile device qualification.
 
 Pending evidence includes authenticated Google deployment/status/rollback, native scheduler and smoke identity flows, remaining example workflows, full retained regression/security tests and six-platform release qualification. No release artefact was published for this migration.
+
+The native release orchestrator passes Clippy with warnings denied. The controlled native Cloud Run tests covered status, revision ownership, compatible traffic restoration with ETag and rejection before mutation on schema incompatibility. Live Google identity remains unqualified.

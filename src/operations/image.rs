@@ -230,7 +230,7 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     fs::write(
         dir.join("Dockerfile"),
         format!(
-            "FROM {base}\nWORKDIR /opt/fastgentic\nCOPY . ./\nUSER 65532:65532\nENTRYPOINT [\"/opt/fastgentic/fastgentic-ingress\"]\n"
+            "FROM {base}\nWORKDIR /opt/fastgentic\nCOPY . ./\nCOPY --chmod=0555 fastgentic-ingress fastgentic-host ./\nUSER 65532:65532\nENTRYPOINT [\"/opt/fastgentic/fastgentic-ingress\"]\n"
         ),
     )?;
     #[cfg(unix)]

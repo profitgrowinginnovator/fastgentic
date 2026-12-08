@@ -110,6 +110,19 @@ enum Action {
         #[arg(short = 'o', long, default_value = "release.oci")]
         output: PathBuf,
     },
+    /// Sign an existing flat release directory as an offline OCI layout.
+    Bundle {
+        directory: PathBuf,
+        #[arg(short = 'o', long)]
+        output: PathBuf,
+        #[arg(long)]
+        signing_key: PathBuf,
+    },
+    /// Check project-wide side effects before enabling Google Cloud APIs.
+    CloudPreflight {
+        #[arg(long)]
+        project: String,
+    },
     /// Operate a local release site and its durable state.
     Site {
         directory: PathBuf,
@@ -188,6 +201,7 @@ struct ProfileOptions {
 }
 #[derive(Subcommand, Serialize)]
 enum SiteAction {
+    Status,
     Activate {
         release: String,
     },

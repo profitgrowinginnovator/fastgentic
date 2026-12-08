@@ -10,10 +10,10 @@ Place a `gcp` object in fastgentic.json. The executable configuration example is
 | --- | --- |
 | project, region, service, repository, service_account | Cloud Run destination, existing regional Docker repository and dedicated runtime identity |
 | deployment, trust, identity, public | Signed routes and manifests, trusted operations keys, fixed application principal, public capability-to-route map |
-| linux_host, linux_host_sha256, python_base | Qualified Linux executable and digest, base image pinned by digest |
+| runtime_base, linux_host, linux_host_sha256, linux_ingress, linux_ingress_sha256 | Pinned Python-free Linux base. The native release bundles the Linux host and ingress. An external override needs its SHA-256. |
 | secrets | Guest binding source paths under /secrets mapped to numbered Secret Manager versions, including CA, connection configuration and password |
 | network, subnet | Private route from the candidate to the external store |
-| max_instances, vpc_egress | Optional service-wide maximum and VPC egress routing. The dedicated qualification sets max_instances to 1 and vpc_egress to all-traffic on its private subnet. The CLI includes the exact flags in its dry run. |
+| max_instances, vpc_egress | Required bounded service-wide maximum and optional VPC egress routing. The dedicated qualification sets max_instances to 1 and vpc_egress to all-traffic on its private subnet. The CLI includes the exact flags in its dry run. |
 | scheduler_job, scheduler_target | Enabled regional OIDC job and expected HTTPS dispatcher URL. The external dispatcher must discover due executions and deliver their IDs to /resume. |
 | smoke_invoker, smoke | Internal caller with invoker access, capability, input and expected result |
 | state_schema | Persistent execution-store schema version (currently 1) |
@@ -24,7 +24,7 @@ Provide execution limits and resource policy in the deployment. Give the store i
 
 From the configured project, generate the context with `fastgentic package application.wasm --target cloud-run -o image`. Inspect the plan with `fastgentic deploy application.wasm --target gcp --dry-run`. Both commands verify signed components and run without cloud credentials.
 
-For an approved live change, the same deploy command with `--yes` invokes Docker Buildx and gcloud. Run inside the private ingress network, with registry authentication, gcloud credentials and permission to obtain an audience-bound ID token. The candidate returns its revision, tagged endpoint and immutable image digest after the smoke invocation. Each service maps callers admitted by Cloud Run IAM to one configured application principal. Isolate distinct authorities in separate services.
+For an approved live change, the same deploy command with `--yes` invokes Docker Buildx and calls Google APIs directly. Run inside the private ingress network, with Google Application Default Credentials, Docker buildx and permission to obtain an audience-bound ID token. The candidate returns its revision, tagged endpoint and immutable image digest after the smoke invocation. Each service maps callers admitted by Cloud Run IAM to one configured application principal. Isolate distinct authorities in separate services.
 
 Use `fastgentic status --target gcp` to read the latest ready revision, and `fastgentic logs --target gcp` for timestamp, severity, revision and HTTP status. Rollback takes an exact revision name. Inspect `fastgentic rollback --revision REVISION --dry-run` first. Executing with `--yes` requires ready revisions of the same service and compatible schema labels. Keep an earlier ready revision and its image digest for the rollback window.
 

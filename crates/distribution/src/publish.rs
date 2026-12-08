@@ -1,0 +1,281 @@
+use super::*;
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+
+fn asset_names() -> Vec<String> {
+    TARGETS
+        .iter()
+        .map(|target| {
+            format!(
+                "fastgentic-{target}{}",
+                if target.contains("windows") {
+                    ".exe"
+                } else {
+                    ""
+                }
+            )
+        })
+        .collect()
+}
+fn verify(file: &Path, sig: &Path) -> Result<()> {
+    run(Command::new("minisign")
+        .args(["-V", "-p", "scripts/binstall/release.pub", "-m"])
+        .arg(file)
+        .arg("-x")
+        .arg(sig))
+}
+fn prepare(version: &str, dist: &Path, output: &Path) -> Result<()> {
+    let public = fs::read_to_string("scripts/binstall/release.pub")?;
+    let public = public
+        .lines()
+        .last()
+        .ok_or("missing release verification key")?;
+    let mut assets = BTreeMap::new();
+    for (target, name) in TARGETS.iter().zip(asset_names()) {
+        let file = dist.join(&name);
+        verify(&file, &dist.join(format!("{name}.sig")))?;
+        assets.insert(target,json!({"sha256":hash(&file)?,"size":file.metadata()?.len(),"url":format!("https://github.com/{REPO}/releases/download/v{version}/{name}")}));
+    }
+    let src = output.join("src");
+    fs::create_dir_all(&src)?;
+    write(src.join("assets.json"), &json!(assets))?;
+    copy("scripts/distribution/source.rs", src.join("main.rs"))?;
+    copy(
+        "crates/release-installer/src/cache.rs",
+        src.join("cache.rs"),
+    )?;
+    for name in ["LICENSE", "README.md"] {
+        copy(name, output.join(name))?;
+    }
+    fs::write(
+        output.join("build.rs"),
+        "fn main() { println!(\"cargo:rustc-env=FASTGENTIC_TARGET={}\", std::env::var(\"TARGET\").unwrap()); }\n",
+    )?;
+    let manifest = include_str!("../../../scripts/distribution/source.Cargo.toml.in")
+        .replace("@VERSION@", version)
+        .replace("@PUBLIC_KEY@", public);
+    fs::write(output.join("Cargo.toml"), manifest)?;
+    Ok(())
+}
+// Serve only the twelve known release files on loopback during cargo-binstall verification.
+fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    listener.set_nonblocking(true)?;
+    let url = format!(
+        "http://{}/{{ name }}-{{ target }}{{ binary-ext }}",
+        listener.local_addr()?
+    );
+    let stop = Arc::new(AtomicBool::new(false));
+    let finished = stop.clone();
+    let dist = dist.to_owned();
+    let server = std::thread::spawn(move || -> io::Result<()> {
+        let allowed: BTreeSet<_> = asset_names()
+            .into_iter()
+            .flat_map(|n| [format!("{n}.sig"), n])
+            .collect();
+        while !finished.load(Ordering::Acquire) {
+            let (mut stream, _) = match listener.accept() {
+                Ok(v) => v,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
+            stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+            stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+            let mut line = String::new();
+            let mut request = BufReader::new((&stream).take(16384));
+            if request.read_line(&mut line).is_err() {
+                continue;
+            }
+            let mut header = String::new();
+            while !matches!(header.as_str(), "\r\n" | "\n") {
+                header.clear();
+                if !matches!(request.read_line(&mut header), Ok(n) if n > 0) {
+                    break;
+                }
+            }
+            if !matches!(header.as_str(), "\r\n" | "\n") {
+                continue;
+            }
+            let parts: Vec<_> = line.split_ascii_whitespace().collect();
+            if parts.len() != 3
+                || !matches!(parts[0], "GET" | "HEAD")
+                || !parts[1]
+                    .strip_prefix('/')
+                    .is_some_and(|p| allowed.contains(p))
+            {
+                let _ = stream.write_all(
+                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+                continue;
+            }
+            let mut f = fs::File::open(dist.join(&parts[1][1..]))?;
+            if write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                f.metadata()?.len()
+            )
+            .is_ok()
+                && parts[0] == "GET"
+            {
+                let _ = io::copy(&mut f, &mut stream);
+            }
+        }
+        Ok(())
+    });
+    let result = run(Command::new("cargo-binstall")
+        .args([
+            "--no-confirm",
+            "--no-track",
+            "--disable-telemetry",
+            "--only-signed",
+            "--allow-insecure-http",
+            "--strategies",
+            "crate-meta-data",
+            "--manifest-path",
+        ])
+        .arg(manifest)
+        .arg("--install-path")
+        .arg(temp.path())
+        .args(["--pkg-url", &url, "fastgentic"]));
+    stop.store(true, Ordering::Release);
+    server
+        .join()
+        .map_err(|_| "local verification server failed")??;
+    result?;
+    run(Command::new(
+        temp.path()
+            .join(format!("fastgentic{}", std::env::consts::EXE_SUFFIX)),
+    )
+    .arg("doctor"))
+}
+pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
+    let dist = Path::new("dist/main");
+    // Always start from an empty crate tree; stale generated files must never be uploaded.
+    let temp = tempfile::tempdir()?;
+    let dir = temp.path().join("crate");
+    prepare(version, dist, &dir)?;
+    let manifest = dir.join("Cargo.toml");
+    run(Command::new("cargo")
+        .env("CARGO_TARGET_DIR", dir.join("target"))
+        .args(["package", "--manifest-path"])
+        .arg(&manifest))?;
+    binstall_test(dist, &manifest)?;
+    if prepare_only {
+        return Ok(());
+    }
+    let head = std::env::var("GITHUB_SHA")?;
+    let tag = format!("v{version}");
+    let pages: Value = serde_json::from_slice(&capture(Command::new("gh").args([
+        "api",
+        "--paginate",
+        "--slurp",
+        &format!("repos/{REPO}/releases?per_page=100"),
+    ]))?)?;
+    let mut existing = None;
+    for p in pages.as_array().ok_or("invalid release pages")? {
+        for r in p.as_array().ok_or("invalid release list")? {
+            if r["tag_name"] == tag {
+                existing = Some(r);
+                break;
+            }
+        }
+    }
+    if let Some(r) = existing {
+        if r["target_commitish"] != head {
+            return Err("release version belongs to another commit".into());
+        }
+    } else {
+        run(Command::new("gh").args([
+            "release",
+            "create",
+            &tag,
+            "--repo",
+            REPO,
+            "--target",
+            &head,
+            "--draft",
+            "--title",
+            &format!("Fastgentic {version}"),
+            "--notes",
+            "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64.",
+        ]))?;
+    }
+    let names = asset_names();
+    if existing.is_none_or(|r| r["draft"] == true) {
+        let mut cmd = Command::new("gh");
+        cmd.args(["release", "upload", &tag, "--repo", REPO, "--clobber"]);
+        for name in &names {
+            cmd.arg(dist.join(name))
+                .arg(dist.join(format!("{name}.sig")));
+        }
+        run(&mut cmd)?;
+        run(Command::new("gh").args(["release", "edit", &tag, "--repo", REPO, "--draft=false"]))?;
+    }
+    let actual = String::from_utf8(capture(Command::new("gh").args([
+        "api",
+        &format!("repos/{REPO}/commits/{tag}"),
+        "--jq",
+        ".sha",
+    ]))?)?;
+    if actual.trim() != head {
+        return Err("public release tag differs from build commit".into());
+    }
+    for name in names {
+        let url = format!("https://github.com/{REPO}/releases/download/{tag}/{name}");
+        let source = dist.join(name);
+        let public = temp.path().join("public-asset");
+        fetch(&url, &public, source.metadata()?.len())?;
+        if hash(&public)? != hash(&source)? {
+            return Err("public asset checksum mismatch".into());
+        }
+        let signature = temp.path().join("public-signature");
+        fetch(&format!("{url}.sig"), &signature, 16384)?;
+        verify(&public, &signature)?;
+    }
+    let info = temp.path().join("registry.json");
+    let status = String::from_utf8(capture(
+        Command::new("curl")
+            .args([
+                "--disable",
+                "--silent",
+                "--show-error",
+                "--proto",
+                "=https",
+                "--max-time",
+                "30",
+                "--max-filesize",
+                "1048576",
+                "--write-out",
+                "%{http_code}",
+                "-o",
+            ])
+            .arg(&info)
+            .arg(format!(
+                "https://crates.io/api/v1/crates/fastgentic/{version}"
+            )),
+    )?)?;
+    match status.as_str() {
+        "404" => run(Command::new("cargo")
+            .args(["publish", "--manifest-path"])
+            .arg(manifest)),
+        "200" => {
+            let src = dir.join(format!("target/package/fastgentic-{version}.crate"));
+            if read(info)?["version"]["checksum"] != hash(&src)? {
+                return Err("crates.io already holds different package bytes".into());
+            }
+            Ok(())
+        }
+        _ => Err(format!("registry returned HTTP {status}").into()),
+    }
+}

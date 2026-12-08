@@ -27,6 +27,10 @@ class Gate(unittest.TestCase):
         with self.assertRaises(ValueError):
             member("resources", gzip.compress(tar({"entry": b"def run():\n    return 1\n"})))
 
+    def test_renamed_bytecode(self):
+        with self.assertRaises(ValueError):
+            member("cache-entry", (3495).to_bytes(2, "little") + b"\r\n" + b"\0" * 18)
+
     def test_regular_data(self):
         member("notices.txt.gz", gzip.compress(b"Python Software Foundation\n"))
 

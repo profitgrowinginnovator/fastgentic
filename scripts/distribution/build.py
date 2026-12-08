@@ -138,6 +138,7 @@ def main(triple, version):
     run("cargo", "build", "--release", "--locked", "-p", "fastgentic-release-installer",
         env={**os.environ, "RELEASE_ARCHIVE": str(payload), "RELEASE_SHA256": digest})
     shutil.copy2(target / "release" / ("fastgentic-release-installer" + suffix), output)
+    run(sys.executable, "scripts/distribution/inspect_payload.py", "archive", payload, "--embedded-in", output)
     if triple == LINUX:
         run("bash", "scripts/distribution/clean-linux.sh", output, release)
     run(output, "--version")

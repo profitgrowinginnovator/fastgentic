@@ -13,6 +13,11 @@ for job in dispatcher smoke; do
   if [[ $job == dispatcher ]]; then
     id=$(docker run -d -p 127.0.0.1::8080 -e FASTGENTIC_SERVICE_URL=https://qualification.run.app "$image")
     trap 'docker rm -f "$id" >/dev/null; rm -rf "$stage"' EXIT
+    if [[ $(docker inspect -f '{{.State.Running}}' "$id") != true ]]; then
+      docker logs "$id" >&2
+      docker inspect -f '{{.State.ExitCode}} {{.State.Error}}' "$id" >&2
+      exit 1
+    fi
     port=$(docker port "$id" 8080/tcp | cut -d: -f2)
     for _ in {1..20}; do
       code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 -X POST "http://127.0.0.1:$port/unregistered") && break

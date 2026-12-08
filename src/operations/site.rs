@@ -317,6 +317,13 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
     lock.try_lock()
         .map_err(|_| "site is busy; retry after the active operation completes")?;
     match action {
+        SiteAction::Status => {
+            let active = selected(&site, "active")?;
+            compatible(&site)?;
+            Ok(
+                json!({"active":active.file_name().and_then(|n|n.to_str()).ok_or("invalid installed release")?, "ready":true}),
+            )
+        }
         SiteAction::Activate { release } => activate(&site, release),
         SiteAction::Backup { destination } => snapshot(&site, destination, None),
         SiteAction::Restore {

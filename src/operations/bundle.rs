@@ -38,7 +38,7 @@ fn blob(dir: &Path, bytes: &[u8], kind: &str) -> Result<Value> {
     fs::write(dir.join(&hash), bytes)?;
     Ok(json!({"digest":format!("sha256:{hash}"),"size":bytes.len(),"mediaType":kind}))
 }
-fn build(source: &Path, output: &Path, key: &SigningKey) -> Result<String> {
+pub(super) fn build(source: &Path, output: &Path, key: &SigningKey) -> Result<String> {
     if output.try_exists()? {
         return Err("output already exists".into());
     }

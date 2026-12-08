@@ -358,6 +358,31 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
     )
 }
 pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
+    if let Action::CloudPreflight { project } = &cli.command {
+        let report = cloud::preflight(project).await?;
+        if report["activation_risks"]
+            .as_array()
+            .is_some_and(|risks| !risks.is_empty())
+        {
+            return Err(format!(
+                "{}\nResolve the reported project-wide side effects before enabling APIs.",
+                report
+            )
+            .into());
+        }
+        return Ok(Some(report));
+    }
+    if let Action::Bundle {
+        directory,
+        output,
+        signing_key,
+    } = &cli.command
+    {
+        let key = SigningKey::from_pkcs8_pem(&fs::read_to_string(signing_key)?)?;
+        return Ok(Some(
+            json!({"layout":output,"manifest":bundle::build(directory,output,&key)?}),
+        ));
+    }
     if let Action::PackageProfile { options } = &cli.command {
         return Ok(Some(profile::package(options)?));
     }
