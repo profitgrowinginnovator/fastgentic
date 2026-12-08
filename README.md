@@ -1,8 +1,20 @@
 # Fastgentic
 
-**Your flight was cancelled. Get home.** The last train costs £145. A flight gets you to London fifteen minutes earlier for £385. Which one can you take under company policy? Run the first part of the Travel Disruption Assistant and get an answer from a signed Fastgentic business flow.
+Fastgentic is a fast, security-focused agentic framework for business workflows. Let an agent research a decision, use deterministic rules to decide who can approve it, and checkpoint the work while a person responds. All three steps belong to one durable execution model. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets. Build an application once and reuse it across compatible infrastructure profiles.
 
-The full PR-15 journey brings together an agentic worker, retrieved travel policy, a case system of record, MCP travel tools and two human decisions, exposed through A2A. Today you can assess a fare, open a disruption case and recover the traveller’s recorded choice after a local restart. [Travel example and implementation status](examples/travel/README.md)
+**Your flight was cancelled. Get home.** A £145 train gets you to London at 21:05. A £385 flight arrives fifteen minutes earlier. Company policy allows £250. Run the travel assistant locally, choose the flight, then restart the service. The case remembers the choice and still requires a manager.
+
+## What you can build
+
+| When your application needs to… | Use Fastgentic to… |
+| --- | --- |
+| Follow a rule, exercise judgment, or do both | Run a deterministic flow, give an agent a bounded set of tools, or put the agent inside a flow with explicit approval gates. |
+| Answer from company knowledge | Retrieve access-controlled documents with RAG and return citations alongside the answer. |
+| Keep records without an external business system | Have an AI author a declarative system of record with entities, named queries and commands. Review its schema and policy before compiling it. The travel example stores its own cases and audit events. |
+| Manage human work | Let an agent request a qualified worker, suspend while the task is claimed and reviewed, then resume with the worker’s decision. A reviewer can also delegate research to an agent. |
+| Work with tools, models and other assistants | Call MCP tools or expose capabilities to compatible MCP clients, including personal assistants. Use A2A for agent-to-agent requests and a model provider for local or enterprise LLMs. Client support varies by protocol and operation. |
+
+[Invoice, conveyancing and network examples](examples/README.md) · [Human work](HUMAN_WORK.md) · [Protocol evidence](docs/evidence/PR-12.md)
 
 ## Install and run locally
 
@@ -32,14 +44,17 @@ fastgentic build application.json -o application.wasm
 fastgentic run application.wasm --profile local
 ```
 
-From another terminal in the trip directory, ask about each alternative:
+In another terminal in the same project, open a case, choose the earlier flight, and read the saved decision:
 
 ```sh
-fastgentic invoke travel.assess --input input.json
-fastgentic invoke travel.assess --input flight.json
+fastgentic invoke travel.open_case --input case.json
+fastgentic invoke travel.choose --input choose-flight.json
+fastgentic invoke travel.case_status --input lookup.json
 ```
 
-Each invocation checkpoints after checking the option ID. Run `fastgentic resume EXECUTION_ID` with the ID returned by each runnable receipt. The train is within policy. The flight receipt names policy TRAVEL-4.2 and flags the manager decision. The [example walkthrough](examples/travel/README.md) includes both test cases and a canonical JSON round-trip.
+The case moves from `awaiting_choice` to `awaiting_manager`. Stop the service with Ctrl-C, restart it with the same `fastgentic run` command, and repeat the lookup. Retrying the same choice returns the stored decision. No cloud login, model download or airline account is needed.
+
+This slice exercises the signed flow and case store with synthetic fares. The example also includes an independently tested MCP travel supplier. Connecting retrieved policy, an agent recommendation, authenticated human approvals and booking into a single A2A journey is still in progress. [Travel walkthrough, fare assessment and tests](examples/travel/README.md)
 
 ### Take the application to Cloud Run
 
@@ -81,7 +96,7 @@ The completed execution contains the output `{"message":"hello"}` in its `output
 
 ## Embed in an existing app
 
-The [embedded release quickstart](docs/sdk/release-quickstart.md) runs the same signed network application from a Node client and a React shell. The React Native example builds for iOS and Android. Device qualification is pending.
+The [embedded release quickstart](docs/sdk/release-quickstart.md) runs the same signed network application from a Node client and a React shell. The React Native example builds for iOS and Android. The starter rendered on a hosted iOS simulator and Android emulator. Authenticated lifecycle and hardware qualification remain open. [Mobile evidence](docs/evidence/PR-14.md)
 
 ## Package and deploy
 
