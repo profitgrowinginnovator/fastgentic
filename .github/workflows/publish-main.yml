@@ -23,11 +23,14 @@ jobs:
           persist-credentials: false
       - id: compute
         run: |
-          series=$(cat scripts/distribution/release-series)
-          [[ "$series" =~ ^0\.2$ ]]
+          floor=$(cat scripts/distribution/release-series)
+          [[ "$floor" =~ ^([0-9]+\.[0-9]+)\.(0|[1-9][0-9]*)$ ]]
+          series=${BASH_REMATCH[1]}
+          patch=${BASH_REMATCH[2]}
           start=$(git log --first-parent -1 --format=%H -- scripts/distribution/release-series)
           test -n "$start"
-          echo "version=$series.$(git rev-list --first-parent --count "$start..HEAD")" >> "$GITHUB_OUTPUT"
+          distance=$(git rev-list --first-parent --count "$start..HEAD")
+          echo "version=$series.$((patch + distance))" >> "$GITHUB_OUTPUT"
   build:
     permissions:
       actions: read
