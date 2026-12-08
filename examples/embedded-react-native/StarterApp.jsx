@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Image, PermissionsAndroid, Platform, Text, View } from "react-native";
+import { Button, Image, PermissionsAndroid, Platform, Text, useColorScheme, View } from "react-native";
 import * as Keychain from "react-native-keychain";
 import { fetch as nativeFetch } from "react-native-nitro-fetch";
 import { useFastgentic } from "@fastgentic/react-native";
@@ -94,6 +94,7 @@ function DocumentCapture({ execution }) {
 }
 
 export default function App() {
+  const navigationColor = useColorScheme() === "dark" ? "#77baff" : "#215a91";
   const [ready, setReady] = useState(false);
   const [bookmark, setBookmark] = useState();
   const [storageError, setStorageError] = useState(false);
@@ -126,6 +127,6 @@ export default function App() {
   if (!ready) return <Text>Loading workspace</Text>;
   return <View style={{ flex: 1 }}>
     {storageError && <Text accessibilityRole="alert">Execution bookmark unavailable</Text>}
-    <NativeApp DocumentCapture={DocumentCapture} accessTokenProvider={accessTokenProvider} fetch={transport} previousExecution={bookmark} rememberExecution={remember} />
+    <NativeApp navigationColor={navigationColor} DocumentCapture={DocumentCapture} accessTokenProvider={accessTokenProvider} fetch={transport} previousExecution={bookmark} rememberExecution={remember} />
   </View>;
 }

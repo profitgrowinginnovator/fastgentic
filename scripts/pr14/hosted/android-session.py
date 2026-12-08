@@ -166,3 +166,17 @@ except TimeoutError:
     raise
 capture("android-document-preview")
 print("System camera permission denied, picker cancelled, then synthetic photo selected for preview", flush=True)
+
+# Navigation returns to the top of the embedded shell after a document preview.
+size = adb("shell", "wm", "size").decode()
+width, height = map(int, re.findall(r"(\d+)x(\d+)", size)[-1])
+for _ in range(3):
+    adb("shell", "input", "swipe", str(width // 2), str(height // 4),
+        str(width // 2), str(height * 3 // 4), "300")
+tap("Onboarding desk")
+tap("Record consent")
+tap("Record onboarding")
+wait("signed onboarding accepted consent", lambda nodes: any(
+    "awaiting_identity_check" in n.get("text", "") for n in nodes))
+capture("android-onboarding")
+print("Native host navigation opened the shared signed onboarding flow and recorded consent", flush=True)

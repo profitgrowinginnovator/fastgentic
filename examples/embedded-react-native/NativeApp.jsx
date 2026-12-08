@@ -1,12 +1,13 @@
 import React, { useState, useMemo, useRef } from "react";
-import { Button, ScrollView, Text, TextInput } from "react-native";
+import { Button, ScrollView, Text, TextInput, View } from "react-native";
 import {
   FastgenticAssistant,
   FastgenticProvider,
   FastgenticWorkspace,
 } from "@fastgentic/react-native";
 
-export default function App({ previousExecution, rememberExecution, fetch, accessTokenProvider, DocumentCapture }) {
+export default function App({ previousExecution, rememberExecution, fetch, accessTokenProvider, DocumentCapture, navigationColor }) {
+  const [screen, setScreen] = useState("network");
   const [activeExecution, setActiveExecution] = useState();
   const runSequence = useRef(0);
   const [token, setToken] = useState("");
@@ -19,7 +20,11 @@ export default function App({ previousExecution, rememberExecution, fetch, acces
   );
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24 }}>
-      <Text>Network desk</Text>
+      {navigationColor && <View style={{ flexDirection: "row" }}>
+        <Button title="Network desk" color={navigationColor} accessibilityState={{selected: screen === "network"}} onPress={() => setScreen("network")} />
+        <Button title="Onboarding desk" color={navigationColor} accessibilityState={{selected: screen === "onboarding"}} onPress={() => setScreen("onboarding")} />
+      </View>}
+      <Text accessibilityRole="header">{screen === "network" ? "Network desk" : "Customer onboarding"}</Text>
       <TextInput
         accessibilityLabel="Local access token"
         secureTextEntry
@@ -27,17 +32,18 @@ export default function App({ previousExecution, rememberExecution, fetch, acces
         value={token}
         onChangeText={value => { setActiveExecution(undefined); setToken(value); }}
       />
-      <TextInput
+      {screen === "network" && <TextInput
         accessibilityLabel="Network node"
         value={node}
         onChangeText={setNode}
-      />
+      />}
       <FastgenticProvider
         endpoint="http://127.0.0.1:49414"
         fetch={fetch}
         allowLocalHttp
         getAccessToken={getAccessToken}
       >
+        {screen === "network" && <>
         <FastgenticAssistant
           label="Ask about this node"
           request={() => ({
@@ -60,7 +66,9 @@ export default function App({ previousExecution, rememberExecution, fetch, acces
         />
         {DocumentCapture && activeExecution &&
           <DocumentCapture key={activeExecution} execution={activeExecution} />}
-        <Text>Customer onboarding</Text>
+        </>}
+        {(!navigationColor || screen === "onboarding") && <>
+        {!navigationColor && <Text accessibilityRole="header">Customer onboarding</Text>}
         <TextInput
           accessibilityLabel="Application reference"
           value={reference}
@@ -76,6 +84,7 @@ export default function App({ previousExecution, rememberExecution, fetch, acces
           input={{ reference, consent }}
           label="Record onboarding"
         />
+        </>}
       </FastgenticProvider>
     </ScrollView>
   );

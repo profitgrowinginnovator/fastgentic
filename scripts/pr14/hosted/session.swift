@@ -35,6 +35,11 @@ final class SignedSession: XCTestCase {
         picture.lifetime = .keepAlways
         add(picture)
 
+        app.buttons["Onboarding desk"].tap()
+        app.buttons["Record consent"].tap()
+        app.buttons["Record onboarding"].tap()
+        let consent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "awaiting_identity_check")).firstMatch
+        XCTAssertTrue(consent.waitForExistence(timeout: 150))
         app.terminate()
     }
 

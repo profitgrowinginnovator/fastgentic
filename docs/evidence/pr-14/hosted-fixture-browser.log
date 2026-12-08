@@ -1,0 +1,17 @@
+headless {"engineer":"field-tech","link":"down","node":"edge-a"} seconds 6.707
+Catalogue selected supported current and older controls; missing required control returned upgrade required
+signed delegated execution resumed from revision 2 to 5
+Fresh SDK recovered terminal state; repeated snapshots preserved revision 5
+Real signed history: replay after reconnect, duplicate page, caught-up cursor and gap recovery passed.
+POST agent 200
+browser result {"engineer":"field-tech","link":"down","node":"edge-a"} one POST; seconds 6.882
+POST network.topology 200
+workspace {"engineer":"field-tech","link":"down","node":"edge-a"} one additional POST
+POST onboarding.start 200
+POST onboarding.start 200
+Signed onboarding returned both consent outcomes in the web workspace.
+target/pr-12/application/application.wasm 2c35aa6d9414e192155b3d60dba322ef65d7f1958b34f859c2a262424a68789d
+target/pr-14/onboarding/application.wasm 796aec6fc261bf2ef0ba3d81336a3f7f2360eac4173e38c20f8d35b263103465
+target/pr-14/embedded-infrastructure.wasm 143393743d55229e8a88f7d3d7737406cd1da77c3f314825b5747be098cee806
+target/pr-14/runtime/fastgentic-host f662f93c8e92c235d3634790968b62d70c99b197bc885fe70436a5226ad58d22
+target/pr-14/runtime/fastgentic-compiler c6290eebe1386abd4d1f2f18d73d07eeb1b156b8faa2293f47c8d7dd5342ca14
