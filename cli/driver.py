@@ -1,4 +1,5 @@
 """Private workflow driver. Public arguments are parsed by the Rust executable."""
+from functools import cache
 import contextlib
 import hashlib
 import hmac
@@ -58,6 +59,19 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+@cache
+def openssl():
+    if sys.platform != "darwin":
+        return "openssl"
+    for executable in (shutil.which("openssl"), "/opt/homebrew/opt/openssl@3/bin/openssl",
+                       "/usr/local/opt/openssl@3/bin/openssl"):
+        if executable and os.access(executable, os.X_OK):
+            version = command(executable, "version").split()
+            if len(version) >= 2 and version[0] == b"OpenSSL" and version[1].startswith(b"3."):
+                return executable
+    raise ValueError("Install OpenSSL 3 with brew install openssl@3 or add its bin directory to PATH")
+
+
 def init(path, example=None):
     template = None
     if example is not None:
@@ -70,8 +84,8 @@ def init(path, example=None):
     path.mkdir(mode=0o700, parents=False)
     state = path / SITE
     state.mkdir(mode=0o700)
-    command("openssl", "genpkey", "-algorithm", "ED25519", "-out", path / KEY)
-    pub = command("openssl", "pkey", "-in", path / KEY, "-pubout", "-outform", "DER")
+    command(openssl(), "genpkey", "-algorithm", "ED25519", "-out", path / KEY)
+    pub = command(openssl(), "pkey", "-in", path / KEY, "-pubout", "-outform", "DER")
     write(
         state / "trust.json",
         {
@@ -166,7 +180,7 @@ def sign(component, cap, contract, grants, folder):
     p = folder / "signing-message"
     p.write_text(message)
     signature = command(
-        "openssl", "pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", p
+        openssl(), "pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", p
     )
     return {"manifest": message, "key_id": key_id, "signature": signature.hex()}
 
@@ -650,7 +664,7 @@ def main():
             active = auth.returncode == 0 and bool(auth.stdout.strip())
         result = {
             "python": sys.version.split()[0],
-            "openssl": command("openssl", "version").decode().strip(),
+            "openssl": command(openssl(), "version").decode().strip(),
             "gcloud_available": bool(gcloud),
             "gcloud_active_account_configured": active,
             "cloud_profile_configured": bool(config.get("gcp")),
