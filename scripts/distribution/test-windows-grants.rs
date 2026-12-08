@@ -74,6 +74,30 @@ fn process_ownership_and_crash_cleanup() {
     for conflict in [&granted, &root, &child, &junction, &root.join("records")] {
         assert!(acquire(conflict).is_err(), "overlap accepted: {conflict:?}");
     }
+    let drive = ('P'..='Z')
+        .rev()
+        .map(|c| format!("{c}:"))
+        .find(|d| !Path::new(&format!(r"{d}\")).exists())
+        .expect("free test drive");
+    assert!(
+        Command::new("subst")
+            .arg(&drive)
+            .arg(&child)
+            .status()
+            .unwrap()
+            .success()
+    );
+    struct Drive(String);
+    impl Drop for Drive {
+        fn drop(&mut self) {
+            let _ = Command::new("subst").arg(&self.0).arg("/D").status();
+        }
+    }
+    let alias_drive = Drive(drive);
+    assert!(
+        acquire(Path::new(&format!(r"{}\", alias_drive.0))).is_err(),
+        "substituted root bypassed ancestor ownership"
+    );
     let readers = acquire(&sibling).expect("sibling must remain accessible");
     assert_eq!(
         fs::read_dir(&granted).unwrap().count(),

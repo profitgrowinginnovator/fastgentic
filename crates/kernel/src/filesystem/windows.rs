@@ -58,6 +58,9 @@ fn wide(value: &OsStr) -> Vec<u16> {
     value.encode_wide().chain(Some(0)).collect()
 }
 fn open_directory(path: &Path, follow: bool) -> io::Result<File> {
+    // Metadata-only opens do not participate in Win32 share-access checks.
+    // FILE_TRAVERSE makes the deny-delete share effective without requesting writes.
+    const FILE_TRAVERSE: u32 = 0x20;
     const FILE_READ_ATTRIBUTES: u32 = 0x80;
     const BACKUP_SEMANTICS: u32 = 0x0200_0000;
     const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
@@ -67,7 +70,7 @@ fn open_directory(path: &Path, follow: bool) -> io::Result<File> {
         BACKUP_SEMANTICS | OPEN_REPARSE_POINT
     };
     let file = OpenOptions::new()
-        .access_mode(FILE_READ_ATTRIBUTES)
+        .access_mode(FILE_READ_ATTRIBUTES | FILE_TRAVERSE)
         .share_mode(3) // allow read/write, deny moving the directory while granted
         .custom_flags(flags)
         .open(path)?;

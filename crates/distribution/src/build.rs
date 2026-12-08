@@ -393,7 +393,11 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             if cfg!(windows) {
                 windows_overlay(Some(&frozen))?;
             }
-            let target = work.join("engine-target");
+            let target = if cfg!(windows) {
+                frozen.join("target")
+            } else {
+                work.join("engine-target")
+            };
             run(Command::new("cargo")
                 .args([
                     "build",
@@ -406,6 +410,37 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
                 ])
                 .current_dir(&frozen)
                 .env("CARGO_TARGET_DIR", &target))?;
+            if cfg!(windows) {
+                copy(
+                    base.join("sqlite.wasm"),
+                    target.join("wasm32-wasip3/debug/sqlite-provider.wasm"),
+                )?;
+                for args in [
+                    [
+                        "build",
+                        "--locked",
+                        "--release",
+                        "-p",
+                        "fastgentic-kernel",
+                        "--example",
+                        "file-owner",
+                    ],
+                    [
+                        "test",
+                        "--locked",
+                        "--release",
+                        "-p",
+                        "fastgentic-kernel",
+                        "--test",
+                        "scoped_files",
+                    ],
+                ] {
+                    run(Command::new("cargo")
+                        .args(args)
+                        .current_dir(&frozen)
+                        .env("CARGO_TARGET_DIR", &target))?;
+                }
+            }
             for name in ["fastgentic-host", "fastgentic-compiler"] {
                 let name = format!("{name}{suffix}");
                 copy(target.join("release").join(&name), native.join(&name))?;
@@ -467,5 +502,16 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         .current_dir(&project))?;
     run(Command::new(&output)
         .args(["test", "application.json"])
-        .current_dir(project))
+        .current_dir(project))?;
+    let evidence = Path::new("dist/qualification");
+    fs::create_dir_all(evidence)?;
+    write(
+        evidence.join(format!("engines-{target}.json")),
+        &json!({
+            "target":target, "frozen_commit":BASE,
+            "windows_overlay": if cfg!(windows) {read("scripts/binstall/windows-engine.json")?} else {Value::Null},
+            "host":hash(&native.join(format!("fastgentic-host{suffix}")))?,
+            "compiler":hash(&native.join(format!("fastgentic-compiler{suffix}")))?
+        }),
+    )
 }
