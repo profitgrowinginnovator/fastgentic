@@ -83,7 +83,18 @@ def main(triple, version):
     os.environ["FASTGENTIC_BUILD_TOOLCHAIN"] = "+1.97.0"
     run("cargo", "fetch", "--locked")
     release = temp / "bundle"
-    run(sys.executable, "scripts/pr13/release.py", release, "--native-dir", native,
+    binaries = {name: hashlib.sha256((native / (name + suffix)).read_bytes()).hexdigest()
+                for name in ("fastgentic", "fastgentic-host", "fastgentic-compiler")}
+    if triple in SEEDS:
+        released = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())
+        platform = "macos-arm64" if triple == MAC else "linux-amd64"
+        for name in ("fastgentic-host", "fastgentic-compiler"):
+            if binaries[name] != released["platforms"][platform][name]:
+                sys.exit("Frozen binary mismatch: " + name)
+    pins = temp / "pins.json"
+    pins.write_text(json.dumps({"cargo_lock": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
+                                "platforms": {triple: binaries}}))
+    run(sys.executable, "scripts/pr13/release.py", release, "--release-pins", pins, "--native-dir", native,
         "--platform", triple, "--triple", triple, "--version", version, "--linux-tools", tools,
         "--tool-notices", lib_root / "notices")
     payload = release.with_suffix(".tar.gz")

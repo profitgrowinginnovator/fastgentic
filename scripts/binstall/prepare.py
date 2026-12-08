@@ -3,6 +3,7 @@ import argparse
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import tarfile
@@ -25,6 +26,12 @@ key = args.public_key.read_text().splitlines()[-1]
 decoded = base64.b64decode(key, validate=True)
 if len(decoded) != 42 or decoded[:2] != b"Ed":
     parser.error("expected a Minisign Ed25519 public key")
+release_pins = None
+public_key = here / "release.pub"
+if public_key.is_file() and key == public_key.read_text().splitlines()[-1]:
+    release_pins = json.loads((here / f"v{version}.json").read_bytes())
+    if release_pins["cargo_lock"] != hashlib.sha256((root / "Cargo.lock").read_bytes()).hexdigest():
+        parser.error("production release pins refer to a different Cargo.lock")
 args.out.parent.mkdir(parents=True, exist_ok=True)
 if args.out.exists():
     parser.error("--out must be a new directory")
@@ -62,6 +69,12 @@ with tempfile.TemporaryDirectory(dir=args.out.parent) as temp:
                 raise ValueError(f"{archive}: release inventory verification failed")
             if inventory["platform"] != platform or inventory["version"] != version:
                 raise ValueError(f"{archive}: release platform/version mismatch")
+        if release_pins is not None:
+            hashes = release_pins["platforms"][platform]
+            for program in ("fastgentic", "fastgentic-host", "fastgentic-compiler"):
+                folder = "bin" if program == "fastgentic" else "libexec/fastgentic"
+                if files[f"{folder}/{program}"] != hashes[program]:
+                    raise ValueError(f"{archive}: {program} differs from release pins")
         asset = f"fastgentic-{triple}"
         with archive.open("rb") as f:
             spec = {"sha256": hashlib.file_digest(f, "sha256").hexdigest(),
@@ -102,6 +115,9 @@ file = "{{ url }}.sig"
     for name in ["main.rs", "launcher.py"]:
         shutil.copyfile(here / name, crate / "src" / name)
     (crate / "src/targets.json").write_text(json.dumps(targets, indent=2) + "\n")
-    for name in ["LICENSE", "README.md"]:
-        shutil.copyfile(root / name, crate / name)
+    shutil.copyfile(root / "LICENSE", crate / "LICENSE")
+    readme = (root / "README.md").read_text()
+    readme = re.sub(r"\]\((?![a-z]+://|#)([^)\s]+)\)",
+                    lambda match: f"]({repo}/blob/v{version}/{match[1]})", readme)
+    (crate / "README.md").write_text(readme)
     product.rename(args.out)
