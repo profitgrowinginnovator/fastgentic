@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import plistlib
 from pathlib import Path
 import shutil
 import tarfile
@@ -48,6 +49,11 @@ def native_project(packages, dest):
     main = dest / "android/app/src/main"
     manifest = main / "AndroidManifest.xml"
     manifest.write_text(manifest.read_text().replace(
+        '<uses-permission android:name="android.permission.INTERNET" />',
+        '<uses-permission android:name="android.permission.INTERNET" />\n'
+        '    <uses-permission android:name="android.permission.CAMERA" />\n'
+        '    <uses-feature android:name="android.hardware.camera" android:required="false" />',
+    ).replace(
         'android:usesCleartextTraffic="${usesCleartextTraffic}"',
         'android:networkSecurityConfig="@xml/network_security_config"',
     ))
@@ -61,6 +67,11 @@ def native_project(packages, dest):
     </domain-config>
 </network-security-config>
 """)
+    plist = dest / "ios/HelloWorld/Info.plist"
+    info = plistlib.loads(plist.read_bytes())
+    info["NSCameraUsageDescription"] = "Take a photo of a document you choose for this workspace."
+    info["NSPhotoLibraryUsageDescription"] = "Choose a document photo to preview in this workspace."
+    plist.write_bytes(plistlib.dumps(info, sort_keys=False))
     gradle = dest / "android/app/build.gradle"
     text = gradle.read_text()
     begin = text.index("    signingConfigs {")
@@ -97,6 +108,7 @@ def generate(lib, action):
             shutil.copyfile(lib / "sdk/StarterApp.jsx", stage / "App.jsx")
             manifest["dependencies"]["react-native-nitro-fetch"] = "1.11.0"
             manifest["dependencies"]["react-native-nitro-modules"] = "0.37.2"
+            manifest["dependencies"]["react-native-image-picker"] = "8.3.0"
             manifest["dependencies"]["react-native-keychain"] = "11.0.0"
             shutil.copyfile(lib / "sdk/babel.config.js", stage / "babel.config.js")
             manifest["devDependencies"][

@@ -53,5 +53,19 @@ final class SignedSession: XCTestCase {
         restored.name = "restored-ios"
         restored.lifetime = .keepAlways
         add(restored)
+
+        let choose = app.buttons["Choose document photo"]
+        XCTAssertTrue(choose.exists)
+        choose.tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        cancel.tap()
+        XCTAssertTrue(app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30))
+        choose.tap()
+        let image = app.scrollViews.images.firstMatch
+        XCTAssertTrue(image.waitForExistence(timeout: 30))
+        image.tap()
+        XCTAssertTrue(app.staticTexts["Document preview ready"].waitForExistence(timeout: 45))
+
     }
 }

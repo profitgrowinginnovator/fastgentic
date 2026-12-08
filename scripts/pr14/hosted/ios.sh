@@ -22,6 +22,7 @@ PY
 xcrun simctl boot "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl bootstatus "$device" -b
+xcrun simctl addmedia "$device" "$script/document.png"
 pod install
 build="$RUNNER_TEMP/fg-derived"
 xcodebuild -workspace HelloWorld.xcworkspace -scheme HelloWorld -configuration Release -destination "id=$device" -derivedDataPath "$build" CODE_SIGNING_ALLOWED=NO build >"$out/xcodebuild.log" 2>&1

@@ -33,6 +33,9 @@ adb get-state | grep -qx device
 timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]]; do sleep 2; done'
 adb shell wm dismiss-keyguard
 adb install "$RUNNER_TEMP/starter.apk"
+adb shell mkdir -p /sdcard/Pictures
+adb push "$script/document.png" /sdcard/Pictures/fastgentic-document.png
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/fastgentic-document.png
 adb shell am start -W -n com.helloworld/.MainActivity
 wait_for_controls() {
     local phase=$1

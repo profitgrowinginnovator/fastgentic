@@ -109,3 +109,27 @@ tap("Restore previous execution")
 wait("signed execution snapshot", answers)
 capture("restored-snapshot")
 print("After process death, a protected execution bookmark restored the server snapshot after reauthentication", flush=True)
+
+# Exercise the actual system permission controller and the photo picker.
+def system_button(resource):
+    nodes = wait(resource, lambda nodes: [n for n in nodes if n.get("resource-id", "").endswith("/" + resource)])
+    bounds = list(map(int, re.findall(r"\d+", nodes[0].get("bounds", ""))))
+    x, y, xx, yy = bounds
+    adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
+
+
+tap("Photograph a document")
+wait("system camera permission", lambda nodes: any(n.get("package", "").endswith("permissioncontroller") for n in nodes))
+capture("android-camera-permission")
+system_button("permission_deny_button")
+wait("camera denied", lambda nodes: any(n.get("text") == "Camera permission denied" for n in nodes))
+tap("Choose document photo")
+wait("system photo picker", lambda nodes: any("photopicker" in n.get("resource-id", "").lower()
+     or "providers.media" in n.get("package", "") for n in nodes))
+adb("shell", "input", "keyevent", "KEYCODE_BACK")
+wait("picker cancellation", lambda nodes: any(n.get("text") == "Selection cancelled" for n in nodes))
+tap("Choose document photo")
+system_button("icon_thumbnail")
+wait("selected document preview", lambda nodes: any(n.get("text") == "Document preview ready" for n in nodes))
+capture("android-document-preview")
+print("System camera permission denied, picker cancelled, then synthetic photo selected for preview", flush=True)

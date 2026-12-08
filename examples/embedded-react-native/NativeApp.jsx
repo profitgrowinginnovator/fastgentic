@@ -6,7 +6,8 @@ import {
   FastgenticWorkspace,
 } from "@fastgentic/react-native";
 
-export default function App({ previousExecution, rememberExecution, fetch, accessTokenProvider }) {
+export default function App({ previousExecution, rememberExecution, fetch, accessTokenProvider, DocumentCapture }) {
+  const [activeExecution, setActiveExecution] = useState();
   const runSequence = useRef(0);
   const [token, setToken] = useState("");
   const [reference, setReference] = useState("synthetic-42");
@@ -24,7 +25,7 @@ export default function App({ previousExecution, rememberExecution, fetch, acces
         secureTextEntry
         autoCapitalize="none"
         value={token}
-        onChangeText={setToken}
+        onChangeText={value => { setActiveExecution(undefined); setToken(value); }}
       />
       <TextInput
         accessibilityLabel="Network node"
@@ -48,12 +49,17 @@ export default function App({ previousExecution, rememberExecution, fetch, acces
         <FastgenticWorkspace
           allowShare
           executionId={previousExecution}
-          onExecution={rememberExecution}
+          onExecution={record => {
+            setActiveExecution(record.execution);
+            rememberExecution?.(record);
+          }}
           application="network"
           capability="topology"
           input={{ node }}
           label="Read topology record"
         />
+        {DocumentCapture && activeExecution &&
+          <DocumentCapture key={activeExecution} execution={activeExecution} />}
         <Text>Customer onboarding</Text>
         <TextInput
           accessibilityLabel="Application reference"

@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Button, Image, PermissionsAndroid, Platform, Text, View } from "react-native";
 import * as Keychain from "react-native-keychain";
 import { fetch as nativeFetch } from "react-native-nitro-fetch";
+import { useFastgentic } from "@fastgentic/react-native";
+import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import NativeApp from "./NativeApp";
 
 const transport = (url, init) => nativeFetch(String(url), { ...init, stream: true });
@@ -37,6 +39,60 @@ function accessTokenProvider(credential) {
 // The local demo authenticates a single network desk operator.
 const service = "org.fastgentic.demo.loopback.network.noc.execution";
 
+function DocumentCapture({ execution }) {
+  const client = useFastgentic();
+  const active = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [photo, setPhoto] = useState();
+  useEffect(() => () => active.current?.abort(), [client, execution]);
+
+  async function select(camera) {
+    if (active.current) return;
+    const request = new AbortController();
+    active.current = request;
+    setBusy(true);
+    setPhoto(undefined);
+    setMessage("");
+    try {
+      // Check the current actor's access to this execution before opening a device UI.
+      await client.snapshot(execution, request.signal);
+      if (request.signal.aborted) return;
+      if (camera && Platform.OS === "android") {
+        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+        if (request.signal.aborted) return;
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          setMessage("Camera permission denied");
+          return;
+        }
+      }
+      const options = { mediaType: "photo", maxWidth: 1200, maxHeight: 1200, saveToPhotos: false };
+      const result = await (camera ? launchCamera(options) : launchImageLibrary(options));
+      if (request.signal.aborted) return;
+      if (result.didCancel) setMessage("Selection cancelled");
+      else if (result.errorCode === "camera_unavailable") setMessage("Camera unavailable on this device");
+      else if (result.errorCode === "permission") setMessage("Camera permission denied");
+      else if (result.errorCode || !/^(file|content):\/\//.test(result.assets?.[0]?.uri ?? "")) {
+        setMessage("Could not open photo");
+      } else {
+        setPhoto(result.assets[0].uri);
+        setMessage("Document preview ready");
+      }
+    } catch {
+      if (!request.signal.aborted) setMessage("Document preview unavailable");
+    } finally {
+      if (!request.signal.aborted) setBusy(false);
+      active.current = null;
+    }
+  }
+  return <View>
+    <Button title="Photograph a document" disabled={busy} onPress={() => void select(true)} />
+    <Button title="Choose document photo" disabled={busy} onPress={() => void select(false)} />
+    <Text accessibilityLiveRegion="polite">{message}</Text>
+    {photo && <Image accessibilityLabel="Selected document preview" source={{ uri: photo }} style={{ width: 160, height: 160 }} />}
+  </View>;
+}
+
 export default function App() {
   const [ready, setReady] = useState(false);
   const [bookmark, setBookmark] = useState();
@@ -70,6 +126,6 @@ export default function App() {
   if (!ready) return <Text>Loading workspace</Text>;
   return <View style={{ flex: 1 }}>
     {storageError && <Text accessibilityRole="alert">Execution bookmark unavailable</Text>}
-    <NativeApp accessTokenProvider={accessTokenProvider} fetch={transport} previousExecution={bookmark} rememberExecution={remember} />
+    <NativeApp DocumentCapture={DocumentCapture} accessTokenProvider={accessTokenProvider} fetch={transport} previousExecution={bookmark} rememberExecution={remember} />
   </View>;
 }
