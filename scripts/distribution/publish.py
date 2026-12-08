@@ -35,7 +35,7 @@ def run(*args):
 
 
 def prepare(version):
-    if not re.fullmatch(r"0\.1\.[1-9][0-9]*", version):
+    if not re.fullmatch(r"0\.2\.(?:0|[1-9][0-9]*)", version):
         raise ValueError("invalid release version")
     key = (ROOT / "scripts/binstall/release.pub").read_text().splitlines()[-1]
     crate = ROOT / "dist/crate"
