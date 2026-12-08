@@ -27,5 +27,16 @@ final class SignedSession: XCTestCase {
         picture.name = "authenticated-ios"
         picture.lifetime = .keepAlways
         add(picture)
+
+        app.terminate()
+        app.launch()
+        let restore = app.buttons["Restore previous execution"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 45))
+        restore.tap()
+        XCTAssertTrue(app.staticTexts["Request failed"].waitForExistence(timeout: 45))
+        field.tap()
+        field.typeText(token)
+        restore.tap()
+        XCTAssertTrue(answers.firstMatch.waitForExistence(timeout: 150))
     }
 }

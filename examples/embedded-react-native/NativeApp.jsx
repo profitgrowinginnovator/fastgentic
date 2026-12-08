@@ -6,7 +6,7 @@ import {
   FastgenticWorkspace,
 } from "@fastgentic/react-native";
 
-export default function App({ previousExecution, rememberExecution }) {
+export default function App({ previousExecution, rememberExecution, fetch }) {
   const runSequence = useRef(0);
   const [token, setToken] = useState("");
   const [reference, setReference] = useState("synthetic-42");
@@ -30,6 +30,7 @@ export default function App({ previousExecution, rememberExecution }) {
       />
       <FastgenticProvider
         endpoint="http://127.0.0.1:49414"
+        fetch={fetch}
         allowLocalHttp
         getAccessToken={getAccessToken}
       >

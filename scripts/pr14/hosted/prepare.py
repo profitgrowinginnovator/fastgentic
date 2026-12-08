@@ -16,6 +16,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assets = stage / "sdk"
     assets.mkdir()
     shutil.copyfile(root / "examples/embedded-react-native/NativeApp.jsx", assets / "NativeApp.jsx")
+    shutil.copyfile(root / "examples/embedded-react-native/StarterApp.jsx", assets / "StarterApp.jsx")
     shutil.copyfile(root / "sdk/babel.config.js", assets / "babel.config.js")
     for part in ("client", "react", "react-native"):
         subprocess.run(["npm", "pack", "--ignore-scripts", "--pack-destination", stage],

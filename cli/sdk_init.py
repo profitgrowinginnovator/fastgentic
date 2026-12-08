@@ -77,7 +77,11 @@ def generate(lib, action):
         vendor.mkdir()
         if native:
             manifest = native_project(packages, stage)
-            shutil.copyfile(lib / "sdk/NativeApp.jsx", stage / "App.jsx")
+            shutil.copyfile(lib / "sdk/NativeApp.jsx", stage / "NativeApp.jsx")
+            shutil.copyfile(lib / "sdk/StarterApp.jsx", stage / "App.jsx")
+            manifest["dependencies"]["react-native-nitro-fetch"] = "1.11.0"
+            manifest["dependencies"]["react-native-nitro-modules"] = "0.37.2"
+            manifest["dependencies"]["react-native-keychain"] = "11.0.0"
             shutil.copyfile(lib / "sdk/babel.config.js", stage / "babel.config.js")
             manifest["devDependencies"][
                 "@babel/plugin-transform-export-namespace-from"
