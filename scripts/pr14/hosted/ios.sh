@@ -30,9 +30,16 @@ bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
 xcrun simctl install "$device" "$app"
 xcrun simctl launch "$device" "$bundle"
 swiftc "$script/visible.swift" -o "$RUNNER_TEMP/fg-visible"
-for attempt in {1..25}; do
-    xcrun simctl io "$device" screenshot "$out/ios.png"
-    if "$RUNNER_TEMP/fg-visible" "$out/ios.png" >"$out/visible.txt"; then exit 0; fi
-    sleep 2
-done
-exit 1
+wait_for_controls() {
+    local phase=$1
+    for attempt in {1..25}; do
+        xcrun simctl io "$device" screenshot "$out/$phase.png"
+        if "$RUNNER_TEMP/fg-visible" "$out/$phase.png" >"$out/$phase.txt"; then return 0; fi
+        sleep 2
+    done
+    return 1
+}
+wait_for_controls ios
+xcrun simctl terminate "$device" "$bundle"
+xcrun simctl launch "$device" "$bundle"
+wait_for_controls relaunched
