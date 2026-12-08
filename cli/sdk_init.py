@@ -72,6 +72,18 @@ def native_project(packages, dest):
     info["NSCameraUsageDescription"] = "Take a photo of a document you choose for this workspace."
     info["NSPhotoLibraryUsageDescription"] = "Choose a document photo to preview in this workspace."
     plist.write_bytes(plistlib.dumps(info, sort_keys=False))
+    # AndroidX publishes this picker dependency in Google's Maven repository.
+    with (dest / "android/build.gradle").open("a") as build:
+        build.write("""
+allprojects {
+    repositories {
+        exclusiveContent {
+            forRepository { google() }
+            filter { includeGroup("androidx.exifinterface") }
+        }
+    }
+}
+""")
     gradle = dest / "android/app/build.gradle"
     text = gradle.read_text()
     begin = text.index("    signingConfigs {")
