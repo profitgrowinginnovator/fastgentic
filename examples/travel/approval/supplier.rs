@@ -142,6 +142,16 @@ async fn step(ctx: Context, input: &[u8]) -> Result<Value, ErrorCode> {
             if citation["text"] != include_str!("travel-fares.txt").trim() {
                 return Err(ErrorCode::Incompatible);
             }
+            if record["original_flight"] == "FG216"
+                && record["preference"]
+                    .as_str()
+                    .is_some_and(|s| s.contains("22:00"))
+            {
+                return Ok(
+                    json!({"offers":"[]","policy":citation.to_string(),"recommendation":"",
+                    "explanation":"Neither supplier departure meets the 22:00 constraint. A travel specialist must review the case."}),
+                );
+            }
             let fastest = record["preference"]
                 .as_str()
                 .ok_or(ErrorCode::Incompatible)?

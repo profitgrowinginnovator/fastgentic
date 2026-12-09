@@ -26,7 +26,7 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let req: Page = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     if !matches!(
         req.op.as_str(),
-        "observe" | "share_reference" | "observe_child"
+        "observe" | "inspect_effects" | "share_reference" | "observe_child"
     ) || (req.op == "observe_child") != req.child.is_some()
         || req.execution.len() > 160
         || req.after.as_ref().is_some_and(|id| id.len() > 256)
@@ -76,6 +76,21 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let state: Execution = serde_json::from_str(&raw).map_err(|_| ErrorCode::Incompatible)?;
     if state.actor != ctx.actor || state.tenant != ctx.tenant || state.id != req.execution {
         return Err(ErrorCode::Denied);
+    }
+    if req.op == "inspect_effects" {
+        let mut query = tx.prepare("SELECT effect_id,target,state FROM effects WHERE tenant=? AND execution=? AND effect_id>? ORDER BY effect_id LIMIT 33").map_err(|_| ErrorCode::Unavailable)?;
+        let rows = query.query_map(params![ctx.tenant,req.execution,req.after.unwrap_or_default()], |r| {
+            Ok(json!({"id":r.get::<_,String>(0)?,"target":r.get::<_,String>(1)?,"state":r.get::<_,String>(2)?}))
+        }).map_err(|_| ErrorCode::Unavailable)?;
+        let mut effects = rows
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let more = effects.len() > 32;
+        effects.truncate(32);
+        return serde_json::to_vec(
+            &json!({"effects":effects,"more":more,"revision":state.revision}),
+        )
+        .map_err(|_| ErrorCode::Internal);
     }
     if let Some(binding) = req.child {
         let parent = state.parent.as_ref().ok_or(ErrorCode::Denied)?;

@@ -16,6 +16,8 @@ struct Target {
     contract: String,
     input_field: String,
     #[serde(default)]
+    message_id_field: Option<String>,
+    #[serde(default)]
     input_defaults: serde_json::Map<String, Value>,
     task_grants: Option<Vec<String>>,
     task_lookup: Option<TaskLookup>,
@@ -29,9 +31,12 @@ struct TaskLookup {
 }
 
 impl Target {
-    fn input(&self, text: &str) -> Vec<u8> {
+    fn input(&self, text: &str, message_id: Option<&str>) -> Vec<u8> {
         let mut fields = self.input_defaults.clone();
         fields.insert(self.input_field.clone(), Value::String(text.into()));
+        if let (Some(field), Some(message_id)) = (&self.message_id_field, message_id) {
+            fields.insert(field.clone(), Value::String(message_id.into()));
+        }
         Value::Object(fields).to_string().into_bytes()
     }
 }
@@ -55,7 +60,7 @@ async fn dispatch(ctx: &Context, b: &Target, text: &str) -> Result<Value, ErrorC
         format!("invoke:{}", b.target),
         b.target.clone(),
         b.contract.clone(),
-        b.input(text),
+        b.input(text, None),
         "protocol-request".into(),
     )
     .await
@@ -160,7 +165,7 @@ async fn a2a(
         } else if let Some(grants) = &b.task_grants {
             match fastgentic::execution::delegation::spawn(
                 b.target.clone(), b.contract.clone(),
-                b.input(value),
+                b.input(value, id(&msg["messageId"])),
                 grants.clone(), "protocol-task".into()
             ).await {
                 StepResult::Completed(bytes) => String::from_utf8(bytes)

@@ -1,0 +1,24 @@
+# Travel Operations Centre
+
+Start the local development showcase from the source checkout on Apple Silicon macOS. Install the [travel demo prerequisites](../approval/README.md), then run:
+
+```sh
+examples/travel/centre/start.sh
+```
+
+Open http://127.0.0.1:49316. The first run prepares the toolchain and compiles the signed guest components. Later starts reuse the build and the session directory. Ctrl-C stops the console, local embedding service and two mock MCP peers. Run the same command again and press **Refresh case** to reconnect. To start with empty databases, pass a new directory to the command. The demo writes synthetic reservations locally and incurs no cloud or travel charges.
+
+Submit the Amsterdam request and choose the train for the £145 in-policy journey. For manager approval, choose the £385 flight, switch the synthetic identity to manager, and approve. Reject it to choose a replacement. The sold-out preset makes the mock supplier decline the flight at booking. The late-departure preset requests travel after 22:00 and routes the empty result to a specialist. To exercise restart, stop the console during manager approval and reopen the same session. Use one visitor per session. The signed worker enforces task assignment, revision, choice and replay rules. The role selector is a local simulation. A production gateway has to map authenticated identities to scoped roles.
+
+The deterministic local agent ranks a fixed catalogue and retrieves the indexed travel policy using local embeddings. The Amsterdam profile records the A2A message text as the traveller preference and its message ID as the case ID. The developer view displays the compiled definition, owner-scoped outbox history and effect metadata. An effect receipt means the called operation returned. A booking is confirmed by the business record and independent supplier ledger. Execution snapshots lack per-step timing. Inputs and raw provider payloads stay server-side. Refresh replaces the displayed snapshot and replays ordered pages, avoiding gaps after reconnect.
+
+The HTTP browser facade and simulated identities are development fixtures. The signed worker uses A2A JSON-RPC for submission and inspection, and MCP Streamable HTTP for the local travel supplier. Ports 49312–49316 are loopback only. The local synthetic supplier and embedding model run outside WASM. Changing the fixture requires rebuilding it with `examples/travel/centre/build.sh`. Use a new session after changing a signed build.
+
+For browser qualification, open a fresh session with `examples/travel/centre/start.sh /tmp/travel-centre-check`, then run:
+
+```sh
+target/pr-15/venv/bin/playwright install chromium
+target/pr-15/venv/bin/python examples/travel/centre/check.py /tmp/travel-centre-check
+```
+
+Alternatively set `PLAYWRIGHT_CHANNEL=chrome` to use installed Google Chrome. The test checks the independent booking database, A2A status, RAG evidence and human decisions. Its screenshot is saved to the session directory.

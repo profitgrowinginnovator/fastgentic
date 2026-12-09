@@ -114,3 +114,5 @@ Third-party notices accompany each release.
 ## Licence
 
 Fastgentic is available under the [MIT License](LICENSE).
+
+Open the [Travel Operations Centre](examples/travel/centre/README.md) to work the disruption with the local signed worker, inspect the fare policy and pick up the manager’s approval task in a browser.
