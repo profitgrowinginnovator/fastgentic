@@ -17,6 +17,8 @@ struct Offer {
     mode: String,
     arrival: String,
     fare_gbp: u32,
+    departure: Option<String>,
+    currency: Option<String>,
 }
 
 async fn call(
@@ -87,7 +89,16 @@ async fn step(ctx: Context, input: &[u8]) -> Result<Value, ErrorCode> {
             )
             .await?;
             if reply["isError"] == true {
-                return Ok(json!({"booking_status":"booking_failed","reference":""}));
+                if reply["content"].as_array().is_some_and(|items| {
+                    items.iter().any(|item| {
+                        item["text"]
+                            .as_str()
+                            .is_some_and(|text| text.ends_with("option no longer available"))
+                    })
+                }) {
+                    return Ok(json!({"booking_status":"booking_failed","reference":""}));
+                }
+                return Err(ErrorCode::UnknownEffect);
             }
             let receipt = content(&reply)?;
             if receipt["case_id"] != case.case_id
@@ -122,6 +133,17 @@ async fn step(ctx: Context, input: &[u8]) -> Result<Value, ErrorCode> {
                         && v.fare_gbp == 385
                         && v.arrival == "20:50"
                 })
+            {
+                return Err(ErrorCode::Conflict);
+            }
+            if record["original_flight"] == "FG216"
+                && (content(&status)?["origin"] != "Amsterdam"
+                    || content(&status)?["destination"] != "London"
+                    || offers.iter().any(|v| {
+                        v.currency.as_deref() != Some("GBP")
+                            || v.departure.as_deref()
+                                != Some(if v.mode == "train" { "18:40" } else { "19:30" })
+                    }))
             {
                 return Err(ErrorCode::Conflict);
             }

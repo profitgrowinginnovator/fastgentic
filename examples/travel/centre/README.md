@@ -22,3 +22,7 @@ target/pr-15/venv/bin/python examples/travel/centre/check.py /tmp/travel-centre-
 ```
 
 Alternatively set `PLAYWRIGHT_CHANNEL=chrome` to use installed Google Chrome. The test checks the independent booking database, A2A status, RAG evidence and human decisions. Its screenshot is saved to the session directory.
+
+An operator can run `target/pr-15/venv/bin/python examples/travel/centre/recovery_check.py` with the local centre stopped. This qualification driver uses fresh synthetic stores, actually kills the host between a supplier commit and its receipt, and waits for the real lease. Reconciliation is limited to two known effects with matching input digests, the approved case and a matching existing reservation returned by authenticated MCP. It requires the separate local operator identity. The booking provider must enforce one reservation per case and preserve its receipt. These guarantees do not extend to arbitrary external booking systems.
+
+[View the captured approval journey](../../../docs/evidence/pr-16/approval.png)

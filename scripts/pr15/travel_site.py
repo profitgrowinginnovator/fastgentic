@@ -59,7 +59,11 @@ class TravelSite(Site):
             db.executescript((travel / "approval/migration.sql").read_text())
             if showcase:
                 db.executescript((travel / "centre/schema.sql").read_text())
-                shutil.copytree(travel / "centre/statements", work / "statements", dirs_exist_ok=True)
+                shutil.copytree(
+                    travel / "centre/statements",
+                    work / "statements",
+                    dirs_exist_ok=True,
+                )
         for role, address in [("research", 49313), ("booking", 49314)]:
             token = secrets.token_hex(24)
             write(
@@ -68,7 +72,12 @@ class TravelSite(Site):
             )
             write(
                 work / (role + ".json"),
-                {"port": address, "bearer": token, "role": role, "simulate_sold_out": showcase},
+                {
+                    "port": address,
+                    "bearer": token,
+                    "role": role,
+                    "simulate_sold_out": showcase,
+                },
             )
         business = caps["itinerary"]["permissions"]
         listen = [
@@ -96,6 +105,7 @@ class TravelSite(Site):
             "manager": ["deliver:manager_decision"],
         }
         if showcase:
+            scopes["reconciler"] = ["invoke:state", "execution.reconcile", *manage]
             scopes["specialist"] = ["deliver:specialist_decision"]
             scopes["traveller"].append("deliver:replacement_decision")
         self.ids = {
@@ -175,6 +185,28 @@ class TravelSite(Site):
         self.run_config = self.config(
             "execute", list(self.deploy["routes"]), durable=True
         )
+        if showcase:
+            admin = self.sign(
+                "booking-reconciliation",
+                infrastructure,
+                {
+                    "state": binding(
+                        "execution-store",
+                        "local.execution-store@1",
+                        [*manage, "execution.reconcile"],
+                        [mount("fs:state", work / "state", "/data", False)],
+                    )
+                },
+                True,
+            )
+            write(
+                work / "reconciler.json",
+                {
+                    **self.deploy,
+                    "routes": admin["routes"],
+                    "identities": {"reconciler": self.ids["reconciler"]},
+                },
+            )
         self.index_config = self.config("indexer", ["policy-index"])
         view = self.sign(
             "observation",

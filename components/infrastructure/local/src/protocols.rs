@@ -49,7 +49,12 @@ fn sse(stream: &mut TcpStream, event: Value) -> Result<(), ErrorCode> {
         .and_then(|_| stream.flush())
         .map_err(|_| ErrorCode::Unavailable)
 }
-async fn dispatch(ctx: &Context, b: &Target, text: &str) -> Result<Value, ErrorCode> {
+async fn dispatch(
+    ctx: &Context,
+    b: &Target,
+    text: &str,
+    message_id: Option<&str>,
+) -> Result<Value, ErrorCode> {
     if !ctx.scopes.contains(&format!("delegate:{}", b.target)) {
         return Err(ErrorCode::Denied);
     }
@@ -60,7 +65,7 @@ async fn dispatch(ctx: &Context, b: &Target, text: &str) -> Result<Value, ErrorC
         format!("invoke:{}", b.target),
         b.target.clone(),
         b.contract.clone(),
-        b.input(text, None),
+        b.input(text, message_id),
         "protocol-request".into(),
     )
     .await
@@ -177,7 +182,7 @@ async fn a2a(
             Err((-32602, "Task submission unavailable"))
         }
     } else {
-        dispatch(ctx,b,text.unwrap_or_default()).await.map(|value|
+        dispatch(ctx,b,text.unwrap_or_default(),id(&msg["messageId"])).await.map(|value|
             json!({"message":{"messageId":format!("reply-{}",ctx.execution),"role":"ROLE_AGENT","parts":[{"text":value.to_string()}]}})
         ).map_err(|_|(-32603,"Invocation failed"))
     };
@@ -209,7 +214,7 @@ async fn ag_ui(
         stream,
         json!({"type":"RUN_STARTED","threadId":thread,"runId":run}),
     )?;
-    match dispatch(ctx, b, text).await {
+    match dispatch(ctx, b, text, None).await {
         Ok(value) => {
             let message = &ctx.execution;
             sse(

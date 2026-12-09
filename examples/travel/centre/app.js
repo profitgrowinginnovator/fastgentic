@@ -76,3 +76,6 @@ const defaultMessage = el("message").value;
 el("preset").onchange = () => {
   el("message").value = el("preset").value === "specialist" ? "My flight from Amsterdam to London was cancelled. I can only depart after 22:00." : defaultMessage;
 };
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state?.execution?.status === "waiting") load("/api/case");
+});

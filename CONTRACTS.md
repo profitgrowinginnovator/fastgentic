@@ -48,3 +48,9 @@ Immutable artifact ID/version, content digest, media type, byte length, storage 
 
 ## Extension manifest
 Required: kind ID/version, definition JSON Schema, runtime digest/world, optional lowering digest, provider contract requirements, effects, execution semantics, permissions, conformance suite. Registry discovers manifest; compiler has no kind-specific branches. Adapter and provider manifests declare contract versions and required grants. Test unknown kind and new extension without host or compiler source changes. Generic compiler extension loading may be added once the basic manifest-driven path works; no native build hooks.
+
+### Execution inspection and A2A input binding
+
+The signed SQLite execution-history provider accepts `{"op":"inspect_effects","execution":"…"}` under the existing `local.execution-history@1` contract. The same actor, tenant, read-only mount and observation permissions used by `observe` apply. The response contains the execution revision, up to 32 effect IDs with target and journal state, and a `more` flag. Set `after` to the last effect ID to continue in lexicographic order. Fetch a new complete snapshot after a revision change. A receipt records a returned operation. Business success is established from its authoritative record. This projection omits effect inputs, receipts and credentials. An invoice reviewer can use the same operation for an owned invoice execution.
+
+A signed A2A binding can map a validated message ID to an application input using `message_id_field` alongside `input_field` for the message text. For example, an invoice intake flow can set these to `request_id` and `description`. A2A message IDs are caller-supplied correlation data and convey no authority. Existing profiles retain their text mapping. Task ownership, target grants and actor restrictions continue to apply.

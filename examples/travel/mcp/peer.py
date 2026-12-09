@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import time
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import BaseModel
@@ -80,6 +81,9 @@ def book_option(case_id: str, option: str) -> Reservation:
             db.execute("INSERT INTO bookings(case_id, option) VALUES (?,?)", (case_id, option))
         elif existing[0] != option:
             raise ValueError("case already booked with a different option")
+    if existing is None and settings.get("crash_probe") and case_id.startswith("CRASH"):
+        # The qualification driver kills the worker after this external commit.
+        time.sleep(20)
     return Reservation(case_id=case_id, option=option, reference="DEMO-" + case_id)
 
 
@@ -87,6 +91,15 @@ if role == "booking":
     with sqlite3.connect(db_path) as db:
         db.execute("CREATE TABLE IF NOT EXISTS bookings(case_id TEXT PRIMARY KEY, option TEXT NOT NULL)")
     server.tool()(book_option)
+    if settings.get("simulate_sold_out"):
+        @server.tool()
+        def lookup_booking(case_id: str) -> Reservation:
+            """Read an existing reservation for reconciliation without creating one."""
+            with sqlite3.connect(db_path) as db:
+                row = db.execute("SELECT option FROM bookings WHERE case_id=?", (case_id,)).fetchone()
+            if row is None:
+                raise ValueError("no booking for case")
+            return Reservation(case_id=case_id, option=row[0], reference="DEMO-" + case_id)
 else:
     server.tool()(flight_status)
     server.tool()(search_alternatives)
