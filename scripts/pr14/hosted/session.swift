@@ -3,7 +3,7 @@ import XCTest
 final class SignedSession: XCTestCase {
     private func authorize(_ app: XCUIApplication) throws {
         let field = app.secureTextFields["Local access token"]
-        XCTAssertTrue(field.exists)
+        XCTAssertTrue(field.waitForExistence(timeout: 45))
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "session", withExtension: "txt"))
         let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         field.tap()
@@ -79,21 +79,32 @@ final class SignedSession: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 30))
         // The system sheet also contains an image in its privacy banner. Its
         // square photo tiles are separate accessibility elements in the grid.
-        var firstTile: XCUIElement?
-        let pickerWidth = app.frame.width
+        // The system picker updates its hierarchy as it loads thumbnails.
+        // Read frames from one immutable snapshot, then tap the newest photo.
+        var tile: CGRect?
         let gridReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            firstTile = app.scrollViews.descendants(matching: .any).allElementsBoundByIndex.filter { item in
-                let size = item.frame.size
-                return size.width >= pickerWidth / 5 && size.width <= pickerWidth / 2 &&
-                    abs(size.width - size.height) <= 4 && item.isHittable
-            }.sorted { left, right in
-                let a = left.frame, b = right.frame
-                return a.minY == b.minY ? a.minX < b.minX : a.minY < b.minY
-            }.first
-            return firstTile != nil
+            guard let root = try? app.snapshot() else { return false }
+            var remaining = root.children
+            var photos = [CGRect]()
+            while let item = remaining.popLast() {
+                let frame = item.frame
+                if item.elementType == .image && frame.width >= root.frame.width / 5 &&
+                    frame.width <= root.frame.width / 2 && abs(frame.width - frame.height) <= 4 &&
+                    root.frame.contains(frame) {
+                    photos.append(frame)
+                }
+                remaining.append(contentsOf: item.children)
+            }
+            tile = photos.min { a, b in
+                a.minY == b.minY ? a.minX < b.minX : a.minY < b.minY
+            }
+            return tile != nil
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [gridReady], timeout: 30), .completed)
-        try XCTUnwrap(firstTile).tap()
+        let photo = try XCTUnwrap(tile)
+        let screen = app.frame
+        app.coordinate(withNormalizedOffset: CGVector(dx: (photo.midX - screen.minX) / screen.width,
+                                                       dy: (photo.midY - screen.minY) / screen.height)).tap()
         XCTAssertTrue(app.staticTexts["Document preview ready"].waitForExistence(timeout: 45))
 
         XCTAssertEqual(app.images["Selected document preview"].value as? String, "80 × 100")
