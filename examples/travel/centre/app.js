@@ -79,3 +79,19 @@ el("preset").onchange = () => {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && state?.execution?.status === "waiting") load("/api/case");
 });
+
+let checkingRevision = false;
+setInterval(async () => {
+  if (busy || checkingRevision || document.hidden || state?.execution?.status !== "waiting") return;
+  checkingRevision = true;
+  try {
+    const response = await fetch("/api/revision");
+    if (!response.ok) throw new Error();
+    const remote = await response.json();
+    if (!busy && (remote.task !== state.task || remote.revision !== state.execution.revision)) await load("/api/case");
+  } catch {
+    if (!busy) el("status").textContent = "Disconnected. Refresh to reload the authoritative case.";
+  } finally {
+    checkingRevision = false;
+  }
+}, 45000);

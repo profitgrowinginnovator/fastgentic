@@ -9,6 +9,7 @@ use serde_json::json;
 #[serde(deny_unknown_fields)]
 struct Page {
     op: String,
+    #[serde(default)]
     execution: String,
     after: Option<String>,
     child: Option<ChildBinding>,
@@ -26,8 +27,9 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let req: Page = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     if !matches!(
         req.op.as_str(),
-        "observe" | "inspect_effects" | "share_reference" | "observe_child"
+        "observe" | "list_owned" | "inspect_effects" | "share_reference" | "observe_child"
     ) || (req.op == "observe_child") != req.child.is_some()
+        || (req.op == "list_owned") != req.execution.is_empty()
         || req.execution.len() > 160
         || req.after.as_ref().is_some_and(|id| id.len() > 256)
     {
@@ -63,6 +65,28 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         .map_err(|_| ErrorCode::Unavailable)?;
     if schema != 1 {
         return Err(ErrorCode::Incompatible);
+    }
+    if req.op == "list_owned" {
+        let mut query = tx.prepare("SELECT id,json_extract(record,'$.route'),json_extract(record,'$.revision'),json_extract(record,'$.status') FROM executions WHERE tenant=? AND json_extract(record,'$.actor')=? AND id>? ORDER BY id LIMIT 17")
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let rows = query
+            .query_map(
+                params![ctx.tenant, ctx.actor, req.after.unwrap_or_default()],
+                |row| {
+                    Ok(
+                        json!({"id":row.get::<_,String>(0)?,"route":row.get::<_,String>(1)?,
+                "revision":row.get::<_,i64>(2)?,"status":row.get::<_,String>(3)?}),
+                    )
+                },
+            )
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let mut executions = rows
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let more = executions.len() > 16;
+        executions.truncate(16);
+        return serde_json::to_vec(&json!({"executions":executions,"more":more}))
+            .map_err(|_| ErrorCode::Internal);
     }
     let raw: String = tx
         .query_row(

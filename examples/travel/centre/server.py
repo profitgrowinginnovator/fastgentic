@@ -83,6 +83,12 @@ class Console:
         staged.replace(self.bookmark)
         return self.read()
 
+    def revision(self):
+        if not self.bookmark.exists():
+            return {"task": None}
+        task = json.loads(self.bookmark.read_bytes())["task"]
+        return {"task": task, "revision": self.site.snapshot(task)["revision"]}
+
     def read(self):
         if not self.bookmark.exists():
             return {"case": None}
@@ -230,6 +236,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(
                 200, (assets / name).read_bytes(), mimetypes.guess_type(name)[0]
             )
+        if self.path == "/api/revision":
+            return self.operation(console.revision)
         if self.path == "/api/case":
             return self.operation(console.read)
         self.reply(404, {})
