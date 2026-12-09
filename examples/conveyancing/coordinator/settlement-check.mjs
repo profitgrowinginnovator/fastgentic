@@ -45,6 +45,16 @@ const receipt = (actor, route) =>
 const denied = async (promise) => assert.rejects(promise, /conflict|denied/i);
 try {
   await prepare(dir);
+  const blockers = () =>
+    host(
+      dir,
+      "run",
+      "coordinator",
+      "case_blockers",
+      "coordinator.case_blockers@1",
+      { case_id: base.case_id },
+    ).then((r) => JSON.parse(r.output_json));
+  assert.equal((await blockers()).missing_instructions, 2);
   const parties = Object.fromEntries(
     ["buyer", "seller"].map((role) => [role, generateKeyPairSync("ed25519")]),
   );
@@ -57,6 +67,36 @@ try {
       ]),
     ),
   );
+  const intake = await host(
+    dir,
+    "run",
+    "coordinator",
+    "onboard_parties",
+    "coordinator.onboard_parties@1",
+    { case_id: base.case_id },
+  );
+  assert.equal(intake.status, "waiting", JSON.stringify(intake));
+  const history = new DatabaseSync(join(dir, "state/executions.sqlite"), {
+    readOnly: true,
+  });
+  let children;
+  try {
+    children = history
+      .prepare(
+        "SELECT id,json_extract(record,'$.route') AS route FROM executions WHERE parent=? ORDER BY route",
+      )
+      .all(intake.execution);
+  } finally {
+    history.close();
+  }
+  assert.equal(children.length, 2);
+  const waiting = {};
+  for (const { route, id } of children) {
+    const role = route.replace(/_onboarding$/, "");
+    const child = await host(dir, "resume", "coordinator", id);
+    assert.equal(child.subscription, role + "_instructed");
+    waiting[role] = child;
+  }
   for (const role of ["buyer", "seller"]) {
     const instruction = instruct(
       role,
@@ -71,6 +111,32 @@ try {
       await onboard(dir, instruction),
     );
   }
+  for (const role of ["buyer", "seller"]) {
+    const w = waiting[role];
+    await host(
+      dir,
+      "deliver",
+      role,
+      w.execution,
+      String(w.revision),
+      w.subscription,
+      role + "-instructed",
+      { choice: "instructed" },
+    );
+    assert.equal(
+      (await host(dir, "resume", "coordinator", w.execution)).status,
+      "completed",
+    );
+  }
+  let joined = await host(dir, "resume", "coordinator", intake.execution);
+  for (let i = 0; i < 8 && joined.status === "runnable"; i++)
+    joined = await host(dir, "resume", "coordinator", intake.execution);
+  assert.equal(joined.status, "completed", JSON.stringify(joined));
+  console.log(
+    "Joined independent buyer and seller onboarding",
+    intake.execution,
+    children,
+  );
   const observer = await host(
     dir,
     "run",
@@ -255,6 +321,17 @@ try {
       case_id: base.case_id,
       revision: base.revision,
       stage: "registered",
+    });
+    assert.deepEqual(await blockers(), {
+      ...base,
+      pending_offer: 0,
+      missing_instructions: 0,
+      missing_legal: 0,
+      missing_ledger: 0,
+      missing_funds: 0,
+      awaiting_date: 0,
+      unresolved_alerts: 0,
+      stopped: 0,
     });
     console.log("Registered case", observer.execution, final.output_json);
     const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {

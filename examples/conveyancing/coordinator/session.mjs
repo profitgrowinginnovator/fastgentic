@@ -45,8 +45,8 @@ export async function prepare(dir) {
     settlement_clerk: ["reconcile"],
     funds_verifier: ["confirm_funds"],
     coordinator: [
-      "create_case",
       "case_status",
+      "case_blockers",
       "exchange",
       "set_date",
       "withdraw",
@@ -56,7 +56,7 @@ export async function prepare(dir) {
     risk_officer: ["report_fraud"],
     independent_verifier: ["verify_payee"],
     clock: ["date_reached"],
-    estate_agent: ["release_keys"],
+    estate_agent: ["create_case", "release_keys"],
     registrar: ["register"],
   };
   for (const [actor, routes] of Object.entries(assignments))
@@ -80,13 +80,21 @@ export async function prepare(dir) {
     "invoke:follow_case",
     ...follow.permissions,
   );
+  const onboarding = read(join(source, "application.json")).capabilities
+    .onboard_parties;
+  identities.coordinator.scopes.push(
+    "invoke:onboard_parties",
+    ...onboarding.permissions,
+  );
+  for (const role of ["buyer", "seller"])
+    identities[role].scopes.push("deliver:" + role + "_instructed");
   identities.clock.scopes.push("deliver:completion_due");
   identities.registrar.scopes.push("deliver:registration_ack");
   await deployFirm(dir, source, tenant, identities);
   const initial = await host(
     dir,
     "run",
-    "coordinator",
+    "estate_agent",
     "create_case",
     "coordinator.create_case@1",
     {

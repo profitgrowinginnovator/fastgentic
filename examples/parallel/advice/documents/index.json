@@ -1,0 +1,10 @@
+[
+  {
+    "id": "handling",
+    "acl": [
+      "warehouse"
+    ],
+    "path": "handling.txt",
+    "sha256": "756e7fc6ec186889a0211c694daa89e40b1d321ab614b8e3b5256eda300a474e"
+  }
+]

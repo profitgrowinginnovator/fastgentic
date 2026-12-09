@@ -27,6 +27,6 @@ For revision 1, `balance_pence` is zero. Revision 2 is a proposal. Its balance i
 | `buyerfunding.offer_propose_revision` | Case ID, accepted base revision, proposed price in integer pence | A single proposed revision. A different price against the same base, a stale base, or an unknown case fails. The accepted offer remains authoritative. |
 | `buyerfunding.settlement_calculate` | Case ID and exact revision | Price, status, revision-specific confirmed funds, signed balance and funding status. An unknown revision fails. |
 
-The local operator can invoke both exported capabilities. This slice records proposals and illustrative funding evidence. Accepting a revision, authenticating distinct firms, confirming new evidence, exchange and payment authorisation are later PR-17 gates. All data is synthetic.
+The template also exports review_requirement and buyer_readiness. They report named evidence requirements and the number of outstanding checks for a revision. Staff-only clearance and funding confirmations require the restricted firm profile. The [multi-firm walkthrough](../README.md) exercises consent through simulated registration. All data is synthetic.
 
 The signed integration check uses Node 24 and a matching CLI on PATH. Run `node examples/conveyancing/buyerfunding/check.mjs` from the checkout. It creates and removes its own project.

@@ -11,6 +11,12 @@
     },
     "follow_case": {
       "protocols": []
+    },
+    "onboard_parties": {
+      "protocols": []
+    },
+    "case_blockers": {
+      "protocols": []
     }
   },
   "capabilities": {
@@ -183,6 +189,96 @@
           "stage": "stage",
           "revision": "revision"
         }
+      }
+    },
+    "buyer_onboarding": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "decision": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "sarah",
+            "subscription": "buyer_instructed",
+            "choices": [
+              "instructed"
+            ],
+            "into": "decision",
+            "timeout_ms": 3600000
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "decision": "decision"
+        }
+      }
+    },
+    "seller_onboarding": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "decision": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "james",
+            "subscription": "seller_instructed",
+            "choices": [
+              "instructed"
+            ],
+            "into": "decision",
+            "timeout_ms": 3600000
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "decision": "decision"
+        }
+      }
+    },
+    "onboard_parties": {
+      "kind": "fastgentic.parallel@1",
+      "permissions": [
+        "delegate:buyer_onboarding",
+        "delegate:seller_onboarding",
+        "invoke:buyer_onboarding",
+        "invoke:seller_onboarding"
+      ],
+      "config": {
+        "timeout_ms": 3600000,
+        "branches": [
+          {
+            "name": "buyer",
+            "target": "buyer_onboarding",
+            "contract": "coordinator.buyer_onboarding@1",
+            "scopes": [],
+            "inputs": {
+              "case_id": "case_id"
+            }
+          },
+          {
+            "name": "seller",
+            "target": "seller_onboarding",
+            "contract": "coordinator.seller_onboarding@1",
+            "scopes": [],
+            "inputs": {
+              "case_id": "case_id"
+            }
+          }
+        ]
       }
     }
   }

@@ -64,10 +64,17 @@ try {
   const firms = process.argv[3]
     ? [process.argv[3]]
     : ["buyer-firm", "seller-firm"];
-  if (firms.some((f) => !["buyer-firm", "seller-firm"].includes(f)))
+  if (
+    firms.some((f) => !["buyer-firm", "seller-firm", "warehouse"].includes(f))
+  )
     throw Error("Unknown firm");
   for (const firm of firms) {
-    const def = read(join(source, firm + ".json")),
+    const fixture =
+      firm === "warehouse"
+        ? fileURLToPath(new URL("../../parallel/advice/", import.meta.url))
+        : source;
+    const def = read(join(fixture, firm + ".json")),
+      caseId = Object.values(def.capabilities)[0].config.case_id,
       project = join(work, firm),
       index = join(project, "index");
     await native("fastgentic", ["init", project]);
@@ -271,12 +278,12 @@ try {
       }
       return { ...JSON.parse(r.output_json), execution: r.execution };
     }
-    const manifest = read(join(source, "documents/index.json"));
+    const manifest = read(join(fixture, "documents/index.json"));
     for (const grant of documents) {
-      const id = grant.slice("document:FG-CONV-001-".length),
+      const id = grant.slice(("document:" + caseId + "-").length),
         doc = manifest.find((d) => d.id === id);
       assert.ok(doc.acl.includes(firm));
-      const bytes = readFileSync(join(source, "documents", doc.path));
+      const bytes = readFileSync(join(fixture, "documents", doc.path));
       assert.equal(sha(bytes), doc.sha256);
       await call("ingest", "policy-index", "local.policy-index@1", {
         op: "upsert",
@@ -290,7 +297,7 @@ try {
       const contract = bindings[name].contract;
       await assert.rejects(
         call(name, name, contract, {
-          case_id: "FG-CONV-002",
+          case_id: caseId + "-unassigned",
           question: "What is next?",
         }),
         /denied/i,
@@ -308,7 +315,7 @@ try {
         );
       }
       const result = await call(name, name, contract, {
-        case_id: "FG-CONV-001",
+        case_id: caseId,
         question: "Prepare the requested short draft using the case evidence.",
       });
       assert.equal(result.status, "draft");
@@ -324,7 +331,7 @@ try {
         const parent = manifest.find((d) => d.id === "draft-contract");
         const content = Buffer.from(
           JSON.stringify({
-            case_id: "FG-CONV-001",
+            case_id: caseId,
             version: 2,
             parent: parent.sha256,
             source_execution: result.execution,

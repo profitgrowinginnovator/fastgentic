@@ -1949,6 +1949,87 @@
           }
         ]
       }
+    },
+    "case_blockers": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:case_blockers_get"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "sale": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "pending_offer": "integer",
+              "missing_instructions": "integer",
+              "missing_legal": "integer",
+              "missing_ledger": "integer",
+              "missing_funds": "integer",
+              "awaiting_date": "integer",
+              "unresolved_alerts": "integer",
+              "stopped": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "pending_offer": "pending_offer",
+          "missing_instructions": "missing_instructions",
+          "missing_legal": "missing_legal",
+          "missing_ledger": "missing_ledger",
+          "missing_funds": "missing_funds",
+          "awaiting_date": "awaiting_date",
+          "unresolved_alerts": "unresolved_alerts",
+          "stopped": "stopped"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "pending_offer": "integer",
+          "missing_instructions": "integer",
+          "missing_legal": "integer",
+          "missing_ledger": "integer",
+          "missing_funds": "integer",
+          "awaiting_date": "integer",
+          "unresolved_alerts": "integer",
+          "stopped": "integer"
+        },
+        "statements": [
+          {
+            "entity": "sale",
+            "id": "case_blockers_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "pending_offer",
+              "missing_instructions",
+              "missing_legal",
+              "missing_ledger",
+              "missing_funds",
+              "awaiting_date",
+              "unresolved_alerts",
+              "stopped"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ]
+          }
+        ]
+      }
     }
   }
 }

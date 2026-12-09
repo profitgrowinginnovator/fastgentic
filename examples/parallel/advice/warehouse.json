@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "version": "0.3.0",
+  "application_id": "warehouseadvice",
+  "capabilities": {
+    "triage": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:STOCK-001-handling",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "STOCK-001",
+        "instruction": "Select the permitted next step for a damaged parcel from the stockroom procedure.",
+        "documents": {
+          "handling": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192,
+        "choices": [
+          "Hold the parcel for inspection."
+        ]
+      }
+    }
+  },
+  "exports": {
+    "triage": {
+      "protocols": []
+    }
+  }
+}
