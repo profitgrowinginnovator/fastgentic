@@ -1,4 +1,5 @@
 // Reproduce source examples with the qualified native compiler, P3 sysroot and WAC.
+import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
 import {
   cpSync,
@@ -25,7 +26,7 @@ if (!allowed.includes(variant))
 const lib = release(),
   compiler = join(lib, "fastgentic-compiler");
 const dev = resolve(
-  process.env.P3_DEV_ROOT ?? "/private/tmp/fastgentic-p3-qualification",
+  process.env.P3_DEV_ROOT ?? join(homedir(), ".cache", "fastgentic", "p3-dev"),
 );
 const sdk = resolve(
   process.env.WASI_SDK_PATH ?? join(dev, "wasi-sdk-34.0-arm64-macos"),

@@ -150,7 +150,7 @@ OLLAMA_MODELS="$PWD/target/pr-07/embedding-models" OLLAMA_HOST=127.0.0.1:49271 O
 
 Use port 49273 for conveyancing. Keep the service running during preparation and invocation. If an invocation returns `runnable`, run `fastgentic resume EXECUTION_ID` until the invoice returns its review decision or the conveyancing case waits for `review-case`. The CLI prints the execution ID in each receipt.
 
-The default build output is `target/`. Set `FASTGENTIC_EXAMPLE_ASSETS` to an absolute directory to use a separate cache and substitute that directory for `target` in the shell commands. `P3_DEV_ROOT` selects the isolated Rust and WASI SDK installation. `FASTGENTIC_RELEASE_LIB` can select a matching extracted `libexec/fastgentic` directory.
+The setup script installs the development toolchain under `~/.cache/fastgentic/p3-dev`. The default build output is `target/`. Set `FASTGENTIC_EXAMPLE_ASSETS` to an absolute directory to use a separate cache and substitute that directory for `target` in the shell commands. `P3_DEV_ROOT` selects the isolated Rust and WASI SDK installation. `FASTGENTIC_RELEASE_LIB` can select a matching extracted `libexec/fastgentic` directory.
 
 ## Embedded clients
 

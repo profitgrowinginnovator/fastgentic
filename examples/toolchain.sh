@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Install the two source-build prerequisites under the Fastgentic development directory.
 set -euo pipefail
+umask 077
 cd "$(dirname "$0")/.."
 [[ "$(uname -sm)" == "Darwin arm64" ]] || { echo "The qualified source build requires Apple Silicon macOS." >&2; exit 2; }
-dev=${P3_DEV_ROOT:-/private/tmp/fastgentic-p3-qualification}
+dev=${P3_DEV_ROOT:-"$HOME/.cache/fastgentic/p3-dev"}
 mkdir -p "$dev"
 archive=wasi-sdk-34.0-arm64-macos.tar.gz
 url=$(node -p "require('./spikes/p3/toolchain/artifacts.json').find(x=>x.name==='$archive').url")

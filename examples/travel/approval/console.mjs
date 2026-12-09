@@ -16,6 +16,7 @@ async function journey(dir, answers) {
     input: process.stdin,
     output: process.stdout,
   });
+  terminal.once("SIGINT", () => process.kill(process.pid, "SIGINT"));
   try {
     await site.services();
     const bookmark = join(site.dir, "task.json");
