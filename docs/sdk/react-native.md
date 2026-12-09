@@ -7,7 +7,7 @@ The bare starter embeds the workspace in a native screen. The host application s
 | Bare React Native 0.88.2 | Generated native projects target iOS and Android. See the evidence for bundle and device results. |
 | Expo | Compatibility with Expo Go and custom development clients is unverified. |
 | Android API 36 emulator | Authenticated invocation, backgrounding, reconnection and secure bookmark recovery after process death passed. The emulator presented the camera permission dialog and system photo picker. [Device run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/48182381856/job/147894708413) |
-| iOS simulator | Authenticated invocation, access-token renewal and backgrounding passed on Xcode 26.6. [XCTest evidence](../evidence/pr-14/hosted-ios-authenticated.json) |
+| iPhone 17 Pro simulator, iOS 26.5 | Authenticated invocation, access-token renewal, backgrounding and secure bookmark restoration passed. After backend replacement, reauthentication restored the same result with unchanged execution and effect hashes. The system picker supported cancellation and selection of an 80-by-100 synthetic document. [Recovery](../evidence/pr-14/verified-restored-ios-summary.json) · [Picker](../evidence/pr-14/verified-picker-ios-summary.json) |
 | Physical hardware | Camera capture and biometrics remain experimental. |
 
 The [starter instructions](getting-started.md) cover loopback access. Use HTTPS and your application's authenticated session for remote endpoints. See the [native screen](../../examples/embedded-react-native/NativeApp.jsx) and [qualification evidence](../evidence/PR-14.md).
