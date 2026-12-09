@@ -1,0 +1,5 @@
+unknown-key sandbox lowering failed
+missing-output sandbox lowering failed
+loop-input sandbox lowering failed
+invalid-schema invalid definition: incompatible registered contract
+scope-elevation invalid definition: permission exceeds registered ceiling
