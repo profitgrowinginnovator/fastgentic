@@ -19,8 +19,9 @@ def run(*args, cwd):
 
 with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
-    site = TravelSite(work, 49171)
-    build = root / "target/pr-15"
+    showcase = sys.argv[1:] == ["--showcase"]
+    site = TravelSite(work, 49171, showcase=showcase)
+    build = root / ("target/pr-16" if showcase else "target/pr-15")
     canonical = (build / "travel/definition.json").read_bytes()
     route = site.deploy["routes"]["itinerary"]
     (work / ".fastgentic").mkdir()

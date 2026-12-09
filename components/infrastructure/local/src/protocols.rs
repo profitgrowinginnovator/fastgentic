@@ -16,6 +16,8 @@ struct Target {
     contract: String,
     input_field: String,
     #[serde(default)]
+    message_id_field: Option<String>,
+    #[serde(default)]
     input_defaults: serde_json::Map<String, Value>,
     task_grants: Option<Vec<String>>,
     task_lookup: Option<TaskLookup>,
@@ -29,9 +31,12 @@ struct TaskLookup {
 }
 
 impl Target {
-    fn input(&self, text: &str) -> Vec<u8> {
+    fn input(&self, text: &str, message_id: Option<&str>) -> Vec<u8> {
         let mut fields = self.input_defaults.clone();
         fields.insert(self.input_field.clone(), Value::String(text.into()));
+        if let (Some(field), Some(message_id)) = (&self.message_id_field, message_id) {
+            fields.insert(field.clone(), Value::String(message_id.into()));
+        }
         Value::Object(fields).to_string().into_bytes()
     }
 }
@@ -44,7 +49,12 @@ fn sse(stream: &mut TcpStream, event: Value) -> Result<(), ErrorCode> {
         .and_then(|_| stream.flush())
         .map_err(|_| ErrorCode::Unavailable)
 }
-async fn dispatch(ctx: &Context, b: &Target, text: &str) -> Result<Value, ErrorCode> {
+async fn dispatch(
+    ctx: &Context,
+    b: &Target,
+    text: &str,
+    message_id: Option<&str>,
+) -> Result<Value, ErrorCode> {
     if !ctx.scopes.contains(&format!("delegate:{}", b.target)) {
         return Err(ErrorCode::Denied);
     }
@@ -55,7 +65,7 @@ async fn dispatch(ctx: &Context, b: &Target, text: &str) -> Result<Value, ErrorC
         format!("invoke:{}", b.target),
         b.target.clone(),
         b.contract.clone(),
-        b.input(text),
+        b.input(text, message_id),
         "protocol-request".into(),
     )
     .await
@@ -160,7 +170,7 @@ async fn a2a(
         } else if let Some(grants) = &b.task_grants {
             match fastgentic::execution::delegation::spawn(
                 b.target.clone(), b.contract.clone(),
-                b.input(value),
+                b.input(value, id(&msg["messageId"])),
                 grants.clone(), "protocol-task".into()
             ).await {
                 StepResult::Completed(bytes) => String::from_utf8(bytes)
@@ -172,7 +182,7 @@ async fn a2a(
             Err((-32602, "Task submission unavailable"))
         }
     } else {
-        dispatch(ctx,b,text.unwrap_or_default()).await.map(|value|
+        dispatch(ctx,b,text.unwrap_or_default(),id(&msg["messageId"])).await.map(|value|
             json!({"message":{"messageId":format!("reply-{}",ctx.execution),"role":"ROLE_AGENT","parts":[{"text":value.to_string()}]}})
         ).map_err(|_|(-32603,"Invocation failed"))
     };
@@ -204,7 +214,7 @@ async fn ag_ui(
         stream,
         json!({"type":"RUN_STARTED","threadId":thread,"runId":run}),
     )?;
-    match dispatch(ctx, b, text).await {
+    match dispatch(ctx, b, text, None).await {
         Ok(value) => {
             let message = &ctx.execution;
             sse(

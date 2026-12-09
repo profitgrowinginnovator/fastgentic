@@ -15,7 +15,7 @@ from profile_assets import sha, write
 
 
 class TravelSite(Site):
-    def __init__(self, work, port):
+    def __init__(self, work, port, *, showcase=False):
         self.work = work
         self.host = root / "target/pr-15/runtime/fastgentic-host"
         pins = json.loads((root / "scripts/binstall/v0.1.0.json").read_bytes())[
@@ -42,7 +42,7 @@ class TravelSite(Site):
             timeout=10,
         )
         travel = root / "examples/travel"
-        built = root / "target/pr-15"
+        built = root / ("target/pr-16" if showcase else "target/pr-15")
         infrastructure = built / "travel-infrastructure.wasm"
         caps = json.loads((built / "travel/definition.json").read_bytes())[
             "capabilities"
@@ -54,8 +54,16 @@ class TravelSite(Site):
             travel / "approval/statements", work / "statements", dirs_exist_ok=True
         )
         with sqlite3.connect(work / "sql/business.sqlite") as db:
-            db.executescript((travel / "schema.sql").read_text())
+            schema = (travel / "schema.sql").read_text()
+            db.executescript(schema.replace("FG101", "FG216") if showcase else schema)
             db.executescript((travel / "approval/migration.sql").read_text())
+            if showcase:
+                db.executescript((travel / "centre/schema.sql").read_text())
+                shutil.copytree(
+                    travel / "centre/statements",
+                    work / "statements",
+                    dirs_exist_ok=True,
+                )
         for role, address in [("research", 49313), ("booking", 49314)]:
             token = secrets.token_hex(24)
             write(
@@ -64,7 +72,12 @@ class TravelSite(Site):
             )
             write(
                 work / (role + ".json"),
-                {"port": address, "bearer": token, "role": role},
+                {
+                    "port": address,
+                    "bearer": token,
+                    "role": role,
+                    "simulate_sold_out": showcase,
+                },
             )
         business = caps["itinerary"]["permissions"]
         listen = [
@@ -91,6 +104,10 @@ class TravelSite(Site):
             "traveller": ["deliver:traveller_decision"],
             "manager": ["deliver:manager_decision"],
         }
+        if showcase:
+            scopes["reconciler"] = ["invoke:state", "execution.reconcile", *manage]
+            scopes["specialist"] = ["deliver:specialist_decision"]
+            scopes["traveller"].append("deliver:replacement_decision")
         self.ids = {
             a: dict(actor=a, tenant="synthetic", scopes=sorted(set(v)))
             for a, v in scopes.items()
@@ -168,6 +185,28 @@ class TravelSite(Site):
         self.run_config = self.config(
             "execute", list(self.deploy["routes"]), durable=True
         )
+        if showcase:
+            admin = self.sign(
+                "booking-reconciliation",
+                infrastructure,
+                {
+                    "state": binding(
+                        "execution-store",
+                        "local.execution-store@1",
+                        [*manage, "execution.reconcile"],
+                        [mount("fs:state", work / "state", "/data", False)],
+                    )
+                },
+                True,
+            )
+            write(
+                work / "reconciler.json",
+                {
+                    **self.deploy,
+                    "routes": admin["routes"],
+                    "identities": {"reconciler": self.ids["reconciler"]},
+                },
+            )
         self.index_config = self.config("indexer", ["policy-index"])
         view = self.sign(
             "observation",
@@ -183,6 +222,26 @@ class TravelSite(Site):
             True,
         )
         history_grants = ["fs:history", "execution:observe-own"]
+        if showcase:
+            for target in ("research_supplier", "booking_supplier", "policies"):
+                history_grants.append("observe-input-digest:" + target)
+            for target, fields in {
+                "research_supplier": [
+                    "isError",
+                    "structuredContent/status",
+                    "structuredContent/origin",
+                    "structuredContent/destination",
+                ],
+                "booking_supplier": [
+                    "isError",
+                    "structuredContent/reference",
+                    "structuredContent/option",
+                ],
+                "policies": ["citations/0/id", "citations/0/version"],
+            }.items():
+                history_grants.extend(
+                    "observe-field:" + target + ":/" + field for field in fields
+                )
         history = self.sign(
             "history-observer",
             infrastructure,

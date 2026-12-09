@@ -20,6 +20,12 @@ jobs:
       - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts --all-targets -- -D warnings
       - run: cargo test --locked -p fastgentic-contracts
       - run: cargo test --locked -p fastgentic-records --lib
+      - name: Check recorded worker constraints and browser syntax
+        run: |
+          rustc --test examples/travel/approval/preferences.rs -o "$RUNNER_TEMP/travel-preferences"
+          "$RUNNER_TEMP/travel-preferences"
+          node --check examples/travel/centre/app.js
+          python3 -m compileall -q examples/travel/centre
       - run: python3 scripts/pr13/cloud-controls.py -v
       - run: python3 scripts/binstall/test_cache.py -v
   security:

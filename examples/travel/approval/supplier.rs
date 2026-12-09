@@ -1,4 +1,5 @@
 //! Application guest for the synthetic supplier and the recorded travel worker.
+mod preferences;
 wit_bindgen::generate!({path:"wit",world:"capability",generate_all});
 use fastgentic::runtime::{
     host,
@@ -17,6 +18,8 @@ struct Offer {
     mode: String,
     arrival: String,
     fare_gbp: u32,
+    departure: Option<String>,
+    currency: Option<String>,
 }
 
 async fn call(
@@ -87,7 +90,16 @@ async fn step(ctx: Context, input: &[u8]) -> Result<Value, ErrorCode> {
             )
             .await?;
             if reply["isError"] == true {
-                return Ok(json!({"booking_status":"booking_failed","reference":""}));
+                if reply["content"].as_array().is_some_and(|items| {
+                    items.iter().any(|item| {
+                        item["text"]
+                            .as_str()
+                            .is_some_and(|text| text.ends_with("option no longer available"))
+                    })
+                }) {
+                    return Ok(json!({"booking_status":"booking_failed","reference":""}));
+                }
+                return Err(ErrorCode::UnknownEffect);
             }
             let receipt = content(&reply)?;
             if receipt["case_id"] != case.case_id
@@ -125,6 +137,17 @@ async fn step(ctx: Context, input: &[u8]) -> Result<Value, ErrorCode> {
             {
                 return Err(ErrorCode::Conflict);
             }
+            if record["original_flight"] == "FG216"
+                && (content(&status)?["origin"] != "Amsterdam"
+                    || content(&status)?["destination"] != "London"
+                    || offers.iter().any(|v| {
+                        v.currency.as_deref() != Some("GBP")
+                            || v.departure.as_deref()
+                                != Some(if v.mode == "train" { "18:40" } else { "19:30" })
+                    }))
+            {
+                return Err(ErrorCode::Conflict);
+            }
             let policy = call(
                 "policies",
                 "travel.policies@1",
@@ -141,6 +164,16 @@ async fn step(ctx: Context, input: &[u8]) -> Result<Value, ErrorCode> {
                 .ok_or(ErrorCode::Incompatible)?;
             if citation["text"] != include_str!("travel-fares.txt").trim() {
                 return Err(ErrorCode::Incompatible);
+            }
+            if record["original_flight"] == "FG216" {
+                let request = record["preference"]
+                    .as_str()
+                    .ok_or(ErrorCode::Incompatible)?;
+                if let Some(reason) = preferences::referral(request) {
+                    return Ok(
+                        json!({"offers":"[]","policy":citation.to_string(),"recommendation":"","explanation":reason}),
+                    );
+                }
             }
             let fastest = record["preference"]
                 .as_str()

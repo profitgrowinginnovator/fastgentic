@@ -1,4 +1,5 @@
 """Verify authenticated durable decisions with a signed, non-travel application."""
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
@@ -55,9 +56,27 @@ def check(work):
         site.call("deliver", cfg, producer, *event(task, key, choice))
         task = site.call("resume", cfg, "noc", task["execution"])
         assert task["status"] == "waiting"
-    receipt = event(task, "answer", "reject")
-    first = site.call("deliver", cfg, "reviewer", *receipt)
-    assert site.call("deliver", cfg, "reviewer", *receipt) == first
+    # Two independent native processes submit different answers at the same revision.
+    submissions = [
+        event(task, "approve-race", "approve"),
+        event(task, "reject-race", "reject"),
+    ]
+
+    def deliver(args):
+        return subprocess.run(
+            [site.host, "deliver", cfg, "reviewer", *args],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(deliver, submissions))
+    winners = [i for i, result in enumerate(results) if result.returncode == 0]
+    assert len(winners) == 1, [r.returncode for r in results]
+    winner = winners[0]
+    first = json.loads(results[winner].stdout)
+    assert site.call("deliver", cfg, "reviewer", *submissions[winner]) == first
     stale = subprocess.run(
         [site.host, "deliver", cfg, "reviewer", *event(task, "stale", "approve")],
         capture_output=True,
@@ -68,10 +87,10 @@ def check(work):
     final = site.call("resume", cfg, "noc", task["execution"])
     assert json.loads(final["output_json"]) == {
         "invoice": "INV-9",
-        "decision": "reject",
+        "decision": ["approve", "reject"][winner],
     }
     print(
-        "Durable invoice review passed owner, grant, answer, replay and stale-revision checks"
+        "Durable invoice review passed owner, grant, answer, concurrent delivery, replay and stale-revision checks"
     )
 
 
