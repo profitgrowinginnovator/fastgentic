@@ -1,6 +1,6 @@
 # PR-13 — Unified CLI, developer experience and documentation
 
-Status: open. Local implementation and test results are recorded in [PR-13 evidence](../docs/evidence/PR-13.md). The live Cloud Run gate is pending. Depends on PR-00–PR-12 acceptance. This PR supplements the v4 architecture; it does not supersede its contracts. Do not mark earlier incomplete milestones as passed.
+Completed December 9, 2026. The private invoice deployment, authenticated scheduler, durable execution, replacement and rollback passed. The owner accepted deferred network teardown during Google’s Cloud SQL retention interval. [Qualification evidence](../../docs/evidence/PR-13.md)
 
 ## Objective
 
