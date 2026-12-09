@@ -32,7 +32,19 @@ done
 adb get-state | grep -qx device
 timeout 300 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]]; do sleep 2; done'
 adb shell wm dismiss-keyguard
-adb install "$RUNNER_TEMP/starter.apk"
+adb install --no-incremental "$RUNNER_TEMP/starter.apk"
+photo=/sdcard/Pictures/fastgentic-document.png
+expected=$(sha256sum "$script/document.png" | cut -d' ' -f1)
+# The external storage transport can disconnect briefly just after boot.
+for attempt in 1 2 3; do
+    if timeout 30 adb wait-for-device && timeout 30 adb shell mkdir -p /sdcard/Pictures &&
+        timeout 30 adb push "$script/document.png" "$photo" &&
+        [[ "$(timeout 30 adb shell sha256sum "$photo" | cut -d' ' -f1)" == "$expected" ]]; then
+        break
+    fi
+    if [[ "$attempt" = 3 ]]; then echo "Could not stage the verified picker fixture" >&2; exit 1; fi
+done
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/fastgentic-document.png
 adb shell am start -W -n com.helloworld/.MainActivity
 wait_for_controls() {
     local phase=$1
@@ -50,7 +62,8 @@ wait_for_controls() {
     return 1
 }
 wait_for_controls android
-adb shell input keyevent KEYCODE_HOME
+# Wait for the launcher to finish taking foreground before resuming the starter.
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
 adb shell am start -W -n com.helloworld/.MainActivity
 wait_for_controls foreground
 adb shell am force-stop com.helloworld

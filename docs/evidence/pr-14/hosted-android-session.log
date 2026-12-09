@@ -1,0 +1,7 @@
+2026-12-08T23:17:16.8985731Z Workspace rejected an invocation without a credential
+2026-12-08T23:18:12.4283782Z Workspace and assistant rendered the signed topology result
+2026-12-08T23:18:15.9559471Z Both results remained visible after background and foreground
+2026-12-08T23:18:33.8422104Z Android displayed its share sheet and returned to the authenticated workspace
+2026-12-08T23:18:42.9433880Z The workspace reported the interrupted connection and recovered after reconnect
+2026-12-08T23:19:11.7392193Z After process death, a protected execution bookmark restored the server snapshot after reauthentication
+2026-12-08T23:20:05.5581387Z System camera permission denied, picker cancelled, then synthetic photo selected for preview

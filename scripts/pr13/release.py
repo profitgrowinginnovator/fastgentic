@@ -92,6 +92,7 @@ for path, name in (
     (ROOT / "examples/embedded-react/app.jsx", "app.jsx"),
     (ROOT / "examples/embedded-react/index.html", "index.html"),
     (ROOT / "examples/embedded-react-native/NativeApp.jsx", "NativeApp.jsx"),
+    (ROOT / "examples/embedded-react-native/StarterApp.jsx", "StarterApp.jsx"),
     (ROOT / "sdk/babel.config.js", "babel.config.js"),
 ):
     copy(path, lib / "sdk" / name)

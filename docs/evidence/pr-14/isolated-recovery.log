@@ -1,0 +1,37 @@
+http://127.0.0.1:52050
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-58602-1796811630954128000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+Checkpoint before the assistant finished: {'executions': {'count': 1, 'sha256': '3916de861c84d8fef89cba79beca93572f8b5fc34289ca1e2bb882bed684041b'}, 'effects': {'count': 1, 'sha256': 'ecbf4833800c9751929b5868d020e2d5d0d6ea3a94b8ae4172b8eb3f7992b7c8'}}
+After the assistant finished: {
+  "executions": {
+    "count": 2,
+    "sha256": "9afd998c60ef33db17ef3db47b2d1f97508d1a264f52f8b0a59af6a498a6d3bb"
+  },
+  "effects": {
+    "count": 3,
+    "sha256": "2922bc22ee8ff92f6900d52fb370bf77f16ba9ca0c728143db0c09f9a7c4ac09"
+  }
+}
+After backend replacement and authenticated restore: {
+  "executions": {
+    "count": 2,
+    "sha256": "9afd998c60ef33db17ef3db47b2d1f97508d1a264f52f8b0a59af6a498a6d3bb"
+  },
+  "effects": {
+    "count": 3,
+    "sha256": "2922bc22ee8ff92f6900d52fb370bf77f16ba9ca0c728143db0c09f9a7c4ac09"
+  }
+}

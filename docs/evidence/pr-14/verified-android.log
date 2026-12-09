@@ -1,0 +1,7 @@
+2026-12-09T13:04:57.4285491Z Workspace rejected an invocation without a credential
+2026-12-09T13:05:48.0645678Z Workspace and assistant rendered the signed topology result
+2026-12-09T13:05:51.9610430Z Both results remained visible after background and foreground
+2026-12-09T13:06:28.9805964Z The workspace reported the interrupted connection and recovered after reconnect
+2026-12-09T13:06:53.7880969Z After process death, a protected execution bookmark restored the server snapshot after reauthentication
+2026-12-09T13:07:39.7935449Z System camera permission denied, picker cancelled, then synthetic photo selected for preview
+2026-12-09T13:08:03.5495825Z Native host navigation opened the shared signed onboarding flow and recorded consent

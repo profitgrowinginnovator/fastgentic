@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/publish-main.yml'
       - 'scripts/distribution/**'
@@ -32,6 +33,7 @@ jobs:
           distance=$(git rev-list --first-parent --count "$start..HEAD")
           echo "version=$series.$((patch + distance))" >> "$GITHUB_OUTPUT"
   build:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     permissions:
       actions: read
       contents: read

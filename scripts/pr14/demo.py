@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import json
 import re
+import secrets
 import runpy
 from pathlib import Path
 import socket
@@ -121,6 +122,29 @@ def observe(site, config, actor, raw, path):
     return 200, result if page or sharing else result["snapshot"]
 
 
+class LocalAccessTokens:
+    """Short-lived opaque tokens for the fixture's single authenticated noc operator."""
+    def __init__(self):
+        self._tokens = {}
+        self._lock = threading.Lock()
+
+    def issue(self):
+        now = time.monotonic()
+        with self._lock:
+            self._tokens = {key: end for key, end in self._tokens.items() if end > now}
+            if len(self._tokens) >= 64:
+                return 429, {"error": "too many active sessions"}
+            token = secrets.token_urlsafe(32)
+            self._tokens[token] = now + 20
+            return 200, {"access_token": token, "expires_in": 20}
+
+    def valid(self, authorization):
+        if not authorization.startswith("Bearer "):
+            return False
+        with self._lock:
+            return self._tokens.get(authorization[7:], 0) > time.monotonic()
+
+
 def serve(port, token_path, web_assets=None, state_dir=None):
     if state_dir:
         state_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -157,6 +181,7 @@ def serve(port, token_path, web_assets=None, state_dir=None):
         config = site.config("adapter", ["ag-ui", "topology", "sql"], durable=True)
         request = site.payload({"listen": f"127.0.0.1:{guest_port}"})
         gate = threading.Lock()
+        access = LocalAccessTokens()
         invoke = runpy.run_path(str(root / "cli/ingress.py"))["invoke"]
         public_routes = {
             "onboarding.start": ["start", "onboarding.start@1"],
@@ -204,6 +229,7 @@ def serve(port, token_path, web_assets=None, state_dir=None):
                     self.path
                     not in (
                         "/agent",
+                        "/local-access-token",
                         "/resume",
                         "/cancel",
                         "/snapshot",
@@ -217,10 +243,9 @@ def serve(port, token_path, web_assets=None, state_dir=None):
                     or self.headers.get("Origin", origin) != origin
                 ):
                     return self.send_error(403)
-                if not hmac.compare_digest(
-                    self.headers.get("Authorization", "").encode(),
-                    ("Bearer " + site.token).encode(),
-                ):
+                authorization = self.headers.get("Authorization", "")
+                operator = hmac.compare_digest(authorization.encode(), ("Bearer " + site.token).encode())
+                if not operator and (self.path == "/local-access-token" or not access.valid(authorization)):
                     return self.send_error(401)
                 try:
                     length = int(self.headers["Content-Length"])
@@ -240,7 +265,11 @@ def serve(port, token_path, web_assets=None, state_dir=None):
                 try:
                     if self.path != "/agent":
                         try:
-                            if self.path == "/discover":
+                            if self.path == "/local-access-token":
+                                if json.loads(data) != {}:
+                                    raise ValueError("invalid token exchange")
+                                code, result = access.issue()
+                            elif self.path == "/discover":
                                 if json.loads(data) != {}:
                                     raise ValueError("invalid discovery request")
                                 grants = site.deploy["identities"]["noc"]["scopes"]
@@ -283,6 +312,7 @@ def serve(port, token_path, web_assets=None, state_dir=None):
                             return self.send_error(504)
                         body = json.dumps(result).encode()
                         self.send_response(code)
+                        self.send_header("Cache-Control", "no-store")
                         self.send_header("Content-Type", "application/json")
                         self.send_header("Content-Length", str(len(body)))
                         self.end_headers()
@@ -323,7 +353,7 @@ def serve(port, token_path, web_assets=None, state_dir=None):
                                     "/agent",
                                     data,
                                     {
-                                        "Authorization": self.headers["Authorization"],
+                                        "Authorization": "Bearer " + site.token,
                                         "Content-Type": "application/json",
                                     },
                                 )
