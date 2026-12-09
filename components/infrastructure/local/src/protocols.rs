@@ -15,7 +15,25 @@ struct Target {
     target: String,
     contract: String,
     input_field: String,
+    #[serde(default)]
+    input_defaults: serde_json::Map<String, Value>,
     task_grants: Option<Vec<String>>,
+    task_lookup: Option<TaskLookup>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TaskLookup {
+    parent_route: String,
+    input_subscriptions: Vec<String>,
+}
+
+impl Target {
+    fn input(&self, text: &str) -> Vec<u8> {
+        let mut fields = self.input_defaults.clone();
+        fields.insert(self.input_field.clone(), Value::String(text.into()));
+        Value::Object(fields).to_string().into_bytes()
+    }
 }
 
 fn id(v: &Value) -> Option<&str> {
@@ -37,9 +55,7 @@ async fn dispatch(ctx: &Context, b: &Target, text: &str) -> Result<Value, ErrorC
         format!("invoke:{}", b.target),
         b.target.clone(),
         b.contract.clone(),
-        json!({(b.input_field.clone()):text})
-            .to_string()
-            .into_bytes(),
+        b.input(text),
         "protocol-request".into(),
     )
     .await
@@ -55,6 +71,62 @@ fn reply(stream: &mut TcpStream, status: u16, value: &Value) -> Result<(), Error
     transport::response(stream, status, value.to_string().as_bytes(), None, false)
         .map_err(|_| ErrorCode::Unavailable)
 }
+async fn get_task(ctx: &Context, b: &Target, params: &Value) -> Result<Value, (i32, &'static str)> {
+    let lookup = b.task_lookup.as_ref().ok_or((-32601, "Method not found"))?;
+    let task = id(&params["id"]).ok_or((-32602, "Invalid parameters"))?;
+    if params.get("tenant").is_some_and(|v| v != &ctx.tenant)
+        || !ctx.scopes.contains(&format!("delegate:{}", b.target))
+    {
+        return Err((-32001, "Task not found"));
+    }
+    let request = json!({"op":"observe_child","execution":task,"child":{
+        "target":b.target,"contract":b.contract,"parent_route":lookup.parent_route
+    }});
+    // Project through the WAC-composed provider under the authenticated caller.
+    // The lookup worker has a read-only history mount and holds its directory lock.
+    let mut observer = ctx.clone();
+    observer.capability = "execution-store".into();
+    if !observer.scopes.iter().any(|s| s == "fs:history") {
+        return Err((-32603, "Task observation unavailable"));
+    }
+    let result = state::step(observer, request.to_string().into_bytes(), None).await;
+    let data = match result {
+        StepResult::Completed(bytes) => serde_json::from_slice::<Value>(&bytes),
+        StepResult::Failed(f) if matches!(f.code, ErrorCode::Denied) => {
+            return Err((-32001, "Task not found"));
+        }
+        _ => return Err((-32603, "Task lookup unavailable")),
+    }
+    .map_err(|_| (-32603, "Invalid observation"))?;
+    let invalid = (-32603, "Invalid observation");
+    let parent = id(&data["parent"]).ok_or(invalid)?;
+    if data["execution"] != task {
+        return Err(invalid);
+    }
+    let state = match data["status"].as_str() {
+        Some("running" | "runnable") => "TASK_STATE_WORKING",
+        Some("waiting")
+            if lookup
+                .input_subscriptions
+                .iter()
+                .any(|v| data["subscription"] == *v) =>
+        {
+            "TASK_STATE_INPUT_REQUIRED"
+        }
+        Some("waiting") => "TASK_STATE_WORKING",
+        Some("failed") => "TASK_STATE_FAILED",
+        Some("cancelled") => "TASK_STATE_CANCELED",
+        Some("completed") => "TASK_STATE_COMPLETED",
+        _ => return Err(invalid),
+    };
+    let mut task_result = json!({"id":task,"contextId":parent,"status":{"state":state}});
+    if state == "TASK_STATE_COMPLETED" {
+        let output = data["output_json"].as_str().ok_or(invalid)?;
+        task_result["artifacts"] = json!([{"artifactId":"result","parts":[{"text":output}]}]);
+    }
+    Ok(task_result)
+}
+
 async fn a2a(
     stream: &mut TcpStream,
     ctx: &Context,
@@ -69,7 +141,9 @@ async fn a2a(
         .and_then(|p| p[0]["text"].as_str());
     let result = if v["jsonrpc"] != "2.0" || !(rpc_id.is_i64() || id(rpc_id).is_some()) {
         Err((-32600, "Invalid request"))
-    } else if v["method"] != "SendMessage" {
+    } else if v["method"] == "GetTask" {
+        get_task(ctx, b, &v["params"]).await
+    } else if v["method"] != "SendMessage" || ctx.scopes.iter().any(|s| s == "fs:history") {
         Err((-32601, "Method not found"))
     } else if v["params"].get("tenant").is_some_and(|t| t != &ctx.tenant)
         || msg.get("taskId").is_some()
@@ -86,7 +160,7 @@ async fn a2a(
         } else if let Some(grants) = &b.task_grants {
             match fastgentic::execution::delegation::spawn(
                 b.target.clone(), b.contract.clone(),
-                json!({(b.input_field.clone()):value}).to_string().into_bytes(),
+                b.input(value),
                 grants.clone(), "protocol-task".into()
             ).await {
                 StepResult::Completed(bytes) => String::from_utf8(bytes)

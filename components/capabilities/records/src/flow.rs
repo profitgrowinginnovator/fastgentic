@@ -40,6 +40,14 @@ pub enum Action {
         input: BTreeMap<String, String>,
         output: BTreeMap<String, String>,
     },
+    HumanChoice {
+        when: Option<String>,
+        assignee: String,
+        subscription: String,
+        choices: BTreeSet<String>,
+        into: String,
+        timeout_ms: u64,
+    },
     Reject,
 }
 #[derive(Serialize, Deserialize)]
@@ -47,6 +55,8 @@ pub enum Action {
 pub struct Checkpoint {
     pub step: usize,
     pub vars: Vars,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_until: Option<u64>,
 }
 impl Flow {
     pub fn validate(&self) -> bool {
@@ -136,6 +146,34 @@ impl Flow {
                             true
                         }
                 }
+                Action::HumanChoice {
+                    when,
+                    assignee,
+                    subscription,
+                    choices,
+                    into,
+                    timeout_ms,
+                } => {
+                    depth == 0
+                        && when.as_ref().is_none_or(|field| {
+                            known.contains(field)
+                                && self.fields.get(field) == Some(&Ty::Boolean)
+                                && known.contains(into)
+                        })
+                        && identifier(assignee)
+                        && identifier(subscription)
+                        && !matches!(subscription.as_str(), "effects" | "retry")
+                        && (1..=86_400_000).contains(timeout_ms)
+                        && (1..=32).contains(&choices.len())
+                        && choices
+                            .iter()
+                            .all(|choice| !choice.is_empty() && choice.len() <= 128)
+                        && self.fields.get(into) == Some(&Ty::Text)
+                        && {
+                            known.insert(into.clone());
+                            true
+                        }
+                }
                 Action::Reject => true,
             };
             if !ok {
@@ -143,5 +181,29 @@ impl Flow {
             }
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Flow;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn conditional_human_task_requires_a_typed_condition_and_a_default_answer() {
+        let definition: Value = serde_json::from_str(include_str!(
+            "../../../../examples/travel/approval/application.json"
+        ))
+        .unwrap();
+        let config = &definition["capabilities"]["itinerary"]["config"];
+        let flow: Flow = serde_json::from_value(config.clone()).unwrap();
+        assert!(flow.validate());
+        let mut invalid = config.clone();
+        let steps = invalid["steps"].as_array_mut().unwrap();
+        steps.retain(|s| !(s["op"] == "set" && s["into"] == "decision"));
+        assert!(!serde_json::from_value::<Flow>(invalid).unwrap().validate());
+        let mut invalid = config.clone();
+        invalid["fields"]["needs_manager"] = json!("text");
+        assert!(!serde_json::from_value::<Flow>(invalid).unwrap().validate());
     }
 }
