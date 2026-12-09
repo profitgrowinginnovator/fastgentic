@@ -58,6 +58,27 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      # The two original seed archives already contain their native tools.
+      - name: Restore the signed installer containing native WAC and wasm-tools
+        if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-unknown-linux-gnu'
+        id: tool-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/qualified-tool-installer
+          key: fastgentic-signed-tools-v0.2.0-${{ matrix.target }}
+      - name: Set up precompiled cargo-binstall
+        if: steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true'
+        uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        with:
+          version: v1.29.0
+      - name: Download the signed tool installer
+        if: steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          mkdir -p target/qualified-tool-installer
+          cargo-binstall --no-confirm --no-track --no-symlinks --disable-telemetry --only-signed \
+            --strategies crate-meta-data --targets "${{ matrix.target }}" \
+            --install-path target/qualified-tool-installer fastgentic@0.2.0
       - name: Check Windows grants across accounts and process lifetimes
         if: runner.os == 'Windows'
         shell: pwsh

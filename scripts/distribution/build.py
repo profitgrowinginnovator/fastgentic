@@ -24,6 +24,15 @@ SEEDS = {
 }
 
 
+# Published v0.2.0 installers carry the already-qualified native build tools.
+TOOL_INSTALLERS = {
+    "x86_64-apple-darwin": "19768d84498866170f2033253448c1c659ac8bd4ea26a5209f92caf7eedd003e",
+    "aarch64-unknown-linux-gnu": "6e54d40b37f9771a638919c39183e4a2db867943620c13f67605561bd9c3b2e0",
+    "x86_64-pc-windows-msvc": "9a0ab4d96631f86bb5c4247fc94a180f828baebe530f6199c5f3adc21136aa3d",
+    "aarch64-pc-windows-msvc": "500b4895e017fcda91f759e4f716d99680891681079eb97019e004c675a1f117",
+}
+
+
 def run(*args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
@@ -31,6 +40,20 @@ def run(*args, **kwargs):
 def checksum(path):
     with path.open("rb") as src:
         return hashlib.file_digest(src, "sha256").hexdigest()
+
+
+def restore_packaged_tools(installer, triple, temp, tools, toolpaths, suffix):
+    if not installer.is_file() or checksum(installer) != TOOL_INSTALLERS[triple]:
+        sys.exit("Restore the signed v0.2.0 tool installer for " + triple)
+    cache = temp / "tool-cache"
+    cache.mkdir(mode=0o700)
+    run(installer, "--version", timeout=180,
+        env={**os.environ, "XDG_CACHE_HOME": str(cache), "LOCALAPPDATA": str(cache)})
+    roots = list(cache.glob("**/libexec/fastgentic/tools"))
+    if len(roots) != 1:
+        sys.exit("Expected one tool directory in the verified release.")
+    for name, source in toolpaths.items():
+        shutil.copy2(roots[0] / (source + suffix), tools / (name + suffix))
 
 
 def frozen_engines(triple, version, temp, native, receipt, run_id):
@@ -136,8 +159,8 @@ def main(triple, version):
         for name, source in toolpaths.items():
             shutil.copy2(base / "tools" / source, tools / name)
     else:
-        for name, ver in (("wac-cli", "0.12.0"), ("wasm-tools", "1.264.0")):
-            run("cargo", "install", "--locked", "--version", ver, "--root", tools.parent, name)
+        installer = target / "qualified-tool-installer" / ("fastgentic" + suffix)
+        restore_packaged_tools(installer, triple, temp, tools, toolpaths, suffix)
     lib_root = base.parent.parent
     os.environ["FASTGENTIC_BUILD_TOOLCHAIN"] = "+1.97.0"
     run("cargo", "fetch", "--locked")

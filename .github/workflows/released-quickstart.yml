@@ -17,11 +17,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        with:
+          version: v1.29.0
       - name: Install the signed public release through crates.io
         run: |
-          rustup toolchain install stable --profile minimal
-          cargo +stable install cargo-binstall --locked
-          cargo +stable binstall fastgentic --no-confirm --strategies crate-meta-data --only-signed
+          cargo-binstall fastgentic --no-confirm --strategies crate-meta-data --only-signed
       - name: Exercise the installed release in an empty directory
         run: |
           fastgentic doctor
