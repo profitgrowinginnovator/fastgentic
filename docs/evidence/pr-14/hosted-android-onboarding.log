@@ -1,0 +1,5 @@
+2026-12-09T08:21:15.6279505Z Workspace rejected an invocation without a credential
+2026-12-09T08:22:46.2586773Z The workspace reported the interrupted connection and recovered after reconnect
+2026-12-09T08:23:15.9100678Z After process death, a protected execution bookmark restored the server snapshot after reauthentication
+2026-12-09T08:24:10.3039370Z System camera permission denied, picker cancelled, then synthetic photo selected for preview
+2026-12-09T08:24:35.4487701Z Native host navigation opened the shared signed onboarding flow and recorded consent

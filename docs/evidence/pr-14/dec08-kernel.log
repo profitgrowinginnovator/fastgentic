@@ -1,0 +1,21 @@
+   Compiling fastgentic-kernel v0.1.0 (crates/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 19s
+     Running tests/invoice.rs (target/debug/deps/invoice-2c0e2b425177ebdc)
+
+running 1 test
+test invoice_restart_and_transactions has been running for over 60 seconds
+test invoice_restart_and_transactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 608.62s
+
+     Running tests/signed_runtime.rs (target/debug/deps/signed_runtime-dc0dd7f0b60f612c)
+
+running 4 tests
+test signatures_and_tampering_fail_closed ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signed_component_identity_and_boundaries ... ok
+test bounded_reentrancy_fuel_memory_timeout_and_cancel has been running for over 60 seconds
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.60s
+

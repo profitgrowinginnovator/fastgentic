@@ -152,12 +152,13 @@ with tempfile.TemporaryDirectory() as tmp:
                     flush=True,
                 )
             browser.close()
+        runtime = "target/pr-14/runtime" if os.environ.get("FASTGENTIC_MOBILE_PLATFORM") else "target/pr-11/runtime"
         for path in (
             "target/pr-12/application/application.wasm",
             "target/pr-14/onboarding/application.wasm",
             "target/pr-14/embedded-infrastructure.wasm",
-            "target/pr-11/runtime/fastgentic-host",
-            "target/pr-11/runtime/fastgentic-compiler",
+            runtime + "/fastgentic-host",
+            runtime + "/fastgentic-compiler",
         ):
             print(path, hashlib.sha256((root / path).read_bytes()).hexdigest())
     finally:

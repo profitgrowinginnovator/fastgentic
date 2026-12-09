@@ -1,6 +1,15 @@
 import XCTest
 
 final class SignedSession: XCTestCase {
+    private func authorize(_ app: XCUIApplication) throws {
+        let field = app.secureTextFields["Local access token"]
+        XCTAssertTrue(field.waitForExistence(timeout: 45))
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "session", withExtension: "txt"))
+        let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        field.tap()
+        field.typeText(token + "\n")
+    }
+
     func testAuthenticatedSession() throws {
         let app = XCUIApplication()
         app.launch()
@@ -8,24 +17,121 @@ final class SignedSession: XCTestCase {
         XCTAssertTrue(read.waitForExistence(timeout: 45))
         read.tap()
         XCTAssertTrue(app.staticTexts["Request failed"].waitForExistence(timeout: 45))
-        let field = app.secureTextFields["Local access token"]
-        XCTAssertTrue(field.exists)
-        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "session", withExtension: "txt"))
-        let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-        field.tap()
-        field.typeText(token)
+        try authorize(app)
         read.tap()
         let answers = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "field-tech"))
         XCTAssertTrue(answers.firstMatch.waitForExistence(timeout: 150))
+        // The fixture access token lives for 20 seconds. The assistant must renew
+        // it without prompting the operator or repeating the workspace action.
+        Thread.sleep(forTimeInterval: 21)
         app.buttons["Ask about this node"].tap()
-        let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in answers.count == 2 }, object: nil)
+        let assistantAnswer = app.staticTexts["fastgentic-assistant-answer"]
+        let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            assistantAnswer.exists && assistantAnswer.label.contains("field-tech") &&
+                app.buttons["Ask about this node"].isHittable && !app.buttons["Working…"].exists &&
+                !app.staticTexts["Request failed"].exists
+        }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 150), .completed)
+        XCTAssertFalse(app.staticTexts["Execution bookmark unavailable"].exists, "The simulator app could not persist its Keychain bookmark")
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertEqual(answers.count, 2)
+        XCTAssertTrue(assistantAnswer.label.contains("field-tech"))
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.name = "authenticated-ios"
         picture.lifetime = .keepAlways
         add(picture)
+
+        app.terminate()
+    }
+
+    func testRestoreAfterBackendRestart() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let restore = app.buttons["Restore previous execution"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 45))
+        restore.tap()
+        XCTAssertTrue(app.staticTexts["Request failed"].waitForExistence(timeout: 45))
+        try authorize(app)
+        restore.tap()
+        let answer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "field-tech")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 150))
+        let restored = XCTAttachment(screenshot: app.screenshot())
+        restored.name = "restored-ios"
+        restored.lifetime = .keepAlways
+        add(restored)
+
+        app.terminate()
+    }
+
+    func testDocumentPicker() throws {
+        let app = XCUIApplication()
+        app.launch()
+        try authorize(app)
+        app.buttons["Read topology record"].tap()
+        let choose = app.buttons["Choose document photo"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 150))
+        choose.tap()
+        let cancel = app.buttons["Cancel"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        cancel.tap()
+        XCTAssertTrue(app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30))
+        choose.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        // The system sheet also contains an image in its privacy banner. Its
+        // square photo tiles are separate accessibility elements in the grid.
+        // The system picker updates its hierarchy as it loads thumbnails.
+        // Read frames from one immutable snapshot, then tap the newest photo.
+        var tile: CGRect?
+        let gridReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let root = try? app.snapshot() else { return false }
+            var remaining = root.children
+            var photos = [CGRect]()
+            while let item = remaining.popLast() {
+                let frame = item.frame
+                if item.elementType == .image && frame.width >= root.frame.width / 5 &&
+                    frame.width <= root.frame.width / 2 && abs(frame.width - frame.height) <= 4 &&
+                    root.frame.contains(frame) {
+                    photos.append(frame)
+                }
+                remaining.append(contentsOf: item.children)
+            }
+            tile = photos.min { a, b in
+                a.minY == b.minY ? a.minX < b.minX : a.minY < b.minY
+            }
+            return tile != nil
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [gridReady], timeout: 30), .completed)
+        let photo = try XCTUnwrap(tile)
+        let screen = app.frame
+        app.coordinate(withNormalizedOffset: CGVector(dx: (photo.midX - screen.minX) / screen.width,
+                                                       dy: (photo.midY - screen.minY) / screen.height)).tap()
+        XCTAssertTrue(app.staticTexts["Document preview ready"].waitForExistence(timeout: 45))
+
+        let receipt = XCTAttachment(screenshot: app.screenshot())
+        receipt.name = "picker-ios"
+        receipt.lifetime = .keepAlways
+        add(receipt)
+        let preview = app.descendants(matching: .any)["selected-document-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertEqual(preview.label, "Selected document preview, 80 by 100 pixels")
+    }
+
+    func testOnboardingConsent() throws {
+        let app = XCUIApplication()
+        app.launch()
+        try authorize(app)
+        app.buttons["Onboarding desk"].tap()
+        let record = app.buttons["Record consent"]
+        XCTAssertTrue(record.waitForExistence(timeout: 30))
+        record.tap()
+        XCTAssertTrue(app.buttons["Consent received"].waitForExistence(timeout: 10))
+        app.buttons["Record onboarding"].tap()
+        let stage = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "awaiting_identity_check")).firstMatch
+        let accepted = stage.waitForExistence(timeout: 190)
+        let receipt = XCTAttachment(screenshot: app.screenshot())
+        receipt.name = "onboarding-ios"
+        receipt.lifetime = .keepAlways
+        add(receipt)
+        XCTAssertTrue(accepted, "Request failed visible: \(app.staticTexts["Request failed"].exists)")
     }
 }
