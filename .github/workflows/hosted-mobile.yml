@@ -57,7 +57,7 @@ jobs:
           - { platform: ios, runner: macos-26 }
     concurrency:
       group: hosted-native-${{ github.ref }}-${{ matrix.platform }}
-      cancel-in-progress: true
+      cancel-in-progress: false
     runs-on: ${{ matrix.runner }}
     env:
       FASTGENTIC_MOBILE_PLATFORM: ${{ matrix.platform == 'ios' && 'macos-arm64' || 'linux-amd64' }}
