@@ -37,6 +37,9 @@ The CLI carries its compiler, kernel and composition tools. The first invocation
 
 ## Try the travel assistant
 
+**Your flight was cancelled. Get home.** The 18:40 train costs £145. A replacement flight gets you there fifteen minutes sooner for £385. Even a digital travel agent has to ask someone about that £240. Try the [source-checkout approval demo](examples/travel/approval/README.md) to play the traveller and the manager. The packaged quickstart below starts with the fare decision.
+
+
 With the example-enabled release installed, start a project and run it:
 
 ```sh

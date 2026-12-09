@@ -11,11 +11,23 @@ struct Page {
     op: String,
     execution: String,
     after: Option<String>,
+    child: Option<ChildBinding>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChildBinding {
+    parent_route: String,
+    target: String,
+    contract: String,
 }
 
 pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let req: Page = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
-    if !matches!(req.op.as_str(), "observe" | "share_reference")
+    if !matches!(
+        req.op.as_str(),
+        "observe" | "share_reference" | "observe_child"
+    ) || (req.op == "observe_child") != req.child.is_some()
         || req.execution.len() > 160
         || req.after.as_ref().is_some_and(|id| id.len() > 256)
     {
@@ -64,6 +76,28 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let state: Execution = serde_json::from_str(&raw).map_err(|_| ErrorCode::Incompatible)?;
     if state.actor != ctx.actor || state.tenant != ctx.tenant || state.id != req.execution {
         return Err(ErrorCode::Denied);
+    }
+    if let Some(binding) = req.child {
+        let parent = state.parent.as_ref().ok_or(ErrorCode::Denied)?;
+        if state.route != binding.target || state.contract != binding.contract {
+            return Err(ErrorCode::Denied);
+        }
+        let matches: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM executions WHERE tenant=? AND id=?
+             AND json_extract(record,'$.actor')=? AND json_extract(record,'$.route')=?)",
+                params![ctx.tenant, parent, ctx.actor, binding.parent_route],
+                |row| row.get(0),
+            )
+            .map_err(|_| ErrorCode::Unavailable)?;
+        if !matches {
+            return Err(ErrorCode::Denied);
+        }
+        return serde_json::to_vec(
+            &json!({"execution":state.id,"parent":parent,"status":state.status,
+            "subscription":state.subscription,"output_json":state.output_json}),
+        )
+        .map_err(|_| ErrorCode::Internal);
     }
     if req.op == "share_reference" {
         if !ctx.scopes.iter().any(|s| s == "execution:share-reference") {

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "application_id": "invoice_exception",
+  "version": "1.0.0",
+  "capabilities": {
+    "review": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "inputs": ["invoice"],
+        "fields": {"invoice":"text","decision":"text"},
+        "steps": [{
+          "op":"human_choice",
+          "assignee":"reviewer",
+          "subscription":"invoice_decision",
+          "choices":["approve","reject"],
+          "into":"decision",
+          "timeout_ms":600000
+        }],
+        "outputs":{"invoice":"invoice","decision":"decision"}
+      },
+      "permissions":[]
+    }
+  },
+  "exports":{"review":{"protocols":[]}}
+}
