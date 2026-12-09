@@ -45,3 +45,28 @@ The hosted mobile workflow caches npm downloads, Gradle dependencies and reusabl
 In the bare network starter, a completed or restored workspace exposes **Choose document photo** and **Photograph a document**. Each button rechecks access to the execution. Choosing a photo opens the system's selection UI. Taking a photo asks for camera access when the device supports it. Cancelling returns to the workspace. The starter displays the selected image locally and discards the preview when the workspace closes. A customer integrating document submission should use the separately authorized reviewed-document import.
 
 The native image picker is an MIT-licensed dependency of this starter. The headless and React Native SDK packages do not require it. The hosted suites use a synthetic image for photo selection. Simulator results cannot qualify physical camera capture.
+
+
+## Iterating on native qualification
+
+Keep the PR in draft while changing the starter or its device tests. The mobile preflight runs on Linux. The normal SDK, Rust and security checks continue to run. Marking the PR ready for review triggers the full native suite and, for changes covered by release packaging, the six-platform packaging checks. Publication still runs on main.
+
+From the repository root, run the mobile harness syntax checks locally:
+
+```sh
+bash scripts/pr14/hosted/preflight.sh
+```
+
+With the signed fixtures installed, reproduce the durable checkpoint comparison locally on Apple Silicon:
+
+```sh
+FASTGENTIC_MOBILE_PLATFORM=macos-arm64 python3 scripts/pr14/recovery-regression.py
+```
+
+For a device-specific issue, push a feature branch and dispatch just the affected test. Substitute the name of your branch:
+
+```sh
+gh workflow run hosted-mobile.yml --ref YOUR_BRANCH -f scope=ios-picker
+```
+
+Available scopes are `preflight`, `android`, `ios-onboarding`, `ios-picker`, `ios-recovery`, `ios` and `full`. The two standalone UI tests sign in against the real backend. Recovery runs both sides of the credential rotation and verifies durable state. A focused receipt covers only its selected scope. Full qualification runs both platforms from fresh installations.

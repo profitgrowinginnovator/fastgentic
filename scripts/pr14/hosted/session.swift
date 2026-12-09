@@ -67,7 +67,7 @@ final class SignedSession: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         try authorize(app)
-        app.buttons["Restore previous execution"].tap()
+        app.buttons["Read topology record"].tap()
         let choose = app.buttons["Choose document photo"]
         XCTAssertTrue(choose.waitForExistence(timeout: 150))
         choose.tap()

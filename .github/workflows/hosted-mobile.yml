@@ -1,17 +1,52 @@
 name: Hosted native starter
 on:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: Device qualification to run
+        type: choice
+        default: full
+        options: [full, preflight, android, ios, ios-recovery, ios-onboarding, ios-picker]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/hosted-mobile.yml'
       - 'scripts/pr14/hosted/**'
+      - 'scripts/pr14/recovery-regression.py'
+      - 'scripts/pr14/demo.py'
       - 'sdk/**'
       - 'cli/sdk_init.py'
       - 'examples/embedded-react-native/**'
 permissions:
   contents: read
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash scripts/pr14/hosted/preflight.sh
+      - id: select
+        env:
+          SCOPE: ${{ inputs.scope || 'full' }}
+        run: |
+          android='{"platform":"android","runner":"ubuntu-24.04"}'
+          ios='{"platform":"ios","runner":"macos-26"}'
+          case "$SCOPE" in
+            preflight) platforms="" ;;
+            full) platforms="$android,$ios" ;;
+            android) platforms="$android" ;;
+            ios|ios-recovery|ios-onboarding|ios-picker) platforms="$ios" ;;
+            *) exit 1 ;;
+          esac
+          echo "matrix={\"include\":[$platforms]}" >> "$GITHUB_OUTPUT"
   fixtures:
+    needs: preflight
+    if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -47,19 +82,17 @@ jobs:
           path: ${{ runner.temp }}/mobile-fixtures.tgz
           retention-days: 3
   render:
-    needs: fixtures
+    needs: [preflight, fixtures]
     name: Native render (${{ matrix.platform }})
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { platform: android, runner: ubuntu-24.04 }
-          - { platform: ios, runner: macos-26 }
+      matrix: ${{ fromJSON(needs.preflight.outputs.matrix) }}
     concurrency:
       group: hosted-native-${{ github.ref }}-${{ matrix.platform }}
       cancel-in-progress: false
     runs-on: ${{ matrix.runner }}
     env:
+      MOBILE_SCOPE: ${{ inputs.scope || 'full' }}
       FASTGENTIC_MOBILE_PLATFORM: ${{ matrix.platform == 'ios' && 'macos-arm64' || 'linux-amd64' }}
     timeout-minutes: 60
     steps:
