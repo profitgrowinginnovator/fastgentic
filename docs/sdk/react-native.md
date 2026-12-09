@@ -6,7 +6,9 @@ The bare starter embeds the workspace in a native screen. The host application s
 | --- | --- |
 | Bare React Native 0.88.2 | Generated native projects target iOS and Android. See the evidence for bundle and device results. |
 | Expo | Compatibility with Expo Go and custom development clients is unverified. |
-| Device lifecycle | Background, process termination, credential restoration and biometric or camera prompts need device qualification. |
+| Android API 36 emulator | Authenticated invocation, backgrounding, reconnection and secure bookmark recovery after process death passed. The emulator presented the camera permission dialog and system photo picker. [Device run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/48182381856/job/147894708413) |
+| iOS simulator | Authenticated invocation, access-token renewal and backgrounding passed on Xcode 26.6. [XCTest evidence](../evidence/pr-14/hosted-ios-authenticated.json) |
+| Physical hardware | Camera capture and biometrics remain experimental. |
 
 The [starter instructions](getting-started.md) cover loopback access. Use HTTPS and your application's authenticated session for remote endpoints. See the [native screen](../../examples/embedded-react-native/NativeApp.jsx) and [qualification evidence](../evidence/PR-14.md).
 
@@ -28,7 +30,7 @@ The release's bare template requests Android compile SDK 37, build-tools 37.0.0 
 JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home target/pr-14/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root="$PWD/target/pr-14/android-sdk" --licenses
 ```
 
-The selected Apple toolchain is Command Line Tools. Full Xcode and a compatible iOS simulator runtime are needed for the iOS starter. JavaScript bundle builds and browser-based mobile simulations have passed. Native rendering, OS permission prompts, secure storage, lifecycle recovery and device hardware remain unqualified on both platforms. [Native preflight](../evidence/pr-14/native-preflight.log)
+Local iOS builds require full Xcode and a compatible simulator runtime. The hosted qualification runs the generated app and XCTest on a macOS runner, so you can use the hosted path with only Command Line Tools installed locally.
 
 ## Testing iOS without a local Xcode installation
 

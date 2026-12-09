@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, Image, PermissionsAndroid, Platform, Text, useColorScheme, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as Keychain from "react-native-keychain";
 import { fetch as nativeFetch } from "react-native-nitro-fetch";
 import { useFastgentic } from "@fastgentic/react-native";
@@ -125,8 +126,10 @@ export default function App() {
   }
 
   if (!ready) return <Text>Loading workspace</Text>;
-  return <View style={{ flex: 1 }}>
-    {storageError && <Text accessibilityRole="alert">Execution bookmark unavailable</Text>}
-    <NativeApp navigationColor={navigationColor} DocumentCapture={DocumentCapture} accessTokenProvider={accessTokenProvider} fetch={transport} previousExecution={bookmark} rememberExecution={remember} />
-  </View>;
+  return <SafeAreaProvider>
+    <SafeAreaView style={{ flex: 1 }}>
+      {storageError && <Text accessibilityRole="alert">Execution bookmark unavailable</Text>}
+      <NativeApp navigationColor={navigationColor} DocumentCapture={DocumentCapture} accessTokenProvider={accessTokenProvider} fetch={transport} previousExecution={bookmark} rememberExecution={remember} />
+    </SafeAreaView>
+  </SafeAreaProvider>;
 }
