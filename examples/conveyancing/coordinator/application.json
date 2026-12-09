@@ -8,6 +8,9 @@
   "exports": {
     "agree": {
       "protocols": []
+    },
+    "follow_case": {
+      "protocols": []
     }
   },
   "capabilities": {
@@ -108,6 +111,77 @@
           "case_id": "case_id",
           "revision": "revision",
           "price_pence": "price_pence"
+        }
+      }
+    },
+    "follow_case": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:case_status",
+        "invoke:sql",
+        "sql:case_status_get"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "date_event": "text",
+          "registry_event": "text",
+          "stage": "text",
+          "revision": "integer"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "clock",
+            "subscription": "completion_due",
+            "choices": [
+              "due"
+            ],
+            "into": "date_event",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "human_choice",
+            "assignee": "registrar",
+            "subscription": "registration_ack",
+            "choices": [
+              "registered"
+            ],
+            "into": "registry_event",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "case_status",
+            "contract": "coordinator.case_status@1",
+            "input": {
+              "case_id": "case_id"
+            },
+            "output": {
+              "stage": "stage",
+              "revision": "revision"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "stage",
+            "equals": "registered",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "stage": "stage",
+          "revision": "revision"
         }
       }
     }

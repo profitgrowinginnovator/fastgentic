@@ -1,0 +1,24 @@
+Buyer clearance local-65084-1796850289644774000 {
+  case_id: 'FG-CONV-001',
+  cleared_reviews: 3,
+  price_pence: 61500000,
+  required_reviews: 3,
+  revision: 2,
+  status: 'ready',
+  verified_sources: 3
+} case local-44967-1796849869318111000
+reconcile local-68082-1796850344118709000
+set_date local-68521-1796850353066258000
+exchange local-69869-1796850375674692000
+date_reached local-71444-1796850404342041000
+confirm_funds local-73314-1796850438642178000
+report_fraud local-73696-1796850445544678000
+verify_payee local-74794-1796850466052523000
+report_fraud local-75176-1796850472856732000
+verify_payee local-76192-1796850490567904000
+complete local-76494-1796850496505842000
+release_keys local-76835-1796850502236003000
+release_keys local-77136-1796850508118780000
+register local-77460-1796850513955665000
+Registered case local-44967-1796849869318111000 {"case_id":"FG-CONV-001","revision":2,"stage":"registered"}
+Simulated completion, two independent fraud holds and one key release verified.

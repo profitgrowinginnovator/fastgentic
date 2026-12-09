@@ -1,1 +1,1 @@
-INSERT INTO artifact(case_id,digest,document,version) SELECT ?1,?2,?3,?4 WHERE EXISTS(SELECT 1 FROM question WHERE case_id=?1) ON CONFLICT DO NOTHING
+INSERT INTO artifact(case_id,digest,document,version) SELECT ?1,?2,?3,?4 WHERE EXISTS(SELECT 1 FROM question WHERE case_id=?1 AND subject=?3 AND status='open') AND ?4=(SELECT coalesce(max(version),0)+1 FROM artifact WHERE case_id=?1 AND document=?3) ON CONFLICT DO NOTHING

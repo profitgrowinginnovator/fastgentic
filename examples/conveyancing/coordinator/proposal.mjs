@@ -75,18 +75,7 @@ export async function propose(cwd, key, case_id, baseRevision, price_pence) {
       row.price_pence !== price_pence
     )
       throw Error("Unexpected signed application output");
-    const envelope = {
-      source: "buyer-firm",
-      audience: "coordinator",
-      case_id: row.case_id,
-      revision: row.revision,
-      price_pence: row.price_pence,
-      execution: r.execution,
-    };
-    return {
-      ...envelope,
-      signature: sign(null, bytes(envelope), key).toString("base64"),
-    };
+    return signProposal(row, r.execution, key);
   } finally {
     if (service && service.exitCode === null && service.signalCode === null) {
       service.kill();
@@ -98,6 +87,26 @@ export async function propose(cwd, key, case_id, baseRevision, price_pence) {
       }
     }
   }
+}
+export function signProposal(row, execution, key) {
+  if (
+    row.status !== "proposed" ||
+    !Number.isSafeInteger(row.price_pence) ||
+    !Number.isSafeInteger(row.revision)
+  )
+    throw Error("Invalid buyer firm proposal");
+  const envelope = {
+    source: "buyer-firm",
+    audience: "coordinator",
+    case_id: row.case_id,
+    revision: row.revision,
+    price_pence: row.price_pence,
+    execution,
+  };
+  return {
+    ...envelope,
+    signature: sign(null, bytes(envelope), key).toString("base64"),
+  };
 }
 export async function receive(dir, envelope) {
   const authority = read(join(dir, "proposal-authority.json"));

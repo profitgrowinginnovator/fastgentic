@@ -1545,6 +1545,410 @@
           }
         ]
       }
+    },
+    "create_case": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:create_case_get",
+        "sql:create_case_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "sale": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "title": "text",
+              "address": "text",
+              "price_pence": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "title": "text",
+          "address": "text",
+          "price_pence": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "title": "title",
+          "address": "address",
+          "price_pence": "price_pence"
+        },
+        "output_types": {
+          "case_id": "text",
+          "title": "text",
+          "address": "text",
+          "price_pence": "integer"
+        },
+        "statements": [
+          {
+            "entity": "sale",
+            "id": "create_case_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "title",
+                "title"
+              ],
+              [
+                "address",
+                "address"
+              ],
+              [
+                "price_pence",
+                "price_pence"
+              ]
+            ]
+          },
+          {
+            "entity": "sale",
+            "id": "create_case_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "title",
+              "address",
+              "price_pence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "title",
+                "title"
+              ],
+              [
+                "address",
+                "address"
+              ],
+              [
+                "price_pence",
+                "price_pence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "instruct_buyer": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:instruct_buyer_get",
+        "sql:instruct_buyer_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "participant": {
+            "key": "actor",
+            "fields": {
+              "case_id": "text",
+              "actor": "text",
+              "fingerprint": "text",
+              "instruction": "text",
+              "earliest": "integer",
+              "latest": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "actor": "text",
+          "fingerprint": "text",
+          "instruction": "text",
+          "earliest": "integer",
+          "latest": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "actor": "actor",
+          "fingerprint": "fingerprint",
+          "instruction": "instruction",
+          "earliest": "earliest",
+          "latest": "latest"
+        },
+        "output_types": {
+          "case_id": "text",
+          "actor": "text",
+          "fingerprint": "text",
+          "instruction": "text",
+          "earliest": "integer",
+          "latest": "integer"
+        },
+        "statements": [
+          {
+            "entity": "participant",
+            "id": "instruct_buyer_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "fingerprint",
+                "fingerprint"
+              ],
+              [
+                "instruction",
+                "instruction"
+              ],
+              [
+                "earliest",
+                "earliest"
+              ],
+              [
+                "latest",
+                "latest"
+              ]
+            ]
+          },
+          {
+            "entity": "participant",
+            "id": "instruct_buyer_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "actor",
+              "fingerprint",
+              "instruction",
+              "earliest",
+              "latest"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "fingerprint",
+                "fingerprint"
+              ],
+              [
+                "instruction",
+                "instruction"
+              ],
+              [
+                "earliest",
+                "earliest"
+              ],
+              [
+                "latest",
+                "latest"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "instruct_seller": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:instruct_seller_get",
+        "sql:instruct_seller_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "participant": {
+            "key": "actor",
+            "fields": {
+              "case_id": "text",
+              "actor": "text",
+              "fingerprint": "text",
+              "instruction": "text",
+              "earliest": "integer",
+              "latest": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "actor": "text",
+          "fingerprint": "text",
+          "instruction": "text",
+          "earliest": "integer",
+          "latest": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "actor": "actor",
+          "fingerprint": "fingerprint",
+          "instruction": "instruction",
+          "earliest": "earliest",
+          "latest": "latest"
+        },
+        "output_types": {
+          "case_id": "text",
+          "actor": "text",
+          "fingerprint": "text",
+          "instruction": "text",
+          "earliest": "integer",
+          "latest": "integer"
+        },
+        "statements": [
+          {
+            "entity": "participant",
+            "id": "instruct_seller_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "fingerprint",
+                "fingerprint"
+              ],
+              [
+                "instruction",
+                "instruction"
+              ],
+              [
+                "earliest",
+                "earliest"
+              ],
+              [
+                "latest",
+                "latest"
+              ]
+            ]
+          },
+          {
+            "entity": "participant",
+            "id": "instruct_seller_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "actor",
+              "fingerprint",
+              "instruction",
+              "earliest",
+              "latest"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "fingerprint",
+                "fingerprint"
+              ],
+              [
+                "instruction",
+                "instruction"
+              ],
+              [
+                "earliest",
+                "earliest"
+              ],
+              [
+                "latest",
+                "latest"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "case_status": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:case_status_get"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "sale": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "price_pence": "integer",
+              "stage": "text",
+              "instructed": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "price_pence": "price_pence",
+          "stage": "stage",
+          "instructed": "instructed"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer",
+          "stage": "text",
+          "instructed": "integer"
+        },
+        "statements": [
+          {
+            "entity": "sale",
+            "id": "case_status_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "price_pence",
+              "stage",
+              "instructed"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ]
+          }
+        ]
+      }
     }
   }
 }

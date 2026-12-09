@@ -6,6 +6,7 @@ import {
   readdirSync,
   rmSync,
 } from "node:fs";
+import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -50,10 +51,30 @@ export async function deployFirm(dir, source, tenant, identities) {
     ),
     scopes: [],
   });
-  await native(
+  const applicationBuild = await native(
     "fastgentic",
     ["build", "application.json", "-o", "application.wasm"],
     { cwd: dir },
+  );
+  await native(
+    "fastgentic",
+    ["export", "application.wasm", "-o", "canonical.json"],
+    { cwd: dir },
+  );
+  const rebuilt = await native(
+    "fastgentic",
+    ["build", "canonical.json", "-o", "roundtrip.wasm"],
+    { cwd: dir },
+  );
+  assert.equal(rebuilt.sha256, applicationBuild.sha256);
+  assert.deepEqual(
+    readFileSync(join(dir, "application.wasm")),
+    readFileSync(join(dir, "roundtrip.wasm")),
+  );
+  console.log(
+    "Reproducible signed profile input",
+    application.application_id,
+    rebuilt.sha256,
   );
   await native(
     "fastgentic",
@@ -112,6 +133,19 @@ export async function deployFirm(dir, source, tenant, identities) {
       ],
     },
   };
+  if (
+    Object.values(appBindings).some((b) =>
+      b.max_grants.includes("fs:artifacts"),
+    )
+  ) {
+    mkdirSync(join(dir, "artifacts"), { mode: 0o700 });
+    bindings.artifacts = {
+      capability: "artifacts",
+      contract: "local.artifacts@1",
+      max_grants: ["fs:artifacts"],
+      files: [mount("fs:artifacts", "artifacts", "/data", false)],
+    };
+  }
   let trust;
   for (const [component, folder, binding] of [
     ["application.wasm", "app-profile", appBindings],

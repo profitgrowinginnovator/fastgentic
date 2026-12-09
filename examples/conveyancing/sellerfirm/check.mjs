@@ -1,3 +1,5 @@
+import { generateKeyPairSync } from "node:crypto";
+import { request, deliver } from "./inbox.mjs";
 import assert from "node:assert/strict";
 import {
   mkdtempSync,
@@ -10,13 +12,16 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
-import { read, sha } from "../../travel/runtime.mjs";
+import { read, sha, write } from "../../travel/runtime.mjs";
 import { deployFirm, host } from "../deploy.mjs";
 process.umask(0o077);
 const source = fileURLToPath(new URL("./", import.meta.url)),
   base = mkdtempSync(join(tmpdir(), "fg-enquiry-")),
   dir = join(base, "seller");
-const records = read(join(source, "records.json")).capabilities,
+const records = {
+    ...read(join(source, "records.json")).capabilities,
+    ...read(join(source, "application.json")).capabilities,
+  },
   tenant = "willow-seller-firm";
 const principal = (actor, routes) => ({
   actor,
@@ -37,9 +42,18 @@ const identities = {
         .permissions,
     ],
   },
-  seller: principal("james", ["upload", "respond"]),
-  conveyancer: principal("seller-conveyancer", ["authorise"]),
-  buyer: principal("buyer-firm-inbox", ["accept", "reopen"]),
+  searches: {
+    actor: "search_simulator",
+    tenant,
+    scopes: ["deliver:search_report"],
+  },
+  seller: principal("james", ["document_upload", "respond"]),
+  conveyancer: principal("seller-conveyancer", [
+    "document_get",
+    "compare_versions",
+    "authorise",
+  ]),
+  buyer: principal("buyer-firm-inbox", ["raise_enquiry", "accept", "reopen"]),
   store: {
     actor: "store",
     tenant,
@@ -64,6 +78,47 @@ async function run(actor, name, input) {
 }
 try {
   await deployFirm(dir, source, tenant, identities);
+  const reporter = generateKeyPairSync("ed25519");
+  const peerReview = process.argv[3]
+    ? read(process.argv[3])
+    : {
+        case_id: "FG-CONV-001",
+        task: "fixture-standalone-review",
+        enquiries: [
+          "Provide the extension certificate.",
+          "Provide the covenant consent.",
+        ],
+      };
+  write(join(dir, "enquiry-authority.json"), {
+    enabled: true,
+    sender: "buyer-firm",
+    audience: tenant,
+    case_id: peerReview.case_id,
+    key: reporter.publicKey.export({ type: "spki", format: "pem" }),
+  });
+  for (const [i, subject] of [
+    "extension-certificate",
+    "covenant-consent",
+  ].entries()) {
+    const req = request(
+      peerReview.case_id,
+      subject,
+      i === 0 && peerReview.enquiries[2]
+        ? [peerReview.enquiries[i], peerReview.enquiries[2]].join(" ")
+        : peerReview.enquiries[i],
+      peerReview.task,
+      Date.now() + 3600000,
+      reporter.privateKey,
+    );
+    await assert.rejects(
+      deliver(dir, run, { ...req, audience: "unassigned-firm" }),
+      /denied/i,
+    );
+    assert.deepEqual(
+      await deliver(dir, run, req),
+      await deliver(dir, run, req),
+    );
+  }
   const docs = join(source, "../knowledge/documents");
   const pack = await host(
     dir,
@@ -86,11 +141,34 @@ try {
     history.close();
   }
   assert.equal(children.length, 2);
-  for (const child of children)
-    assert.equal(
-      (await host(dir, "resume", "pack", child.id)).status,
-      "completed",
-    );
+  let completedSearches = 0;
+  for (const child of children) {
+    let result = await host(dir, "resume", "pack", child.id);
+    for (let i = 0; i < 8 && result.status === "runnable"; i++)
+      result = await host(dir, "resume", "pack", child.id);
+    if (result.status === "waiting") {
+      assert.equal(result.subscription, "search_report");
+      const args = [
+        child.id,
+        String(result.revision),
+        "search_report",
+        "surrey-search-001",
+        { choice: "available" },
+      ];
+      await assert.rejects(host(dir, "deliver", "seller", ...args), /denied/i);
+      await host(dir, "deliver", "searches", ...args);
+      console.log(
+        "Search simulator delivered report to suspended order",
+        child.id,
+      );
+      result = await host(dir, "resume", "pack", child.id);
+      for (let i = 0; i < 8 && result.status === "runnable"; i++)
+        result = await host(dir, "resume", "pack", child.id);
+      completedSearches++;
+    }
+    assert.equal(result.status, "completed", JSON.stringify(result));
+  }
+  assert.equal(completedSearches, 1);
   let joined = await host(dir, "resume", "pack", pack.execution);
   for (let i = 0; i < 4 && joined.status === "runnable"; i++)
     joined = await host(dir, "resume", "pack", pack.execution);
@@ -111,17 +189,36 @@ try {
   const bytes = readFileSync(join(docs, certificate.path)),
     digest = sha(bytes);
   assert.equal(digest, certificate.sha256);
-  const vault = join(dir, "documents");
-  mkdirSync(vault, { mode: 0o700 });
-  writeFileSync(join(vault, digest), bytes, { flag: "wx", mode: 0o400 });
   const case_id = "FG-CONV-001",
     subject = "extension-certificate";
-  await run("seller", "upload", {
+  const provisional = Buffer.from(
+    "FICTIONAL: inspection date supplied; certificate still requested.",
+  );
+  const docReq = { case_id, document: subject, version: 1 };
+  await run("seller", "document_upload", {
+    ...docReq,
+    data_hex: provisional.toString("hex"),
+  });
+  await run("seller", "document_upload", {
+    ...docReq,
+    version: 2,
+    data_hex: bytes.toString("hex"),
+  });
+  const fetched = await run("conveyancer", "document_get", {
+    ...docReq,
+    version: 2,
+  });
+  assert.equal(fetched.digest, digest);
+  assert.equal(fetched.data_hex, bytes.toString("hex"));
+  const compared = await run("conveyancer", "compare_versions", {
     case_id,
     document: subject,
-    version: 1,
-    digest,
+    original_version: 1,
+    reviewed_version: 2,
   });
+  assert.equal(compared.original, sha(provisional));
+  assert.equal(compared.reviewed, digest);
+  assert.equal(compared.changed, true);
   const action = (revision, reason) => ({
     case_id,
     subject,
@@ -129,6 +226,13 @@ try {
     evidence: digest,
     reason,
   });
+  await assert.rejects(
+    run("seller", "respond", {
+      ...action(1, "Stale attachment"),
+      evidence: sha(provisional),
+    }),
+    /conflict/i,
+  );
   const respond = action(1, "Fictional building certificate attached.");
   await assert.rejects(
     run("seller", "respond", { ...respond, evidence: "0".repeat(64) }),
@@ -165,18 +269,57 @@ try {
   const result = await run("buyer", "accept", close);
   assert.equal(result.status, "closed");
   assert.deepEqual(await run("buyer", "accept", close), result);
+  const consentDoc = read(join(docs, "index.json")).find(
+    (d) => d.id === "covenant-consent",
+  );
+  const consentBytes = readFileSync(join(docs, consentDoc.path)),
+    consentDigest = sha(consentBytes);
+  assert.equal(consentDigest, consentDoc.sha256);
+  const consentSubject = consentDoc.id;
+  await run("seller", "document_upload", {
+    case_id,
+    document: consentSubject,
+    version: 1,
+    data_hex: consentBytes.toString("hex"),
+  });
+  const consentAction = (revision, reason) => ({
+    case_id,
+    subject: consentSubject,
+    revision,
+    reason,
+    evidence: consentDigest,
+  });
+  await run("seller", "respond", consentAction(1, "Written consent supplied."));
+  await run(
+    "conveyancer",
+    "authorise",
+    consentAction(2, "Seller conveyancer reviewed the supplied consent."),
+  );
+  const covenant = await run(
+    "buyer",
+    "accept",
+    consentAction(3, "Buyer conveyancer accepted the reviewed evidence."),
+  );
+  if (process.argv[2])
+    write(process.argv[2], {
+      case_id,
+      firm: tenant,
+      certificate: result,
+      covenant,
+      pack: joined.execution,
+    });
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {
     readOnly: true,
   });
   try {
     assert.equal(
       db.prepare("select count(*) as n from enquiry_history").get().n,
-      6,
+      9,
     );
   } finally {
     db.close();
   }
-  console.log("Six enquiry transitions; one closing effect.");
+  console.log("Nine enquiry transitions; both evidence requests closed.");
 } finally {
   rmSync(base, { recursive: true, force: true });
 }

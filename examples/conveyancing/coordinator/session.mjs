@@ -44,7 +44,15 @@ export async function prepare(dir) {
     seller_lawyer: ["seller_legal"],
     settlement_clerk: ["reconcile"],
     funds_verifier: ["confirm_funds"],
-    coordinator: ["exchange", "set_date", "withdraw", "escalate", "complete"],
+    coordinator: [
+      "create_case",
+      "case_status",
+      "exchange",
+      "set_date",
+      "withdraw",
+      "escalate",
+      "complete",
+    ],
     risk_officer: ["report_fraud"],
     independent_verifier: ["verify_payee"],
     clock: ["date_reached"],
@@ -61,7 +69,35 @@ export async function prepare(dir) {
         ),
       ],
     };
-  return deployFirm(dir, source, tenant, identities);
+  for (const role of ["buyer", "seller"])
+    identities[role].scopes.push(
+      "invoke:instruct_" + role,
+      ...records["instruct_" + role].permissions,
+    );
+  const follow = read(join(source, "application.json")).capabilities
+    .follow_case;
+  identities.coordinator.scopes.push(
+    "invoke:follow_case",
+    ...follow.permissions,
+  );
+  identities.clock.scopes.push("deliver:completion_due");
+  identities.registrar.scopes.push("deliver:registration_ack");
+  await deployFirm(dir, source, tenant, identities);
+  const initial = await host(
+    dir,
+    "run",
+    "coordinator",
+    "create_case",
+    "coordinator.create_case@1",
+    {
+      case_id: terms.case_id,
+      title: "DEMO-0001",
+      address: "18 Willow Avenue, fictional Surrey",
+      price_pence: 62500000,
+    },
+  );
+  if (initial.status !== "completed")
+    throw Error("Case creation failed: " + initial.failure);
 }
 export async function open(dir) {
   const r = await host(dir, "run", "engine", "agree", contract, terms);

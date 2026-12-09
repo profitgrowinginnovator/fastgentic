@@ -1,3 +1,4 @@
+import { withdrawCase } from "./withdraw.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,14 +22,9 @@ try {
   const waiting = await advance(dir, await open(dir));
   assert.equal(waiting.subscription, "buyer_acceptance");
   const input = { case_id, revision: 1, evidence: "a".repeat(64) };
-  assert.equal(
-    (await submit("coordinator", "withdraw", input)).status,
-    "completed",
-  );
-  assert.equal(
-    (await submit("coordinator", "withdraw", input)).status,
-    "completed",
-  );
+  const withdrawn = await withdrawCase(dir, input);
+  assert.deepEqual(withdrawn.cancelled, [waiting.execution]);
+  assert.deepEqual(await withdrawCase(dir, input), withdrawn);
   assert.equal(
     (await submit("coordinator", "exchange", input)).status,
     "failed",
@@ -44,14 +40,6 @@ try {
       (retry.status === "waiting" && retry.subscription === "effects"),
     JSON.stringify(retry),
   );
-  const cancelled = await host(
-    dir,
-    "cancel",
-    "engine",
-    waiting.execution,
-    String(waiting.revision),
-  );
-  assert.equal(cancelled.status, "cancelled");
   const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {
     readOnly: true,
   });

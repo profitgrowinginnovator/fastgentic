@@ -1,4 +1,5 @@
 // Exercise a fresh buyer-firm deployment with separate native processes per operation.
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -94,6 +95,30 @@ try {
     signal: AbortSignal.timeout(180000),
   });
   assert.equal((await warm.json()).done, true);
+  const expired = await run("engine", "review", { ...input, deadline: 1 });
+  assert.equal(expired.status, "failed");
+  assert.equal(expired.failure, "timeout");
+  const change = (revision, op) => ({
+    task: "transfer",
+    revision,
+    original,
+    action: { op },
+  });
+  assert.equal(
+    (await act("reviewer", { task: "transfer", revision: 0 })).revision,
+    1,
+  );
+  assert.equal(
+    (await act("reviewer", change(1, "escalate"))).phase,
+    "escalated",
+  );
+  assert.equal((await act("supervisor", change(2, "release"))).revision, 3);
+  assert.equal(
+    (await act("peer", { task: "transfer", revision: 3 })).revision,
+    4,
+  );
+  await assert.rejects(act("reviewer", change(4, "open")), /denied/i);
+  await act("supervisor", change(4, "release"));
   const waiting = await run("engine", "review", input);
   assert.equal(
     waiting.subscription,
@@ -101,7 +126,29 @@ try {
     JSON.stringify(waiting),
   );
   const task = waiting.execution;
+  const directory = new DatabaseSync(
+    join(project, ".fastgentic/fixture/workforce/workforce.db"),
+  );
+  try {
+    directory
+      .prepare("UPDATE worker SET firm=? WHERE actor='reviewer'")
+      .run("other-firm");
+    await assert.rejects(act("reviewer", { task, revision: 0 }), /denied/i);
+    directory
+      .prepare("UPDATE worker SET firm=? WHERE actor='reviewer'")
+      .run("willow-buyer-firm");
+    directory
+      .prepare("DELETE FROM clearance WHERE actor='reviewer' AND case_id=?")
+      .run(case_id);
+    await assert.rejects(act("reviewer", { task, revision: 0 }), /denied/i);
+    directory
+      .prepare("INSERT INTO clearance VALUES ('acme','reviewer',?)")
+      .run(case_id);
+  } finally {
+    directory.close();
+  }
   assert.equal((await act("reviewer", { task, revision: 0 })).revision, 1);
+  await assert.rejects(act("peer", { task, revision: 0 }), /denied/i);
   const research = () =>
     run("reviewer", "research", { task, case_id, original, revision: 1 });
   const cancelled = await research();
@@ -144,7 +191,9 @@ try {
         review(2, "draft", {
           findings: "Inspection clause amended to fifteen working days.",
           outstanding_enquiries: [
-            "Has the seller accepted the amended period?",
+            "Please provide the building completion certificate for the rear extension.",
+            "Please provide the written consent required by the title covenant.",
+            ...(process.argv[3] ? [read(process.argv[3]).enquiry.text] : []),
           ],
         }),
       )
@@ -186,6 +235,18 @@ try {
     [receipt.reviewer, receipt.peer, receipt.original, receipt.reviewed],
     ["reviewer", "peer", original, reviewed],
   );
+  if (process.argv[2])
+    write(process.argv[2], {
+      case_id,
+      task,
+      original,
+      reviewed,
+      enquiries: receipt.outstanding_enquiries,
+      peer: receipt.peer,
+      reviewer: receipt.reviewer,
+      research: separate.execution,
+      child,
+    });
   console.log(
     JSON.stringify({
       task,

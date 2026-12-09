@@ -5,13 +5,29 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
-import { prepare, host } from "./session.mjs";
+import {
+  advance,
+  deliver,
+  makeDecision,
+  open,
+  prepare,
+  host,
+  provision,
+} from "./session.mjs";
+import { instruct, onboard } from "./instruction.mjs";
 import { accept, consent, dossier } from "./legal-authority.mjs";
-import { write } from "../../travel/runtime.mjs";
+import { read, write } from "../../travel/runtime.mjs";
+import { buyerFirm, verifyBuyer } from "../buyerfunding/firm.mjs";
+import { receive, signProposal } from "./proposal.mjs";
 process.umask(0o077);
 const work = mkdtempSync(join(tmpdir(), "fg-settlement-")),
   dir = join(work, "coordinator");
-const base = { case_id: "FG-CONV-001", revision: 1 };
+const exception = process.argv[2] === "--exception";
+const proofDir = exception ? null : process.argv[2],
+  complex = process.argv[3] === "revised";
+const base = { case_id: "FG-CONV-001", revision: complex ? 2 : 1 };
+const price = complex ? 61500000 : 62500000;
+const firmDigests = {};
 const hash = (s) => createHash("sha256").update(s).digest("hex");
 async function run(actor, route, body = {}) {
   let r = await host(dir, "run", actor, route, "coordinator." + route + "@1", {
@@ -29,22 +45,117 @@ const receipt = (actor, route) =>
 const denied = async (promise) => assert.rejects(promise, /conflict|denied/i);
 try {
   await prepare(dir);
+  const parties = Object.fromEntries(
+    ["buyer", "seller"].map((role) => [role, generateKeyPairSync("ed25519")]),
+  );
+  provision(
+    dir,
+    Object.fromEntries(
+      Object.entries(parties).map(([role, key]) => [
+        role,
+        key.publicKey.export({ type: "spki", format: "pem" }),
+      ]),
+    ),
+  );
+  for (const role of ["buyer", "seller"]) {
+    const instruction = instruct(
+      role,
+      base.case_id,
+      parties[role].privateKey,
+      role === "buyer" ? 30 : 32,
+      role === "buyer" ? 32 : 35,
+    );
+    await denied(onboard(dir, { ...instruction, actor: "invented" }));
+    assert.deepEqual(
+      await onboard(dir, instruction),
+      await onboard(dir, instruction),
+    );
+  }
+  const observer = await host(
+    dir,
+    "run",
+    "coordinator",
+    "follow_case",
+    "coordinator.follow_case@1",
+    { case_id: base.case_id },
+  );
+  assert.equal(observer.subscription, "completion_due");
+  if (proofDir) {
+    const call = await buyerFirm(
+      join(work, "buyerfirm"),
+      join(work, "buyer-authoring"),
+    );
+    const reviewers = read(join(proofDir, "review.json")),
+      seller = read(join(proofDir, "seller.json")),
+      advice = read(join(proofDir, "advice.json"));
+    if (complex) {
+      const proposal = await call("negotiator", "offer_propose_revision", {
+        case_id: base.case_id,
+        revision: 1,
+        price_pence: price,
+      });
+      const transport = generateKeyPairSync("ed25519");
+      write(join(dir, "proposal-authority.json"), {
+        source: "buyer-firm",
+        case_id: base.case_id,
+        enabled: true,
+        key: transport.publicKey.export({ type: "spki", format: "pem" }),
+      });
+      await receive(
+        dir,
+        signProposal(proposal.row, proposal.execution, transport.privateKey),
+      );
+      let state = await advance(dir, await open(dir));
+      for (const role of ["buyer", "seller"]) {
+        assert.equal(state.subscription, role + "_acceptance");
+        await deliver(
+          dir,
+          makeDecision(role, state, "accept", parties[role].privateKey),
+        );
+        state = await advance(
+          dir,
+          await host(dir, "resume", "engine", state.execution),
+        );
+      }
+      assert.equal(state.status, "completed");
+    }
+    const verified = await verifyBuyer(
+      call,
+      base,
+      price,
+      reviewers,
+      seller,
+      advice.aml,
+    );
+    firmDigests.buyer = hash(JSON.stringify([verified, reviewers]));
+    firmDigests.seller = hash(
+      JSON.stringify([seller, advice.draft_contract.digest]),
+    );
+    console.log(
+      "Buyer clearance",
+      verified.execution,
+      verified.row,
+      "case",
+      observer.execution,
+    );
+  }
   await denied(receipt("estate_agent", "release_keys"));
   await denied(receipt("coordinator", "exchange"));
   await denied(receipt("buyer_lawyer", "seller_legal"));
   await denied(receipt("buyer_lawyer", "buyer_legal"));
   const ledger = {
     lender: 50000000,
-    buyer: 12700000,
+    buyer: price - 50000000 + 200000,
     deposit: 6250000,
     fees: 200000,
     redemption: 40000000,
-    proceeds: 22500000,
+    proceeds: price - 40000000,
   };
   await denied(
     run("settlement_clerk", "reconcile", { ...ledger, proceeds: 1 }),
   );
   await run("settlement_clerk", "reconcile", ledger);
+  await denied(run("coordinator", "set_date", { due_day: 30 }));
   await run("coordinator", "set_date", { due_day: 32 });
   const pairs = Object.fromEntries(
     ["buyer", "seller"].map((role) => [role, generateKeyPairSync("ed25519")]),
@@ -64,7 +175,7 @@ try {
     ),
   );
   for (const role of ["buyer", "seller"]) {
-    const evidence = hash("fixture-report/" + role);
+    const evidence = firmDigests[role] ?? hash("fixture-report/" + role);
     const digest = dossier(base.case_id, base.revision, 32, ledger, evidence);
     const signed = consent(
       role,
@@ -85,6 +196,21 @@ try {
   await denied(receipt("coordinator", "complete"));
   await denied(run("clock", "date_reached", { clock_day: 31 }));
   await run("clock", "date_reached", { clock_day: 32 });
+  const elapsed = await host(
+    dir,
+    "deliver",
+    "clock",
+    observer.execution,
+    String(observer.revision),
+    "completion_due",
+    "clock-32",
+    { choice: "due" },
+  );
+  assert.equal(elapsed.status, "runnable");
+  let suspended = await host(dir, "resume", "coordinator", observer.execution);
+  for (let i = 0; i < 8 && suspended.status === "runnable"; i++)
+    suspended = await host(dir, "resume", "coordinator", observer.execution);
+  assert.equal(suspended.subscription, "registration_ack");
   await denied(receipt("coordinator", "complete"));
   await receipt("funds_verifier", "confirm_funds");
   for (const msg of ["changed account", "second changed account"]) {
@@ -95,36 +221,69 @@ try {
     await denied(run("risk_officer", "verify_payee", { alert, verification }));
     await run("independent_verifier", "verify_payee", { alert, verification });
   }
-  await receipt("coordinator", "complete");
-  const keys = await receipt("estate_agent", "release_keys");
-  assert.deepEqual(await receipt("estate_agent", "release_keys"), keys);
-  await receipt("registrar", "register");
-  const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {
-    readOnly: true,
-  });
-  try {
+  if (exception) {
+    await receipt("coordinator", "escalate");
+    await denied(receipt("coordinator", "complete"));
     assert.equal(
-      db
-        .prepare(
-          "SELECT count(*) AS n FROM completion_event WHERE event='keys_released'",
-        )
-        .get().n,
-      1,
+      (await run("coordinator", "case_status", { revision: undefined })).stage,
+      "exchanged",
     );
-    assert.equal(
-      db
-        .prepare(
-          "SELECT count(*) AS n FROM payment_hold WHERE verification IS NOT NULL",
-        )
-        .get().n,
-      2,
+    console.log(
+      "Post-exchange withdrawal denied; legal escalation blocked completion",
+      observer.execution,
     );
-  } finally {
-    db.close();
+  } else {
+    await receipt("coordinator", "complete");
+    const keys = await receipt("estate_agent", "release_keys");
+    assert.deepEqual(await receipt("estate_agent", "release_keys"), keys);
+    await receipt("registrar", "register");
+    const ack = await host(
+      dir,
+      "deliver",
+      "registrar",
+      observer.execution,
+      String(suspended.revision),
+      "registration_ack",
+      "registry-ack",
+      { choice: "registered" },
+    );
+    let final = ack;
+    for (let i = 0; i < 12 && final.status === "runnable"; i++)
+      final = await host(dir, "resume", "coordinator", observer.execution);
+    assert.equal(final.status, "completed", JSON.stringify(final));
+    assert.deepEqual(JSON.parse(final.output_json), {
+      case_id: base.case_id,
+      revision: base.revision,
+      stage: "registered",
+    });
+    console.log("Registered case", observer.execution, final.output_json);
+    const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      assert.equal(
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM completion_event WHERE event='keys_released'",
+          )
+          .get().n,
+        1,
+      );
+      assert.equal(
+        db
+          .prepare(
+            "SELECT count(*) AS n FROM payment_hold WHERE verification IS NOT NULL",
+          )
+          .get().n,
+        2,
+      );
+    } finally {
+      db.close();
+    }
+    console.log(
+      "Simulated completion, two independent fraud holds and one key release verified.",
+    );
   }
-  console.log(
-    "Simulated completion, two independent fraud holds and one key release verified.",
-  );
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

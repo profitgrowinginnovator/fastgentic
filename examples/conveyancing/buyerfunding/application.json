@@ -245,6 +245,423 @@
           }
         ]
       }
+    },
+    "clear_finding": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:clear_finding_apply",
+        "sql:clear_finding_receipt"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "review_clearance": {
+            "key": "finding",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "finding": "text",
+              "version": "integer",
+              "digest": "text",
+              "attestation": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "finding": "text",
+          "version": "integer",
+          "digest": "text",
+          "attestation": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "finding": "finding",
+          "version": "version",
+          "digest": "digest",
+          "attestation": "attestation"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "finding": "text",
+          "version": "integer",
+          "digest": "text",
+          "attestation": "text"
+        },
+        "statements": [
+          {
+            "id": "clear_finding_apply",
+            "entity": "review_clearance",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "finding",
+                "finding"
+              ],
+              [
+                "version",
+                "version"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "attestation",
+                "attestation"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "clear_finding_receipt",
+            "entity": "review_clearance",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "finding",
+                "finding"
+              ],
+              [
+                "version",
+                "version"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "attestation",
+                "attestation"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "finding",
+              "version",
+              "digest",
+              "attestation"
+            ]
+          }
+        ]
+      }
+    },
+    "confirm_source": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:confirm_source_apply",
+        "sql:confirm_source_receipt"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "funding_evidence": {
+            "key": "source",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "source": "text",
+              "amount_pence": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "source": "text",
+          "amount_pence": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "source": "source",
+          "amount_pence": "amount_pence"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "source": "text",
+          "amount_pence": "integer"
+        },
+        "statements": [
+          {
+            "id": "confirm_source_apply",
+            "entity": "funding_evidence",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "source",
+                "source"
+              ],
+              [
+                "amount_pence",
+                "amount_pence"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "confirm_source_receipt",
+            "entity": "funding_evidence",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "source",
+                "source"
+              ],
+              [
+                "amount_pence",
+                "amount_pence"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "source",
+              "amount_pence"
+            ]
+          }
+        ]
+      }
+    },
+    "buyer_readiness": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:buyer_readiness_receipt"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "offer": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "price_pence": "integer",
+              "verified_sources": "integer",
+              "required_reviews": "integer",
+              "cleared_reviews": "integer",
+              "status": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "price_pence": "price_pence",
+          "verified_sources": "verified_sources",
+          "required_reviews": "required_reviews",
+          "cleared_reviews": "cleared_reviews",
+          "status": "status"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer",
+          "verified_sources": "integer",
+          "required_reviews": "integer",
+          "cleared_reviews": "integer",
+          "status": "text"
+        },
+        "statements": [
+          {
+            "id": "buyer_readiness_receipt",
+            "entity": "offer",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "price_pence",
+              "verified_sources",
+              "required_reviews",
+              "cleared_reviews",
+              "status"
+            ]
+          }
+        ]
+      }
+    },
+    "clear_gift": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:clear_gift_apply",
+        "sql:clear_gift_receipt"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "review_clearance": {
+            "key": "finding",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "finding": "text",
+              "version": "integer",
+              "digest": "text",
+              "attestation": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "finding": "text",
+          "version": "integer",
+          "digest": "text",
+          "attestation": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "finding": "finding",
+          "version": "version",
+          "digest": "digest",
+          "attestation": "attestation"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "finding": "text",
+          "version": "integer",
+          "digest": "text",
+          "attestation": "text"
+        },
+        "statements": [
+          {
+            "id": "clear_gift_apply",
+            "entity": "review_clearance",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "finding",
+                "finding"
+              ],
+              [
+                "version",
+                "version"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "attestation",
+                "attestation"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "clear_gift_receipt",
+            "entity": "review_clearance",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "finding",
+                "finding"
+              ],
+              [
+                "version",
+                "version"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "attestation",
+                "attestation"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "finding",
+              "version",
+              "digest",
+              "attestation"
+            ]
+          }
+        ]
+      }
     }
   },
   "exports": {
@@ -255,6 +672,9 @@
       "protocols": []
     },
     "review_requirement": {
+      "protocols": []
+    },
+    "buyer_readiness": {
       "protocols": []
     }
   },

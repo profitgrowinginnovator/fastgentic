@@ -8,7 +8,7 @@ Run the bundled travel template to compare a train and a flight against the empl
 
 ## Conveyancing and revised funding
 
-A survey changes the proposed sale price by £10,000. Use the buyer firm's signed record application to see which funding evidence still applies after a restart. [Run the Willow Avenue example](conveyancing/buyerfunding/README.md).
+A survey changes the proposed sale price by £10,000. Use the buyer firm's signed record application to see which funding evidence still applies after a restart. [Run the short funding check or the multi-firm Willow Avenue journey](conveyancing/README.md).
 
 ## Network incident demo
 
