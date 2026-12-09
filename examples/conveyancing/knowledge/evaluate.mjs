@@ -1,4 +1,6 @@
 // Evaluate with real signed index/model calls. Labels are used only after inference.
+import { createServer } from "node:http";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -163,7 +165,11 @@ try {
   const docs = new Map();
   const docsManifest = read(join(base, "documents/index.json"));
   for (const entry of docsManifest) {
-    if (!entry.acl.includes("buyer-firm")) continue;
+    if (
+      entry.available_from !== "initial_pack" ||
+      !entry.acl.includes("buyer-firm")
+    )
+      continue;
     const bytes = readFileSync(join(base, "documents", entry.path));
     assert.equal(sha(bytes), entry.sha256);
     docs.set(entry.id, {
@@ -200,6 +206,15 @@ try {
     k: 4,
   });
   assert.deepEqual(other.citations, []);
+  for (const future of [
+    "certificate",
+    "covenant-consent",
+    "draft-contract-v2",
+    "settlement",
+  ]) {
+    assert.ok(!docs.has(future));
+    await assert.rejects(exact("reviewer", future), /Denied/i);
+  }
   const sample = docs.get("property-form");
   await call("indexer", "policy-index", {
     op: "upsert",
@@ -264,7 +279,7 @@ try {
         assert.equal(c.version, 1);
         citations++;
       }
-      const receipt = await call("reviewer", "model", {
+      const request = {
         op: "assess",
         facts: { note: item.note },
         findings: labels,
@@ -274,7 +289,25 @@ try {
         context_tokens: 1024,
         output_tokens: 64,
         max_tokens: 1088,
-      });
+      };
+      let receipt;
+      try {
+        receipt = await call("reviewer", "model", request);
+      } catch (error) {
+        if (!/incompatible/i.test(error.stderr ?? "")) throw error;
+        malformed++;
+        if (item.finding !== "none") fn++;
+        console.log(
+          JSON.stringify({
+            set,
+            id: item.id,
+            expected: item.finding,
+            disposition: "requires_human_review",
+            error: "incompatible",
+          }),
+        );
+        continue;
+      }
       const finding = receipt.response.finding;
       assert.ok([...labels, "none"].includes(finding));
       assert.ok(receipt.tokens.output > 0);
@@ -307,6 +340,55 @@ try {
         malformed,
       }),
     );
+  }
+  // A test transport supplies malformed upstream bytes only for this rejection case.
+  await procs.close();
+  let generated = 0;
+  const server = createServer((req, res) => {
+    req.resume();
+    const data =
+      req.url === "/api/tags"
+        ? {
+            models: [
+              {
+                name: "gemma3:latest",
+                digest:
+                  "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+              },
+            ],
+          }
+        : {
+            model: "gemma3:latest",
+            done: true,
+            response: "invalid-json",
+            prompt_eval_count: 18,
+            eval_count: 4,
+          };
+    if (req.url === "/api/generate") generated++;
+    const bytes = Buffer.from(JSON.stringify(data));
+    res.writeHead(200, { "Content-Length": bytes.length, Connection: "close" });
+    res.end(bytes);
+  });
+  try {
+    server.listen(49327, "127.0.0.1");
+    await once(server, "listening");
+    await assert.rejects(
+      call("reviewer", "model", {
+        op: "assess",
+        facts: { note: "Synthetic clause" },
+        findings: labels,
+        citations: [{ text: "Source paragraph" }],
+        policy: "Review the clause",
+        context_tokens: 1024,
+        output_tokens: 64,
+        max_tokens: 1088,
+      }),
+      /incompatible/i,
+    );
+    assert.equal(generated, 1);
+    console.log(JSON.stringify({ set: "malformed_transport", rejected: 1 }));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
   }
 } finally {
   await procs.close();
