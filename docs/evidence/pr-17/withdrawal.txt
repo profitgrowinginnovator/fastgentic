@@ -1,0 +1,9 @@
+Consent attempt after withdrawal {
+  execution: 'local-60698-1796848350042233000',
+  failure: 'unknown-effect',
+  output_json: null,
+  revision: 2,
+  status: 'waiting',
+  subscription: 'effects'
+}
+Pending consent cancelled after withdrawal local-58903-1796848315990763000

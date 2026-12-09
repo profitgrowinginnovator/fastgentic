@@ -1,0 +1,3 @@
+INSERT INTO completion_event(case_id,revision,event,evidence) SELECT d.case_id,d.revision,'exchanged',?3 FROM active_deal d WHERE d.case_id=?1 AND d.revision=?2 AND length(?3)=64 AND ?3 NOT GLOB '*[^0-9a-f]*' AND EXISTS(SELECT 1 FROM shared_fact x WHERE x.case_id=d.case_id AND x.revision=d.revision AND x.kind='buyer_legal') AND EXISTS(SELECT 1 FROM shared_fact x WHERE x.case_id=d.case_id AND x.revision=d.revision AND x.kind='seller_legal') AND EXISTS(SELECT 1 FROM settlement s WHERE s.case_id=d.case_id AND s.revision=d.revision) AND NOT EXISTS(SELECT 1 FROM completion_event x WHERE x.case_id=d.case_id AND x.revision=d.revision AND x.event='withdrawn')
+ AND EXISTS(SELECT 1 FROM completion_calendar WHERE case_id=?1 AND revision=?2)
+ON CONFLICT DO NOTHING

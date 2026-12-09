@@ -254,6 +254,1297 @@
           }
         ]
       }
+    },
+    "buyer_legal": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:buyer_legal_get",
+        "sql:buyer_legal_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "shared_fact": {
+            "key": "kind",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "kind": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "kind": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "kind": "kind",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "shared_fact",
+            "id": "buyer_legal_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "shared_fact",
+            "id": "buyer_legal_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "kind",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "seller_legal": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:seller_legal_get",
+        "sql:seller_legal_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "shared_fact": {
+            "key": "kind",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "kind": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "kind": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "kind": "kind",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "shared_fact",
+            "id": "seller_legal_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "shared_fact",
+            "id": "seller_legal_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "kind",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "confirm_funds": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:confirm_funds_get",
+        "sql:confirm_funds_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "shared_fact": {
+            "key": "kind",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "kind": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "kind": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "kind": "kind",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "shared_fact",
+            "id": "confirm_funds_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "shared_fact",
+            "id": "confirm_funds_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "kind",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "reconcile": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:reconcile_get",
+        "sql:reconcile_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "settlement": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "lender": "integer",
+              "buyer": "integer",
+              "deposit": "integer",
+              "fees": "integer",
+              "redemption": "integer",
+              "proceeds": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "lender": "integer",
+          "buyer": "integer",
+          "deposit": "integer",
+          "fees": "integer",
+          "redemption": "integer",
+          "proceeds": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "lender": "integer",
+          "buyer": "integer",
+          "deposit": "integer",
+          "fees": "integer",
+          "redemption": "integer",
+          "proceeds": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "lender": "lender",
+          "buyer": "buyer",
+          "deposit": "deposit",
+          "fees": "fees",
+          "redemption": "redemption",
+          "proceeds": "proceeds"
+        },
+        "statements": [
+          {
+            "entity": "settlement",
+            "id": "reconcile_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "lender",
+                "lender"
+              ],
+              [
+                "buyer",
+                "buyer"
+              ],
+              [
+                "deposit",
+                "deposit"
+              ],
+              [
+                "fees",
+                "fees"
+              ],
+              [
+                "redemption",
+                "redemption"
+              ],
+              [
+                "proceeds",
+                "proceeds"
+              ]
+            ]
+          },
+          {
+            "entity": "settlement",
+            "id": "reconcile_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "lender",
+              "buyer",
+              "deposit",
+              "fees",
+              "redemption",
+              "proceeds"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "lender",
+                "lender"
+              ],
+              [
+                "buyer",
+                "buyer"
+              ],
+              [
+                "deposit",
+                "deposit"
+              ],
+              [
+                "fees",
+                "fees"
+              ],
+              [
+                "redemption",
+                "redemption"
+              ],
+              [
+                "proceeds",
+                "proceeds"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "exchange": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:exchange_get",
+        "sql:exchange_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_event": {
+            "key": "event",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "event": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "event": "event",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "completion_event",
+            "id": "exchange_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_event",
+            "id": "exchange_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "event",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "withdraw": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:withdraw_get",
+        "sql:withdraw_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_event": {
+            "key": "event",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "event": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "event": "event",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "completion_event",
+            "id": "withdraw_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_event",
+            "id": "withdraw_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "event",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "escalate": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:escalate_get",
+        "sql:escalate_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_event": {
+            "key": "event",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "event": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "event": "event",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "completion_event",
+            "id": "escalate_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_event",
+            "id": "escalate_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "event",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "report_fraud": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:report_fraud_get",
+        "sql:report_fraud_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "payment_hold": {
+            "key": "alert",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "alert": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "alert": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "alert": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "alert": "alert"
+        },
+        "statements": [
+          {
+            "entity": "payment_hold",
+            "id": "report_fraud_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "alert",
+                "alert"
+              ]
+            ]
+          },
+          {
+            "entity": "payment_hold",
+            "id": "report_fraud_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "alert"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "alert",
+                "alert"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "verify_payee": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:verify_payee_get",
+        "sql:verify_payee_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "payment_hold": {
+            "key": "alert",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "alert": "text",
+              "verification": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "alert": "text",
+          "verification": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "alert": "text",
+          "verification": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "alert": "alert",
+          "verification": "verification"
+        },
+        "statements": [
+          {
+            "entity": "payment_hold",
+            "id": "verify_payee_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "alert",
+                "alert"
+              ],
+              [
+                "verification",
+                "verification"
+              ]
+            ]
+          },
+          {
+            "entity": "payment_hold",
+            "id": "verify_payee_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "alert",
+              "verification"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "alert",
+                "alert"
+              ],
+              [
+                "verification",
+                "verification"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "complete": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:complete_get",
+        "sql:complete_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_event": {
+            "key": "event",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "event": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "event": "event",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "completion_event",
+            "id": "complete_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_event",
+            "id": "complete_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "event",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "release_keys": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:release_keys_get",
+        "sql:release_keys_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_event": {
+            "key": "event",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "event": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "event": "event",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "completion_event",
+            "id": "release_keys_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_event",
+            "id": "release_keys_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "event",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "register": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:register_get",
+        "sql:register_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_event": {
+            "key": "event",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "event": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "evidence": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "event": "event",
+          "evidence": "evidence"
+        },
+        "statements": [
+          {
+            "entity": "completion_event",
+            "id": "register_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_event",
+            "id": "register_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "event",
+              "evidence"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "set_date": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:set_date_get",
+        "sql:set_date_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_calendar": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "due_day": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "due_day": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "due_day": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "due_day": "due_day"
+        },
+        "statements": [
+          {
+            "entity": "completion_calendar",
+            "id": "set_date_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "due_day",
+                "due_day"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_calendar",
+            "id": "set_date_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "due_day"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "due_day",
+                "due_day"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "date_reached": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:date_reached_get",
+        "sql:date_reached_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "completion_calendar": {
+            "key": "case_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "clock_day": "integer",
+              "due_day": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "clock_day": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "due_day": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "due_day": "due_day"
+        },
+        "statements": [
+          {
+            "entity": "completion_calendar",
+            "id": "date_reached_set",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "clock_day",
+                "clock_day"
+              ]
+            ]
+          },
+          {
+            "entity": "completion_calendar",
+            "id": "date_reached_get",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "revision",
+              "due_day"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "clock_day",
+                "clock_day"
+              ]
+            ]
+          }
+        ]
+      }
     }
   }
 }

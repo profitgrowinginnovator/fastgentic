@@ -21,7 +21,7 @@ export async function prepare(dir) {
     engine: {
       actor: "coordinator",
       tenant,
-      scopes: ["invoke:agree", ...flow.permissions],
+      scopes: ["invoke:agree", "cancel:agree", ...flow.permissions],
     },
     buyerfirm: {
       actor: "buyer-firm-inbox",
@@ -39,6 +39,28 @@ export async function prepare(dir) {
   };
   for (const [role, { actor, subscription }] of Object.entries(roles))
     identities[role] = { actor, tenant, scopes: ["deliver:" + subscription] };
+  const assignments = {
+    buyer_lawyer: ["buyer_legal"],
+    seller_lawyer: ["seller_legal"],
+    settlement_clerk: ["reconcile"],
+    funds_verifier: ["confirm_funds"],
+    coordinator: ["exchange", "set_date", "withdraw", "escalate", "complete"],
+    risk_officer: ["report_fraud"],
+    independent_verifier: ["verify_payee"],
+    clock: ["date_reached"],
+    estate_agent: ["release_keys"],
+    registrar: ["register"],
+  };
+  for (const [actor, routes] of Object.entries(assignments))
+    identities[actor] = {
+      actor,
+      tenant,
+      scopes: [
+        ...new Set(
+          routes.flatMap((r) => ["invoke:" + r, ...records[r].permissions]),
+        ),
+      ],
+    };
   return deployFirm(dir, source, tenant, identities);
 }
 export async function open(dir) {

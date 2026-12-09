@@ -19,5 +19,35 @@ WHEN OLD.status='proposed' AND NEW.status='accepted' BEGIN
 END;
 INSERT INTO offer(case_id,revision,price_pence,status) VALUES
  ('FG-CONV-001',1,62500000,'accepted');
+-- This ledger stores shared attestations only. Private firm dossiers stay with each firm.
+CREATE TABLE shared_fact (
+ case_id TEXT NOT NULL, revision INTEGER NOT NULL, kind TEXT NOT NULL,
+ evidence TEXT NOT NULL CHECK(length(evidence)=64 AND evidence NOT GLOB '*[^0-9a-f]*'),
+ PRIMARY KEY(case_id,revision,kind)
+) STRICT;
+CREATE TABLE completion_event (
+ case_id TEXT NOT NULL, revision INTEGER NOT NULL, event TEXT NOT NULL,
+ evidence TEXT NOT NULL CHECK(length(evidence)=64 AND evidence NOT GLOB '*[^0-9a-f]*'),
+ PRIMARY KEY(case_id,revision,event)
+) STRICT;
+CREATE TABLE settlement (
+ case_id TEXT NOT NULL, revision INTEGER NOT NULL, lender INTEGER NOT NULL, buyer INTEGER NOT NULL,
+ deposit INTEGER NOT NULL, fees INTEGER NOT NULL, redemption INTEGER NOT NULL, proceeds INTEGER NOT NULL,
+ PRIMARY KEY(case_id,revision)
+) STRICT;
+CREATE VIEW active_deal AS SELECT o.* FROM offer o
+ WHERE o.status='accepted' AND NOT EXISTS(SELECT 1 FROM offer pending WHERE pending.case_id=o.case_id AND pending.status='proposed')
+ AND NOT EXISTS(SELECT 1 FROM completion_event e WHERE e.case_id=o.case_id AND e.event='withdrawn');
+CREATE TRIGGER lock_offer AFTER INSERT ON offer WHEN NEW.status='proposed' AND
+ EXISTS(SELECT 1 FROM completion_event WHERE case_id=NEW.case_id AND event IN ('exchanged','withdrawn'))
+ BEGIN SELECT RAISE(ABORT,'offer locked'); END;
+CREATE TABLE payment_hold (
+ case_id TEXT NOT NULL, revision INTEGER NOT NULL, alert TEXT NOT NULL, verification TEXT,
+ PRIMARY KEY(case_id,revision,alert)
+) STRICT;
+CREATE TABLE completion_calendar (
+ case_id TEXT NOT NULL, revision INTEGER NOT NULL, due_day INTEGER NOT NULL, reached INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(case_id,revision)
+) STRICT;
 PRAGMA user_version=1;
 COMMIT;
