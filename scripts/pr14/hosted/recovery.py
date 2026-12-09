@@ -19,6 +19,7 @@ token = work / "mobile-token"
 
 def rows():
     with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as db:
+        db.execute("BEGIN")  # Both tables must come from one SQLite snapshot.
         result = {}
         for table, order in (("executions", "tenant,id"), ("effects", "tenant,execution,effect_id")):
             items = db.execute(f"SELECT * FROM {table} ORDER BY {order}").fetchall()
@@ -31,9 +32,14 @@ def rows():
 if stage in ("checkpoint", "verify"):
     saved = evidence / "ios-durable-before.json"
     report = rows()
-    if stage == "verify" and report != json.loads(saved.read_text()):
-        raise ValueError("restoration changed durable executions or effects")
-    (saved if stage == "checkpoint" else evidence / "ios-durable-after.json").write_text(json.dumps(report, indent=2))
+    output = saved if stage == "checkpoint" else evidence / "ios-durable-after.json"
+    output.write_text(json.dumps(report, indent=2))
+    if stage == "verify":
+        before = json.loads(saved.read_text())
+        changes = [f"{name} ({before[name]['count']} to {data['count']} rows)"
+                   for name, data in report.items() if data != before[name]]
+        if changes:
+            raise ValueError("restoration changed durable data: " + ", ".join(changes))
 elif stage == "restart":
     pid = int((work / "fastgentic-demo.pid").read_text())
     command = subprocess.check_output(["ps", "-p", str(pid), "-o", "command="], text=True)

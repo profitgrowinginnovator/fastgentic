@@ -25,12 +25,17 @@ final class SignedSession: XCTestCase {
         // it without prompting the operator or repeating the workspace action.
         Thread.sleep(forTimeInterval: 21)
         app.buttons["Ask about this node"].tap()
-        let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in answers.count == 2 }, object: nil)
+        let assistantAnswer = app.staticTexts["fastgentic-assistant-answer"]
+        let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            assistantAnswer.exists && assistantAnswer.label.contains("field-tech") &&
+                app.buttons["Ask about this node"].isHittable && !app.buttons["Working…"].exists &&
+                !app.staticTexts["Request failed"].exists
+        }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 150), .completed)
         XCTAssertFalse(app.staticTexts["Execution bookmark unavailable"].exists, "The simulator app could not persist its Keychain bookmark")
         XCUIDevice.shared.press(.home)
         app.activate()
-        XCTAssertEqual(answers.count, 2)
+        XCTAssertTrue(assistantAnswer.label.contains("field-tech"))
         let picture = XCTAttachment(screenshot: app.screenshot())
         picture.name = "authenticated-ios"
         picture.lifetime = .keepAlways
