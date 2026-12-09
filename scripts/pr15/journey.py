@@ -157,14 +157,14 @@ def dependencies(site):
     ) as model, process(
         [
             sys.executable,
-            root / "examples/travel/mcp/peer.py",
+            root / "scripts/reference-examples/travel/mcp/peer.py",
             work / "research.json",
         ],
         work / "research.log",
     ) as research, process(
         [
             sys.executable,
-            root / "examples/travel/mcp/peer.py",
+            root / "scripts/reference-examples/travel/mcp/peer.py",
             work / "booking.json",
         ],
         work / "booking.log",

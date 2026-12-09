@@ -55,17 +55,16 @@ cmp exported.json second.json
 
 ## Exercise the synthetic MCP supplier
 
-From a checkout, install the pinned Python client/server dependencies into a virtual environment and run the integration check:
+Use the official MCP SDK on Node 24. From the checkout run:
 
 ```sh
-python3 -m venv .venv-travel
-.venv-travel/bin/pip install -r scripts/pr08/requirements.txt
-.venv-travel/bin/python examples/travel/mcp/check.py
+npm ci --prefix examples/travel/mcp --ignore-scripts
+npm test --prefix examples/travel/mcp
 ```
 
 The supplier uses MCP Streamable HTTP on loopback with a disposable bearer token. It reports the cancelled FG101, searches both alternatives and records simulated reservations in a temporary SQLite database. Replaying the same case and option returns the original reference across a supplier restart. A different option for an already booked case is rejected. The database represents the mock supplier’s reservations.
 
-With the [qualified outbound profile](../../docs/evidence/PR-08.md) and [pinned host](../../docs/evidence/PR-11.md) present, append `--signed-client` to exercise all three tools through the WASI MCP client. The standalone supplier test has a booking grant solely to test that interface. The application policy flow has no such grant. The end-to-end journey still needs the approval-controlled booking call.
+The [approval journey](approval/README.md) exercises the signed outbound WASI client with separate research and booking grants.
 
 ## Qualification status
 

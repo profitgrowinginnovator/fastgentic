@@ -1,0 +1,734 @@
+{
+  "policy": {
+    "host": {
+      "stores": 12,
+      "memory_bytes": 1207959552,
+      "table_elements": 1536000
+    },
+    "application": {
+      "store": {
+        "memories": 128,
+        "tables": 256,
+        "instances": 512,
+        "memory_bytes": 8388608,
+        "total_memory_bytes": 134217728,
+        "table_elements": 10000,
+        "total_table_elements": 128000,
+        "component_instances": 512
+      },
+      "budget": {
+        "stores": 8,
+        "memory_bytes": 1073741824,
+        "table_elements": 1024000
+      },
+      "tenant_reservations": {
+        "synthetic": {
+          "stores": 3,
+          "memory_bytes": 402653184,
+          "table_elements": 384000
+        }
+      }
+    },
+    "infrastructure": {
+      "store": {
+        "memories": 128,
+        "tables": 256,
+        "instances": 512,
+        "memory_bytes": 8388608,
+        "total_memory_bytes": 33554432,
+        "table_elements": 10000,
+        "total_table_elements": 128000,
+        "component_instances": 512
+      },
+      "budget": {
+        "stores": 4,
+        "memory_bytes": 134217728,
+        "table_elements": 512000
+      }
+    },
+    "infrastructure_routes": [
+      "a2a",
+      "booking_supplier",
+      "policy-index",
+      "research_supplier",
+      "sql",
+      "state"
+    ]
+  },
+  "grants": {
+    "api": [
+      "cancel:itinerary",
+      "delegate:itinerary",
+      "document:travel",
+      "execution:observe-own",
+      "fs:history",
+      "fs:mcp-client",
+      "fs:policy-index",
+      "fs:sql",
+      "$session-token",
+      "index:read",
+      "invoke:a2a",
+      "invoke:booking_supplier",
+      "invoke:case_status",
+      "invoke:choose",
+      "invoke:itinerary",
+      "invoke:open_case",
+      "invoke:policies",
+      "invoke:policy-index",
+      "invoke:record_decision",
+      "invoke:research",
+      "invoke:research_supplier",
+      "invoke:reserve",
+      "invoke:save_booking",
+      "invoke:save_research",
+      "invoke:sql",
+      "invoke:view_itinerary",
+      "mcp:tool:book_option",
+      "mcp:tool:flight_status",
+      "mcp:tool:search_alternatives",
+      "sql:choose_option",
+      "sql:confirm_booking",
+      "sql:confirm_choice",
+      "sql:confirm_decision",
+      "sql:confirm_open",
+      "sql:confirm_research",
+      "sql:open_case",
+      "sql:read_case",
+      "sql:record_decision",
+      "sql:save_booking",
+      "sql:save_research",
+      "sql:view_itinerary",
+      "tcp:connect:127.0.0.1:49312",
+      "tcp:connect:127.0.0.1:49313",
+      "tcp:connect:127.0.0.1:49314",
+      "tcp:listen:127.0.0.1:49315"
+    ],
+    "store": [
+      "execution-store.manage",
+      "fs:state",
+      "invoke:state"
+    ],
+    "indexer": [
+      "document:travel",
+      "fs:policy-index",
+      "index:read",
+      "index:write",
+      "invoke:policy-index",
+      "tcp:connect:127.0.0.1:49312"
+    ],
+    "traveller": [
+      "deliver:replacement_decision",
+      "deliver:traveller_decision"
+    ],
+    "manager": [
+      "deliver:manager_decision"
+    ],
+    "reconciler": [
+      "execution-store.manage",
+      "execution.reconcile",
+      "fs:state",
+      "invoke:state"
+    ],
+    "specialist": [
+      "deliver:specialist_decision"
+    ],
+    "api-restricted": [
+      "invoke:history",
+      "fs:history",
+      "execution:observe-own",
+      "observe-input-digest:research_supplier",
+      "observe-input-digest:booking_supplier",
+      "observe-input-digest:policies",
+      "observe-field:research_supplier:/isError",
+      "observe-field:research_supplier:/structuredContent/status",
+      "observe-field:research_supplier:/structuredContent/origin",
+      "observe-field:research_supplier:/structuredContent/destination",
+      "observe-field:booking_supplier:/isError",
+      "observe-field:booking_supplier:/structuredContent/reference",
+      "observe-field:booking_supplier:/structuredContent/option",
+      "observe-field:policies:/citations/0/id",
+      "observe-field:policies:/citations/0/version"
+    ],
+    "adapter.a2a@1": [
+      "delegate:itinerary",
+      "document:travel",
+      "fs:mcp-client",
+      "fs:policy-index",
+      "fs:sql",
+      "$session-token",
+      "index:read",
+      "invoke:booking_supplier",
+      "invoke:case_status",
+      "invoke:choose",
+      "invoke:itinerary",
+      "invoke:open_case",
+      "invoke:policies",
+      "invoke:policy-index",
+      "invoke:record_decision",
+      "invoke:research",
+      "invoke:research_supplier",
+      "invoke:reserve",
+      "invoke:save_booking",
+      "invoke:save_research",
+      "invoke:sql",
+      "mcp:tool:book_option",
+      "mcp:tool:flight_status",
+      "mcp:tool:search_alternatives",
+      "sql:choose_option",
+      "sql:confirm_booking",
+      "sql:confirm_choice",
+      "sql:confirm_decision",
+      "sql:confirm_open",
+      "sql:confirm_research",
+      "sql:open_case",
+      "sql:read_case",
+      "sql:record_decision",
+      "sql:save_booking",
+      "sql:save_research",
+      "tcp:connect:127.0.0.1:49312",
+      "tcp:connect:127.0.0.1:49313",
+      "tcp:connect:127.0.0.1:49314",
+      "tcp:listen:127.0.0.1:49315"
+    ],
+    "local.execution-store@1": [
+      "execution-store.manage",
+      "fs:state"
+    ],
+    "local.sql@1": [
+      "fs:sql",
+      "sql:choose_option",
+      "sql:confirm_booking",
+      "sql:confirm_choice",
+      "sql:confirm_decision",
+      "sql:confirm_open",
+      "sql:confirm_research",
+      "sql:open_case",
+      "sql:read_case",
+      "sql:record_decision",
+      "sql:save_booking",
+      "sql:save_research",
+      "sql:view_itinerary"
+    ],
+    "local.policy-index@1": [
+      "document:travel",
+      "fs:policy-index",
+      "index:read",
+      "index:write",
+      "tcp:connect:127.0.0.1:49312"
+    ],
+    "local.mcp-client@1": [
+      "fs:mcp-client",
+      "mcp:tool:flight_status",
+      "mcp:tool:search_alternatives",
+      "tcp:connect:127.0.0.1:49313"
+    ],
+    "local.mcp-client@1-restricted": [
+      "fs:mcp-client",
+      "mcp:tool:book_option",
+      "tcp:connect:127.0.0.1:49314"
+    ],
+    "travel.case_status@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:read_case"
+    ],
+    "travel.choose@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:choose_option",
+      "sql:confirm_choice"
+    ],
+    "travel.itinerary@1": [
+      "document:travel",
+      "fs:mcp-client",
+      "fs:policy-index",
+      "fs:sql",
+      "index:read",
+      "invoke:booking_supplier",
+      "invoke:case_status",
+      "invoke:choose",
+      "invoke:open_case",
+      "invoke:policies",
+      "invoke:policy-index",
+      "invoke:record_decision",
+      "invoke:research",
+      "invoke:research_supplier",
+      "invoke:reserve",
+      "invoke:save_booking",
+      "invoke:save_research",
+      "invoke:sql",
+      "mcp:tool:book_option",
+      "mcp:tool:flight_status",
+      "mcp:tool:search_alternatives",
+      "sql:choose_option",
+      "sql:confirm_booking",
+      "sql:confirm_choice",
+      "sql:confirm_decision",
+      "sql:confirm_open",
+      "sql:confirm_research",
+      "sql:open_case",
+      "sql:read_case",
+      "sql:record_decision",
+      "sql:save_booking",
+      "sql:save_research",
+      "tcp:connect:127.0.0.1:49312",
+      "tcp:connect:127.0.0.1:49313",
+      "tcp:connect:127.0.0.1:49314"
+    ],
+    "travel.open_case@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:confirm_open",
+      "sql:open_case"
+    ],
+    "travel.policies@1": [
+      "document:travel",
+      "fs:policy-index",
+      "index:read",
+      "invoke:policy-index",
+      "tcp:connect:127.0.0.1:49312"
+    ],
+    "travel.record_decision@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:confirm_decision",
+      "sql:record_decision"
+    ],
+    "travel.research@1": [
+      "document:travel",
+      "fs:mcp-client",
+      "fs:policy-index",
+      "fs:sql",
+      "index:read",
+      "invoke:case_status",
+      "invoke:policies",
+      "invoke:policy-index",
+      "invoke:research_supplier",
+      "invoke:sql",
+      "mcp:tool:flight_status",
+      "mcp:tool:search_alternatives",
+      "sql:read_case",
+      "tcp:connect:127.0.0.1:49312",
+      "tcp:connect:127.0.0.1:49313"
+    ],
+    "travel.reserve@1": [
+      "fs:mcp-client",
+      "fs:sql",
+      "invoke:booking_supplier",
+      "invoke:case_status",
+      "invoke:sql",
+      "mcp:tool:book_option",
+      "sql:read_case",
+      "tcp:connect:127.0.0.1:49314"
+    ],
+    "travel.save_booking@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:confirm_booking",
+      "sql:save_booking"
+    ],
+    "travel.save_research@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:confirm_research",
+      "sql:save_research"
+    ],
+    "travel.view_itinerary@1": [
+      "fs:sql",
+      "invoke:sql",
+      "sql:view_itinerary"
+    ],
+    "adapter.a2a@1-restricted": [
+      "delegate:itinerary",
+      "execution:observe-own",
+      "fs:history",
+      "$session-token",
+      "tcp:listen:127.0.0.1:49315"
+    ],
+    "local.execution-history@1": [
+      "execution:observe-own",
+      "fs:history",
+      "observe-field:booking_supplier:/isError",
+      "observe-field:booking_supplier:/structuredContent/option",
+      "observe-field:booking_supplier:/structuredContent/reference",
+      "observe-field:policies:/citations/0/id",
+      "observe-field:policies:/citations/0/version",
+      "observe-field:research_supplier:/isError",
+      "observe-field:research_supplier:/structuredContent/destination",
+      "observe-field:research_supplier:/structuredContent/origin",
+      "observe-field:research_supplier:/structuredContent/status",
+      "observe-input-digest:booking_supplier",
+      "observe-input-digest:policies",
+      "observe-input-digest:research_supplier"
+    ],
+    "local.execution-store@1-restricted": [
+      "execution-store.manage",
+      "execution.reconcile",
+      "fs:state"
+    ]
+  },
+  "identities": {
+    "api": {
+      "actor": "api",
+      "tenant": "synthetic",
+      "scopes": "api"
+    },
+    "store": {
+      "actor": "store",
+      "tenant": "synthetic",
+      "scopes": "store"
+    },
+    "indexer": {
+      "actor": "indexer",
+      "tenant": "synthetic",
+      "scopes": "indexer"
+    },
+    "traveller": {
+      "actor": "traveller",
+      "tenant": "synthetic",
+      "scopes": "traveller"
+    },
+    "manager": {
+      "actor": "manager",
+      "tenant": "synthetic",
+      "scopes": "manager"
+    },
+    "reconciler": {
+      "actor": "reconciler",
+      "tenant": "synthetic",
+      "scopes": "reconciler"
+    },
+    "specialist": {
+      "actor": "specialist",
+      "tenant": "synthetic",
+      "scopes": "specialist"
+    },
+    "api-history": {
+      "actor": "api",
+      "tenant": "synthetic",
+      "scopes": "api-restricted"
+    }
+  },
+  "groups": {
+    "infrastructure": {
+      "infrastructure": true,
+      "routes": {
+        "a2a": {
+          "capability": "a2a",
+          "contract": "adapter.a2a@1",
+          "max_grants": "adapter.a2a@1",
+          "files": []
+        },
+        "state": {
+          "capability": "execution-store",
+          "contract": "local.execution-store@1",
+          "max_grants": "local.execution-store@1",
+          "files": [
+            {
+              "scope": "fs:state",
+              "path": "state",
+              "guest_path": "/data",
+              "read_only": false
+            }
+          ]
+        },
+        "sql": {
+          "capability": "sql",
+          "contract": "local.sql@1",
+          "max_grants": "local.sql@1",
+          "files": [
+            {
+              "scope": "fs:sql",
+              "path": "sql",
+              "guest_path": "/data",
+              "read_only": false
+            },
+            {
+              "scope": "fs:sql",
+              "path": "statements",
+              "guest_path": "/statements",
+              "read_only": true
+            }
+          ]
+        },
+        "policy-index": {
+          "capability": "policy-index",
+          "contract": "local.policy-index@1",
+          "max_grants": "local.policy-index@1",
+          "files": [
+            {
+              "scope": "fs:policy-index",
+              "path": "index",
+              "guest_path": "/data",
+              "read_only": false
+            }
+          ]
+        },
+        "research_supplier": {
+          "capability": "mcp-client",
+          "contract": "local.mcp-client@1",
+          "max_grants": "local.mcp-client@1",
+          "files": [
+            {
+              "scope": "fs:mcp-client",
+              "path": "research",
+              "guest_path": "/peer",
+              "read_only": true
+            }
+          ]
+        },
+        "booking_supplier": {
+          "capability": "mcp-client",
+          "contract": "local.mcp-client@1",
+          "max_grants": "local.mcp-client@1-restricted",
+          "files": [
+            {
+              "scope": "fs:mcp-client",
+              "path": "booking",
+              "guest_path": "/peer",
+              "read_only": true
+            }
+          ]
+        }
+      }
+    },
+    "application": {
+      "infrastructure": false,
+      "routes": {
+        "case_status": {
+          "capability": "case_status",
+          "contract": "travel.case_status@1",
+          "max_grants": "travel.case_status@1",
+          "files": []
+        },
+        "choose": {
+          "capability": "choose",
+          "contract": "travel.choose@1",
+          "max_grants": "travel.choose@1",
+          "files": []
+        },
+        "itinerary": {
+          "capability": "itinerary",
+          "contract": "travel.itinerary@1",
+          "max_grants": "travel.itinerary@1",
+          "files": []
+        },
+        "open_case": {
+          "capability": "open_case",
+          "contract": "travel.open_case@1",
+          "max_grants": "travel.open_case@1",
+          "files": []
+        },
+        "policies": {
+          "capability": "policies",
+          "contract": "travel.policies@1",
+          "max_grants": "travel.policies@1",
+          "files": []
+        },
+        "record_decision": {
+          "capability": "record_decision",
+          "contract": "travel.record_decision@1",
+          "max_grants": "travel.record_decision@1",
+          "files": []
+        },
+        "research": {
+          "capability": "research",
+          "contract": "travel.research@1",
+          "max_grants": "travel.research@1",
+          "files": []
+        },
+        "reserve": {
+          "capability": "reserve",
+          "contract": "travel.reserve@1",
+          "max_grants": "travel.reserve@1",
+          "files": []
+        },
+        "save_booking": {
+          "capability": "save_booking",
+          "contract": "travel.save_booking@1",
+          "max_grants": "travel.save_booking@1",
+          "files": []
+        },
+        "save_research": {
+          "capability": "save_research",
+          "contract": "travel.save_research@1",
+          "max_grants": "travel.save_research@1",
+          "files": []
+        },
+        "view_itinerary": {
+          "capability": "view_itinerary",
+          "contract": "travel.view_itinerary@1",
+          "max_grants": "travel.view_itinerary@1",
+          "files": []
+        }
+      }
+    },
+    "observation": {
+      "infrastructure": true,
+      "routes": {
+        "a2a": {
+          "capability": "a2a",
+          "contract": "adapter.a2a@1",
+          "max_grants": "adapter.a2a@1-restricted",
+          "files": [
+            {
+              "scope": "fs:history",
+              "path": "state",
+              "guest_path": "/data",
+              "read_only": true
+            }
+          ]
+        }
+      }
+    },
+    "history-observer": {
+      "infrastructure": true,
+      "routes": {
+        "history": {
+          "capability": "execution-store",
+          "contract": "local.execution-history@1",
+          "max_grants": "local.execution-history@1",
+          "files": [
+            {
+              "scope": "fs:history",
+              "path": "state",
+              "guest_path": "/data",
+              "read_only": true
+            }
+          ]
+        }
+      }
+    },
+    "booking-reconciliation": {
+      "infrastructure": true,
+      "routes": {
+        "state": {
+          "capability": "execution-store",
+          "contract": "local.execution-store@1",
+          "max_grants": "local.execution-store@1-restricted",
+          "files": [
+            {
+              "scope": "fs:state",
+              "path": "state",
+              "guest_path": "/data",
+              "read_only": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "views": {
+    "execute": {
+      "routes": {
+        "a2a": "infrastructure",
+        "state": "infrastructure",
+        "sql": "infrastructure",
+        "policy-index": "infrastructure",
+        "research_supplier": "infrastructure",
+        "booking_supplier": "infrastructure",
+        "case_status": "application",
+        "choose": "application",
+        "itinerary": "application",
+        "open_case": "application",
+        "policies": "application",
+        "record_decision": "application",
+        "research": "application",
+        "reserve": "application",
+        "save_booking": "application",
+        "save_research": "application",
+        "view_itinerary": "application"
+      },
+      "identities": {
+        "api": "api",
+        "store": "store",
+        "indexer": "indexer",
+        "traveller": "traveller",
+        "manager": "manager",
+        "reconciler": "reconciler",
+        "specialist": "specialist"
+      },
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "fuel": 600000000,
+        "dispatch_depth": 8
+      },
+      "execution_store": {
+        "identity": "store",
+        "route": "state",
+        "contract": "local.execution-store@1",
+        "policy_ref": "network"
+      }
+    },
+    "read": {
+      "routes": {
+        "a2a": "observation"
+      },
+      "identities": {
+        "api": "api",
+        "store": "store",
+        "indexer": "indexer",
+        "traveller": "traveller",
+        "manager": "manager",
+        "reconciler": "reconciler",
+        "specialist": "specialist"
+      },
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "fuel": 600000000,
+        "dispatch_depth": 8
+      }
+    },
+    "history": {
+      "routes": {
+        "history": "history-observer"
+      },
+      "identities": {
+        "api": "api-history",
+        "store": "store",
+        "indexer": "indexer",
+        "traveller": "traveller",
+        "manager": "manager",
+        "reconciler": "reconciler",
+        "specialist": "specialist"
+      },
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "fuel": 600000000,
+        "dispatch_depth": 8
+      }
+    },
+    "indexer": {
+      "routes": {
+        "policy-index": "infrastructure"
+      },
+      "identities": {
+        "api": "api",
+        "store": "store",
+        "indexer": "indexer",
+        "traveller": "traveller",
+        "manager": "manager",
+        "reconciler": "reconciler",
+        "specialist": "specialist"
+      },
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "fuel": 600000000,
+        "dispatch_depth": 8
+      }
+    },
+    "reconciler": {
+      "routes": {
+        "state": "booking-reconciliation"
+      },
+      "identities": {
+        "reconciler": "reconciler"
+      },
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "fuel": 600000000,
+        "dispatch_depth": 8
+      }
+    }
+  }
+}

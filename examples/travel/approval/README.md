@@ -4,7 +4,7 @@ FG101 is cancelled. A train still gets you home at 21:05 for £145. The flight a
 
 ## From a source checkout
 
-Use Apple Silicon macOS with Python 3.11+, Cargo, rustup, OpenSSL 3, Ollama and the public Fastgentic CLI on PATH. Start in the repository root. Preparation installs the pinned local development dependencies, downloads the verified embedding model and compiles two WASI P3 components. Allow several minutes the first time. Preparation needs internet access. The journey itself runs on loopback.
+Use Apple Silicon macOS with Node 24, npm, rustup, Ollama and the candidate Fastgentic CLI on PATH. Start in the repository root. Run `fastgentic doctor` and `bash examples/toolchain.sh` once. Preparation installs the pinned local development dependencies, downloads the verified embedding model and compiles two WASI P3 components. Allow several minutes the first time. Preparation needs internet access. The journey itself runs on loopback.
 
 ```sh
 examples/travel/approval/demo.sh prepare
@@ -15,7 +15,7 @@ Choose `train-1840` or `flight-1930` at the traveller prompt. For the flight, a 
 
 The driver submits the case through A2A 1.0 `SendMessage` and queries `GetTask` at each pause and after completion. The recorded worker calls the research supplier through MCP, retrieves TRAVEL-4.2 from the local policy index and cites its version. The worker recommends the cheapest offer by default. The deterministic flow records the choice and enforces the approval. A separate booking supplier accepts only the booking credential and uses the case ID as its reservation key.
 
-The mock suppliers listen on ports 49313 and 49314. The embedding model listens on port 49312. Leave these loopback ports free. The fixture chooses an available local port for A2A. Ctrl-C at either prompt stops the local services. Run the same command again to recover the bookmarked execution from `target/pr-15/session`. A completed session prints the saved result. To start another case with fresh synthetic credentials and databases, pass a new directory, for example `examples/travel/approval/demo.sh run target/pr-15/second-trip`. The automated tests use temporary directories.
+The mock suppliers listen on ports 49313 and 49314. The embedding model listens on port 49312. Leave these loopback ports free. The fixture uses loopback port 49315 for A2A. Ctrl-C at either prompt stops the local services. Run the same command again to recover the bookmarked execution from `target/pr-15/session-native`. A completed session prints the saved result. To start another case with fresh synthetic credentials and databases, pass a new directory, for example `examples/travel/approval/demo.sh run target/pr-15/second-trip`. The automated tests use temporary directories.
 
 ## Qualification
 

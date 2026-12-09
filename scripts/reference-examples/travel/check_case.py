@@ -6,7 +6,7 @@ import sqlite3
 import sys
 import tempfile
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/pr13"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts/pr13"))
 from acceptance import run, service
 
 

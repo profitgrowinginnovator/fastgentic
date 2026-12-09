@@ -1,0 +1,8 @@
+{
+  "environment": "local",
+  "application": "application.wasm",
+  "infrastructure": "infrastructure.wasm",
+  "registry": ".fastgentic/registry",
+  "public": {"toy.main": "main"},
+  "scopes": ["invoke:main"]
+}

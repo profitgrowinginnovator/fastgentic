@@ -1,0 +1,176 @@
+import { mkdtempSync, existsSync, rmSync } from "node:fs";
+import { createInterface } from "node:readline/promises";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+import { openSession, assets, read, write } from "../runtime.mjs";
+process.umask(0o077);
+const test = process.argv[2] === "test";
+const workspace = test
+  ? mkdtempSync(join(tmpdir(), "travel-"))
+  : resolve(process.argv[3] ?? join(assets, "pr-15/session-native"));
+async function journey(dir, answers) {
+  const site = await openSession(dir, "approval");
+  const terminal = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  terminal.once("SIGINT", () => process.kill(process.pid, "SIGINT"));
+  try {
+    await site.services();
+    const bookmark = join(site.dir, "task.json");
+    const task = existsSync(bookmark)
+      ? read(bookmark)
+      : (
+          await site.a2a("SendMessage", {
+            configuration: { returnImmediately: true },
+            message: {
+              messageId: "open-DEMO1",
+              role: "ROLE_USER",
+              parts: [{ text: "DEMO1" }],
+            },
+          })
+        ).task;
+    write(bookmark, task);
+    for (let i = 0; i < 30; i++) {
+      const state = await site.snapshot(task.id);
+      if (state.status === "runnable") {
+        await site.call("resume", "execute", "api", task.id);
+        continue;
+      }
+      const observed = await site.a2a("GetTask", { id: task.id });
+      if (state.status === "completed") {
+        const output = JSON.parse(observed.artifacts[0].parts[0].text);
+        console.log(output);
+        return output;
+      }
+      if (observed.status.state !== "TASK_STATE_INPUT_REQUIRED")
+        throw new Error("Unexpected execution state " + state.status);
+      const r = await site.call(
+        "run",
+        "execute",
+        "api",
+        "view_itinerary",
+        "travel.view_itinerary@1",
+        { case_id: "DEMO1" },
+      );
+      const record = JSON.parse(r.output_json);
+      console.log(JSON.parse(record.policy).text, record.explanation);
+      const actor = {
+        traveller_decision: "traveller",
+        manager_decision: "manager",
+      }[state.subscription];
+      if (!actor) throw new Error("Unknown task");
+      const choices =
+        actor === "traveller"
+          ? JSON.parse(record.offers).map((o) => o.option)
+          : ["approve", "reject"];
+      let value;
+      if (answers) {
+        value = answers.shift();
+        assert.ok(choices.includes(value));
+      } else {
+        do {
+          value = (
+            await terminal.question(
+              actor + " (" + [...choices, "cancel"].join(" / ") + "): ",
+            )
+          ).trim();
+        } while (!choices.includes(value) && value !== "cancel");
+      }
+      if (value === "cancel") {
+        assert.equal(
+          (
+            await site.call(
+              "cancel",
+              "execute",
+              "api",
+              task.id,
+              String(state.revision),
+            )
+          ).status,
+          "cancelled",
+        );
+        return;
+      }
+      const event = [
+        task.id,
+        String(state.revision),
+        state.subscription,
+        task.id + "-" + actor,
+        { choice: value },
+      ];
+      if (answers)
+        await assert.rejects(
+          site.call(
+            "deliver",
+            "execute",
+            actor === "manager" ? "traveller" : "manager",
+            ...event,
+          ),
+          /Denied/i,
+        );
+      const delivered = await site.call("deliver", "execute", actor, ...event);
+      if (answers)
+        assert.deepEqual(
+          await site.call("deliver", "execute", actor, ...event),
+          delivered,
+        );
+    }
+    throw new Error("Transition budget exceeded");
+  } finally {
+    terminal.close();
+    await site.close();
+  }
+}
+if (test) {
+  try {
+    for (const [n, answers] of [
+      ["train", ["train-1840"]],
+      ["approve", ["flight-1930", "approve"]],
+      ["reject", ["flight-1930", "reject"]],
+    ]) {
+      const project = join(workspace, n),
+        option = answers[0];
+      const result = await journey(project, answers);
+      assert.equal(answers.length, 0);
+      assert.equal(result.choice, option);
+      assert.equal(
+        result.booking_status,
+        n === "reject" ? "not_booked" : "booked",
+      );
+      assert.equal(JSON.parse(result.policy).id, "travel-fares");
+      const dir = join(project, read(join(project, "session.json")).directory);
+      const db = new DatabaseSync(join(dir, "bookings.sqlite"), {
+        readOnly: true,
+      });
+      try {
+        assert.deepEqual(
+          db
+            .prepare("SELECT option FROM bookings")
+            .all()
+            .map((r) => r.option),
+          n === "reject" ? [] : [option],
+        );
+      } finally {
+        db.close();
+      }
+      const record = new DatabaseSync(join(dir, "sql/business.sqlite"), {
+        readOnly: true,
+      });
+      try {
+        assert.equal(
+          record
+            .prepare("SELECT choice FROM disruption WHERE case_id=?")
+            .get("DEMO1").choice,
+          option,
+        );
+      } finally {
+        record.close();
+      }
+    }
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+} else await journey(workspace);

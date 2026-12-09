@@ -1,0 +1,8 @@
+{
+  "environment": "local",
+  "application": "application.wasm",
+  "infrastructure": "infrastructure.wasm",
+  "registry": ".fastgentic/registry",
+  "public": {"invoice.validate": "validate"},
+  "scopes": ["invoke:validate"]
+}

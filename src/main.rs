@@ -49,6 +49,11 @@ enum Action {
         #[arg(short = 'o', long)]
         output: PathBuf,
     },
+    /// Sign a composed infrastructure component and its deployment bindings.
+    PackageProfile {
+        #[command(flatten)]
+        options: ProfileOptions,
+    },
     /// Verify a signed component. Example: fastgentic inspect application.wasm
     Inspect {
         artifact: PathBuf,
@@ -152,6 +157,18 @@ enum Action {
 #[derive(Subcommand, Serialize)]
 #[serde(tag = "action", rename_all = "kebab-case")]
 enum SdkAction {
+    /// Serve the offline SDK profile on authenticated loopback HTTP.
+    Serve {
+        directory: PathBuf,
+        #[arg(long, default_value_t = 49414)]
+        port: u16,
+        #[arg(long)]
+        token_file: PathBuf,
+        #[arg(long)]
+        web_assets: Option<PathBuf>,
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+    },
     /// Copy a React or React Native starter and the local SDK release tarballs.
     Init {
         directory: PathBuf,
@@ -178,6 +195,25 @@ struct Cloud {
     region: Option<String>,
     #[arg(long, env = "FASTGENTIC_SERVICE")]
     service: Option<String>,
+}
+#[derive(clap::Args, Serialize)]
+struct ProfileOptions {
+    #[arg(long)]
+    component: PathBuf,
+    #[arg(long)]
+    lock: PathBuf,
+    #[arg(long)]
+    bindings: PathBuf,
+    #[arg(long)]
+    signing_key: PathBuf,
+    #[arg(long)]
+    key_id: String,
+    #[arg(long)]
+    tenant: String,
+    #[arg(long)]
+    expiry_ms: u64,
+    #[arg(long)]
+    output: PathBuf,
 }
 type Failure = Box<dyn Error>;
 async fn definition(
@@ -283,6 +319,12 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         }
         return Ok(());
     }
+    if let Some(result) = operations::dispatch(&cli, &install).await? {
+        if !result.is_null() && !cli.quiet {
+            println!("{}", serde_json::to_string_pretty(&result)?);
+        }
+        return Ok(());
+    }
     if !install.join("driver.py").is_file() {
         return Err(
             "incomplete installation: install the full Fastgentic release directory".into(),
@@ -308,3 +350,5 @@ async fn main() {
         std::process::exit(1)
     }
 }
+
+mod operations;

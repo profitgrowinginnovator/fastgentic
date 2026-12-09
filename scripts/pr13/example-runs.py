@@ -95,11 +95,15 @@ for kind in args.examples:
                 raise RuntimeError(
                     "model startup failed: " + (work / "ollama.log").read_text()[-1500:]
                 )
-        subprocess.run(
-            ["python3", root / "examples/prepare.py", kind, project],
-            check=True,
-            timeout=600,
-        )
+        artifact = "application.wasm"
+        if kind == "mcp-server":
+            subprocess.run(["node", root / "examples/invoice/serve-mcp.mjs", project], check=True, timeout=240)
+            artifact = ".fastgentic/mcp/mcp/infrastructure.wasm"
+        elif kind in ("invoice", "onboarding"):
+            run(cli, "init", project, "--example", kind, cwd=work)
+            run(cli, "build", "application.json", "-o", artifact, cwd=project)
+        else:
+            subprocess.run(["python3", root / "scripts/reference-examples/prepare.py", kind, project], check=True, timeout=600)
         identity = {
             "mcp-server": "operator",
             "dispatch": "noc",
@@ -141,7 +145,7 @@ for kind in args.examples:
                 )
             )
             assert checks == {"passed": ["reference"]}
-        with service(cli, project, "application.wasm", *options):
+        with service(cli, project, artifact, *options):
             if kind == "mcp-server":
                 with subprocess.Popen(
                     [cli, "invoke", alias, "--input", "input.json"], cwd=project
@@ -149,8 +153,8 @@ for kind in args.examples:
                     try:
                         subprocess.run(
                             [
-                                root / "target/pr-08/venv/bin/python",
-                                root / "examples/invoice/mcp-client.py",
+                                "node",
+                                root / "examples/invoice/mcp-client.mjs",
                             ],
                             cwd=project,
                             timeout=100,

@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 target = root / "target"
 cli = shutil.which("fastgentic")
 

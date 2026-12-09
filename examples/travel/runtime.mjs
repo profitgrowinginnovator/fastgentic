@@ -1,0 +1,396 @@
+import { services as localServices } from "../services.mjs";
+// The showcase owns its synthetic identities and fixtures. All state transitions run in signed WASM.
+import { execFile, execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as sleep } from "node:timers/promises";
+import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
+import { once } from "node:events";
+
+export const root = fileURLToPath(new URL("../../", import.meta.url));
+export const travel = join(root, "examples/travel");
+export const assets = resolve(
+  process.env.FASTGENTIC_EXAMPLE_ASSETS ?? join(root, "target"),
+);
+export const read = (path) => JSON.parse(readFileSync(path, "utf8"));
+export function write(path, value) {
+  const tmp = path + "." + randomBytes(8).toString("hex");
+  writeFileSync(tmp, JSON.stringify(value) + "\n", { mode: 0o600, flag: "wx" });
+  renameSync(tmp, path);
+}
+export const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
+export function release() {
+  const cache = join(homedir(), ".cache/fastgentic");
+  const pins = read(join(root, "scripts/binstall/v0.1.0.json")).platforms[
+    "macos-arm64"
+  ];
+  const paths = process.env.FASTGENTIC_RELEASE_LIB
+    ? [process.env.FASTGENTIC_RELEASE_LIB]
+    : existsSync(cache)
+      ? readdirSync(cache).map((p) => join(cache, p, "libexec/fastgentic"))
+      : [];
+  for (const lib of paths)
+    if (
+      ["fastgentic-host", "fastgentic-compiler"].every(
+        (n) =>
+          existsSync(join(lib, n)) &&
+          sha(readFileSync(join(lib, n))) === pins[n],
+      )
+    )
+      return lib;
+  throw new Error(
+    "Install the qualified Apple Silicon release and run fastgentic doctor, or set FASTGENTIC_RELEASE_LIB to its libexec/fastgentic directory",
+  );
+}
+const run = promisify(execFile);
+export async function native(program, args, options = {}) {
+  const { stdout } = await run(program, args, {
+    timeout: 220000,
+    maxBuffer: 4 << 20,
+    env: { ...process.env, RAYON_NUM_THREADS: "4" },
+    ...options,
+  });
+  return stdout.trim() ? JSON.parse(stdout) : null;
+}
+const secret = () => randomBytes(32).toString("hex");
+function createSession(work, variant) {
+  const layout = read(join(travel, variant, "bindings.json"));
+  const isCentre = variant === "centre";
+  const built = join(assets, isCentre ? "pr-16" : "pr-15");
+  const token = secret();
+  const grant = (name) =>
+    layout.grants[name].map((g) =>
+      g === "$session-token" ? "http:token-sha256:" + sha(token) : g,
+    );
+  const dir = mkdtempSync(join(work, "init-"));
+  // All paths in the runtime configuration point into a private, durable session directory.
+  try {
+    execFileSync("fastgentic", ["init", join(dir, "project")], {
+      timeout: 30000,
+    });
+    for (const name of ["sql", "state", "index", "research", "booking"])
+      mkdirSync(join(dir, name), { mode: 0o700 });
+    for (const name of [
+      "statements",
+      "approval/statements",
+      ...(isCentre ? ["centre/statements"] : []),
+    ])
+      cpSync(join(travel, name), join(dir, "statements"), { recursive: true });
+    const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
+    try {
+      const schema = readFileSync(join(travel, "schema.sql"), "utf8");
+      db.exec(isCentre ? schema.replaceAll("FG101", "FG216") : schema);
+      db.exec(readFileSync(join(travel, "approval/migration.sql"), "utf8"));
+      if (isCentre)
+        db.exec(readFileSync(join(travel, "centre/schema.sql"), "utf8"));
+    } finally {
+      db.close();
+    }
+    for (const [role, port] of [
+      ["research", 49313],
+      ["booking", 49314],
+    ]) {
+      const bearer = secret();
+      write(join(dir, role, "connection.json"), {
+        address: "127.0.0.1:" + port,
+        bearer,
+      });
+      write(join(dir, role + ".json"), {
+        port,
+        bearer,
+        role,
+        simulate_sold_out: isCentre,
+      });
+    }
+    const groups = {};
+    let trust_roots;
+    for (const [group, source] of Object.entries(layout.groups)) {
+      const component = join(
+        built,
+        source.infrastructure
+          ? "travel-infrastructure.wasm"
+          : "travel/application.wasm",
+      );
+      const routes = {};
+      for (const [alias, r] of Object.entries(source.routes))
+        routes[alias] = {
+          ...r,
+          max_grants: grant(r.max_grants),
+          files: r.files.map((f) => ({ ...f, path: join(dir, f.path) })),
+        };
+      write(join(dir, "bindings.json"), { identities: {}, routes });
+      write(join(dir, "lock.json"), { composed: sha(readFileSync(component)) });
+      const out = join(dir, group);
+      execFileSync(
+        "fastgentic",
+        [
+          "package-profile",
+          "--component",
+          component,
+          "--lock",
+          join(dir, "lock.json"),
+          "--bindings",
+          join(dir, "bindings.json"),
+          "--key-id",
+          "development",
+          "--signing-key",
+          join(dir, "project/.fastgentic/development.pem"),
+          "--tenant",
+          "synthetic",
+          "--expiry-ms",
+          "4102444800000",
+          "--output",
+          out,
+        ],
+        { timeout: 30000 },
+      );
+      const cfg = read(join(out, "deployment.json"));
+      trust_roots = cfg.trust_roots;
+      groups[group] = Object.fromEntries(
+        Object.entries(cfg.routes).map(([alias, r]) => [
+          alias,
+          {
+            ...r,
+            component: join(out, r.component),
+            release: join(out, r.release),
+            infrastructure: source.infrastructure,
+          },
+        ]),
+      );
+    }
+    for (const [name, view] of Object.entries(layout.views)) {
+      const identities = {};
+      for (const [alias, key] of Object.entries(view.identities))
+        identities[alias] = {
+          ...layout.identities[key],
+          scopes: grant(layout.identities[key].scopes),
+        };
+      write(join(dir, name + ".json"), {
+        ...view,
+        identities,
+        trust_roots,
+        resource_policy: layout.policy,
+        routes: Object.fromEntries(
+          Object.entries(view.routes).map(([route, g]) => [
+            route,
+            groups[g][route],
+          ]),
+        ),
+      });
+    }
+    write(join(work, "session.json"), {
+      directory: dir.slice(work.length + 1),
+      variant,
+      token,
+    });
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+export async function openSession(work, variant) {
+  work = resolve(work);
+  mkdirSync(work, { recursive: true, mode: 0o700 });
+  // SQLite releases the exclusive connection lock on process death.
+  const owner = new DatabaseSync(join(work, "owner.sqlite"));
+  try {
+    owner.exec("BEGIN EXCLUSIVE");
+  } catch (e) {
+    owner.close();
+    throw new Error("Another process owns this demo session", { cause: e });
+  }
+  const children = localServices();
+  try {
+    if (
+      existsSync(join(work, "site.json")) &&
+      !existsSync(join(work, "session.json"))
+    )
+      throw new Error(
+        "Choose a new directory for the native demo. Keep the previous qualification session for replay.",
+      );
+    const host = join(release(), "fastgentic-host");
+    if (!existsSync(join(work, "session.json"))) createSession(work, variant);
+    const session = read(join(work, "session.json"));
+    if (session.variant !== variant)
+      throw new Error("Choose the directory for this demo variant");
+    const dir = join(work, session.directory);
+    async function call(op, profile, actor, ...args) {
+      const payload =
+        typeof args.at(-1) === "object" ? join(dir, secret() + ".json") : null;
+      if (payload) {
+        write(payload, args.at(-1));
+        args[args.length - 1] = payload;
+      }
+      try {
+        return await native(host, [
+          op,
+          join(dir, profile + ".json"),
+          actor,
+          ...args,
+        ]);
+      } finally {
+        if (payload) rmSync(payload, { force: true });
+      }
+    }
+    async function a2a(method, params) {
+      const proc = call(
+        "run",
+        method === "SendMessage" ? "execute" : "read",
+        "api",
+        "a2a",
+        "adapter.a2a@1",
+        { listen: "127.0.0.1:49315" },
+      );
+      const exchange = async () => {
+        for (let i = 0; i < 250; i++) {
+          let response;
+          try {
+            response = await fetch("http://127.0.0.1:49315/rpc", {
+              method: "POST",
+              redirect: "error",
+              headers: {
+                "content-type": "application/json",
+                "A2A-Version": "1.0",
+                authorization: "Bearer " + session.token,
+              },
+              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+              signal: AbortSignal.timeout(120000),
+            });
+          } catch (e) {
+            if (e.cause?.code !== "ECONNREFUSED") throw e;
+            await sleep(100);
+            continue;
+          }
+          if (!response.ok) throw new Error("A2A HTTP " + response.status);
+          const msg = await response.json();
+          if (msg.error) throw new Error(msg.error.message);
+          return msg.result;
+        }
+        throw new Error("A2A startup timeout");
+      };
+      // A successful host can exit immediately after writing its response.
+      const failed = new Promise((_, reject) => proc.catch(reject));
+      const result = await Promise.race([exchange(), failed]);
+      await proc;
+      return result;
+    }
+    async function services() {
+      const model = await children.launch("ollama", ["serve"], {
+        stdio: "ignore",
+        env: {
+          ...process.env,
+          OLLAMA_MODELS: join(assets, "pr-07/embedding-models"),
+          OLLAMA_HOST: "127.0.0.1:49312",
+          OLLAMA_NO_CLOUD: "1",
+        },
+      });
+      const suppliers = [];
+      for (const role of ["research", "booking"])
+        suppliers.push(
+          await children.launch(
+            process.execPath,
+            [join(travel, "mcp/peer.mjs"), join(dir, role + ".json")],
+            { stdio: ["ignore", "pipe", "inherit"] },
+          ),
+        );
+      await Promise.all(
+        suppliers.map((p) =>
+          Promise.race([
+            once(p.stdout, "data", { signal: AbortSignal.timeout(10000) }),
+            once(p, "exit").then(() => {
+              throw new Error("Supplier failed to start");
+            }),
+          ]),
+        ),
+      );
+      let ok = false;
+      for (let i = 0; i < 100; i++) {
+        if (model.exitCode !== null)
+          throw new Error(
+            "Ollama exited. Free loopback port 49312 before starting.",
+          );
+        try {
+          const r = await fetch("http://127.0.0.1:49312/api/tags", {
+            signal: AbortSignal.timeout(1000),
+          });
+          const tags = await r.json();
+          ok = tags.models.some(
+            (m) =>
+              m.digest ===
+              "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+          );
+        } catch {}
+        if (ok) break;
+        await sleep(200);
+      }
+      if (!ok)
+        throw new Error(
+          "Prepare the pinned all-minilm embedding model before starting the demo.",
+        );
+      if (!existsSync(join(dir, "policy.ready"))) {
+        await call(
+          "run",
+          "indexer",
+          "indexer",
+          "policy-index",
+          "local.policy-index@1",
+          {
+            op: "upsert",
+            id: "travel-fares",
+            expected: 0,
+            access: "travel",
+            text: readFileSync(
+              join(travel, "approval/travel-fares.txt"),
+              "utf8",
+            ).trim(),
+          },
+        );
+        write(join(dir, "policy.ready"), true);
+      }
+    }
+    const history = (query) =>
+      call(
+        "run",
+        "history",
+        "api",
+        "history",
+        "local.execution-history@1",
+        query,
+      );
+    return {
+      dir,
+      call,
+      a2a,
+      services,
+      history,
+      async snapshot(execution) {
+        return (await history({ op: "observe", execution })).snapshot;
+      },
+      async close() {
+        try {
+          await children.close();
+        } finally {
+          owner.close();
+        }
+      },
+    };
+  } catch (e) {
+    await children.close();
+    owner.close();
+    throw e;
+  }
+}

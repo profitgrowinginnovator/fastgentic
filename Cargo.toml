@@ -5,12 +5,31 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+ed25519-dalek = { workspace = true, features = ["pem"] }
+getrandom.workspace = true
+hex.workspace = true
+tempfile.workspace = true
+sha2.workspace = true
+flate2.workspace = true
+tar.workspace = true
+reqwest.workspace = true
+futures-util.workspace = true
+hyper-util.workspace = true
+hyper = { workspace = true, features = ["server"] }
+http-body-util.workspace = true
+bytes.workspace = true
 clap.workspace = true
 clap_complete.workspace = true
 fastgentic-kernel.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["process", "io-util", "net", "signal"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+hmac.workspace = true
 
 [workspace]
 members = [
@@ -48,6 +67,13 @@ default-members = [".", "crates/kernel", "crates/host"]
 license = "MIT"
 
 [workspace.dependencies]
+hmac = "0.13"
+rustix = { version = "1", features = ["process"] }
+getrandom = { version = "0.4", features = ["std"] }
+tempfile = "3"
+flate2 = "1"
+tar = "0.4"
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
 base64 = "0.23"
 bytes = "1"
 cc = "1"

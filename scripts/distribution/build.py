@@ -13,6 +13,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb"
+# The CLI lock and optional source-example guests advanced in PRs 20–22.
+# The packaged default registry and infrastructure still come from SEEDS below.
+EXAMPLE_SOURCE = "2f2627b16eb200b9db6e777a8480a50bd7ba73990e7a4a536077e6c7973eff39"
 MAC = "aarch64-apple-darwin"
 LINUX = "x86_64-unknown-linux-gnu"
 SEEDS = {
@@ -85,8 +88,8 @@ def main(triple, version):
     overlay = {name: subprocess.check_output(["git", "show", "HEAD:" + name]) for name in overlays}
     if {name: hashlib.sha256(data).hexdigest() for name, data in overlay.items()} != pins:
         sys.exit("Windows ownership source pin mismatch.")
-    run("git", "diff", "--exit-code", "--quiet", BASE, "HEAD", "--", "Cargo.lock",
-        "components", "wit", "crates/kernel", "crates/compiler", "crates/host",
+    run("git", "diff", "--exit-code", EXAMPLE_SOURCE, "HEAD", "--", "Cargo.lock", "components")
+    run("git", "diff", "--exit-code", BASE, "HEAD", "--", "wit", "crates/kernel", "crates/compiler", "crates/host",
         "crates/contracts", "scripts/build-invoice.py", *[":(exclude)" + name for name in overlays])
     target = ROOT / "target"
     native = target / "release"

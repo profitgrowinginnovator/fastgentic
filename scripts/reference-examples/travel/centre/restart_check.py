@@ -12,7 +12,7 @@ from urllib.error import URLError
 
 from playwright.sync_api import expect, sync_playwright
 
-root = Path(__file__).resolve().parents[3]
+root = Path(__file__).resolve().parents[4]
 session = Path(sys.argv[1]).resolve()
 session.mkdir(mode=0o700, parents=True, exist_ok=True)
 url = "http://127.0.0.1:49316"
@@ -22,7 +22,7 @@ url = "http://127.0.0.1:49316"
 def serve():
     with (session / "restart-console.log").open("a") as log:
         proc = subprocess.Popen(
-            [root / "examples/travel/centre/start.sh", session], stdout=log, stderr=log
+            [sys.executable, Path(__file__).with_name("server.py"), session], stdout=log, stderr=log
         )
         try:
             for _ in range(300):
