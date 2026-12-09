@@ -23,9 +23,10 @@ xcrun simctl boot "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl bootstatus "$device" -b
 xcrun simctl addmedia "$device" "$script/document.png"
+ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token"
 pod install
 build="$RUNNER_TEMP/fg-derived"
-xcodebuild -workspace HelloWorld.xcworkspace -scheme HelloWorld -configuration Release -destination "id=$device" -derivedDataPath "$build" CODE_SIGNING_ALLOWED=NO build >"$out/xcodebuild.log" 2>&1
+xcodebuild -workspace HelloWorld.xcworkspace -scheme HelloWorld -configuration Release -destination "id=$device" -derivedDataPath "$build" CODE_SIGN_IDENTITY=- build >"$out/xcodebuild.log" 2>&1
 app="$build/Build/Products/Release-iphonesimulator/HelloWorld.app"
 bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
 xcrun simctl install "$device" "$app"
@@ -45,13 +46,12 @@ xcrun simctl terminate "$device" "$bundle"
 xcrun simctl launch "$device" "$bundle"
 wait_for_controls relaunched
 
-ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token"
 run_session() {
     local phase=$1 method=$2 status=0
     local result="$RUNNER_TEMP/$phase.xcresult"
     xcodebuild -workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release \
       -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$build" \
-      "-only-testing:SignedSession/SignedSession/$method" -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO test >"$RUNNER_TEMP/$phase.log" 2>&1 || {
+      "-only-testing:SignedSession/SignedSession/$method" -resultBundlePath "$result" CODE_SIGN_IDENTITY=- test >"$RUNNER_TEMP/$phase.log" 2>&1 || {
         grep -E 'error:|failed -|Executed [0-9]+ test' "$RUNNER_TEMP/$phase.log" | tail -15
         status=1
     }

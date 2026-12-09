@@ -3,6 +3,17 @@ require 'fileutils'
 require 'rexml/document'
 project = Xcodeproj::Project.open('HelloWorld.xcodeproj')
 app = project.targets.find { |target| target.name == 'HelloWorld' }
+# Configure only the generated simulator app. Its private Keychain group must
+# remain stable across both XCTest launches and backend credential rotation.
+entitlements = 'FastgenticSimulator.entitlements'
+application_id = 'FGTEST0001.$(PRODUCT_BUNDLE_IDENTIFIER)'
+Xcodeproj::Plist.write_to_path({
+  'application-identifier' => application_id,
+  'keychain-access-groups' => [application_id]
+}, entitlements)
+app.build_configurations.each do |config|
+  config.build_settings['CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]'] = entitlements
+end
 test = project.new_target(:ui_test_bundle, 'SignedSession', :ios, '16.0')
 test.add_dependency(app)
 test.build_configurations.each do |config|

@@ -27,6 +27,7 @@ final class SignedSession: XCTestCase {
         app.buttons["Ask about this node"].tap()
         let complete = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in answers.count == 2 }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 150), .completed)
+        XCTAssertFalse(app.staticTexts["Execution bookmark unavailable"].exists, "The simulator app could not persist its Keychain bookmark")
         XCUIDevice.shared.press(.home)
         app.activate()
         XCTAssertEqual(answers.count, 2)
