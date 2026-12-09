@@ -219,7 +219,14 @@ for (const [name, component, bindings] of [
         : ["review", "research", "research-agent"]
       ).map((k) => [
         k,
-        binding(k, application + "." + k + "@1", caps[k].permissions),
+        binding(
+          k,
+          (willow && k === "research-agent" ? "conveyancing" : application) +
+            "." +
+            k +
+            "@1",
+          caps[k].permissions,
+        ),
       ]),
     ),
   ],
