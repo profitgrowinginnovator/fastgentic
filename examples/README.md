@@ -6,6 +6,10 @@ Install the public CLI following the [installation instructions](../README.md#in
 
 Run the bundled travel template to compare a train and a flight against the employer’s policy. [Install, run and test the signed flow](travel/README.md)
 
+## Conveyancing and revised funding
+
+A survey changes the proposed sale price by £10,000. Use the buyer firm's signed record application to see which funding evidence still applies after a restart. [Run the Willow Avenue example](conveyancing/buyerfunding/README.md).
+
 ## Network incident demo
 
 Use Node 24, Ollama and the native CLI from this revision. Prepare the source-build toolchain once with `bash examples/toolchain.sh` on Apple Silicon macOS. The CLI supplies the released compiler and WAC. From the repository root run:

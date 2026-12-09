@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0",
+  "application_id": "buyerfunding",
+  "version": "0.3.0",
+  "capabilities": {
+    "settlement_calculate": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:read_balance"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "offer": {
+            "key": "offer_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "price_pence": "integer",
+              "status": "text",
+              "confirmed_pence": "integer",
+              "balance_pence": "integer",
+              "funding_status": "text",
+              "offer_id": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer",
+          "status": "text",
+          "confirmed_pence": "integer",
+          "balance_pence": "integer",
+          "funding_status": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "price_pence": "price_pence",
+          "status": "status",
+          "confirmed_pence": "confirmed_pence",
+          "balance_pence": "balance_pence",
+          "funding_status": "funding_status"
+        },
+        "statements": [
+          {
+            "id": "read_balance",
+            "entity": "offer",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "price_pence",
+              "status",
+              "confirmed_pence",
+              "balance_pence",
+              "funding_status"
+            ]
+          }
+        ]
+      }
+    },
+    "offer_propose_revision": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:propose_offer",
+        "sql:read_proposal"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "offer": {
+            "key": "offer_id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "price_pence": "integer",
+              "status": "text",
+              "offer_id": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer",
+          "status": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "price_pence": "price_pence",
+          "status": "status"
+        },
+        "statements": [
+          {
+            "id": "propose_offer",
+            "entity": "offer",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "price_pence",
+                "price_pence"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "read_proposal",
+            "entity": "offer",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "price_pence",
+                "price_pence"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "price_pence",
+              "status"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "exports": {
+    "settlement_calculate": {
+      "protocols": []
+    },
+    "offer_propose_revision": {
+      "protocols": []
+    }
+  },
+  "tests": {
+    "initial_funding": {
+      "capability": "settlement_calculate",
+      "input": {
+        "case_id": "FG-CONV-001",
+        "revision": 1
+      },
+      "expected": {
+        "case_id": "FG-CONV-001",
+        "revision": 1,
+        "price_pence": 62500000,
+        "status": "accepted",
+        "confirmed_pence": 62500000,
+        "balance_pence": 0,
+        "funding_status": "balanced"
+      }
+    }
+  }
+}

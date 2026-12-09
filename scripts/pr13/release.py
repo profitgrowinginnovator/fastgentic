@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import sqlite3
 import tarfile
 import subprocess
 
@@ -101,20 +100,10 @@ for example in ("onboarding", "invoice"):
         source = ROOT / "examples" / example / name
         if source.is_file():
             copy(source, lib / "examples" / example / name)
-for source in (ROOT / "examples/travel").glob("*.json"):
-    copy(source, lib / "examples/travel" / source.name)
-travel = ROOT / "examples/travel"
-template = lib / "examples/travel"
-shutil.copytree(travel / "statements", template / "statements")
-shutil.copytree(lib / "registry", template / "registry")
-manifest = template / "registry/sor.extension.json"
-registration = json.loads(manifest.read_bytes())
-registration["permissions"] = ["invoke:sql", "fs:sql", *[
-    "sql:" + sql.stem for sql in sorted((template / "statements").glob("*.sql"))
-]]
-manifest.write_text(json.dumps(registration, indent=2) + "\n")
-with sqlite3.connect(template / "seed.sqlite") as database:
-    database.executescript((travel / "schema.sql").read_text())
+from record_template import package
+
+for source in (ROOT / "examples/travel", ROOT / "examples/conveyancing/buyerfunding"):
+    package(source, lib / "examples" / source.name, lib / "registry")
 copy(ROOT / "LICENSE", dest / "LICENSE")
 from notices import collect
 
