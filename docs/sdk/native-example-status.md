@@ -17,6 +17,10 @@ Both web and native starter directories were generated from packed npm archives.
 | Hosted mobile and recovery | Retained scripts/pr14/demo.py. Hosted restart, history and simulation checks still launch it directly. |
 | Distribution, signing and preflight | Retained. Release assembly, publication, provider inventory and incident cleanup have separate entry points. Some are operator-invoked. |
 | PR-02 through PR-12 probes and fixtures | Retained for the signed-component regression suites, reference profiles and repeatable milestone evidence. |
-| PR-15 and PR-16 travel workflows | Still required. The local approval console and operations centre depend on the Python A2A client, MCP supplier and fixture bootstrap. |
+| PR-13, PR-15 and PR-16 reference runners | Retained under scripts/reference-examples for historical qualification. The source examples use independent Node entry points. |
 
-Source checkout prerequisites for the full network incident, AI invoice, conveyancing, travel approval and operations centre still include Python. Other fixture-dependent examples need prebuilt WASM resources. The native CLI still uses the existing driver for cloud and OCI operations. The distribution job checks a frozen Cargo.lock and requires separate release qualification for the changed CLI dependency graph.
+## Source example qualification
+
+Built and validated the invoice AI, invoice MCP, conveyancing, network incident, toy extension, artifact store and travel fixtures with WASI P3. With only the candidate CLI, Node 24 and Ollama on PATH, the AI invoice reached review, conveyancing suspended at review-case, and the MCP invoice tool returned approved. The network incident retrieved the optical-link policy, checked the field technician assignment and replayed the delivery. The travel centre rejected the traveller's expense approval, accepted the manager's decision and recorded the selected flight in the supplier ledger. The supplier test covers authenticated roles, replay after service restart and conflicting booking retries.
+
+Run the source journeys with the commands in [the examples guide](../../examples/README.md). These results cover the local examples. The packaged cloud and OCI driver and the independent historical qualification suites still use Python. The native candidate requires a matching SDK kit and qualified engine assets.

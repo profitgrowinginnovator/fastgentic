@@ -103,7 +103,7 @@ for kind in args.examples:
             run(cli, "init", project, "--example", kind, cwd=work)
             run(cli, "build", "application.json", "-o", artifact, cwd=project)
         else:
-            subprocess.run(["python3", root / "examples/prepare.py", kind, project], check=True, timeout=600)
+            subprocess.run(["python3", root / "scripts/reference-examples/prepare.py", kind, project], check=True, timeout=600)
         identity = {
             "mcp-server": "operator",
             "dispatch": "noc",

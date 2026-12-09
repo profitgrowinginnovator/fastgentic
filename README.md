@@ -20,7 +20,7 @@ Fastgentic is a fast, security-focused agentic framework for business work that 
 
 ## Install and run locally
 
-The package targets Apple Silicon macOS and x86-64 GNU/Linux. Have Python 3.11+ and OpenSSL 3 on PATH. If you have Cargo but haven’t installed cargo-binstall yet, run:
+The package targets Apple Silicon macOS and x86-64 GNU/Linux. The published v0.2.0 CLI requires Python 3.11+ and OpenSSL 3 on PATH. The [source examples](examples/README.md) use the matching native CLI candidate and Node.js for the interactive demos. If you have Cargo but haven’t installed cargo-binstall yet, run:
 
 ```sh
 cargo install cargo-binstall --locked

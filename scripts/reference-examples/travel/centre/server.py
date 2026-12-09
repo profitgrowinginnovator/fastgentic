@@ -14,8 +14,8 @@ import subprocess
 import tempfile
 import sys
 
-assets = Path(__file__).resolve().parent
-root = assets.parents[2]
+root = Path(__file__).resolve().parents[4]
+assets = root / "examples/travel/centre"
 sys.path.insert(0, str(root / "scripts/pr15"))
 from journey import dependencies
 from task_lookup import pb, request

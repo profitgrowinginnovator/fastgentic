@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const work = await mkdtemp(join(tmpdir(), "fg-supplier-"));
+async function exercise(role, restart = false) {
+  const bearer = randomBytes(32).toString("hex");
+  const settings = join(work, role + ".json");
+  await writeFile(
+    settings,
+    JSON.stringify({
+      role,
+      bearer,
+      port: 0,
+      unavailable_at_booking: restart ? ["train-1840"] : [],
+    }),
+    { mode: 0o600 },
+  );
+  const child = spawn(
+    process.execPath,
+    [fileURLToPath(new URL("peer.mjs", import.meta.url)), settings],
+    { stdio: ["ignore", "pipe", "inherit"] },
+  );
+  const exit = once(child, "exit");
+  const lines = createInterface({ input: child.stdout });
+  const client = new Client({ name: "supplier-check", version: "1" });
+  try {
+    const [url] = await Promise.race([
+      once(lines, "line", { signal: AbortSignal.timeout(10000) }),
+      exit.then(() => {
+        throw new Error("supplier exited");
+      }),
+    ]);
+    assert.equal(
+      (
+        await fetch(url, {
+          headers: { Authorization: "Bearer wrong" },
+          signal: AbortSignal.timeout(5000),
+        })
+      ).status,
+      403,
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(url), {
+        requestInit: { headers: { Authorization: "Bearer " + bearer } },
+      }),
+    );
+    const names = (await client.listTools({})).tools.map((t) => t.name).sort();
+    const call = (name, args) => client.callTool({ name, arguments: args });
+    if (role === "research") {
+      assert.deepEqual(names, ["flight_status", "search_alternatives"]);
+      assert.equal(
+        (await call("flight_status", { flight: "FG101" })).structuredContent
+          .status,
+        "cancelled",
+      );
+      assert.deepEqual(
+        (
+          await call("search_alternatives", { flight: "FG216" })
+        ).structuredContent.offers.map((o) => o.fare_gbp),
+        [145, 385],
+      );
+      assert.equal(
+        (await call("book_option", { case_id: "C1", option: "train-1840" }))
+          .isError,
+        true,
+      );
+    } else {
+      assert.deepEqual(names, ["book_option"]);
+      const book = (case_id, option) =>
+        call("book_option", { case_id, option });
+      assert.equal(
+        (await book("C1", "train-1840")).structuredContent.reference,
+        "DEMO-C1",
+      );
+      assert.equal((await book("C1", "flight-1930")).isError, true);
+      if (restart) {
+        assert.equal((await book("C2", "train-1840")).isError, true);
+        assert.equal(
+          (await book("C2", "flight-1930")).structuredContent.reference,
+          "DEMO-C2",
+        );
+      }
+    }
+  } finally {
+    await client.close();
+    child.kill();
+    await exit;
+  }
+}
+try {
+  await exercise("research");
+  await exercise("booking");
+  await exercise("booking", true);
+  const db = new DatabaseSync(join(work, "bookings.sqlite"), {
+    readOnly: true,
+  });
+  try {
+    assert.deepEqual(
+      db
+        .prepare("SELECT option FROM bookings ORDER BY case_id")
+        .all()
+        .map((row) => row.option),
+      ["train-1840", "flight-1930"],
+    );
+  } finally {
+    db.close();
+  }
+  console.log(
+    "Passed research, role restrictions, booking, restart, replay, conflict and independent SQLite inspection",
+  );
+} finally {
+  await rm(work, { recursive: true, force: true });
+}

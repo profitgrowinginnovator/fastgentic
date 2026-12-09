@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 import subprocess
 
-root = Path(__file__).resolve().parents[3]
+root = Path(__file__).resolve().parents[4]
 
 
 def exercise(work, port, bearer, role):
