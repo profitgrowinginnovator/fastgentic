@@ -136,17 +136,19 @@ Tests must exercise observable behavior and avoid merely mirroring implementatio
 
 PR-16 is complete when:
 
-- [ ] A visitor can start the complete local demo, open a polished browser page and run the six scenarios.
-- [ ] The browser communicates with a real Fastgentic worker via the supported A2A path and visualizes actual execution state.
-- [ ] Decisions, approvals, escalation and system-of-record changes use durable generic Fastgentic capabilities, including any added in this PR.
-- [ ] The flow uses actual knowledge retrieval and MCP calls to the clearly identified mock travel service.
-- [ ] A human-task pause survives a real process restart and the same case resumes correctly after a response.
-- [ ] Booking requires the correct approval, handles failure, and avoids duplicate external booking across retry and crash recovery under documented provider assumptions.
-- [ ] Business and developer views show actual, appropriately redacted runtime data, and accurately identify simulated services and agent mode.
-- [ ] At least one non-travel integration test proves the new generic capabilities can be reused.
-- [ ] Documentation and root README explain how to run, inspect, reset and test the demo, including prerequisites and known limitations.
-- [ ] Relevant tests and a clean-start walkthrough pass, or any genuine blocking failure is clearly reported and the PR remains incomplete.
+- [x] A visitor can start the complete local demo, open a polished browser page and run the six scenarios.
+- [x] The browser communicates with a real Fastgentic worker via the supported A2A path and visualizes actual execution state.
+- [x] Decisions, approvals, escalation and system-of-record changes use durable generic Fastgentic capabilities, including any added in this PR.
+- [x] The flow uses actual knowledge retrieval and MCP calls to the clearly identified mock travel service.
+- [x] A human-task pause survives a real process restart and the same case resumes correctly after a response.
+- [x] Booking requires the correct approval, handles failure, and avoids duplicate external booking across retry and crash recovery under documented provider assumptions.
+- [x] Business and developer views show actual, appropriately redacted runtime data, and accurately identify simulated services and agent mode.
+- [x] At least one non-travel integration test proves the new generic capabilities can be reused.
+- [x] Documentation and root README explain how to run, inspect, reset and test the demo, including prerequisites and known limitations.
+- [x] Relevant tests and a clean-start walkthrough pass, or any genuine blocking failure is clearly reported and the PR remains incomplete.
 
 ## Deliverable and handover
 
 Implement the code, generic platform changes, tests and documentation. Summarize the user-visible result, platform features added, architecture and compatibility decisions, commands run and results, and known limitations. Include instructions to review the running UI. Do not claim this is a completed or merged PR without the corresponding evidence.
+
+[Qualification evidence and browser captures](../../docs/evidence/PR-16.md)

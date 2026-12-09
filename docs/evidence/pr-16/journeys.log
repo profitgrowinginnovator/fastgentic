@@ -11,3 +11,5 @@ Owner-scoped execution discovery and redacted effect inspection passed.
 Verified both signed exports match the compiler canonical definition byte for byte
 PASS signed preference QUALPUBLIC train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.
 PASS signed preference QUALASSIST The recorded worker cannot verify these constraints against its catalogue. A travel specialist must review the case.
+PASS live observation during A2A submission [0, 2, 4, 6, 8, 10, 12, 14] final revision 16
+Browser restored the same case, task and history after backend restart and confirmed exactly one flight reservation.
