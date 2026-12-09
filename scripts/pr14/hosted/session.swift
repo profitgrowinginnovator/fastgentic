@@ -107,11 +107,13 @@ final class SignedSession: XCTestCase {
                                                        dy: (photo.midY - screen.minY) / screen.height)).tap()
         XCTAssertTrue(app.staticTexts["Document preview ready"].waitForExistence(timeout: 45))
 
-        XCTAssertEqual(app.images["Selected document preview"].value as? String, "80 × 100")
         let receipt = XCTAttachment(screenshot: app.screenshot())
         receipt.name = "picker-ios"
         receipt.lifetime = .keepAlways
         add(receipt)
+        let preview = app.descendants(matching: .any)["selected-document-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 10))
+        XCTAssertEqual(preview.label, "Selected document preview, 80 by 100 pixels")
     }
 
     func testOnboardingConsent() throws {

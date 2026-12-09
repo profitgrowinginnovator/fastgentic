@@ -77,7 +77,6 @@ function DocumentCapture({ execution }) {
         setMessage("Could not open photo");
       } else {
         setPhoto(result.assets[0]);
-        setMessage("Document preview ready");
       }
     } catch {
       if (!request.signal.aborted) setMessage("Document preview unavailable");
@@ -90,9 +89,14 @@ function DocumentCapture({ execution }) {
     <Button title="Photograph a document" disabled={busy} onPress={() => void select(true)} />
     <Button title="Choose document photo" disabled={busy} onPress={() => void select(false)} />
     <Text accessibilityLiveRegion="polite">{message}</Text>
-    {photo && <Image accessible accessibilityLabel="Selected document preview"
-      accessibilityValue={photo.width && photo.height ? { text: `${photo.width} × ${photo.height}` } : undefined}
-      source={{ uri: photo.uri }} style={{ width: 160, height: 160 }} />}
+    {photo && <View accessible accessibilityRole="image" testID="selected-document-preview"
+      accessibilityLabel={photo.width && photo.height
+        ? `Selected document preview, ${photo.width} by ${photo.height} pixels`
+        : "Selected document preview"}>
+      <Image accessible={false} source={{ uri: photo.uri }} style={{ width: 160, height: 160 }}
+        onLoad={() => setMessage("Document preview ready")}
+        onError={() => setMessage("Could not open photo")} />
+    </View>}
   </View>;
 }
 
