@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "version": "0.3.0",
+  "application_id": "sellerfirmadvice",
+  "capabilities": {
+    "draft_contract": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:FG-CONV-001-draft-contract",
+        "document:FG-CONV-001-title-register",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "FG-CONV-001",
+        "instruction": "Draft one short inspection clause for solicitor review using the supplied synthetic contract and property. Identify unresolved consent.",
+        "documents": {
+          "draft-contract": 1,
+          "title-register": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192
+      }
+    },
+    "fraud": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:FG-CONV-001-fraud",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "FG-CONV-001",
+        "instruction": "Summarise why the payment-change message needs independent investigation. Never repeat proposed bank details.",
+        "documents": {
+          "fraud": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192
+      }
+    }
+  },
+  "exports": {
+    "draft_contract": {
+      "protocols": []
+    },
+    "fraud": {
+      "protocols": []
+    }
+  }
+}

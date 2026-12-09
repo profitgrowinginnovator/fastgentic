@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "version": "0.3.0",
+  "application_id": "buyerfirmadvice",
+  "capabilities": {
+    "negotiation": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:FG-CONV-001-mortgage",
+        "document:FG-CONV-001-survey",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "FG-CONV-001",
+        "instruction": "Summarise the survey finding and options to discuss. Illustrate a proposal only. Express all prices as GBP.",
+        "documents": {
+          "survey": 1,
+          "mortgage": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192,
+        "choices": [
+          "Discuss the GBP 615,000 proposal with both parties. The survey and revised funding need confirmation.",
+          "Request a specialist inspection before making a price proposal."
+        ]
+      }
+    },
+    "customer": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:FG-CONV-001-mortgage",
+        "document:FG-CONV-001-survey",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "FG-CONV-001",
+        "instruction": "Explain the supplied survey and mortgage evidence to the buyer in plain English. Identify one next question. The indicative revised price is a proposal.",
+        "documents": {
+          "survey": 1,
+          "mortgage": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192
+      }
+    },
+    "aml": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:FG-CONV-001-gift",
+        "document:FG-CONV-001-mortgage",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "FG-CONV-001",
+        "instruction": "Prepare a review note for the specialist about funding evidence. Identify missing confirmations.",
+        "documents": {
+          "gift": 1,
+          "mortgage": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192
+      }
+    },
+    "enquiry": {
+      "kind": "fastgentic.advisory@1",
+      "permissions": [
+        "document:FG-CONV-001-property-form",
+        "document:FG-CONV-001-title-register",
+        "fs:policy-index",
+        "index:read",
+        "invoke:model-compose",
+        "invoke:policy-index",
+        "model:compose",
+        "tcp:connect:127.0.0.1:49328"
+      ],
+      "config": {
+        "case_id": "FG-CONV-001",
+        "instruction": "Draft two short evidence requests for conveyancer review about the extension and restrictive covenant.",
+        "documents": {
+          "property-form": 1,
+          "title-register": 1
+        },
+        "model": "model-compose",
+        "model_contract": "local.model-compose@1",
+        "index": "policy-index",
+        "index_contract": "local.policy-index@1",
+        "output_tokens": 192
+      }
+    }
+  },
+  "exports": {
+    "negotiation": {
+      "protocols": []
+    },
+    "customer": {
+      "protocols": []
+    },
+    "aml": {
+      "protocols": []
+    },
+    "enquiry": {
+      "protocols": []
+    }
+  }
+}

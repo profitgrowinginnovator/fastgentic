@@ -13,6 +13,7 @@ import { join, resolve, dirname } from "node:path";
 import { root, assets, release, read, write, sha } from "./travel/runtime.mjs";
 const variant = process.argv[2];
 const allowed = [
+  "advisory",
   "parallel",
   "travel",
   "network",
@@ -156,7 +157,25 @@ function invoiceRegistry() {
     extension(reg7, spec, name + "-runtime");
   }
 }
-if (variant === "parallel") {
+if (variant === "advisory") {
+  const dir = join(assets, "pr-17/advisory");
+  cargo("-p", "fastgentic-ai-capabilities", "--bin", "advisory-runtime");
+  const reg = registry(join(dir, "registry"));
+  extension(
+    reg,
+    read(example("conveyancing/knowledge/advisory.json")),
+    "advisory",
+    "advisory-runtime",
+  );
+  buildInfra(["invoice-ai"], []);
+  write(
+    join(dir, "lock.json"),
+    compose(
+      example("conveyancing/knowledge/profile.json"),
+      join(dir, "infrastructure.wasm"),
+    ),
+  );
+} else if (variant === "parallel") {
   cargo("-p", "fastgentic-human", "--bin", "parallel-runtime");
   const reg = registry(join(assets, "pr-17/parallel-registry"));
   extension(

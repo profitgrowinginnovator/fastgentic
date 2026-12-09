@@ -1,3 +1,4 @@
+mod compose;
 mod index;
 use super::{Context, ErrorCode};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -123,6 +124,7 @@ fn assess(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
 }
 pub(super) fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
     match ctx.capability.as_str() {
+        "model-compose" => compose::run(ctx, input),
         "model" => assess(ctx, input),
         "policy-index" => index::run(ctx, input),
         _ => Err(ErrorCode::Denied),

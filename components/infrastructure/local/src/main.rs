@@ -299,7 +299,10 @@ impl exports::fastgentic::runtime::application::Guest for Local {
             return state::step(ctx, input, checkpoint).await;
         }
         #[cfg(feature = "invoice-ai")]
-        if matches!(ctx.capability.as_str(), "model" | "policy-index") {
+        if matches!(
+            ctx.capability.as_str(),
+            "model" | "model-compose" | "policy-index"
+        ) {
             return match ai::run(&ctx, &input) {
                 Ok(v) => StepResult::Completed(v.to_string().into_bytes()),
                 Err(code) => StepResult::Failed(Failure {

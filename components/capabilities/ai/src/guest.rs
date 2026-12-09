@@ -20,8 +20,3 @@ async fn dispatch(route: &str, contract: &str, input: &Value, effect: &str) -> R
         _ => Err(failure(ErrorCode::Incompatible))
     }
 }
-
-fn viewer(ctx: &Context) -> Value {
-    let documents: std::collections::BTreeSet<_> = ctx.scopes.iter().filter(|g| g.starts_with("document:")).collect();
-    json!({"actor":ctx.actor,"tenant":ctx.tenant,"documents":documents})
-}
