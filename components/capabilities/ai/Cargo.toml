@@ -13,3 +13,7 @@ serde_json.workspace = true
 [[bin]]
 name = "network-incident"
 path = "../../../examples/network/incident.rs"
+
+[[bin]]
+name = "travel-supplier"
+path = "../../../examples/travel/approval/supplier.rs"

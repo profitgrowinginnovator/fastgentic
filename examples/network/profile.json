@@ -21,6 +21,7 @@
       "target": "topology",
       "contract": "network.topology@1",
       "input_field": "node",
+      "task_lookup": {"parent_route":"a2a","input_subscriptions":[]},
       "task_grants": [
         "fs:sql",
         "invoke:sql",

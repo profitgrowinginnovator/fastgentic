@@ -3,19 +3,66 @@ use crate::fastgentic::runtime::types::{Context, ErrorCode};
 use fastgentic_contracts::execution::{Execution, OutboxEvent};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Page {
     op: String,
+    #[serde(default)]
     execution: String,
     after: Option<String>,
+    child: Option<ChildBinding>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ChildBinding {
+    parent_route: String,
+    target: String,
+    contract: String,
+}
+
+fn effect_details(
+    ctx: &Context,
+    target: &str,
+    receipt: Option<String>,
+) -> serde_json::Map<String, Value> {
+    let prefix = format!("observe-field:{target}:");
+    let mut fields = serde_json::Map::new();
+    let pointers: Vec<_> = ctx
+        .scopes
+        .iter()
+        .filter_map(|s| s.strip_prefix(&prefix))
+        .take(16)
+        .collect();
+    if pointers.is_empty() {
+        return fields;
+    }
+    let Some(result) = receipt
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|wire| serde_json::from_value::<Vec<u8>>(wire.get("completed")?.clone()).ok())
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+    else {
+        return fields;
+    };
+    for pointer in pointers {
+        if let Some(value) = result.pointer(pointer).filter(|v| {
+            v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= 256)
+        }) {
+            fields.insert(pointer.to_string(), value.clone());
+        }
+    }
+    fields
 }
 
 pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let req: Page = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
-    if !matches!(req.op.as_str(), "observe" | "share_reference")
+    if !matches!(
+        req.op.as_str(),
+        "observe" | "list_owned" | "inspect_effects" | "share_reference" | "observe_child"
+    ) || (req.op == "observe_child") != req.child.is_some()
+        || (req.op == "list_owned") != req.execution.is_empty()
         || req.execution.len() > 160
         || req.after.as_ref().is_some_and(|id| id.len() > 256)
     {
@@ -52,6 +99,28 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     if schema != 1 {
         return Err(ErrorCode::Incompatible);
     }
+    if req.op == "list_owned" {
+        let mut query = tx.prepare("SELECT id,json_extract(record,'$.route'),json_extract(record,'$.revision'),json_extract(record,'$.status') FROM executions WHERE tenant=? AND json_extract(record,'$.actor')=? AND id>? ORDER BY id LIMIT 17")
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let rows = query
+            .query_map(
+                params![ctx.tenant, ctx.actor, req.after.unwrap_or_default()],
+                |row| {
+                    Ok(
+                        json!({"id":row.get::<_,String>(0)?,"route":row.get::<_,String>(1)?,
+                "revision":row.get::<_,i64>(2)?,"status":row.get::<_,String>(3)?}),
+                    )
+                },
+            )
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let mut executions = rows
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let more = executions.len() > 16;
+        executions.truncate(16);
+        return serde_json::to_vec(&json!({"executions":executions,"more":more}))
+            .map_err(|_| ErrorCode::Internal);
+    }
     let raw: String = tx
         .query_row(
             "SELECT record FROM executions WHERE tenant=? AND id=?",
@@ -64,6 +133,50 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     let state: Execution = serde_json::from_str(&raw).map_err(|_| ErrorCode::Incompatible)?;
     if state.actor != ctx.actor || state.tenant != ctx.tenant || state.id != req.execution {
         return Err(ErrorCode::Denied);
+    }
+    if req.op == "inspect_effects" {
+        let mut query = tx.prepare("SELECT effect_id,target,state,input_digest,receipt FROM effects WHERE tenant=? AND execution=? AND effect_id>? ORDER BY effect_id LIMIT 33").map_err(|_| ErrorCode::Unavailable)?;
+        let rows = query.query_map(params![ctx.tenant,req.execution,req.after.unwrap_or_default()], |r| {
+            let target = r.get::<_,String>(1)?;
+            let mut effect = json!({"id":r.get::<_,String>(0)?,"target":target,"state":r.get::<_,String>(2)?});
+            if ctx.scopes.contains(&format!("observe-input-digest:{target}")) {
+                effect["input_digest"] = json!(r.get::<_,String>(3)?);
+            }
+            let fields = effect_details(ctx,&target,r.get(4)?);
+            if !fields.is_empty() { effect["fields"] = Value::Object(fields); }
+            Ok(effect)
+        }).map_err(|_| ErrorCode::Unavailable)?;
+        let mut effects = rows
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let more = effects.len() > 32;
+        effects.truncate(32);
+        return serde_json::to_vec(
+            &json!({"effects":effects,"more":more,"revision":state.revision}),
+        )
+        .map_err(|_| ErrorCode::Internal);
+    }
+    if let Some(binding) = req.child {
+        let parent = state.parent.as_ref().ok_or(ErrorCode::Denied)?;
+        if state.route != binding.target || state.contract != binding.contract {
+            return Err(ErrorCode::Denied);
+        }
+        let matches: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM executions WHERE tenant=? AND id=?
+             AND json_extract(record,'$.actor')=? AND json_extract(record,'$.route')=?)",
+                params![ctx.tenant, parent, ctx.actor, binding.parent_route],
+                |row| row.get(0),
+            )
+            .map_err(|_| ErrorCode::Unavailable)?;
+        if !matches {
+            return Err(ErrorCode::Denied);
+        }
+        return serde_json::to_vec(
+            &json!({"execution":state.id,"parent":parent,"status":state.status,
+            "subscription":state.subscription,"output_json":state.output_json}),
+        )
+        .map_err(|_| ErrorCode::Internal);
     }
     if req.op == "share_reference" {
         if !ctx.scopes.iter().any(|s| s == "execution:share-reference") {

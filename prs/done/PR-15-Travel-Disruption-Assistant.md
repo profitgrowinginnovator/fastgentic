@@ -130,17 +130,19 @@ The example README should include:
 
 PR-15 is complete only when:
 
-- [ ] A new user can run the documented local example using the stated prerequisites.
-- [ ] An A2A client can submit a disruption request and observe progress through to the final result.
-- [ ] The actual Fastgentic deterministic flow coordinates the scenario.
-- [ ] The agentic worker considers alternatives and uses retrieved policy information.
-- [ ] The custom system of record persists the case, decisions and booking outcome.
-- [ ] Travel operations are invoked through MCP.
-- [ ] The traveller can choose an option and a manager can approve an out-of-policy option.
-- [ ] The example survives a restart while awaiting a human response.
-- [ ] No booking occurs before required approval, after rejection, or more than once on resume or retry.
-- [ ] Automated checks cover the happy path, approval rejection, restart/resume and duplicate booking prevention.
-- [ ] The root README presents the example and links to working instructions.
-- [ ] Existing relevant tests pass, and the PR records commands run and results.
+- [x] A new user can run the documented local example using the stated prerequisites.
+- [x] An A2A client can submit a disruption request and observe progress through to the final result.
+- [x] The actual Fastgentic deterministic flow coordinates the scenario.
+- [x] The agentic worker considers alternatives and uses retrieved policy information.
+- [x] The custom system of record persists the case, decisions and booking outcome.
+- [x] Travel operations are invoked through MCP.
+- [x] The traveller can choose an option and a manager can approve an out-of-policy option.
+- [x] The example survives a restart while awaiting a human response.
+- [x] No booking occurs before required approval, after rejection, or more than once on resume or retry.
+- [x] Automated checks cover the happy path, approval rejection, restart/resume and duplicate booking prevention.
+- [x] The root README presents the example and links to working instructions.
+- [x] Existing relevant tests pass, and the PR records commands run and results.
 
 **Deliverable:** Implement the example and documentation, run the relevant tests, and provide a PR summary with evidence. If a dependency prevents completion, identify the exact blocker and remaining work; do not mark the PR complete.
+
+[Qualification evidence](../../docs/evidence/PR-15.md)

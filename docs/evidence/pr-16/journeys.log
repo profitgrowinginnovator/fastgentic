@@ -1,0 +1,15 @@
+Passed approval TRf017e795ed9a [('flight-1930',)]
+Passed rail TRaf3d46b4ebb0 [('train-1840',)]
+PASS reject TR696b958778ee booked [('train-1840',)]
+PASS specialist TRa26d091f7efa closed []
+PASS sold SOLDa0c7d873eca2 booked [('train-1840',)]
+Recovered the manager task after full local restart
+Killed the worker after the external booking. Waiting for its lease to expire.
+Confirmed one external booking and one durable receipt after crash and reconciliation.
+Durable invoice review passed owner, grant, answer, concurrent delivery, replay and stale-revision checks
+Owner-scoped execution discovery and redacted effect inspection passed.
+Verified both signed exports match the compiler canonical definition byte for byte
+PASS signed preference QUALPUBLIC train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.
+PASS signed preference QUALASSIST The recorded worker cannot verify these constraints against its catalogue. A travel specialist must review the case.
+PASS live observation during A2A submission [0, 2, 4, 6, 8, 10, 12, 14] final revision 16
+Browser restored the same case, task and history after backend restart and confirmed exactly one flight reservation.

@@ -8,7 +8,8 @@ import subprocess
 root = Path(__file__).resolve().parents[3]
 
 
-def exercise(work, port, bearer):
+def exercise(work, port, bearer, role):
+    work.mkdir()
     profile = root / "target/pr-08/profile"
     host = root / "target/pr-11/runtime/fastgentic-host"
     pins = json.loads((root / "docs/evidence/pr-11/runtime.json").read_bytes())["binaries"]
@@ -24,8 +25,9 @@ def exercise(work, port, bearer):
     mount.mkdir()
     addr = f"127.0.0.1:{port}"
     write("connection/connection.json", {"address": addr, "bearer": bearer})
+    tools = ("flight_status", "search_alternatives") if role == "research" else ("book_option",)
     grants = ["fs:mcp-client", "tcp:connect:" + addr,
-              *["mcp:tool:" + name for name in ("flight_status", "search_alternatives", "book_option")]]
+              *["mcp:tool:" + name for name in tools]]
     route = dict(capability="mcp-client", contract="local.mcp-client@1", max_grants=grants,
                  files=[dict(scope="fs:mcp-client", path=str(mount), guest_path="/peer", read_only=True)])
     bindings = write("bindings.json", dict(routes={"supplier": route},
@@ -46,8 +48,10 @@ def exercise(work, port, bearer):
         assert not response.get("isError"), response
         return response["structuredContent"]
 
-    assert call("flight_status", {"flight": "FG101"})["status"] == "cancelled"
-    assert len(call("search_alternatives", {"flight": "FG101"})["offers"]) == 2
+    if role == "research":
+        assert call("flight_status", {"flight": "FG101"})["status"] == "cancelled"
+        assert len(call("search_alternatives", {"flight": "FG101"})["offers"]) == 2
+        return
     args = {"case_id": "SIGNED1", "option": "flight-1930"}
     assert call("book_option", args) == call("book_option", args)
-    print("Signed WASI client verified flight status, search and repeat reservation", flush=True)
+    print("Signed booking client verified repeat reservation", flush=True)
