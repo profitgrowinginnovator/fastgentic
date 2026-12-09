@@ -1,6 +1,6 @@
 # PR-17 — Conveyancing domain and digital workforce
 
-**Status:** Proposed implementation brief
+**Status:** Completed. [Execution evidence](../../docs/evidence/PR-17.md)
 **Depends on:** existing Fastgentic runtime, signed application/compiler contracts, PR-09 human work, existing PR-12 delegation and PR-15/16 improvements where available.
 **Outcome:** a real, durable, testable conveyancing transaction implemented as Fastgentic applications, before adding the polished frontend.
 

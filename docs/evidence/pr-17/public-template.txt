@@ -1,10 +1,10 @@
-Signed application cf9d4745299f42dd48c97e097f4a29222bdd9718c2f8bcd2296ad46871ebbc83
-settlement_calculate local-7992-1796851054832646000 completed
-review_requirement local-8436-1796851062470763000 completed
-review_requirement local-8883-1796851069494023000 completed
-review_requirement local-9228-1796851076287048000 completed
-offer_propose_revision local-9581-1796851082974204000 completed
-offer_propose_revision local-10026-1796851089519352000 completed
-settlement_calculate local-16878-1796851210047838000 completed
-settlement_calculate local-17234-1796851216201251000 completed
+Signed application 7031b12561f6f8391c0091ccd3e75d5705cf67e35b2350d81e8db379df26aaea
+settlement_calculate local-47438-1796851763762544000 completed
+review_requirement local-47662-1796851768180242000 completed
+review_requirement local-47883-1796851772716207000 completed
+review_requirement local-48131-1796851777244183000 completed
+offer_propose_revision local-48406-1796851781793145000 completed
+offer_propose_revision local-48652-1796851786261105000 completed
+settlement_calculate local-52965-1796851864951352000 completed
+settlement_calculate local-53187-1796851869463372000 completed
 Verified proposal replay, conflicting and stale writes, restart and independent database counts.

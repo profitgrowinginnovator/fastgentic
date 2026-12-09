@@ -1,12 +1,23 @@
-reconcile local-51303-1796850002090049000
-set_date local-51976-1796850026925318000
-exchange local-55555-1796850122430490000
-date_reached local-60249-1796850206853968000
-confirm_funds local-63366-1796850259476127000
-report_fraud local-63867-1796850268101991000
-verify_payee local-65391-1796850297867787000
-report_fraud local-65972-1796850307977059000
-verify_payee local-67472-1796850334509354000
-escalate local-67999-1796850342673792000
-case_status local-68952-1796850359987232000
-Post-exchange withdrawal denied; legal escalation blocked completion local-45666-1796849880680007000
+Reproducible signed profile input coordinator 4aa1fd7d38910b0165e9edd774a33c44cb83bd6544ca45fd33c4fec3d63fac68
+Joined independent buyer and seller onboarding local-15059-1796851178816919000 [
+  [Object: null prototype] {
+    id: 'child-b6383f3a05c1d6fa7745b4507062159ffef7a750bf4d8a9a6dd25979d5cb0bf7',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-4dad8ed9ebfe337ffdef527cd69649f87bdf403de1ec68fb29d5a57313cd1d58',
+    route: 'seller_onboarding'
+  }
+]
+reconcile local-22564-1796851313363705000
+set_date local-23296-1796851327023965000
+exchange local-24515-1796851349827250000
+date_reached local-26315-1796851378280458000
+confirm_funds local-28083-1796851411326996000
+report_fraud local-28514-1796851418014141000
+verify_payee local-29571-1796851438090794000
+report_fraud local-29960-1796851445088217000
+verify_payee local-31055-1796851464790892000
+escalate local-31382-1796851471776747000
+case_status local-32166-1796851485353961000
+Post-exchange withdrawal denied; legal escalation blocked completion local-20326-1796851272101755000

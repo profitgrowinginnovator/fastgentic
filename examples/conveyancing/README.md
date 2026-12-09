@@ -10,7 +10,7 @@ Use the candidate CLI with the bundled buyer-firm example. The short walkthrough
 
 ## Run the multi-firm qualification from source
 
-Use the Apple Silicon development setup in the example catalogue, Node 24, Ollama and a CLI bundle from this branch with the buyerfunding template. The build commands use the pinned compiler, WAC and WASI SDK. The qualification uses the synthetic local model and private loopback services. Keep the fixture ports free. [Development setup](../README.md)
+Use the Apple Silicon development setup in the example catalogue, Node 24, Ollama and a CLI bundle from this branch with the buyerfunding template. The build commands use the pinned compiler, WAC and WASI SDK. The qualification runs Gemma locally against synthetic case documents over private loopback services. Keep the fixture ports free. [Development setup](../README.md)
 
 ```sh
 bash examples/toolchain.sh

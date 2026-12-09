@@ -205,5 +205,17 @@
     "sha256": "b83bc1b4aef881337a9c0bab5899895aae0acb082cda31607bdedb6727595514",
     "version": 2,
     "available_from": "offer_revision"
+  },
+  {
+    "id": "drainage-search",
+    "title": "Fictional drainage search return",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer-firm"
+    ],
+    "path": "drainage-search.md",
+    "sha256": "7f1a7d51f8bb0af3d7d7f921baaf2c6ae9d6d5c5755e385f8c5a29f45fe7ad5b",
+    "version": 1,
+    "available_from": "search_result"
   }
 ]
