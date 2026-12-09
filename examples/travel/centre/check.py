@@ -20,6 +20,8 @@ with sync_playwright() as playwright:
         ("specialist", None, None),
         ("sold", "flight-1930", "approve"),
     ]:
+        if sys.argv[2:] and preset not in sys.argv[2:]:
+            continue
         page.get_by_label("Scenario").select_option(preset)
         message = page.locator("#message").input_value()
         page.get_by_role("button", name="Open a disruption case").click()

@@ -194,7 +194,7 @@ class Console:
             saved["task"],
             str(body["revision"]),
             body["subscription"],
-            f"web-{body['revision']}-{role}",
+            f"{saved['task']}-web-{body['revision']}-{role}",
             self.site.payload({"choice": body.get("choice")}),
         )
         if result["status"] in ("failed", "cancelled"):
