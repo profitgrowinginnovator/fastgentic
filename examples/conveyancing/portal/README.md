@@ -17,3 +17,17 @@ Open the printed loopback URL. Use the credential in `willow-private/credentials
 Ctrl-C stops the gateway. Reuse the same directory and serve command to reopen the signed deployment and its business records. A separate visitor needs a separately prepared directory and port. [PR-17 build prerequisites](../README.md)
 
 The browser qualification starts and stops its own gateway. After building the SDK and web assets, run `node examples/conveyancing/portal/browser-check.mjs willow-private`. Install the pinned Playwright Chromium with `sdk/node_modules/.bin/playwright install chromium` or set `PLAYWRIGHT_CHANNEL=chrome` to use installed Google Chrome.
+
+### Work through a private seller enquiry
+
+Use the review receipt created by the local conveyancing demo. The setup imports its enquiry into a newly signed private seller workspace. In these commands replace REVIEW.json with the local path to that receipt.
+
+```sh
+node examples/conveyancing/portal/seller-prepare.mjs willow-seller REVIEW.json
+node examples/conveyancing/portal/build.mjs willow-seller/web
+fastgentic sdk serve willow-seller/sellerfirm --port 49419 --web-assets willow-seller/web --principal-digests willow-seller/principal-digests.json --token-file willow-seller/operator.token
+```
+
+Use separate browser sessions for the credentials under `willow-seller/credentials`. As the seller, refresh the enquiry, choose `examples/conveyancing/knowledge/documents/certificate.md`, enter a note and submit. As the seller’s conveyancer, refresh, open the certificate and authorise the response. As the buyer’s conveyancer, refresh and accept or reopen the enquiry. Each action uses the signed seller application. This local buyer-firm inbox exposes authorised responses and closed enquiries.
+
+For an automated run, use a fresh prepared seller workspace and run `node examples/conveyancing/portal/seller-browser-check.mjs willow-seller` after building its web assets. The test uses one fictional certificate and checks the persisted business record independently.

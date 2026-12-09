@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { readFileSync, mkdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { withGateway } from "./browser-session.mjs";
+if (!process.argv[2])
+  throw Error("Supply the prepared private seller workspace");
+const work = resolve(process.argv[2]);
+const shots = join(work, "screenshots");
+mkdirSync(shots, { recursive: true });
+await withGateway(work, "sellerfirm", async (url, browser) => {
+  const errors = [];
+  async function signIn(role) {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(90000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(url);
+    await page
+      .getByLabel("Role credential")
+      .fill(readFileSync(join(work, "credentials", role), "utf8"));
+    await page.getByRole("button", { name: "Open workspace" }).click();
+    await page.getByRole("heading", { name: "Extension enquiry" }).waitFor();
+    return page;
+  }
+  const [seller, lawyer, buyer] = await Promise.all(
+    ["seller", "seller_firm", "buyer_firm"].map(signIn),
+  );
+  const button = (page, name) =>
+    page.getByRole("button", { name, exact: true });
+  const refresh = (page) => button(page, "Refresh enquiry").click();
+  await refresh(buyer);
+  await buyer.getByRole("alert").waitFor();
+  assert.equal(await buyer.locator("main code").count(), 0);
+  await refresh(seller);
+  await seller.getByText("open", { exact: true }).waitFor();
+  await seller
+    .getByLabel("Building completion certificate")
+    .setInputFiles(
+      fileURLToPath(
+        new URL("../knowledge/documents/certificate.md", import.meta.url),
+      ),
+    );
+  await seller
+    .getByLabel("Review note")
+    .fill("Certificate attached for legal review.");
+  await button(seller, "Submit evidence").click();
+  await seller.getByText("answered", { exact: true }).waitFor();
+  await refresh(lawyer);
+  await button(lawyer, "Read version 1").click();
+  assert.match(await lawyer.locator("pre").innerText(), /certificate/i);
+  await lawyer
+    .getByLabel("Review note")
+    .fill("Reviewed the completion certificate.");
+  await button(lawyer, "Authorise response").click();
+  await lawyer.getByText("authorised", { exact: true }).waitFor();
+  await lawyer.screenshot({ path: join(shots, "seller-firm-enquiry.png") });
+  await refresh(buyer);
+  await buyer.getByText("authorised", { exact: true }).waitFor();
+  await buyer.getByLabel("Review note").fill("Evidence accepted.");
+  await button(buyer, "Accept evidence").click();
+  await buyer.getByText("closed", { exact: true }).waitFor();
+  console.log(
+    "Buyer firm closed the authorised enquiry",
+    await buyer.locator("main code").innerText(),
+  );
+  await buyer.screenshot({ path: join(shots, "buyer-firm-accepted.png") });
+  assert.deepEqual(errors, []);
+  const db = new DatabaseSync(join(work, "sellerfirm/sql/business.sqlite"), {
+    readOnly: true,
+  });
+  try {
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM artifact").get().n, 1);
+    assert.equal(
+      db
+        .prepare("SELECT status FROM question WHERE case_id=? AND subject=?")
+        .get("FG-CONV-001", "extension-certificate").status,
+      "closed",
+    );
+  } finally {
+    db.close();
+  }
+});

@@ -1,5 +1,5 @@
 // Prepare one private loopback workspace. The operator distributes one credential per role.
-import { randomBytes, createHash } from "node:crypto";
+import { participants } from "./credentials.mjs";
 import { mkdirSync, mkdtempSync, cpSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,42 +53,25 @@ try {
       seller_firm: "seller-conveyancer",
       estate_agent: "estate-agent",
     };
-  const identities = {
-    operator: { actor: "operator", tenant, scopes: [] },
-    store: {
-      actor: "store",
-      tenant,
-      scopes: ["invoke:state", "execution-store.manage", "fs:state"],
-    },
-  };
-  const digests = {};
-  mkdirSync(join(dir, "credentials"), { mode: 0o700 });
-  for (const [role, actor] of Object.entries(roles)) {
-    const routes =
-      role === "estate_agent"
-        ? ["assigned_case", "create_case"]
-        : ["assigned_case"];
-    identities[role] = {
-      actor,
-      tenant,
-      scopes: [
-        ...new Set(
-          routes.flatMap((r) => ["invoke:" + r, ...caps[r].permissions]),
-        ),
-      ],
-    };
-    const key = randomBytes(32).toString("hex");
-    writeFileSync(join(dir, "credentials", role), key, {
-      flag: "wx",
-      mode: 0o600,
-    });
-    digests[role] = createHash("sha256")
-      .update("Bearer " + key)
-      .digest("hex");
-  }
+  const identities = participants(
+    dir,
+    tenant,
+    Object.fromEntries(
+      Object.entries(roles).map(([role, actor]) => [
+        role,
+        {
+          actor,
+          routes:
+            role === "estate_agent"
+              ? ["assigned_case", "create_case"]
+              : ["assigned_case"],
+        },
+      ]),
+    ),
+    caps,
+  );
   const firm = join(dir, "coordinator");
   await deployFirm(firm, stage, tenant, identities);
-  write(join(dir, "principal-digests.json"), digests);
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",

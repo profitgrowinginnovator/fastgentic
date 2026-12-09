@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
 import { FastgenticRecordDetail } from "@fastgentic/react";
+import { Enquiry } from "./enquiry.jsx";
 import view from "./case-view.json";
 
 const roles = {
@@ -188,7 +189,11 @@ function App() {
       </header>
       <main>
         {session ? (
-          <Case key={session.actor} session={session} />
+          session.routes.some((r) => r.startsWith("sellerfirm.")) ? (
+            <Enquiry key={session.actor} session={session} />
+          ) : (
+            <Case key={session.actor} session={session} />
+          )
         ) : (
           <form onSubmit={signIn}>
             <h1>Case workspace</h1>

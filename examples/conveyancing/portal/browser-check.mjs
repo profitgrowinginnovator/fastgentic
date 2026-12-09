@@ -1,54 +1,14 @@
-// Exercise independent authenticated browser contexts using the actual signed deployment.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { readFileSync, mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-const sdk = createRequire(
-  new URL("../../../sdk/package.json", import.meta.url),
-);
-const { chromium } = sdk("playwright");
+import { withGateway } from "./browser-session.mjs";
 if (!process.argv[2])
   throw Error(
     "Usage: node examples/conveyancing/portal/browser-check.mjs PRIVATE_WORKSPACE",
   );
 const work = resolve(process.argv[2]);
-const server = spawn(
-  "fastgentic",
-  [
-    "sdk",
-    "serve",
-    join(work, "coordinator"),
-    "--web-assets",
-    join(work, "web"),
-    "--port",
-    "0",
-    "--principal-digests",
-    join(work, "principal-digests.json"),
-    "--token-file",
-    join(work, "operator.token"),
-  ],
-  { stdio: ["ignore", "pipe", "inherit"] },
-);
-const exited = once(server, "exit");
-let browser;
-try {
-  const url = await Promise.race([
-    once(server.stdout, "data", { signal: AbortSignal.timeout(30000) }).then(
-      ([v]) => v.toString().trim(),
-    ),
-    exited.then(() => {
-      throw Error("Gateway exited before startup");
-    }),
-  ]);
-  assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
-  browser = await chromium.launch(
-    process.env.PLAYWRIGHT_CHANNEL
-      ? { channel: process.env.PLAYWRIGHT_CHANNEL }
-      : {},
-  );
+await withGateway(work, "coordinator", async (url, browser) => {
   const sessions = new Map(),
     errors = [];
   const seed = (role) => readFileSync(join(work, "credentials", role), "utf8");
@@ -142,18 +102,4 @@ try {
   } finally {
     db.close();
   }
-} finally {
-  try {
-    await browser?.close();
-  } finally {
-    if (server.exitCode === null && server.signalCode === null) {
-      server.kill("SIGINT");
-      const timer = setTimeout(() => server.kill("SIGKILL"), 5000);
-      try {
-        await exited;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-  }
-}
+});

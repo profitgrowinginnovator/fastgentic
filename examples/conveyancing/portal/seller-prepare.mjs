@@ -1,0 +1,235 @@
+// Start from the private seller application and a separately authorised local buyer-firm inbox.
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  appendFileSync,
+  writeFileSync,
+} from "node:fs";
+import { resolve, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash, generateKeyPairSync } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { deployFirm, host } from "../deploy.mjs";
+import { deliver, request } from "../sellerfirm/inbox.mjs";
+import { read, write } from "../../travel/runtime.mjs";
+import { participants } from "./credentials.mjs";
+process.umask(0o077);
+const [where, reviewFile] = process.argv.slice(2);
+if (!where || !reviewFile)
+  throw Error(
+    "Usage: node examples/conveyancing/portal/seller-prepare.mjs NEW_DIRECTORY REVIEW_RECEIPT.json",
+  );
+const review = read(resolve(reviewFile)),
+  case_id = "FG-CONV-001",
+  subject = "extension-certificate";
+if (
+  review.case_id !== case_id ||
+  !/^local-\d+-\d+$/.test(review.task) ||
+  review.reviewer !== "reviewer" ||
+  review.peer !== "peer" ||
+  typeof review.enquiries?.[0] !== "string"
+)
+  throw Error("Choose the local operator's completed Willow review receipt");
+const dir = resolve(where),
+  source = fileURLToPath(new URL("../sellerfirm/", import.meta.url)),
+  tenant = "willow-seller-firm";
+mkdirSync(dir, { mode: 0o700 });
+const stage = mkdtempSync(join(dir, "authoring-"));
+try {
+  writeFileSync(join(dir, ".gitignore"), "*\n");
+  cpSync(source, stage, { recursive: true });
+  const app = read(join(stage, "application.json")),
+    rec = read(join(stage, "records.json"));
+  const fields = {
+    case_id: "text",
+    subject: "text",
+    status: "text",
+    revision: "integer",
+    evidence: "text",
+    question_text: "text",
+    version: "integer",
+  };
+  function query(name, inputs, outputs) {
+    const all = { ...inputs, ...outputs },
+      id = name + "_read";
+    return {
+      kind: "fastgentic.sor@1",
+      permissions: ["fs:sql", "invoke:sql", "sql:" + id],
+      config: {
+        schema_version: 1,
+        entities: { question: { key: "case_id", fields: all, relations: [] } },
+        inputs,
+        outputs: Object.fromEntries(Object.keys(outputs).map((k) => [k, k])),
+        output_types: outputs,
+        statements: [
+          {
+            entity: "question",
+            id,
+            mode: "read",
+            parameters: Object.keys(inputs).map((k) => [k, k]),
+            columns: Object.keys(outputs),
+          },
+        ],
+      },
+    };
+  }
+  rec.capabilities.enquiry_status = query(
+    "enquiry_status",
+    { case_id: "text", subject: "text" },
+    fields,
+  );
+  rec.capabilities.enquiry_inbox = query(
+    "enquiry_inbox",
+    { case_id: "text", subject: "text" },
+    fields,
+  );
+  rec.capabilities.check_attachment = query(
+    "check_attachment",
+    { case_id: "text", document: "text", version: "integer", data_hex: "text" },
+    { case_id: "text" },
+  );
+  writeFileSync(
+    join(stage, "statements/enquiry_status_read.sql"),
+    "SELECT q.case_id,q.subject,q.status,q.revision,q.evidence,q.question_text,coalesce((SELECT max(a.version) FROM artifact a WHERE a.case_id=q.case_id AND a.document=q.subject),0) version FROM question q WHERE q.case_id=?1 AND q.subject=?2",
+  );
+  writeFileSync(
+    join(stage, "statements/enquiry_inbox_read.sql"),
+    readFileSync(join(stage, "statements/enquiry_status_read.sql"), "utf8") +
+      " AND q.status IN ('authorised','closed')",
+  );
+  writeFileSync(
+    join(stage, "statements/check_attachment_read.sql"),
+    "SELECT q.case_id FROM question q JOIN allowed_attachment a ON a.document=q.subject WHERE q.case_id=?1 AND q.subject=?2 AND q.status='open' AND ?3 BETWEEN 1 AND 100 AND a.data_hex=?4",
+  );
+  appendFileSync(
+    join(stage, "schema.sql"),
+    "\nCREATE TABLE allowed_attachment(document TEXT NOT NULL,data_hex TEXT NOT NULL,PRIMARY KEY(document,data_hex)) STRICT;\n",
+  );
+  const up = app.capabilities.document_upload;
+  up.permissions = [
+    ...up.permissions,
+    "invoke:check_attachment",
+    "sql:check_attachment_read",
+  ].sort();
+  up.config.steps.unshift({
+    op: "call",
+    target: "check_attachment",
+    contract: "sellerfirm.check_attachment@1",
+    input: {
+      case_id: "case_id",
+      document: "document",
+      version: "version",
+      data_hex: "data_hex",
+    },
+    output: {},
+  });
+  write(join(stage, "application.json"), app);
+  write(join(stage, "records.json"), rec);
+  const caps = { ...app.capabilities, ...rec.capabilities };
+  const identities = participants(
+    dir,
+    tenant,
+    {
+      seller: {
+        actor: "james",
+        routes: ["enquiry_status", "document_upload", "respond"],
+      },
+      seller_firm: {
+        actor: "seller-conveyancer",
+        routes: ["enquiry_status", "document_get", "authorise"],
+      },
+      buyer_firm: {
+        actor: "buyer-firm-inbox",
+        routes: ["enquiry_inbox", "accept", "reopen"],
+      },
+    },
+    caps,
+  );
+  identities.buyer = {
+    actor: "buyer-firm-inbox",
+    tenant,
+    scopes: ["invoke:raise_enquiry", ...caps.raise_enquiry.permissions],
+  };
+  const firm = join(dir, "sellerfirm");
+  await deployFirm(firm, stage, tenant, identities);
+  const certificate = readFileSync(
+    new URL("../knowledge/documents/certificate.md", import.meta.url),
+  );
+  const manifest = read(
+    fileURLToPath(
+      new URL("../knowledge/documents/index.json", import.meta.url),
+    ),
+  );
+  if (
+    createHash("sha256").update(certificate).digest("hex") !==
+    manifest.find((d) => d.id === "certificate").sha256
+  )
+    throw Error("Fixture digest mismatch");
+  const db = new DatabaseSync(join(firm, "sql/business.sqlite"));
+  try {
+    db.prepare("INSERT INTO allowed_attachment VALUES(?,?)").run(
+      subject,
+      certificate.toString("hex"),
+    );
+  } finally {
+    db.close();
+  }
+  const keys = generateKeyPairSync("ed25519");
+  write(join(firm, "enquiry-authority.json"), {
+    enabled: true,
+    sender: "buyer-firm",
+    audience: tenant,
+    case_id,
+    key: keys.publicKey.export({ type: "spki", format: "pem" }),
+  });
+  await deliver(
+    firm,
+    async (actor, route, v) => {
+      const r = await host(
+        firm,
+        "run",
+        actor,
+        route,
+        "sellerfirm." + route + "@1",
+        v,
+      );
+      if (r.status !== "completed") throw Error("Enquiry delivery failed");
+      return JSON.parse(r.output_json);
+    },
+    request(
+      case_id,
+      subject,
+      review.enquiries[0],
+      review.task,
+      Date.now() + 86400000,
+      keys.privateKey,
+    ),
+  );
+  const routes = [
+    "enquiry_status",
+    "enquiry_inbox",
+    "document_upload",
+    "respond",
+    "document_get",
+    "authorise",
+    "accept",
+    "reopen",
+  ];
+  write(join(firm, "profile.json"), {
+    actor: "operator",
+    workspace_deployment: "deployment.json",
+    components: ["RecordDetail@1"],
+    public: Object.fromEntries(
+      routes.map((r) => ["sellerfirm." + r, [r, "sellerfirm." + r + "@1"]]),
+    ),
+  });
+  console.log("Private seller enquiry ready", review.task);
+} catch (e) {
+  rmSync(dir, { recursive: true, force: true });
+  throw e;
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}
