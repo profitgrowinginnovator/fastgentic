@@ -3,7 +3,7 @@ use crate::fastgentic::runtime::types::{Context, ErrorCode};
 use fastgentic_contracts::execution::{Execution, OutboxEvent};
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +21,39 @@ struct ChildBinding {
     parent_route: String,
     target: String,
     contract: String,
+}
+
+fn effect_details(
+    ctx: &Context,
+    target: &str,
+    receipt: Option<String>,
+) -> serde_json::Map<String, Value> {
+    let prefix = format!("observe-field:{target}:");
+    let mut fields = serde_json::Map::new();
+    let pointers: Vec<_> = ctx
+        .scopes
+        .iter()
+        .filter_map(|s| s.strip_prefix(&prefix))
+        .take(16)
+        .collect();
+    if pointers.is_empty() {
+        return fields;
+    }
+    let Some(result) = receipt
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+        .and_then(|wire| serde_json::from_value::<Vec<u8>>(wire.get("completed")?.clone()).ok())
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+    else {
+        return fields;
+    };
+    for pointer in pointers {
+        if let Some(value) = result.pointer(pointer).filter(|v| {
+            v.is_boolean() || v.is_number() || v.as_str().is_some_and(|s| s.len() <= 256)
+        }) {
+            fields.insert(pointer.to_string(), value.clone());
+        }
+    }
+    fields
 }
 
 pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
@@ -102,9 +135,16 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         return Err(ErrorCode::Denied);
     }
     if req.op == "inspect_effects" {
-        let mut query = tx.prepare("SELECT effect_id,target,state FROM effects WHERE tenant=? AND execution=? AND effect_id>? ORDER BY effect_id LIMIT 33").map_err(|_| ErrorCode::Unavailable)?;
+        let mut query = tx.prepare("SELECT effect_id,target,state,input_digest,receipt FROM effects WHERE tenant=? AND execution=? AND effect_id>? ORDER BY effect_id LIMIT 33").map_err(|_| ErrorCode::Unavailable)?;
         let rows = query.query_map(params![ctx.tenant,req.execution,req.after.unwrap_or_default()], |r| {
-            Ok(json!({"id":r.get::<_,String>(0)?,"target":r.get::<_,String>(1)?,"state":r.get::<_,String>(2)?}))
+            let target = r.get::<_,String>(1)?;
+            let mut effect = json!({"id":r.get::<_,String>(0)?,"target":target,"state":r.get::<_,String>(2)?});
+            if ctx.scopes.contains(&format!("observe-input-digest:{target}")) {
+                effect["input_digest"] = json!(r.get::<_,String>(3)?);
+            }
+            let fields = effect_details(ctx,&target,r.get(4)?);
+            if !fields.is_empty() { effect["fields"] = Value::Object(fields); }
+            Ok(effect)
         }).map_err(|_| ErrorCode::Unavailable)?;
         let mut effects = rows
             .collect::<Result<Vec<_>, _>>()

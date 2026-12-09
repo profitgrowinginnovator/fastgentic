@@ -5,7 +5,7 @@ import sqlite3
 import sys
 import tempfile
 
-from server import TravelSite
+from server import TravelSite, verified_input
 
 
 def check(session):
@@ -20,6 +20,10 @@ def check(session):
             source.backup(db)
         config = json.loads(site.history_config.read_bytes())
         ids = config["identities"]
+        ids["bare"] = {
+            **ids["api"],
+            "scopes": ["invoke:history", "execution:observe-own", "fs:history"],
+        }
         ids["other"] = {**ids["api"], "actor": "other"}
         ids["elsewhere"] = {**ids["api"], "tenant": "another-tenant"}
         path = work / "observation-test.json"
@@ -55,7 +59,20 @@ def check(session):
         effects = observe("api", {"op": "inspect_effects", "execution": saved["task"]})[
             "effects"
         ]
-        assert effects and all(set(e) == {"id", "target", "state"} for e in effects)
+        flight = next(e for e in effects if e["id"].endswith(":flight_status"))
+        assert flight["fields"]["/structuredContent/origin"] == "Amsterdam"
+        approved = verified_input(
+            flight, {"original_flight": "FG216"}, flight["input_digest"]
+        )
+        assert approved["params"]["arguments"] == {"flight": "FG216"}
+        assert (
+            verified_input(flight, {"original_flight": "FG101"}, flight["input_digest"])
+            is None
+        )
+        bare = observe("bare", {"op": "inspect_effects", "execution": saved["task"]})[
+            "effects"
+        ]
+        assert bare and all(set(e) == {"id", "target", "state"} for e in bare)
         print("Owner-scoped execution discovery and redacted effect inspection passed.")
 
 

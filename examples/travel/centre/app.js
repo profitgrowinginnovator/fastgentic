@@ -37,7 +37,13 @@ function render(next) {
       subscription:task.subscription,choice,role:el("role").value});
   }
   const effects = state.effects || [];
-  list("effects", effects.map(e => e.target + " · " + e.state + " · " + e.id));
+  el("effects").replaceChildren();
+  for (const effect of effects) {
+    const item = add(el("effects"), "li", "");
+    const panel = add(item, "details", "");
+    add(panel, "summary", effect.target + " · " + effect.id.split(":").pop() + " · " + effect.state);
+    add(panel, "pre", JSON.stringify(effect, null, 2));
+  }
   el("flow").replaceChildren();
   state.definition.steps.forEach((step, index) => {
     const matches = effects.filter(e => e.id.split(":")[1]?.split(".")[0] === String(index));

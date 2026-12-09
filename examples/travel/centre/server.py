@@ -21,6 +21,50 @@ from task_lookup import pb, request
 from travel_site import TravelSite
 
 
+def verified_input(effect, record, digest):
+    # Only synthetic requests whose complete input matches the durable journal may be displayed.
+    target = effect["target"]
+    method = effect["id"].rsplit(":", 1)[-1]
+    if target == "policies":
+        contract = "travel.policies@1"
+        candidates = [
+            {
+                "op": "search",
+                "query": "replacement fare rail manager approval threshold",
+            }
+        ]
+    elif target in ("research_supplier", "booking_supplier"):
+        contract = "local.mcp-client@1"
+        if method in ("search_alternatives", "flight_status"):
+            inputs = [{"flight": record["original_flight"]}]
+        elif method == "book_option":
+            inputs = [
+                {"case_id": record["case_id"], "option": o["option"]}
+                for o in record["offers"]
+            ]
+        else:
+            return None
+        candidates = [
+            {"method": "tools/call", "params": {"name": method, "arguments": args}}
+            for args in inputs
+        ]
+    else:
+        return None
+
+    def encode(v):
+        return json.dumps(
+            v, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode()
+
+    for value in candidates:
+        if (
+            hashlib.sha256(encode([target, contract, list(encode(value))])).hexdigest()
+            == digest
+        ):
+            return value
+    return None
+
+
 class Console:
     def __init__(self, site):
         self.site = site
@@ -156,6 +200,12 @@ class Console:
         record = self.site.case(saved["case"])
         for key in ("offers", "policy", "history"):
             record[key] = json.loads(record[key])
+        for effect in effects:
+            digest = effect.pop("input_digest", None)
+            if digest:
+                candidate = verified_input(effect, record, digest)
+                if candidate is not None:
+                    effect["input"] = candidate
         return {
             "case": record,
             "task": task,
@@ -209,6 +259,10 @@ class Console:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(10)
+
     def reply(self, status, body, typ="application/json"):
         if typ == "application/json":
             body = json.dumps(body).encode()
@@ -228,7 +282,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("Host") == self.server.address
 
     def do_GET(self):
-        if not self.valid():
+        if not self.valid() or (
+            self.path.startswith("/api/")
+            and self.headers.get("Sec-Fetch-Site") == "cross-site"
+        ):
             return self.reply(403, {})
         files = {"/": "index.html", "/app.js": "app.js", "/centre.css": "centre.css"}
         if self.path in files:

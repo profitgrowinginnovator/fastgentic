@@ -1,17 +1,21 @@
 """Run on a fresh local centre. Set PLAYWRIGHT_CHANNEL=chrome to use installed Chrome."""
 import os
+import re
 from pathlib import Path
 import sqlite3
 import sys
 from playwright.sync_api import sync_playwright, expect
 
-session = Path(sys.argv[1]) if len(sys.argv) == 2 else Path("target/pr-16/session")
+session = Path(sys.argv[1]) if len(sys.argv) >= 2 else Path("target/pr-16/session")
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(channel=os.environ.get("PLAYWRIGHT_CHANNEL"))
     page = browser.new_page()
     page.set_default_timeout(360000)
     expect.set_options(timeout=360000)
     page.goto("http://127.0.0.1:49316")
+    expect(page.get_by_role("status")).to_have_text(
+        re.compile(r"Ready to open|TASK_STATE_")
+    )
     task = page.locator("#task")
     for preset, option, decision in [
         ("approval", "flight-1930", "approve"),
@@ -22,9 +26,13 @@ with sync_playwright() as playwright:
     ]:
         if sys.argv[2:] and preset not in sys.argv[2:]:
             continue
-        page.get_by_label("Scenario").select_option(preset)
-        message = page.locator("#message").input_value()
-        page.get_by_role("button", name="Open a disruption case").click()
+        opener = page.get_by_role("button", name="Open a disruption case")
+        if opener.is_visible():
+            page.get_by_label("Scenario").select_option(preset)
+            message = page.locator("#message").input_value()
+            opener.click()
+        else:
+            message = page.locator("#record dd").nth(3).inner_text()
         expected = (
             "specialist_decision" if preset == "specialist" else "traveller_decision"
         )

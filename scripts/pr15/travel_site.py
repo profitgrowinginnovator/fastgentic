@@ -222,6 +222,26 @@ class TravelSite(Site):
             True,
         )
         history_grants = ["fs:history", "execution:observe-own"]
+        if showcase:
+            for target in ("research_supplier", "booking_supplier", "policies"):
+                history_grants.append("observe-input-digest:" + target)
+            for target, fields in {
+                "research_supplier": [
+                    "isError",
+                    "structuredContent/status",
+                    "structuredContent/origin",
+                    "structuredContent/destination",
+                ],
+                "booking_supplier": [
+                    "isError",
+                    "structuredContent/reference",
+                    "structuredContent/option",
+                ],
+                "policies": ["citations/0/id", "citations/0/version"],
+            }.items():
+                history_grants.extend(
+                    "observe-field:" + target + ":/" + field for field in fields
+                )
         history = self.sign(
             "history-observer",
             infrastructure,

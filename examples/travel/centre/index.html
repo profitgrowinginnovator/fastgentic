@@ -6,7 +6,7 @@
 <p class="note">Synthetic supplier · Recorded local ranking · Real execution and reservations in the local demo database</p>
 <section id="request"><label for="preset">Scenario</label> <select id="preset"><option value="rail">In-policy train</option><option value="approval">Manager approval</option><option value="reject">Rejected flight</option><option value="specialist">Late departure</option><option value="restart">Restart at approval</option><option value="sold">Sold-out flight</option></select>
 <label for="message">Message to your worker</label><textarea id="message" maxlength="500">My flight from Amsterdam to London was cancelled. I need to be home tonight, but I cannot leave before 5 p.m.</textarea>
-<p>The recorded worker supports this route, a 17:00 or 22:00 departure constraint, and an “earliest” arrival preference.</p></section><div id="controls"><button id="open">Open a disruption case</button><button id="refresh">Refresh case</button></div>
+<p>Use a preset, or type “I need to leave after 17:00.” Add “Prefer earliest arrival.” to prioritize time. The recorded worker refers other constraints to a specialist.</p></section><div id="controls"><button id="open">Open a disruption case</button><button id="refresh">Refresh case</button></div>
 <p id="status" role="status" aria-live="polite"></p>
 <section id="workspace" hidden><article><h2>Travel desk</h2><p id="reply"></p><ul id="offers"></ul><blockquote id="policy"></blockquote>
 <h2>Human inbox</h2><label for="role">Synthetic identity</label> <select id="role"><option>traveller</option><option>manager</option><option>specialist</option></select>
