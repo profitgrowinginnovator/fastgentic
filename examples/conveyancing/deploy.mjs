@@ -19,17 +19,24 @@ export async function deployFirm(dir, source, tenant, identities) {
   cpSync(join(assets, "pr-15/registry"), registry, { recursive: true });
   const records = read(join(source, "records.json")).capabilities,
     application = read(join(source, "application.json"));
-  for (const [name, permissions] of [
-    ["sor", Object.values(records).flatMap((r) => r.permissions)],
-    [
-      "flow",
-      Object.values(application.capabilities).flatMap((c) => c.permissions),
-    ],
-  ]) {
+  const kinds = { sor: Object.values(records), flow: [], parallel: [] };
+  for (const cap of Object.values(application.capabilities)) {
+    const kind = cap.kind.split(".")[1].split("@")[0];
+    if (!kinds[kind])
+      throw Error("Unknown fixture capability kind: " + cap.kind);
+    kinds[kind].push(cap);
+  }
+  for (const [name, items] of Object.entries(kinds)) {
+    if (!items.length) continue;
+    if (name === "parallel") {
+      const built = join(assets, "pr-17/parallel-registry");
+      for (const file of ["parallel.extension.json", "parallel.wasm"])
+        copyFileSync(join(built, file), join(registry, file));
+    }
     const file = join(registry, name + ".extension.json");
     write(file, {
       ...read(file),
-      permissions: [...new Set(permissions)].sort(),
+      permissions: [...new Set(items.flatMap((c) => c.permissions))].sort(),
     });
   }
   write(join(dir, "fastgentic.json"), {

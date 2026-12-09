@@ -552,6 +552,120 @@
           }
         ]
       }
+    },
+    "search_source": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:search_source"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "case_source": {
+            "key": "document",
+            "fields": {
+              "case_id": "text",
+              "document": "text",
+              "version": "integer",
+              "digest": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        },
+        "statements": [
+          {
+            "id": "search_source",
+            "entity": "case_source",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "document",
+              "version",
+              "digest"
+            ]
+          }
+        ]
+      }
+    },
+    "draft_source": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:draft_source"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "case_source": {
+            "key": "document",
+            "fields": {
+              "case_id": "text",
+              "document": "text",
+              "version": "integer",
+              "digest": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        },
+        "statements": [
+          {
+            "id": "draft_source",
+            "entity": "case_source",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "document",
+              "version",
+              "digest"
+            ]
+          }
+        ]
+      }
     }
   }
 }

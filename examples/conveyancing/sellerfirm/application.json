@@ -20,7 +20,55 @@
     },
     "reopen": {
       "protocols": []
+    },
+    "prepare_pack": {
+      "protocols": []
     }
   },
-  "capabilities": {}
+  "capabilities": {
+    "prepare_pack": {
+      "kind": "fastgentic.parallel@1",
+      "permissions": [
+        "delegate:draft_source",
+        "delegate:search_source",
+        "fs:sql",
+        "invoke:draft_source",
+        "invoke:search_source",
+        "invoke:sql",
+        "sql:draft_source",
+        "sql:search_source"
+      ],
+      "config": {
+        "branches": [
+          {
+            "name": "search",
+            "target": "search_source",
+            "contract": "sellerfirm.search_source@1",
+            "scopes": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:search_source"
+            ],
+            "inputs": {
+              "case_id": "case_id"
+            }
+          },
+          {
+            "name": "draft",
+            "target": "draft_source",
+            "contract": "sellerfirm.draft_source@1",
+            "scopes": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:draft_source"
+            ],
+            "inputs": {
+              "case_id": "case_id"
+            }
+          }
+        ],
+        "timeout_ms": 300000
+      }
+    }
+  }
 }

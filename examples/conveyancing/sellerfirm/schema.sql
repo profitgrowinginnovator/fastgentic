@@ -18,5 +18,11 @@ CREATE TRIGGER track_enquiry AFTER UPDATE ON question BEGIN
  INSERT INTO enquiry_history VALUES (NEW.case_id,NEW.subject,NEW.revision,NEW.status,NEW.evidence,NEW.reason);
 END;
 INSERT INTO question(case_id,subject,revision,status) VALUES ('FG-CONV-001','extension-certificate',1,'open');
+CREATE TABLE case_source (
+ case_id TEXT NOT NULL, document TEXT NOT NULL, version INTEGER NOT NULL,
+ digest TEXT NOT NULL CHECK(length(digest)=64), PRIMARY KEY(case_id,document,version)
+) STRICT;
+INSERT INTO case_source VALUES ('FG-CONV-001','search',1,'345b441a95543d6c53899cc7a187f2bce2de7e6d9624f2fa122aa6039d1da977');
+INSERT INTO case_source VALUES ('FG-CONV-001','draft-contract',1,'1f17f16f460fcb9d4713e5591352d37ffe3a1b71f961ab7db901d14e4f92c0e8');
 PRAGMA user_version=1;
 COMMIT;

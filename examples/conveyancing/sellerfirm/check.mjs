@@ -28,6 +28,15 @@ const principal = (actor, routes) => ({
   ],
 });
 const identities = {
+  pack: {
+    actor: "seller-pack-worker",
+    tenant,
+    scopes: [
+      "invoke:prepare_pack",
+      ...read(join(source, "application.json")).capabilities.prepare_pack
+        .permissions,
+    ],
+  },
   seller: principal("james", ["upload", "respond"]),
   conveyancer: principal("seller-conveyancer", ["authorise"]),
   buyer: principal("buyer-firm-inbox", ["accept", "reopen"]),
@@ -56,6 +65,46 @@ async function run(actor, name, input) {
 try {
   await deployFirm(dir, source, tenant, identities);
   const docs = join(source, "../knowledge/documents");
+  const pack = await host(
+    dir,
+    "run",
+    "pack",
+    "prepare_pack",
+    "sellerfirm.prepare_pack@1",
+    { case_id: "FG-CONV-001" },
+  );
+  assert.equal(pack.status, "waiting", JSON.stringify(pack));
+  const history = new DatabaseSync(join(dir, "state/executions.sqlite"), {
+    readOnly: true,
+  });
+  let children;
+  try {
+    children = history
+      .prepare("SELECT id FROM executions WHERE parent=? ORDER BY id DESC")
+      .all(pack.execution);
+  } finally {
+    history.close();
+  }
+  assert.equal(children.length, 2);
+  for (const child of children)
+    assert.equal(
+      (await host(dir, "resume", "pack", child.id)).status,
+      "completed",
+    );
+  let joined = await host(dir, "resume", "pack", pack.execution);
+  for (let i = 0; i < 4 && joined.status === "runnable"; i++)
+    joined = await host(dir, "resume", "pack", pack.execution);
+  assert.equal(joined.status, "completed", JSON.stringify(joined));
+  const results = JSON.parse(joined.output_json).results;
+  for (const [branch, expected] of [
+    ["search", "search"],
+    ["draft", "draft-contract"],
+  ]) {
+    const doc = results[branch];
+    assert.equal(doc.document, expected);
+    assert.equal(doc.digest, sha(readFileSync(join(docs, expected + ".md"))));
+  }
+  console.log("Joined search and contract sources", pack.execution, children);
   const certificate = read(join(docs, "index.json")).find(
     (x) => x.id === "certificate",
   );

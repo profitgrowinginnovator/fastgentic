@@ -13,6 +13,7 @@ import { join, resolve, dirname } from "node:path";
 import { root, assets, release, read, write, sha } from "./travel/runtime.mjs";
 const variant = process.argv[2];
 const allowed = [
+  "parallel",
   "travel",
   "network",
   "invoice-ai",
@@ -155,7 +156,16 @@ function invoiceRegistry() {
     extension(reg7, spec, name + "-runtime");
   }
 }
-if (variant === "toy") {
+if (variant === "parallel") {
+  cargo("-p", "fastgentic-human", "--bin", "parallel-runtime");
+  const reg = registry(join(assets, "pr-17/parallel-registry"));
+  extension(
+    reg,
+    read(example("parallel/extension.json")),
+    "parallel",
+    "parallel-runtime",
+  );
+} else if (variant === "toy") {
   cargo("-p", "fastgentic-toy-runtime");
   const reg = join(assets, "pr-03/extension/registry");
   mkdirSync(reg, { recursive: true });
