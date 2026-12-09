@@ -39,15 +39,19 @@ def wait(label, predicate):
         if result:
             return result
         time.sleep(1)
-    raise TimeoutError(label)
+    raise TimeoutError(f"{label}; packages={sorted({n.get('package', '') for n in nodes})}; "
+                       f"request_failed={any(n.get('text') == 'Request failed' for n in nodes)}; "
+                       f"bookmark_error={any(n.get('text') == 'Execution bookmark unavailable' for n in nodes)}")
+
+
+def controls(nodes, label):
+    return [n for n in nodes if n.get("enabled") == "true" and n.get("clickable") == "true" and
+            label.casefold() in (n.get("content-desc", "").casefold(), n.get("text", "").casefold())]
 
 
 def tap(label):
-    def match(nodes):
-        return [n for n in nodes if label.casefold() in
-                (n.get("content-desc", "").casefold(), n.get("text", "").casefold())]
-    node = wait(label, match)[0]
-    x, y, xx, yy = map(int, re.findall(r"\d+", node.attrib["bounds"]))
+    node = wait(label, lambda nodes: controls(nodes, label))[0]
+    x, y, xx, yy = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
     adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
 
 
@@ -96,7 +100,7 @@ finally:
     adb("reverse", "tcp:49414", "tcp:49414")
 tap("Read topology record")
 wait("workspace recovered", lambda nodes: len(answers(nodes)) == 2 and
-     all(n.get("text") != "Request failed" for n in nodes))
+     controls(nodes, "Read topology record") and all(n.get("text") != "Request failed" for n in nodes))
 print("The workspace reported the interrupted connection and recovered after reconnect", flush=True)
 
 adb("shell", "am", "force-stop", "com.helloworld")
