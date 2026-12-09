@@ -187,6 +187,21 @@ export class FastgenticClient {
       expires: result.expires_unix_ms,
     };
   }
+  async identity(signal?: AbortSignal): Promise<string> {
+    const reply = await this.postJson("whoami", {}, signal);
+    if (
+      !record(reply) ||
+      typeof reply.identity !== "string" ||
+      !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(reply.identity)
+    )
+      throw new FastgenticError("Invalid workspace identity");
+    return reply.identity;
+  }
+
+  async logout(signal?: AbortSignal): Promise<void> {
+    await this.postJson("logout", {}, signal);
+  }
+
   async discover(signal?: AbortSignal): Promise<readonly string[]> {
     const value = await this.postJson("discover", {}, signal);
     if (

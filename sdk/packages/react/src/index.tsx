@@ -102,3 +102,4 @@ export function FastgenticWorkspace({
     </section>
   );
 }
+export { FastgenticRecordDetail, recordDetailSchema } from "./records.js";

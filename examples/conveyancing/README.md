@@ -8,6 +8,10 @@ All names, amounts, documents and procedures in this example are fictional. A Fa
 
 Use the candidate CLI with the bundled buyer-firm example. The short walkthrough creates a private project, proposes a £615,000 price and shows why the original funding evidence no longer balances that revision. [Run the funding example](buyerfunding/README.md)
 
+## Try the five-role intake workspace
+
+The PR-18 candidate lets an estate agent record the initial offer in a browser. Buyers, sellers and conveyancers can sign in separately to retrieve the shared case record. [Open the local workspace](portal/README.md)
+
 ## Run the multi-firm qualification from source
 
 Use the Apple Silicon development setup in the example catalogue, Node 24, Ollama and a CLI bundle from this branch with the buyerfunding template. The build commands use the pinned compiler, WAC and WASI SDK. The qualification runs Gemma locally against synthetic case documents over private loopback services. Keep the fixture ports free. [Development setup](../README.md)

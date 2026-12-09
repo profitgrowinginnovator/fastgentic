@@ -51,6 +51,40 @@ fn bind_scopes(list: &mut Value, token_scope: &str, listener: &str) -> Result<()
     }
     Ok(())
 }
+struct Session {
+    actor: String,
+    expires: std::time::Instant,
+}
+type Credentials = std::collections::HashMap<[u8; 32], String>;
+fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> Result<Credentials> {
+    let mut result = Credentials::new();
+    let Some(path) = file else { return Ok(result) };
+    if fs::metadata(path)?.len() > 8192 {
+        return Err("principal digest file exceeds budget".into());
+    }
+    let values = read(path)?;
+    let entries = values
+        .as_object()
+        .filter(|m| !m.is_empty() && m.len() <= 32)
+        .ok_or("expected 1 to 32 workspace principals")?;
+    for (actor, value) in entries {
+        id(actor)?;
+        let identity = workspace["identities"]
+            .get(actor)
+            .ok_or("unknown workspace identity")?;
+        if identity.get("actor").and_then(Value::as_str).is_none() || actor == default_actor {
+            return Err("invalid additional workspace principal".into());
+        }
+        let digest: [u8; 32] = hex::decode(value.as_str().ok_or("missing principal digest")?)?
+            .try_into()
+            .map_err(|_| "invalid principal digest")?;
+        if result.insert(digest, actor.clone()).is_some() {
+            return Err("duplicate credential digest".into());
+        }
+    }
+    Ok(result)
+}
+
 struct Server {
     work: tempfile::TempDir,
     host: PathBuf,
@@ -58,7 +92,9 @@ struct Server {
     profile: Value,
     guest: u16,
     token: String,
-    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], std::time::Instant>>,
+    workspace_identities: Value,
+    credentials: Credentials,
+    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Session>>,
     authority: String,
     gate: std::sync::Arc<Semaphore>,
 }
@@ -70,27 +106,12 @@ impl Server {
         web: Option<&Path>,
         state: Option<&Path>,
         authority: String,
+        principal_digests: Option<&Path>,
     ) -> Result<Self> {
         let source = source.canonicalize()?;
         let profile = read(source.join("profile.json"))?;
         let tmp = tempfile::tempdir()?;
         let root = tmp.path();
-        copy_tree(&source.join("seed"), &root.join("seed"))?;
-        let state = state
-            .map(Path::to_path_buf)
-            .unwrap_or_else(|| root.join("state"));
-        fs::create_dir_all(&state)?;
-        let state = state.canonicalize()?;
-        if fs::read_dir(&state)?.any(|e| {
-            e.map_or(true, |e| {
-                !matches!(
-                    e.file_name().to_str(),
-                    Some("executions.sqlite" | "executions.sqlite-journal")
-                ) || !e.file_type().is_ok_and(|t| t.is_file())
-            })
-        }) {
-            return Err("choose a dedicated SDK execution-state directory".into());
-        }
         let guest = std::net::TcpListener::bind(("127.0.0.1", 0))?
             .local_addr()?
             .port();
@@ -103,66 +124,124 @@ impl Server {
             "http:token-sha256:{}",
             hex::encode(Sha256::digest(token.as_bytes()))
         );
-        let listener = format!("tcp:listen:127.0.0.1:{guest}");
-        for kind in ["workspace", "adapter", "observation"] {
-            let mut cfg = profile["profiles"][kind].clone();
-            let mut expiry = u64::MAX;
-            for actor in cfg["identities"]
-                .as_object_mut()
-                .ok_or("missing SDK identities")?
-                .values_mut()
-            {
-                bind_scopes(&mut actor["scopes"], &token_scope, &listener)?;
-            }
-            for (name, r) in cfg["routes"].as_object_mut().ok_or("missing SDK routes")? {
-                id(name)?;
-                let component = relative(&source, string(r, "component")?)?.canonicalize()?;
-                if !component.starts_with(&source) {
-                    return Err("SDK component escapes its bundle".into());
-                }
-                let mut m = r
-                    .as_object_mut()
-                    .ok_or("invalid SDK route")?
-                    .remove("manifest")
-                    .ok_or("missing SDK manifest")?;
-                if m["sha256"] != digest(&component)? {
-                    return Err("SDK component digest mismatch".into());
-                }
-                bind_scopes(&mut m["max_grants"], &token_scope, &listener)?;
-                expiry = expiry.min(
-                    m["valid_until_unix_ms"]
-                        .as_u64()
-                        .ok_or("invalid SDK expiry")?,
+        if let Some(deployment) = profile.get("workspace_deployment") {
+            if state.is_some() || profile.get("profiles").is_some() {
+                return Err(
+                    "existing workspace deployment already owns its routes and state".into(),
                 );
-                let msg = serde_json::to_string(&m)?;
-                let envelope = root.join(format!("{kind}-{name}.release.json"));
-                write(
-                    &envelope,
-                    &json!({"key_id":"session","signature":hex::encode(key.sign(msg.as_bytes()).to_bytes()),"manifest":msg}),
-                )?;
-                r["release"] = json!(envelope);
-                r["component"] = json!(component);
-                if let Some(files) = r.get_mut("files").and_then(Value::as_array_mut) {
-                    for f in files {
-                        let name = string(f, "path")?;
-                        f["path"] = json!(if name == "state" {
-                            state.clone()
-                        } else {
-                            relative(&root.join("seed"), name)?.canonicalize()?
-                        });
+            }
+            let file = relative(
+                &source,
+                deployment
+                    .as_str()
+                    .ok_or("invalid workspace deployment reference")?,
+            )?
+            .canonicalize()?;
+            if !file.starts_with(&source) {
+                return Err("workspace deployment escapes profile".into());
+            }
+            // The signed host validates the original release envelopes and file grants on every call.
+            // Existing deployments use absolute local asset paths; preserve the manifest unchanged.
+            let workspace = read(file)?;
+            if workspace["identities"]
+                .get(string(&profile, "actor")?)
+                .is_none()
+            {
+                return Err("workspace actor missing".into());
+            }
+            for binding in workspace["routes"]
+                .as_object()
+                .ok_or("missing workspace routes")?
+                .values()
+            {
+                for field in ["component", "release"] {
+                    if !Path::new(string(binding, field)?).is_absolute() {
+                        return Err("existing workspace requires absolute release paths".into());
                     }
                 }
             }
-            cfg["trust_roots"] = json!({"session":{"public_key":hex::encode(key.verifying_key().as_bytes()),"revoked":false,"valid_until_unix_ms":expiry}});
-            write(root.join(format!("{kind}.json")), &cfg)?;
+            write(root.join("workspace.json"), &workspace)?;
+        } else {
+            copy_tree(&source.join("seed"), &root.join("seed"))?;
+            let state = state
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| root.join("state"));
+            fs::create_dir_all(&state)?;
+            let state = state.canonicalize()?;
+            if fs::read_dir(&state)?.any(|e| {
+                e.map_or(true, |e| {
+                    !matches!(
+                        e.file_name().to_str(),
+                        Some("executions.sqlite" | "executions.sqlite-journal")
+                    ) || !e.file_type().is_ok_and(|t| t.is_file())
+                })
+            }) {
+                return Err("choose a dedicated SDK execution-state directory".into());
+            }
+            let listener = format!("tcp:listen:127.0.0.1:{guest}");
+            for kind in ["workspace", "adapter", "observation"] {
+                let mut cfg = profile["profiles"][kind].clone();
+                let mut expiry = u64::MAX;
+                for actor in cfg["identities"]
+                    .as_object_mut()
+                    .ok_or("missing SDK identities")?
+                    .values_mut()
+                {
+                    bind_scopes(&mut actor["scopes"], &token_scope, &listener)?;
+                }
+                for (name, r) in cfg["routes"].as_object_mut().ok_or("missing SDK routes")? {
+                    id(name)?;
+                    let component = relative(&source, string(r, "component")?)?.canonicalize()?;
+                    if !component.starts_with(&source) {
+                        return Err("SDK component escapes its bundle".into());
+                    }
+                    let mut m = r
+                        .as_object_mut()
+                        .ok_or("invalid SDK route")?
+                        .remove("manifest")
+                        .ok_or("missing SDK manifest")?;
+                    if m["sha256"] != digest(&component)? {
+                        return Err("SDK component digest mismatch".into());
+                    }
+                    bind_scopes(&mut m["max_grants"], &token_scope, &listener)?;
+                    expiry = expiry.min(
+                        m["valid_until_unix_ms"]
+                            .as_u64()
+                            .ok_or("invalid SDK expiry")?,
+                    );
+                    let msg = serde_json::to_string(&m)?;
+                    let envelope = root.join(format!("{kind}-{name}.release.json"));
+                    write(
+                        &envelope,
+                        &json!({"key_id":"session","signature":hex::encode(key.sign(msg.as_bytes()).to_bytes()),"manifest":msg}),
+                    )?;
+                    r["release"] = json!(envelope);
+                    r["component"] = json!(component);
+                    if let Some(files) = r.get_mut("files").and_then(Value::as_array_mut) {
+                        for f in files {
+                            let name = string(f, "path")?;
+                            f["path"] = json!(if name == "state" {
+                                state.clone()
+                            } else {
+                                relative(&root.join("seed"), name)?.canonicalize()?
+                            });
+                        }
+                    }
+                }
+                cfg["trust_roots"] = json!({"session":{"public_key":hex::encode(key.verifying_key().as_bytes()),"revoked":false,"valid_until_unix_ms":expiry}});
+                write(root.join(format!("{kind}.json")), &cfg)?;
+            }
         }
         write(
             root.join("listen.json"),
             &json!({"listen":format!("127.0.0.1:{guest}")}),
         )?;
+        let workspace = read(root.join("workspace.json"))?;
         Ok(Self {
+            workspace_identities: workspace["identities"].clone(),
             host: tool(lib, "fastgentic-host"),
             web: web.unwrap_or(&source).canonicalize()?,
+            credentials: credentials(principal_digests, &workspace, string(&profile, "actor")?)?,
             profile,
             guest,
             token,
@@ -269,6 +348,8 @@ impl Server {
             "/share-reference",
             "/cancel",
             "/discover",
+            "/whoami",
+            "/logout",
             "/session",
             "/resume",
         ]
@@ -293,13 +374,40 @@ impl Server {
                 .unwrap_or_default(),
         )
         .into();
-        let session_valid = self
-            .sessions
-            .borrow()
-            .get(&received)
-            .is_some_and(|expiry| *expiry > std::time::Instant::now());
-        if expected.as_slice() != received && (path == "/local-access-token" || !session_valid) {
+        let default_actor = string(&self.profile, "actor")?;
+        let actor = if expected.as_slice() == received {
+            default_actor.to_owned()
+        } else if path == "/local-access-token"
+            && let Some(actor) = self.credentials.get(&received)
+        {
+            actor.clone()
+        } else if path != "/local-access-token"
+            && let Some(session) = self
+                .sessions
+                .borrow()
+                .get(&received)
+                .filter(|s| s.expires > std::time::Instant::now())
+        {
+            session.actor.clone()
+        } else {
             return Ok(reply(401, json!({})));
+        };
+        // The streaming adapter has its own fixed signed identity. It cannot proxy another principal.
+        if self.profile.get("workspace_deployment").is_some()
+            && matches!(
+                path.as_str(),
+                "/agent" | "/history" | "/snapshot" | "/share-reference"
+            )
+        {
+            return Ok(reply(404, json!({})));
+        }
+        if path == "/agent" && actor != default_actor {
+            return Ok(reply(403, json!({})));
+        }
+        if actor != default_actor
+            && matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference")
+        {
+            return Ok(reply(403, json!({})));
         }
         let Some(length) = req
             .headers()
@@ -330,13 +438,23 @@ impl Server {
         let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
             return Ok(reply(400, json!({})));
         };
+        if path == "/whoami" || path == "/logout" {
+            if data != json!({}) {
+                return Ok(reply(400, json!({})));
+            }
+            if path == "/logout" {
+                self.sessions.borrow_mut().remove(&received);
+                return Ok(reply(200, json!({})));
+            }
+            return Ok(reply(200, json!({"identity":actor})));
+        }
         if path == "/local-access-token" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
             }
             let mut sessions = self.sessions.borrow_mut();
             let now = std::time::Instant::now();
-            sessions.retain(|_, end| *end > now);
+            sessions.retain(|_, session| session.expires > now);
             if sessions.len() >= 64 {
                 return Ok(reply(429, json!({})));
             }
@@ -345,7 +463,10 @@ impl Server {
             let token = hex::encode(bytes);
             sessions.insert(
                 Sha256::digest(format!("Bearer {token}")).into(),
-                now + Duration::from_secs(20),
+                Session {
+                    actor,
+                    expires: now + Duration::from_secs(20),
+                },
             );
             return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
         }
@@ -359,13 +480,12 @@ impl Server {
         if path == "/agent" {
             return self.agent(&data, permit).await;
         }
-        let actor = string(&self.profile, "actor")?;
+        let actor = actor.as_str();
         if path == "/discover" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
             }
-            let cfg = read(self.work.path().join("workspace.json"))?;
-            let scopes = cfg["identities"][actor]["scopes"]
+            let scopes = self.workspace_identities[actor]["scopes"]
                 .as_array()
                 .ok_or("invalid actor scopes")?;
             let names = self.profile["public"]
@@ -420,6 +540,13 @@ impl Server {
         let observe = matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference");
         let mut cmd = if let Some(alias) = path.strip_prefix("/invoke/") {
             let route = &self.profile["public"][alias];
+            let name = route[0].as_str().ok_or("invalid public route")?;
+            if !self.workspace_identities[actor]["scopes"]
+                .as_array()
+                .is_some_and(|s| s.contains(&json!(format!("invoke:{name}"))))
+            {
+                return Ok(reply(403, json!({})));
+            }
             let mut c = self.host("run", "workspace", actor);
             write(file.path(), &data)?;
             c.arg(route[0].as_str().ok_or("missing route")?)
@@ -510,10 +637,18 @@ pub(crate) async fn serve(
     token_file: &Path,
     web: Option<&Path>,
     state: Option<&Path>,
+    principal_digests: Option<&Path>,
 ) -> Result<()> {
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
-    let server = Rc::new(Server::prepare(lib, source, web, state, authority.clone())?);
+    let server = Rc::new(Server::prepare(
+        lib,
+        source,
+        web,
+        state,
+        authority.clone(),
+        principal_digests,
+    )?);
     let mut opts = fs::OpenOptions::new();
     opts.create_new(true).write(true);
     #[cfg(unix)]
