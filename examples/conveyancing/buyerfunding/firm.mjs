@@ -95,11 +95,21 @@ export async function verifyBuyer(call, base, price, review, seller, aml) {
     ["gift", 2500000],
     ["savings", price - 52500000],
   ]) {
-    await call("finance", "confirm_source", {
+    const document =
+      sourceName +
+      (base.revision === 2 && sourceName !== "gift" ? "-revised" : "");
+    const proof = manifest.find((d) => d.id === document);
+    const evidence = sha(
+      readFileSync(join(source, "../knowledge/documents", proof.path)),
+    );
+    assert.equal(evidence, proof.sha256);
+    const confirmation = await call("finance", "confirm_source", {
       ...base,
       source: sourceName,
       amount_pence: amount,
+      evidence,
     });
+    assert.equal(confirmation.row.evidence, evidence);
   }
   const evidence = {
     missing_certificate: seller.certificate,

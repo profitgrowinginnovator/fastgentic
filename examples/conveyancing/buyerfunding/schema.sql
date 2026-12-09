@@ -13,12 +13,13 @@ CREATE TABLE funding_evidence (
     revision INTEGER NOT NULL,
     source TEXT NOT NULL CHECK (source IN ('mortgage', 'savings', 'gift')),
     amount_pence INTEGER NOT NULL CHECK (amount_pence BETWEEN 0 AND 100000000000),
+    evidence TEXT CHECK(evidence IS NULL OR length(evidence)=64),
     PRIMARY KEY (case_id, revision, source),
     FOREIGN KEY (case_id, revision) REFERENCES offer(case_id, revision)
 ) STRICT;
 -- One fictional buyer-firm case. The gift is part of the buyer contribution.
 INSERT INTO offer(case_id, revision, price_pence, status) VALUES ('FG-CONV-001', 1, 62500000, 'accepted');
-INSERT INTO funding_evidence VALUES
+INSERT INTO funding_evidence(case_id,revision,source,amount_pence) VALUES
     ('FG-CONV-001', 1, 'mortgage', 50000000),
     ('FG-CONV-001', 1, 'savings', 10000000),
     ('FG-CONV-001', 1, 'gift', 2500000);

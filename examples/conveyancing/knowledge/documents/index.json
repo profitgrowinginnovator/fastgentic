@@ -166,5 +166,44 @@
     "sha256": "d454db53ee2afe7db4ff667e4ded73c3d2400c61cec5771269a2fdc9726a205b",
     "version": 1,
     "available_from": "initial_pack"
+  },
+  {
+    "id": "mortgage-revised",
+    "title": "Revised synthetic mortgage offer",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "mortgage-revised.md",
+    "sha256": "3e73c0bb1342a7f8006cd350c0c1240749d90c364bc77449fa91118aaf11f75c",
+    "version": 2,
+    "available_from": "offer_revision"
+  },
+  {
+    "id": "savings",
+    "title": "Initial savings statement",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "savings.md",
+    "sha256": "958541414cfd98259fdc616aa38f2fe21dcae55efcdbc43ab87ffefa4d7fa5d2",
+    "version": 1,
+    "available_from": "funding_confirmation"
+  },
+  {
+    "id": "savings-revised",
+    "title": "Revised savings allocation",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "savings-revised.md",
+    "sha256": "b83bc1b4aef881337a9c0bab5899895aae0acb082cda31607bdedb6727595514",
+    "version": 2,
+    "available_from": "offer_revision"
   }
 ]

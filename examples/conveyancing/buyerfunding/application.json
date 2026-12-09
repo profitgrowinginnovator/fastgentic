@@ -386,7 +386,8 @@
               "case_id": "text",
               "revision": "integer",
               "source": "text",
-              "amount_pence": "integer"
+              "amount_pence": "integer",
+              "evidence": "text"
             },
             "relations": []
           }
@@ -395,19 +396,22 @@
           "case_id": "text",
           "revision": "integer",
           "source": "text",
-          "amount_pence": "integer"
+          "amount_pence": "integer",
+          "evidence": "text"
         },
         "outputs": {
           "case_id": "case_id",
           "revision": "revision",
           "source": "source",
-          "amount_pence": "amount_pence"
+          "amount_pence": "amount_pence",
+          "evidence": "evidence"
         },
         "output_types": {
           "case_id": "text",
           "revision": "integer",
           "source": "text",
-          "amount_pence": "integer"
+          "amount_pence": "integer",
+          "evidence": "text"
         },
         "statements": [
           {
@@ -430,6 +434,10 @@
               [
                 "amount_pence",
                 "amount_pence"
+              ],
+              [
+                "evidence",
+                "evidence"
               ]
             ],
             "columns": []
@@ -454,13 +462,18 @@
               [
                 "amount_pence",
                 "amount_pence"
+              ],
+              [
+                "evidence",
+                "evidence"
               ]
             ],
             "columns": [
               "case_id",
               "revision",
               "source",
-              "amount_pence"
+              "amount_pence",
+              "evidence"
             ]
           }
         ]

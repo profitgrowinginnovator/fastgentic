@@ -1,6 +1,6 @@
 WITH snapshot AS (
  SELECT o.case_id,o.revision,o.price_pence,
- (SELECT count(*) FROM funding_evidence f WHERE f.case_id=o.case_id AND f.revision=o.revision) AS verified_sources,
+ (SELECT count(*) FROM funding_evidence f WHERE f.case_id=o.case_id AND f.revision=o.revision AND f.evidence IS NOT NULL) AS verified_sources,
  (SELECT sum(amount_pence) FROM funding_evidence f WHERE f.case_id=o.case_id AND f.revision=o.revision) AS funds,
  (SELECT count(*) FROM review_requirement r WHERE r.case_id=o.case_id) AS required_reviews,
  (SELECT count(*) FROM review_clearance c JOIN review_requirement r ON c.case_id=r.case_id AND c.finding=r.finding AND c.version=r.version AND c.digest=r.digest
