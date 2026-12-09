@@ -76,11 +76,27 @@ final class SignedSession: XCTestCase {
         cancel.tap()
         XCTAssertTrue(app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30))
         choose.tap()
-        let image = app.scrollViews.images.firstMatch
-        XCTAssertTrue(image.waitForExistence(timeout: 30))
-        image.tap()
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        // The system sheet also contains an image in its privacy banner. Its
+        // square photo tiles are separate accessibility elements in the grid.
+        var firstTile: XCUIElement?
+        let pickerWidth = app.frame.width
+        let gridReady = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            firstTile = app.scrollViews.descendants(matching: .any).allElementsBoundByIndex.filter { item in
+                let size = item.frame.size
+                return size.width >= pickerWidth / 5 && size.width <= pickerWidth / 2 &&
+                    abs(size.width - size.height) <= 4 && item.isHittable
+            }.sorted { left, right in
+                let a = left.frame, b = right.frame
+                return a.minY == b.minY ? a.minX < b.minX : a.minY < b.minY
+            }.first
+            return firstTile != nil
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [gridReady], timeout: 30), .completed)
+        try XCTUnwrap(firstTile).tap()
         XCTAssertTrue(app.staticTexts["Document preview ready"].waitForExistence(timeout: 45))
 
+        XCTAssertEqual(app.images["Selected document preview"].value as? String, "80 × 100")
         let receipt = XCTAttachment(screenshot: app.screenshot())
         receipt.name = "picker-ios"
         receipt.lifetime = .keepAlways

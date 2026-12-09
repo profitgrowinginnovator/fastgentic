@@ -53,7 +53,8 @@ wait_for_controls() {
     return 1
 }
 wait_for_controls android
-adb shell input keyevent KEYCODE_HOME
+# Wait for the launcher to finish taking foreground before resuming the starter.
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME
 adb shell am start -W -n com.helloworld/.MainActivity
 wait_for_controls foreground
 adb shell am force-stop com.helloworld
