@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import shutil
 import subprocess
 import tempfile
 import time
@@ -21,7 +20,8 @@ cli = args.cli.resolve()
 
 
 def help_text(*cmd):
-    return subprocess.check_output([cli, *cmd, "--help"], text=True, timeout=20).strip()
+    text = subprocess.check_output([cli, *cmd, "--help"], text=True, timeout=20)
+    return "\n".join(line.rstrip() for line in text.strip().splitlines())
 
 
 top = help_text()
@@ -38,7 +38,8 @@ parts = [intro, "\n```text\n" + top + "\n```\n"]
 for cmd in commands:
     if cmd != "help":
         parts.append("\n## " + cmd + "\n\n```text\n" + help_text(cmd) + "\n```\n")
-parts.append("\n## sdk init\n\n```text\n" + help_text("sdk","init") + "\n```\n")
+for subcommand in ("init", "serve"):
+    parts.append(f"\n## sdk {subcommand}\n\n```text\n" + help_text("sdk",subcommand) + "\n```\n")
 doc = root / "docs/cli.md"
 if args.generate:
     doc.write_text("".join(parts))
@@ -68,8 +69,6 @@ with tempfile.TemporaryDirectory(
     work = Path(tmp)
     env_bin = work / "tools"
     env_bin.mkdir()
-    for name in ("python3", "openssl"):
-        (env_bin / name).symlink_to(shutil.which(name))
     os.environ.clear()
     os.environ.update(HOME=str(work), PATH=str(env_bin), LANG="C", TMPDIR="/tmp")
     cwd = work

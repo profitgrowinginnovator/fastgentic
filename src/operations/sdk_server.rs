@@ -1,0 +1,568 @@
+//! Authenticated loopback transport for a packaged SDK profile.
+use super::*;
+use bytes::Bytes;
+use futures_util::stream;
+use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
+use hyper::{
+    Request, Response,
+    body::{Frame, Incoming},
+    server::conn::http1,
+    service::service_fn,
+};
+use hyper_util::rt::{TokioIo, TokioTimer};
+use sha2::{Digest, Sha256};
+use std::{convert::Infallible, io, rc::Rc};
+use tokio::sync::Semaphore;
+type Body = UnsyncBoxBody<Bytes, io::Error>;
+
+fn body(status: u16, mime: &str, bytes: Vec<u8>) -> Response<Body> {
+    Response::builder()
+        .status(status)
+        .header("content-type", mime)
+        .header("cache-control", "no-store")
+        .body(
+            Full::new(Bytes::from(bytes))
+                .map_err(|never| match never {})
+                .boxed_unsync(),
+        )
+        .unwrap()
+}
+fn reply(status: u16, value: Value) -> Response<Body> {
+    body(status, "application/json", value.to_string().into_bytes())
+}
+fn relative(root: &Path, name: &str) -> Result<PathBuf> {
+    let p = Path::new(name);
+    if p.as_os_str().is_empty()
+        || p.components()
+            .any(|c| !matches!(c, std::path::Component::Normal(_)))
+    {
+        return Err("invalid SDK asset path".into());
+    }
+    Ok(root.join(p))
+}
+fn bind_scopes(list: &mut Value, token_scope: &str, listener: &str) -> Result<()> {
+    for val in list.as_array_mut().ok_or("missing scope list")? {
+        match val.as_str().ok_or("invalid scope")? {
+            "$session-token" => *val = json!(token_scope),
+            "$guest-listener" => *val = json!(listener),
+            s if s.starts_with('$') => return Err("unknown SDK scope binding".into()),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+struct Server {
+    work: tempfile::TempDir,
+    host: PathBuf,
+    web: PathBuf,
+    profile: Value,
+    guest: u16,
+    token: String,
+    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], std::time::Instant>>,
+    authority: String,
+    gate: std::sync::Arc<Semaphore>,
+}
+
+impl Server {
+    fn prepare(
+        lib: &Path,
+        source: &Path,
+        web: Option<&Path>,
+        state: Option<&Path>,
+        authority: String,
+    ) -> Result<Self> {
+        let source = source.canonicalize()?;
+        let profile = read(source.join("profile.json"))?;
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        copy_tree(&source.join("seed"), &root.join("seed"))?;
+        let state = state
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| root.join("state"));
+        fs::create_dir_all(&state)?;
+        let state = state.canonicalize()?;
+        if fs::read_dir(&state)?.any(|e| {
+            e.map_or(true, |e| {
+                !matches!(
+                    e.file_name().to_str(),
+                    Some("executions.sqlite" | "executions.sqlite-journal")
+                ) || !e.file_type().is_ok_and(|t| t.is_file())
+            })
+        }) {
+            return Err("choose a dedicated SDK execution-state directory".into());
+        }
+        let guest = std::net::TcpListener::bind(("127.0.0.1", 0))?
+            .local_addr()?
+            .port();
+        let mut seed = [0; 32];
+        getrandom::fill(&mut seed)?;
+        let key = SigningKey::from_bytes(&seed);
+        getrandom::fill(&mut seed)?;
+        let token = hex::encode(seed);
+        let token_scope = format!(
+            "http:token-sha256:{}",
+            hex::encode(Sha256::digest(token.as_bytes()))
+        );
+        let listener = format!("tcp:listen:127.0.0.1:{guest}");
+        for kind in ["workspace", "adapter", "observation"] {
+            let mut cfg = profile["profiles"][kind].clone();
+            let mut expiry = u64::MAX;
+            for actor in cfg["identities"]
+                .as_object_mut()
+                .ok_or("missing SDK identities")?
+                .values_mut()
+            {
+                bind_scopes(&mut actor["scopes"], &token_scope, &listener)?;
+            }
+            for (name, r) in cfg["routes"].as_object_mut().ok_or("missing SDK routes")? {
+                id(name)?;
+                let component = relative(&source, string(r, "component")?)?.canonicalize()?;
+                if !component.starts_with(&source) {
+                    return Err("SDK component escapes its bundle".into());
+                }
+                let mut m = r
+                    .as_object_mut()
+                    .ok_or("invalid SDK route")?
+                    .remove("manifest")
+                    .ok_or("missing SDK manifest")?;
+                if m["sha256"] != digest(&component)? {
+                    return Err("SDK component digest mismatch".into());
+                }
+                bind_scopes(&mut m["max_grants"], &token_scope, &listener)?;
+                expiry = expiry.min(
+                    m["valid_until_unix_ms"]
+                        .as_u64()
+                        .ok_or("invalid SDK expiry")?,
+                );
+                let msg = serde_json::to_string(&m)?;
+                let envelope = root.join(format!("{kind}-{name}.release.json"));
+                write(
+                    &envelope,
+                    &json!({"key_id":"session","signature":hex::encode(key.sign(msg.as_bytes()).to_bytes()),"manifest":msg}),
+                )?;
+                r["release"] = json!(envelope);
+                r["component"] = json!(component);
+                if let Some(files) = r.get_mut("files").and_then(Value::as_array_mut) {
+                    for f in files {
+                        let name = string(f, "path")?;
+                        f["path"] = json!(if name == "state" {
+                            state.clone()
+                        } else {
+                            relative(&root.join("seed"), name)?.canonicalize()?
+                        });
+                    }
+                }
+            }
+            cfg["trust_roots"] = json!({"session":{"public_key":hex::encode(key.verifying_key().as_bytes()),"revoked":false,"valid_until_unix_ms":expiry}});
+            write(root.join(format!("{kind}.json")), &cfg)?;
+        }
+        write(
+            root.join("listen.json"),
+            &json!({"listen":format!("127.0.0.1:{guest}")}),
+        )?;
+        Ok(Self {
+            host: tool(lib, "fastgentic-host"),
+            web: web.unwrap_or(&source).canonicalize()?,
+            profile,
+            guest,
+            token,
+            authority,
+            sessions: Default::default(),
+            gate: std::sync::Arc::new(Semaphore::new(1)),
+            work: tmp,
+        })
+    }
+    fn host(&self, op: &str, profile: &str, actor: &str) -> Command {
+        let mut c = Command::new(&self.host);
+        c.arg(op)
+            .arg(self.work.path().join(format!("{profile}.json")))
+            .arg(actor)
+            .env("RAYON_NUM_THREADS", "2")
+            .stdin(Stdio::null())
+            .kill_on_drop(true);
+        c
+    }
+    async fn agent(
+        &self,
+        data: &Value,
+        permit: tokio::sync::OwnedSemaphorePermit,
+    ) -> Result<Response<Body>> {
+        let mut cmd = self.host("run", "adapter", string(&self.profile, "adapter_identity")?);
+        cmd.arg(string(&self.profile, "adapter_route")?)
+            .arg(string(&self.profile, "adapter_contract")?)
+            .arg(self.work.path().join("listen.json"));
+        let mut worker = cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+        #[allow(deprecated)] // Use the workspace TLS provider even for the loopback-only client.
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_secs(90))
+            .build()?;
+        let fetch = async {
+            loop {
+                if worker.try_wait()?.is_some() {
+                    return Err("signed streaming adapter exited before binding".into());
+                }
+                match client
+                    .post(format!("http://127.0.0.1:{}/agent", self.guest))
+                    .bearer_auth(&self.token)
+                    .json(data)
+                    .send()
+                    .await
+                {
+                    Ok(resp) => return Ok::<_, Failure>(resp),
+                    Err(e) if e.is_connect() => {
+                        tokio::time::sleep(Duration::from_millis(100)).await
+                    }
+                    Err(e) => return Err(e.into()),
+                }
+            }
+        };
+        let response = tokio::time::timeout(Duration::from_secs(100), fetch).await??;
+        let status = response.status();
+        let mime = response
+            .headers()
+            .get("content-type")
+            .cloned()
+            .ok_or("missing adapter content type")?;
+        let chunks = stream::try_unfold(
+            (response, worker, permit, 0usize),
+            |(mut response, worker, permit, used)| async move {
+                match response.chunk().await.map_err(io::Error::other)? {
+                    Some(bytes) if used + bytes.len() <= 262144 => {
+                        let size = used + bytes.len();
+                        Ok::<_, io::Error>(Some((
+                            Frame::data(bytes),
+                            (response, worker, permit, size),
+                        )))
+                    }
+                    Some(_) => Err(io::Error::other("stream exceeds budget")),
+                    None => Ok(None),
+                }
+            },
+        );
+        Ok(Response::builder()
+            .status(status)
+            .header("content-type", mime)
+            .body(StreamBody::new(chunks).boxed_unsync())?)
+    }
+}
+
+impl Server {
+    async fn handle(&self, req: Request<Incoming>) -> Result<Response<Body>> {
+        let path = req.uri().path().to_owned();
+        if req.headers().get("host").and_then(|v| v.to_str().ok()) != Some(&self.authority) {
+            return Ok(reply(403, json!({})));
+        }
+        if req.method() == "GET" {
+            let (file, mime) = match path.as_str() {
+                "/" => ("index.html", "text/html"),
+                "/app.js" => ("app.js", "text/javascript"),
+                _ => return Ok(reply(404, json!({}))),
+            };
+            return Ok(body(200, mime, fs::read(self.web.join(file))?));
+        }
+        let known = [
+            "/agent",
+            "/local-access-token",
+            "/history",
+            "/snapshot",
+            "/share-reference",
+            "/cancel",
+            "/discover",
+            "/session",
+            "/resume",
+        ]
+        .contains(&path.as_str())
+            || path
+                .strip_prefix("/invoke/")
+                .is_some_and(|alias| self.profile["public"].get(alias).is_some());
+        if req.method() != "POST"
+            || !known
+            || req
+                .headers()
+                .get("origin")
+                .is_some_and(|v| v.to_str().ok() != Some(&format!("http://{}", self.authority)))
+        {
+            return Ok(reply(403, json!({})));
+        }
+        let expected = Sha256::digest(format!("Bearer {}", self.token).as_bytes());
+        let received: [u8; 32] = Sha256::digest(
+            req.headers()
+                .get("authorization")
+                .map(|v| v.as_bytes())
+                .unwrap_or_default(),
+        )
+        .into();
+        let session_valid = self
+            .sessions
+            .borrow()
+            .get(&received)
+            .is_some_and(|expiry| *expiry > std::time::Instant::now());
+        if expected.as_slice() != received && (path == "/local-access-token" || !session_valid) {
+            return Ok(reply(401, json!({})));
+        }
+        let Some(length) = req
+            .headers()
+            .get("content-length")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| s.parse::<usize>().ok())
+        else {
+            return Ok(reply(411, json!({})));
+        };
+        if !(1..=8192).contains(&length)
+            || req.headers().contains_key("transfer-encoding")
+            || req
+                .headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|s| s.split(';').next())
+                .is_none_or(|v| !v.trim().eq_ignore_ascii_case("application/json"))
+        {
+            return Ok(reply(400, json!({})));
+        }
+        let raw = tokio::time::timeout(
+            Duration::from_secs(10),
+            Limited::new(req.into_body(), 8192).collect(),
+        )
+        .await?
+        .map_err(|_| "invalid request body")?
+        .to_bytes();
+        let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
+            return Ok(reply(400, json!({})));
+        };
+        if path == "/local-access-token" {
+            if data != json!({}) {
+                return Ok(reply(400, json!({})));
+            }
+            let mut sessions = self.sessions.borrow_mut();
+            let now = std::time::Instant::now();
+            sessions.retain(|_, end| *end > now);
+            if sessions.len() >= 64 {
+                return Ok(reply(429, json!({})));
+            }
+            let mut bytes = [0; 32];
+            getrandom::fill(&mut bytes)?;
+            let token = hex::encode(bytes);
+            sessions.insert(
+                Sha256::digest(format!("Bearer {token}")).into(),
+                now + Duration::from_secs(20),
+            );
+            return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
+        }
+        let permit =
+            match tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
+                .await
+            {
+                Ok(Ok(p)) => p,
+                _ => return Ok(reply(429, json!({}))),
+            };
+        if path == "/agent" {
+            return self.agent(&data, permit).await;
+        }
+        let actor = string(&self.profile, "actor")?;
+        if path == "/discover" {
+            if data != json!({}) {
+                return Ok(reply(400, json!({})));
+            }
+            let cfg = read(self.work.path().join("workspace.json"))?;
+            let scopes = cfg["identities"][actor]["scopes"]
+                .as_array()
+                .ok_or("invalid actor scopes")?;
+            let names = self.profile["public"]
+                .as_object()
+                .ok_or("missing public routes")?
+                .iter()
+                .filter(|(_, pair)| {
+                    pair[0]
+                        .as_str()
+                        .is_some_and(|n| scopes.contains(&json!(format!("invoke:{n}"))))
+                })
+                .map(|(k, _)| k)
+                .collect::<Vec<_>>();
+            return Ok(reply(200, json!({"protocol":1,"capabilities":names})));
+        }
+        if path == "/session" {
+            let Some(items) = data["components"].as_array() else {
+                return Ok(reply(400, json!({})));
+            };
+            let valid = |v: &Value| {
+                v.as_str()
+                    .and_then(|s| s.split_once('@'))
+                    .is_some_and(|(n, v)| {
+                        n.len() <= 64
+                            && n.as_bytes().first().is_some_and(u8::is_ascii_uppercase)
+                            && n.bytes().all(|b| b.is_ascii_alphanumeric())
+                            && (1..=6).contains(&v.len())
+                            && !v.starts_with('0')
+                            && v.bytes().all(|b| b.is_ascii_digit())
+                    })
+            };
+            if data
+                .as_object()
+                .is_none_or(|o| o.len() != 2 || !o.contains_key("protocol"))
+                || items.len() > 64
+                || !items.iter().all(valid)
+            {
+                return Ok(reply(400, json!({})));
+            }
+            if data["protocol"].as_u64() == Some(1)
+                && let Some(selected) = self.profile["components"]
+                    .as_array()
+                    .ok_or("invalid catalogue")?
+                    .iter()
+                    .find(|v| items.contains(v))
+            {
+                return Ok(reply(200, json!({"protocol":1,"components":[selected]})));
+            }
+            return Ok(reply(426, json!({"error":"upgrade required"})));
+        }
+        let file = tempfile::NamedTempFile::new_in(self.work.path())?;
+        let observe = matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference");
+        let mut cmd = if let Some(alias) = path.strip_prefix("/invoke/") {
+            let route = &self.profile["public"][alias];
+            let mut c = self.host("run", "workspace", actor);
+            write(file.path(), &data)?;
+            c.arg(route[0].as_str().ok_or("missing route")?)
+                .arg(route[1].as_str().ok_or("missing contract")?)
+                .arg(file.path());
+            c
+        } else {
+            let Some(execution) = data["execution"].as_str().filter(|s| {
+                (1..=160).contains(&s.len())
+                    && s.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+            }) else {
+                return Ok(reply(400, json!({})));
+            };
+            let fields = data.as_object().map(|m| m.len()).unwrap_or(0);
+            if observe {
+                if (path == "/history"
+                    && (fields != 2
+                        || data.get("after").is_none_or(|a| {
+                            !a.is_null() && a.as_str().is_none_or(|s| s.len() > 256)
+                        })))
+                    || (path != "/history" && fields != 1)
+                {
+                    return Ok(reply(400, json!({})));
+                }
+                write(
+                    file.path(),
+                    &json!({"op":if path=="/share-reference"{"share_reference"}else{"observe"},"execution":execution,"after":data["after"]}),
+                )?;
+                let mut c = self.host("run", "observation", actor);
+                c.arg(string(&self.profile, "history_route")?)
+                    .arg(string(&self.profile, "history_contract")?)
+                    .arg(file.path());
+                c
+            } else if path == "/cancel" {
+                let Some(rev) = data["revision"]
+                    .as_u64()
+                    .filter(|r| *r <= 9007199254740991 && fields == 2)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                let mut c = self.host("cancel", "workspace", actor);
+                c.arg(execution).arg(rev.to_string());
+                c
+            } else {
+                if fields != 1 {
+                    return Ok(reply(400, json!({})));
+                }
+                let mut c = self.host("resume", "workspace", actor);
+                c.arg(execution);
+                c
+            }
+        };
+        let result = tokio::time::timeout(Duration::from_secs(180), cmd.output()).await??;
+        if !result.status.success() {
+            let message = String::from_utf8_lossy(&result.stderr);
+            let status = if observe {
+                if message.contains("\"code\":\"denied\"") {
+                    404
+                } else {
+                    503
+                }
+            } else if path == "/cancel" && message.lines().last() == Some("cancel failed Conflict")
+            {
+                409
+            } else {
+                422
+            };
+            return Ok(reply(status, json!({"error":"request rejected"})));
+        }
+        let mut data: Value = serde_json::from_slice(&result.stdout)?;
+        if path == "/snapshot" {
+            data = data["snapshot"].clone();
+        }
+        if path == "/cancel" {
+            for k in ["output_json", "subscription", "failure"] {
+                data[k] = Value::Null;
+            }
+        }
+        Ok(reply(200, data))
+    }
+}
+
+pub(crate) async fn serve(
+    lib: &Path,
+    source: &Path,
+    port: u16,
+    token_file: &Path,
+    web: Option<&Path>,
+    state: Option<&Path>,
+) -> Result<()> {
+    let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
+    let authority = l.local_addr()?.to_string();
+    let server = Rc::new(Server::prepare(lib, source, web, state, authority.clone())?);
+    let mut opts = fs::OpenOptions::new();
+    opts.create_new(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut token = opts.open(token_file)?;
+    struct Remove<'a>(&'a Path);
+    impl Drop for Remove<'_> {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(self.0);
+        }
+    }
+    let _remove = Remove(token_file);
+    token.write_all(server.token.as_bytes())?;
+    drop(token);
+    println!("http://{authority}");
+    let slots = std::sync::Arc::new(Semaphore::new(32));
+    let local = tokio::task::LocalSet::new();
+    local
+        .run_until(async {
+            let signal = tokio::signal::ctrl_c();
+            tokio::pin!(signal);
+            loop {
+                let (socket, _) = tokio::select! {_=&mut signal=>break,s=l.accept()=>s?};
+                let Ok(slot) = slots.clone().try_acquire_owned() else {
+                    continue;
+                };
+                let server = server.clone();
+                tokio::task::spawn_local(async move {
+                    let _slot = slot;
+                    let handler = service_fn(|req| async {
+                        Ok::<_, Infallible>(server.handle(req).await.unwrap_or_else(|_| {
+                            reply(503, json!({"error":"SDK transport unavailable"}))
+                        }))
+                    });
+                    let _ = http1::Builder::new()
+                        .keep_alive(false)
+                        .max_buf_size(32768)
+                        .timer(TokioTimer::new())
+                        .header_read_timeout(Duration::from_secs(10))
+                        .serve_connection(TokioIo::new(socket), handler)
+                        .await;
+                });
+            }
+            Ok(())
+        })
+        .await
+}
