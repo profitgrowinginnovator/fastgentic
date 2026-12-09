@@ -19,6 +19,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts --all-targets -- -D warnings
       - run: cargo test --locked -p fastgentic-contracts
+      - run: cargo test --locked -p fastgentic-records --lib
       - run: python3 scripts/pr13/cloud-controls.py -v
       - run: python3 scripts/binstall/test_cache.py -v
   security:

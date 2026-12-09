@@ -21,7 +21,8 @@ class TravelSite(Site):
         pins = json.loads((root / "scripts/binstall/v0.1.0.json").read_bytes())[
             "platforms"
         ]["macos-arm64"]
-        assert sha(self.host) == pins["fastgentic-host"]
+        if sha(self.host) != pins["fastgentic-host"]:
+            raise ValueError("Unexpected release host digest. Run demo.sh prepare.")
         meta = work / "site.json"
         if meta.exists():
             saved = json.loads(meta.read_bytes())
@@ -80,6 +81,7 @@ class TravelSite(Site):
             "api": [
                 "invoke:a2a",
                 "invoke:view_itinerary",
+                "cancel:itinerary",
                 *caps["view_itinerary"]["permissions"],
                 *ingress,
                 *observer,

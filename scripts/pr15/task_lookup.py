@@ -10,6 +10,7 @@ import tempfile
 import httpx
 from a2a.client.transports.jsonrpc import JsonRpcTransport
 from a2a.types import a2a_pb2 as pb
+from a2a.utils.errors import TaskNotFoundError
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "scripts/pr12"))
@@ -127,6 +128,33 @@ async def main():
         assert json.loads(after.artifacts[0].parts[0].text) == json.loads(
             done["output_json"]
         )
+        # Missing, non-delegated and inaccessible tasks have a uniform wire result.
+        for task_id, tenant in [
+            ("missing-task", ""),
+            (submitted.context_id, ""),
+            (submitted.id, "foreign"),
+        ]:
+            try:
+                await request(
+                    site,
+                    port,
+                    read,
+                    lambda c: c.get_task(pb.GetTaskRequest(id=task_id, tenant=tenant)),
+                )
+            except TaskNotFoundError:
+                pass
+            else:
+                raise AssertionError("Unexpected disclosure for unavailable task")
+        other = json.loads(read.read_bytes())
+        other["identities"]["api"]["actor"] = "different-owner"
+        foreign = site.work / "other-owner.json"
+        foreign.write_text(json.dumps(other))
+        try:
+            await request(site, port, foreign, lookup)
+        except TaskNotFoundError:
+            pass
+        else:
+            raise AssertionError("Foreign owner read a task")
         print(
             "A2A SDK submitted a task, observed working, and recovered its completed result across workers"
         )

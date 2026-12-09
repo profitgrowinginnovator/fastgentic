@@ -81,8 +81,18 @@ async def run(site):
         else:
             raise RuntimeError("Unrecognized task subscription")
         value = ""
-        while value not in choices:
-            value = input(f"Synthetic {actor} ({' / '.join(choices)}): ").strip()
+        while value not in [*choices, "cancel"]:
+            value = input(
+                f"Synthetic {actor} ({' / '.join([*choices, 'cancel'])}): "
+            ).strip()
+        if value == "cancel":
+            cancelled = site.call(
+                "cancel", site.run_config, "api", task.id, str(state["revision"])
+            )
+            if cancelled["status"] != "cancelled":
+                raise RuntimeError("Cancellation did not commit")
+            print("The synthetic execution owner cancelled this case before booking.")
+            return
         site.call(
             "deliver",
             site.run_config,

@@ -24,3 +24,5 @@ examples/travel/approval/demo.sh test
 ```
 
 The test submits three cases, covers both manager decisions and checks the independent case and supplier databases. The scripts use the installed release host and compiler. Guest builds require the development toolchain during preparation. The [released fare assessment](../README.md) has a smaller offline quickstart.
+
+At a pending prompt, `cancel` invokes cancellation as the synthetic execution owner. The flow also records a one-hour deadline for each human decision. A response processed after expiry cannot authorize a booking. An indeterminate external effect enters the runtime’s reconciliation state.
