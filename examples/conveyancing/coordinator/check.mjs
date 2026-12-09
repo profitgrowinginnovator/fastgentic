@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { read, write } from "../../travel/runtime.mjs";
+import {
+  advance,
+  deliver,
+  host,
+  makeDecision,
+  open,
+  prepare,
+  provision,
+} from "./session.mjs";
+process.umask(0o077);
+const work = mkdtempSync(join(tmpdir(), "fg-consent-")),
+  dir = join(work, "case");
+const [buyer, seller] = Array.from({ length: 2 }, () =>
+  generateKeyPairSync("ed25519"),
+);
+const pub = (k) => k.publicKey.export({ type: "spki", format: "pem" });
+try {
+  await prepare(dir);
+  assert.throws(
+    () => provision(dir, { buyer: pub(buyer), seller: pub(buyer) }),
+    /distinct/,
+  );
+  provision(dir, { buyer: pub(buyer), seller: pub(seller) });
+  const first = await advance(dir, await open(dir));
+  console.log("First checkpoint", first);
+  assert.equal(first.subscription, "buyer_acceptance");
+  const decline = makeDecision("buyer", first, "decline", buyer.privateKey);
+  await deliver(dir, decline);
+  assert.equal(
+    (await advance(dir, await host(dir, "resume", "engine", first.execution)))
+      .status,
+    "failed",
+  );
+  const state = await advance(dir, await open(dir));
+  assert.equal(state.subscription, "buyer_acceptance");
+  const vote = makeDecision("buyer", state, "accept", buyer.privateKey);
+  await assert.rejects(
+    deliver(dir, { ...vote, price_pence: 2 }),
+    /Unauthorised/,
+  );
+  await assert.rejects(
+    deliver(dir, makeDecision("buyer", state, "accept", seller.privateKey)),
+    /Unauthorised/,
+  );
+  await assert.rejects(
+    deliver(
+      dir,
+      makeDecision("buyer", state, "accept", buyer.privateKey, Date.now() - 1),
+    ),
+    /Unauthorised/,
+  );
+  const actors = read(join(dir, "actors.json"));
+  actors.buyer.enabled = false;
+  write(join(dir, "actors.json"), actors);
+  await assert.rejects(deliver(dir, vote), /Unauthorised/);
+  actors.buyer.enabled = true;
+  write(join(dir, "actors.json"), actors);
+  const accepted = await deliver(dir, vote);
+  assert.deepEqual(await deliver(dir, vote), accepted);
+  const second = await advance(
+    dir,
+    await host(dir, "resume", "engine", state.execution),
+  );
+  console.log("Second checkpoint", second);
+  assert.equal(second.subscription, "seller_acceptance");
+  await assert.rejects(
+    host(
+      dir,
+      "deliver",
+      "buyer",
+      state.execution,
+      String(second.revision),
+      "seller_acceptance",
+      "wrong-actor",
+      { choice: "accept" },
+    ),
+    /Denied/i,
+  );
+  const db = new DatabaseSync(join(dir, "sql/business.sqlite"), {
+    readOnly: true,
+  });
+  const count = () =>
+    db.prepare("select count(*) AS n from case_event").get().n;
+  try {
+    assert.equal(count(), 0);
+    const consent = makeDecision("seller", second, "accept", seller.privateKey);
+    await deliver(dir, consent);
+    const done = await advance(
+      dir,
+      await host(dir, "resume", "engine", state.execution),
+    );
+    assert.equal(done.status, "completed", JSON.stringify(done));
+    assert.equal(count(), 1);
+    const evidence = new DatabaseSync(join(dir, "signed-decisions.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      assert.equal(
+        evidence
+          .prepare(
+            "select count(*) as n from decision where execution=? and receipt is not null",
+          )
+          .get(state.execution).n,
+        2,
+      );
+    } finally {
+      evidence.close();
+    }
+    assert.deepEqual(
+      db
+        .prepare("select status from offer order by revision")
+        .all()
+        .map((r) => r.status),
+      ["superseded", "accepted"],
+    );
+    console.log(
+      "Accepted after two distinct signatures",
+      done.execution,
+      done.revision,
+    );
+  } finally {
+    db.close();
+  }
+} finally {
+  rmSync(work, { recursive: true, force: true });
+}

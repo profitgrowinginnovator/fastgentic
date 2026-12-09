@@ -1,0 +1,115 @@
+{
+  "$include": [
+    "records.json"
+  ],
+  "schema_version": "1.0",
+  "version": "0.3.0",
+  "application_id": "coordinator",
+  "exports": {
+    "agree": {
+      "protocols": []
+    }
+  },
+  "capabilities": {
+    "agree": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:check_offer",
+        "invoke:commit_offer",
+        "invoke:sql",
+        "sql:accept",
+        "sql:accepted",
+        "sql:require_proposal",
+        "sql:supersede"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer",
+          "buyer": "text",
+          "seller": "text"
+        },
+        "inputs": [
+          "case_id",
+          "revision",
+          "price_pence"
+        ],
+        "steps": [
+          {
+            "op": "call",
+            "target": "check_offer",
+            "contract": "coordinator.check_offer@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "price_pence": "price_pence"
+            },
+            "output": {}
+          },
+          {
+            "op": "human_choice",
+            "assignee": "sarah",
+            "subscription": "buyer_acceptance",
+            "choices": [
+              "accept",
+              "decline"
+            ],
+            "into": "buyer",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "buyer",
+            "equals": "accept",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "james",
+            "subscription": "seller_acceptance",
+            "choices": [
+              "accept",
+              "decline"
+            ],
+            "into": "seller",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "seller",
+            "equals": "accept",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "commit_offer",
+            "contract": "coordinator.commit_offer@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "price_pence": "price_pence"
+            },
+            "output": {}
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "price_pence": "price_pence"
+        }
+      }
+    }
+  }
+}

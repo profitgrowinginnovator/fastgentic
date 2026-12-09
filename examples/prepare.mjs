@@ -14,19 +14,19 @@ import {
 } from "./travel/runtime.mjs";
 
 const [example, dest] = process.argv.slice(2);
-if (!["invoice-ai", "conveyancing"].includes(example) || !dest)
+if (!["invoice-ai", "conveyancing", "buyerlegal"].includes(example) || !dest)
   throw new Error(
-    "Usage: node examples/prepare.mjs invoice-ai|conveyancing NEW_DIRECTORY",
+    "Usage: node examples/prepare.mjs invoice-ai|conveyancing|buyerlegal NEW_DIRECTORY",
   );
 const ai = example === "invoice-ai",
   project = resolve(dest);
 const appDir = join(assets, ai ? "pr-07/invoice-ai" : "pr-09/application");
 const infraDir = join(assets, ai ? "pr-07/profile" : "pr-09/human-profile");
-const app = join(appDir, "application.wasm"),
-  infra = join(infraDir, ai ? "local-ai.wasm" : "infrastructure.wasm");
-const caps = read(join(appDir, "definition.json")).capabilities;
-const appHash = sha(readFileSync(app)),
-  infraHash = sha(readFileSync(infra));
+let app = join(appDir, "application.wasm");
+const infra = join(infraDir, ai ? "local-ai.wasm" : "infrastructure.wasm");
+let caps = read(join(appDir, "definition.json")).capabilities;
+let appHash = sha(readFileSync(app));
+const infraHash = sha(readFileSync(infra));
 const lock = read(join(infraDir, ai ? "local-ai.lock.json" : "lock.json"));
 if (lock.composed !== infraHash || (!ai && lock.application !== appHash))
   throw new Error(
@@ -35,6 +35,48 @@ if (lock.composed !== infraHash || (!ai && lock.application !== appHash))
 execFileSync("fastgentic", ["init", project], { timeout: 30000 });
 const work = join(project, ".fastgentic", "fixture");
 mkdirSync(work, { mode: 0o700 });
+const willow = example === "buyerlegal";
+const caseId = willow ? "FG-CONV-001" : "case";
+const evidence = willow
+  ? join(root, "examples/conveyancing/buyerlegal/documents")
+  : join(root, "docs/evidence/pr-09/editor");
+const firm = willow ? "willow-buyer-firm" : "firm";
+if (willow) {
+  const authored = read(join(root, "examples/conveyancing/application.json"));
+  authored.application_id = "buyerlegal";
+  authored.version = "0.3.0";
+  const original = sha(readFileSync(join(evidence, "original.docx")));
+  if (original !== read(join(evidence, "editor.json")).original)
+    throw Error("Original DOCX digest mismatch");
+  for (const cap of Object.values(authored.capabilities)) {
+    Object.assign(cap.config.reference, { case_id: caseId, original });
+    cap.config.firm = firm;
+    cap.permissions = cap.permissions
+      .map((s) => s.replace(/:case$/, ":" + caseId))
+      .sort();
+  }
+  const registry = join(work, "registry");
+  cpSync(join(assets, "pr-09/human-registry"), registry, { recursive: true });
+  const manifest = join(registry, "human.extension.json");
+  const human = read(manifest);
+  human.permissions = human.permissions
+    .map((s) => s.replace(/:case$/, ":" + caseId))
+    .sort();
+  write(manifest, human);
+  write(join(project, "application.json"), authored);
+  write(join(project, "fastgentic.json"), {
+    ...read(join(project, "fastgentic.json")),
+    registry,
+  });
+  await native(
+    "fastgentic",
+    ["build", "application.json", "-o", "application.wasm"],
+    { cwd: project },
+  );
+  app = join(project, "application.wasm");
+  appHash = sha(readFileSync(app));
+  caps = authored.capabilities;
+}
 const identities = {},
   routes = {};
 const tenant = "acme";
@@ -93,9 +135,8 @@ if (ai) {
     note: "Supplier requests a bank account change that has not been independently verified.",
   };
 } else {
-  const evidence = join(root, "docs/evidence/pr-09/editor"),
-    original = read(join(evidence, "editor.json")).original;
-  cpSync(evidence, join(work, "editor/case"), { recursive: true });
+  const original = read(join(evidence, "editor.json")).original;
+  cpSync(evidence, join(work, "editor", caseId), { recursive: true });
   mkdirSync(join(work, "workforce"));
   const db = new DatabaseSync(join(work, "workforce/workforce.db"));
   try {
@@ -106,15 +147,15 @@ if (ai) {
       ),
     );
     for (const name of ["reviewer", "peer", "supervisor"]) {
-      db.prepare("INSERT INTO worker VALUES ('acme',?,'firm',1,1)").run(name);
+      db.prepare("INSERT INTO worker VALUES ('acme',?,?,1,1)").run(name, firm);
       db.prepare(
         "INSERT INTO qualification VALUES ('acme',?,'EW','review')",
       ).run(name);
-      db.prepare("INSERT INTO clearance VALUES ('acme',?,'case')").run(name);
+      db.prepare("INSERT INTO clearance VALUES ('acme',?,?)").run(name, caseId);
     }
-    db.exec(
-      "INSERT INTO offer VALUES ('acme','transfer','case','firm','EW','review',4102444800000,0,NULL)",
-    );
+    db.prepare(
+      "INSERT INTO offer VALUES ('acme','transfer',?,?,'EW','review',4102444800000,0,NULL)",
+    ).run(caseId, firm);
     db.prepare(
       "INSERT INTO review(tenant,task,original) VALUES ('acme','transfer',?)",
     ).run(original);
@@ -124,8 +165,8 @@ if (ai) {
   const human = ["fs:workforce", "workforce:claim", "workforce:human"],
     collaboration = [
       "fs:workforce",
-      "workforce:collaborate:case",
-      "fs:editor:case",
+      "workforce:collaborate:" + caseId,
+      "fs:editor:" + caseId,
     ];
   infraBindings.workforce = binding(
     "workforce",
@@ -138,13 +179,13 @@ if (ai) {
         "workforce:supervise",
         "workforce:research",
         "workforce:verify-claim",
-        "workforce:offer:case",
-        "workforce:collect:case",
+        "workforce:offer:" + caseId,
+        "workforce:collect:" + caseId,
       ]),
     ],
     [
       mount("fs:workforce", "workforce", "/data"),
-      mount("fs:editor:case", "editor", "/editor", true),
+      mount("fs:editor:" + caseId, "editor", "/editor", true),
     ],
   );
   actor("engine", "engine", ["invoke:review", ...caps.review.permissions]);
@@ -161,10 +202,10 @@ if (ai) {
     ...human,
     "workforce:supervise",
   ]);
-  actor("notify", "notify", ["deliver:review-case"]);
-  input = { case_id: "case", original, deadline: Date.now() + 86400000 };
+  actor("notify", "notify", ["deliver:review-" + caseId]);
+  input = { case_id: caseId, original, deadline: Date.now() + 86400000 };
 }
-const application = ai ? "invoice" : "conveyancing",
+const application = ai ? "invoice" : example,
   route = ai ? "assess" : "review",
   alias = application + "." + route;
 let trust;
