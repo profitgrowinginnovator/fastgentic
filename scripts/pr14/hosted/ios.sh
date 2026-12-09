@@ -47,13 +47,13 @@ wait_for_controls relaunched
 
 ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token"
 run_session() {
-    local phase=$1 method=$2
+    local phase=$1 method=$2 status=0
     local result="$RUNNER_TEMP/$phase.xcresult"
     xcodebuild -workspace HelloWorld.xcworkspace -scheme SignedSession -configuration Release \
       -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$build" \
       "-only-testing:SignedSession/SignedSession/$method" -resultBundlePath "$result" CODE_SIGNING_ALLOWED=NO test >"$RUNNER_TEMP/$phase.log" 2>&1 || {
         grep -E 'error:|failed -|Executed [0-9]+ test' "$RUNNER_TEMP/$phase.log" | tail -15
-        return 1
+        status=1
     }
     xcrun xcresulttool get test-results summary --path "$result" >"$out/$phase-summary.json"
     xcrun xcresulttool export attachments --path "$result" --output-path "$RUNNER_TEMP/$phase-attachments"
@@ -63,10 +63,13 @@ folder, out = map(pathlib.Path, sys.argv[1:3])
 phase = sys.argv[3]
 items = json.loads((folder / "manifest.json").read_bytes())
 photos = [a for test in items for a in test["attachments"] if a["suggestedHumanReadableName"].startswith(phase)]
+if not photos:
+    sys.exit(0)
 if len(photos) != 1:
     sys.exit(f"Expected one {phase} screenshot")
 shutil.copy2(folder / photos[0]["exportedFileName"], out / f"{phase}.png")
 PYTHON
+    test "$status" -eq 0 && test -s "$out/$phase.png"
 }
 run_session authenticated-ios testAuthenticatedSession
 python3 "$script/recovery.py" checkpoint "$out"
@@ -78,3 +81,8 @@ repo=$(cd "$script/../../.." && pwd)
 cp "$RUNNER_TEMP/mobile-token" SignedSession/session.txt
 run_session restored-ios testRestoreAfterBackendRestart
 python3 "$script/recovery.py" verify "$out"
+# Both UI features must pass. Preserve independent receipts if either fails.
+failed=0
+run_session onboarding-ios testOnboardingConsent || failed=1
+run_session picker-ios testDocumentPicker || failed=1
+exit "$failed"

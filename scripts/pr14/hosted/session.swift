@@ -7,7 +7,7 @@ final class SignedSession: XCTestCase {
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "session", withExtension: "txt"))
         let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         field.tap()
-        field.typeText(token)
+        field.typeText(token + "\n")
     }
 
     func testAuthenticatedSession() throws {
@@ -35,11 +35,6 @@ final class SignedSession: XCTestCase {
         picture.lifetime = .keepAlways
         add(picture)
 
-        app.buttons["Onboarding desk"].tap()
-        app.buttons["Record consent"].tap()
-        app.buttons["Record onboarding"].tap()
-        let consent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "awaiting_identity_check")).firstMatch
-        XCTAssertTrue(consent.waitForExistence(timeout: 150))
         app.terminate()
     }
 
@@ -59,8 +54,16 @@ final class SignedSession: XCTestCase {
         restored.lifetime = .keepAlways
         add(restored)
 
+        app.terminate()
+    }
+
+    func testDocumentPicker() throws {
+        let app = XCUIApplication()
+        app.launch()
+        try authorize(app)
+        app.buttons["Restore previous execution"].tap()
         let choose = app.buttons["Choose document photo"]
-        XCTAssertTrue(choose.exists)
+        XCTAssertTrue(choose.waitForExistence(timeout: 150))
         choose.tap()
         let cancel = app.buttons["Cancel"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 30))
@@ -72,5 +75,28 @@ final class SignedSession: XCTestCase {
         image.tap()
         XCTAssertTrue(app.staticTexts["Document preview ready"].waitForExistence(timeout: 45))
 
+        let receipt = XCTAttachment(screenshot: app.screenshot())
+        receipt.name = "picker-ios"
+        receipt.lifetime = .keepAlways
+        add(receipt)
+    }
+
+    func testOnboardingConsent() throws {
+        let app = XCUIApplication()
+        app.launch()
+        try authorize(app)
+        app.buttons["Onboarding desk"].tap()
+        let record = app.buttons["Record consent"]
+        XCTAssertTrue(record.waitForExistence(timeout: 30))
+        record.tap()
+        XCTAssertTrue(app.buttons["Consent received"].waitForExistence(timeout: 10))
+        app.buttons["Record onboarding"].tap()
+        let stage = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "awaiting_identity_check")).firstMatch
+        let accepted = stage.waitForExistence(timeout: 190)
+        let receipt = XCTAttachment(screenshot: app.screenshot())
+        receipt.name = "onboarding-ios"
+        receipt.lifetime = .keepAlways
+        add(receipt)
+        XCTAssertTrue(accepted, "Request failed visible: \(app.staticTexts["Request failed"].exists)")
     }
 }
