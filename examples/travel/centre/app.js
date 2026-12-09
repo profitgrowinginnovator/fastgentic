@@ -1,6 +1,6 @@
 "use strict";
 const el = id => document.getElementById(id);
-let state, busy = false;
+let state, busy = false, readingActivity = false;
 function add(parent, tag, text) {
   const child = document.createElement(tag);
   child.textContent = text;
@@ -59,6 +59,7 @@ function render(next) {
 async function load(path, data) {
   if (busy) return;
   busy = true;
+  if (path === "/api/open") el("activity").hidden = true;
   document.querySelectorAll("button").forEach(b => b.disabled = true);
   el("status").textContent = "Contacting the signed worker…";
   try {
@@ -101,3 +102,23 @@ setInterval(async () => {
     checkingRevision = false;
   }
 }, 45000);
+
+setInterval(async () => {
+  if (!busy || readingActivity || document.hidden) return;
+  readingActivity = true;
+  try {
+    const response = await fetch("/api/activity");
+    if (!response.ok || !busy) return;
+    const {transitions} = await response.json();
+    if (!busy || !transitions?.length) return;
+    const last = transitions.at(-1);
+    el("activity").hidden = false;
+    list("transitions", transitions.map(t => "Revision " + t.revision + " · " + t.status +
+      (t.subscription ? " · " + t.subscription : "")));
+    el("status").textContent = "Worker " + last.status + " · revision " + last.revision;
+  } catch {
+    // The main request reports a disconnected backend and preserves the previous snapshot.
+  } finally {
+    readingActivity = false;
+  }
+}, 2000);

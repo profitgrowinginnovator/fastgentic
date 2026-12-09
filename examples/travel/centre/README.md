@@ -28,3 +28,13 @@ An operator can run `target/pr-15/venv/bin/python examples/travel/centre/recover
 [View the captured approval journey](../../../docs/evidence/pr-16/approval.png)
 
 The recorded Amsterdam worker recognizes the prefilled request and “I need to leave after 17:00.” An optional “Prefer earliest arrival.” changes its ranking. Unrecognized requests and unsupported constraints go to a specialist. Opening a new case uses a fresh synthetic case ID. Retrying a response uses the same execution-scoped event key. The browser checks the current revision every 45 seconds while a waiting case is visible.
+
+To verify browser reconnection across a real backend restart, stop the centre and run the following against a new empty session directory. The test owns the local server, stops it during manager approval, starts it again, checks the case and task history, and saves a screenshot after booking.
+
+```sh
+target/pr-15/venv/bin/python examples/travel/centre/restart_check.py /tmp/fastgentic-centre-restart
+```
+
+The development console starts a released host process for each durable step. During local qualification, individual resume commands took roughly 7–32 seconds under varying CPU load. Opening a case can therefore take several minutes before its first human task appears. Later starts reuse the compiled artifacts and supplier databases.
+
+While an operation runs, **Live worker activity** shows revisions as the host returns them. Reconnecting loads the durable snapshot and outbox again. The in-memory activity list is capped at 64 transitions and is only a progress display.

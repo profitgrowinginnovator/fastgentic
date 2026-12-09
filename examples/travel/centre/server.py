@@ -2,7 +2,8 @@
 import asyncio
 import fcntl
 import hashlib
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import threading
 import json
 import mimetypes
 import os
@@ -68,6 +69,9 @@ def verified_input(effect, record, digest):
 class Console:
     def __init__(self, site):
         self.site = site
+        self.operation_lock = threading.Lock()
+        self.activity_lock = threading.Lock()
+        self.transitions = []
         self.bookmark = site.work / "browser-case.json"
         deployment = json.loads(site.run_config.read_bytes())
         signed = deployment["routes"]["itinerary"]
@@ -98,6 +102,8 @@ class Console:
             previous = json.loads(self.bookmark.read_bytes())
             if self.site.snapshot(previous["task"])["status"] != "completed":
                 raise ValueError("Finish the open case before starting another.")
+        with self.activity_lock:
+            self.transitions.clear()
         message = body.get("message")
         if not isinstance(message, str) or not 1 <= len(message.encode()) <= 500:
             raise ValueError("Enter a traveller request of 1 to 500 UTF-8 bytes.")
@@ -127,6 +133,24 @@ class Console:
         staged.replace(self.bookmark)
         return self.read()
 
+    def publish(self, task, snapshot):
+        item = {
+            "task": task,
+            "revision": snapshot["revision"],
+            "status": snapshot["status"],
+            "subscription": snapshot.get("subscription"),
+        }
+        with self.activity_lock:
+            if self.transitions and self.transitions[-1]["task"] != task:
+                self.transitions.clear()
+            if not self.transitions or self.transitions[-1] != item:
+                self.transitions.append(item)
+                self.transitions = self.transitions[-64:]
+
+    def activity(self):
+        with self.activity_lock:
+            return {"transitions": self.transitions.copy()}
+
     def revision(self):
         if not self.bookmark.exists():
             return {"task": None}
@@ -139,10 +163,12 @@ class Console:
         saved = json.loads(self.bookmark.read_bytes())
         task = saved["task"]
         snapshot = self.site.snapshot(task)
+        self.publish(task, snapshot)
         for _ in range(24):
             if snapshot["status"] != "runnable":
                 break
             snapshot = self.site.call("resume", self.site.run_config, "api", task)
+            self.publish(task, snapshot)
         else:
             raise RuntimeError("The worker exceeded its transition budget")
         external = asyncio.run(
@@ -293,6 +319,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(
                 200, (assets / name).read_bytes(), mimetypes.guess_type(name)[0]
             )
+        if self.path == "/api/activity":
+            return self.reply(200, console.activity())
         if self.path == "/api/revision":
             return self.operation(console.revision)
         if self.path == "/api/case":
@@ -324,6 +352,13 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(404, {})
 
     def operation(self, action):
+        if not console.operation_lock.acquire(timeout=1):
+            return self.reply(
+                409,
+                {
+                    "error": "A case operation is in progress. Refresh after it finishes."
+                },
+            )
         try:
             value = action()
         except ValueError as err:
@@ -336,7 +371,31 @@ class Handler(BaseHTTPRequestHandler):
                     "error": "The worker could not complete this request. Check your role and refresh the case before retrying."
                 },
             )
+        finally:
+            console.operation_lock.release()
         self.reply(200, value)
+
+
+class LocalServer(ThreadingHTTPServer):
+    # Drain active signed calls before shutting down the provider processes.
+    daemon_threads = False
+    slots = threading.BoundedSemaphore(8)
+
+    def process_request(self, request, address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, address)
+        except Exception:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, address):
+        try:
+            super().process_request_thread(request, address)
+        finally:
+            self.slots.release()
 
 
 if __name__ == "__main__":
@@ -347,7 +406,7 @@ if __name__ == "__main__":
         else root / "target/pr-16/session"
     )
     work.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (work / "centre.lock").open("a") as lock, HTTPServer(
+    with (work / "centre.lock").open("a") as lock, LocalServer(
         ("127.0.0.1", 49316), Handler
     ) as server:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -355,4 +414,7 @@ if __name__ == "__main__":
         console = Console(TravelSite(work, 49315, showcase=True))
         with dependencies(console.site):
             print("Travel Operations Centre   http://" + server.address, flush=True)
-            server.serve_forever()
+            try:
+                server.serve_forever()
+            finally:
+                server.server_close()

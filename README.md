@@ -39,6 +39,12 @@ The CLI carries its compiler, kernel and composition tools. The first invocation
 
 **Your flight was cancelled. Get home.** The 18:40 train costs £145. A replacement flight gets you there fifteen minutes sooner for £385. Even a digital travel agent has to ask someone about that £240. Try the [source-checkout approval demo](examples/travel/approval/README.md) to play the traveller and the manager. The packaged quickstart below starts with the fare decision.
 
+**Take the manager’s seat in your browser.** Open an Amsterdam disruption, choose the £385 flight, then try rejecting your own expense request. The worker keeps the case open for a new train choice. The inspector shows the actual policy, human decisions and booking receipt. [Travel Operations Centre prerequisites and walkthrough](examples/travel/centre/README.md) · [See the running demo](docs/evidence/pr-16/approval.png)
+
+```sh
+examples/travel/centre/start.sh
+```
+
 
 With the example-enabled release installed, start a project and run it:
 
@@ -114,5 +120,3 @@ Third-party notices accompany each release.
 ## Licence
 
 Fastgentic is available under the [MIT License](LICENSE).
-
-Open the [Travel Operations Centre](examples/travel/centre/README.md) to work the disruption with the local signed worker, inspect the fare policy and pick up the manager’s approval task in a browser.

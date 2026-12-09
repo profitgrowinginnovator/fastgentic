@@ -8,6 +8,7 @@
 <label for="message">Message to your worker</label><textarea id="message" maxlength="500">My flight from Amsterdam to London was cancelled. I need to be home tonight, but I cannot leave before 5 p.m.</textarea>
 <p>Use a preset, or type “I need to leave after 17:00.” Add “Prefer earliest arrival.” to prioritize time. The recorded worker refers other constraints to a specialist.</p></section><div id="controls"><button id="open">Open a disruption case</button><button id="refresh">Refresh case</button></div>
 <p id="status" role="status" aria-live="polite"></p>
+<details id="activity" hidden><summary>Live worker activity</summary><ol id="transitions"></ol></details>
 <section id="workspace" hidden><article><h2>Travel desk</h2><p id="reply"></p><ul id="offers"></ul><blockquote id="policy"></blockquote>
 <h2>Human inbox</h2><label for="role">Synthetic identity</label> <select id="role"><option>traveller</option><option>manager</option><option>specialist</option></select>
 <p id="task"></p><div id="actions"></div></article>
