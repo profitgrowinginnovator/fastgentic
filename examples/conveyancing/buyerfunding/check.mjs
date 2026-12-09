@@ -100,6 +100,20 @@ try {
       balance_pence: 0,
       funding_status: "balanced",
     });
+    for (const finding of [
+      "missing_certificate",
+      "covenant_consent",
+      "gifted_deposit",
+    ]) {
+      const row = await completed("review_requirement", {
+        ...original,
+        finding,
+      });
+      assert.equal(row.finding, finding);
+      assert.equal(row.disposition, "requires_review");
+      assert.equal(row.version, 1);
+      assert.match(row.digest, /^[a-f0-9]{64}$/);
+    }
     const saved = await completed("offer_propose_revision", proposal);
     assert.deepEqual(saved, {
       ...revised,

@@ -18,6 +18,6 @@ WHEN OLD.status='proposed' AND NEW.status='accepted' BEGIN
   INSERT INTO case_event VALUES(NEW.case_id,NEW.revision,'offer_accepted',NEW.price_pence);
 END;
 INSERT INTO offer(case_id,revision,price_pence,status) VALUES
- ('FG-CONV-001',1,62500000,'accepted'),('FG-CONV-001',2,61500000,'proposed');
+ ('FG-CONV-001',1,62500000,'accepted');
 PRAGMA user_version=1;
 COMMIT;

@@ -1,24 +1,11 @@
-// Only the local operator owns this directory, the deployment and the pinned consultant keys.
-import {
-  cpSync,
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-} from "node:fs";
-import {
-  createHash,
-  createPublicKey,
-  randomUUID,
-  sign,
-  verify,
-} from "node:crypto";
-import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { createPublicKey, randomUUID, sign, verify } from "node:crypto";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
-import { assets, native, read, release, write } from "../../travel/runtime.mjs";
+import { read, write } from "../../travel/runtime.mjs";
+import { deployFirm, host } from "../deploy.mjs";
+export { host };
 const source = fileURLToPath(new URL("./", import.meta.url));
 const terms = { case_id: "FG-CONV-001", revision: 2, price_pence: 61500000 };
 const roles = {
@@ -28,56 +15,21 @@ const roles = {
 const tenant = "local",
   contract = "coordinator.agree@1";
 export async function prepare(dir) {
-  dir = resolve(dir);
-  await native("fastgentic", ["init", dir]);
-  for (const file of ["application.json", "records.json"])
-    copyFileSync(join(source, file), join(dir, file));
-  const registry = join(dir, ".fastgentic/registry");
-  cpSync(join(assets, "pr-15/registry"), registry, { recursive: true });
-  const records = read(join(source, "records.json")).capabilities,
-    flow = read(join(source, "application.json")).capabilities.agree;
-  for (const [name, permissions] of [
-    ["sor", Object.values(records).flatMap((r) => r.permissions)],
-    ["flow", flow.permissions],
-  ]) {
-    const file = join(registry, name + ".extension.json");
-    write(file, {
-      ...read(file),
-      permissions: [...new Set(permissions)].sort(),
-    });
-  }
-  write(join(dir, "fastgentic.json"), {
-    ...read(join(dir, "fastgentic.json")),
-    registry: ".fastgentic/registry",
-    public: { "coordinator.agree": "agree" },
-    scopes: [],
-  });
-  await native(
-    "fastgentic",
-    ["build", "application.json", "-o", "application.wasm"],
-    { cwd: dir },
-  );
-  await native(
-    "fastgentic",
-    ["build", "infrastructure.json", "-o", "infrastructure.wasm"],
-    { cwd: dir },
-  );
-  for (const name of ["state", "sql"])
-    mkdirSync(join(dir, name), { mode: 0o700 });
-  cpSync(join(source, "statements"), join(dir, "statements"), {
-    recursive: true,
-  });
-  const db = new DatabaseSync(join(dir, "sql/business.sqlite"));
-  try {
-    db.exec(readFileSync(join(source, "schema.sql"), "utf8"));
-  } finally {
-    db.close();
-  }
+  const records = read(join(source, "records.json")).capabilities;
+  const flow = read(join(source, "application.json")).capabilities.agree;
   const identities = {
     engine: {
       actor: "coordinator",
       tenant,
       scopes: ["invoke:agree", ...flow.permissions],
+    },
+    buyerfirm: {
+      actor: "buyer-firm-inbox",
+      tenant,
+      scopes: [
+        "invoke:receive_proposal",
+        ...records.receive_proposal.permissions,
+      ],
     },
     store: {
       actor: "store",
@@ -87,113 +39,7 @@ export async function prepare(dir) {
   };
   for (const [role, { actor, subscription }] of Object.entries(roles))
     identities[role] = { actor, tenant, scopes: ["deliver:" + subscription] };
-  const routes = {};
-  for (const [key, manifest] of Object.entries(
-    read(join(dir, "application.routes.json")),
-  )) {
-    const path = join(dir, key + ".release.json");
-    write(path, manifest);
-    routes[key] = { component: join(dir, "application.wasm"), release: path };
-  }
-  const mount = (scope, path, guest_path, read_only) => ({
-    scope,
-    path: join(dir, path),
-    guest_path,
-    read_only,
-  });
-  const sqlGrants = [
-    "fs:sql",
-    ...readdirSync(join(dir, "statements")).map((s) => "sql:" + s.slice(0, -4)),
-  ];
-  const bindings = {
-    state: {
-      capability: "execution-store",
-      contract: "local.execution-store@1",
-      max_grants: ["execution-store.manage", "fs:state"],
-      files: [mount("fs:state", "state", "/data", false)],
-    },
-    sql: {
-      capability: "sql",
-      contract: "local.sql@1",
-      max_grants: sqlGrants,
-      files: [
-        mount("fs:sql", "sql", "/data", false),
-        mount("fs:sql", "statements", "/statements", true),
-      ],
-    },
-  };
-  write(join(dir, "bindings.json"), { routes: bindings, identities });
-  write(join(dir, "lock.json"), {
-    composed: createHash("sha256")
-      .update(readFileSync(join(dir, "infrastructure.wasm")))
-      .digest("hex"),
-  });
-  await native(
-    "fastgentic",
-    [
-      "package-profile",
-      "--component",
-      "infrastructure.wasm",
-      "--lock",
-      "lock.json",
-      "--bindings",
-      "bindings.json",
-      "--signing-key",
-      ".fastgentic/development.pem",
-      "--key-id",
-      "development",
-      "--tenant",
-      tenant,
-      "--expiry-ms",
-      "4102444800000",
-      "--output",
-      "profile",
-    ],
-    { cwd: dir },
-  );
-  const infra = read(join(dir, "profile/deployment.json"));
-  for (const [alias, r] of Object.entries(infra.routes))
-    routes[alias] = {
-      ...r,
-      component: join(dir, "profile", r.component),
-      release: join(dir, "profile", r.release),
-      infrastructure: true,
-    };
-  write(join(dir, "deployment.json"), {
-    identities,
-    routes,
-    trust_roots: infra.trust_roots,
-    resource_policy: read(join(release(), "resource-policy.json")),
-    execution_limits: {
-      deadline_ms: 60000,
-      fuel: 200000000,
-      dispatch_depth: 8,
-    },
-    execution_store: {
-      identity: "store",
-      route: "state",
-      contract: "local.execution-store@1",
-      policy_ref: "local",
-    },
-  });
-}
-export async function host(dir, op, identity, ...args) {
-  const path = join(dir, randomUUID() + ".json");
-  const data = args.at(-1);
-  if (typeof data === "object") {
-    write(path, data);
-    args[args.length - 1] = path;
-  }
-  try {
-    return await native(join(release(), "fastgentic-host"), [
-      op,
-      join(dir, "deployment.json"),
-      identity,
-      ...args,
-    ]);
-  } finally {
-    if (typeof data === "object") rmSync(path, { force: true });
-  }
+  return deployFirm(dir, source, tenant, identities);
 }
 export async function open(dir) {
   const r = await host(dir, "run", "engine", "agree", contract, terms);

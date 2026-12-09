@@ -166,6 +166,85 @@
           }
         ]
       }
+    },
+    "review_requirement": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:read_finding"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "requirement": {
+            "key": "finding",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "finding": "text",
+              "document": "text",
+              "version": "integer",
+              "digest": "text",
+              "disposition": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "finding": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "finding": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text",
+          "disposition": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "finding": "finding",
+          "document": "document",
+          "version": "version",
+          "digest": "digest",
+          "disposition": "disposition"
+        },
+        "statements": [
+          {
+            "id": "read_finding",
+            "entity": "requirement",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "finding",
+                "finding"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "finding",
+              "document",
+              "version",
+              "digest",
+              "disposition"
+            ]
+          }
+        ]
+      }
     }
   },
   "exports": {
@@ -173,6 +252,9 @@
       "protocols": []
     },
     "offer_propose_revision": {
+      "protocols": []
+    },
+    "review_requirement": {
       "protocols": []
     }
   },

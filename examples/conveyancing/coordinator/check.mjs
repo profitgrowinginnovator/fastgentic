@@ -14,6 +14,7 @@ import {
   prepare,
   provision,
 } from "./session.mjs";
+import { propose, receive } from "./proposal.mjs";
 process.umask(0o077);
 const work = mkdtempSync(join(tmpdir(), "fg-consent-")),
   dir = join(work, "case");
@@ -28,6 +29,27 @@ try {
     /distinct/,
   );
   provision(dir, { buyer: pub(buyer), seller: pub(seller) });
+  const sender = generateKeyPairSync("ed25519");
+  write(join(dir, "proposal-authority.json"), {
+    source: "buyer-firm",
+    case_id: "FG-CONV-001",
+    enabled: true,
+    key: pub(sender),
+  });
+  const envelope = await propose(
+    join(work, "buyer"),
+    sender.privateKey,
+    "FG-CONV-001",
+    1,
+    61500000,
+  );
+  await assert.rejects(
+    receive(dir, { ...envelope, price_pence: 1 }),
+    /Unauthorised proposal/,
+  );
+  const received = await receive(dir, envelope);
+  assert.deepEqual(await receive(dir, envelope), received);
+  console.log("Received buyer-firm proposal", envelope.execution, received);
   const first = await advance(dir, await open(dir));
   console.log("First checkpoint", first);
   assert.equal(first.subscription, "buyer_acceptance");

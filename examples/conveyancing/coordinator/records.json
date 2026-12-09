@@ -169,6 +169,91 @@
           }
         ]
       }
+    },
+    "receive_proposal": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:receive_proposal",
+        "sql:require_proposal"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "offer": {
+            "key": "id",
+            "fields": {
+              "case_id": "text",
+              "revision": "integer",
+              "price_pence": "integer",
+              "id": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "revision": "revision",
+          "price_pence": "price_pence"
+        },
+        "output_types": {
+          "case_id": "text",
+          "revision": "integer",
+          "price_pence": "integer"
+        },
+        "statements": [
+          {
+            "entity": "offer",
+            "id": "receive_proposal",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "price_pence",
+                "price_pence"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "entity": "offer",
+            "id": "require_proposal",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "price_pence",
+                "price_pence"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "revision",
+              "price_pence"
+            ]
+          }
+        ]
+      }
     }
   }
 }
