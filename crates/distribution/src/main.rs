@@ -133,11 +133,30 @@ fn fetch(url: &str, dest: &Path, max: u64) -> Result<()> {
         .arg(url))
 }
 fn supported_version(version: &str) -> Result<()> {
-    if !version
-        .strip_prefix("0.1.")
-        .is_some_and(|s| s.parse::<u64>().is_ok_and(|v| v > 0 && v.to_string() == s))
-    {
-        return Err("invalid release version".into());
+    validate_series(
+        include_str!("../../../scripts/distribution/release-series").trim(),
+        version,
+    )
+}
+
+fn validate_series(floor: &str, version: &str) -> Result<()> {
+    fn parts(value: &str) -> Option<[u64; 3]> {
+        let mut parsed = [0; 3];
+        let mut fields = value.split('.');
+        for part in &mut parsed {
+            let field = fields.next()?;
+            *part = field.parse().ok()?;
+            if part.to_string() != field {
+                return None;
+            }
+        }
+        fields.next().is_none().then_some(parsed)
+    }
+    let [major, minor, patch] = parts(floor).ok_or("invalid release series")?;
+    let [candidate_major, candidate_minor, candidate_patch] =
+        parts(version).ok_or("invalid release version")?;
+    if (candidate_major, candidate_minor) != (major, minor) || candidate_patch < patch {
+        return Err("release version outside configured series".into());
     }
     Ok(())
 }
@@ -155,5 +174,31 @@ fn main() -> Result<()> {
             supported_version(&version)?;
             publish::publish(&version, prepare_only)
         }
+    }
+}
+
+#[cfg(test)]
+mod release_versions {
+    use super::validate_series;
+
+    #[test]
+    fn accepts_only_canonical_versions_at_or_above_the_configured_floor() {
+        for version in ["0.2.0", "0.2.5"] {
+            assert!(validate_series("0.2.0", version).is_ok());
+        }
+        assert!(validate_series("1.3.7", "1.3.8").is_ok());
+        for invalid in [
+            "0.2",
+            "0.2.01",
+            "0.2.+5",
+            "0.2.4-beta",
+            "0.2.4.1",
+            "0.3.5",
+            "0.1.20",
+        ] {
+            assert!(validate_series("0.2.0", invalid).is_err(), "{invalid}");
+        }
+        assert!(validate_series("1.3.7", "1.3.6").is_err());
+        assert!(validate_series("invalid", "0.2.5").is_err());
     }
 }
