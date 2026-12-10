@@ -9,6 +9,10 @@ if (!process.argv[2])
     "Supply a fresh private funding profile with funding_officer credentials",
   );
 const work = resolve(process.argv[2]);
+const revised = process.argv[3] === "--revised";
+if (process.argv[3] && !revised)
+  throw Error("Expected --revised for the accepted survey price");
+const revision = revised ? 2 : 1;
 await withGateway(work, "buyerfunding", async (url, browser) => {
   const page = await (await browser.newContext()).newPage();
   page.setDefaultTimeout(150000);
@@ -29,7 +33,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
   await page.getByLabel("Confirmed amount in pounds").fill("500000.00");
   await page
     .getByLabel("Funding source document")
-    .setInputFiles(path("mortgage-revised"));
+    .setInputFiles(path(revised ? "mortgage" : "mortgage-revised"));
   await click("Confirm funding source");
   await page
     .getByRole("alert")
@@ -38,7 +42,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
   for (const [source, amount] of [
     ["mortgage", "500000"],
     ["gift", "25000"],
-    ["savings", "100000"],
+    ["savings", revised ? "90000" : "100000"],
   ]) {
     await page
       .getByRole("combobox", { name: "Funding source", exact: true })
@@ -46,7 +50,9 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     await page.getByLabel("Confirmed amount in pounds").fill(amount);
     await page
       .getByLabel("Funding source document")
-      .setInputFiles(path(source));
+      .setInputFiles(
+        path(revised && source !== "gift" ? source + "-revised" : source),
+      );
     await click("Confirm funding source");
     await page
       .getByRole("status")
@@ -77,7 +83,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
       },
       data: {
         case_id: "FG-CONV-001",
-        revision: 1,
+        revision,
         source: "mortgage",
         amount_pence: 50000000,
         evidence: "a".repeat(64),
@@ -92,13 +98,13 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     assert.equal(
       db
         .prepare(
-          "SELECT count(*) n FROM funding_evidence JOIN funding_source_document USING(case_id,revision,source,amount_pence) WHERE revision=1 AND evidence=digest",
+          "SELECT count(*) n FROM funding_evidence JOIN funding_source_document USING(case_id,revision,source,amount_pence) WHERE revision=? AND evidence=digest",
         )
-        .get().n,
+        .get(revision).n,
       3,
     );
     console.log(
-      "Funding officer confirmed three document digests and £625,000. Wrong revision rejected, buyer denied and three human reviews still outstanding.",
+      `Funding officer confirmed three document digests for revision ${revision}. Wrong revision rejected, buyer denied and three human reviews still outstanding.`,
     );
   } finally {
     db.close();

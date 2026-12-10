@@ -13,19 +13,49 @@ const work = resolve(process.argv[2]),
   firm = join(work, "buyerfunding"),
   case_id = "FG-CONV-001";
 const findings = ["missing_certificate", "covenant_consent", "gifted_deposit"];
-for (const finding of findings) {
-  const summary = "Synthetic receiver qualification · " + finding,
-    attestation = createHash("sha256").update(summary).digest("hex");
-  const input = { case_id, revision: 1, finding, summary, attestation };
-  const r = await invokeDelivery(
-    firm,
-    "buyerfunding",
-    "support_delivery",
-    "receive_support",
-    input,
+const collected = process.argv[3] === "--collected-revised";
+if (process.argv[3] && !collected)
+  throw Error(
+    "Expected --collected-revised for a visitor with verified firm evidence",
   );
-  assert.equal(r.attestation, attestation);
-}
+const revision = collected ? 2 : 1;
+const summaries = new Map();
+if (collected) {
+  const db = new DatabaseSync(join(firm, "sql/business.sqlite"), {
+    readOnly: true,
+  });
+  try {
+    for (const row of db
+      .prepare(
+        "SELECT finding,summary FROM review_support WHERE case_id=? AND revision=?",
+      )
+      .all(case_id, revision)) {
+      assert.ok(
+        row.summary.startsWith(
+          row.finding === "gifted_deposit" ? "Claimed gift " : "Accepted ",
+        ),
+      );
+      summaries.set(row.finding, row.summary);
+    }
+    assert.equal(summaries.size, 3);
+  } finally {
+    db.close();
+  }
+} else
+  for (const finding of findings) {
+    const summary = "Synthetic receiver qualification · " + finding,
+      attestation = createHash("sha256").update(summary).digest("hex");
+    summaries.set(finding, summary);
+    const input = { case_id, revision, finding, summary, attestation };
+    const r = await invokeDelivery(
+      firm,
+      "buyerfunding",
+      "support_delivery",
+      "receive_support",
+      input,
+    );
+    assert.equal(r.attestation, attestation);
+  }
 await withGateway(work, "buyerfunding", async (url, browser) => {
   for (const [role, allowed] of [
     ["buyer_firm", findings.slice(0, 2)],
@@ -57,7 +87,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
       ]) {
         const res = await post("/invoke/buyerfunding." + action, token, {
           case_id,
-          revision: 1,
+          revision,
         });
         assert.ok(
           [403, 404].includes(res.status()),
@@ -77,7 +107,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
           .selectOption(finding);
         await button("Read review evidence").click();
         await page
-          .getByText("Synthetic receiver qualification · " + finding, {
+          .getByText(summaries.get(finding), {
             exact: true,
           })
           .waitFor();
@@ -102,9 +132,9 @@ try {
   assert.equal(
     db
       .prepare(
-        "SELECT count(*) n FROM review_clearance WHERE case_id=? AND offer_revision=1",
+        "SELECT count(*) n FROM review_clearance WHERE case_id=? AND offer_revision=?",
       )
-      .get(case_id).n,
+      .get(case_id, revision).n,
     3,
   );
 } finally {

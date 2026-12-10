@@ -1,0 +1,13 @@
+Verified legal authority buyer 515343234b90be3e3ee175249a0bda718eac617eab9662dff39d81ad007eb025
+Verified legal authority seller 1e2f0c2e77d1e38c7127ad0b194d5c3602cea7eb083ccfda79e5c1009e10a25d
+Demo completion clock recorded · local-31171-1796918253589299000
+Funds verification recorded · local-33483-1796918291268376000
+Browser key handover pending revision 2 receipts 0
+Completion recorded · local-38607-1796918384606335000
+Browser key handover completed revision 2 receipts 1
+Browser key handover recovered revision 2 receipts 1
+Title registration recorded · local-63797-1796918918774537000
+exchanged 51d88b5b616c5ecc472d6acea544a9ff38f900c480f3ad918fe4095cbaafd990
+completed af7e361fa135d1542e0ddcf912348471689cce11c996535c609cd5f8c62fe2e2
+keys_released 65409e31eec4fca2c40d7fe52d9f4afb89156fe54f758c977418b7b60b5d2cbe
+registered 55b44335692193f1b72efcfab7b597bda3ae587ea1deccee8d7944b0bf915fe9
