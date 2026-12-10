@@ -248,3 +248,143 @@ test("invoice upload controls declare bounded types, an accessible label and a d
   ])
     assert.match(draw({ ...spec, ...bad }), /role="alert"/);
 });
+
+test("network incident form exposes only configured inputs and actions", async () => {
+  const { FastgenticDynamicForm } = await import("@fastgentic/react");
+  const spec = {
+    component: "DynamicForm@1",
+    title: "Incident handover",
+    action: "save",
+    submitLabel: "Save",
+    fields: [
+      { id: "resolution", label: "Resolution", type: "text", maxLength: 128 },
+    ],
+  };
+  const draw = (spec, commands) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticDynamicForm, {
+        spec,
+        initial: { resolution: "<script>", credential: "private-field" },
+        commands,
+      }),
+    );
+  const html = draw(spec, { save: () => {} });
+  assert.match(html, /&lt;script&gt;/);
+  assert.doesNotMatch(html, /private-field/);
+  assert.match(draw({ ...spec, action: "uninstalled" }, {}), /role="alert"/);
+  assert.match(
+    draw(
+      { ...spec, fields: [...spec.fields, ...spec.fields] },
+      { save: () => {} },
+    ),
+    /role="alert"/,
+  );
+});
+
+test("incident milestones count only known reached stages", async () => {
+  const { FastgenticMilestoneSummary } = await import("@fastgentic/react");
+  const spec = {
+    component: "MilestoneSummary@1",
+    title: "Incident milestones",
+    field: "stage",
+    milestones: [
+      { id: "triage", label: "Triage" },
+      { id: "closed", label: "Closed" },
+    ],
+    exceptions: [{ id: "deferred", label: "Incident deferred" }],
+  };
+  const draw = (stage) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticMilestoneSummary, {
+        spec,
+        record: { stage },
+      }),
+    );
+  assert.match(draw("triage"), /1 of 2 stages reached/);
+  assert.match(draw("triage"), /Next stage · Closed/);
+  assert.match(draw("closed"), /Final stage · Closed/);
+  assert.match(draw("deferred"), /Incident deferred/);
+  assert.doesNotMatch(draw("deferred"), /stages reached/);
+  assert.match(draw("injected"), /role="alert"/);
+});
+
+test("generic invoice and incident inboxes bind only installed actions and bounded task references", async () => {
+  const { FastgenticHumanTaskInbox } = await import("@fastgentic/react");
+  const rows = [{ task: "case-2", revision: 1, action: "inspect" }];
+  const draw = (title, tasks) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticHumanTaskInbox, {
+        spec: {
+          component: "HumanTaskInbox@1",
+          title,
+          taskLabel: title,
+          empty: "No tasks",
+          actions: [
+            { id: "inspect", label: "Inspect case", status: "Assigned" },
+          ],
+        },
+        tasks,
+        commands: { inspect: () => {} },
+      }),
+    );
+  for (const title of ["Invoice approvals", "Network incident queue"]) {
+    assert.match(draw(title, rows), /Assigned · revision 1/);
+    assert.match(draw(title, []), /No tasks/);
+  }
+  for (const tasks of [
+    [...rows, ...rows],
+    [{ ...rows[0], action: "grant" }],
+    [{ ...rows[0], task: "../case" }],
+  ])
+    assert.match(draw("Inbox", tasks), /role="alert"/);
+});
+
+test("incident evidence accepts versioned identifiers, rejects resource URLs and renders findings as text", async () => {
+  const { FastgenticEvidencePanel, FastgenticRiskAssessment } =
+    await import("@fastgentic/react");
+  const draw = (items) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticEvidencePanel, {
+        spec: {
+          component: "EvidencePanel@1",
+          title: "Incident sources",
+          empty: "No sources",
+        },
+        items,
+        open: () => {},
+      }),
+    );
+  assert.match(
+    draw([{ id: "edge-guide", version: 2 }]),
+    /edge-guide · version 2/,
+  );
+  for (const id of [
+    "../guide",
+    "https://example.invalid/guide",
+    "javascript:alert(1)",
+  ])
+    assert.match(draw([{ id, version: 2 }]), /role="alert"/);
+  const spec = {
+    component: "RiskAssessment@1",
+    title: "Incident assessment",
+    findingLabel: "Observation",
+    decisionLabel: "Recommendation",
+    documentLabel: "Digest",
+    executionLabel: "Run",
+  };
+  const row = {
+    finding: "<script>alert(1)</script>",
+    decision: "Hold",
+    document: "0".repeat(64),
+    execution: "incident-1",
+  };
+  const render = (record) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticRiskAssessment, { spec, record }),
+    );
+  assert.match(render(row), /&lt;script&gt;/);
+  assert.match(
+    render({ ...row, document: "http://example.invalid" }),
+    /role="alert"/,
+  );
+});

@@ -1,0 +1,5 @@
+Direct buyer proposal denied 403
+Buyer submitted gift declaration local-37048-1796908803259940000
+Proposed revision local-49648-1796909076137219000
+Buyer reopened proposal after gateway restart local-51345-1796909090988960000
+Recovered claimed gift review after gateway restart local-37048-1796908803259940000

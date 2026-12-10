@@ -211,3 +211,7 @@ Before countersignature, the assigned author can withdraw a submission. An indep
 In the bundled visitor, a submitted buyer-firm price proposal is automatically delivered to the sale coordinator. The launcher opens a durable agreement and publishes a price request for each client in turn. In **Sale and dates**, the buyer selects **Check proposed price**, chooses their personal key and signs. The seller repeats this in a separate session. **Check instruction delivery** looks up the saved receipt. Restarting the launcher resumes the same agreement. The accepted price changes only after both decisions are delivered.
 
 To cancel a claimed document review, the current reviewer selects **Cancel claimed review**. The task leaves the workforce inbox. Deliver the usual notification and choose **Collect review outcome** as the case operator. Opening another review creates a fresh execution and preserves the cancelled one.
+
+In **Seller enquiries**, sign in as the seller to fill in the property alterations questionnaire. The seller's conveyancer can read the latest disclosure. If another submission has changed the revision, refresh and review the saved answers before submitting again.
+
+In **Sale and dates**, each assigned participant can see when the accepted offer is ready to exchange. Both parties' instructions, both legal authorities, a reconciled ledger and an agreed completion day must refer to the active deal. A proposed price change or withdrawal prevents exchange.

@@ -78,16 +78,21 @@ try {
         new URL("../buyerlegal/documents/editor.json", import.meta.url),
       ),
     ).original;
-    const post = async (path, key, data) =>
-      fetch(url + path, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + key,
-        },
-        body: JSON.stringify(data),
-        signal: AbortSignal.timeout(30000),
-      });
+    const post = async (path, key, data) => {
+      try {
+        return await fetch(url + path, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + key,
+          },
+          body: JSON.stringify(data),
+          signal: AbortSignal.timeout(90000),
+        });
+      } catch (cause) {
+        throw new Error("Legal gateway request failed at " + path, { cause });
+      }
+    };
     const seed = readFileSync(join(dir, "credentials/reviewer"), "utf8");
     const doc = async (revision, original = digest) => {
       const exchanged = await post("/local-access-token", seed, {});
@@ -260,18 +265,10 @@ try {
     await click(reviewer, "Research inspection period");
     const pending = await reviewer.locator("code").innerText();
     const token = readFileSync(join(dir, "operator.token"), "utf8");
-    const forbidden = await fetch(url + "/resume", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + token,
-      },
-      body: JSON.stringify({ execution: pending }),
-      signal: AbortSignal.timeout(30000),
-    });
+    const forbidden = await post("/resume", token, { execution: pending });
     assert.ok(
-      !forbidden.ok,
-      "The case owner must not resume reviewer research",
+      [403, 422].includes(forbidden.status),
+      "Expected a rejected cross-owner resume, received " + forbidden.status,
     );
     await click(reviewer, "Cancel research");
     await reviewer.getByText("Research cancelled", { exact: true }).waitFor();

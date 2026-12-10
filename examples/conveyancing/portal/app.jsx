@@ -5,6 +5,7 @@ import { Portfolio } from "./portfolio.jsx";
 import timeline from "./timeline.json";
 import {
   FastgenticProcessTimeline,
+  FastgenticMilestoneSummary,
   FastgenticRecordDetail,
 } from "@fastgentic/react";
 import { ClientInstruction } from "./client-instruction.jsx";
@@ -186,6 +187,22 @@ function Case({ session }) {
       {error && <p role="alert">{error}</p>}
       {record && (
         <>
+          <FastgenticMilestoneSummary
+            spec={{
+              ...timeline,
+              component: "MilestoneSummary@1",
+              title: "Sale milestones",
+            }}
+            record={record}
+          />
+          {record.stage === "pre_exchange" &&
+            [0, 1].includes(record.exchange_ready) && (
+              <p role="status">
+                {record.exchange_ready === 1
+                  ? "Ready for exchange"
+                  : "Waiting for exchange requirements"}
+              </p>
+            )}
           <FastgenticProcessTimeline spec={timeline} record={record} />
           <FastgenticRecordDetail spec={view} record={record} />
           <ClientInstruction session={session} record={record} />

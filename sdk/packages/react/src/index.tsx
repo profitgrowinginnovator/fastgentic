@@ -107,6 +107,8 @@ export { FastgenticTaskActions, taskActionsSchema } from "./actions.js";
 export { FastgenticDateNegotiator, dateNegotiatorSchema } from "./dates.js";
 export {
   FastgenticProcessTimeline,
+  FastgenticMilestoneSummary,
+  milestoneSummarySchema,
   processTimelineSchema,
 } from "./timeline.js";
 export { FastgenticRecordTable, recordTableSchema } from "./table.js";
@@ -121,3 +123,9 @@ export {
   financialBreakdownSchema,
 } from "./finance.js";
 export { FastgenticFileUpload, fileUploadSchema } from "./upload.js";
+export { FastgenticDynamicForm, dynamicFormSchema } from "./form.js";
+export { FastgenticHumanTaskInbox, FastgenticTaskDetail } from "./tasks.js";
+export {
+  FastgenticRiskAssessment,
+  FastgenticEvidencePanel,
+} from "./evidence.js";

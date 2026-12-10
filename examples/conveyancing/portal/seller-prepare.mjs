@@ -15,6 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { deployFirm, host } from "../deploy.mjs";
 import { deliver, request } from "../sellerfirm/inbox.mjs";
 import { read, write } from "../../travel/runtime.mjs";
+import { installQuestionnaire } from "./questionnaire-records.mjs";
 import { participants } from "./credentials.mjs";
 process.umask(0o077);
 const [where, reviewFile] = process.argv.slice(2);
@@ -130,6 +131,7 @@ try {
     output: {},
   });
   write(join(stage, "application.json"), app);
+  installQuestionnaire(stage, rec);
   write(join(stage, "records.json"), rec);
   const caps = { ...app.capabilities, ...rec.capabilities };
   const identities = participants(
@@ -138,11 +140,22 @@ try {
     {
       seller: {
         actor: "james",
-        routes: ["enquiry_status", "document_upload", "respond"],
+        routes: [
+          "read_questionnaire",
+          "submit_questionnaire",
+          "enquiry_status",
+          "document_upload",
+          "respond",
+        ],
       },
       seller_firm: {
         actor: "seller-conveyancer",
-        routes: ["enquiry_status", "document_get", "authorise"],
+        routes: [
+          "read_questionnaire",
+          "enquiry_status",
+          "document_get",
+          "authorise",
+        ],
       },
       buyer_firm: {
         actor: "buyer-firm-inbox",
@@ -214,6 +227,8 @@ try {
     );
   }
   const routes = [
+    "read_questionnaire",
+    "submit_questionnaire",
     "enquiry_status",
     "enquiry_inbox",
     "document_upload",
@@ -226,7 +241,12 @@ try {
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
-    components: ["FileUpload@1", "RecordDetail@1", "DocumentViewer@1"],
+    components: [
+      "DynamicForm@1",
+      "FileUpload@1",
+      "RecordDetail@1",
+      "DocumentViewer@1",
+    ],
     public: Object.fromEntries(
       routes.map((r) => ["sellerfirm." + r, [r, "sellerfirm." + r + "@1"]]),
     ),

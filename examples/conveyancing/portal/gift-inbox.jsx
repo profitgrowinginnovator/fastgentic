@@ -1,3 +1,18 @@
+import { FastgenticHumanTaskInbox } from "@fastgentic/react";
+const inbox = {
+  component: "HumanTaskInbox@1",
+  title: "Available gift reviews",
+  taskLabel: "Gift declaration review",
+  empty: "No gift reviews assigned or available.",
+  actions: [
+    {
+      id: "claim",
+      label: "Claim declaration review",
+      status: "Available review",
+    },
+    { id: "open", label: "Open review notes", status: "Claimed review" },
+  ],
+};
 import React, { useEffect, useRef, useState } from "react";
 export function GiftInbox({ session }) {
   const [tasks, setTasks] = useState(null),
@@ -81,26 +96,20 @@ export function GiftInbox({ session }) {
         Refresh gift inbox
       </button>
       {error && <p role="alert">{error}</p>}
-      {tasks?.length === 0 && <p>No gift reviews assigned or available.</p>}
-      {tasks?.map((t) => (
-        <div key={t.task}>
-          <p>
-            Gift declaration review · <samp>{t.task}</samp>
-          </p>
-          {t.revision === 0 ? (
-            <button disabled={busy} onClick={() => void load(t)}>
-              Claim declaration review
-            </button>
-          ) : (
-            <>
-              <p>Claimed review · revision {t.revision}</p>
-              <button disabled={busy} onClick={() => void load(t, "open")}>
-                Open review notes
-              </button>
-            </>
-          )}
-        </div>
-      ))}
+      {tasks && (
+        <FastgenticHumanTaskInbox
+          spec={inbox}
+          tasks={tasks.map((t) => ({
+            ...t,
+            action: t.revision === 0 ? "claim" : "open",
+          }))}
+          busy={busy}
+          commands={{
+            claim: (t) => void load(t),
+            open: (t) => void load(t, "open"),
+          }}
+        />
+      )}
       {draft && (
         <div>
           <label>

@@ -2,6 +2,7 @@ import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FastgenticDocumentComparison,
+  FastgenticRiskAssessment,
   FastgenticDocumentVersionHistory,
   readTrackedChanges,
   FastgenticTaskActions,
@@ -489,7 +490,7 @@ export function Legal({ session }) {
                     Cancel claimed review
                   </button>
                 )}
-                {t.revision > 0 && (
+                {t.original && (
                   <button
                     disabled={busy}
                     onClick={() => void action("download", t)}
@@ -507,7 +508,7 @@ export function Legal({ session }) {
                     </a>
                   </p>
                 )}
-                {t.revision > 0 && (
+                {t.original && (
                   <section>
                     <FastgenticFileUpload
                       spec={{
@@ -559,7 +560,7 @@ export function Legal({ session }) {
                     )}
                   </section>
                 )}
-                {t.revision === 0 ? (
+                {!t.original ? (
                   <button
                     disabled={busy}
                     onClick={() => void action("claim", t)}
@@ -611,19 +612,22 @@ export function Legal({ session }) {
       )}
       {result?.status === "cancelled" && <p>Research cancelled</p>}
       {result?.status === "attached" && (
-        <section>
-          <h2>Research attached</h2>
-          <dl>
-            <dt>Finding</dt>
-            <dd>{result.assessment.response.finding}</dd>
-            <dt>Decision</dt>
-            <dd>{result.assessment.response.decision}</dd>
-            <dt>Document SHA-256</dt>
-            <dd>{result.original}</dd>
-            <dt>Child execution</dt>
-            <dd>{result.child}</dd>
-          </dl>
-        </section>
+        <FastgenticRiskAssessment
+          spec={{
+            component: "RiskAssessment@1",
+            title: "Research attached",
+            findingLabel: "Finding",
+            decisionLabel: "Decision",
+            documentLabel: "Document SHA-256",
+            executionLabel: "Child execution",
+          }}
+          record={{
+            finding: result.assessment.response.finding,
+            decision: result.assessment.response.decision,
+            document: result.original,
+            execution: result.child,
+          }}
+        />
       )}
       {(receipt || waiting) && (
         <p>

@@ -30,6 +30,7 @@ try {
       "FileUpload@1",
       "RecordDetail@1",
       "TaskActions@1",
+      "RiskAssessment@1",
       "DocumentComparison@1",
       "DocumentVersionHistory@1",
     ],

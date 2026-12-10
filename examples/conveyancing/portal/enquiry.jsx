@@ -1,3 +1,4 @@
+import { Questionnaire } from "./questionnaire.jsx";
 import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -137,6 +138,7 @@ export function Enquiry({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Extension enquiry</h1>
+      {can("read_questionnaire") && <Questionnaire session={session} />}
       <button disabled={busy} onClick={() => void act("refresh")}>
         Refresh enquiry
       </button>

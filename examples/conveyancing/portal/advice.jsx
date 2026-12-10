@@ -1,3 +1,4 @@
+import { FastgenticEvidencePanel } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 const labels = {
   customer: "Explain funding and survey evidence",
@@ -133,16 +134,19 @@ export function Advice({ session }) {
           <p>
             Execution <code>{assessment.execution}</code>
           </p>
-          <h3>Sources</h3>
-          {assessment.citations.map((c) => (
-            <button
-              disabled={busy}
-              key={c.id + "-" + c.version}
-              onClick={() => void run(c)}
-            >
-              {c.id} · version {c.version}
-            </button>
-          ))}
+          <FastgenticEvidencePanel
+            spec={{
+              component: "EvidencePanel@1",
+              title: "Sources",
+              empty: "No sources returned.",
+            }}
+            items={assessment.citations.map(({ id, version }) => ({
+              id,
+              version,
+            }))}
+            busy={busy}
+            open={(c) => void run(c)}
+          />
         </article>
       )}
       {source && (

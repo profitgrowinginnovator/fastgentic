@@ -291,7 +291,7 @@ try {
       write(join(project, "profile.json"), {
         actor: "operator",
         workspace_deployment: "durable.json",
-        components: ["RecordDetail@1"],
+        components: ["RecordDetail@1", "EvidencePanel@1"],
         public: {
           ...Object.fromEntries(
             Object.keys(def.capabilities).map((n) => [

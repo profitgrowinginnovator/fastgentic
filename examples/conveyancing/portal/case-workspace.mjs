@@ -39,7 +39,7 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       .map((s) => s.replace("case_status_get", "assigned_case_get"))
       .sort();
     view.config.statements[0].id = "assigned_case_get";
-    for (const field of ["keys_released", "sequence"]) {
+    for (const field of ["keys_released", "sequence", "exchange_ready"]) {
       view.config.statements[0].columns.push(field);
       view.config.entities.sale.fields[field] = "integer";
       view.config.output_types[field] = "integer";
@@ -51,6 +51,14 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
     appendFileSync(
       join(stage, "schema.sql"),
       readFileSync(new URL("./case-cursor.sql", import.meta.url)),
+    );
+    appendFileSync(
+      join(stage, "schema.sql"),
+      readFileSync(new URL("./exchange-ready.sql", import.meta.url)),
+    );
+    cpSync(
+      fileURLToPath(new URL("./exchange-set.sql", import.meta.url)),
+      join(stage, "statements/exchange_set.sql"),
     );
     write(join(stage, "records.json"), definitions);
     cpSync(
@@ -138,6 +146,7 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
         "TaskActions@1",
         "DateNegotiator@1",
         "ProcessTimeline@1",
+        "MilestoneSummary@1",
       ],
     });
   } finally {
