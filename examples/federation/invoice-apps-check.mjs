@@ -7,21 +7,30 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { host } from "../conveyancing/deploy.mjs";
+import { read } from "../travel/runtime.mjs";
 import { native, release } from "../travel/runtime.mjs";
 const sdk = createRequire(new URL("../../sdk/package.json", import.meta.url));
 const { chromium } = sdk("playwright");
 const { build } = sdk("esbuild");
-const [arg] = process.argv.slice(2);
+const [arg, mode] = process.argv.slice(2);
+const gift = mode === "gift";
+const toolName = gift ? "request_gift_review" : "validate",
+  field = gift ? "request_review" : "approved";
 if (!arg)
   throw Error(
     "Supply the signed workspace from examples/invoice/serve-mcp.mjs",
   );
 const project = resolve(arg);
 const mimeType = "text/html;profile=mcp-app";
-const token = (
-  await readFile(join(project, ".fastgentic/mcp-token"), "utf8")
-).trim();
-const url = new URL("http://127.0.0.1:49408/mcp");
+const connection = gift ? read(join(project, "gift-assistant.json")) : null;
+const token =
+  connection?.token ??
+  (await readFile(join(project, ".fastgentic/mcp-token"), "utf8")).trim();
+const url = new URL(
+  gift ? "http://127.0.0.1:49551/mcp" : "http://127.0.0.1:49408/mcp",
+);
+if (gift) assert.equal(url.origin, connection.origin);
 const deadline = AbortSignal.timeout(90000);
 const transport = new StreamableHTTPClientTransport(url, {
   requestInit: {
@@ -61,8 +70,8 @@ const js = await build({
   import {AppBridge,PostMessageTransport} from "@modelcontextprotocol/ext-apps/app-bridge";
   window.attachForm=async function(html,initial){
     const frame=document.querySelector("iframe");
-    const bridge=new AppBridge(null,{name:"Independent invoice host",version:"1"},{serverTools:{}});
-    bridge.oncalltool=params=>window.callInvoice(params);
+    const bridge=new AppBridge(null,{name:"Independent form host",version:"1"},{serverTools:{}});
+    bridge.oncalltool=params=>window.callForm(params);
     bridge.oninitialized=()=>bridge.sendToolResult(initial);
     await bridge.connect(new PostMessageTransport(frame.contentWindow,frame.contentWindow));
     frame.srcdoc=html;
@@ -79,11 +88,12 @@ async function browserCheck() {
   try {
     await client.connect(transport);
     const tools = await client.listTools();
+    const advertised = tools.tools.filter((t) => t._meta?.ui?.resourceUri);
     assert.deepEqual(
-      tools.tools.map((tool) => tool.name),
-      ["validate"],
+      advertised.map((t) => t.name),
+      [toolName],
     );
-    const uri = tools.tools[0]._meta.ui.resourceUri;
+    const uri = advertised[0]._meta.ui.resourceUri;
     const {
       contents: [resource],
     } = await client.readResource({ uri });
@@ -93,10 +103,11 @@ async function browserCheck() {
       resourceDomains: [],
     });
     const initial = await client.callTool({
-      name: "validate",
-      arguments: { approved: false },
+      name: toolName,
+      arguments: { [field]: false },
     });
-    assert.equal(initial.isError, true);
+    if (gift) assert.equal(initial.structuredContent?.state, "requested");
+    else assert.equal(initial.isError, true);
     browser = await chromium.launch(
       process.env.PLAYWRIGHT_CHANNEL
         ? { channel: process.env.PLAYWRIGHT_CHANNEL }
@@ -104,10 +115,10 @@ async function browserCheck() {
     );
     const page = await browser.newPage();
     const requests = [];
-    await page.exposeBinding("callInvoice", async ({ frame }, params) => {
+    await page.exposeBinding("callForm", async ({ frame }, params) => {
       assert.equal(frame, page.mainFrame());
-      assert.equal(params.name, "validate");
-      assert.deepEqual(params.arguments, { approved: true });
+      assert.equal(params.name, toolName);
+      assert.deepEqual(params.arguments, { [field]: true });
       requests.push(params);
       return await client.callTool(params);
     });
@@ -117,7 +128,7 @@ async function browserCheck() {
       route.request().url() === hostPage
         ? route.fulfill({
             contentType: "text/html",
-            body: '<!doctype html><iframe title="Invoice check" sandbox="allow-scripts"></iframe>',
+            body: '<!doctype html><iframe title="Application form" sandbox="allow-scripts"></iframe>',
           })
         : route.abort(),
     );
@@ -128,17 +139,37 @@ async function browserCheck() {
       [resource.text, initial],
     );
     const form = page.frameLocator("iframe");
-    await form.getByText("The capability declined this request.").waitFor();
-    await form.getByLabel("Invoice has approval").check();
-    await form.getByRole("button", { name: "Check approval" }).click();
-    await form.getByText('{"approved":true}', { exact: true }).waitFor();
+    await form
+      .getByText(
+        gift ? /"state":"requested"/ : "The capability declined this request.",
+      )
+      .waitFor();
+    await form
+      .getByLabel(
+        gift
+          ? "Ask the buyer to review this declaration"
+          : "Invoice has approval",
+      )
+      .check();
+    await form
+      .getByRole("button", {
+        name: gift ? "Send review request" : "Check approval",
+      })
+      .click();
+    await form
+      .getByText(gift ? /"state":"proposed"/ : '{"approved":true}')
+      .waitFor();
+    if (gift)
+      await page.screenshot({ path: join(project, "gift-request-app.png") });
     assert.equal(requests.length, 1);
     await assert.rejects(
       client.callTool(requests[0]),
       /Stale or unauthorized action/i,
     );
     console.log(
-      "Official MCP Apps host rendered the sandboxed signed invoice form, returned approved=true after a user action, and rejected its stale replay.",
+      gift
+        ? "Official MCP Apps host rendered the isolated gift request form, requested buyer review, and rejected stale replay. Disclosure still requires separate buyer consent."
+        : "Official MCP Apps host rendered the sandboxed signed invoice form, returned approved=true after a user action, and rejected its stale replay.",
     );
   } finally {
     await browser?.close();
@@ -150,14 +181,26 @@ async function browserCheck() {
   }
 }
 const [listener] = await Promise.all([
-  native(join(release(), "fastgentic-host"), [
-    "run",
-    join(project, "deployment.json"),
-    "operator",
-    "mcp",
-    "local.mcp@1",
-    join(project, "input.json"),
-  ]),
+  gift
+    ? host(
+        join(project, "buyerfunding"),
+        "run",
+        "gift_assistant",
+        "gift_assistant",
+        "adapter.mcp@1",
+        { listen: url.host },
+      )
+    : native(join(release(), "fastgentic-host"), [
+        "run",
+        join(project, "deployment.json"),
+        "operator",
+        "mcp",
+        "local.mcp@1",
+        join(project, "input.json"),
+      ]),
   browserCheck(),
 ]);
-assert.deepEqual(listener, { calls: 2 });
+if (gift) assert.equal(listener.status, "completed");
+assert.deepEqual(gift ? JSON.parse(listener.output_json) : listener, {
+  calls: 2,
+});

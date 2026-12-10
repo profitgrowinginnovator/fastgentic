@@ -1,3 +1,4 @@
+import { installEstateDates } from "./date-consent.mjs";
 // Exercise the exact SQL installed in the signed application, including replay after agreement.
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -25,6 +26,7 @@ try {
   addOfferCoordination(stage, records);
   addPeerProposal(stage, records);
   addEstateConsent(stage, records);
+  installEstateDates(stage, records);
   db.exec(readFileSync(schema, "utf8"));
   const id = "FG-CONV-001",
     price = 61500000;
@@ -70,6 +72,10 @@ try {
     /No matching receipt/,
   );
   call("circulate_survey_offer", id, 2, price);
+  assert.throws(
+    () => call("buyer_date_proposal", id, 2, "p2", 1, 31, "early-day"),
+    /No matching receipt/,
+  );
   const buyer = vote("buyer", 2, "p2", "accept", "b2");
   assert.equal(status(2), "proposed");
   assert.deepEqual(vote("buyer", 2, "p2", "accept", "b2"), buyer);
@@ -108,6 +114,33 @@ try {
   );
   console.log(
     "Two circulated revisions, four immutable client receipts. Decline superseded revision 2. Only two matching acceptances concluded revision 3. Duplicate, stale, changed-price and cross-role receipt cases passed.",
+  );
+  const propose = (role, sequence, day, key) =>
+    call(role + "_date_proposal", id, 3, "p3", sequence, day, key);
+  const matched = () => db.prepare("SELECT * FROM peer_agreed_day").get();
+  const first = propose("buyer", 1, 30, "d1");
+  propose("seller", 1, 32, "d2");
+  assert.equal(matched(), undefined);
+  propose("buyer", 2, 32, "d3");
+  assert.equal(matched().day, 32);
+  assert.deepEqual(propose("buyer", 1, 30, "d1"), first);
+  assert.equal(matched().buyer_receipt, "d3");
+  assert.throws(
+    () => propose("buyer", 2, 33, "different"),
+    /No matching receipt/,
+  );
+  propose("seller", 3, 34, "d4");
+  assert.equal(matched(), undefined);
+  assert.throws(
+    () => propose("seller", 2, 32, "delayed"),
+    /No matching receipt/,
+  );
+  assert.throws(
+    () => call("seller_date_proposal", id, 2, "p2", 4, 34, "stale-price"),
+    /No matching receipt/,
+  );
+  console.log(
+    "Date projection requires an accepted current price and two matching current instructions. An amendment invalidated the match; duplicate and out-of-order delivery preserved the latest revisions.",
   );
 } finally {
   db.close();

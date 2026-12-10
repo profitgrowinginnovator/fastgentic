@@ -7,7 +7,7 @@ import { decisionPeers } from "./estate-consent.mjs";
 import { connectPeer } from "./peer-client.mjs";
 import { read, sha } from "../travel/runtime.mjs";
 
-function query(file, sql, ...args) {
+export function query(file, sql, ...args) {
   const db = new DatabaseSync(file, { readOnly: true });
   try {
     return db.prepare(sql).get(...args);
@@ -16,7 +16,7 @@ function query(file, sql, ...args) {
   }
 }
 
-function output(firm, id, route, name, actor) {
+export function authorisedOutput(firm, id, route, name, actor) {
   const profile = read(join(firm, "deployment.json")),
     owner = profile.identities[actor];
   const row = query(
@@ -43,7 +43,7 @@ export async function sendPrice(firm, role, action, id, connection) {
   const db = join(firm, "sql/business.sqlite");
   let schema, terms, target, expectedAddress, receiptField;
   if (action === "circulate") {
-    const row = output(
+    const row = authorisedOutput(
       firm,
       id,
       "circulate_survey_offer",
@@ -64,7 +64,7 @@ export async function sendPrice(firm, role, action, id, connection) {
     schema = "fastgentic.circulated-price@1";
     receiptField = "circulation_id";
   } else if (action === "decide") {
-    const row = output(
+    const row = authorisedOutput(
       firm,
       id,
       "instruct_estate",

@@ -1,0 +1,4 @@
+buyer shared price instruction from signed execution local-10086-1796939130486082000 ; estate status proposed
+seller shared price instruction from signed execution local-12911-1796939181718902000 ; estate status accepted
+Two human browser instructions. Three private deployments. One accepted revision and two distinct estate receipts after replay.
+Seller assistant suggested day 32. No date instruction existed until the seller reviewed and shared it in Chromium. Human execution local-15544-1796939222289021000 estate A2A receipt e4563db1a01207ddfeb80a7c1465ced43c59324b5460b84cc2e17c374489cab1

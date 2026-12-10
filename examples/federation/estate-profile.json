@@ -61,6 +61,38 @@
             "description": "Deliver a client decision on circulated price terms."
           },
           "message_id_field": "decision_id"
+        },
+        "127.0.0.1:49549": {
+          "target": "buyer_date_proposal",
+          "contract": "estatefirm.buyer_date_proposal@1",
+          "structured": {
+            "schema": "fastgentic.completion-day@1",
+            "peer": "buyer-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Buyer completion day",
+            "version": "1",
+            "description": "Receive a dated instruction for the current accepted offer."
+          },
+          "message_id_field": "date_id"
+        },
+        "127.0.0.1:49550": {
+          "target": "seller_date_proposal",
+          "contract": "estatefirm.seller_date_proposal@1",
+          "structured": {
+            "schema": "fastgentic.completion-day@1",
+            "peer": "seller-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Seller completion day",
+            "version": "1",
+            "description": "Receive a dated instruction for the current accepted offer."
+          },
+          "message_id_field": "date_id"
         }
       }
     }

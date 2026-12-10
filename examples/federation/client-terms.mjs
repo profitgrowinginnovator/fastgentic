@@ -1,3 +1,4 @@
+import { installClientDates } from "./date-consent.mjs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
@@ -66,6 +67,7 @@ CREATE TABLE client_instruction(case_id TEXT NOT NULL,revision INTEGER NOT NULL,
   PRIMARY KEY(case_id,revision), FOREIGN KEY(case_id,revision) REFERENCES client_terms(case_id,revision)) STRICT;
 `,
   );
+  installClientDates(stage, records);
   const fields = {
     case_id: "text",
     revision: "integer",

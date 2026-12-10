@@ -1,0 +1,6 @@
+Official MCP Apps host rendered the isolated gift request form, requested buyer review, and rejected stale replay. Disclosure still requires separate buyer consent.
+Buyer approved Consent receipt · local-19999-1796939302986643000
+Buyer revoked Consent receipt · local-20327-1796939309199410000
+Buyer approved Consent receipt · local-22926-1796939356773094000
+Assistant credential was denied human approval and case override. Unapproved, revoked and substituted evidence failed. Approved declaration submitted twice; one private gift record, digest 079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555
+Restart reconciled the authorised submission to one workforce review local-23636-1796939370351554000

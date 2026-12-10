@@ -1,4 +1,8 @@
 import {
+  installSellerSuggestions,
+  configureSellerAssistant,
+} from "../../federation/seller-dates.mjs";
+import {
   installClientTerms,
   clientInbox,
 } from "../../federation/client-terms.mjs";
@@ -67,6 +71,7 @@ try {
     rec = read(join(stage, "records.json"));
   if (reviewFile === "--federated-inbox") {
     installClientTerms(stage, rec);
+    installSellerSuggestions(stage, rec);
     installSellerDecision(stage, rec);
     installSellerTask(stage, app, rec);
   }
@@ -200,7 +205,13 @@ WHERE r.case_id=?1 AND r.version=?2 AND
         routes: [
           "enquiry_history",
           ...(reviewFile === "--federated-inbox"
-            ? ["read_circulation", "instruct_estate"]
+            ? [
+                "read_circulation",
+                "instruct_estate",
+                "current_date_instruction",
+                "share_completion_day",
+                "review_assistant_day",
+              ]
             : []),
           "read_statement",
           "read_questionnaire",
@@ -246,6 +257,12 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       : undefined;
   if (inbox) {
     identities.a2a_peer = inbox.identity;
+    identities.date_assistant = configureSellerAssistant(
+      dir,
+      inbox,
+      caps,
+      tenant,
+    );
     const terms = clientInbox(
       dir,
       tenant,
@@ -357,7 +374,15 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       );
   }
   const routes = [
-    ...(inbox ? ["read_circulation", "instruct_estate"] : []),
+    ...(inbox
+      ? [
+          "read_circulation",
+          "instruct_estate",
+          "current_date_instruction",
+          "share_completion_day",
+          "review_assistant_day",
+        ]
+      : []),
     "contract_reference",
     "enquiry_history",
     "read_statement",

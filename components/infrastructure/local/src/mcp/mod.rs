@@ -1,3 +1,4 @@
+mod arguments;
 pub mod client;
 pub(super) mod transport;
 
@@ -9,11 +10,12 @@ use transport::response;
 const PROTOCOL: &str = "2025-11-25";
 const MIME: &str = "text/html;profile=mcp-app";
 const SCRIPT: &str = include_str!("form.js");
-const SCRIPT_HASH: &str = "Xss5Bg/gbqNtr9Cw9BeOt0SYE+ZqcZg/YD6jqcSizQk=";
+const SCRIPT_HASH: &str = "9CPRg6CJnHL6AFnPqs5jtm7UwVqtwszHaKuaBZgjhMo=";
 
 struct Tool {
     entry: Value,
     app: Option<AppResource>,
+    arguments: Option<arguments::Schema>,
 }
 struct AppResource {
     uri: String,
@@ -24,8 +26,6 @@ impl Tool {
         if let Some(input) = entry.get("bound_input") {
             if !input.is_object()
                 || entry.get("form").is_some()
-                || entry["schema"]
-                    != json!({"type":"object","properties":{},"additionalProperties":false})
                 || !entry["description"].is_string()
             {
                 return Err(ErrorCode::Incompatible);
@@ -33,6 +33,10 @@ impl Tool {
             return Ok(Self {
                 entry: entry.clone(),
                 app: None,
+                arguments: Some(
+                    arguments::Schema::load(&entry["schema"], input)
+                        .ok_or(ErrorCode::Incompatible)?,
+                ),
             });
         }
         let config = hex::encode(
@@ -40,7 +44,7 @@ impl Tool {
                 .map_err(|_| ErrorCode::Incompatible)?,
         );
         let html = format!(
-            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; form-action 'none'; base-uri 'none'"><title>Approval check</title><main data-form="{config}"><h1></h1><form><label><input type="checkbox"><span></span></label><button type="button" disabled></button><output aria-live="polite"></output></form></main><script>{SCRIPT}</script></html>"#
+            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; form-action 'none'; base-uri 'none'"><title>Fastgentic form</title><main data-form="{config}"><h1></h1><form><label><input type="checkbox"><span></span></label><button type="button" disabled></button><output aria-live="polite"></output></form></main><script>{SCRIPT}</script></html>"#
         );
         let uri = format!(
             "ui://fastgentic/{}.html",
@@ -49,6 +53,7 @@ impl Tool {
         Ok(Self {
             entry: entry.clone(),
             app: Some(AppResource { uri, html }),
+            arguments: None,
         })
     }
     fn name(&self) -> &str {
@@ -123,11 +128,10 @@ async fn request(
             let args = p["arguments"]
                 .as_object()
                 .ok_or((-32602, "Invalid arguments"))?;
-            let input = if let Some(bound) = t.entry.get("bound_input") {
-                if !args.is_empty() {
-                    return Err((-32602, "This tool takes no arguments"));
-                }
-                bound
+            let input = if let Some(schema) = &t.arguments {
+                schema
+                    .bind(&t.entry["bound_input"], args)
+                    .ok_or((-32602, "Invalid arguments"))?
             } else {
                 let field = t.entry["form"]["field"]["name"]
                     .as_str()
@@ -135,7 +139,7 @@ async fn request(
                 if args.len() != 1 || !args.get(field).is_some_and(Value::is_boolean) {
                     return Err((-32602, "Invalid arguments"));
                 }
-                &p["arguments"]
+                p["arguments"].clone()
             };
             if let Some(action) = p.get("_meta").and_then(|m| m.get("fastgentic/action"))
                 && (!session.ui

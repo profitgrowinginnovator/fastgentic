@@ -1,4 +1,8 @@
 import {
+  datePeers,
+  installEstateDates,
+} from "../../federation/date-consent.mjs";
+import {
   addEstateConsent,
   decisionPeers,
 } from "../../federation/estate-consent.mjs";
@@ -74,6 +78,7 @@ try {
   if (federated) {
     addPeerProposal(stage, rec);
     addEstateConsent(stage, rec);
+    installEstateDates(stage, rec);
   }
   write(join(stage, "records.json"), rec);
   write(join(stage, "application.json"), {
@@ -127,9 +132,18 @@ try {
     : undefined;
   if (inbox) {
     identities.a2a_peer = inbox.identity;
-    for (const { role, address } of decisionPeers) {
-      const target = role + "_price_decision",
-        route = role + "_consent";
+    for (const { role, address, target, route } of [
+      ...decisionPeers.map((p) => ({
+        ...p,
+        target: p.role + "_price_decision",
+        route: p.role + "_consent",
+      })),
+      ...datePeers.map((p) => ({
+        ...p,
+        target: p.role + "_date_proposal",
+        route: p.role + "_calendar",
+      })),
+    ]) {
       const peer = firmInbox({
         tenant: inbox.identity.tenant,
         peer: role + "-firm",

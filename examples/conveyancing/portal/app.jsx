@@ -1,3 +1,5 @@
+import { GiftConsent } from "./gift-consent.jsx";
+import { ClientDate } from "./client-date.jsx";
 import { ClientPrice } from "./client-price.jsx";
 import house from "./willow-avenue.jpg";
 import { CompletionControls } from "./completion-controls.jsx";
@@ -405,6 +407,22 @@ function App() {
                 />
               ),
           )}
+        {session &&
+          ["buyerfunding", "sellerfirm"].map(
+            (application) =>
+              session.routes.includes(
+                application + ".share_completion_day",
+              ) && (
+                <ClientDate
+                  key={session.actor + application}
+                  session={session}
+                  application={application}
+                />
+              ),
+          )}
+        {session?.routes.includes("buyerfunding.approve_gift_share") && (
+          <GiftConsent session={session} key={session.actor} />
+        )}
         {error && <p role="alert">{error}</p>}
       </main>
     </>

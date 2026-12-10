@@ -1,4 +1,8 @@
 import {
+  installGiftAssistant,
+  configureGiftAssistant,
+} from "../../federation/gift-assistant.mjs";
+import {
   installClientTerms,
   clientInbox,
 } from "../../federation/client-terms.mjs";
@@ -36,7 +40,15 @@ try {
     propose = "offer_propose_revision";
   const federated = process.argv[3] === "--federated-inbox";
   const clientActions = federated
-    ? ["read_circulation", "instruct_estate"]
+    ? [
+        "read_circulation",
+        "instruct_estate",
+        "current_date_instruction",
+        "share_completion_day",
+        "gift_request",
+        "approve_gift_share",
+        "revoke_gift_share",
+      ]
     : [];
   let terms;
   await buyerFirm(
@@ -119,6 +131,12 @@ try {
           "buyer",
         );
         ids.estate_circulation = terms.identity;
+        ids.gift_processor = {
+          tenant,
+          actor: "buyer-gift-intake",
+          scopes: ["invoke:upload_gift", ...caps.upload_gift.permissions],
+        };
+        ids.gift_assistant = configureGiftAssistant(work, terms, caps, tenant);
       }
       return ids;
     },
@@ -128,6 +146,7 @@ try {
       installFundingSources(stage);
       installReviewSupport(stage, def);
       const fixtureHex = installGiftRecords(stage, def);
+      if (federated) installGiftAssistant(stage, def);
       const caps = def.capabilities;
       caps.store_gift = caps.upload_gift;
       caps.upload_gift = giftFlow(

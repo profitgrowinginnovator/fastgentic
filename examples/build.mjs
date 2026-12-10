@@ -1,3 +1,5 @@
+import { sellerDateTools } from "./federation/seller-dates.mjs";
+import { giftCatalogue } from "./federation/gift-assistant.mjs";
 import { clientRoles, circulationBinding } from "./federation/client-terms.mjs";
 import { sellerTaskAddress, taskGrants } from "./federation/seller-task.mjs";
 // Reproduce source examples with the qualified native compiler, P3 sysroot and WAC.
@@ -225,6 +227,7 @@ if (variant === "federation") {
     const definition = join(directory, "definition.json");
     const profile = read(example("federation/" + name + "-profile.json"));
     if (name === "seller") {
+      profile.bindings.mcp.tools.push(...sellerDateTools);
       profile.bindings.a2a.listeners[clientRoles.seller.address] =
         circulationBinding("seller");
       profile.bindings.a2a.listeners[sellerTaskAddress] = {
@@ -260,7 +263,9 @@ if (variant === "federation") {
   const buyerDefinition = join(buyerDir, "definition.json");
   const buyerProfile = read(example("infrastructure/local-ai.json"));
   buyerProfile.providers.workforce = "audited-sqlite@1";
-  buyerProfile.adapters = [...new Set([...buyerProfile.adapters, "a2a@1"])];
+  buyerProfile.adapters = [
+    ...new Set([...buyerProfile.adapters, "a2a@1", "mcp@1"]),
+  ];
   buyerProfile.bindings = {
     ...buyerProfile.bindings,
     a2a: {
@@ -286,6 +291,7 @@ if (variant === "federation") {
       [clientRoles.buyer.address]: circulationBinding("buyer"),
     },
   };
+  buyerProfile.bindings.mcp = giftCatalogue();
   write(buyerDefinition, buyerProfile);
   buildInfra(
     ["workforce", "invoice-ai", "protocol-adapters"],

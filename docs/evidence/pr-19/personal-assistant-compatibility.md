@@ -10,4 +10,4 @@ The milestone names Muse without a vendor or build number. This inventory uses M
 | Independent A2A client | Official JavaScript SDK resolved the seller card, sent a countersigned enquiry and received the typed response. | Qualified on the signed loopback profile. [Wire evidence](countersigned-enquiry.txt) |
 | Browser fallback | Two authenticated Chromium sessions uploaded and reviewed the fictional certificate. | Qualified for the seller journey. [Browser evidence](seller-browser.txt) |
 
-The buyer's gifted-deposit consent journey and seller's date proposal through an independent assistant client require their own tests. The browser evidence above covers the seller certificate only.
+The independent MCP client exercised the buyer's gifted-deposit consent and the seller's date suggestion. Both required separate human authentication. [Buyer result](buyer-assistant.txt) · [Seller result](seller-assistant-day.txt)

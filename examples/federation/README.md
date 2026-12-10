@@ -118,3 +118,30 @@ node examples/federation/human-price-check.mjs "$ESTATE_PORTAL" willow-price-buy
 ```
 
 The estate agent sends the circulated terms to each firm's signed inbox. The buyer and seller each use their own credential to read the exact terms and choose whether to share their decision. The sender requires the original firm's completed human instruction and compares it with the current case record before delivery. The estate firm records agreement after receiving both acceptances.
+
+### Negotiate the completion day
+
+After the human price check, keep the same three workspaces and run the date journey.
+
+```sh
+node examples/federation/human-date-check.mjs "$ESTATE_PORTAL" willow-price-buyer willow-price-seller
+```
+
+The buyer shares case day 30, the seller shares day 32, and the estate firm waits. The buyer then amends their proposal to day 32. Both instructions apply to the same accepted price revision. Each firm retains its own signed execution. The estate projection identifies the two matching receipts. The coordinator still checks legal authority, availability and settlement before exchange.
+
+### Try a personal assistant
+
+Prepare a fresh buyer workspace and run the signed gift-review form in the official MCP Apps host. Then use a buyer session to grant, revoke and renew consent before submitting the document and recovering the workforce review.
+
+```sh
+node examples/conveyancing/portal/funding-prepare.mjs willow-gift --federated-inbox
+node examples/conveyancing/portal/build.mjs willow-gift/web
+node examples/federation/invoice-apps-check.mjs willow-gift gift
+node examples/federation/gift-assistant-check.mjs willow-gift --after-review-request
+```
+
+To try the seller assistant, use the three-firm setup immediately after the human price check, before sharing any dates.
+
+```sh
+node examples/federation/seller-assistant-check.mjs willow-price-seller "$ESTATE_PORTAL"
+```
