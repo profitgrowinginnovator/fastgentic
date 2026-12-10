@@ -19,6 +19,7 @@ struct Request {
 enum Action {
     Open,
     DownloadOriginal,
+    DownloadReviewed,
     ImportAttested {
         base64: String,
     },
@@ -136,17 +137,22 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             tx.execute("INSERT INTO research VALUES(?,?,?,?,?,?,?,?)",params![ctx.tenant,req.task,case,ctx.execution,ctx.actor,child,original,result.to_string()]).map_err(|_|ErrorCode::Conflict)?;
             ("research","claimed")
         }
-        Action::DownloadOriginal if assigned && phase=="claimed" => {
+        action @ (Action::DownloadOriginal | Action::DownloadReviewed) => {
+            let (filename,expected)=match action {
+                Action::DownloadOriginal if assigned && phase=="claimed" => ("original.docx",original.as_str()),
+                Action::DownloadReviewed if peer_access => ("reviewed.docx",document.as_deref().ok_or(ErrorCode::Incompatible)?),
+                _ => return Err(ErrorCode::Denied),
+            };
             if case_id.is_empty() || !case_id.bytes().all(|c| c.is_ascii_alphanumeric() || c==b'-') || !has(ctx,&format!("fs:editor:{case_id}")) {
                 return Err(ErrorCode::Denied);
             }
             // Keep the encoded reply within the signed local adapter's 8 KiB message budget.
-            let file=std::path::Path::new("/editor").join(&case_id).join("original.docx");
+            let file=std::path::Path::new("/editor").join(&case_id).join(filename);
             let bytes=crate::assignment::read_file(&file,6000)?;
             use sha2::{Digest,Sha256};
             use base64::{Engine,engine::general_purpose::STANDARD};
-            if hex::encode(Sha256::digest(&bytes))!=original {return Err(ErrorCode::Incompatible);}
-            return Ok(json!({"digest":original,"base64":STANDARD.encode(&bytes)}).to_string().into_bytes());
+            if hex::encode(Sha256::digest(&bytes))!=expected {return Err(ErrorCode::Incompatible);}
+            return Ok(json!({"digest":expected,"base64":STANDARD.encode(&bytes)}).to_string().into_bytes());
         }
         Action::ImportAttested{base64} if assigned && phase=="claimed" => {
             if !has(ctx, "workforce:attach-version") || !has(ctx,&format!("fs:editor:{case_id}")) {return Err(ErrorCode::Denied);}

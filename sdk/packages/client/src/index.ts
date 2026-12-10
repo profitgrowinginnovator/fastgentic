@@ -389,6 +389,41 @@ export class FastgenticClient {
       return { task: row.task, revision: row.revision };
     });
   }
+  async listContractReviews(signal?: AbortSignal) {
+    return this.reviewInbox("list_contract_reviews", signal);
+  }
+  async listPeerReviews(signal?: AbortSignal) {
+    return this.reviewInbox("list_peer_reviews", signal);
+  }
+  private async reviewInbox(
+    op: "list_contract_reviews" | "list_peer_reviews",
+    signal?: AbortSignal,
+  ) {
+    const value = await this.postJson("workforce/review", { op }, signal);
+    if (
+      !record(value) ||
+      !Array.isArray(value.tasks) ||
+      value.tasks.length > 32
+    )
+      throw new FastgenticError("Invalid peer inbox");
+    return value.tasks.map((row: unknown) => {
+      if (
+        !record(row) ||
+        typeof row.task !== "string" ||
+        !executionId.test(row.task) ||
+        typeof row.revision !== "number" ||
+        !Number.isSafeInteger(row.revision) ||
+        row.revision < 0 ||
+        !(
+          (op === "list_contract_reviews" && row.original === undefined) ||
+          (typeof row.original === "string" &&
+            /^[a-f0-9]{64}$/.test(row.original))
+        )
+      )
+        throw new FastgenticError("Invalid peer review");
+      return { task: row.task, revision: row.revision, original: row.original };
+    });
+  }
   async shareReference(
     execution: string,
     signal?: AbortSignal,
@@ -410,6 +445,34 @@ export class FastgenticClient {
     const result = await this.executionPost("snapshot", { execution }, signal);
     if (result.execution !== execution)
       throw new FastgenticError("Snapshot identity mismatch");
+    return result;
+  }
+  async deliver(
+    event: {
+      execution: string;
+      revision: number;
+      subscription: string;
+      event_id: string;
+      payload: unknown;
+    },
+    signal?: AbortSignal,
+  ): Promise<Execution> {
+    if (
+      !executionId.test(event.execution) ||
+      !Number.isSafeInteger(event.revision) ||
+      event.revision < 0 ||
+      ![event.subscription, event.event_id].every((id) =>
+        /^[A-Za-z0-9_-]{1,100}$/.test(id),
+      ) ||
+      event.payload === undefined
+    )
+      throw new FastgenticError("Invalid delivery reference");
+    const result = await this.executionPost("deliver", event, signal);
+    if (
+      result.execution !== event.execution ||
+      result.revision <= event.revision
+    )
+      throw new FastgenticError("Invalid event delivery receipt");
     return result;
   }
   async cancel(
@@ -559,6 +622,73 @@ export class FastgenticClient {
       { task, revision, original },
       signal,
     );
+    return this.verifiedDocument(value, original);
+  }
+  async readPeerReview(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ) {
+    const ref = { task, revision, original };
+    const review = await this.postJson(
+      "workforce/review",
+      { ...ref, action: { op: "open" } },
+      signal,
+    );
+    if (
+      !record(review) ||
+      review.phase !== "submitted" ||
+      review.original !== original ||
+      review.revision !== revision ||
+      typeof review.reviewed !== "string" ||
+      !/^[a-f0-9]{64}$/.test(review.reviewed) ||
+      review.reviewed === original ||
+      typeof review.findings !== "string" ||
+      new TextEncoder().encode(review.findings).length > 8192 ||
+      typeof review.reviewer !== "string" ||
+      !review.reviewer
+    )
+      throw new FastgenticError("Invalid submitted review");
+    const file = await this.postJson(
+      "workforce/review",
+      { ...ref, action: { op: "download_reviewed" } },
+      signal,
+    );
+    return {
+      reviewed: review.reviewed,
+      findings: review.findings,
+      reviewer: review.reviewer,
+      bytes: await this.verifiedDocument(file, review.reviewed),
+    };
+  }
+  async approvePeerReview(
+    task: string,
+    revision: number,
+    original: string,
+    reviewed: string,
+    signal?: AbortSignal,
+  ) {
+    const r = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op: "peer_approve", reviewed } },
+      signal,
+    );
+    if (
+      !record(r) ||
+      r.phase !== "completed" ||
+      r.revision !== revision + 1 ||
+      r.reviewed !== reviewed ||
+      typeof r.peer !== "string" ||
+      typeof r.reviewer !== "string" ||
+      !r.peer ||
+      !r.reviewer ||
+      r.peer === r.reviewer
+    )
+      throw new FastgenticError("Invalid countersignature");
+    return r.revision;
+  }
+  private async verifiedDocument(value: unknown, original: string) {
     if (
       !record(value) ||
       value.digest !== original ||

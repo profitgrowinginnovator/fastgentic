@@ -8,6 +8,8 @@ import { Enquiry } from "./enquiry.jsx";
 import view from "./case-view.json";
 
 const roles = {
+  notify: "Case notification adapter",
+  peer: "Independent conveyancer",
   reviewer: "Buyer conveyancer",
   engine: "Case operator",
   buyer: "Buyer",
@@ -193,6 +195,7 @@ function App() {
       </header>
       <main>
         {session ? (
+          ["notify", "peer"].includes(session.actor) ||
           session.routes.some((r) => r.startsWith("buyerlegal.")) ? (
             <Legal key={session.actor} session={session} />
           ) : session.routes.some((r) => r.startsWith("sellerfirm.")) ? (

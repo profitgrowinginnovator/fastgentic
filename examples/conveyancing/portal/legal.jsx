@@ -1,14 +1,44 @@
 import React, { useEffect, useRef, useState } from "react";
-import document from "../buyerlegal/documents/editor.json";
+import { FastgenticTaskActions } from "@fastgentic/react";
+import peerActions from "./peer-actions.json";
+
 const case_id = "FG-CONV-001";
+const bookmarkKey = "fastgentic.buyerlegal.waiting.v1";
+function waitingReference(session) {
+  if (!session.routes.includes("buyerlegal.review")) return null;
+  try {
+    const r = JSON.parse(sessionStorage.getItem(bookmarkKey));
+    if (
+      typeof r?.execution === "string" &&
+      /^[A-Za-z0-9_-]{1,160}$/.test(r.execution) &&
+      Number.isSafeInteger(r.revision) &&
+      r.revision >= 0 &&
+      typeof r.original === "string" &&
+      /^[a-f0-9]{64}$/.test(r.original)
+    )
+      return r;
+  } catch {
+    /* Storage can be unavailable in a private browser. */
+  }
+  return null;
+}
 export function Legal({ session }) {
   const [tasks, setTasks] = useState([]),
+    [sourceFile, setSourceFile] = useState(null),
     [job, setJob] = useState(null),
+    [waiting, setWaiting] = useState(() => waitingReference(session)),
+    [completion, setCompletion] = useState(null),
+    [reference, setReference] = useState(""),
+    [eventRevision, setEventRevision] = useState(""),
     [receipt, setReceipt] = useState(null),
     [result, setResult] = useState(null),
     [selected, setSelected] = useState(null),
     [attached, setAttached] = useState(null),
     [download, setDownload] = useState(null),
+    [findings, setFindings] = useState(""),
+    [submitted, setSubmitted] = useState(null),
+    [peerReview, setPeerReview] = useState(null),
+    [approved, setApproved] = useState(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const active = useRef(null);
@@ -20,6 +50,23 @@ export function Legal({ session }) {
     [download],
   );
   const engine = session.routes.includes("buyerlegal.review");
+  useEffect(() => {
+    if (!engine) return;
+    try {
+      if (waiting)
+        sessionStorage.setItem(
+          bookmarkKey,
+          JSON.stringify({
+            execution: waiting.execution,
+            revision: waiting.revision,
+            original: waiting.original,
+          }),
+        );
+      else sessionStorage.removeItem(bookmarkKey);
+    } catch {
+      /* The current session still has its receipt in memory. */
+    }
+  }, [engine, waiting]);
   async function action(op, task) {
     if (active.current) return;
     const c = new AbortController();
@@ -37,23 +84,127 @@ export function Legal({ session }) {
       );
     try {
       if (op === "offer") {
+        if (!sourceFile || sourceFile.size > 6000 || sourceFile.size === 0)
+          throw Error("Select an original contract within the document budget");
+        const original = Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              await sourceFile.arrayBuffer(),
+            ),
+          ),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
         const r = await call("review", {
           case_id,
-          original: document.original,
+          original,
           deadline: Date.now() + 86400000,
         });
         if (r.status !== "waiting" || r.subscription !== "review-" + case_id)
           throw Error("No review offered");
         commit(setReceipt, r.execution);
+        commit(setWaiting, { ...r, original });
+      } else if (op === "notify") {
+        const revision = Number(eventRevision);
+        const delivered = await session.client.deliver(
+          {
+            execution: reference,
+            revision,
+            subscription: "review-" + case_id,
+            event_id: "peer-review-" + reference + "-" + revision,
+            payload: {},
+          },
+          c.signal,
+        );
+        commit(setReceipt, delivered.execution);
+      } else if (op === "resume") {
+        const r = await session.client.resume(waiting.execution, c.signal);
+        if (r.status !== "completed") throw Error("Review still waiting");
+        const outcome = JSON.parse(r.output_json);
+        if (
+          outcome.case_id !== case_id ||
+          outcome.original !== waiting.original ||
+          !outcome.peer ||
+          !outcome.reviewer ||
+          outcome.reviewer === outcome.peer
+        )
+          throw Error("Invalid completion");
+        commit(setCompletion, outcome);
+        commit(setWaiting, null);
       } else if (op === "inbox" || op === "claim") {
         if (op === "claim")
           await session.client.claimTask(task.task, task.revision, c.signal);
-        commit(setTasks, await session.client.listTasks(c.signal));
+        commit(setTasks, await session.client.listContractReviews(c.signal));
+      } else if (op === "submit") {
+        const rev = await session.client.saveReviewDraft(
+          task.task,
+          task.revision,
+          task.original,
+          findings,
+          c.signal,
+          crypto.randomUUID(),
+        );
+        commit(
+          setTasks,
+          tasks.map((t) =>
+            t.task === task.task ? { ...t, revision: rev } : t,
+          ),
+        );
+        await session.client.submitReview(
+          task.task,
+          rev,
+          task.original,
+          attached.reviewed,
+          c.signal,
+          crypto.randomUUID(),
+        );
+        commit(setSubmitted, task.task);
+      } else if (op === "peers") {
+        commit(setPeerReview, null);
+        commit(setTasks, await session.client.listPeerReviews(c.signal));
+      } else if (op === "inspect") {
+        commit(setPeerReview, null);
+        const review = await session.client.readPeerReview(
+          task.task,
+          task.revision,
+          task.original,
+          c.signal,
+        );
+        if (!c.signal.aborted) {
+          setDownload({
+            task: task.task,
+            url: URL.createObjectURL(
+              new Blob([review.bytes], {
+                type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              }),
+            ),
+          });
+          setPeerReview({
+            ...task,
+            reviewed: review.reviewed,
+            reviewer: review.reviewer,
+            findings: review.findings,
+          });
+        }
+      } else if (op === "approve") {
+        await session.client.approvePeerReview(
+          task.task,
+          task.revision,
+          task.original,
+          peerReview.reviewed,
+          c.signal,
+        );
+        commit(setApproved, task.task);
+        commit(
+          setTasks,
+          tasks.filter((t) => t.task !== task.task),
+        );
+        commit(setPeerReview, null);
       } else if (op === "download") {
         const bytes = await session.client.downloadOriginal(
           task.task,
           task.revision,
-          document.original,
+          task.original,
           c.signal,
         );
         if (!c.signal.aborted)
@@ -77,14 +228,14 @@ export function Legal({ session }) {
           task.task,
           bytes,
           c.signal,
-          { revision: task.revision, original: document.original },
+          { revision: task.revision, original: task.original },
         );
         commit(setAttached, { task: task.task, reviewed });
         commit(setSelected, null);
       } else if (op === "delegate") {
         const r = await call("research", {
           case_id,
-          original: document.original,
+          original: task.original,
           revision: task.revision,
           task: task.task,
         });
@@ -94,6 +245,7 @@ export function Legal({ session }) {
           parent: r.execution,
           revision: r.revision,
           child: r.subscription.slice(6),
+          original: task.original,
           task: task.task,
         });
         commit(setResult, null);
@@ -130,11 +282,12 @@ export function Legal({ session }) {
         commit(setResult, {
           status: "attached",
           assessment,
+          original: job.original,
           child: job.child,
           task: job.task,
         });
         commit(setJob, null);
-        commit(setTasks, await session.client.listTasks(c.signal));
+        commit(setTasks, await session.client.listContractReviews(c.signal));
       }
     } catch {
       if (!c.signal.aborted)
@@ -153,87 +306,197 @@ export function Legal({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Contract review</h1>
-      {engine ? (
-        <button
-          disabled={busy || !!receipt}
-          onClick={() => void action("offer")}
+      {session.actor === "notify" ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void action("notify");
+          }}
         >
-          Open contract review
-        </button>
+          <h2>Deliver review notification</h2>
+          <label>
+            Waiting execution
+            <input
+              required
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </label>
+          <label>
+            Waiting revision
+            <input
+              required
+              type="number"
+              min="0"
+              step="1"
+              value={eventRevision}
+              onChange={(e) => setEventRevision(e.target.value)}
+            />
+          </label>
+          <button disabled={busy}>Deliver notification</button>
+        </form>
+      ) : session.actor === "peer" ? (
+        <>
+          <button disabled={busy} onClick={() => void action("peers")}>
+            Refresh peer inbox
+          </button>
+          {tasks.map((t) => (
+            <section key={t.task}>
+              <h2>Submitted contract</h2>
+              <button disabled={busy} onClick={() => void action("inspect", t)}>
+                Inspect submitted contract
+              </button>
+              {peerReview?.task === t.task && download?.task === t.task && (
+                <>
+                  <p>Submitted by {peerReview.reviewer}</p>
+                  <p>{peerReview.findings}</p>
+                  <p>{peerReview.reviewed}</p>
+                  <a
+                    href={download.url}
+                    download="willow-contract-reviewed.docx"
+                  >
+                    Download submitted DOCX
+                  </a>
+                  <FastgenticTaskActions
+                    spec={peerActions}
+                    busy={busy}
+                    commands={{ countersign: () => void action("approve", t) }}
+                  />
+                </>
+              )}
+            </section>
+          ))}
+          {approved && <p>Contract countersigned · {approved}</p>}
+        </>
+      ) : engine ? (
+        <>
+          {!waiting && !completion && (
+            <label>
+              Original contract DOCX
+              <input
+                type="file"
+                accept=".docx"
+                onChange={(e) => setSourceFile(e.target.files[0] ?? null)}
+              />
+            </label>
+          )}
+          <button
+            disabled={busy || !!waiting || !!completion || !sourceFile}
+            onClick={() => void action("offer")}
+          >
+            Open contract review
+          </button>
+        </>
       ) : (
         <>
           <button disabled={busy} onClick={() => void action("inbox")}>
             Refresh contract inbox
           </button>
-          {tasks.map((t) => (
-            <section key={t.task}>
-              <h2>Inspection period</h2>
-              <p>
-                Case task <samp>{t.task}</samp> · revision {t.revision}
-              </p>
-              {t.revision > 0 && (
-                <button
-                  disabled={busy}
-                  onClick={() => void action("download", t)}
-                >
-                  Retrieve original contract
-                </button>
-              )}
-              {download?.task === t.task && (
+          {submitted && <p>Submitted for independent review · {submitted}</p>}
+          {tasks
+            .filter((t) => t.task !== submitted)
+            .map((t) => (
+              <section key={t.task}>
+                <h2>Inspection period</h2>
                 <p>
-                  <a
-                    download="willow-contract-original.docx"
-                    href={download.url}
-                  >
-                    Download verified DOCX
-                  </a>
+                  Case task <samp>{t.task}</samp> · revision {t.revision}
                 </p>
-              )}
-              {t.revision > 0 && (
-                <section>
-                  <label>
-                    Editor-verified contract
-                    <input
-                      type="file"
-                      accept=".docx"
-                      onChange={(e) => {
-                        setAttached(null);
-                        setSelected(
-                          e.target.files[0]
-                            ? { task: t.task, file: e.target.files[0] }
-                            : null,
-                        );
-                      }}
-                    />
-                  </label>
+                {t.revision > 0 && (
                   <button
-                    disabled={busy || selected?.task !== t.task}
-                    onClick={() => void action("attach", t)}
+                    disabled={busy}
+                    onClick={() => void action("download", t)}
                   >
-                    Attach verified revision
+                    Retrieve original contract
                   </button>
-                  {attached?.task === t.task && (
-                    <p>
-                      Attached DOCX <samp>{attached.reviewed}</samp>
-                    </p>
-                  )}
-                </section>
-              )}
-              {t.revision === 0 ? (
-                <button disabled={busy} onClick={() => void action("claim", t)}>
-                  Claim contract review
-                </button>
-              ) : (
-                <button
-                  disabled={busy || !!job}
-                  onClick={() => void action("delegate", t)}
-                >
-                  Research inspection period
-                </button>
-              )}
-            </section>
-          ))}
+                )}
+                {download?.task === t.task && (
+                  <p>
+                    <a
+                      download="willow-contract-original.docx"
+                      href={download.url}
+                    >
+                      Download verified DOCX
+                    </a>
+                  </p>
+                )}
+                {t.revision > 0 && (
+                  <section>
+                    <label>
+                      Editor-verified contract
+                      <input
+                        type="file"
+                        accept=".docx"
+                        onChange={(e) => {
+                          setAttached(null);
+                          setSelected(
+                            e.target.files[0]
+                              ? { task: t.task, file: e.target.files[0] }
+                              : null,
+                          );
+                        }}
+                      />
+                    </label>
+                    <button
+                      disabled={busy || selected?.task !== t.task}
+                      onClick={() => void action("attach", t)}
+                    >
+                      Attach verified revision
+                    </button>
+                    {attached?.task === t.task && (
+                      <>
+                        <p>
+                          Attached DOCX <samp>{attached.reviewed}</samp>
+                        </p>
+                        <label>
+                          Review findings
+                          <textarea
+                            maxLength={2048}
+                            value={findings}
+                            onChange={(e) => setFindings(e.target.value)}
+                          />
+                        </label>
+                        <button
+                          disabled={busy || !findings.trim()}
+                          onClick={() => void action("submit", t)}
+                        >
+                          Submit for peer review
+                        </button>
+                      </>
+                    )}
+                  </section>
+                )}
+                {t.revision === 0 ? (
+                  <button
+                    disabled={busy}
+                    onClick={() => void action("claim", t)}
+                  >
+                    Claim contract review
+                  </button>
+                ) : (
+                  <button
+                    disabled={busy || !!job}
+                    onClick={() => void action("delegate", t)}
+                  >
+                    Research inspection period
+                  </button>
+                )}
+              </section>
+            ))}
         </>
+      )}
+      {engine && waiting && (
+        <section>
+          <p>Waiting revision {waiting.revision}</p>
+          <button disabled={busy} onClick={() => void action("resume")}>
+            Collect countersigned review
+          </button>
+        </section>
+      )}
+      {completion && (
+        <p>
+          Case review completed · {completion.reviewer} and {completion.peer} ·{" "}
+          {completion.reviewed}
+        </p>
       )}
       {job && (
         <section>
@@ -261,15 +524,15 @@ export function Legal({ session }) {
             <dt>Decision</dt>
             <dd>{result.assessment.response.decision}</dd>
             <dt>Document SHA-256</dt>
-            <dd>{document.original}</dd>
+            <dd>{result.original}</dd>
             <dt>Child execution</dt>
             <dd>{result.child}</dd>
           </dl>
         </section>
       )}
-      {receipt && (
+      {(receipt || waiting) && (
         <p>
-          Receipt <code>{receipt}</code>
+          Receipt <code>{receipt ?? waiting?.execution}</code>
         </p>
       )}
       {error && <p role="alert">{error}</p>}

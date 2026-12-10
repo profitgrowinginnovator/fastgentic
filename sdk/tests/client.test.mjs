@@ -235,3 +235,39 @@ test("attested document import transmits the original and task revision", async 
     /Invalid attested version/,
   );
 });
+
+test("event delivery validates the reference and the durable receipt", async () => {
+  let calls = 0;
+  const event = {
+    execution: "abc",
+    revision: 2,
+    subscription: "review-case",
+    event_id: "completion",
+    payload: {},
+  };
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test",
+    fetch: async (url, request) => {
+      calls++;
+      assert.ok(String(url).endsWith("/deliver"));
+      assert.deepEqual(JSON.parse(request.body), event);
+      return Response.json({
+        execution: "abc",
+        revision: calls === 3 ? 2 : 3,
+        status: calls === 1 ? "runnable" : "completed",
+        output_json: null,
+        subscription: null,
+        failure: null,
+      });
+    },
+  });
+  await assert.rejects(
+    client.deliver({ ...event, revision: -1 }),
+    /Invalid delivery/,
+  );
+  assert.equal((await client.deliver(event)).revision, 3);
+  assert.equal((await client.deliver(event)).status, "completed");
+  await assert.rejects(client.deliver(event), /Invalid event delivery receipt/);
+  assert.equal(calls, 3);
+});

@@ -15,6 +15,26 @@ mkdirSync(shots, { recursive: true });
 try {
   await startLegalModel(procs);
   await withGateway(dir, "buyerlegal", async (url, browser) => {
+    const publicBundle = await fetch(url + "/app.js", {
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(publicBundle.status, 200);
+    const js = await publicBundle.text();
+    const editor = JSON.parse(
+      readFileSync(
+        new URL("../buyerlegal/documents/editor.json", import.meta.url),
+      ),
+    );
+    for (const value of [
+      editor.original,
+      editor.reviewed,
+      editor.inserted,
+      editor.deleted,
+    ])
+      assert.ok(
+        !js.includes(value),
+        "Public bundle contains private editor evidence",
+      );
     const errors = [];
     async function login(file) {
       const ctx = await browser.newContext();
@@ -30,7 +50,8 @@ try {
       return page;
     }
     const operator = await login("operator.token"),
-      reviewer = await login("credentials/reviewer");
+      reviewer = await login("credentials/reviewer"),
+      peer = await login("credentials/peer");
     const click = (page, name) =>
       page.getByRole("button", { name, exact: true }).click();
     assert.equal(
@@ -39,6 +60,12 @@ try {
         .count(),
       0,
     );
+    const originalPath = fileURLToPath(
+      new URL("../buyerlegal/documents/original.docx", import.meta.url),
+    );
+    await operator
+      .getByLabel("Original contract DOCX")
+      .setInputFiles(originalPath);
     await click(operator, "Open contract review");
     const task = await operator.locator("code").innerText();
     await click(reviewer, "Refresh contract inbox");
@@ -159,6 +186,109 @@ try {
     assert.notEqual(cancelled, parent);
     assert.notEqual(task, parent);
     await reviewer.screenshot({ path: join(shots, "reviewer-research.png") });
+    await click(peer, "Refresh peer inbox");
+    await peer.locator('section[aria-busy="false"]').waitFor();
+    assert.equal(
+      await peer.getByText("Submitted contract", { exact: true }).count(),
+      0,
+    );
+    const findings =
+      "Tracked revision extends inspection to fifteen working days.";
+    await reviewer.getByLabel("Review findings").fill(findings);
+    await click(reviewer, "Submit for peer review");
+    await reviewer.getByText(/Submitted for independent review/).waitFor();
+    const verify = async (actor, data) => {
+      const credential = readFileSync(join(dir, "credentials", actor), "utf8");
+      const response = await post("/local-access-token", credential, {});
+      assert.equal(response.status, 200);
+      return post(
+        "/workforce/review",
+        (await response.json()).access_token,
+        data,
+      );
+    };
+    const listed = await verify("peer", { op: "list_peer_reviews" });
+    assert.equal(listed.status, 200);
+    const rows = (await listed.json()).tasks;
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].task, task);
+    const approve = {
+      ...rows[0],
+      action: { op: "peer_approve", reviewed: report.reviewed },
+    };
+    assert.equal((await verify("reviewer", approve)).status, 422);
+    assert.equal(
+      (
+        await verify("peer", {
+          ...approve,
+          action: { op: "peer_approve", reviewed: digest },
+        })
+      ).status,
+      422,
+    );
+    await click(peer, "Refresh peer inbox");
+    await click(peer, "Inspect submitted contract");
+    await peer.getByText(findings, { exact: true }).waitFor();
+    const pendingDownload = peer.waitForEvent("download");
+    await peer.getByRole("link", { name: "Download submitted DOCX" }).click();
+    const destination = join(dir, "downloaded-reviewed.docx");
+    await (await pendingDownload).saveAs(destination);
+    assert.deepEqual(readFileSync(destination), readFileSync(file));
+    await peer.screenshot({
+      path: join(shots, "independent-contract-review.png"),
+    });
+    await click(peer, "Countersign contract");
+    await peer.getByText(/Contract countersigned/).waitFor();
+    assert.equal((await verify("peer", approve)).status, 422);
+    const revision = Number(
+      (await operator.getByText(/^Waiting revision /).innerText())
+        .split(" ")
+        .at(-1),
+    );
+    const event = {
+      execution: task,
+      revision,
+      subscription: "review-FG-CONV-001",
+      event_id: "peer-review-" + task + "-" + revision,
+      payload: {},
+    };
+    const peerToken = await post(
+      "/local-access-token",
+      readFileSync(join(dir, "credentials/peer"), "utf8"),
+      {},
+    );
+    assert.equal(
+      (await post("/deliver", (await peerToken.json()).access_token, event))
+        .status,
+      422,
+    );
+    const notifier = await login("credentials/notify");
+    await notifier.getByLabel("Waiting execution").fill(task);
+    await notifier.getByLabel("Waiting revision").fill(String(revision));
+    await click(notifier, "Deliver notification");
+    await notifier.getByText(task, { exact: true }).waitFor();
+    const notifyToken = await post(
+      "/local-access-token",
+      readFileSync(join(dir, "credentials/notify"), "utf8"),
+      {},
+    );
+    const duplicate = await post(
+      "/deliver",
+      (await notifyToken.json()).access_token,
+      event,
+    );
+    assert.equal(duplicate.status, 200);
+    await operator.reload();
+    await operator
+      .getByLabel("Role credential")
+      .fill(readFileSync(join(dir, "operator.token"), "utf8"));
+    await click(operator, "Open workspace");
+    assert.equal(await operator.locator("code").innerText(), task);
+    await click(operator, "Collect countersigned review");
+    await operator.getByText(/Case review completed/).waitFor();
+    await operator.screenshot({
+      path: join(shots, "completed-contract-review.png"),
+    });
     assert.deepEqual(errors, []);
     const work = join(dir, "buyerlegal/.fastgentic/fixture");
     const db = new DatabaseSync(join(work, "workforce/workforce.db"), {
@@ -168,6 +298,24 @@ try {
       readOnly: true,
     });
     try {
+      const signed = db
+        .prepare("SELECT phase,reviewer,peer,reviewed FROM review WHERE task=?")
+        .get(task);
+      assert.deepEqual(
+        { ...signed },
+        {
+          phase: "completed",
+          reviewer: "reviewer",
+          peer: "peer",
+          reviewed: report.reviewed,
+        },
+      );
+      console.log("Independent countersignature", JSON.stringify(signed));
+      const events = store
+        .prepare("SELECT body FROM events WHERE event_id=?")
+        .all(event.event_id);
+      assert.equal(events.length, 1);
+      assert.equal(JSON.parse(events[0].body).producer, "notify");
       const versions = db
         .prepare("SELECT original,reviewed FROM document_version WHERE task=?")
         .all(task);
@@ -187,7 +335,7 @@ try {
         );
       assert.equal(lookup(cancelled).status, "cancelled");
       assert.equal(lookup(parent).status, "completed");
-      assert.equal(lookup(task).status, "waiting");
+      assert.equal(lookup(task).status, "completed");
       assert.equal(lookup(task).actor, "engine");
       assert.equal(lookup(parent).actor, "reviewer");
       assert.equal(attached[0].execution, parent);

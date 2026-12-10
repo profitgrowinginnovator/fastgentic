@@ -21,11 +21,12 @@ try {
     ],
     { stdio: "inherit", timeout: 240000 },
   );
-  issueCredentials(dir, ["reviewer"]);
+  issueCredentials(dir, ["reviewer", "peer", "notify"]);
   write(join(legal, "profile.json"), {
     actor: "engine",
+    event_delivery: ["review-FG-CONV-001"],
     workspace_deployment: "deployment.json",
-    components: ["RecordDetail@1"],
+    components: ["RecordDetail@1", "TaskActions@1"],
     workforce_review: ["workforce", "workforce.claim@1", "workforce:list"],
     public: {
       "buyerlegal.review": ["review", "buyerlegal.review@1"],

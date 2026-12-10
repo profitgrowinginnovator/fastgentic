@@ -1,0 +1,5 @@
+{
+  "component": "TaskActions@1",
+  "label": "Independent contract review",
+  "items": [{ "action": "countersign", "label": "Countersign contract" }]
+}

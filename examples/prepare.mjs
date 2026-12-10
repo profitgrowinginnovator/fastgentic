@@ -217,7 +217,18 @@ if (ai) {
     ...(legalPortal ? ["fs:editor:" + caseId, "workforce:attach-version"] : []),
     ...human,
   ]);
-  actor("peer", "peer", ["invoke:workforce", ...human, "workforce:peer"]);
+  actor("peer", "peer", [
+    "invoke:workforce",
+    ...(legalPortal
+      ? [
+          "fs:workforce",
+          "workforce:human",
+          "workforce:list",
+          "fs:editor:" + caseId,
+        ]
+      : human),
+    "workforce:peer",
+  ]);
   actor("editor", "editor", ["invoke:workforce", ...collaboration]);
   actor("supervisor", "supervisor", [
     "invoke:workforce",

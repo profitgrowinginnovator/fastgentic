@@ -160,6 +160,25 @@ impl Server {
                     }
                 }
             }
+            if let Some(value) = profile.get("event_delivery") {
+                let names = value
+                    .as_array()
+                    .filter(|v| !v.is_empty() && v.len() <= 32)
+                    .ok_or(
+                        "event_delivery requires an array of 1 to 32 public subscription names",
+                    )?;
+                for name in names {
+                    let value = name.as_str().ok_or("invalid public subscription")?;
+                    if !(1..=100).contains(&value.len())
+                        || !value
+                            .bytes()
+                            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+                        || matches!(value, "effects" | "retry")
+                    {
+                        return Err("invalid public subscription".into());
+                    }
+                }
+            }
             write(root.join("workspace.json"), &workspace)?;
             if let Some(route) = profile.get("workforce_review") {
                 let name = route[0].as_str().ok_or("invalid workforce binding")?;
@@ -389,6 +408,7 @@ impl Server {
             "/resume",
         ]
         .contains(&path.as_str())
+            || (path == "/deliver" && self.profile["event_delivery"].is_array())
             || (matches!(
                 path.as_str(),
                 "/workforce/review" | "/workforce/document" | "/workforce/import"
@@ -646,6 +666,41 @@ impl Server {
                     .arg(string(&self.profile, "history_contract")?)
                     .arg(file.path());
                 c
+            } else if path == "/deliver" {
+                let id = |key: &str| {
+                    data[key].as_str().filter(|s| {
+                        (1..=100).contains(&s.len())
+                            && s.bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+                    })
+                };
+                let (Some(subscription), Some(event), Some(revision)) = (
+                    id("subscription"),
+                    id("event_id"),
+                    data["revision"].as_u64().filter(|r| *r <= 9007199254740991),
+                ) else {
+                    return Ok(reply(400, json!({})));
+                };
+                if fields != 5
+                    || data.get("payload").is_none()
+                    || data["payload"].to_string().len() > 12000
+                {
+                    return Ok(reply(400, json!({})));
+                }
+                if !self.profile["event_delivery"]
+                    .as_array()
+                    .is_some_and(|allowed| allowed.contains(&json!(subscription)))
+                {
+                    return Ok(reply(403, json!({})));
+                }
+                write(file.path(), &data["payload"])?;
+                let mut c = self.host("deliver", "workspace", actor);
+                c.arg(execution)
+                    .arg(revision.to_string())
+                    .arg(subscription)
+                    .arg(event)
+                    .arg(file.path());
+                c
             } else if path == "/cancel" {
                 let Some(rev) = data["revision"]
                     .as_u64()
@@ -686,7 +741,7 @@ impl Server {
         if path == "/snapshot" {
             data = data["snapshot"].clone();
         }
-        if path == "/cancel" {
+        if matches!(path.as_str(), "/cancel" | "/deliver") {
             for k in ["output_json", "subscription", "failure"] {
                 data[k] = Value::Null;
             }

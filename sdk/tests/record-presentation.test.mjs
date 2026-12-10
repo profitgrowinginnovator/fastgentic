@@ -33,3 +33,32 @@ test("unsupported types, remote references, duplicate fields and malformed amoun
   assert.match(show(invoice, { total: 42.5 }), /Invalid record field/);
   assert.match(show(network, {}), /Record field unavailable/);
 });
+
+test("invoice and incident tasks share a versioned allowlisted action presentation", async () => {
+  const { FastgenticTaskActions } = await import("@fastgentic/react");
+  const render = (spec, commands, busy = false) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticTaskActions, { spec, commands, busy }),
+    );
+  const actions = (action, label) => ({
+    component: "TaskActions@1",
+    label: "Available actions",
+    items: [{ action, label }],
+  });
+  const invoice = actions("approve", "Approve invoice");
+  const network = actions("acknowledge", "Acknowledge <incident>");
+  assert.match(render(invoice, { approve() {} }), /Approve invoice/);
+  assert.match(render(network, { acknowledge() {} }, true), /disabled/);
+  assert.match(
+    render(network, { acknowledge() {} }),
+    /Acknowledge &lt;incident&gt;/,
+  );
+  for (const spec of [
+    actions("constructor", "Inherited"),
+    { ...invoice, component: "TaskActions@2" },
+    { ...invoice, href: "https://untrusted.invalid" },
+    { ...invoice, items: [...invoice.items, ...invoice.items] },
+    actions("wire_money", "Unbound"),
+  ])
+    assert.match(render(spec, { approve() {} }), /Unsupported task action/);
+});
