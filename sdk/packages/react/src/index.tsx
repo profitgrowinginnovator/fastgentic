@@ -120,3 +120,4 @@ export {
   FastgenticFinancialBreakdown,
   financialBreakdownSchema,
 } from "./finance.js";
+export { FastgenticFileUpload, fileUploadSchema } from "./upload.js";

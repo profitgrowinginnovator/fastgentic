@@ -100,6 +100,105 @@ try {
     };
     assert.equal((await doc(0)).status, 422);
     await click(reviewer, "Claim contract review");
+    if (process.argv[3] === "--cancel") {
+      const token = async (file) => {
+        const response = await post(
+          "/local-access-token",
+          readFileSync(join(dir, file), "utf8"),
+          {},
+        );
+        assert.equal(response.status, 200);
+        return (await response.json()).access_token;
+      };
+      const action = {
+        task,
+        revision: 1,
+        original: digest,
+        action: { op: "cancel_review" },
+      };
+      // The claim refresh still owns the gateway permit until the inbox is rendered.
+      await reviewer
+        .getByRole("button", { name: "Cancel claimed review" })
+        .waitFor();
+      await reviewer.locator('section[aria-busy="false"]').first().waitFor();
+      const relief = await token("credentials/relief");
+      assert.equal(
+        (await post("/workforce/review", relief, action)).status,
+        422,
+      );
+      await click(reviewer, "Cancel claimed review");
+      await reviewer.getByText("Contract review cancelled · " + task).waitFor();
+      await reviewer.locator('section[aria-busy="false"]').first().waitFor();
+      assert.equal((await doc(2)).status, 422);
+      assert.equal(
+        (
+          await post("/workforce/review", await token("credentials/relief"), {
+            task,
+            revision: 2,
+          })
+        ).status,
+        422,
+      );
+      const revision = Number(
+        (await operator.getByText(/^Waiting revision /).innerText())
+          .split(" ")
+          .at(-1),
+      );
+      const notifier = await login("credentials/notify");
+      await notifier.getByLabel("Waiting execution").fill(task);
+      await notifier.getByLabel("Waiting revision").fill(String(revision));
+      await click(notifier, "Deliver notification");
+      await notifier.getByText(task, { exact: true }).waitFor();
+      await click(operator, "Collect review outcome");
+      await operator.getByText("Contract review cancelled · " + task).waitFor();
+      const work = join(dir, "buyerlegal/.fastgentic/fixture");
+      const workforce = new DatabaseSync(join(work, "workforce/workforce.db"), {
+        readOnly: true,
+      });
+      const state = new DatabaseSync(join(work, "state/executions.sqlite"), {
+        readOnly: true,
+      });
+      try {
+        const saved = workforce
+          .prepare(
+            "SELECT phase,assignee FROM review JOIN offer USING(tenant,task) WHERE task=?",
+          )
+          .get(task);
+        assert.deepEqual({ ...saved }, { phase: "cancelled", assignee: null });
+        const status = state
+          .prepare(
+            "SELECT json_extract(record,'$.status') status FROM executions WHERE id=?",
+          )
+          .get(task);
+        assert.equal(status.status, "cancelled");
+      } finally {
+        workforce.close();
+        state.close();
+      }
+      await operator.screenshot({
+        path: join(shots, "cancelled-contract-review.png"),
+      });
+      await operator
+        .getByLabel("Original contract DOCX")
+        .setInputFiles(originalPath);
+      await click(operator, "Open contract review");
+      await operator.waitForFunction((previous) => {
+        const receipt = document.querySelector("code")?.textContent;
+        return receipt && receipt !== previous;
+      }, task);
+      const replacement = await operator.locator("code").innerText();
+      assert.notEqual(replacement, task);
+      await click(reviewer, "Refresh contract inbox");
+      await reviewer.locator("samp").filter({ hasText: replacement }).waitFor();
+      assert.equal(await reviewer.locator("samp").count(), 1);
+      console.log(
+        "Cancelled execution and workforce assignment",
+        task,
+        "reopened with fresh claim",
+        replacement,
+      );
+      return;
+    }
     await click(reviewer, "Retrieve original contract");
     const link = reviewer.getByRole("link", { name: "Download verified DOCX" });
     await link.waitFor();
@@ -246,6 +345,31 @@ try {
     await peer.screenshot({
       path: join(shots, "independent-contract-review.png"),
     });
+    await click(reviewer, "Withdraw submission");
+    await reviewer
+      .getByRole("button", { name: "Submit for peer review" })
+      .waitFor();
+    assert.equal((await verify("peer", approve)).status, 422);
+    await click(reviewer, "Submit for peer review");
+    await reviewer.getByText(/Submitted for independent review/).waitFor();
+    await click(peer, "Refresh peer inbox");
+    await click(peer, "Inspect submitted contract");
+    await click(peer, "Return for revision");
+    await peer.getByText(/Returned to author/).waitFor();
+    await click(reviewer, "Refresh contract inbox");
+    await reviewer
+      .getByRole("button", { name: "Submit for peer review" })
+      .waitFor();
+    await reviewer
+      .getByLabel("Review findings")
+      .fill(findings + " Peer revision addressed.");
+    await click(reviewer, "Submit for peer review");
+    await reviewer.getByText(/Submitted for independent review/).waitFor();
+    await click(peer, "Refresh peer inbox");
+    await click(peer, "Inspect submitted contract");
+    await peer
+      .getByText(findings + " Peer revision addressed.", { exact: true })
+      .waitFor();
     await click(peer, "Countersign contract");
     await peer.getByText(/Contract countersigned/).waitFor();
     assert.equal((await verify("peer", approve)).status, 422);
@@ -293,7 +417,7 @@ try {
       .fill(readFileSync(join(dir, "operator.token"), "utf8"));
     await click(operator, "Open workspace");
     assert.equal(await operator.locator("code").innerText(), task);
-    await click(operator, "Collect countersigned review");
+    await click(operator, "Collect review outcome");
     await operator.getByText(/Case review completed/).waitFor();
     await operator.screenshot({
       path: join(shots, "completed-contract-review.png"),
@@ -319,6 +443,19 @@ try {
           reviewed: report.reviewed,
         },
       );
+      const returns = db
+        .prepare(
+          "SELECT actor,action,artifact FROM review_history WHERE task=? AND action IN ('withdraw_submission','request_revision') ORDER BY revision",
+        )
+        .all(task);
+      assert.deepEqual(
+        returns.map((r) => [r.actor, r.action, r.artifact]),
+        [
+          ["reviewer", "withdraw_submission", report.reviewed],
+          ["peer", "request_revision", report.reviewed],
+        ],
+      );
+      console.log("Submitted version reopened", JSON.stringify(returns));
       console.log("Independent countersignature", JSON.stringify(signed));
       const events = store
         .prepare("SELECT body FROM events WHERE event_id=?")

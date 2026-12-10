@@ -219,3 +219,32 @@ test("invoice breakdown binds only declared minor units and preserves signed amo
   assert.doesNotMatch(draw(42), /private-ledger-entry/);
   assert.match(draw(0.5), /role="alert"/);
 });
+
+test("invoice upload controls declare bounded types, an accessible label and a disabled state", async () => {
+  const { FastgenticFileUpload } = await import("@fastgentic/react");
+  const spec = {
+    component: "FileUpload@1",
+    label: "Invoice receipt",
+    extensions: [".pdf"],
+    maxBytes: 4096,
+  };
+  const draw = (spec) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticFileUpload, {
+        spec,
+        disabled: true,
+        onSelect: () => {},
+      }),
+    );
+  assert.match(
+    draw(spec),
+    /<label>Invoice receipt<input[^>]+type="file"[^>]+accept="\.pdf"[^>]+disabled/,
+  );
+  for (const bad of [
+    { extensions: ["*"] },
+    { maxBytes: 0 },
+    { component: "FileUpload@2" },
+    { url: "https://example.invalid" },
+  ])
+    assert.match(draw({ ...spec, ...bad }), /role="alert"/);
+});

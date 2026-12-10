@@ -1,3 +1,4 @@
+import { fileUploadSchema } from "./upload.js";
 import { financialBreakdownSchema } from "./finance.js";
 import { z } from "zod";
 import { dateNegotiatorSchema } from "./dates.js";
@@ -12,6 +13,7 @@ import {
   documentViewerSchema,
 } from "./documents.js";
 export const presentationSchemas = {
+  "FileUpload@1": z.toJSONSchema(fileUploadSchema),
   "FinancialBreakdown@1": z.toJSONSchema(financialBreakdownSchema),
   "DocumentComparison@1": z.toJSONSchema(documentComparisonSchema),
   "DocumentVersionHistory@1": z.toJSONSchema(documentVersionHistorySchema),

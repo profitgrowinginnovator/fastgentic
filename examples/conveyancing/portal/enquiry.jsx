@@ -1,3 +1,4 @@
+import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FastgenticDocumentViewer,
@@ -154,14 +155,16 @@ export function Enquiry({ session }) {
             Receipt <code>{receipt}</code>
           </p>
           {can("respond") && row.status === "open" && (
-            <label>
-              Building completion certificate
-              <input
-                type="file"
-                accept=".md,text/plain,text/markdown"
-                onChange={(e) => setFile(e.target.files[0])}
-              />
-            </label>
+            <FastgenticFileUpload
+              spec={{
+                component: "FileUpload@1",
+                label: "Building completion certificate",
+                extensions: [".md"],
+                maxBytes: 2048,
+              }}
+              disabled={busy}
+              onSelect={setFile}
+            />
           )}
           {can("document_get") && row.evidence && (
             <button disabled={busy} onClick={() => void act("document_get")}>

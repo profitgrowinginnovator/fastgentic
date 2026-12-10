@@ -108,7 +108,7 @@ export function signProposal(row, execution, key) {
     signature: sign(null, bytes(envelope), key).toString("base64"),
   };
 }
-export async function receive(dir, envelope) {
+export async function receive(dir, envelope, apply) {
   const authority = read(join(dir, "proposal-authority.json"));
   const {
     source,
@@ -139,6 +139,7 @@ export async function receive(dir, envelope) {
     )
   )
     throw Error("Unauthorised proposal");
+  if (apply) return apply({ case_id, revision, price_pence });
   let r = await host(
     dir,
     "run",

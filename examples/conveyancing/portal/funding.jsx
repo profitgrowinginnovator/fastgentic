@@ -1,3 +1,4 @@
+import { FastgenticFileUpload } from "@fastgentic/react";
 import { GiftInbox } from "./gift-inbox.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -211,17 +212,19 @@ function Gift({ session, revision }) {
     <section aria-label="Gifted deposit evidence" aria-busy={busy}>
       <h2>Gifted deposit evidence</h2>
       {upload && (
-        <label>
-          Fictional gift declaration
-          <input
-            type="file"
-            accept=".md"
-            onChange={(e) => {
-              setState(null);
-              setFile(e.target.files[0]);
-            }}
-          />
-        </label>
+        <FastgenticFileUpload
+          spec={{
+            component: "FileUpload@1",
+            label: "Fictional gift declaration",
+            extensions: [".md"],
+            maxBytes: 2048,
+          }}
+          disabled={busy}
+          onSelect={(file) => {
+            setState(null);
+            setFile(file);
+          }}
+        />
       )}
       <button
         disabled={busy || (upload && !file)}

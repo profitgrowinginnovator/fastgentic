@@ -36,9 +36,16 @@ enum Action {
         #[serde(default)]
         outstanding_enquiries: Vec<String>,
     },
+    CancelReview,
     Release,
     Escalate,
     Submit {
+        reviewed: String,
+    },
+    WithdrawSubmission {
+        reviewed: String,
+    },
+    RequestRevision {
         reviewed: String,
     },
     PeerApprove {
@@ -175,6 +182,9 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             }
             findings=Some(text); ("draft","claimed")
         }
+        Action::CancelReview if assigned && phase=="claimed" => {
+            holder=None; ("cancel_review","cancelled")
+        }
         Action::Release if (assigned || supervisor) && phase=="claimed" => {
             holder=None;findings=None;("release","claimed")
         }
@@ -185,6 +195,14 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
                 params![ctx.tenant,req.task,original,reviewed],|r|r.get(0)).map_err(|_|ErrorCode::Unavailable)?;
             if !exists {return Err(ErrorCode::Conflict);}
             document=Some(reviewed); author=Some(ctx.actor.clone());("submit","submitted")
+        }
+        Action::WithdrawSubmission{reviewed} if assigned && phase=="submitted" && author.as_deref()==Some(&ctx.actor) => {
+            if document.as_deref()!=Some(&reviewed) {return Err(ErrorCode::Conflict);}
+            ("withdraw_submission","claimed")
+        }
+        Action::RequestRevision{reviewed} if peer_access => {
+            if document.as_deref()!=Some(&reviewed) {return Err(ErrorCode::Conflict);}
+            ("request_revision","claimed")
         }
         Action::PeerApprove{reviewed} if peer_access => {
             if document.as_deref()!=Some(&reviewed) {return Err(ErrorCode::Conflict);}

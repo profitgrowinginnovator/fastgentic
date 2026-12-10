@@ -133,13 +133,11 @@ async def text_sdk(port, token):
 
 
 def run():
-    pins = json.loads((root / "docs/evidence/pr-06a/scaling.json").read_bytes())[
-        "frozen"
-    ]
-    if os.environ.get("FASTGENTIC_QUALIFICATION_PINS"):
-        pins = json.loads(
-            Path(os.environ["FASTGENTIC_QUALIFICATION_PINS"]).read_bytes()
-        )
+    override = os.environ.get("FASTGENTIC_QUALIFICATION_PINS")
+    if override:
+        pins = json.loads(Path(override).read_bytes())
+    else:
+        pins = json.loads((root / "docs/evidence/pr-06a/scaling.json").read_bytes())["frozen"]
     for path in (host, compiler):
         assert digest(path) == pins[path.name]
     with tempfile.TemporaryDirectory(dir=out) as tmp:
@@ -311,7 +309,7 @@ def run():
                 from playwright.sync_api import sync_playwright
 
                 with sync_playwright() as pw:
-                    browser = pw.chromium.launch(headless=True, chromium_sandbox=True)
+                    browser = pw.chromium.launch(headless=True, chromium_sandbox=True, channel=os.environ.get("PLAYWRIGHT_CHANNEL"))
                     try:
                         page = browser.new_page()
 

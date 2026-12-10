@@ -100,7 +100,9 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         }
         Assignment::Collect { case_id, original } => {
             let row=tx.query_row("SELECT phase,reviewed,reviewer,peer,draft FROM review JOIN offer USING (tenant,task) WHERE tenant=? AND task=? AND case_id=? AND original=?", params![ctx.tenant,task,case_id,original],|r| Ok((r.get::<_,String>(0)?,r.get::<_,Option<String>>(1)?,r.get::<_,Option<String>>(2)?,r.get::<_,Option<String>>(3)?,r.get::<_,Option<String>>(4)?))).optional().map_err(|_|ErrorCode::Unavailable)?.ok_or(ErrorCode::Denied)?;
-            if row.0 != "completed" {
+            if row.0 == "cancelled" {
+                json!({"phase":"cancelled","case_id":case_id,"original":original})
+            } else if row.0 != "completed" {
                 json!({"phase":"pending"})
             } else {
                 json!({"phase":"completed","case_id":case_id,"original":original,"reviewed":row.1,"reviewer":row.2,"peer":row.3,"findings":row.4,"structured_findings":[{"document":original,"reviewed":row.1,"author":row.2,"text":row.4}],"outstanding_enquiries":crate::review::enquiries(&tx,&ctx.tenant,task)?})

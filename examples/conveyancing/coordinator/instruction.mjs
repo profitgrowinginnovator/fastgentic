@@ -22,7 +22,7 @@ export function instruct(role, case_id, key, earliest, latest) {
     signature: sign(null, message(request), key).toString("base64"),
   };
 }
-export async function onboard(dir, v) {
+export async function onboard(dir, v, apply) {
   const registration = read(join(dir, "actors.json"));
   const key = Object.hasOwn(roles, v.role) ? registration[v.role] : null;
   if (
@@ -33,6 +33,8 @@ export async function onboard(dir, v) {
     v.decision !== "instruct" ||
     !Number.isSafeInteger(v.earliest) ||
     !Number.isSafeInteger(v.latest) ||
+    v.earliest < 1 ||
+    v.latest > 36500 ||
     v.earliest > v.latest ||
     !Number.isSafeInteger(v.expiry) ||
     v.expiry <= Date.now() ||
@@ -40,7 +42,7 @@ export async function onboard(dir, v) {
   )
     throw Error("Denied instruction");
   const op = "instruct_" + v.role;
-  const r = await host(dir, "run", v.role, op, "coordinator." + op + "@1", {
+  const input = {
     case_id: v.case_id,
     actor: v.actor,
     fingerprint: sha(
@@ -49,7 +51,16 @@ export async function onboard(dir, v) {
     instruction: sha(message(v)),
     earliest: v.earliest,
     latest: v.latest,
-  });
+  };
+  if (apply) return apply(v.role, op, input);
+  const r = await host(
+    dir,
+    "run",
+    v.role,
+    op,
+    "coordinator." + op + "@1",
+    input,
+  );
   if (r.status !== "completed") throw Error("Instruction failed: " + r.failure);
   return JSON.parse(r.output_json);
 }

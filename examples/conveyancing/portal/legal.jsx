@@ -1,3 +1,4 @@
+import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FastgenticDocumentComparison,
@@ -42,7 +43,8 @@ export function Legal({ session }) {
     [download, setDownload] = useState(null),
     [enquiry, setEnquiry] = useState(""),
     [findings, setFindings] = useState(""),
-    [submitted, setSubmitted] = useState(null),
+    [returned, setReturned] = useState(null),
+    [cancelledReview, setCancelledReview] = useState(null),
     [peerReview, setPeerReview] = useState(null),
     [approved, setApproved] = useState(null),
     [error, setError] = useState(""),
@@ -125,6 +127,11 @@ export function Legal({ session }) {
         commit(setReceipt, delivered.execution);
       } else if (op === "resume") {
         const r = await session.client.resume(waiting.execution, c.signal);
+        if (r.status === "cancelled") {
+          commit(setCancelledReview, waiting.execution);
+          commit(setWaiting, null);
+          return;
+        }
         if (r.status !== "completed") throw Error("Review still waiting");
         const outcome = JSON.parse(r.output_json);
         if (
@@ -165,7 +172,33 @@ export function Legal({ session }) {
           c.signal,
           crypto.randomUUID(),
         );
-        commit(setSubmitted, task.task);
+        commit(setTasks, await session.client.listContractReviews(c.signal));
+      } else if (op === "cancel_review") {
+        await session.client.cancelClaimedReview(
+          task.task,
+          task.revision,
+          task.original,
+          c.signal,
+        );
+        commit(setCancelledReview, task.task);
+        commit(setTasks, await session.client.listContractReviews(c.signal));
+      } else if (op === "withdraw" || op === "return") {
+        await session.client.reopenSubmittedReview(
+          task.task,
+          task.revision,
+          task.original,
+          op === "withdraw" ? task.submitted : peerReview.reviewed,
+          op === "withdraw" ? "withdraw_submission" : "request_revision",
+          c.signal,
+        );
+        commit(setPeerReview, null);
+        commit(setReturned, task.task);
+        commit(
+          setTasks,
+          op === "withdraw"
+            ? await session.client.listContractReviews(c.signal)
+            : await session.client.listPeerReviews(c.signal),
+        );
       } else if (op === "peers") {
         commit(setPeerReview, null);
         commit(setTasks, await session.client.listPeerReviews(c.signal));
@@ -389,25 +422,31 @@ export function Legal({ session }) {
                   <FastgenticTaskActions
                     spec={peerActions}
                     busy={busy}
-                    commands={{ countersign: () => void action("approve", t) }}
+                    commands={{
+                      countersign: () => void action("approve", t),
+                      request_revision: () => void action("return", t),
+                    }}
                   />
                 </>
               )}
             </section>
           ))}
+          {returned && <p>Returned to author · {returned}</p>}
           {approved && <p>Contract countersigned · {approved}</p>}
         </>
       ) : engine ? (
         <>
           {!waiting && !completion && (
-            <label>
-              Original contract DOCX
-              <input
-                type="file"
-                accept=".docx"
-                onChange={(e) => setSourceFile(e.target.files[0] ?? null)}
-              />
-            </label>
+            <FastgenticFileUpload
+              spec={{
+                component: "FileUpload@1",
+                label: "Original contract DOCX",
+                extensions: [".docx"],
+                maxBytes: 6000,
+              }}
+              disabled={busy}
+              onSelect={setSourceFile}
+            />
           )}
           <button
             disabled={busy || !!waiting || !!completion || !sourceFile}
@@ -421,15 +460,35 @@ export function Legal({ session }) {
           <button disabled={busy} onClick={() => void action("inbox")}>
             Refresh contract inbox
           </button>
-          {submitted && <p>Submitted for independent review · {submitted}</p>}
           {tasks
-            .filter((t) => t.task !== submitted)
+            .filter((t) => t.submitted)
+            .map((t) => (
+              <section key={t.task}>
+                <p>Submitted for independent review · {t.task}</p>
+                <button
+                  disabled={busy}
+                  onClick={() => void action("withdraw", t)}
+                >
+                  Withdraw submission
+                </button>
+              </section>
+            ))}
+          {tasks
+            .filter((t) => !t.submitted)
             .map((t) => (
               <section key={t.task}>
                 <h2>Inspection period</h2>
                 <p>
                   Case task <samp>{t.task}</samp> · revision {t.revision}
                 </p>
+                {t.original && (
+                  <button
+                    disabled={busy}
+                    onClick={() => void action("cancel_review", t)}
+                  >
+                    Cancel claimed review
+                  </button>
+                )}
                 {t.revision > 0 && (
                   <button
                     disabled={busy}
@@ -450,21 +509,19 @@ export function Legal({ session }) {
                 )}
                 {t.revision > 0 && (
                   <section>
-                    <label>
-                      Editor-verified contract
-                      <input
-                        type="file"
-                        accept=".docx"
-                        onChange={(e) => {
-                          setAttached(null);
-                          setSelected(
-                            e.target.files[0]
-                              ? { task: t.task, file: e.target.files[0] }
-                              : null,
-                          );
-                        }}
-                      />
-                    </label>
+                    <FastgenticFileUpload
+                      spec={{
+                        component: "FileUpload@1",
+                        label: "Editor-verified contract",
+                        extensions: [".docx"],
+                        maxBytes: 6000,
+                      }}
+                      disabled={busy}
+                      onSelect={(file) => {
+                        setAttached(null);
+                        setSelected(file ? { task: t.task, file } : null);
+                      }}
+                    />
                     <button
                       disabled={busy || selected?.task !== t.task}
                       onClick={() => void action("attach", t)}
@@ -521,11 +578,12 @@ export function Legal({ session }) {
             ))}
         </>
       )}
+      {cancelledReview && <p>Contract review cancelled · {cancelledReview}</p>}
       {engine && waiting && (
         <section>
           <p>Waiting revision {waiting.revision}</p>
           <button disabled={busy} onClick={() => void action("resume")}>
-            Collect countersigned review
+            Collect review outcome
           </button>
         </section>
       )}

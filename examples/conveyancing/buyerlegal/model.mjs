@@ -1,9 +1,23 @@
+import { createServer } from "node:net";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { assets } from "../../travel/runtime.mjs";
 export async function startLegalModel(procs) {
   const addr = "127.0.0.1:49273";
+  const probe = createServer();
+  probe.listen({ host: "127.0.0.1", port: 49273, exclusive: true });
+  try {
+    await once(probe, "listening");
+  } catch (error) {
+    throw Error("Cannot start the legal model. Check loopback port 49273.", {
+      cause: error,
+    });
+  }
+  await new Promise((resolve, reject) =>
+    probe.close((error) => (error ? reject(error) : resolve())),
+  );
   const model = await procs.launch("ollama", ["serve"], {
     stdio: "ignore",
     env: {

@@ -103,7 +103,7 @@ To demonstrate the return from the external editor, choose `examples/conveyancin
 
 Enter the review findings and choose **Submit for peer review**. Open a separate browser profile with the credential in `willow-legal/credentials/peer`. Choose **Refresh peer inbox**, **Inspect submitted contract**, then **Download submitted DOCX**. Inspect the changes before selecting **Countersign contract**. The peer receives access only to submitted work matching their firm, case clearance and qualifications.
 
-The case operator’s original execution waits for a notification. To exercise the separate notification identity, open another browser profile with `willow-legal/credentials/notify`. Copy the execution receipt and waiting revision from the case operator’s screen, then select **Deliver notification**. Return to the operator’s screen and choose **Collect countersigned review**. The signed application reads the saved findings, document version and both signatories. Replaying the same notification carries the same event ID.
+The case operator’s original execution waits for a notification. To exercise the separate notification identity, open another browser profile with `willow-legal/credentials/notify`. Copy the execution receipt and waiting revision from the case operator’s screen, then select **Deliver notification**. Return to the operator’s screen and choose **Collect review outcome**. The signed application reads the saved findings, document version and both signatories. Replaying the same notification carries the same event ID.
 
 ### Send the proposed price for both clients’ signatures
 
@@ -169,6 +169,8 @@ node examples/conveyancing/portal/enquiry-transfer.mjs send willow-legal/buyerle
 fastgentic sdk serve willow-seller-live/sellerfirm --port 49419 --web-assets willow-seller-live/web --principal-digests willow-seller-live/principal-digests.json --token-file willow-seller-live/operator.token
 ```
 
+The six-workspace visitor launcher pairs the firms during preparation and delivers a completed, countersigned certificate enquiry automatically. After the case operator collects the outcome, refresh the seller enquiry inbox. The standalone commands above remain available for separately prepared workspaces.
+
 Pairing is a local operator action and keeps the signing key in the buyer firm's directory. The seller receives the approved certificate question and its task reference. Repeating the same valid handoff reuses the enquiry. The buyer firm's private findings, research and contract files stay in its own workspace.
 
 ### Review and sign exchange authority
@@ -194,10 +196,18 @@ To see progress across roles, select **Watch shared progress** after refreshing 
 
 ### Record a client's instruction
 
-In **Sale and dates**, sign in as the buyer or seller and refresh the case. Enter the earliest and latest acceptable case days and choose the matching personal signing key from `sale/credentials`. Select **Sign client instructions** and save the signed file. The local operator can record it within five minutes using the following command.
+In **Sale and dates**, sign in as the buyer or seller and refresh the case. Enter the earliest and latest acceptable case days and choose the matching personal signing key from `sale/credentials`. Select **Sign client instructions** and save the signed file. In the bundled visitor, save the downloaded file in `willow-visitor/instructions/` under its suggested filename within five minutes. The launcher submits it and the signed coordinator records the availability. For separately prepared workspaces use the following command.
 
 ```sh
 node examples/conveyancing/portal/record-instruction.mjs willow-visitor/sale/coordinator signed-instruction.json
 ```
 
 The signature binds the case, client, availability and expiry. Replaying the identical instruction returns the existing record. Both clients can then propose a date within their own window.
+
+
+Before countersignature, the assigned author can withdraw a submission. An independent peer can inspect the document and return it for revision. Refresh the author’s inbox, update the findings and submit again. The same task keeps its claim, original document and revision history. A stale countersignature is rejected.
+
+
+In the bundled visitor, a submitted buyer-firm price proposal is automatically delivered to the sale coordinator. The current accepted price changes only after the separate agreement execution receives both signed decisions.
+
+To cancel a claimed document review, the current reviewer selects **Cancel claimed review**. The task leaves the workforce inbox. Deliver the usual notification and choose **Collect review outcome** as the case operator. Opening another review creates a fresh execution and preserves the cancelled one.

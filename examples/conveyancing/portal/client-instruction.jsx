@@ -132,9 +132,15 @@ export function ClientInstruction({ session, record }) {
         </button>
       </form>
       {file && (
-        <a href={file} download={role + "-instruction.json"}>
-          Download signed instructions
-        </a>
+        <>
+          <p>
+            Save this file in the visitor’s instructions folder. The coordinator
+            verifies it before recording your availability.
+          </p>
+          <a href={file} download={role + "-instruction.json"}>
+            Download signed instructions
+          </a>
+        </>
       )}
       {error && <p role="alert">{error}</p>}
     </section>

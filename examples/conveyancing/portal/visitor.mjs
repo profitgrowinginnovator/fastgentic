@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import {
   mkdtempSync,
+  mkdirSync,
   copyFileSync,
   readFileSync,
   writeFileSync,
@@ -9,6 +10,7 @@ import {
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { watchEnquiries } from "./enquiry-relay.mjs";
 import { services } from "../../services.mjs";
 
 export const workspaces = [
@@ -101,7 +103,10 @@ export async function serveVisitor(root, procs = services()) {
     app,
     label,
   }));
+  mkdirSync(join(root, "instructions"), { recursive: true, mode: 0o700 });
   const result = await startWorkbench(entries, join(root, "web"), procs);
+  const relayController = new AbortController();
+  const relay = watchEnquiries(root, relayController.signal);
   let stop;
   const stopping = new Promise((resolve) => {
     stop = resolve;
@@ -118,7 +123,12 @@ export async function serveVisitor(root, procs = services()) {
       throw Error("A workspace stopped (" + (signal ?? code) + ")");
   } finally {
     for (const sig of ["SIGINT", "SIGTERM"]) process.off(sig, interrupt);
-    await result.close();
+    relayController.abort();
+    try {
+      await relay;
+    } finally {
+      await result.close();
+    }
   }
 }
 

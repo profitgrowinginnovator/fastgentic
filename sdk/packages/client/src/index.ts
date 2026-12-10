@@ -421,7 +421,19 @@ export class FastgenticClient {
         )
       )
         throw new FastgenticError("Invalid peer review");
-      return { task: row.task, revision: row.revision, original: row.original };
+      if (
+        row.submitted !== undefined &&
+        (op !== "list_contract_reviews" ||
+          typeof row.submitted !== "string" ||
+          !/^[a-f0-9]{64}$/.test(row.submitted))
+      )
+        throw new FastgenticError("Invalid submitted document reference");
+      return {
+        task: row.task,
+        revision: row.revision,
+        original: row.original,
+        ...(row.submitted === undefined ? {} : { submitted: row.submitted }),
+      };
     });
   }
   async shareReference(
@@ -688,6 +700,48 @@ export class FastgenticClient {
       enquiries: (review.outstanding_enquiries ?? []) as string[],
       bytes: await this.verifiedDocument(file, review.reviewed),
     };
+  }
+  async cancelClaimedReview(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ) {
+    const value = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op: "cancel_review" } },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.phase !== "cancelled" ||
+      value.revision !== revision + 1
+    )
+      throw new FastgenticError("Invalid cancelled review");
+    return value.revision;
+  }
+  async reopenSubmittedReview(
+    task: string,
+    revision: number,
+    original: string,
+    reviewed: string,
+    op: "withdraw_submission" | "request_revision",
+    signal?: AbortSignal,
+  ) {
+    const value = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op, reviewed } },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.phase !== "claimed" ||
+      value.revision !== revision + 1 ||
+      value.peer !== null ||
+      value.reviewed !== reviewed
+    )
+      throw new FastgenticError("Invalid reopened review");
+    return value.revision;
   }
   async approvePeerReview(
     task: string,

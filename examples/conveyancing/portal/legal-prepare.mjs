@@ -27,6 +27,7 @@ try {
     event_delivery: ["review-FG-CONV-001"],
     workspace_deployment: "deployment.json",
     components: [
+      "FileUpload@1",
       "RecordDetail@1",
       "TaskActions@1",
       "DocumentComparison@1",

@@ -69,7 +69,7 @@ try {
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
-    components: ["RecordDetail@1", "FinancialBreakdown@1"],
+    components: ["FileUpload@1", "RecordDetail@1", "FinancialBreakdown@1"],
     workforce_review: ["workforce", "workforce.claim@1", "workforce:list"],
     public: {
       ...Object.fromEntries(

@@ -29,6 +29,30 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
   const amounts = await region.locator("dd").allTextContents();
   assert.equal(amounts[0], "£625,000.00");
   assert.match(await page.locator("code").innerText(), /^local-/);
+  const upload = page.getByLabel("Fictional gift declaration");
+  const submit = page.getByRole("button", { name: "Submit gift evidence" });
+  for (const [name, bytes] of [
+    ["wrong.txt", 1],
+    ["empty.md", 0],
+    ["large.md", 2049],
+  ]) {
+    await upload.setInputFiles({
+      name,
+      mimeType: "text/plain",
+      buffer: Buffer.alloc(bytes),
+    });
+    await page.getByRole("alert").filter({ hasText: "2048 bytes" }).waitFor();
+    assert.equal(await submit.isDisabled(), true);
+  }
+  await upload.setInputFiles({
+    name: "declaration.md",
+    mimeType: "text/plain",
+    buffer: Buffer.from("test selection"),
+  });
+  assert.equal(await submit.isEnabled(), true);
+  console.log(
+    "File selection rejected empty, oversized and disallowed extension; accepted bounded markdown.",
+  );
   mkdirSync(join(work, "screenshots"), { recursive: true });
   await page.screenshot({
     path: join(work, "screenshots/funding-breakdown.png"),

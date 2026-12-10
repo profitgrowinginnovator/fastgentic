@@ -69,7 +69,7 @@ pub fn list(context: &Context, list: &str) -> Result<Vec<u8>, ErrorCode> {
         .as_millis();
     let db = Connection::open_with_flags("/data/workforce.db", OpenFlags::SQLITE_OPEN_READ_WRITE)
         .map_err(|_| ErrorCode::Unavailable)?;
-    let mut query = db.prepare("SELECT o.task,o.revision,r.original,o.assignee,o.case_id FROM offer o JOIN worker w ON w.tenant=o.tenant AND w.firm=o.firm
+    let mut query = db.prepare("SELECT o.task,o.revision,r.original,o.assignee,o.case_id,r.phase,r.reviewed FROM offer o JOIN worker w ON w.tenant=o.tenant AND w.firm=o.firm
         JOIN clearance c ON c.tenant=o.tenant AND c.actor=w.actor AND c.case_id=o.case_id
         JOIN qualification q ON q.tenant=o.tenant AND q.actor=w.actor AND q.skill=o.skill AND q.jurisdiction=o.jurisdiction
         JOIN review r ON r.tenant=o.tenant AND r.task=o.task
@@ -94,6 +94,9 @@ pub fn list(context: &Context, list: &str) -> Result<Vec<u8>, ErrorCode> {
                         && assigned.as_deref() == Some(&context.actor)
                         && context.scopes.contains(&format!("fs:editor:{case_id}")))
                 {
+                    if !peer_reviews && r.get::<_, String>(5)? == "submitted" {
+                        row["submitted"] = r.get::<_, String>(6)?.into();
+                    }
                     row["original"] = r.get::<_, String>(2)?.into();
                 }
                 Ok(row)
