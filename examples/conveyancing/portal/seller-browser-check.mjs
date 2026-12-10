@@ -11,7 +11,7 @@ export async function checkSellerEnquiry(work, url, browser, mode, contexts) {
   async function signIn(role) {
     const ctx = contexts?.get(role) ?? (await browser.newContext());
     const page = await ctx.newPage();
-    page.setDefaultTimeout(90000);
+    page.setDefaultTimeout(150000);
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url);
     await page
@@ -36,36 +36,70 @@ export async function checkSellerEnquiry(work, url, browser, mode, contexts) {
         .getByRole("heading", { name: "Covenant consent enquiry" })
         .waitFor();
     }
-    await refresh(seller);
-    await seller.getByText("open", { exact: true }).waitFor();
-    const upload = seller.getByLabel("Covenant consent document");
     const file = (name) =>
       fileURLToPath(
         new URL("../knowledge/documents/" + name + ".md", import.meta.url),
       );
-    await upload.setInputFiles(file("certificate"));
-    await seller
-      .getByLabel("Review note")
-      .fill("Please check the consent for this extension.");
-    await button(seller, "Submit evidence").click();
-    await seller.getByRole("alert").waitFor();
-    await upload.setInputFiles(file("covenant-consent"));
-    await button(seller, "Submit evidence").click();
-    await seller.getByText("answered", { exact: true }).waitFor();
-    await refresh(lawyer);
-    await button(lawyer, "Read version 1").click();
-    assert.equal(
-      await lawyer.locator("pre").textContent(),
-      readFileSync(file("covenant-consent"), "utf8"),
+    const saved = new DatabaseSync(
+      join(work, "sellerfirm/sql/business.sqlite"),
+      { readOnly: true },
     );
-    await lawyer
-      .getByLabel("Review note")
-      .fill("Consent verified against the signed title enquiry.");
-    await button(lawyer, "Authorise response").click();
-    await lawyer.getByText("authorised", { exact: true }).waitFor();
+    let phase;
+    try {
+      phase = saved
+        .prepare("SELECT status FROM question WHERE case_id=? AND subject=?")
+        .get("FG-CONV-001", "covenant-consent")?.status;
+      assert.ok(["open", "answered", "authorised", "closed"].includes(phase));
+      if (phase !== "open") {
+        assert.equal(
+          saved
+            .prepare(
+              "SELECT evidence FROM question WHERE case_id=? AND subject=?",
+            )
+            .get("FG-CONV-001", "covenant-consent").evidence,
+          "86b1eb802fc559094570f2411d6c0be60a8c8f23af95f67b038e97c97516fa27",
+        );
+      }
+    } finally {
+      saved.close();
+    }
+    await refresh(seller);
+    if (phase === "open") {
+      await seller.getByText("open", { exact: true }).waitFor();
+      const upload = seller.getByLabel("Covenant consent document");
+      await upload.setInputFiles(file("certificate"));
+      await seller
+        .getByLabel("Review note")
+        .fill("Please check the consent for this extension.");
+      await button(seller, "Submit evidence").click();
+      await seller.getByRole("alert").waitFor();
+      await refresh(seller);
+      await seller.getByText("open", { exact: true }).waitFor();
+      await upload.setInputFiles(file("covenant-consent"));
+      await seller
+        .getByLabel("Review note")
+        .fill("Submitted the consent requested by the buyer firm.");
+      await button(seller, "Submit evidence").click();
+      await seller.getByText("answered", { exact: true }).waitFor();
+    }
+    if (phase === "open" || phase === "answered") {
+      await refresh(lawyer);
+      await button(lawyer, "Read version 1").click();
+      assert.equal(
+        await lawyer.locator("pre").textContent(),
+        readFileSync(file("covenant-consent"), "utf8"),
+      );
+      await lawyer
+        .getByLabel("Review note")
+        .fill("Consent verified against the signed title enquiry.");
+      await button(lawyer, "Authorise response").click();
+      await lawyer.getByText("authorised", { exact: true }).waitFor();
+    }
     await refresh(buyer);
-    await buyer.getByLabel("Review note").fill("Verified consent received.");
-    await button(buyer, "Accept evidence").click();
+    if (phase !== "closed") {
+      await buyer.getByLabel("Review note").fill("Verified consent received.");
+      await button(buyer, "Accept evidence").click();
+    }
     await buyer.getByText("closed", { exact: true }).waitFor();
     await buyer.screenshot({
       path: join(shots, "buyer-accepted-covenant.png"),

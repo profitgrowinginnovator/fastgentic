@@ -176,10 +176,24 @@ function EvidenceRequest({ session, subject }) {
           return;
         }
       }
-      const current = await invoke(
-        can("enquiry_inbox") ? "enquiry_inbox" : "enquiry_status",
-        base,
-      );
+      let current;
+      const query = can("enquiry_inbox") ? "enquiry_inbox" : "enquiry_status";
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          current = await invoke(query, base);
+          break;
+        } catch (error) {
+          if (
+            controller.signal.aborted ||
+            attempt === 2 ||
+            ![422, 429, 503, 504].includes(error.status)
+          )
+            throw error;
+          await new Promise((resolve) =>
+            setTimeout(resolve, 500 * (attempt + 1)),
+          );
+        }
+      }
       if (!controller.signal.aborted) {
         setRow(current.data);
         setReceipt(current.id);
