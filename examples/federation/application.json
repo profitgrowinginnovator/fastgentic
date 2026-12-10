@@ -1,0 +1,454 @@
+{
+  "application_id": "propertyservices",
+  "version": "1.0.0",
+  "schema_version": "1.0",
+  "capabilities": {
+    "order_search": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "search_service",
+        "tool": "order_search",
+        "inputs": {
+          "case_id": "text",
+          "idempotency_key": "text",
+          "search": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "status": "text",
+          "report": "text"
+        },
+        "correlate": [
+          "case_id"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:search_service",
+        "mcp:tool:order_search",
+        "tcp:connect:127.0.0.1:49531"
+      ]
+    },
+    "search_status": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "search_service",
+        "tool": "search_status",
+        "inputs": {
+          "case_id": "text",
+          "receipt": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:search_service",
+        "mcp:tool:search_status",
+        "tcp:connect:127.0.0.1:49531"
+      ]
+    },
+    "get_search_report": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "search_service",
+        "tool": "get_search_report",
+        "inputs": {
+          "case_id": "text",
+          "receipt": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "status": "text",
+          "report": "text"
+        },
+        "correlate": [
+          "case_id",
+          "receipt"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:search_service",
+        "mcp:tool:get_search_report",
+        "tcp:connect:127.0.0.1:49531"
+      ]
+    },
+    "request_check": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "identity_service",
+        "tool": "request_check",
+        "inputs": {
+          "case_id": "text",
+          "idempotency_key": "text",
+          "evidence_digest": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "status": "text",
+          "evidence_digest": "text"
+        },
+        "correlate": [
+          "case_id",
+          "evidence_digest"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:identity_service",
+        "mcp:tool:request_check",
+        "tcp:connect:127.0.0.1:49532"
+      ]
+    },
+    "get_check_result": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "identity_service",
+        "tool": "get_check_result",
+        "inputs": {
+          "case_id": "text",
+          "receipt": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "status": "text",
+          "evidence_digest": "text"
+        },
+        "correlate": [
+          "case_id",
+          "receipt"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:identity_service",
+        "mcp:tool:get_check_result",
+        "tcp:connect:127.0.0.1:49532"
+      ]
+    },
+    "get_mortgage_status": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "bank_service",
+        "tool": "get_mortgage_status",
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer"
+        },
+        "outputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "approved_pence": "integer",
+          "price_pence": "integer"
+        },
+        "correlate": [
+          "case_id",
+          "revision"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:bank_service",
+        "mcp:tool:get_mortgage_status",
+        "tcp:connect:127.0.0.1:49533"
+      ]
+    },
+    "get_funds_confirmation": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "bank_service",
+        "tool": "get_funds_confirmation",
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer"
+        },
+        "outputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "confirmed_pence": "integer"
+        },
+        "correlate": [
+          "case_id",
+          "revision"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:bank_service",
+        "mcp:tool:get_funds_confirmation",
+        "tcp:connect:127.0.0.1:49533"
+      ]
+    },
+    "verify_payment_details": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "bank_service",
+        "tool": "verify_payment_details",
+        "inputs": {
+          "case_id": "text",
+          "reference": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "matches": "boolean"
+        },
+        "correlate": [
+          "case_id"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:bank_service",
+        "mcp:tool:verify_payment_details",
+        "tcp:connect:127.0.0.1:49533"
+      ]
+    },
+    "get_availability": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "calendar_service",
+        "tool": "get_availability",
+        "inputs": {
+          "case_id": "text",
+          "day": "integer"
+        },
+        "outputs": {
+          "case_id": "text",
+          "day": "integer",
+          "available": "boolean"
+        },
+        "correlate": [
+          "case_id",
+          "day"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:calendar_service",
+        "mcp:tool:get_availability",
+        "tcp:connect:127.0.0.1:49534"
+      ]
+    },
+    "reserve_completion_slot": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "calendar_service",
+        "tool": "reserve_completion_slot",
+        "inputs": {
+          "case_id": "text",
+          "idempotency_key": "text",
+          "day": "integer"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "day": "integer",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id",
+          "day"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:calendar_service",
+        "mcp:tool:reserve_completion_slot",
+        "tcp:connect:127.0.0.1:49534"
+      ]
+    },
+    "cancel_reservation": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "calendar_service",
+        "tool": "cancel_reservation",
+        "inputs": {
+          "case_id": "text",
+          "idempotency_key": "text",
+          "reservation": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:calendar_service",
+        "mcp:tool:cancel_reservation",
+        "tcp:connect:127.0.0.1:49534"
+      ]
+    },
+    "request_signature": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "registry_service",
+        "tool": "request_signature",
+        "inputs": {
+          "case_id": "text",
+          "idempotency_key": "text",
+          "document": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "document": "text",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id",
+          "document"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:registry_service",
+        "mcp:tool:request_signature",
+        "tcp:connect:127.0.0.1:49535"
+      ]
+    },
+    "get_signature_status": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "registry_service",
+        "tool": "get_signature_status",
+        "inputs": {
+          "case_id": "text",
+          "receipt": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "document": "text",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id",
+          "receipt"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:registry_service",
+        "mcp:tool:get_signature_status",
+        "tcp:connect:127.0.0.1:49535"
+      ]
+    },
+    "submit_registration": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "registry_service",
+        "tool": "submit_registration",
+        "inputs": {
+          "case_id": "text",
+          "idempotency_key": "text",
+          "document": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "document": "text",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id",
+          "document"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:registry_service",
+        "mcp:tool:submit_registration",
+        "tcp:connect:127.0.0.1:49535"
+      ]
+    },
+    "get_registration_status": {
+      "kind": "fastgentic.mcp-tool@1",
+      "config": {
+        "target": "registry_service",
+        "tool": "get_registration_status",
+        "inputs": {
+          "case_id": "text",
+          "receipt": "text"
+        },
+        "outputs": {
+          "case_id": "text",
+          "receipt": "text",
+          "document": "text",
+          "status": "text"
+        },
+        "correlate": [
+          "case_id",
+          "receipt"
+        ]
+      },
+      "permissions": [
+        "fs:mcp-client",
+        "invoke:registry_service",
+        "mcp:tool:get_registration_status",
+        "tcp:connect:127.0.0.1:49535"
+      ]
+    }
+  },
+  "exports": {
+    "order_search": {
+      "protocols": []
+    },
+    "search_status": {
+      "protocols": []
+    },
+    "get_search_report": {
+      "protocols": []
+    },
+    "request_check": {
+      "protocols": []
+    },
+    "get_check_result": {
+      "protocols": []
+    },
+    "get_mortgage_status": {
+      "protocols": []
+    },
+    "get_funds_confirmation": {
+      "protocols": []
+    },
+    "verify_payment_details": {
+      "protocols": []
+    },
+    "get_availability": {
+      "protocols": []
+    },
+    "reserve_completion_slot": {
+      "protocols": []
+    },
+    "cancel_reservation": {
+      "protocols": []
+    },
+    "request_signature": {
+      "protocols": []
+    },
+    "get_signature_status": {
+      "protocols": []
+    },
+    "submit_registration": {
+      "protocols": []
+    },
+    "get_registration_status": {
+      "protocols": []
+    }
+  }
+}

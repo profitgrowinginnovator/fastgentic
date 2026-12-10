@@ -14,6 +14,7 @@ import { root, assets, release, read, write, sha } from "./travel/runtime.mjs";
 const variant = process.argv[2];
 const allowed = [
   "advisory",
+  "federation",
   "parallel",
   "audited-workforce",
   "travel",
@@ -158,7 +159,65 @@ function invoiceRegistry() {
     extension(reg7, spec, name + "-runtime");
   }
 }
-if (variant === "advisory") {
+if (variant === "federation") {
+  const dir = join(assets, "pr-19"),
+    reg = registry(join(dir, "registry"));
+  const source = example("federation/application.json"),
+    app = read(source);
+  cargo("-p", "fastgentic-records", "--bin", "mcp-tool-runtime");
+  const configs = Object.values(app.capabilities);
+  const identifier = { type: "string", pattern: "^[A-Za-z0-9_]{1,80}$" };
+  const fields = {
+    type: "object",
+    maxProperties: 64,
+    additionalProperties: { enum: ["text", "integer", "boolean", "integers"] },
+  };
+  extension(
+    reg,
+    {
+      id: "fastgentic.mcp-tool@1",
+      definition_schema: {
+        type: "object",
+        properties: {
+          kind: { const: "fastgentic.mcp-tool@1" },
+          config: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              target: identifier,
+              tool: identifier,
+              inputs: fields,
+              outputs: fields,
+              correlate: { type: "array", maxItems: 16, items: identifier },
+            },
+            required: ["target", "tool", "inputs", "outputs", "correlate"],
+          },
+        },
+        required: ["kind", "config"],
+      },
+      input_schema: { type: "object" },
+      output_schema: { type: "object" },
+      permissions: [...new Set(configs.flatMap((c) => c.permissions))].sort(),
+      effects: "calls",
+      execution: "checkpointed",
+      requires: [],
+      bindings: {},
+      lowering: null,
+      conformance: ["property-services"],
+    },
+    "mcp-tool",
+    "mcp-tool-runtime",
+  );
+  product(source, reg, join(dir, "propertyservices"));
+  buildInfra(["protocol-adapters"], ["execution-history"]);
+  write(
+    join(dir, "infrastructure.lock.json"),
+    compose(
+      example("federation/profile.json"),
+      join(dir, "infrastructure.wasm"),
+    ),
+  );
+} else if (variant === "advisory") {
   const dir = join(assets, "pr-17/advisory");
   cargo("-p", "fastgentic-ai-capabilities", "--bin", "advisory-runtime");
   const reg = registry(join(dir, "registry"));
