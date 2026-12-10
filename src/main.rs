@@ -372,7 +372,7 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         return Ok(());
     }
     if let Some(result) = operations::dispatch(&cli, &install).await? {
-        if !cli.quiet && !matches!(cli.command, Action::Run { .. }) {
+        if !cli.quiet && !result.is_null() {
             println!(
                 "{}",
                 if cli.json {

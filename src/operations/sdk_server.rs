@@ -58,6 +58,7 @@ struct Server {
     profile: Value,
     guest: u16,
     token: String,
+    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], std::time::Instant>>,
     authority: String,
     gate: std::sync::Arc<Semaphore>,
 }
@@ -166,6 +167,7 @@ impl Server {
             guest,
             token,
             authority,
+            sessions: Default::default(),
             gate: std::sync::Arc::new(Semaphore::new(1)),
             work: tmp,
         })
@@ -263,6 +265,7 @@ impl Server {
         }
         let known = [
             "/agent",
+            "/local-access-token",
             "/history",
             "/snapshot",
             "/share-reference",
@@ -285,13 +288,19 @@ impl Server {
             return Ok(reply(403, json!({})));
         }
         let expected = Sha256::digest(format!("Bearer {}", self.token).as_bytes());
-        let received = Sha256::digest(
+        let received: [u8; 32] = Sha256::digest(
             req.headers()
                 .get("authorization")
                 .map(|v| v.as_bytes())
                 .unwrap_or_default(),
-        );
-        if expected != received {
+        )
+        .into();
+        let session_valid = self
+            .sessions
+            .borrow()
+            .get(&received)
+            .is_some_and(|expiry| *expiry > std::time::Instant::now());
+        if expected.as_slice() != received && (path == "/local-access-token" || !session_valid) {
             return Ok(reply(401, json!({})));
         }
         let Some(length) = req
@@ -323,6 +332,25 @@ impl Server {
         let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
             return Ok(reply(400, json!({})));
         };
+        if path == "/local-access-token" {
+            if data != json!({}) {
+                return Ok(reply(400, json!({})));
+            }
+            let mut sessions = self.sessions.borrow_mut();
+            let now = std::time::Instant::now();
+            sessions.retain(|_, end| *end > now);
+            if sessions.len() >= 64 {
+                return Ok(reply(429, json!({})));
+            }
+            let mut bytes = [0; 32];
+            getrandom::fill(&mut bytes)?;
+            let token = hex::encode(bytes);
+            sessions.insert(
+                Sha256::digest(format!("Bearer {token}")).into(),
+                now + Duration::from_secs(20),
+            );
+            return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
+        }
         let permit =
             match tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
                 .await
@@ -477,7 +505,7 @@ impl Server {
     }
 }
 
-pub(super) async fn serve(
+pub(crate) async fn serve(
     lib: &Path,
     source: &Path,
     port: u16,

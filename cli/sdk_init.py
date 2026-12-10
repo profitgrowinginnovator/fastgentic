@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import plistlib
 from pathlib import Path
 import shutil
 import tarfile
@@ -45,6 +46,44 @@ def native_project(packages, dest):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(contents.extractfile(entry).read())
                 path.chmod(0o755 if path.name == "gradlew" else 0o644)
+    main = dest / "android/app/src/main"
+    manifest = main / "AndroidManifest.xml"
+    manifest.write_text(manifest.read_text().replace(
+        '<uses-permission android:name="android.permission.INTERNET" />',
+        '<uses-permission android:name="android.permission.INTERNET" />\n'
+        '    <uses-permission android:name="android.permission.CAMERA" />\n'
+        '    <uses-feature android:name="android.hardware.camera" android:required="false" />',
+    ).replace(
+        'android:usesCleartextTraffic="${usesCleartextTraffic}"',
+        'android:networkSecurityConfig="@xml/network_security_config"',
+    ))
+    policy = main / "res/xml/network_security_config.xml"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_text("""<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>
+""")
+    plist = dest / "ios/HelloWorld/Info.plist"
+    info = plistlib.loads(plist.read_bytes())
+    info["NSCameraUsageDescription"] = "Take a photo of a document you choose for this workspace."
+    info["NSPhotoLibraryUsageDescription"] = "Choose a document photo to preview in this workspace."
+    plist.write_bytes(plistlib.dumps(info, sort_keys=False))
+    # AndroidX publishes this picker dependency in Google's Maven repository.
+    with (dest / "android/build.gradle").open("a") as build:
+        build.write("""
+allprojects {
+    repositories {
+        exclusiveContent {
+            forRepository { google() }
+            filter { includeGroup("androidx.exifinterface") }
+        }
+    }
+}
+""")
     gradle = dest / "android/app/build.gradle"
     text = gradle.read_text()
     begin = text.index("    signingConfigs {")
@@ -77,7 +116,12 @@ def generate(lib, action):
         vendor.mkdir()
         if native:
             manifest = native_project(packages, stage)
-            shutil.copyfile(lib / "sdk/NativeApp.jsx", stage / "App.jsx")
+            shutil.copyfile(lib / "sdk/NativeApp.jsx", stage / "NativeApp.jsx")
+            shutil.copyfile(lib / "sdk/StarterApp.jsx", stage / "App.jsx")
+            manifest["dependencies"]["react-native-nitro-fetch"] = "1.11.0"
+            manifest["dependencies"]["react-native-nitro-modules"] = "0.37.2"
+            manifest["dependencies"]["react-native-image-picker"] = "8.3.0"
+            manifest["dependencies"]["react-native-keychain"] = "11.0.0"
             shutil.copyfile(lib / "sdk/babel.config.js", stage / "babel.config.js")
             manifest["devDependencies"][
                 "@babel/plugin-transform-export-namespace-from"

@@ -35,7 +35,7 @@ def run(*args):
 
 
 def prepare(version):
-    if not re.fullmatch(r"0\.1\.[1-9][0-9]*", version):
+    if not re.fullmatch(r"0\.2\.(?:0|[1-9][0-9]*)", version):
         raise ValueError("invalid release version")
     key = (ROOT / "scripts/binstall/release.pub").read_text().splitlines()[-1]
     crate = ROOT / "dist/crate"
@@ -108,6 +108,9 @@ def publish(version):
         gh("release", "create", tag, "--repo", REPO, "--target", head, "--draft",
            "--title", f"Fastgentic {version}", "--notes", "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64.")
     names = [s["url"].split("/")[-1] for s in meta.values()]
+    if version == "0.2.0":
+        names.extend("fastgentic-engines-" + target + ".zip" for target in TARGETS
+                     if target not in ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu"))
     if existing is None or existing["draft"]:
         gh("release", "upload", tag, "--repo", REPO, "--clobber",
            *(str(DIST / (name + ext)) for name in names for ext in ("", ".sig")))

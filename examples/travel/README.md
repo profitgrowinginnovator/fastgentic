@@ -7,6 +7,8 @@ The traveller is in Edinburgh with a cancelled flight to London. The first runna
 | 18:40 train | 21:05 | £145 | Within the £250 limit |
 | 19:30 flight | 20:50 | £385 | Manager approval required |
 
+The [source-checkout approval demo](approval/README.md) adds an A2A client, durable traveller and manager prompts, policy retrieval and a separate booking supplier.
+
 ## Run locally
 
 Use a CLI release that lists `--example` under `fastgentic init --help`. The [installer and prerequisites](../../README.md#install-and-run-locally) apply. Everything below runs offline with the bundled registry and compiler. No model, airline credentials or GCP project is required.
@@ -53,20 +55,17 @@ cmp exported.json second.json
 
 ## Exercise the synthetic MCP supplier
 
-From a checkout, install the pinned Python client/server dependencies into a virtual environment and run the integration check:
+Use the official MCP SDK on Node 24. From the checkout run:
 
 ```sh
-python3 -m venv .venv-travel
-.venv-travel/bin/pip install -r scripts/pr08/requirements.txt
-.venv-travel/bin/python examples/travel/mcp/check.py
+npm ci --prefix examples/travel/mcp --ignore-scripts
+npm test --prefix examples/travel/mcp
 ```
 
 The supplier uses MCP Streamable HTTP on loopback with a disposable bearer token. It reports the cancelled FG101, searches both alternatives and records simulated reservations in a temporary SQLite database. Replaying the same case and option returns the original reference across a supplier restart. A different option for an already booked case is rejected. The database represents the mock supplier’s reservations.
 
-With the [qualified outbound profile](../../docs/evidence/PR-08.md) and [pinned host](../../docs/evidence/PR-11.md) present, append `--signed-client` to exercise all three tools through the WASI MCP client. The standalone supplier test has a booking grant solely to test that interface. The application policy flow has no such grant. The end-to-end journey still needs the approval-controlled booking call.
+The [approval journey](approval/README.md) exercises the signed outbound WASI client with separate research and booking grants.
 
-## Remaining traveller journey
+## Qualification status
 
-The fare assessment uses the two fixed offers in the signed application. It performs no search or booking. PR-15 remains open for the authenticated human-task lifecycle, wiring the MCP tools into the approved business flow, policy retrieval, recorded recommendation, traveller and manager tasks, and idempotent booking after approval. The existing A2A adapter implements SendMessage. Its handler returns method-not-found for GetTask and rejects follow-ups carrying taskId or contextId. A client cannot yet watch this travel case through both pauses.
-
-The next slice is to bind traveller and manager identities to expiring, durable human tasks. Then bind authenticated travel MCP tools and policy retrieval, attach the recommendation worker with no booking grant, and qualify the manager and retry paths. A2A status and continuation need tenant- and actor-bound execution access. The local work can proceed independently of Cloud Run and mobile qualification.
+The release commands above exercise the fare and case capabilities. The source checkout has a separate application definition for the approval journey. Its signed research and booking routes use distinct credentials. See the [current milestone evidence](../../docs/evidence/PR-15.md) for the checks that have passed.

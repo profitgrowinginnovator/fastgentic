@@ -65,6 +65,58 @@ fn native_template(packages: &Path, dest: &Path) -> Result<Value> {
             )?;
         }
     }
+    let android = dest.join("android/app/src/main");
+    let manifest = android.join("AndroidManifest.xml");
+    let xml = fs::read_to_string(&manifest)?
+        .replace(
+            r#"<uses-permission android:name="android.permission.INTERNET" />"#,
+            r#"<uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />"#,
+        )
+        .replace(
+            r#"android:usesCleartextTraffic="${usesCleartextTraffic}""#,
+            r#"android:networkSecurityConfig="@xml/network_security_config""#,
+        );
+    fs::write(manifest, xml)?;
+    fs::create_dir_all(android.join("res/xml"))?;
+    fs::write(
+        android.join("res/xml/network_security_config.xml"),
+        include_str!("android-network.xml"),
+    )?;
+    let plist = dest.join("ios/HelloWorld/Info.plist");
+    let xml = fs::read_to_string(&plist)?;
+    let end = xml
+        .rfind("</dict>")
+        .ok_or("invalid iOS template property list")?;
+    fs::write(
+        &plist,
+        format!(
+            "{}{}{}",
+            &xml[..end],
+            r#"<key>NSCameraUsageDescription</key>
+    <string>Take a photo of a document you choose for this workspace.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose a document photo to preview in this workspace.</string>
+"#,
+            &xml[end..]
+        ),
+    )?;
+    fs::OpenOptions::new()
+        .append(true)
+        .open(dest.join("android/build.gradle"))?
+        .write_all(
+            br#"
+allprojects {
+    repositories {
+        exclusiveContent {
+            forRepository { google() }
+            filter { includeGroup("androidx.exifinterface") }
+        }
+    }
+}
+"#,
+        )?;
     let gradle = dest.join("android/app/build.gradle");
     let text = fs::read_to_string(&gradle)?;
     let begin = text
@@ -81,7 +133,7 @@ fn native_template(packages: &Path, dest: &Path) -> Result<Value> {
     )?;
     read(dest.join("package.json"))
 }
-pub(super) fn init(lib: &Path, dir: &Path, target: &SdkTarget, packages: &Path) -> Result<Value> {
+pub(crate) fn init(lib: &Path, dir: &Path, target: &SdkTarget, packages: &Path) -> Result<Value> {
     let dest = std::path::absolute(dir)?;
     if dest.symlink_metadata().is_ok() {
         return Err("destination already exists; choose a new starter directory".into());
@@ -97,7 +149,16 @@ pub(super) fn init(lib: &Path, dir: &Path, target: &SdkTarget, packages: &Path) 
     fs::create_dir(root.join("vendor"))?;
     let mut manifest = if native {
         let mut m = native_template(packages, root)?;
-        fs::copy(lib.join("sdk/NativeApp.jsx"), root.join("App.jsx"))?;
+        fs::copy(lib.join("sdk/NativeApp.jsx"), root.join("NativeApp.jsx"))?;
+        fs::copy(lib.join("sdk/StarterApp.jsx"), root.join("App.jsx"))?;
+        for (name, version) in [
+            ("react-native-nitro-fetch", "1.11.0"),
+            ("react-native-nitro-modules", "0.37.2"),
+            ("react-native-image-picker", "8.3.0"),
+            ("react-native-keychain", "11.0.0"),
+        ] {
+            m["dependencies"][name] = json!(version);
+        }
         fs::copy(
             lib.join("sdk/babel.config.js"),
             root.join("babel.config.js"),

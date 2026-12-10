@@ -211,6 +211,10 @@ fn assemble(
             "examples/embedded-react-native/NativeApp.jsx",
             "NativeApp.jsx",
         ),
+        (
+            "examples/embedded-react-native/StarterApp.jsx",
+            "StarterApp.jsx",
+        ),
         ("sdk/babel.config.js", "babel.config.js"),
     ] {
         copy(src, lib.join("sdk").join(dest))?;
@@ -289,7 +293,7 @@ const WINDOWS_FILES: [&str; 2] = [
     "crates/kernel/src/filesystem/windows.rs",
 ];
 
-fn windows_overlay(destination: Option<&Path>) -> Result<()> {
+fn verify_windows_overlay() -> Result<()> {
     let pins = read("scripts/binstall/windows-engine.json")?;
     if pins
         .as_object()
@@ -303,13 +307,41 @@ fn windows_overlay(destination: Option<&Path>) -> Result<()> {
         if pins[path] != hex::encode(Sha256::digest(&bytes)) {
             return Err(format!("Windows engine source pin differs for {path}").into());
         }
-        if let Some(root) = destination {
-            let file = root.join(path);
-            fs::create_dir_all(file.parent().unwrap())?;
-            fs::write(file, bytes)?;
-        }
     }
     Ok(())
+}
+
+fn restore_native_toolchain(work: &Path, target: &str) -> Result<PathBuf> {
+    let pins = read("scripts/binstall/v0.2.0-tool-installers.json")?;
+    let installer = Path::new("target/qualified-tool-installer")
+        .join(format!("fastgentic{}", std::env::consts::EXE_SUFFIX));
+    if pins[target] != hash(&installer)? {
+        return Err(format!("restore the signed v0.2.0 installer for {target}").into());
+    }
+    let cache = work.join("tool-cache");
+    fs::create_dir(&cache)?;
+    run(Command::new(installer)
+        .arg("--version")
+        .env("XDG_CACHE_HOME", &cache)
+        .env("LOCALAPPDATA", &cache))?;
+    let mut pending = vec![cache];
+    let mut roots = Vec::new();
+    while let Some(dir) = pending.pop() {
+        if dir.ends_with("libexec/fastgentic") {
+            roots.push(dir);
+            continue;
+        }
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            if entry.file_type()?.is_dir() {
+                pending.push(entry.path());
+            }
+        }
+    }
+    if roots.len() != 1 {
+        return Err("expected one verified Fastgentic release".into());
+    }
+    Ok(roots.remove(0))
 }
 
 pub(super) fn build(target: &str, version: &str) -> Result<()> {
@@ -327,7 +359,6 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         BASE,
         "HEAD",
         "--",
-        "components",
         "wit",
         "crates/kernel",
         "crates/compiler",
@@ -337,7 +368,16 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         ":(exclude)crates/kernel/src/filesystem.rs",
         ":(exclude)crates/kernel/src/filesystem/windows.rs",
     ]))?;
-    windows_overlay(None)?;
+    run(Command::new("git").args([
+        "diff",
+        "--quiet",
+        "--exit-code",
+        "2f2627b16eb200b9db6e777a8480a50bd7ba73990e7a4a536077e6c7973eff39",
+        "HEAD",
+        "--",
+        "components",
+    ]))?;
+    verify_windows_overlay()?;
     let tmp = tempfile::tempdir()?;
     let work = tmp.path();
     let mac = if target == LINUX {
@@ -379,83 +419,26 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             copy(base.join("tools").join(path), tools.join(name))?;
         }
     } else {
-        let frozen = work.join("engine-source");
-        run(Command::new("git")
-            .args(["-c", "core.autocrlf=false", "worktree", "add", "--detach"])
-            .arg(&frozen)
-            .arg(BASE))?;
-        let result = (|| -> Result<()> {
-            if hash(&frozen.join("Cargo.lock"))?
-                != read("scripts/binstall/v0.1.0.json")?["cargo_lock"]
-            {
-                return Err("frozen engine dependency lock mismatch".into());
-            }
-            if cfg!(windows) {
-                windows_overlay(Some(&frozen))?;
-            }
-            let target = if cfg!(windows) {
-                frozen.join("target")
-            } else {
-                work.join("engine-target")
-            };
-            run(Command::new("cargo")
-                .args([
-                    "build",
-                    "--locked",
-                    "--release",
-                    "-p",
-                    "fastgentic-host",
-                    "-p",
-                    "fastgentic-compiler",
-                ])
-                .current_dir(&frozen)
-                .env("CARGO_TARGET_DIR", &target))?;
-            if cfg!(windows) {
-                copy(
-                    base.join("sqlite.wasm"),
-                    target.join("wasm32-wasip3/debug/sqlite-provider.wasm"),
-                )?;
-                for args in [
-                    [
-                        "build",
-                        "--locked",
-                        "--release",
-                        "-p",
-                        "fastgentic-kernel",
-                        "--example",
-                        "file-owner",
-                    ],
-                    [
-                        "test",
-                        "--locked",
-                        "--release",
-                        "-p",
-                        "fastgentic-kernel",
-                        "--test",
-                        "scoped_files",
-                    ],
-                ] {
-                    run(Command::new("cargo")
-                        .args(args)
-                        .current_dir(&frozen)
-                        .env("CARGO_TARGET_DIR", &target))?;
-                }
-            }
-            for name in ["fastgentic-host", "fastgentic-compiler"] {
-                let name = format!("{name}{suffix}");
-                copy(target.join("release").join(&name), native.join(&name))?;
-            }
-            Ok(())
-        })();
-        run(Command::new("git")
-            .args(["worktree", "remove", "--force"])
-            .arg(&frozen))?;
-        result?;
-        for (tool, version) in [("wac-cli", "0.12.0"), ("wasm-tools", "1.264.0")] {
-            run(Command::new("cargo")
-                .args(["install", "--locked", "--version", version, "--root"])
-                .arg(tools.parent().unwrap())
-                .arg(tool))?;
+        let lib = restore_native_toolchain(work, target)?;
+        for name in ["fastgentic-host", "fastgentic-compiler"] {
+            let file = format!("{name}{suffix}");
+            copy(lib.join(&file), native.join(file))?;
+        }
+        for (name, path) in TOOLS {
+            copy(
+                lib.join("tools").join(format!("{path}{suffix}")),
+                tools.join(format!("{name}{suffix}")),
+            )?;
+        }
+    }
+    let pins = read("scripts/binstall/v0.2.0-engines.json")?;
+    let receipt = pins["platforms"]
+        .as_array()
+        .and_then(|rows| rows.iter().find(|v| v["target"] == target))
+        .ok_or("missing qualified engine pins")?;
+    for kind in ["host", "compiler"] {
+        if receipt[kind] != hash(&native.join(format!("fastgentic-{kind}{suffix}")))? {
+            return Err(format!("qualified {kind} digest mismatch for {target}").into());
         }
     }
     run(Command::new("cargo").args(["fetch", "--locked"]))?;

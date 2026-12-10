@@ -1,0 +1,10 @@
+{
+  "executions": {
+    "count": 2,
+    "sha256": "3627389e3f522e7c678c89e0b5a2ca7eb225165e0791fc8fe009d4f9e044a0c7"
+  },
+  "effects": {
+    "count": 3,
+    "sha256": "8ab9d9bb18bc0124c26314823ac8b4209736588c1c37a5ed349cb5a7f4ad3fe1"
+  }
+}

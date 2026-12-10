@@ -1,0 +1,381 @@
+{
+  "database_inspections": [
+    {
+      "jsonPayload": {
+        "business_rows": 1,
+        "effect_receipts": 3,
+        "readonly": "on",
+        "status_revision": "Completed,8"
+      },
+      "timestamp": "2026-12-08T15:52:14.974763Z"
+    },
+    {
+      "jsonPayload": {
+        "business_rows": 1,
+        "effect_receipts": 3,
+        "readonly": "on",
+        "status_revision": "Completed,8"
+      },
+      "timestamp": "2026-12-08T15:49:54.763473Z"
+    },
+    {
+      "jsonPayload": {
+        "business_rows": 0,
+        "effect_receipts": 1,
+        "readonly": "on",
+        "status_revision": "Runnable,6"
+      },
+      "timestamp": "2026-12-08T15:48:04.558093Z"
+    },
+    {
+      "jsonPayload": {
+        "business_rows": 0,
+        "effect_receipts": 1,
+        "readonly": "on",
+        "status_revision": "Runnable,2"
+      },
+      "timestamp": "2026-12-08T15:44:44.992589Z"
+    }
+  ],
+  "requests": [
+    {
+      "httpRequest": {
+        "latency": "11.946162991s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:52:25.606033Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "11.618983062s",
+        "requestMethod": "POST",
+        "status": 422
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:51:00.160550Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "6.762371110s",
+        "requestMethod": "GET",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:50:53.363107Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.002163008s",
+        "requestMethod": "GET",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:50:53.317333Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.197110346s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:50:32.185055Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.183164507s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:50:20.460701Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.208414117s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:50:08.879919Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.176542526s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:49:57.512685Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.175527155s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:49:46.216812Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.169333602s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:49:35.612240Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.172722065s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:49:24.329608Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.285897353s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:49:12.540992Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.182585034s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:49:01.719067Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "15.396782802s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00002-wax"
+        }
+      },
+      "timestamp": "2026-12-08T15:48:50.332024Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "15.661697237s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:48:50.074106Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "14.276643641s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00002-wax"
+        }
+      },
+      "timestamp": "2026-12-08T15:47:47.463975Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "14.524687148s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:47:47.217576Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "14.164509771s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00002-wax"
+        }
+      },
+      "timestamp": "2026-12-08T15:46:30.513911Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "14.642058370s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-tick-00001-dh6"
+        }
+      },
+      "timestamp": "2026-12-08T15:46:30.038726Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "14.545856789s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00002-wax"
+        }
+      },
+      "timestamp": "2026-12-08T15:45:45.928736Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "14.121919885s",
+        "requestMethod": "POST",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:43:52.643529Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "7.767396351s",
+        "requestMethod": "GET",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:43:44.850560Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0.002874626s",
+        "requestMethod": "GET",
+        "status": 200
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:43:44.798528Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0s",
+        "requestMethod": "GET",
+        "status": 403
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:40:55.157307Z"
+    },
+    {
+      "httpRequest": {
+        "latency": "0s",
+        "requestMethod": "POST",
+        "status": 403
+      },
+      "resource": {
+        "labels": {
+          "revision_name": "fg13-q081527-app-00001-n5s"
+        }
+      },
+      "timestamp": "2026-12-08T15:40:07.565854Z"
+    }
+  ],
+  "rollback_traffic": {
+    "latestReadyRevisionName": "fg13-q081527-app-00002-wax",
+    "traffic": [
+      {
+        "percent": 100,
+        "revisionName": "fg13-q081527-app-00001-n5s"
+      },
+      {
+        "revisionName": "fg13-q081527-app-00002-wax",
+        "tag": "candidate",
+        "url": "https://candidate---fg13-q081527-app-axb6235onq-nw.a.run.app"
+      }
+    ]
+  }
+}

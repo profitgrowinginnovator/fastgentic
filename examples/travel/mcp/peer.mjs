@@ -1,0 +1,177 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as delay } from "node:timers/promises";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { z } from "zod";
+
+const file = process.argv[2];
+const config = JSON.parse(readFileSync(file, "utf8"));
+if (
+  !["research", "booking", "calendar"].includes(config.role) ||
+  typeof config.bearer !== "string" ||
+  config.bearer.length < 32 ||
+  !Number.isInteger(config.port) ||
+  config.port < 0 ||
+  config.port > 65535
+) {
+  throw new Error(
+    "Expected a supplier role, loopback port and private bearer credential",
+  );
+}
+const digest = (value) => createHash("sha256").update(value).digest();
+const credential = digest("Bearer " + config.bearer);
+const offers = [
+  {
+    option: "train-1840",
+    mode: "train",
+    departure: "18:40",
+    arrival: "21:05",
+    fare_gbp: 145,
+    currency: "GBP",
+  },
+  {
+    option: "flight-1930",
+    mode: "flight",
+    departure: "19:30",
+    arrival: "20:50",
+    fare_gbp: 385,
+    currency: "GBP",
+  },
+];
+const options = z.enum(["train-1840", "flight-1930"]);
+const unavailable = z.array(options).parse(config.unavailable_at_booking ?? []);
+const cases = z.string().regex(/^[A-Za-z0-9]{1,40}$/);
+const flight = z.enum(["FG101", "FG216"]);
+const db =
+  config.role === "booking"
+    ? new DatabaseSync(join(dirname(file), "bookings.sqlite"))
+    : null;
+db?.exec(
+  "PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS bookings(case_id TEXT PRIMARY KEY, option TEXT NOT NULL)",
+);
+const result = (data) => ({
+  structuredContent: data,
+  content: [{ type: "text", text: JSON.stringify(data) }],
+});
+const receipt = (case_id, option) =>
+  result({ case_id, option, reference: "DEMO-" + case_id });
+
+function register(server) {
+  if (config.role === "calendar") {
+    server.registerTool(
+      "maintenance_window",
+      { inputSchema: { node: z.literal("edge-a") } },
+      async ({ node }) => result({ node, scheduled: false }),
+    );
+    return;
+  }
+  if (config.role === "research") {
+    server.registerTool(
+      "flight_status",
+      { inputSchema: { flight } },
+      async ({ flight }) =>
+        result({
+          flight,
+          origin: flight === "FG216" ? "Amsterdam" : "Edinburgh",
+          destination: "London",
+          status: "cancelled",
+        }),
+    );
+    server.registerTool(
+      "search_alternatives",
+      { inputSchema: { flight } },
+      async () => result({ offers }),
+    );
+    return;
+  }
+  server.registerTool(
+    "book_option",
+    { inputSchema: { case_id: cases, option: options } },
+    async ({ case_id, option }) => {
+      db.exec("BEGIN IMMEDIATE");
+      let previous;
+      try {
+        previous = db
+          .prepare("SELECT option FROM bookings WHERE case_id=?")
+          .get(case_id);
+        if (previous && previous.option !== option)
+          throw new Error("case already booked with a different option");
+        if (!previous) {
+          if (
+            unavailable.includes(option) ||
+            (config.simulate_sold_out &&
+              case_id.startsWith("SOLD") &&
+              option === "flight-1930")
+          ) {
+            throw new Error("option no longer available");
+          }
+          db.prepare("INSERT INTO bookings VALUES (?,?)").run(case_id, option);
+        }
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
+      if (!previous && config.crash_probe && case_id.startsWith("CRASH"))
+        await delay(20000);
+      return receipt(case_id, option);
+    },
+  );
+  if (config.simulate_sold_out) {
+    server.registerTool(
+      "lookup_booking",
+      { inputSchema: { case_id: cases } },
+      async ({ case_id }) => {
+        const row = db
+          .prepare("SELECT option FROM bookings WHERE case_id=?")
+          .get(case_id);
+        if (!row) throw new Error("no booking for case");
+        return receipt(case_id, row.option);
+      },
+    );
+  }
+}
+
+const http = createServer(
+  { requestTimeout: 30000, headersTimeout: 10000 },
+  async (req, res) => {
+    if (
+      req.url !== "/mcp" ||
+      req.headers.host !== "127.0.0.1:" + http.address().port ||
+      req.headers.origin ||
+      !timingSafeEqual(credential, digest(req.headers.authorization ?? ""))
+    ) {
+      res.writeHead(403).end();
+      return;
+    }
+    if (req.method !== "POST") {
+      res.writeHead(405, { Allow: "POST" }).end();
+      return;
+    }
+    const server = new McpServer({ name: "synthetic-travel", version: "1" });
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    try {
+      register(server);
+      await server.connect(transport);
+      res.once("close", () => {
+        void server.close();
+      });
+      await transport.handleRequest(req, res);
+    } catch {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+      await server.close();
+    }
+  },
+);
+http.maxConnections = 32;
+http.listen(config.port, "127.0.0.1", () =>
+  console.log("http://127.0.0.1:" + http.address().port + "/mcp"),
+);

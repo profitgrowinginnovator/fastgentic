@@ -1,0 +1,60 @@
+{
+  "source_commit": "1646760dc3e04ad0f0620c864bf4364b3714660d25cd52731bb33a3d65bd7e5b",
+  "workflow_run": 48151253773,
+  "platforms": [
+    {
+      "compiler": "70097b439cda1e466519701f12585c39b5f36c52db91dd2bd3e2aa7f45e2ff7c",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "44ec639bf854b5a4583bb24253f3b2a59bf6da408d0bd1bf82600523fa23ff7c",
+      "target": "x86_64-apple-darwin",
+      "windows_overlay": null,
+      "asset_sha256": "356826a78e12d53483b5802f5e70c33c00bf4461431e9e569c463560d6bf1aa9"
+    },
+    {
+      "compiler": "c6290eebe1386abd4d1f2f18d73d07eeb1b156b8faa2293f47c8d7dd5342ca14",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "f662f93c8e92c235d3634790968b62d70c99b197bc885fe70436a5226ad58d22",
+      "target": "aarch64-apple-darwin",
+      "windows_overlay": null,
+      "asset_sha256": "dff34779a1e43fc1f07de46910e07e9b9af396e4c02733d9548e8e40250a1502"
+    },
+    {
+      "compiler": "b5b50609ccab8b8db9e1e591243919f1c5d480d92fe54a383ed7fc2fb1c29d46",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "31b464fc7e398ef5e20637ed3e732279db7e45b0f2bcc72e07057b1656d6a787",
+      "target": "x86_64-unknown-linux-gnu",
+      "windows_overlay": null,
+      "asset_sha256": "8b5998ed26a001f9a30643a56d1d662185788852ddfd5135b1f163b11278add7"
+    },
+    {
+      "compiler": "2a735ea59c8409f877db3273aefa32e969efe0263bfb837d5def7098c4c41d7c",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "f43099c0159ca105ba24c23b183e7e31290bc77b0f30229530d21062a630cdbd",
+      "target": "aarch64-unknown-linux-gnu",
+      "windows_overlay": null,
+      "asset_sha256": "1da8c0b3a76c95ae4c8b4aab1f36d5ba168c34fbaa7b618c481be400f16cba0d"
+    },
+    {
+      "compiler": "cadfd9b24949e59d25b0fd10bb2e0ff038016f53903a15f28b769746ab0e0a39",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "bfa47e571a83c4c3cf2ce20132d7985ed99300639d6965b15ce16d6f67658c73",
+      "target": "x86_64-pc-windows-msvc",
+      "windows_overlay": {
+        "crates/kernel/src/filesystem.rs": "fa08b7996977ef9e12f271a42afba0c4e90463a08853c956558fbf07e062b646",
+        "crates/kernel/src/filesystem/windows.rs": "b8dfd86a1f089c10855d0cc1c7505a95a9ffb865598f2459437901284cafee0c"
+      },
+      "asset_sha256": "2ac411ac89546be3e50dbd123d42e32505559ebe1a984c8295b8f9207f956e58"
+    },
+    {
+      "compiler": "1d1b28dd8f54539bd2b1e914e7c45e41f2daa427a3ce16e20479a1b23e7af9c1",
+      "frozen_commit": "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb",
+      "host": "9ac58fab4087ac2a78fbb4776cb594cbcd16d32b5cd6622cb7782b9621df7d72",
+      "target": "aarch64-pc-windows-msvc",
+      "windows_overlay": {
+        "crates/kernel/src/filesystem.rs": "fa08b7996977ef9e12f271a42afba0c4e90463a08853c956558fbf07e062b646",
+        "crates/kernel/src/filesystem/windows.rs": "b8dfd86a1f089c10855d0cc1c7505a95a9ffb865598f2459437901284cafee0c"
+      },
+      "asset_sha256": "3483b96d0c33b0025740a1cc414f0af27340af97d91192103683348f7f8637ae"
+    }
+  ]
+}

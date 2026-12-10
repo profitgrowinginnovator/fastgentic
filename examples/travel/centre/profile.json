@@ -1,0 +1,76 @@
+{
+  "adapters": [
+    "http@1",
+    "mcp@1",
+    "a2a@1",
+    "ag-ui@1"
+  ],
+  "profile": "travel",
+  "providers": {
+    "artifacts": "filesystem@1",
+    "execution-store": "sqlite@1",
+    "queue": "filesystem@1",
+    "secrets": "filesystem@1",
+    "sql": "sqlite@1",
+    "model": "ollama-generation@1",
+    "policy-index": "filesystem-minilm@1"
+  },
+  "schema_version": "1",
+  "bindings": {
+    "a2a": {
+      "target": "itinerary",
+      "contract": "travel.itinerary@1",
+      "input_field": "preference",
+      "input_defaults": {
+        "original_flight": "FG216"
+      },
+      "task_grants": [
+        "document:travel",
+        "fs:mcp-client",
+        "fs:policy-index",
+        "fs:sql",
+        "index:read",
+        "invoke:booking_supplier",
+        "invoke:case_status",
+        "invoke:choose",
+        "invoke:open_case",
+        "invoke:policies",
+        "invoke:policy-index",
+        "invoke:record_decision",
+        "invoke:research",
+        "invoke:research_supplier",
+        "invoke:reserve",
+        "invoke:save_booking",
+        "invoke:save_research",
+        "invoke:sql",
+        "mcp:tool:book_option",
+        "mcp:tool:flight_status",
+        "mcp:tool:search_alternatives",
+        "sql:choose_option",
+        "sql:confirm_booking",
+        "sql:confirm_choice",
+        "sql:confirm_decision",
+        "sql:confirm_open",
+        "sql:confirm_research",
+        "sql:open_case",
+        "sql:read_case",
+        "sql:record_decision",
+        "sql:save_booking",
+        "sql:save_research",
+        "tcp:connect:127.0.0.1:49312",
+        "tcp:connect:127.0.0.1:49313",
+        "tcp:connect:127.0.0.1:49314"
+      ],
+      "task_lookup": {
+        "parent_route": "a2a",
+        "input_subscriptions": [
+          "traveller_decision",
+          "manager_decision",
+          "specialist_decision",
+          "replacement_decision"
+        ]
+      },
+      "message_id_field": "case_id"
+    }
+  }
+}

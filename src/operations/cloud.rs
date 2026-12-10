@@ -145,8 +145,21 @@ async fn observe_service(
         return Ok(result.get("entries").cloned().unwrap_or_else(|| json!([])));
     }
     let service=api.request(Method::GET,format!("https://run.googleapis.com/v2/projects/{project}/locations/{region}/services/{service}"),None).await?;
+    let mut traffic = Vec::new();
+    if let Some(rows) = service["trafficStatuses"].as_array() {
+        for row in rows {
+            let percent = row["percent"].as_u64().unwrap_or(0);
+            if percent > 0 {
+                let revision = string(row, "revision")?
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or_default();
+                traffic.push(json!({"revision":revision,"percent":percent}));
+            }
+        }
+    }
     Ok(
-        json!({"endpoint":service["uri"],"revision":service["latestReadyRevision"].as_str().and_then(|n|n.rsplit('/').next()),"ready":service["terminalCondition"]["state"]=="CONDITION_SUCCEEDED"}),
+        json!({"traffic":traffic,"endpoint":service["uri"],"revision":service["latestReadyRevision"].as_str().and_then(|n|n.rsplit('/').next()),"ready":service["terminalCondition"]["state"]=="CONDITION_SUCCEEDED"}),
     )
 }
 
@@ -816,7 +829,7 @@ mod tests {
             assert_eq!(method, Method::GET);
             if url.ends_with(RESOURCE) {
                 return Ok(
-                    json!({"uri":"https://example.run.app","latestReadyRevision":format!("{RESOURCE}/revisions/{active}"),
+                    json!({"uri":"https://example.run.app","latestReadyRevision":format!("{RESOURCE}/revisions/example-00002"),
                 "terminalCondition":{"state":"CONDITION_SUCCEEDED"},"etag":"etag-test","ingress":"INGRESS_TRAFFIC_INTERNAL_ONLY",
                 "trafficStatuses":[{"revision":active,"percent":100}]}),
                 );
@@ -869,7 +882,11 @@ mod tests {
                 let after = observe_service(&api, "fixture", "europe-west2", "example", false)
                     .await
                     .unwrap();
-                assert_eq!(after["revision"], "example-00001");
+                assert_eq!(after["revision"], "example-00002");
+                assert_eq!(
+                    after["traffic"],
+                    json!([{"revision":"example-00001","percent":100}])
+                );
             }
         }
     }

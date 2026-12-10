@@ -20,6 +20,21 @@ jobs:
       - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings
       - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
       - run: cargo test --locked -p fastgentic --bin fastgentic
+      - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
+      - run: cargo test --locked -p fastgentic-records --lib
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check recorded worker constraints and browser syntax
+        run: |
+          rustc --test examples/travel/approval/preferences.rs -o "$RUNNER_TEMP/travel-preferences"
+          "$RUNNER_TEMP/travel-preferences"
+          node --check examples/travel/centre/app.js
+          git ls-files -z -- 'examples/*.mjs' | xargs -0 -n1 node --check
+          test -z "$(git ls-files -- 'examples/*.py')"
+          npm ci --prefix examples/travel/mcp --ignore-scripts
+          npm test --prefix examples/travel/mcp
       - run: python3 scripts/pr13/cloud-controls.py -v
       - run: python3 scripts/binstall/test_cache.py -v
   security:
@@ -44,3 +59,4 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm audit --prefix sdk --audit-level=high
+      - run: npm audit --prefix examples/travel/mcp --audit-level=high

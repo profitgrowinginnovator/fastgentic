@@ -1,8 +1,10 @@
 # Fastgentic
 
-Fastgentic is a fast, security-focused agentic framework for business workflows. Let an agent research a decision, use deterministic rules to decide who can approve it, and checkpoint the work while a person responds. All three steps belong to one durable execution model. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets. Build an application once and reuse it across compatible infrastructure profiles.
+**Your flight is cancelled. The airline has booked you a complimentary seat on hold.**
 
-**Your flight was cancelled. Get home.** A £145 train gets you to London at 21:05. A £385 flight arrives fifteen minutes earlier. Company policy allows £250. Run the travel assistant locally, choose the flight, then restart the service. The case remembers the choice and still requires a manager.
+There’s a £145 train to London at 21:05. A £385 flight gets you there fifteen minutes sooner. Your company pays up to £250. Pick the flight in the [travel demo](#try-the-travel-assistant), pull the plug halfway through, and start the service again. Your choice is still there. So is the need for a manager’s approval. Even WebAssembly can’t sign your expense report.
+
+Fastgentic is a fast, security-focused agentic framework for business work that can outlast a process. An agent can research a choice, a deterministic rule can set the spending limit, and a person can decide what happens next. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets.
 
 ## What you can build
 
@@ -18,7 +20,7 @@ Fastgentic is a fast, security-focused agentic framework for business workflows.
 
 ## Install and run locally
 
-The published v0.1.0 package targets Apple Silicon macOS and x86-64 GNU/Linux and requires Python 3.11+ and OpenSSL 3 on PATH. The native migration build runs local applications and the packed SDK backend without either executable. [Migration evidence](docs/evidence/native-operations.md) If you have Cargo but haven’t installed cargo-binstall yet, run:
+The package targets Apple Silicon macOS and x86-64 GNU/Linux. The published v0.2.0 CLI requires Python 3.11+ and OpenSSL 3 on PATH. The [source examples](examples/README.md) use the matching native CLI candidate and Node.js for the interactive demos. If you have Cargo but haven’t installed cargo-binstall yet, run:
 
 ```sh
 cargo install cargo-binstall --locked
@@ -34,6 +36,15 @@ fastgentic doctor
 The CLI carries its compiler, kernel and composition tools. The first invocation unpacks them into a private cache. A measured clean-room hello quickstart took 120.8 seconds including compilation and tests. Starting a previously built application skips compilation. [Offline installation and prerequisites](docs/getting-started.md)
 
 ## Try the travel assistant
+
+**Your flight was cancelled. Get home.** The 18:40 train costs £145. A replacement flight gets you there fifteen minutes sooner for £385. Even a digital travel agent has to ask someone about that £240. Try the [source-checkout approval demo](examples/travel/approval/README.md) to play the traveller and the manager. The packaged quickstart below starts with the fare decision.
+
+**Take the manager’s seat in your browser.** Open an Amsterdam disruption, choose the £385 flight, then try rejecting your own expense request. The worker keeps the case open for a new train choice. The inspector shows the actual policy, human decisions and booking receipt. [Travel Operations Centre prerequisites and walkthrough](examples/travel/centre/README.md) · [See the running demo](docs/evidence/pr-16/approval.png)
+
+```sh
+examples/travel/centre/start.sh
+```
+
 
 With the example-enabled release installed, start a project and run it:
 

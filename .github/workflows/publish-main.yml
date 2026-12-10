@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - '.github/workflows/publish-main.yml'
       - 'scripts/distribution/**'
@@ -32,8 +33,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: compute
-        run: echo "version=0.1.$(git rev-list --first-parent --count HEAD)" >> "$GITHUB_OUTPUT"
+        run: |
+          floor=$(cat scripts/distribution/release-series)
+          [[ "$floor" =~ ^([0-9]+\.[0-9]+)\.(0|[1-9][0-9]*)$ ]]
+          series=${BASH_REMATCH[1]}
+          patch=${BASH_REMATCH[2]}
+          start=$(git log --first-parent -1 --format=%H -- scripts/distribution/release-series)
+          test -n "$start"
+          distance=$(git rev-list --first-parent --count "$start..HEAD")
+          echo "version=$series.$((patch + distance))" >> "$GITHUB_OUTPUT"
   windows-grants:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     strategy:
       fail-fast: false
       matrix:
@@ -59,6 +69,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -79,6 +90,10 @@ jobs:
           path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
           if-no-files-found: error
   build:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    permissions:
+      actions: read
+      contents: read
     needs: [version, linux-ingress]
     strategy:
       fail-fast: false
@@ -100,6 +115,27 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
+      # The two original seed archives already contain their native tools.
+      - name: Restore the signed installer containing native WAC and wasm-tools
+        if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-unknown-linux-gnu'
+        id: tool-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/qualified-tool-installer
+          key: fastgentic-signed-tools-v0.2.0-${{ matrix.target }}
+      - name: Set up precompiled cargo-binstall
+        if: steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true'
+        uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        with:
+          version: v1.29.0
+      - name: Download the signed tool installer
+        if: steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          mkdir -p target/qualified-tool-installer
+          cargo-binstall --no-confirm --no-track --no-symlinks --disable-telemetry --only-signed \
+            --strategies crate-meta-data --targets "${{ matrix.target }}" \
+            --install-path target/qualified-tool-installer fastgentic@0.2.0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: cloud-ingress-amd64

@@ -1,12 +1,11 @@
 # Local infrastructure profile
 
-To put and retrieve the digest of a sample artifact using the public CLI, follow the [infrastructure example](../README.md#repository-examples).
+To put and retrieve the digest of a sample artifact using the public CLI, follow the [infrastructure example](../README.md#sign-and-run-an-infrastructure-profile).
 
 To build profiles for operator packaging, use the qualified toolchain.
 
 ```sh
-python3 scripts/build-infrastructure.py
-python3 scripts/cargo-v4.py build -p fastgentic-host --locked --offline
+node examples/build.mjs infrastructure
 ```
 
 Use an operator-owned Ed25519 PEM outside the bundle. Replace the key path and expiry with your release policy. The packager requires a new output directory and verifies the composed digest against its lock. The following example binds just the artifact service from the signed infrastructure.

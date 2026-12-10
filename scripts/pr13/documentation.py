@@ -20,7 +20,8 @@ cli = args.cli.resolve()
 
 
 def help_text(*cmd):
-    return subprocess.check_output([cli, *cmd, "--help"], text=True, timeout=20).strip()
+    text = subprocess.check_output([cli, *cmd, "--help"], text=True, timeout=20)
+    return "\n".join(line.rstrip() for line in text.strip().splitlines())
 
 
 top = help_text()
@@ -37,7 +38,8 @@ parts = [intro, "\n```text\n" + top + "\n```\n"]
 for cmd in commands:
     if cmd != "help":
         parts.append("\n## " + cmd + "\n\n```text\n" + help_text(cmd) + "\n```\n")
-parts.append("\n## sdk init\n\n```text\n" + help_text("sdk","init") + "\n```\n")
+for subcommand in ("init", "serve"):
+    parts.append(f"\n## sdk {subcommand}\n\n```text\n" + help_text("sdk",subcommand) + "\n```\n")
 doc = root / "docs/cli.md"
 if args.generate:
     doc.write_text("".join(parts))

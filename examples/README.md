@@ -8,7 +8,15 @@ Run the bundled travel template to compare a train and a flight against the empl
 
 ## Network incident demo
 
-Prepare the [network reference components and A2A client environment](../docs/evidence/PR-12.md), the [local MCP peer environment](../docs/evidence/PR-08.md) and the [pinned model and embedding caches](../docs/evidence/PR-07.md). Use the qualified macOS reference environment with Ollama and free loopback ports 49312 and 49313. Allow about 4 GB for the temporary verified model copies. From the repository root run `python3 examples/network/demo.py edge-incident` with a new destination. The demo starts and stops its own model and calendar services. The CLI starts the incident as the operations identity. The fixture exercises delivery by a different identity, retries the event to check idempotency and resumes the original execution.
+Use Node 24, Ollama and the native CLI from this revision. Prepare the source-build toolchain once with `bash examples/toolchain.sh` on Apple Silicon macOS. The CLI supplies the released compiler and WAC. From the repository root run:
+
+```sh
+npm ci --prefix examples/travel/mcp --ignore-scripts
+node examples/build.mjs network
+node examples/network/incident.mjs edge-incident
+```
+
+Choose a new project directory. The driver verifies the pinned model and embedding, starts its own loopback model and maintenance calendar, invokes the signed incident, then delivers the field engineer’s confirmation twice and checks the result. Allow about 4 GB for the model cache.
 
 ## Hello, from a clean install
 
@@ -23,9 +31,9 @@ fastgentic run application.wasm --profile local
 
 In terminal 2, run `cd hello` and `fastgentic invoke hello.echo --input input.json`. The execution returns `{"message":"hello"}`. Stop the server with Ctrl-C.
 
-## Native release candidate examples
+## Invoice and customer onboarding
 
-The Rust migration branch bundles invoice validation and customer onboarding. With a candidate installer, initialize a new directory and compile its application:
+Use the CLI and templates built from this revision. In the first terminal, run:
 
 ```sh
 fastgentic init demo-invoice --example invoice
@@ -34,7 +42,7 @@ fastgentic build application.json -o application.wasm
 fastgentic run application.wasm --profile local
 ```
 
-From a second terminal in that directory, run `fastgentic invoke invoice.validate --input input.json`. For onboarding, use `fastgentic init demo-onboarding --example onboarding` and invoke `onboarding.start` after building and starting the application. The released v0.1.0 instructions are below.
+In a second terminal in `demo-invoice`, run `fastgentic invoke invoice.validate --input input.json`. To try onboarding, initialize with `fastgentic init demo-onboarding --example onboarding`, run the same build and serve commands in that directory, then invoke `onboarding.start` with its provided input.
 
 ### Use your qualified extension registry
 
@@ -88,36 +96,26 @@ Choose one row. From the repository root, run its **prepare** command once. The 
 
 | Example | Prepare | What the invocation does |
 | --- | --- | --- |
-| Invoice | `python3 examples/prepare.py invoice demo-invoice` | Validates an approved invoice and returns `{"approved":true}`. Uses the release's bundled registry. |
-| Toy extension | `python3 examples/prepare.py toy demo-toy` | Loads the example.text@1 capability, reads the included source files and returns `{"text":"Hello Ada"}`. |
-| Infrastructure | `python3 examples/prepare.py infrastructure demo-store` | Stores two bytes through the signed artifact provider and returns their content digest. |
-| Invoice with MCP presentation | `python3 examples/prepare.py invoice-mcp demo-mcp` | Builds the MCP-declared application and invokes its validation flow. For the browser and MCP protocol exercise, see [PR-08](../docs/evidence/PR-08.md). |
-| Customer onboarding | `python3 examples/prepare.py onboarding demo-onboarding` | Records a synthetic application reference and consent, then returns the next onboarding stage. |
-| AI invoice | `python3 examples/prepare.py invoice-ai demo-assess` | Seeds the policy index and assesses a synthetic invoice for 6400 using retrieval and local inference. Start Ollama first (below). |
-| Network | `python3 examples/prepare.py network demo-network` | Reads the seeded topology database and reports the assigned engineer and down link for edge-a. |
-| Cross-application dispatch | `python3 examples/prepare.py dispatch demo-dispatch` | Delegates a topology lookup to the network application. Resume the child, then the parent, as shown below. |
-| MCP server | `python3 examples/prepare.py mcp-server demo-mcp-server` | Exposes the signed invoice tool to an MCP client on loopback port 49408. |
-| Conveyancing | `python3 examples/prepare.py conveyancing demo-case` | Runs the model and suspends the case at the review-case human task. Start Ollama first. [Reviewer workspace and document workflow](../docs/evidence/PR-09.md) |
+| AI invoice | `node examples/prepare.mjs invoice-ai demo-assess` | Seeds the policy index and assesses a synthetic invoice for 6400 using retrieval and local inference. Start Ollama first (below). |
+| MCP server | `node examples/invoice/serve-mcp.mjs demo-mcp-server` | Exposes the signed invoice tool to an MCP client on loopback port 49408. |
+| Conveyancing | `node examples/prepare.mjs conveyancing demo-case` | Runs the model and suspends the case at the review-case human task. Start Ollama first. [Reviewer workspace and document workflow](../docs/evidence/PR-09.md) |
 
-For example, after preparing the network project:
+### Look up a network node and delegate across applications
+
+From the repository root, extract the matching SDK kit so `fastgentic-sdk/profile.json` exists. Start its signed workspace:
 
 ```sh
-# Terminal 1
-cd demo-network
-fastgentic run application.wasm --deployment deployment.json --identity noc
+fastgentic sdk serve fastgentic-sdk --token-file demo-token
 ```
+
+From a second terminal in the same directory, run:
 
 ```sh
-# Terminal 2
-cd demo-network
-fastgentic invoke network.topology --input input.json
+node examples/network/lookup.mjs network demo-token
+node examples/network/lookup.mjs dispatch demo-token
 ```
 
-If an invocation returns `runnable`, use `fastgentic resume EXECUTION_ID` in terminal 2. A `waiting` conveyancing case resumes when the reviewer delivers the requested work.
-
-### Finish the delegated lookup
-
-The response from `fastgentic invoke dispatch.lookup --input input.json` contains a parent execution ID and a subscription beginning with `child:`. In the same project directory, run `fastgentic resume CHILD_ID` using the part after `child:`, then `fastgentic resume PARENT_ID` using the original execution ID. The parent returns the engineer for edge-a.
+The first command looks up edge-a directly. The second starts a parent execution, resumes its delegated child, then resumes the parent to return the lookup result.
 
 ### Call the invoice tool over MCP
 
@@ -125,25 +123,34 @@ Prepare the MCP server row and start its printed run and invoke commands. The in
 
 ```sh
 cd demo-mcp-server
-../target/pr-08/venv/bin/python ../examples/invoice/mcp-client.py
+node ../examples/invoice/mcp-client.mjs
 ```
 
 The client initializes a session, lists the tool and calls it with an approved invoice. The server invocation finishes when the client closes the session.
 
 ## Extra prerequisites
 
-Hello and basic invoice run with the CLI release alone. The other rows reuse built components in the checkout. Build the relevant fixtures before running them on a fresh checkout:
+Use a matching CLI with `fastgentic sdk serve --help` and `fastgentic package-profile --help`. The release templates and SDK archive include their compiled resources. For source examples on Apple Silicon macOS, install Node 24 and rustup, run `fastgentic doctor` once to unpack the CLI tools, and run `bash examples/toolchain.sh` from the checkout.
 
-| Example | Fixture build or setup |
+| Source example | Build command |
 | --- | --- |
-| Toy | Run `python3 scripts/verify-pr03.py` to generate the extension registry. |
-| Infrastructure | Run `python3 scripts/build-infrastructure.py`. |
-| AI invoice and MCP-declared invoice | Follow the [invoice AI build instructions](../docs/evidence/PR-07.md#implementation-and-reproducibility) for the registry and signed profile. The MCP CLI validation example needs the registry only. |
-| MCP server | Prepare the signed adapter, application and Python MCP client from [PR-08](../docs/evidence/PR-08.md). |
-| Network and dispatch | Build the qualified runtime and run `python3 scripts/pr12/build.py` as described in [network qualification](../docs/evidence/PR-12.md). |
-| Conveyancing | Prepare the signed human profiles, runtime and synthetic versioned documents using the [conveyancing qualification](../docs/evidence/PR-09.md). |
+| Toy extension | `node examples/build.mjs toy` |
+| Infrastructure | `node examples/build.mjs infrastructure` |
+| AI invoice or invoice with MCP presentation | `node examples/build.mjs invoice-ai` |
+| Invoice MCP protocol server | `node examples/build.mjs mcp-server` |
+| Network incident | `node examples/build.mjs network` |
+| Conveyancing | `node examples/build.mjs conveyancing` |
+| Travel approval and browser centre | `examples/travel/approval/demo.sh prepare` |
 
-For **AI invoice**, start `OLLAMA_HOST=127.0.0.1:49271 ollama serve` in a third terminal with the qualified gemma3:latest and all-minilm:22m models in its model directory. For **conveyancing**, start `OLLAMA_HOST=127.0.0.1:49273 ollama serve` with the qualified Gemma model. Keep the service running during preparation and invocation. The pinned model digests are in the [model qualification](../docs/evidence/PR-07-evaluation.md).
+For the AI invoice and conveyancing, run `node examples/models.mjs both` to verify the local model cache. Start Ollama in another terminal from the checkout before preparing the project:
+
+```sh
+OLLAMA_MODELS="$PWD/target/pr-07/embedding-models" OLLAMA_HOST=127.0.0.1:49271 OLLAMA_NO_CLOUD=1 ollama serve
+```
+
+Use port 49273 for conveyancing. Keep the service running during preparation and invocation. If an invocation returns `runnable`, run `fastgentic resume EXECUTION_ID` until the invoice returns its review decision or the conveyancing case waits for `review-case`. The CLI prints the execution ID in each receipt.
+
+The setup script installs the development toolchain under `~/.cache/fastgentic/p3-dev`. The default build output is `target/`. Set `FASTGENTIC_EXAMPLE_ASSETS` to an absolute directory to use a separate cache and substitute that directory for `target` in the shell commands. `P3_DEV_ROOT` selects the isolated Rust and WASI SDK installation. `FASTGENTIC_RELEASE_LIB` can select a matching extracted `libexec/fastgentic` directory.
 
 ## Embedded clients
 

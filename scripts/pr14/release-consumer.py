@@ -1,6 +1,7 @@
 """Exercise the extracted CLI and SDK kit with an empty HOME and limited PATH."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import selectors
@@ -9,7 +10,8 @@ import signal
 import subprocess
 import tarfile
 import tempfile
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 parser = argparse.ArgumentParser()
 parser.add_argument("cli", type=Path)
@@ -86,6 +88,20 @@ with tempfile.TemporaryDirectory(prefix="fg-release-", dir="/tmp") as directory:
             assert endpoint.startswith("http://127.0.0.1:")
             with urlopen(endpoint + "/app.js", timeout=10) as response:
                 assert len(response.read()) > 10000
+            def post(path, token):
+                request = Request(endpoint + path, b"{}", headers={
+                    "Authorization": "Bearer " + token, "Content-Type": "application/json"})
+                try:
+                    with urlopen(request, timeout=10) as response:
+                        return response.status, json.load(response)
+                except HTTPError as exc:
+                    return exc.code, None
+
+            status, grant = post("/local-access-token", (work / "demo-token").read_text().strip())
+            assert status == 200 and grant["expires_in"] == 20
+            assert post("/local-access-token", grant["access_token"])[0] == 401
+            assert post("/discover", grant["access_token"])[0] == 200
+            assert post("/discover", "unknown")[0] == 401
             output = subprocess.check_output(
                 ["node", "fastgentic-sdk/headless.mjs", "edge-a"],
                 cwd=work,

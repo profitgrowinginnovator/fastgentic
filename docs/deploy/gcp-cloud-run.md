@@ -31,3 +31,5 @@ Use `fastgentic status --target gcp` to read the latest ready revision, and `fas
 ## Cost and cleanup
 
 Cloud Run requests, image storage, private networking, scheduler and database operation may incur charges. Scope qualification resources to a dedicated non-production target. After an approved test, restore traffic to the baseline before removing test revisions. An operator can delete a dedicated test revision with `gcloud run revisions delete REVISION --region REGION --project PROJECT`. Remove a dedicated image digest with `gcloud artifacts docker images delete IMAGE@DIGEST` once no retained revision uses it. Remove only fixture-owned jobs, bindings and data under their owner’s cleanup plan. [Cloud Run pricing](https://cloud.google.com/run/pricing)
+
+In status output, `revision` identifies the latest ready revision. The `traffic` list gives the percentage routed to each serving revision. After rollback, the latest ready revision can receive zero traffic.
