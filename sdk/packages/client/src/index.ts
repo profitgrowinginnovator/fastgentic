@@ -469,6 +469,39 @@ export class FastgenticClient {
     return revision + 1;
   }
 
+  async openReview(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ): Promise<{ phase: string; findings: string | null }> {
+    if (
+      !executionId.test(task) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !/^[a-f0-9]{64}$/.test(original)
+    )
+      throw new FastgenticError("Invalid review reference");
+    const value = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op: "open" } },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.revision !== revision ||
+      value.original !== original ||
+      typeof value.phase !== "string" ||
+      !(
+        value.findings === null ||
+        (typeof value.findings === "string" &&
+          new TextEncoder().encode(value.findings).length <= 2048)
+      )
+    )
+      throw new FastgenticError("Invalid review response");
+    return { phase: value.phase, findings: value.findings };
+  }
+
   async saveReviewDraft(
     task: string,
     revision: number,

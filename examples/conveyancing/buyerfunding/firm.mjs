@@ -11,6 +11,7 @@ export async function buyerFirm(
   authoring,
   workspaceParticipants,
   extendProfile,
+  configureInfrastructure,
 ) {
   mkdirSync(authoring);
   const def = read(join(source, "application.json")),
@@ -23,9 +24,15 @@ export async function buyerFirm(
   write(join(authoring, "application.json"), {
     ...def,
     $include: ["records.json"],
-    capabilities: {},
+    capabilities: Object.fromEntries(
+      Object.entries(caps).filter(([, v]) => v.kind !== "fastgentic.sor@1"),
+    ),
   });
-  write(join(authoring, "records.json"), { capabilities: caps });
+  write(join(authoring, "records.json"), {
+    capabilities: Object.fromEntries(
+      Object.entries(caps).filter(([, v]) => v.kind === "fastgentic.sor@1"),
+    ),
+  });
   const tenant = "willow-buyer-firm";
   const identity = (actor, routes) => ({
     actor,
@@ -59,7 +66,7 @@ export async function buyerFirm(
   };
   if (workspaceParticipants)
     Object.assign(identities, workspaceParticipants(tenant, caps));
-  await deployFirm(dir, authoring, tenant, identities);
+  await deployFirm(dir, authoring, tenant, identities, configureInfrastructure);
   return async (actor, route, input) => {
     const r = await host(
       dir,

@@ -15,6 +15,7 @@ const variant = process.argv[2];
 const allowed = [
   "advisory",
   "parallel",
+  "audited-workforce",
   "travel",
   "network",
   "invoice-ai",
@@ -183,6 +184,18 @@ if (variant === "advisory") {
     read(example("parallel/extension.json")),
     "parallel",
     "parallel-runtime",
+  );
+} else if (variant === "audited-workforce") {
+  const dir = join(assets, "pr-09/audited-profile");
+  mkdirSync(dir, { recursive: true });
+  const definition = read(example("infrastructure/local-ai.json"));
+  definition.providers.workforce = "audited-sqlite@1";
+  const config = join(dir, "definition.json");
+  write(config, definition);
+  buildInfra(["workforce", "invoice-ai"], ["audited-workforce"]);
+  write(
+    join(dir, "lock.json"),
+    compose(config, join(dir, "infrastructure.wasm")),
   );
 } else if (variant === "toy") {
   cargo("-p", "fastgentic-toy-runtime");

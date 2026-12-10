@@ -1,3 +1,4 @@
+import { GiftInbox } from "./gift-inbox.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { FastgenticRecordDetail } from "@fastgentic/react";
 const presentation = {
@@ -78,6 +79,9 @@ export function Funding({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Buyer funding</h1>
+      {session.routes.includes("buyerfunding.read_gift") && (
+        <GiftInbox session={session} />
+      )}
       <div className="controls">
         <button disabled={busy} onClick={() => void view(1)}>
           Read accepted offer

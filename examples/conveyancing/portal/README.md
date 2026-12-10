@@ -37,6 +37,7 @@ For an automated run, use a fresh prepared seller workspace and run `node exampl
 The private buyer-firm ledger starts with an accepted £625,000 offer. The buyer can inspect its funding. The conveyancer can also record a revised price after the survey.
 
 ```sh
+node examples/build.mjs audited-workforce
 node examples/conveyancing/portal/funding-prepare.mjs willow-funding
 node examples/conveyancing/portal/build.mjs willow-funding/web
 fastgentic sdk serve willow-funding/buyerfunding --port 49420 --web-assets willow-funding/web --principal-digests willow-funding/principal-digests.json --token-file willow-funding/operator.token
@@ -49,3 +50,9 @@ For the automated two-session and restart check, prepare a fresh directory, buil
 In the buyer funding workspace, open the accepted offer as the buyer and submit `examples/conveyancing/knowledge/documents/gift.md` under **Gifted deposit evidence**. Open the accepted offer as the buyer’s conveyancer and choose **Read submitted declaration**. Only the supplied synthetic file is accepted. The funding browser check exercises both roles, including a rejected upload.
 
 With the buyer funding and seller enquiry directories prepared and their gateways stopped, run `node examples/conveyancing/portal/firm-isolation-check.mjs willow-funding willow-seller` to exercise credential and token isolation in both directions.
+
+### Claim and resume the gift review
+
+Submitting the valid declaration also offers a review to the buyer firm for 24 hours. In the conveyancer’s browser, select **Refresh gift inbox**, then **Claim declaration review**. Open the review notes, enter a finding and save. After restarting the gateway, sign back in, refresh the inbox and open the same review to resume from the saved text. The buyer has no workforce inbox. Repeating a completed upload returns the existing task reference.
+
+The signed local workforce profile and schema come from the PR-09 assets and repository. The private workspace keeps its workforce directory with its funding database. The browser check requires a freshly prepared directory because it asserts the initial claim and draft revisions.

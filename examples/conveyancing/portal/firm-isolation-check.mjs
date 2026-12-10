@@ -37,7 +37,8 @@ async function isolate(source, target, work, role, route) {
   );
   console.log(
     role,
-    "authenticated at its own firm; foreign credential exchange and direct document access both returned 401",
+    "authenticated at its own firm; foreign credential exchange and direct access both returned 401",
+    route,
   );
 }
 await withGateway(funding, "buyerfunding", async (buyerUrl) => {
@@ -48,6 +49,13 @@ await withGateway(funding, "buyerfunding", async (buyerUrl) => {
       seller,
       "seller",
       "/invoke/buyerfunding.read_gift",
+    );
+    await isolate(
+      sellerUrl,
+      buyerUrl,
+      seller,
+      "seller_firm",
+      "/workforce/review",
     );
     await isolate(
       buyerUrl,

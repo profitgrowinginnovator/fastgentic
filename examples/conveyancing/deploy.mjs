@@ -3,6 +3,7 @@ import {
   copyFileSync,
   mkdirSync,
   readFileSync,
+  writeFileSync,
   readdirSync,
   rmSync,
 } from "node:fs";
@@ -11,7 +12,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { assets, native, read, release, write } from "../travel/runtime.mjs";
-export async function deployFirm(dir, source, tenant, identities) {
+export async function deployFirm(
+  dir,
+  source,
+  tenant,
+  identities,
+  configureInfrastructure,
+) {
   dir = resolve(dir);
   await native("fastgentic", ["init", dir]);
   for (const file of ["application.json", "records.json"])
@@ -76,11 +83,27 @@ export async function deployFirm(dir, source, tenant, identities) {
     application.application_id,
     rebuilt.sha256,
   );
-  await native(
-    "fastgentic",
-    ["build", "infrastructure.json", "-o", "infrastructure.wasm"],
-    { cwd: dir },
-  );
+  const infrastructure = configureInfrastructure?.(dir, tenant);
+  if (infrastructure) {
+    const bytes = readFileSync(
+      join(infrastructure.source, "infrastructure.wasm"),
+    );
+    assert.equal(
+      createHash("sha256").update(bytes).digest("hex"),
+      read(join(infrastructure.source, "lock.json")).composed,
+    );
+    copyFileSync(
+      join(infrastructure.source, "definition.json"),
+      join(dir, "infrastructure.json"),
+    );
+    writeFileSync(join(dir, "infrastructure.wasm"), bytes);
+  } else {
+    await native(
+      "fastgentic",
+      ["build", "infrastructure.json", "-o", "infrastructure.wasm"],
+      { cwd: dir },
+    );
+  }
   for (const name of ["state", "sql"])
     mkdirSync(join(dir, name), { mode: 0o700 });
   cpSync(join(source, "statements"), join(dir, "statements"), {
@@ -117,6 +140,7 @@ export async function deployFirm(dir, source, tenant, identities) {
     ...readdirSync(join(dir, "statements")).map((s) => "sql:" + s.slice(0, -4)),
   ];
   const bindings = {
+    ...infrastructure?.routes,
     state: {
       capability: "execution-store",
       contract: "local.execution-store@1",

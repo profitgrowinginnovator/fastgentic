@@ -155,3 +155,47 @@ test("concurrent SDK reads share credential renewal and a later call can refresh
   await client.discover();
   assert.equal(tokens, 2);
 });
+
+test("opening review notes binds the evidence digest and revision to the response", async () => {
+  const original = "a".repeat(64);
+  let response = {
+    revision: 2,
+    original,
+    phase: "claimed",
+    findings: "Check the source.",
+  };
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (_url, request) => {
+      assert.deepEqual(JSON.parse(request.body), {
+        task: "task-a",
+        revision: 2,
+        original,
+        action: { op: "open" },
+      });
+      return Response.json(response);
+    },
+  });
+  assert.deepEqual(await client.openReview("task-a", 2, original), {
+    phase: "claimed",
+    findings: "Check the source.",
+  });
+  for (const change of [
+    { original: "b".repeat(64) },
+    { revision: 1 },
+    { findings: "x".repeat(2049) },
+  ]) {
+    response = {
+      revision: 2,
+      original,
+      phase: "claimed",
+      findings: null,
+      ...change,
+    };
+    await assert.rejects(
+      client.openReview("task-a", 2, original),
+      /Invalid review response/,
+    );
+  }
+});

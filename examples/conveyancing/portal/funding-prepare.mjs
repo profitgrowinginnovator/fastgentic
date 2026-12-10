@@ -1,14 +1,27 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buyerFirm } from "../buyerfunding/firm.mjs";
+import {
+  fundingInfrastructure,
+  giftFlow,
+  claimRoutes,
+} from "./gift-workforce.mjs";
 import { installGiftRecords } from "./gift-records.mjs";
 import { participants } from "./credentials.mjs";
-import { write } from "../../travel/runtime.mjs";
+import { assets, write } from "../../travel/runtime.mjs";
 process.umask(0o077);
 if (!process.argv[2]) throw Error("Supply a new private workspace directory");
 const work = resolve(process.argv[2]),
   firm = join(work, "buyerfunding"),
   stage = join(work, "authoring");
+if (
+  !["definition.json", "lock.json", "infrastructure.wasm"].every((name) =>
+    existsSync(join(assets, "pr-09/audited-profile", name)),
+  )
+)
+  throw Error(
+    "Missing audited workforce profile. Run node examples/build.mjs audited-workforce with the PR-17 source example toolchain.",
+  );
 mkdirSync(work, { mode: 0o700 });
 try {
   writeFileSync(join(work, ".gitignore"), "*\n");
@@ -17,8 +30,8 @@ try {
   await buyerFirm(
     firm,
     stage,
-    (tenant, caps) =>
-      participants(
+    (tenant, caps) => {
+      const ids = participants(
         work,
         tenant,
         {
@@ -29,19 +42,43 @@ try {
           },
         },
         caps,
-      ),
-    installGiftRecords,
+      );
+      for (const name of ["gift_inbox", "gift_claim"])
+        ids.buyer_firm.scopes = [
+          ...new Set([
+            ...ids.buyer_firm.scopes,
+            "invoke:workforce",
+            "fs:workforce",
+            ...claimRoutes[name],
+          ]),
+        ];
+      return ids;
+    },
+    (stage, def) => {
+      const fixtureHex = installGiftRecords(stage, def);
+      const caps = def.capabilities;
+      caps.store_gift = caps.upload_gift;
+      caps.upload_gift = giftFlow(
+        caps.store_gift,
+        caps.link_gift_task,
+        fixtureHex,
+      );
+    },
+    fundingInfrastructure,
   );
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
     components: ["RecordDetail@1"],
-    public: Object.fromEntries(
-      [read, propose, "upload_gift", "read_gift"].map((r) => [
-        "buyerfunding." + r,
-        [r, "buyerfunding." + r + "@1"],
-      ]),
-    ),
+    workforce_review: ["workforce", "workforce.claim@1", "workforce:list"],
+    public: {
+      ...Object.fromEntries(
+        [read, propose, "upload_gift", "read_gift"].map((r) => [
+          "buyerfunding." + r,
+          [r, "buyerfunding." + r + "@1"],
+        ]),
+      ),
+    },
   });
   console.log("Private buyer funding workspace ready", work);
 } catch (error) {

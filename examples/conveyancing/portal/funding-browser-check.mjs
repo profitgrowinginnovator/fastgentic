@@ -60,6 +60,18 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     ).status,
     403,
   );
+  for (const request of [
+    { op: "list_tasks" },
+    { task: "unassigned", revision: 0 },
+  ])
+    assert.equal(
+      (await post("/workforce/review", access_token, request)).status,
+      403,
+    );
+  assert.equal(
+    await buyer.getByRole("button", { name: "Refresh gift inbox" }).count(),
+    0,
+  );
   const declaration = buyer.getByLabel("Fictional gift declaration");
   await declaration.setInputFiles({
     name: "gift.md",
@@ -77,7 +89,45 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     "Buyer submitted gift declaration",
     await buyer.locator("samp").innerText(),
   );
+  const initialReceipt = await buyer.locator("samp").innerText();
+  await click(buyer, "Submit gift evidence");
+  await buyer.waitForFunction(
+    (previous) => {
+      const receipt = document.querySelector("samp")?.textContent;
+      return receipt && receipt !== previous;
+    },
+    initialReceipt,
+    { timeout: 120000 },
+  );
   const legal = await login(browser, url, "buyer_firm");
+  await click(legal, "Refresh gift inbox");
+  await click(legal, "Claim declaration review");
+  await legal
+    .getByText("Claimed review · revision 1", { exact: true })
+    .waitFor();
+  const taskId = await legal.locator("samp").innerText();
+  const firmCredential = readFileSync(
+    join(work, "credentials", "buyer_firm"),
+    "utf8",
+  );
+  const firmSession = await post("/local-access-token", firmCredential, {});
+  assert.equal(firmSession.status, 200);
+  const firmToken = (await firmSession.json()).access_token;
+  const stale = await post("/workforce/review", firmToken, {
+    task: taskId,
+    revision: 0,
+  });
+  assert.equal(stale.status, 422);
+  await click(legal, "Open review notes");
+  await legal
+    .getByLabel("Review findings")
+    .fill(
+      "Gift declaration received. Independent source check remains outstanding.",
+    );
+  await click(legal, "Save review notes");
+  await legal
+    .getByText("Claimed review · revision 2", { exact: true })
+    .waitFor();
   await click(legal, "Read accepted offer");
   await click(legal, "Read submitted declaration");
   assert.match(await legal.locator("pre").innerText(), /No repayment expected/);
@@ -102,6 +152,57 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
   await buyer.screenshot({ path: join(shots, "buyer-funding.png") });
   await click(buyer, "Read accepted offer");
   await buyer.getByText("accepted", { exact: true }).waitFor();
+  const returning = await login(browser, url, "buyer_firm");
+  await click(returning, "Refresh gift inbox");
+  await returning
+    .getByText("Claimed review · revision 2", { exact: true })
+    .waitFor();
+  await click(returning, "Open review notes");
+  await returning.getByLabel("Review findings").waitFor();
+  assert.equal(
+    await returning.getByLabel("Review findings").inputValue(),
+    "Gift declaration received. Independent source check remains outstanding.",
+  );
+  await returning.screenshot({
+    path: join(shots, "recovered-gift-review.png"),
+  });
+  const workforce = new DatabaseSync(
+    join(work, "buyerfunding/workforce/workforce.db"),
+    { readOnly: true },
+  );
+  try {
+    const rows = workforce
+      .prepare(
+        "SELECT o.task,o.assignee,r.original FROM offer o JOIN review r USING(tenant,task)",
+      )
+      .all();
+    assert.equal(rows.length, 1);
+    assert.deepEqual(
+      workforce
+        .prepare("SELECT revision,action FROM review_history ORDER BY revision")
+        .all()
+        .map((r) => [r.revision, r.action]),
+      [
+        [1, "claim"],
+        [2, "draft"],
+      ],
+    );
+    assert.equal(rows[0].assignee, "buyer-conveyancer");
+    assert.equal(
+      rows[0].original,
+      JSON.parse(
+        readFileSync(
+          new URL("../knowledge/documents/index.json", import.meta.url),
+        ),
+      ).find((d) => d.id === "gift").sha256,
+    );
+    console.log(
+      "Recovered claimed gift review after gateway restart",
+      rows[0].task,
+    );
+  } finally {
+    workforce.close();
+  }
   const db = new DatabaseSync(join(work, "buyerfunding/sql/business.sqlite"), {
     readOnly: true,
   });

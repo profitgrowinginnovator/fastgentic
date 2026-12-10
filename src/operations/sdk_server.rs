@@ -161,6 +161,21 @@ impl Server {
                 }
             }
             write(root.join("workspace.json"), &workspace)?;
+            if let Some(route) = profile.get("workforce_review") {
+                let name = route[0].as_str().ok_or("invalid workforce binding")?;
+                if route.as_array().map(Vec::len) != Some(3)
+                    || !route[2].is_string()
+                    || workspace["routes"][name]["infrastructure"] != true
+                {
+                    return Err("workforce review requires a scoped infrastructure route".into());
+                }
+                let mut service = workspace;
+                service
+                    .as_object_mut()
+                    .ok_or("invalid workspace")?
+                    .remove("execution_store");
+                write(root.join("workforce.json"), &service)?;
+            }
         } else {
             copy_tree(&source.join("seed"), &root.join("seed"))?;
             let state = state
@@ -251,6 +266,26 @@ impl Server {
             work: tmp,
         })
     }
+    fn permits_public(&self, actor: &str, route: &Value) -> bool {
+        let Some(parts) = route.as_array() else {
+            return false;
+        };
+        let Some(scopes) = self.workspace_identities[actor]["scopes"].as_array() else {
+            return false;
+        };
+        let [name, contract, extra @ ..] = parts.as_slice() else {
+            return false;
+        };
+        name.as_str()
+            .is_some_and(|n| scopes.contains(&json!(format!("invoke:{n}"))))
+            && contract.is_string()
+            && match extra {
+                [] => true,
+                [scope] => scope.is_string() && scopes.contains(scope),
+                _ => false,
+            }
+    }
+
     fn host(&self, op: &str, profile: &str, actor: &str) -> Command {
         let mut c = Command::new(&self.host);
         c.arg(op)
@@ -354,6 +389,7 @@ impl Server {
             "/resume",
         ]
         .contains(&path.as_str())
+            || (path == "/workforce/review" && self.profile.get("workforce_review").is_some())
             || path
                 .strip_prefix("/invoke/")
                 .is_some_and(|alias| self.profile["public"].get(alias).is_some());
@@ -485,18 +521,11 @@ impl Server {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
             }
-            let scopes = self.workspace_identities[actor]["scopes"]
-                .as_array()
-                .ok_or("invalid actor scopes")?;
             let names = self.profile["public"]
                 .as_object()
                 .ok_or("missing public routes")?
                 .iter()
-                .filter(|(_, pair)| {
-                    pair[0]
-                        .as_str()
-                        .is_some_and(|n| scopes.contains(&json!(format!("invoke:{n}"))))
-                })
+                .filter(|(_, route)| self.permits_public(actor, route))
                 .map(|(k, _)| k)
                 .collect::<Vec<_>>();
             return Ok(reply(200, json!({"protocol":1,"capabilities":names})));
@@ -538,13 +567,20 @@ impl Server {
         }
         let file = tempfile::NamedTempFile::new_in(self.work.path())?;
         let observe = matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference");
-        let mut cmd = if let Some(alias) = path.strip_prefix("/invoke/") {
+        let mut cmd = if path == "/workforce/review" {
+            let route = &self.profile["workforce_review"];
+            if !self.permits_public(actor, route) {
+                return Ok(reply(403, json!({})));
+            }
+            let mut c = self.host("run", "workforce", actor);
+            write(file.path(), &data)?;
+            c.arg(route[0].as_str().ok_or("missing workforce route")?)
+                .arg(route[1].as_str().ok_or("missing workforce contract")?)
+                .arg(file.path());
+            c
+        } else if let Some(alias) = path.strip_prefix("/invoke/") {
             let route = &self.profile["public"][alias];
-            let name = route[0].as_str().ok_or("invalid public route")?;
-            if !self.workspace_identities[actor]["scopes"]
-                .as_array()
-                .is_some_and(|s| s.contains(&json!(format!("invoke:{name}"))))
-            {
+            if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
             let mut c = self.host("run", "workspace", actor);
