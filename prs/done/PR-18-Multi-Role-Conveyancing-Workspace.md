@@ -1,6 +1,6 @@
 # PR-18 — Multi-role conveyancing workspace and generic JSON-render UI
 
-**Status:** Proposed implementation brief
+**Status:** Completed. [Evidence and platform limits](../../docs/evidence/PR-18.md)
 **Depends on:** PR-17 domain/action contracts; PR-09 human workspace; existing React SDK and PR-14/16 work where available.
 **Outcome:** polished, genuinely interactive five-role browser application with live runtime-backed state and reusable UI infrastructure.
 

@@ -1,0 +1,22 @@
+estate_agent opened the shared sale local-73657-1796922822800278000
+buyer opened the shared sale local-74337-1796922835629659000
+seller opened the shared sale local-75042-1796922854386457000
+buyer_firm opened the shared sale local-76125-1796922867012159000
+seller_firm opened the shared sale local-76778-1796922877686967000
+Recorded signed buyer instructions.
+Recorded signed seller instructions.
+Both independently downloaded client instructions delivered by the visitor launcher.
+Private gift execution local-78652-1796922912642448000 produced the claimed task local-78652-1796922912642448000 and seller access was rejected.
+Verified original DOCX 5007 bytes c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646
+Submitted version reopened [{"actor":"reviewer","action":"withdraw_submission","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"},{"actor":"peer","action":"request_revision","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}]
+Independent countersignature {"phase":"completed","reviewer":"reviewer","peer":"peer","reviewed":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}
+Original review local-83093-1796922997212417000 cancelled reviewer execution local-89467-1796923110539799000 completed reviewer execution local-90795-1796923135978632000 child child-ac964333256709ce02c3508c9d58d8be4368d8e5837bc54472f43598538797e5
+Delivered independently countersigned enquiry to seller workspace.
+Three authenticated roles closed the covenant enquiry, rejected an unrelated attachment and preserved the open extension enquiry.
+Buyer firm closed the authorised enquiry local-36170-1796923974901868000
+Seller firm retrieved six signed enquiry revisions. Direct foreign history request denied.
+Delivered buyer-firm price proposal to the coordinator.
+Price agreement pending. Check the coordinator execution and queued signatures.
+The five-role visitor negotiated revision 2 at £615,000 with two signatures on local-39934-1796924043211366000
+Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.
+Delivered the accepted revision to buyer funding.
