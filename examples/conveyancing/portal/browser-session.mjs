@@ -27,7 +27,7 @@ export async function withGateway(work, application, check) {
     { stdio: ["ignore", "pipe", "inherit"] },
   );
   const exited = once(server, "exit");
-  let browser;
+  let browserServer;
   try {
     const url = await Promise.race([
       once(server.stdout, "data", { signal: AbortSignal.timeout(30000) }).then(
@@ -38,15 +38,26 @@ export async function withGateway(work, application, check) {
       }),
     ]);
     assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
-    browser = await chromium.launch(
+    browserServer = await chromium.launchServer(
       process.env.PLAYWRIGHT_CHANNEL
         ? { channel: process.env.PLAYWRIGHT_CHANNEL }
         : {},
     );
+    const browser = await chromium.connect(browserServer.wsEndpoint());
     await check(url, browser);
   } finally {
     try {
-      await browser?.close();
+      if (browserServer) {
+        const timer = setTimeout(
+          () => browserServer.process().kill("SIGKILL"),
+          5000,
+        );
+        try {
+          await browserServer.close();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
     } finally {
       if (server.exitCode === null && server.signalCode === null) {
         server.kill("SIGINT");

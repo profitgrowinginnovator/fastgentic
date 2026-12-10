@@ -3,16 +3,14 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { write } from "../../travel/runtime.mjs";
 export function participants(dir, tenant, assignments, capabilities) {
-  mkdirSync(join(dir, "credentials"), { mode: 0o700 });
-  const digests = {},
-    identities = {
-      operator: { actor: "operator", tenant, scopes: [] },
-      store: {
-        actor: "store",
-        tenant,
-        scopes: ["invoke:state", "execution-store.manage", "fs:state"],
-      },
-    };
+  const identities = {
+    operator: { actor: "operator", tenant, scopes: [] },
+    store: {
+      actor: "store",
+      tenant,
+      scopes: ["invoke:state", "execution-store.manage", "fs:state"],
+    },
+  };
   for (const [role, { actor, routes }] of Object.entries(assignments)) {
     identities[role] = {
       actor,
@@ -26,6 +24,15 @@ export function participants(dir, tenant, assignments, capabilities) {
         ),
       ],
     };
+  }
+  issueCredentials(dir, Object.keys(assignments));
+  return identities;
+}
+
+export function issueCredentials(dir, roles) {
+  mkdirSync(join(dir, "credentials"), { mode: 0o700 });
+  const digests = {};
+  for (const role of roles) {
     const code = randomBytes(32).toString("hex");
     writeFileSync(join(dir, "credentials", role), code, {
       flag: "wx",
@@ -36,5 +43,4 @@ export function participants(dir, tenant, assignments, capabilities) {
       .digest("hex");
   }
   write(join(dir, "principal-digests.json"), digests);
-  return identities;
 }

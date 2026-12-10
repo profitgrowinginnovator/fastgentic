@@ -13,7 +13,9 @@ import {
   release,
 } from "./travel/runtime.mjs";
 
-const [example, dest] = process.argv.slice(2);
+const [example, dest, mode] = process.argv.slice(2);
+const legalPortal = example === "buyerlegal" && mode === "--review-workspace";
+if (mode && !legalPortal) throw Error("Unsupported workspace mode");
 if (!["invoice-ai", "conveyancing", "buyerlegal"].includes(example) || !dest)
   throw new Error(
     "Usage: node examples/prepare.mjs invoice-ai|conveyancing|buyerlegal NEW_DIRECTORY",
@@ -21,14 +23,25 @@ if (!["invoice-ai", "conveyancing", "buyerlegal"].includes(example) || !dest)
 const ai = example === "invoice-ai",
   project = resolve(dest);
 const appDir = join(assets, ai ? "pr-07/invoice-ai" : "pr-09/application");
-const infraDir = join(assets, ai ? "pr-07/profile" : "pr-09/human-profile");
+const infraDir = join(
+  assets,
+  ai
+    ? "pr-07/profile"
+    : legalPortal
+      ? "pr-09/audited-profile"
+      : "pr-09/human-profile",
+);
 let app = join(appDir, "application.wasm");
 const infra = join(infraDir, ai ? "local-ai.wasm" : "infrastructure.wasm");
 let caps = read(join(appDir, "definition.json")).capabilities;
 let appHash = sha(readFileSync(app));
 const infraHash = sha(readFileSync(infra));
 const lock = read(join(infraDir, ai ? "local-ai.lock.json" : "lock.json"));
-if (lock.composed !== infraHash || (!ai && lock.application !== appHash))
+if (
+  lock.composed !== infraHash ||
+  (!ai &&
+    read(join(assets, "pr-09/human-profile/lock.json")).application !== appHash)
+)
   throw new Error(
     "Example WASM and profile lock differ. Rebuild the matching examples.",
   );
@@ -153,16 +166,23 @@ if (ai) {
       ).run(name);
       db.prepare("INSERT INTO clearance VALUES ('acme',?,?)").run(name, caseId);
     }
-    db.prepare(
-      "INSERT INTO offer VALUES ('acme','transfer',?,?,'EW','review',4102444800000,0,NULL)",
-    ).run(caseId, firm);
-    db.prepare(
-      "INSERT INTO review(tenant,task,original) VALUES ('acme','transfer',?)",
-    ).run(original);
+    if (!legalPortal) {
+      db.prepare(
+        "INSERT INTO offer VALUES ('acme','transfer',?,?,'EW','review',4102444800000,0,NULL)",
+      ).run(caseId, firm);
+      db.prepare(
+        "INSERT INTO review(tenant,task,original) VALUES ('acme','transfer',?)",
+      ).run(original);
+    }
   } finally {
     db.close();
   }
-  const human = ["fs:workforce", "workforce:claim", "workforce:human"],
+  const human = [
+      "fs:workforce",
+      "workforce:claim",
+      "workforce:human",
+      ...(legalPortal ? ["workforce:list"] : []),
+    ],
     collaboration = [
       "fs:workforce",
       "workforce:collaborate:" + caseId,

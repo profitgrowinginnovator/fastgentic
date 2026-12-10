@@ -56,3 +56,24 @@ With the buyer funding and seller enquiry directories prepared and their gateway
 Submitting the valid declaration also offers a review to the buyer firm for 24 hours. In the conveyancer’s browser, select **Refresh gift inbox**, then **Claim declaration review**. Open the review notes, enter a finding and save. After restarting the gateway, sign back in, refresh the inbox and open the same review to resume from the saved text. The buyer has no workforce inbox. Repeating a completed upload returns the existing task reference.
 
 The signed local workforce profile and schema come from the PR-09 assets and repository. The private workspace keeps its workforce directory with its funding database. The browser check requires a freshly prepared directory because it asserts the initial claim and draft revisions.
+
+### Research a contract clause as the assigned reviewer
+
+Use the local PR-17 model cache and the audited workforce profile. Prepare a fresh buyer-legal workspace, then start the gateway:
+
+```sh
+node examples/build.mjs audited-workforce
+node examples/conveyancing/portal/legal-prepare.mjs willow-legal
+node examples/conveyancing/portal/build.mjs willow-legal/web
+fastgentic sdk serve willow-legal/buyerlegal --port 49421 --web-assets willow-legal/web --principal-digests willow-legal/principal-digests.json --token-file willow-legal/operator.token
+```
+
+For the interactive demo, run Ollama on the loopback address authorised in the signed profile. From the repository root in another terminal:
+
+```sh
+OLLAMA_HOST=127.0.0.1:49273 OLLAMA_NO_CLOUD=1 OLLAMA_MODELS="${FASTGENTIC_EXAMPLE_ASSETS:-$PWD/target}/pr-07/embedding-models" ollama serve
+```
+
+Open the gateway URL. The operator credential in `willow-legal/operator.token` can **Open contract review**. Use a separate browser session and the credential in `willow-legal/credentials/reviewer` to refresh the inbox and claim that task. Choose **Research inspection period**. **Cancel research** cancels that delegation. **Collect research** runs the local model and attaches the result to the claimed task. The case stays open for human review.
+
+To reproduce the browser test, use a freshly prepared directory with its web assets built, stop any gateway and model started for this example, and run `node examples/conveyancing/portal/legal-browser-check.mjs willow-legal`. The test starts its own local model and gateway.

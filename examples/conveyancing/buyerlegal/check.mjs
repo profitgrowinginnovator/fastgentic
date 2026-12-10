@@ -5,15 +5,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
-import {
-  root,
-  assets,
-  native,
-  read,
-  release,
-  write,
-} from "../../travel/runtime.mjs";
+import { startLegalModel } from "./model.mjs";
+import { root, native, read, release, write } from "../../travel/runtime.mjs";
 import { services } from "../../services.mjs";
 process.umask(0o077);
 const work = mkdtempSync(join(tmpdir(), "fg-buyerlegal-")),
@@ -59,42 +52,7 @@ try {
       "workforce.claim@1",
       payload(request),
     );
-  const addr = "127.0.0.1:49273";
-  const model = await procs.launch("ollama", ["serve"], {
-    stdio: "ignore",
-    env: {
-      ...process.env,
-      OLLAMA_HOST: addr,
-      OLLAMA_MODELS: join(assets, "pr-07/embedding-models"),
-      OLLAMA_NO_CLOUD: "1",
-    },
-  });
-  for (let i = 0; ; i++) {
-    if (model.exitCode !== null || i > 100)
-      throw Error("Local model failed to start");
-    try {
-      if (
-        (
-          await fetch("http://" + addr + "/api/tags", {
-            signal: AbortSignal.timeout(500),
-          })
-        ).ok
-      )
-        break;
-    } catch {}
-    await delay(150);
-  }
-  const warm = await fetch("http://" + addr + "/api/generate", {
-    method: "POST",
-    body: JSON.stringify({
-      model: "gemma3:latest",
-      prompt: "",
-      stream: false,
-      keep_alive: "10m",
-    }),
-    signal: AbortSignal.timeout(180000),
-  });
-  assert.equal((await warm.json()).done, true);
+  await startLegalModel(procs);
   const expired = await run("engine", "review", { ...input, deadline: 1 });
   assert.equal(expired.status, "failed");
   assert.equal(expired.failure, "timeout");
