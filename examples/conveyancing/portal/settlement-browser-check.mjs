@@ -6,7 +6,10 @@ import { withGateway } from "./browser-session.mjs";
 if (!process.argv[2])
   throw Error("Supply a private coordinator with a new original offer");
 const dir = resolve(process.argv[2]);
-await withGateway(dir, "coordinator", async (url, browser) => {
+const revised = process.argv[3] === "--revised";
+if (process.argv[3] && !revised)
+  throw Error("Choose --revised for an existing revised visitor case");
+async function checkSettlement(url, browser) {
   async function login(role) {
     const page = await (await browser.newContext()).newPage();
     page.setDefaultTimeout(90000);
@@ -18,7 +21,11 @@ await withGateway(dir, "coordinator", async (url, browser) => {
     return page;
   }
   const agent = await login("estate_agent");
-  await agent.getByRole("button", { name: "Record accepted offer" }).click();
+  await agent
+    .getByRole("button", {
+      name: revised ? "Refresh case" : "Record accepted offer",
+    })
+    .click();
   await agent.getByRole("heading", { name: "Sale progress" }).waitFor();
   assert.equal(
     await agent.getByRole("form", { name: "Reconcile settlement" }).count(),
@@ -46,8 +53,8 @@ await withGateway(dir, "coordinator", async (url, browser) => {
   await page.getByRole("heading", { name: "Reconciled settlement" }).waitFor();
   const region = page.getByRole("region", { name: "Reconciled settlement" });
   assert.deepEqual(await region.locator("dd").allTextContents(), [
-    "£127,000.00",
-    "£225,000.00",
+    revised ? "£117,000.00" : "£127,000.00",
+    revised ? "£215,000.00" : "£225,000.00",
   ]);
   mkdirSync(join(dir, "screenshots"), { recursive: true });
   await page.screenshot({
@@ -100,14 +107,28 @@ await withGateway(dir, "coordinator", async (url, browser) => {
         .prepare("SELECT revision,redemption,proceeds FROM settlement")
         .all()
         .map((r) => ({ ...r })),
-      [{ revision: 1, redemption: 40000000, proceeds: 22500000 }],
+      [
+        {
+          revision: revised ? 2 : 1,
+          redemption: 40000000,
+          proceeds: revised ? 21500000 : 22500000,
+        },
+      ],
     );
   } finally {
     db.close();
   }
   console.log(
-    "Clerk reconciled revision 1 in the browser",
+    "Clerk reconciled revision",
+    revised ? 2 : 1,
+    "in the browser",
     first,
     "; duplicate and conflicting requests left one statement; buyer request denied.",
   );
-});
+}
+await withGateway(
+  dir,
+  "coordinator",
+  checkSettlement,
+  revised ? join(dir, "../web") : undefined,
+);

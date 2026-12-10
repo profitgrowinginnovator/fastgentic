@@ -68,6 +68,20 @@ export function Funding({ session }) {
     setErr("");
     setEntry(null);
     try {
+      let confirmed;
+      if (revision === undefined) {
+        if (session.routes.includes("buyerfunding.current_funding_offer")) {
+          confirmed = (
+            await invoke(
+              session,
+              controller.signal,
+              "current_funding_offer",
+              {},
+            )
+          ).row;
+          revision = confirmed.revision;
+        } else revision = 1;
+      }
       if (propose) {
         if (!/^\d{1,9}(\.\d{1,2})?$/.test(price)) throw Error("Invalid price");
         const [pounds, pence = ""] = price.split(".");
@@ -90,6 +104,14 @@ export function Funding({ session }) {
         "settlement_calculate",
         { revision },
       );
+      if (confirmed) {
+        if (
+          result.row.revision !== confirmed.revision ||
+          result.row.price_pence !== confirmed.price_pence
+        )
+          throw Error("Funding record no longer matches the accepted price");
+        result.row.status = confirmed.status;
+      }
       if (session.routes.includes("buyerfunding.buyer_readiness")) {
         result.readiness = await invoke(
           session,
@@ -118,7 +140,7 @@ export function Funding({ session }) {
         <GiftInbox session={session} />
       )}
       <div className="controls">
-        <button disabled={busy} onClick={() => void view(1)}>
+        <button disabled={busy} onClick={() => void view()}>
           Read accepted offer
         </button>
         <button disabled={busy} onClick={() => void view(2)}>
@@ -142,13 +164,14 @@ export function Funding({ session }) {
               record={entry.readiness.row}
             />
           )}
-          {entry.row.status === "accepted" && (
+          {entry.row.status === "accepted" && entry.row.revision === 1 && (
             <Gift session={session} revision={entry.row.revision} />
           )}
           <p>
             Receipt <code>{entry.receipt}</code>
           </p>
           {entry.row.status === "accepted" &&
+            entry.row.revision === 1 &&
             session.routes.includes("buyerfunding.offer_propose_revision") && (
               <form
                 onSubmit={(e) => {

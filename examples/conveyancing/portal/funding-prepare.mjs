@@ -6,6 +6,7 @@ import {
   giftFlow,
   claimRoutes,
 } from "./gift-workforce.mjs";
+import { installFundingAgreement } from "./funding-agreement.mjs";
 import { installGiftRecords } from "./gift-records.mjs";
 import { participants } from "./credentials.mjs";
 import { assets, write } from "../../travel/runtime.mjs";
@@ -35,10 +36,19 @@ try {
         work,
         tenant,
         {
-          buyer: { actor: "sarah", routes: [read, "upload_gift"] },
+          buyer: {
+            actor: "sarah",
+            routes: [read, "current_funding_offer", "upload_gift"],
+          },
           buyer_firm: {
             actor: "buyer-conveyancer",
-            routes: [read, propose, "read_gift", "buyer_readiness"],
+            routes: [
+              read,
+              "current_funding_offer",
+              propose,
+              "read_gift",
+              "buyer_readiness",
+            ],
           },
         },
         caps,
@@ -52,9 +62,18 @@ try {
             ...claimRoutes[name],
           ]),
         ];
+      ids.agreement_delivery = {
+        tenant,
+        actor: "coordinator-agreement-delivery",
+        scopes: [
+          "invoke:receive_agreement",
+          ...caps.receive_agreement.permissions,
+        ],
+      };
       return ids;
     },
     (stage, def) => {
+      installFundingAgreement(stage, def);
       const fixtureHex = installGiftRecords(stage, def);
       const caps = def.capabilities;
       caps.store_gift = caps.upload_gift;
@@ -79,9 +98,14 @@ try {
     workforce_review: ["workforce", "workforce.claim@1", "workforce:list"],
     public: {
       ...Object.fromEntries(
-        [read, propose, "upload_gift", "read_gift", "buyer_readiness"].map(
-          (r) => ["buyerfunding." + r, [r, "buyerfunding." + r + "@1"]],
-        ),
+        [
+          read,
+          "current_funding_offer",
+          propose,
+          "upload_gift",
+          "read_gift",
+          "buyer_readiness",
+        ].map((r) => ["buyerfunding." + r, [r, "buyerfunding." + r + "@1"]]),
       ),
     },
   });

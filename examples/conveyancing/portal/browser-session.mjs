@@ -8,7 +8,12 @@ const sdk = createRequire(
   new URL("../../../sdk/package.json", import.meta.url),
 );
 const { chromium } = sdk("playwright");
-export async function withGateway(work, application, check) {
+export async function withGateway(
+  work,
+  application,
+  check,
+  web = join(work, "web"),
+) {
   const server = spawn(
     "fastgentic",
     [
@@ -16,7 +21,7 @@ export async function withGateway(work, application, check) {
       "serve",
       join(work, application),
       "--web-assets",
-      join(work, "web"),
+      web,
       "--port",
       "0",
       "--principal-digests",

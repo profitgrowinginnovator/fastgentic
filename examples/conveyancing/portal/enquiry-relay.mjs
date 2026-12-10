@@ -1,3 +1,4 @@
+import { relayFundingAgreement } from "./funding-agreement.mjs";
 import { relayAuthority } from "./authority-relay.mjs";
 import { relaySellerStatement } from "./seller-statement.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -106,6 +107,8 @@ export async function watchHandoffs(root, signal) {
     }
     try {
       await dispatchAgreement(join(root, "sale/coordinator"));
+      if (await relayFundingAgreement(root))
+        console.error("Delivered the accepted revision to buyer funding.");
       agreementFailed = false;
     } catch {
       if (!agreementFailed)

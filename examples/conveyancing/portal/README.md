@@ -62,7 +62,7 @@ node examples/conveyancing/portal/build.mjs willow-funding/web
 fastgentic sdk serve willow-funding/buyerfunding --port 49420 --web-assets willow-funding/web --principal-digests willow-funding/principal-digests.json --token-file willow-funding/operator.token
 ```
 
-Sign in with the credential from `willow-funding/credentials/buyer_firm`, select **Read accepted offer**, enter **615000** and submit the proposal. Sign in as the buyer in a second browser and select **Read survey proposal**. The proposed price needs fresh funding confirmation. **Read accepted offer** still shows the original agreement.
+Sign in with the credential from `willow-funding/credentials/buyer_firm`, select **Read accepted offer**, enter **615000** and submit the proposal. Sign in as the buyer in a second browser and select **Read survey proposal**. The proposed price needs fresh funding confirmation. **Read accepted offer** continues to show the original price until the signed coordinator completes the agreement. In the bundled visitor, both signatures trigger delivery of the accepted revision to buyer funding.
 
 For the automated two-session and restart check, prepare a fresh directory, build the web assets and run `node examples/conveyancing/portal/funding-browser-check.mjs willow-funding`.
 

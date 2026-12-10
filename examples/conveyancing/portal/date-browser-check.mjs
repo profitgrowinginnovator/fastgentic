@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { withGateway, refreshCase } from "./browser-session.mjs";
-export async function checkDates(work, shots, revision) {
-  await withGateway(work, "coordinator", async (url, browser) => {
+export async function checkDates(work, shots, revision, web) {
+  async function checkDecisions(url, browser) {
     const pages = {};
     for (const role of ["buyer", "seller", "buyer_firm", "seller_firm"]) {
       const page = await (await browser.newContext()).newPage();
@@ -72,7 +72,8 @@ export async function checkDates(work, shots, revision) {
     await pages.seller_firm.screenshot({
       path: join(shots, "agreed-completion-date.png"),
     });
-  });
+  }
+  await withGateway(work, "coordinator", checkDecisions, web);
   const db = new DatabaseSync(join(work, "coordinator/sql/business.sqlite"), {
     readOnly: true,
   });
