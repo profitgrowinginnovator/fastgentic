@@ -32,8 +32,13 @@ export async function bundleVisitor(root) {
     new URL("../../../sdk/package.json", import.meta.url),
   );
   await sdk("esbuild").build({
-    entryPoints: [join(here, "visitor.mjs")],
-    outfile: join(root, "serve.mjs"),
+    entryPoints: {
+      serve: join(here, "visitor.mjs"),
+      "exchange-authority": join(here, "exchange-authority.mjs"),
+      "collect-review-support": join(here, "collect-review-support.mjs"),
+    },
+    outdir: root,
+    outExtension: { ".js": ".mjs" },
     bundle: true,
     platform: "node",
     format: "esm",

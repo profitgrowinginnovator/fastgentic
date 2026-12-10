@@ -2,7 +2,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { DatabaseSync } from "node:sqlite";
+import manifest from "../knowledge/documents/index.json" with { type: "json" };
 import { approvedEnquiries } from "./enquiry-delivery.mjs";
 import { pinRequest } from "./authority-relay.mjs";
 import { invokeDelivery } from "./invoke-delivery.mjs";
@@ -20,7 +22,9 @@ export function legalEvidence(root) {
   try {
     questions = seller
       .prepare(
-        "SELECT subject,status,revision,review_task,question_text,evidence FROM question WHERE case_id=? ORDER BY subject",
+        `SELECT q.subject,q.status,q.revision,q.review_task,q.question_text,q.evidence,d.data_hex
+         FROM question q JOIN artifact a ON a.case_id=q.case_id AND a.document=q.subject AND a.digest=q.evidence AND a.version=1
+         JOIN allowed_attachment d ON d.document=a.document WHERE q.case_id=? ORDER BY q.subject`,
       )
       .all(caseId);
   } finally {
@@ -32,8 +36,6 @@ export function legalEvidence(root) {
   ];
   if (questions.length !== 2)
     throw Error("Both approved evidence questions must reach the seller");
-  const docRoot = new URL("../knowledge/documents/", import.meta.url),
-    manifest = read(new URL("index.json", docRoot));
   const task = questions[0].review_task;
   for (const [i, q] of questions.entries()) {
     const [subject, id] = expected[i],
@@ -45,7 +47,7 @@ export function legalEvidence(root) {
       !doc ||
       doc.owner !== "seller-firm" ||
       doc.sha256 !== q.evidence ||
-      hash(readFileSync(new URL(doc.path, docRoot))) !== q.evidence
+      hash(Buffer.from(q.data_hex, "hex")) !== q.evidence
     )
       throw Error("The buyer firm must accept both verified seller documents");
   }
@@ -123,6 +125,22 @@ export function legalEvidence(root) {
   };
 }
 
+// Each query uses the public CLI. Another authenticated reader can briefly own the host store.
+async function readPrivateRecord(dir, application, actor, route, body) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await invokeDelivery(dir, application, actor, route, body);
+    } catch (error) {
+      if (
+        attempt >= 3 ||
+        error.stderr?.trim() !== "fastgentic: exclusive resource unavailable"
+      )
+        throw error;
+      await delay(500 * (attempt + 1));
+    }
+  }
+}
+
 export async function pinVisitorRequest(root, role, revision) {
   if (
     !["buyer", "seller"].includes(role) ||
@@ -149,7 +167,7 @@ export async function pinVisitorRequest(root, role, revision) {
   let material;
   if (role === "buyer") {
     const dir = join(root, "funding/buyerfunding");
-    const readiness = await invokeDelivery(
+    const readiness = await readPrivateRecord(
       dir,
       "buyerfunding",
       "buyer_firm",
@@ -202,7 +220,7 @@ export async function pinVisitorRequest(root, role, revision) {
       privateStore.close();
     }
   } else {
-    const statement = await invokeDelivery(
+    const statement = await readPrivateRecord(
       join(root, "seller/sellerfirm"),
       "sellerfirm",
       "seller_firm",
