@@ -105,6 +105,20 @@ try {
     };
     assert.equal((await doc(0)).status, 422);
     await click(reviewer, "Claim contract review");
+    const claimed = reviewer.getByRole("button", {
+      name: "Cancel claimed review",
+      exact: true,
+    });
+    const unavailable = reviewer.getByRole("alert");
+    await claimed.or(unavailable).first().waitFor();
+    if (!(await claimed.isVisible())) {
+      await click(reviewer, "Refresh contract inbox");
+      await claimed.or(unavailable).first().waitFor();
+      assert.ok(
+        await claimed.isVisible(),
+        "The signed workforce inbox did not confirm ownership after claim and refresh",
+      );
+    }
     if (process.argv[3] === "--covenant") {
       await click(reviewer, "Research title covenant");
       const parent = await reviewer.locator("code").innerText();

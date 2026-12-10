@@ -6,7 +6,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 
-export async function checkVisitorIntake(browser, urls, work) {
+export async function checkVisitorIntake(
+  browser,
+  urls,
+  work,
+  phase = "--intake",
+) {
   const pages = new Map();
   const addresses = new Map(urls);
   const contexts = new Map();
@@ -32,6 +37,15 @@ export async function checkVisitorIntake(browser, urls, work) {
   ]) {
     contexts.set(role, await browser.newContext());
     pages.set(role, await login(role, "sale", "Sale and dates"));
+  }
+  if (phase === "--resume-negotiation") {
+    for (const page of pages.values()) {
+      await button(page, "Refresh case").click();
+      await page.getByText("£625,000.00", { exact: true }).waitFor();
+    }
+    const lawyer = await login("buyer_firm", "funding", "Funding and gifts");
+    await checkVisitorNegotiation(work, pages, lawyer);
+    return;
   }
   await button(pages.get("estate_agent"), "Record accepted offer").click();
   for (const [role, page] of pages) {
@@ -139,4 +153,84 @@ export async function checkVisitorIntake(browser, urls, work) {
     task,
     "and seller access was rejected.",
   );
+  if (phase === "--negotiation")
+    await checkVisitorNegotiation(work, pages, lawyer);
+}
+
+// Observe the real relay before each client acts. Both signatures are made in the original sale sessions.
+async function checkVisitorNegotiation(work, pages, lawyer) {
+  const db = new DatabaseSync(
+    join(work, "sale/coordinator/sql/business.sqlite"),
+    { readOnly: true },
+  );
+  async function waitForRow(statement, ...args) {
+    const query = db.prepare(statement);
+    const until = Date.now() + 240000;
+    do {
+      const row = query.get(...args);
+      if (row) return row;
+      await delay(500);
+    } while (Date.now() < until);
+    throw Error("Timed out waiting for signed price agreement: " + statement);
+  }
+  const button = (page, name) =>
+    page.getByRole("button", { name, exact: true });
+  try {
+    assert.equal(
+      db
+        .prepare("SELECT count(*) n FROM participant WHERE case_id=?")
+        .get("FG-CONV-001").n,
+      2,
+    );
+    await button(lawyer, "Read accepted offer").click();
+    await lawyer
+      .getByText("Private buyer-firm clearance", { exact: true })
+      .waitFor();
+    await lawyer.getByLabel("Proposed price in pounds").fill("615000.00");
+    await button(lawyer, "Submit survey proposal").click();
+    await lawyer.getByText("requires_confirmation", { exact: true }).waitFor();
+    let execution;
+    for (const role of ["buyer", "seller"]) {
+      const request = await waitForRow(
+        "SELECT execution FROM offer_request WHERE role=? AND case_id=? AND offer_revision=2 AND closed=0",
+        role,
+        "FG-CONV-001",
+      );
+      if (execution) assert.equal(request.execution, execution);
+      execution = request.execution;
+      const page = pages.get(role);
+      await button(page, "Check proposed price").click();
+      const comparison = page.getByRole("region", {
+        name: "Compare offer terms",
+      });
+      await comparison.getByText("£615,000.00", { exact: true }).waitFor();
+      assert.deepEqual(await comparison.locator("dd").allTextContents(), [
+        "£625,000.00",
+        "£615,000.00",
+      ]);
+      await page
+        .getByLabel("Personal signing key")
+        .setInputFiles(join(work, "sale/credentials", role + ".pk8"));
+      await button(page, "Sign acceptance").click();
+      await page.getByText(/Signed instruction queued/).waitFor();
+    }
+    await waitForRow(
+      "SELECT 1 FROM offer WHERE case_id=? AND revision=2 AND status='accepted' AND price_pence=61500000",
+      "FG-CONV-001",
+    );
+    assert.equal(
+      db
+        .prepare(
+          "SELECT count(*) n FROM case_event WHERE case_id=? AND event='offer_accepted'",
+        )
+        .get("FG-CONV-001").n,
+      1,
+    );
+    console.log(
+      "The five-role visitor negotiated revision 2 at £615,000 with two signatures on",
+      execution,
+    );
+  } finally {
+    db.close();
+  }
 }

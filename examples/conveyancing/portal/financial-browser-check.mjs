@@ -24,7 +24,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
       .locator("dt")
       .allTextContents()
       .then((labels) => labels.join("|")),
-    "Price|Confirmed funds|Still to confirm",
+    "Price|Allocated funding|Amount still to allocate",
   );
   const amounts = await region.locator("dd").allTextContents();
   assert.equal(amounts[0], "£625,000.00");

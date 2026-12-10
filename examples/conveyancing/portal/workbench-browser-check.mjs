@@ -13,7 +13,11 @@ const sdk = createRequire(
 );
 const { chromium } = sdk("playwright");
 const [privateDir, binDir, mode] = process.argv.slice(2);
-if (mode && mode !== "--intake") throw Error("Unknown visitor check");
+if (
+  mode &&
+  !["--intake", "--negotiation", "--resume-negotiation"].includes(mode)
+)
+  throw Error("Unknown visitor check");
 if (!privateDir || !binDir)
   throw Error(
     "Supply the prepared visitor directory and installed public CLI bin directory",
@@ -22,13 +26,18 @@ const work = resolve(privateDir),
   clean = mkdtempSync(join(tmpdir(), "willow-clean-"));
 const child = spawn(process.execPath, [join(work, "serve.mjs")], {
   cwd: clean,
-  env: { HOME: clean, PATH: resolve(binDir) + ":/usr/bin:/bin", TMPDIR: clean },
+  env: {
+    HOME: clean,
+    PATH: resolve(binDir) + ":/usr/bin:/bin",
+    TMPDIR: clean,
+    RAYON_NUM_THREADS: "1",
+  },
   stdio: ["ignore", "pipe", "inherit"],
 });
 const end = once(child, "exit"),
   deadline = setTimeout(
     () => child.kill(),
-    mode === "--intake" ? 900000 : 90000,
+    mode === "--negotiation" ? 1800000 : mode ? 900000 : 90000,
   );
 let browser;
 try {
@@ -68,9 +77,9 @@ try {
   assert.equal((await post(urls[0][1])).status, 200);
   for (const [, url] of urls.slice(1))
     assert.equal((await post(url)).status, 401);
-  if (mode === "--intake") {
+  if (mode) {
     const { checkVisitorIntake } = await import("./visitor-intake-check.mjs");
-    await checkVisitorIntake(browser, urls, work);
+    await checkVisitorIntake(browser, urls, work, mode);
   }
   console.log(
     "Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.",

@@ -229,3 +229,7 @@ The seller and their conveyancer can use **Read enquiry history** to inspect the
 In **Funding and gifts**, the buyer sees the amounts allocated to the offer. The buyer conveyancer also sees the verified source count and cleared reviews from the private readiness record. An allocation can cover the price before the firm has verified the supporting evidence.
 
 In **Seller enquiries**, the seller conveyancer opens the original contract pack. The reference amendment becomes available after the independently approved enquiry reaches that firm. Both are fictional plain-text source documents. The original and tracked DOCX for human review are in **Contract review**.
+
+For title research, claim the contract as the buyer conveyancer and choose **Research title covenant**, then **Collect research**. Open the title-register citation to read the passage used by the reviewer’s delegated execution.
+
+When the seller needs to provide consent as well as a completion certificate, enter both questions before submitting the reviewed DOCX. The independent peer sees both questions before countersigning. In **Seller enquiries**, use **Evidence subject** to switch between them. Use `certificate.md` for the extension enquiry and `covenant-consent.md` for the consent enquiry. Each enquiry has its own attachment, review history and acceptance.

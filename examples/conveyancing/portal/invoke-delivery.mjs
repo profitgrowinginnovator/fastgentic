@@ -40,7 +40,7 @@ export async function invokeDelivery(dir, application, actor, route, body) {
         throw Error("Private CLI receiver stopped");
       }),
     ]);
-    const options = { cwd: work, timeout: 30000 };
+    const options = { cwd: work, timeout: 120000 };
     let reply = await native(
       "fastgentic",
       ["invoke", alias, "--input", "request.json"],
