@@ -141,6 +141,33 @@
       .skip-link:focus {
         top: 1rem;
       }
+      nav[aria-label="Case workspaces"] {
+        margin: 0 auto 2rem;
+        max-width: 52rem;
+        padding: 1rem;
+        line-height: 2;
+      }
+      nav a {
+        color: #184e43;
+      }
+      .process-timeline {
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+        gap: 0.5rem;
+        list-style: none;
+      }
+      .process-timeline li {
+        border-top: 3px solid #a4b3ac;
+        padding: 0.7rem 0.3rem;
+      }
+      .process-timeline li[aria-current] {
+        border-color: #17644e;
+        font-weight: 700;
+      }
+      .process-timeline small {
+        display: block;
+      }
       @media (max-width: 38rem) {
         header {
           flex-wrap: wrap;

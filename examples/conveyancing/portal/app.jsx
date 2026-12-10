@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
-import { FastgenticRecordDetail } from "@fastgentic/react";
+import { Portfolio } from "./portfolio.jsx";
+import timeline from "./timeline.json";
+import {
+  FastgenticProcessTimeline,
+  FastgenticRecordDetail,
+} from "@fastgentic/react";
+import { ClientInstruction } from "./client-instruction.jsx";
 import { CaseUpdates } from "./case-updates.jsx";
 import { Dates } from "./dates.jsx";
 import { Advice } from "./advice.jsx";
@@ -180,7 +186,9 @@ function Case({ session }) {
       {error && <p role="alert">{error}</p>}
       {record && (
         <>
+          <FastgenticProcessTimeline spec={timeline} record={record} />
           <FastgenticRecordDetail spec={view} record={record} />
+          <ClientInstruction session={session} record={record} />
           {Number.isSafeInteger(record.sequence) && (
             <CaseUpdates
               session={session}
@@ -293,9 +301,11 @@ function App() {
       </header>
       <main id="case-content" tabIndex={-1}>
         {session ? (
-          session.routes.some((r) =>
-            ["buyerfirmadvice", "sellerfirmadvice"].includes(r.split(".")[0]),
-          ) ? (
+          session.routes.includes("estatefirm.browse_sales") ? (
+            <Portfolio session={session} />
+          ) : session.routes.some((r) =>
+              ["buyerfirmadvice", "sellerfirmadvice"].includes(r.split(".")[0]),
+            ) ? (
             <Advice session={session} />
           ) : ["notify", "peer"].includes(session.actor) ||
             session.routes.some((r) => r.startsWith("buyerlegal.")) ? (

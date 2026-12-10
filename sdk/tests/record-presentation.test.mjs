@@ -121,3 +121,47 @@ test("published presentation schemas identify their version and reject unknown p
     assert.ok(schema.required.includes("component"));
   }
 });
+
+test("invoice progress uses the same process timeline and falls back for a stopped process", async () => {
+  const { FastgenticProcessTimeline } = await import("@fastgentic/react");
+  const spec = {
+    component: "ProcessTimeline@1",
+    title: "Invoice progress",
+    field: "phase",
+    milestones: [
+      { id: "received", label: "Received" },
+      { id: "approved", label: "Approved" },
+    ],
+    exceptions: [{ id: "void", label: "Invoice voided" }],
+  };
+  const render = (phase) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticProcessTimeline, {
+        spec,
+        record: { phase },
+      }),
+    );
+  assert.match(render("approved"), /aria-current="step"><span>Approved/);
+  assert.match(render("approved"), /Reached/);
+  assert.match(render("void"), /Invoice voided/);
+  assert.match(render("invented"), /Unknown process stage/);
+});
+
+test("the generic table renders only bound incident fields and rejects duplicate row identities", async () => {
+  const { FastgenticRecordTable } = await import("@fastgentic/react");
+  const spec = {
+    component: "RecordTable@1",
+    title: "Incidents",
+    key: "id",
+    columns: [{ field: "node", label: "Node", format: "text" }],
+  };
+  const row = { id: "evt-1", node: "<router>", private: "hidden-token" };
+  const render = (records) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticRecordTable, { spec, records }),
+    );
+  assert.match(render([row]), /&lt;router&gt;/);
+  assert.doesNotMatch(render([row]), /hidden-token/);
+  assert.match(render([row, row]), /Invalid table row/);
+  assert.match(render([]), /No matching records/);
+});

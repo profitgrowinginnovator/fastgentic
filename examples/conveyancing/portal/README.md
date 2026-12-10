@@ -1,4 +1,23 @@
-# Willow Avenue intake
+# Willow Avenue workspaces
+
+### Open a private visitor workspace
+
+From the checkout, install the pinned SDK dependencies and prepare the PR-17 example assets and local model cache described in the [conveyancing quickstart](../README.md). Put the candidate public CLI on PATH. Each visitor needs their own new directory.
+
+```sh
+npm ci --prefix sdk
+npm run build --prefix sdk
+node examples/conveyancing/portal/workbench.mjs prepare willow-visitor
+node willow-visitor/serve.mjs
+```
+
+Preparation builds the signed profiles, seeds the estate firm's fictional listings, creates separate credentials, pairs the firms' public verification keys and bundles the browser assets. Subsequent starts reuse the same directory. The standalone launcher needs Node 24 and the matching public CLI on PATH. It prints a loopback address for each workspace. Use the navigation links to change workspaces and the credential file for the relevant role under that workspace's private `credentials` directory. The buyer's credential for the shared sale has no authority in the seller firm.
+
+For model-backed advice and contract review, stop the standalone gateways and use `node examples/conveyancing/portal/workbench.mjs serve willow-visitor --models` from the checkout. This starts the two locally provisioned model services and the same gateways. Stop with Ctrl-C. Start another isolated visitor with a new directory.
+
+In **Estate portfolio**, sign in as the estate agent, select a listing stage and choose **Search portfolio**. Try sorting by intake price or changing pages. These are records in the estate firm's sales book. **Sale and dates** shows the coordinator's current agreed price and progress on Willow Avenue.
+
+### Open just the shared sale
 
 Use the candidate CLI on this branch and the PR-17 compiled example assets. This local profile opens one private case workspace. Every participant authenticates separately. Only the estate agent can record the initial offer.
 
@@ -171,3 +190,14 @@ The coordinator rechecks the dossier, role, case, current ledger, agreed day, si
 A second qualified buyer conveyancer can use the `relief` credential in a fresh legal workspace. Run `node examples/conveyancing/portal/claim-race-check.mjs willow-legal` on a fresh workspace to test two independent claims on one review. The test starts the local legal model.
 
 To see progress across roles, select **Watch shared progress** after refreshing a case. Returning to the tab or reconnecting reads the latest authorised snapshot. Watching stops after 24 reads or when you sign out. Select the control again to resume. The shared sequence counts public case changes. Firm-private findings and notes stay in the firm workspace.
+
+
+### Record a client's instruction
+
+In **Sale and dates**, sign in as the buyer or seller and refresh the case. Enter the earliest and latest acceptable case days and choose the matching personal signing key from `sale/credentials`. Select **Sign client instructions** and save the signed file. The local operator can record it within five minutes using the following command.
+
+```sh
+node examples/conveyancing/portal/record-instruction.mjs willow-visitor/sale/coordinator signed-instruction.json
+```
+
+The signature binds the case, client, availability and expiry. Replaying the identical instruction returns the existing record. Both clients can then propose a date within their own window.

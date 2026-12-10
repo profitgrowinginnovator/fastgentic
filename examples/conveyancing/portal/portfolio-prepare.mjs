@@ -1,0 +1,112 @@
+// The estate firm's private sales book contains only synthetic listing and progress data.
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { recordInstaller } from "./record-installer.mjs";
+import { participants } from "./credentials.mjs";
+import { deployFirm, host } from "../deploy.mjs";
+import { write } from "../../travel/runtime.mjs";
+process.umask(0o077);
+if (!process.argv[2])
+  throw Error("Supply a new private estate workspace directory");
+const work = resolve(process.argv[2]);
+mkdirSync(work, { mode: 0o700 });
+const stage = mkdtempSync(join(work, "authoring-")),
+  dir = join(work, "estatefirm");
+try {
+  writeFileSync(join(work, ".gitignore"), "*\n", { flag: "wx" });
+  mkdirSync(join(stage, "statements"));
+  writeFileSync(
+    join(stage, "schema.sql"),
+    `CREATE TABLE listing(case_id TEXT PRIMARY KEY CHECK(length(case_id) BETWEEN 1 AND 64),property TEXT NOT NULL CHECK(length(property) BETWEEN 1 AND 80),price INTEGER NOT NULL CHECK(price BETWEEN 1 AND 100000000000),stage TEXT NOT NULL CHECK(stage IN ('listed','offer_received','sale_agreed'))) STRICT; PRAGMA user_version=1;`,
+  );
+  const rec = { capabilities: {} },
+    install = recordInstaller(stage, rec, "listing", "case_id", {
+      case_id: "text",
+      property: "text",
+      price: "integer",
+      stage: "text",
+      search: "text",
+      filter: "text",
+      sort: "text",
+      offset: "integer",
+      size: "integer",
+      rows: "text",
+      total: "integer",
+    });
+  const fields = ["case_id", "property", "price", "stage"];
+  install("record_listing", fields, fields, [
+    ["write", "INSERT INTO listing VALUES(?1,?2,?3,?4) ON CONFLICT DO NOTHING"],
+    [
+      "read",
+      "SELECT case_id,property,price,stage FROM listing WHERE case_id=?1 AND property=?2 AND price=?3 AND stage=?4",
+    ],
+  ]);
+  install(
+    "browse_sales",
+    ["search", "filter", "sort", "offset", "size"],
+    ["rows", "total"],
+    [
+      [
+        "read",
+        `WITH matching AS (
+    SELECT * FROM listing WHERE instr(lower(property),lower(?1))>0 AND (?2='all' OR stage=?2)
+  ), page AS (
+    SELECT * FROM matching ORDER BY CASE WHEN ?3='price_asc' THEN price END ASC, CASE WHEN ?3='price_desc' THEN price END DESC, case_id ASC LIMIT ?5 OFFSET ?4
+  ) SELECT (SELECT json_group_array(json_object('case_id',case_id,'property',property,'price',price,'stage',stage)) FROM page) rows,
+    (SELECT count(*) FROM matching) total WHERE length(?1)<=80 AND ?2 IN ('all','listed','offer_received','sale_agreed') AND ?3 IN ('reference','price_asc','price_desc') AND ?4 BETWEEN 0 AND 10000 AND ?5 BETWEEN 1 AND 10`,
+      ],
+    ],
+  );
+  write(join(stage, "records.json"), rec);
+  write(join(stage, "application.json"), {
+    $include: ["records.json"],
+    schema_version: "1.0",
+    version: "0.3.0",
+    application_id: "estatefirm",
+    exports: {
+      browse_sales: { protocols: [] },
+      record_listing: { protocols: [] },
+    },
+    capabilities: {},
+  });
+  const identities = participants(
+    work,
+    "willow-estate-firm",
+    {
+      estate_agent: {
+        actor: "estate-agent",
+        routes: ["browse_sales", "record_listing"],
+      },
+    },
+    rec.capabilities,
+  );
+  await deployFirm(dir, stage, "willow-estate-firm", identities);
+  for (const [case_id, property, price, status] of [
+    ["FG-CONV-001", "18 Willow Avenue", 62500000, "sale_agreed"],
+    ["FG-EST-002", "7 Alder Walk", 39000000, "listed"],
+    ["FG-EST-003", "2 Rowan Close", 41250000, "offer_received"],
+    ["FG-EST-004", "11 Larch Mews", 36500000, "listed"],
+  ]) {
+    const result = await host(
+      dir,
+      "run",
+      "estate_agent",
+      "record_listing",
+      "estatefirm.record_listing@1",
+      { case_id, property, price, stage: status },
+    );
+    if (result.status !== "completed")
+      throw Error("Signed listing intake failed: " + result.failure);
+  }
+  write(join(dir, "profile.json"), {
+    actor: "operator",
+    workspace_deployment: "deployment.json",
+    components: ["RecordTable@1"],
+    public: {
+      "estatefirm.browse_sales": ["browse_sales", "estatefirm.browse_sales@1"],
+    },
+  });
+  console.log("Private estate portfolio ready with four signed listings");
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}

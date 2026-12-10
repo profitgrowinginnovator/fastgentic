@@ -4,7 +4,8 @@ import { createPrivateKey } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { host } from "../coordinator/session.mjs";
-import { instruct, onboard } from "../coordinator/instruction.mjs";
+import { signInstruction } from "./instruction-browser-check.mjs";
+import { onboard } from "../coordinator/instruction.mjs";
 import { checkDates } from "./date-browser-check.mjs";
 
 const [workspace, evidence] = process.argv.slice(2);
@@ -46,7 +47,15 @@ for (const [role, first, last] of [
     format: "der",
     type: "pkcs8",
   });
-  await onboard(dir, instruct(role, case_id, key, first, last));
+  const instruction = await signInstruction(work, role, first, last, key);
+  await assert.rejects(
+    onboard(dir, { ...instruction, latest: last + 1 }),
+    /Denied instruction/,
+  );
+  assert.deepEqual(
+    await onboard(dir, instruction),
+    await onboard(dir, instruction),
+  );
 }
 const terms = { case_id, revision: 1 };
 assert.notEqual(

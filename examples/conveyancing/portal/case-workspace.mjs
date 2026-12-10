@@ -133,7 +133,12 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       public: Object.fromEntries(
         routes.map((r) => ["coordinator." + r, [r, "coordinator." + r + "@1"]]),
       ),
-      components: ["RecordDetail@1", "TaskActions@1", "DateNegotiator@1"],
+      components: [
+        "RecordDetail@1",
+        "TaskActions@1",
+        "DateNegotiator@1",
+        "ProcessTimeline@1",
+      ],
     });
   } finally {
     rmSync(stage, { recursive: true, force: true });

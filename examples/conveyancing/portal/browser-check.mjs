@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { recordGatewayTrace } from "./browser-trace.mjs";
 import { withGateway } from "./browser-session.mjs";
 if (!process.argv[2])
   throw Error(
@@ -9,6 +10,7 @@ if (!process.argv[2])
   );
 const work = resolve(process.argv[2]);
 await withGateway(work, "coordinator", async (url, browser) => {
+  const trace = recordGatewayTrace(url);
   const sessions = new Map(),
     errors = [];
   const seed = (role) => readFileSync(join(work, "credentials", role), "utf8");
@@ -30,6 +32,7 @@ await withGateway(work, "coordinator", async (url, browser) => {
             : { width: 1280, height: 800 },
     });
     const page = await ctx.newPage();
+    trace.attach(page);
     page.setDefaultTimeout(30000);
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto(url);
@@ -107,6 +110,14 @@ await withGateway(work, "coordinator", async (url, browser) => {
     0,
   );
   assert.deepEqual(errors, []);
+  const saved = trace.snapshot();
+  assert.ok(saved.traceEvents.some((e) => e.args.status === 403));
+  assert.equal(new Set(saved.traceEvents.map((e) => e.tid)).size, 5);
+  writeFileSync(
+    join(screenshotDir, "intake-trace.json"),
+    JSON.stringify(saved, null, 2) + "\n",
+  );
+
   const db = new DatabaseSync(join(work, "coordinator/sql/business.sqlite"), {
     readOnly: true,
   });

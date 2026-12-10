@@ -2,22 +2,11 @@ import { createPublicKey, sign, verify } from "node:crypto";
 import { join } from "node:path";
 import { host } from "./session.mjs";
 import { read, sha } from "../../travel/runtime.mjs";
-const roles = { buyer: "sarah", seller: "james" };
-function message(v) {
-  return Buffer.from(
-    JSON.stringify([
-      "fastgentic.case-instruction@1",
-      "coordinator",
-      v.case_id,
-      v.role,
-      v.actor,
-      v.decision,
-      v.earliest,
-      v.latest,
-      v.expiry,
-    ]),
-  );
-}
+import {
+  clientActors as roles,
+  instructionMessage,
+} from "./instruction-message.mjs";
+const message = (v) => Buffer.from(instructionMessage(v));
 export function instruct(role, case_id, key, earliest, latest) {
   const request = {
     role,
