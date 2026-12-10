@@ -389,7 +389,10 @@ impl Server {
             "/resume",
         ]
         .contains(&path.as_str())
-            || (path == "/workforce/review" && self.profile.get("workforce_review").is_some())
+            || (matches!(
+                path.as_str(),
+                "/workforce/review" | "/workforce/document" | "/workforce/import"
+            ) && self.profile.get("workforce_review").is_some())
             || path
                 .strip_prefix("/invoke/")
                 .is_some_and(|alias| self.profile["public"].get(alias).is_some());
@@ -567,13 +570,39 @@ impl Server {
         }
         let file = tempfile::NamedTempFile::new_in(self.work.path())?;
         let observe = matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference");
-        let mut cmd = if path == "/workforce/review" {
+        let mut cmd = if matches!(
+            path.as_str(),
+            "/workforce/review" | "/workforce/document" | "/workforce/import"
+        ) {
             let route = &self.profile["workforce_review"];
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
             let mut c = self.host("run", "workforce", actor);
-            write(file.path(), &data)?;
+            if path == "/workforce/document" || path == "/workforce/import" {
+                let upload = path == "/workforce/import";
+                if data.as_object().is_none_or(|o| {
+                    o.len() != if upload { 4 } else { 3 }
+                        || !["task", "revision", "original"]
+                            .iter()
+                            .all(|k| o.contains_key(*k))
+                        || (upload && !o.contains_key("base64"))
+                }) {
+                    return Ok(reply(400, json!({})));
+                }
+                let action = if upload {
+                    json!({"op":"import_attested","base64":data["base64"]})
+                } else {
+                    json!({"op":"download_original"})
+                };
+                write(
+                    file.path(),
+                    &json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action}),
+                )?;
+            } else {
+                write(file.path(), &data)?;
+            }
+
             c.arg(route[0].as_str().ok_or("missing workforce route")?)
                 .arg(route[1].as_str().ok_or("missing workforce contract")?)
                 .arg(file.path());

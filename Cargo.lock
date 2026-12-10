@@ -953,6 +953,7 @@ dependencies = [
 name = "fastgentic-sqlite-provider"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "cc",
  "fastgentic-contracts",
  "hex",

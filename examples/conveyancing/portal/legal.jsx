@@ -6,10 +6,19 @@ export function Legal({ session }) {
     [job, setJob] = useState(null),
     [receipt, setReceipt] = useState(null),
     [result, setResult] = useState(null),
+    [selected, setSelected] = useState(null),
+    [attached, setAttached] = useState(null),
+    [download, setDownload] = useState(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
+  useEffect(
+    () => () => {
+      if (download) URL.revokeObjectURL(download.url);
+    },
+    [download],
+  );
   const engine = session.routes.includes("buyerlegal.review");
   async function action(op, task) {
     if (active.current) return;
@@ -17,6 +26,7 @@ export function Legal({ session }) {
     active.current = c;
     setBusy(true);
     setError("");
+    setDownload(null);
     const commit = (fn, v) => {
       if (!c.signal.aborted) fn(v);
     };
@@ -39,6 +49,38 @@ export function Legal({ session }) {
         if (op === "claim")
           await session.client.claimTask(task.task, task.revision, c.signal);
         commit(setTasks, await session.client.listTasks(c.signal));
+      } else if (op === "download") {
+        const bytes = await session.client.downloadOriginal(
+          task.task,
+          task.revision,
+          document.original,
+          c.signal,
+        );
+        if (!c.signal.aborted)
+          setDownload({
+            task: task.task,
+            url: URL.createObjectURL(
+              new Blob([bytes], {
+                type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              }),
+            ),
+          });
+      } else if (op === "attach") {
+        if (
+          selected?.task !== task.task ||
+          !selected.file.size ||
+          selected.file.size > 6000
+        )
+          throw Error("Invalid file");
+        const bytes = new Uint8Array(await selected.file.arrayBuffer());
+        const reviewed = await session.client.importReviewedDocument(
+          task.task,
+          bytes,
+          c.signal,
+          { revision: task.revision, original: document.original },
+        );
+        commit(setAttached, { task: task.task, reviewed });
+        commit(setSelected, null);
       } else if (op === "delegate") {
         const r = await call("research", {
           case_id,
@@ -97,7 +139,9 @@ export function Legal({ session }) {
     } catch {
       if (!c.signal.aborted)
         setError(
-          "The signed operation could not be confirmed. Check the local model and refresh the review inbox.",
+          op === "attach"
+            ? "Version rejected. Choose the DOCX attested by the case editor and refresh the task revision."
+            : "The signed operation could not be confirmed. Check the local model and refresh the review inbox.",
         );
     } finally {
       if (!c.signal.aborted) {
@@ -127,6 +171,54 @@ export function Legal({ session }) {
               <p>
                 Case task <samp>{t.task}</samp> · revision {t.revision}
               </p>
+              {t.revision > 0 && (
+                <button
+                  disabled={busy}
+                  onClick={() => void action("download", t)}
+                >
+                  Retrieve original contract
+                </button>
+              )}
+              {download?.task === t.task && (
+                <p>
+                  <a
+                    download="willow-contract-original.docx"
+                    href={download.url}
+                  >
+                    Download verified DOCX
+                  </a>
+                </p>
+              )}
+              {t.revision > 0 && (
+                <section>
+                  <label>
+                    Editor-verified contract
+                    <input
+                      type="file"
+                      accept=".docx"
+                      onChange={(e) => {
+                        setAttached(null);
+                        setSelected(
+                          e.target.files[0]
+                            ? { task: t.task, file: e.target.files[0] }
+                            : null,
+                        );
+                      }}
+                    />
+                  </label>
+                  <button
+                    disabled={busy || selected?.task !== t.task}
+                    onClick={() => void action("attach", t)}
+                  >
+                    Attach verified revision
+                  </button>
+                  {attached?.task === t.task && (
+                    <p>
+                      Attached DOCX <samp>{attached.reviewed}</samp>
+                    </p>
+                  )}
+                </section>
+              )}
               {t.revision === 0 ? (
                 <button disabled={busy} onClick={() => void action("claim", t)}>
                   Claim contract review

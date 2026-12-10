@@ -195,6 +195,7 @@ if (ai) {
       ...new Set([
         ...human,
         ...collaboration,
+        ...(legalPortal ? ["workforce:attach-version"] : []),
         "workforce:peer",
         "workforce:supervise",
         "workforce:research",
@@ -213,6 +214,7 @@ if (ai) {
     "invoke:research",
     "cancel:research",
     ...caps.research.permissions,
+    ...(legalPortal ? ["fs:editor:" + caseId, "workforce:attach-version"] : []),
     ...human,
   ]);
   actor("peer", "peer", ["invoke:workforce", ...human, "workforce:peer"]);

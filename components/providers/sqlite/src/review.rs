@@ -18,6 +18,10 @@ struct Request {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Action {
     Open,
+    DownloadOriginal,
+    ImportAttested {
+        base64: String,
+    },
     AuthorizeResearch {
         case_id: String,
     },
@@ -131,6 +135,30 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             if child.len()>128 || result.to_string().len()>4096 {return Err(ErrorCode::InvalidInput);}
             tx.execute("INSERT INTO research VALUES(?,?,?,?,?,?,?,?)",params![ctx.tenant,req.task,case,ctx.execution,ctx.actor,child,original,result.to_string()]).map_err(|_|ErrorCode::Conflict)?;
             ("research","claimed")
+        }
+        Action::DownloadOriginal if assigned && phase=="claimed" => {
+            if case_id.is_empty() || !case_id.bytes().all(|c| c.is_ascii_alphanumeric() || c==b'-') || !has(ctx,&format!("fs:editor:{case_id}")) {
+                return Err(ErrorCode::Denied);
+            }
+            // Keep the encoded reply within the signed local adapter's 8 KiB message budget.
+            let file=std::path::Path::new("/editor").join(&case_id).join("original.docx");
+            let bytes=crate::assignment::read_file(&file,6000)?;
+            use sha2::{Digest,Sha256};
+            use base64::{Engine,engine::general_purpose::STANDARD};
+            if hex::encode(Sha256::digest(&bytes))!=original {return Err(ErrorCode::Incompatible);}
+            return Ok(json!({"digest":original,"base64":STANDARD.encode(&bytes)}).to_string().into_bytes());
+        }
+        Action::ImportAttested{base64} if assigned && phase=="claimed" => {
+            if !has(ctx, "workforce:attach-version") || !has(ctx,&format!("fs:editor:{case_id}")) {return Err(ErrorCode::Denied);}
+            if base64.is_empty() || base64.len()>8000 {return Err(ErrorCode::Exhausted);}
+            use base64::{Engine,engine::general_purpose::STANDARD};
+            use sha2::{Digest,Sha256};
+            let bytes=STANDARD.decode(&base64).map_err(|_|ErrorCode::InvalidInput)?;
+            let (source,reviewed)=crate::assignment::verified_versions(&case_id)?;
+            if source!=original || hex::encode(Sha256::digest(&bytes))!=reviewed{return Err(ErrorCode::Conflict);}
+            tx.execute("INSERT INTO document_version VALUES(?,?,?,?) ON CONFLICT DO NOTHING",params![ctx.tenant,req.task,source,reviewed]).map_err(|_|ErrorCode::Unavailable)?;
+            tx.commit().map_err(|_|ErrorCode::Unavailable)?;
+            return Ok(json!({"original":source,"reviewed":reviewed}).to_string().into_bytes());
         }
         Action::Open => return Ok(json!({"revision":revision,"phase":phase,"original":original,"reviewed":document,"reviewer":author,"peer":attestor,"findings":findings,"outstanding_enquiries":enquiries(&tx,&ctx.tenant,&req.task)?}).to_string().into_bytes()),
         Action::Draft{findings:text,outstanding_enquiries} if assigned && phase=="claimed" => {

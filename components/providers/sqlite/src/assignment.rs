@@ -86,26 +86,7 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             {
                 return Err(ErrorCode::Denied);
             }
-            let folder = std::path::Path::new("/editor").join(&case_id);
-            let report: serde_json::Value =
-                serde_json::from_slice(&read_file(&folder.join("editor.json"), 4096)?)
-                    .map_err(|_| ErrorCode::Incompatible)?;
-            use sha2::{Digest, Sha256};
-            let original = hex::encode(Sha256::digest(read_file(
-                &folder.join("original.docx"),
-                8 << 20,
-            )?));
-            let reviewed = hex::encode(Sha256::digest(read_file(
-                &folder.join("reviewed.docx"),
-                8 << 20,
-            )?));
-            if report["reopened_changes"].as_u64().unwrap_or(0) == 0
-                || report["original"] != original
-                || report["reviewed"] != reviewed
-                || original == reviewed
-            {
-                return Err(ErrorCode::Conflict);
-            }
+            let (original, reviewed) = verified_versions(&case_id)?;
             let authorized:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM offer JOIN review USING(tenant,task) WHERE tenant=? AND case_id=? AND task=? AND original=? AND phase='claimed' AND assignee IS NOT NULL)",params![ctx.tenant,case_id,task,original],|r|r.get(0)).map_err(|_|ErrorCode::Unavailable)?;
             if !authorized {
                 return Err(ErrorCode::Denied);
@@ -130,7 +111,38 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     Ok(response.to_string().into_bytes())
 }
 
-fn read_file(path: &std::path::Path, limit: u64) -> Result<Vec<u8>, ErrorCode> {
+pub(crate) fn verified_versions(case_id: &str) -> Result<(String, String), ErrorCode> {
+    if case_id.is_empty()
+        || !case_id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    {
+        return Err(ErrorCode::Denied);
+    }
+    let folder = std::path::Path::new("/editor").join(case_id);
+    let report: serde_json::Value =
+        serde_json::from_slice(&read_file(&folder.join("editor.json"), 4096)?)
+            .map_err(|_| ErrorCode::Incompatible)?;
+    use sha2::{Digest, Sha256};
+    let original = hex::encode(Sha256::digest(read_file(
+        &folder.join("original.docx"),
+        8 << 20,
+    )?));
+    let reviewed = hex::encode(Sha256::digest(read_file(
+        &folder.join("reviewed.docx"),
+        8 << 20,
+    )?));
+    if report["reopened_changes"].as_u64().unwrap_or(0) == 0
+        || report["original"] != original
+        || report["reviewed"] != reviewed
+        || original == reviewed
+    {
+        return Err(ErrorCode::Conflict);
+    }
+    Ok((original, reviewed))
+}
+
+pub(crate) fn read_file(path: &std::path::Path, limit: u64) -> Result<Vec<u8>, ErrorCode> {
     use std::io::Read;
     let mut bytes = Vec::new();
     std::fs::File::open(path)

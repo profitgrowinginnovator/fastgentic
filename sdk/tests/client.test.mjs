@@ -199,3 +199,39 @@ test("opening review notes binds the evidence digest and revision to the respons
     );
   }
 });
+
+test("attested document import transmits the original and task revision", async () => {
+  const original = "a".repeat(64),
+    bytes = new Uint8Array([0, 1, 2]);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const reviewed = Array.from(hash, (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (_url, req) => {
+      assert.deepEqual(JSON.parse(req.body), {
+        task: "task-a",
+        revision: 3,
+        original,
+        base64: "AAEC",
+      });
+      return Response.json({ original, reviewed });
+    },
+  });
+  assert.equal(
+    await client.importReviewedDocument("task-a", bytes, undefined, {
+      revision: 3,
+      original,
+    }),
+    reviewed,
+  );
+  await assert.rejects(
+    client.importReviewedDocument("task-a", bytes, undefined, {
+      revision: -1,
+      original,
+    }),
+    /Invalid attested version/,
+  );
+});

@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -41,7 +43,94 @@ try {
     const task = await operator.locator("code").innerText();
     await click(reviewer, "Refresh contract inbox");
     assert.equal(await reviewer.locator("samp").innerText(), task);
+    const original = readFileSync(
+      new URL("../buyerlegal/documents/original.docx", import.meta.url),
+    );
+    const digest = JSON.parse(
+      readFileSync(
+        new URL("../buyerlegal/documents/editor.json", import.meta.url),
+      ),
+    ).original;
+    const post = async (path, key, data) =>
+      fetch(url + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + key,
+        },
+        body: JSON.stringify(data),
+        signal: AbortSignal.timeout(30000),
+      });
+    const seed = readFileSync(join(dir, "credentials/reviewer"), "utf8");
+    const doc = async (revision, original = digest) => {
+      const exchanged = await post("/local-access-token", seed, {});
+      assert.equal(exchanged.status, 200);
+      return post(
+        "/workforce/document",
+        (await exchanged.json()).access_token,
+        { task, revision, original },
+      );
+    };
+    assert.equal((await doc(0)).status, 422);
     await click(reviewer, "Claim contract review");
+    await click(reviewer, "Retrieve original contract");
+    const link = reviewer.getByRole("link", { name: "Download verified DOCX" });
+    await link.waitFor();
+    const transfer = reviewer.waitForEvent("download");
+    await link.click();
+    const downloaded = await transfer;
+    assert.equal(
+      downloaded.suggestedFilename(),
+      "willow-contract-original.docx",
+    );
+    const saved = join(dir, "downloaded-original.docx");
+    await downloaded.saveAs(saved);
+    assert.deepEqual(readFileSync(saved), original);
+    assert.equal((await doc(0)).status, 422);
+    assert.equal((await doc(1, "0".repeat(64))).status, 422);
+    console.log("Verified original DOCX", original.length, "bytes", digest);
+    const select = reviewer.getByLabel("Editor-verified contract");
+    await select.setInputFiles({
+      name: "copy.docx",
+      mimeType: "application/octet-stream",
+      buffer: original,
+    });
+    await click(reviewer, "Attach verified revision");
+    await reviewer.getByRole("alert").waitFor();
+    const file = fileURLToPath(
+      new URL("../buyerlegal/documents/reviewed.docx", import.meta.url),
+    );
+    const report = JSON.parse(
+      readFileSync(
+        new URL("../buyerlegal/documents/editor.json", import.meta.url),
+      ),
+    );
+    const xml = execFileSync("unzip", ["-p", file, "word/document.xml"], {
+      encoding: "utf8",
+      timeout: 5000,
+      maxBuffer: 65536,
+    });
+    const edits = await reviewer.evaluate((xml) => {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      const w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+      return Object.fromEntries(
+        ["ins", "del"].map((n) => [
+          n,
+          Array.from(
+            doc.getElementsByTagNameNS(w, n),
+            (e) => e.textContent,
+          ).join(""),
+        ]),
+      );
+    }, xml);
+    assert.ok(edits.ins.includes(report.inserted));
+    assert.ok(edits.del.includes(report.deleted));
+    await select.setInputFiles(file);
+    await click(reviewer, "Attach verified revision");
+    await reviewer.getByText(report.reviewed, { exact: true }).waitFor();
+    await reviewer.screenshot({
+      path: join(shots, "verified-contract-version.png"),
+    });
     await click(reviewer, "Research inspection period");
     const pending = await reviewer.locator("code").innerText();
     const token = readFileSync(join(dir, "operator.token"), "utf8");
@@ -79,6 +168,13 @@ try {
       readOnly: true,
     });
     try {
+      const versions = db
+        .prepare("SELECT original,reviewed FROM document_version WHERE task=?")
+        .all(task);
+      assert.deepEqual(
+        versions.map((v) => [v.original, v.reviewed]),
+        [[digest, report.reviewed]],
+      );
       const attached = db
         .prepare("SELECT * FROM research WHERE task=?")
         .all(task);

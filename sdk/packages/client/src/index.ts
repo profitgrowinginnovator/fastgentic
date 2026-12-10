@@ -579,12 +579,21 @@ export class FastgenticClient {
     task: string,
     bytes: Uint8Array,
     signal?: AbortSignal,
+    evidence?: { revision: number; original: string },
   ): Promise<string> {
+    if (
+      evidence &&
+      (!Number.isSafeInteger(evidence.revision) ||
+        evidence.revision < 0 ||
+        !/^[a-f0-9]{64}$/.test(evidence.original) ||
+        bytes.length > 6000)
+    )
+      throw new FastgenticError("Invalid attested version");
     if (!executionId.test(task) || !bytes.length || bytes.length > 48000)
       throw new FastgenticError("Invalid reviewed document size or task");
     const value = await this.postJson(
       "workforce/import",
-      { task, base64: btoa(String.fromCharCode(...bytes)) },
+      { task, ...evidence, base64: btoa(String.fromCharCode(...bytes)) },
       signal,
     );
     const hash = new Uint8Array(
