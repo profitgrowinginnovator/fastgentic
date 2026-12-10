@@ -1,0 +1,32 @@
+{
+  "adapters": [
+    "a2a@1"
+  ],
+  "profile": "estate-proposals",
+  "providers": {
+    "artifacts": "filesystem@1",
+    "execution-store": "sqlite@1",
+    "queue": "filesystem@1",
+    "secrets": "filesystem@1",
+    "sql": "sqlite@1"
+  },
+  "schema_version": "1",
+  "bindings": {
+    "a2a": {
+      "target": "receive_peer_proposal",
+      "contract": "estatefirm.receive_peer_proposal@1",
+      "structured": {
+        "schema": "fastgentic.proposed-price@1",
+        "peer": "buyer-firm",
+        "resource_field": "case_id",
+        "resource": "FG-CONV-001"
+      },
+      "discovery": {
+        "name": "Estate proposal inbox",
+        "version": "1",
+        "description": "Record a proposed price for the appointed estate agent."
+      },
+      "message_id_field": "proposal_id"
+    }
+  }
+}

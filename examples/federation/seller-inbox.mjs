@@ -5,23 +5,41 @@ import { join } from "node:path";
 import { assets, sha } from "../travel/runtime.mjs";
 
 export function sellerInbox(tenant, permissions, address = "127.0.0.1:49539") {
+  return firmInbox({
+    tenant,
+    permissions,
+    address,
+    peer: "buyer-firm",
+    target: "raise_enquiry",
+    folder: "seller-infrastructure",
+  });
+}
+
+export function firmInbox({
+  tenant,
+  permissions,
+  address,
+  peer,
+  target,
+  folder,
+}) {
   const token = randomBytes(32).toString("hex");
   const grants = [
     "tcp:listen:" + address,
     "http:token-sha256:" + sha(token),
-    "delegate:raise_enquiry",
-    "invoke:raise_enquiry",
+    "delegate:" + target,
+    "invoke:" + target,
     ...permissions,
   ];
   return {
     identity: {
-      actor: "buyer-firm",
+      actor: peer,
       tenant,
       scopes: ["invoke:a2a", ...grants],
     },
     infrastructure: {
       expiryMs: Date.now() + 3600000,
-      source: join(assets, "pr-19/seller-infrastructure"),
+      source: join(assets, "pr-19", folder),
       routes: {
         a2a: {
           capability: "a2a",

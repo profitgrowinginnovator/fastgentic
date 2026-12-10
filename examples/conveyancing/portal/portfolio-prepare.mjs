@@ -1,7 +1,14 @@
 // The estate firm's private sales book contains only synthetic listing and progress data.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { addOfferCoordination } from "./offer-coordination.mjs";
+import {
+  firmInbox,
+  provisionConnection,
+} from "../../federation/seller-inbox.mjs";
+import {
+  addOfferCoordination,
+  addPeerProposal,
+} from "./offer-coordination.mjs";
 import { recordInstaller } from "./record-installer.mjs";
 import { participants } from "./credentials.mjs";
 import { deployFirm, host } from "../deploy.mjs";
@@ -59,6 +66,8 @@ try {
     ],
   );
   addOfferCoordination(stage, rec);
+  const federated = process.argv[3] === "--federated-inbox";
+  if (federated) addPeerProposal(stage, rec);
   write(join(stage, "records.json"), rec);
   write(join(stage, "application.json"), {
     $include: ["records.json"],
@@ -98,7 +107,26 @@ try {
       ...rec.capabilities.receive_survey_offer.permissions,
     ],
   };
-  await deployFirm(dir, stage, "willow-estate-firm", identities);
+  const inbox = federated
+    ? firmInbox({
+        tenant: "willow-estate-firm",
+        peer: "buyer-firm",
+        target: "receive_peer_proposal",
+        folder: "estate-infrastructure",
+        address: "127.0.0.1:49541",
+        permissions: rec.capabilities.receive_peer_proposal.permissions,
+      })
+    : undefined;
+  if (inbox) identities.a2a_peer = inbox.identity;
+  await deployFirm(
+    dir,
+    stage,
+    "willow-estate-firm",
+    identities,
+    () => inbox?.infrastructure,
+  );
+  if (inbox)
+    provisionConnection(join(work, "buyer-peer.json"), inbox.connection);
   for (const [case_id, property, price, status] of [
     ["FG-CONV-001", "18 Willow Avenue", 62500000, "sale_agreed"],
     ["FG-EST-002", "7 Alder Walk", 39000000, "listed"],

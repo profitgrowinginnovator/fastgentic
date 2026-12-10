@@ -15,7 +15,7 @@ export function pair(buyer, coordinator) {
     { source: "buyer-firm", case_id: caseId, enabled: true },
   );
 }
-export async function transfer(buyer, coordinator, execution, apply) {
+export function currentBuyerProposal(buyer, execution) {
   if (!/^local-[0-9]+-[0-9]+$/.test(execution))
     throw Error("Supply the buyer-firm proposal execution receipt");
   const store = new DatabaseSync(join(buyer, "state/executions.sqlite"), {
@@ -58,16 +58,21 @@ export async function transfer(buyer, coordinator, execution, apply) {
       row.status !== result.status
     )
       throw Error("The buyer firm has no matching current proposal");
-    const key = createPrivateKey({
-      key: readFileSync(join(buyer, "proposal-signer.pk8")),
-      format: "der",
-      type: "pkcs8",
-    });
-    return receive(coordinator, signProposal(row, execution, key), apply);
+    return row;
   } finally {
     sql.close();
     store.close();
   }
+}
+
+export async function transfer(buyer, coordinator, execution, apply) {
+  const row = currentBuyerProposal(buyer, execution);
+  const key = createPrivateKey({
+    key: readFileSync(join(buyer, "proposal-signer.pk8")),
+    format: "der",
+    type: "pkcs8",
+  });
+  return receive(coordinator, signProposal(row, execution, key), apply);
 }
 
 export async function relayProposal(buyer, coordinator) {

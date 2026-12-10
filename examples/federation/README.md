@@ -41,3 +41,25 @@ The buyer also has a separate, read-only MCP credential. To check what a text-on
 node examples/federation/response-reader-check.mjs willow-seller pending
 node examples/federation/response-reader-check.mjs willow-seller authorised
 ```
+
+## Send a revised price to the estate agent
+
+Use a completed buyer-funding proposal that is still proposed. The estate profile only records proposed prices on this route. It checks the next revision and stores a receipt keyed by the message ID.
+
+```sh
+node examples/conveyancing/portal/portfolio-prepare.mjs willow-estate --federated-inbox
+node examples/conveyancing/portal/build.mjs willow-estate/web
+node examples/federation/receive-enquiries.mjs willow-estate 2 estatefirm
+```
+
+In the buyer terminal, use the private connection file provisioned from `willow-estate/buyer-peer.json`. Substitute the path to the signed buyer-funding deployment and its completed proposal execution ID.
+
+```sh
+node examples/federation/buyer-price.mjs BUYER_FUNDING_WORKSPACE PROPOSAL_EXECUTION PRIVATE_ESTATE_CONNECTION
+```
+
+After the listener exits, the estate agent can circulate the terms from a signed-in browser. The offer stays proposed while the two client decisions are outstanding.
+
+```sh
+node examples/federation/estate-circulation-check.mjs willow-estate
+```

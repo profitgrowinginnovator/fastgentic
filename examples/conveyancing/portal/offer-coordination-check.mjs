@@ -1,3 +1,4 @@
+import { circulateInBrowser } from "./circulate-offer-browser.mjs";
 // Qualify circulation using a retained signed proposal and a freshly prepared coordinator.
 import assert from "node:assert/strict";
 import { copyFileSync, readFileSync, constants } from "node:fs";
@@ -47,20 +48,11 @@ try {
     assert.equal(await estateCanCirculate(work), false);
     assert.equal(db.prepare("SELECT count(*) n FROM offer_request").get().n, 0);
     await withGateway(portfolio, "estatefirm", async (url, browser) => {
-      const page = await browser.newPage();
-      page.setDefaultTimeout(150000);
-      const key = (role) =>
-        readFileSync(join(portfolio, "credentials", role), "utf8");
-      await page.goto(url);
-      await page.getByLabel("Role credential").fill(key("estate_agent"));
-      const button = (name) => page.getByRole("button", { name, exact: true });
-      await button("Open workspace").click();
-      await page.getByRole("heading", { name: "Sales portfolio" }).waitFor();
-      await button("Check survey proposal").click();
-      await page.getByText(/Revision 2 · £615,000.00/).waitFor();
-      await button("Request both client decisions").click();
-      console.log(
-        await page.getByText(/Client decisions requested · local-/).innerText(),
+      const page = await circulateInBrowser(
+        portfolio,
+        url,
+        browser,
+        /Revision 2 · £615,000.00/,
       );
       const rejected = await page.request.post(url + "/local-access-token", {
         headers: {

@@ -217,14 +217,16 @@ if (variant === "federation") {
       join(dir, "infrastructure.wasm"),
     ),
   );
-  const seller = join(dir, "seller-infrastructure");
-  mkdirSync(seller, { recursive: true });
-  const definition = join(seller, "definition.json");
-  write(definition, read(example("federation/seller-profile.json")));
-  write(
-    join(seller, "lock.json"),
-    compose(definition, join(seller, "infrastructure.wasm")),
-  );
+  for (const name of ["seller", "estate"]) {
+    const directory = join(dir, name + "-infrastructure");
+    mkdirSync(directory, { recursive: true });
+    const definition = join(directory, "definition.json");
+    write(definition, read(example("federation/" + name + "-profile.json")));
+    write(
+      join(directory, "lock.json"),
+      compose(definition, join(directory, "infrastructure.wasm")),
+    );
+  }
 } else if (variant === "advisory") {
   const dir = join(assets, "pr-17/advisory");
   cargo("-p", "fastgentic-ai-capabilities", "--bin", "advisory-runtime");
