@@ -1,16 +1,26 @@
 import { GiftInbox } from "./gift-inbox.jsx";
 import React, { useEffect, useRef, useState } from "react";
-import { FastgenticRecordDetail } from "@fastgentic/react";
+import {
+  FastgenticRecordDetail,
+  FastgenticFinancialBreakdown,
+} from "@fastgentic/react";
 const presentation = {
   component: "RecordDetail@1",
-  title: "Funding breakdown",
+  title: "Offer details",
   fields: [
     { field: "revision", label: "Offer revision", format: "integer" },
     { field: "status", label: "Offer status", format: "text" },
-    { field: "price_pence", label: "Price", format: "gbp-pence" },
-    { field: "confirmed_pence", label: "Confirmed funds", format: "gbp-pence" },
-    { field: "balance_pence", label: "Still to confirm", format: "gbp-pence" },
     { field: "funding_status", label: "Funding status", format: "text" },
+  ],
+};
+const breakdown = {
+  component: "FinancialBreakdown@1",
+  title: "Funding breakdown",
+  currency: "GBP",
+  lines: [
+    { field: "price_pence", label: "Price" },
+    { field: "confirmed_pence", label: "Confirmed funds" },
+    { field: "balance_pence", label: "Still to confirm" },
   ],
 };
 async function invoke(session, signal, capability, input) {
@@ -102,6 +112,7 @@ export function Funding({ session }) {
       {entry && (
         <>
           <FastgenticRecordDetail spec={presentation} record={entry.row} />
+          <FastgenticFinancialBreakdown spec={breakdown} record={entry.row} />
           {entry.row.status === "accepted" && (
             <Gift session={session} revision={entry.row.revision} />
           )}

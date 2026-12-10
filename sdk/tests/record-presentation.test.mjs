@@ -198,3 +198,24 @@ test("document viewers escape supplied text and reject unauthenticated archive r
     /digest mismatch/,
   );
 });
+
+test("invoice breakdown binds only declared minor units and preserves signed amounts", async () => {
+  const { FastgenticFinancialBreakdown } = await import("@fastgentic/react");
+  const draw = (amount, currency = "GBP") =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticFinancialBreakdown, {
+        spec: {
+          component: "FinancialBreakdown@1",
+          title: "Invoice adjustments",
+          currency,
+          lines: [{ field: "credit", label: "Credit" }],
+        },
+        record: { credit: amount, secret: "private-ledger-entry" },
+      }),
+    );
+  assert.match(draw(-1), /-£0.01/);
+  assert.match(draw(Number.MAX_SAFE_INTEGER), /90,071,992,547,409.91/);
+  assert.match(draw(91, "JPY"), /91<\/dd>/);
+  assert.doesNotMatch(draw(42), /private-ledger-entry/);
+  assert.match(draw(0.5), /role="alert"/);
+});

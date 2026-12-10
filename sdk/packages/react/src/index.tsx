@@ -116,3 +116,7 @@ export {
   FastgenticDocumentViewer,
   readTrackedChanges,
 } from "./documents.js";
+export {
+  FastgenticFinancialBreakdown,
+  financialBreakdownSchema,
+} from "./finance.js";
