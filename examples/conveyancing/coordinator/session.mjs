@@ -1,3 +1,4 @@
+import { offerMessage } from "./offer-message.mjs";
 import { existsSync } from "node:fs";
 import { createPublicKey, randomUUID, sign, verify } from "node:crypto";
 import { join } from "node:path";
@@ -6,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { read, write } from "../../travel/runtime.mjs";
 import { deployFirm, host } from "../deploy.mjs";
 export { host };
-const source = fileURLToPath(new URL("./", import.meta.url));
+const defaultSource = fileURLToPath(new URL("./", import.meta.url));
 const terms = { case_id: "FG-CONV-001", revision: 2, price_pence: 61500000 };
 const roles = {
   buyer: { actor: "sarah", subscription: "buyer_acceptance" },
@@ -14,7 +15,10 @@ const roles = {
 };
 const tenant = "local",
   contract = "coordinator.agree@1";
-export async function prepare(dir) {
+export async function prepare(
+  dir,
+  { source = defaultSource, configureIdentities, createCase = true } = {},
+) {
   const records = read(join(source, "records.json")).capabilities;
   const flow = read(join(source, "application.json")).capabilities.agree;
   const identities = {
@@ -90,7 +94,9 @@ export async function prepare(dir) {
     identities[role].scopes.push("deliver:" + role + "_instructed");
   identities.clock.scopes.push("deliver:completion_due");
   identities.registrar.scopes.push("deliver:registration_ack");
+  configureIdentities?.(identities, records);
   await deployFirm(dir, source, tenant, identities);
+  if (!createCase) return;
   const initial = await host(
     dir,
     "run",
@@ -107,9 +113,9 @@ export async function prepare(dir) {
   if (initial.status !== "completed")
     throw Error("Case creation failed: " + initial.failure);
 }
-export async function open(dir) {
-  const r = await host(dir, "run", "engine", "agree", contract, terms);
-  write(join(dir, "offer-" + r.execution + ".json"), terms);
+export async function open(dir, offer = terms) {
+  const r = await host(dir, "run", "engine", "agree", contract, offer);
+  write(join(dir, "offer-" + r.execution + ".json"), offer);
   return r;
 }
 export async function advance(dir, state) {
@@ -145,24 +151,7 @@ export function provision(dir, publicKeys) {
     ),
   );
 }
-function message(v) {
-  return Buffer.from(
-    JSON.stringify([
-      "fastgentic.offer-consent.v1",
-      v.role,
-      v.tenant,
-      v.case_id,
-      v.offer_revision,
-      v.price_pence,
-      v.execution,
-      v.revision,
-      v.subscription,
-      v.event_id,
-      v.choice,
-      v.expires,
-    ]),
-  );
-}
+const message = (v) => Buffer.from(offerMessage(v));
 export function makeDecision(
   role,
   state,

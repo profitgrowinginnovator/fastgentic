@@ -1,92 +1,31 @@
-// Prepare one private loopback workspace. The operator distributes one credential per role.
-import { participants } from "./credentials.mjs";
-import { mkdirSync, mkdtempSync, cpSync, rmSync, writeFileSync } from "node:fs";
+import { generateKeyPairSync } from "node:crypto";
+import { provision } from "../coordinator/session.mjs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { deployFirm } from "../deploy.mjs";
-import { read, write } from "../../travel/runtime.mjs";
+import { prepareCaseWorkspace } from "./case-workspace.mjs";
 process.umask(0o077);
-const dir = process.argv[2] && resolve(process.argv[2]);
-if (!dir)
+if (!process.argv[2])
   throw Error(
     "Usage: node examples/conveyancing/portal/prepare.mjs NEW_DIRECTORY",
   );
-const source = fileURLToPath(new URL("../coordinator/", import.meta.url));
+const dir = resolve(process.argv[2]);
 mkdirSync(dir, { mode: 0o700 });
-writeFileSync(join(dir, ".gitignore"), "*\n", { flag: "wx" });
-const stage = mkdtempSync(join(dir, "authoring-"));
 try {
-  const records = read(join(source, "records.json")).capabilities;
-  const projection = structuredClone(records.case_status);
-  projection.permissions = projection.permissions
-    .map((s) => s.replace("case_status_get", "assigned_case_get"))
-    .sort();
-  projection.config.statements[0].id = "assigned_case_get";
-  const caps = { create_case: records.create_case, assigned_case: projection };
-  write(join(stage, "application.json"), {
-    schema_version: "1.0",
-    application_id: "coordinator",
-    version: "0.3.0",
-    $include: ["records.json"],
-    capabilities: {},
-    exports: Object.fromEntries(
-      Object.keys(caps).map((k) => [k, { protocols: [] }]),
-    ),
-  });
-  write(join(stage, "records.json"), { capabilities: caps });
-  mkdirSync(join(stage, "statements"));
-  cpSync(join(source, "schema.sql"), join(stage, "schema.sql"));
-  for (const id of ["create_case_set", "create_case_get"])
-    cpSync(
-      join(source, "statements", id + ".sql"),
-      join(stage, "statements", id + ".sql"),
+  writeFileSync(join(dir, ".gitignore"), "*\n", { flag: "wx" });
+  await prepareCaseWorkspace(dir);
+  const keys = {};
+  for (const role of ["buyer", "seller"]) {
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    writeFileSync(
+      join(dir, "credentials", role + ".pk8"),
+      privateKey.export({ type: "pkcs8", format: "der" }),
+      { flag: "wx", mode: 0o600 },
     );
-  cpSync(
-    fileURLToPath(new URL("assigned_case_get.sql", import.meta.url)),
-    join(stage, "statements/assigned_case_get.sql"),
-  );
-  const tenant = "willow-demo",
-    roles = {
-      buyer: "sarah",
-      seller: "james",
-      buyer_firm: "buyer-conveyancer",
-      seller_firm: "seller-conveyancer",
-      estate_agent: "estate-agent",
-    };
-  const identities = participants(
-    dir,
-    tenant,
-    Object.fromEntries(
-      Object.entries(roles).map(([role, actor]) => [
-        role,
-        {
-          actor,
-          routes:
-            role === "estate_agent"
-              ? ["assigned_case", "create_case"]
-              : ["assigned_case"],
-        },
-      ]),
-    ),
-    caps,
-  );
-  const firm = join(dir, "coordinator");
-  await deployFirm(firm, stage, tenant, identities);
-  write(join(firm, "profile.json"), {
-    actor: "operator",
-    workspace_deployment: "deployment.json",
-    public: Object.fromEntries(
-      Object.keys(caps).map((r) => [
-        "coordinator." + r,
-        [r, "coordinator." + r + "@1"],
-      ]),
-    ),
-    components: ["RecordDetail@1"],
-  });
+    keys[role] = publicKey.export({ type: "spki", format: "pem" });
+  }
+  provision(join(dir, "coordinator"), keys);
   console.log("Private coordinator and role credentials prepared in", dir);
 } catch (error) {
   rmSync(dir, { recursive: true, force: true });
   throw error;
-} finally {
-  rmSync(stage, { recursive: true, force: true });
 }

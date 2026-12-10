@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
 import { FastgenticRecordDetail } from "@fastgentic/react";
+import { OfferDecision } from "./offer-decision.jsx";
 import { Legal } from "./legal.jsx";
 import { Funding } from "./funding.jsx";
 import { Enquiry } from "./enquiry.jsx";
@@ -57,6 +58,8 @@ function access(credential) {
   };
 }
 function Case({ session }) {
+  const [handover, setHandover] = useState(""),
+    [released, setReleased] = useState(null);
   const [record, setRecord] = useState(null),
     [id, setId] = useState(""),
     [busy, setBusy] = useState(false),
@@ -70,6 +73,30 @@ function Case({ session }) {
     setBusy(true);
     setError("");
     try {
+      let evidence;
+      if (capability === "release_keys") {
+        if (
+          !handover.trim() ||
+          !record ||
+          !["completed", "registered"].includes(record.stage)
+        )
+          throw Error("Incomplete handover");
+        const confirmation = JSON.stringify([
+          "fastgentic.key-handover.v1",
+          case_id,
+          record.revision,
+          handover.trim(),
+        ]);
+        evidence = Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(confirmation),
+            ),
+          ),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+      }
       const input =
         capability === "create_case"
           ? {
@@ -78,7 +105,9 @@ function Case({ session }) {
               address: "18 Willow Avenue, fictional Surrey",
               price_pence: 62500000,
             }
-          : { case_id };
+          : capability === "release_keys"
+            ? { case_id, revision: record.revision, evidence }
+            : { case_id };
       let r = await session.client.invoke(
         { application: "coordinator", capability, input },
         controller.signal,
@@ -86,7 +115,18 @@ function Case({ session }) {
       for (let i = 0; r.status === "runnable" && i < 8; i++)
         r = await session.client.resume(r.execution, controller.signal);
       if (r.status !== "completed") throw Error("Incomplete");
-      if (capability === "create_case") {
+      if (capability === "release_keys") {
+        const proof = JSON.parse(r.output_json);
+        if (
+          proof.case_id !== case_id ||
+          proof.evidence !== evidence ||
+          proof.revision !== record.revision ||
+          proof.event !== "keys_released"
+        )
+          throw Error("Invalid handover receipt");
+        if (!controller.signal.aborted) setReleased(r.execution);
+      }
+      if (capability === "create_case" || capability === "release_keys") {
         r = await session.client.invoke(
           {
             application: "coordinator",
@@ -137,6 +177,41 @@ function Case({ session }) {
       {record && (
         <>
           <FastgenticRecordDetail spec={view} record={record} />
+          {session.routes.includes(
+            "coordinator." + session.actor + "_offer_request",
+          ) && <OfferDecision session={session} />}
+          {session.routes.includes("coordinator.release_keys") &&
+            ["completed", "registered"].includes(record.stage) &&
+            record.keys_released === 0 &&
+            !released && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act("release_keys");
+                }}
+              >
+                <label>
+                  Key handover reference
+                  <input
+                    required
+                    maxLength={128}
+                    value={handover}
+                    onChange={(e) => setHandover(e.target.value)}
+                  />
+                </label>
+                <button disabled={busy || !handover.trim()}>
+                  Record key handover
+                </button>
+              </form>
+            )}
+          {record.keys_released === 1 && !released && (
+            <p>Key handover recorded</p>
+          )}
+          {released && (
+            <p>
+              Key handover recorded · <samp>{released}</samp>
+            </p>
+          )}
           <p>
             Receipt <code>{id}</code>
           </p>
@@ -188,15 +263,18 @@ function App() {
   }
   return (
     <>
+      <a className="skip-link" href="#case-content">
+        Skip to case workspace
+      </a>
       <header>
         <strong>Willow Avenue</strong>
         <span>Fictional case</span>
         {session && <button onClick={() => void signOut()}>Sign out</button>}
       </header>
-      <main>
+      <main id="case-content" tabIndex={-1}>
         {session ? (
           ["notify", "peer"].includes(session.actor) ||
-          session.routes.some((r) => r.startsWith("buyerlegal.")) ? (
+            session.routes.some((r) => r.startsWith("buyerlegal.")) ? (
             <Legal key={session.actor} session={session} />
           ) : session.routes.some((r) => r.startsWith("sellerfirm.")) ? (
             <Enquiry key={session.actor} session={session} />

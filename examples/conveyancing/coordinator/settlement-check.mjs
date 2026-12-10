@@ -1,8 +1,8 @@
 // Local operator provides independent test identities and fictitious attestations.
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -22,9 +22,18 @@ import { receive, signProposal } from "./proposal.mjs";
 process.umask(0o077);
 const work = mkdtempSync(join(tmpdir(), "fg-settlement-")),
   dir = join(work, "coordinator");
-const exception = process.argv[2] === "--exception";
-const proofDir = exception ? null : process.argv[2],
-  complex = process.argv[3] === "revised";
+const args = process.argv.slice(2),
+  flag = args.indexOf("--browser-evidence");
+let browserDir;
+if (flag !== -1) {
+  if (flag !== args.length - 2 || !args[flag + 1])
+    throw Error("--browser-evidence requires a fresh output directory");
+  browserDir = resolve(args.splice(flag, 2)[1]);
+  mkdirSync(browserDir, { mode: 0o700 });
+}
+const exception = args[0] === "--exception";
+const proofDir = exception ? null : args[0],
+  complex = args[1] === "revised";
 const base = { case_id: "FG-CONV-001", revision: complex ? 2 : 1 };
 const price = complex ? 61500000 : 62500000;
 const firmDigests = {};
@@ -44,7 +53,24 @@ const receipt = (actor, route) =>
   run(actor, route, { evidence: hash("fixture-report/" + route) });
 const denied = async (promise) => assert.rejects(promise, /conflict|denied/i);
 try {
-  await prepare(dir);
+  let browserHandover;
+  if (browserDir) {
+    const { prepareCaseWorkspace } =
+      await import("../portal/case-workspace.mjs");
+    await prepareCaseWorkspace(work, true);
+    const { execFileSync } = await import("node:child_process");
+    const { fileURLToPath } = await import("node:url");
+    execFileSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL("../portal/build.mjs", import.meta.url)),
+        join(work, "web"),
+      ],
+      { timeout: 30000 },
+    );
+    ({ checkHandover: browserHandover } =
+      await import("../portal/handover-check.mjs"));
+  } else await prepare(dir);
   const blockers = () =>
     host(
       dir,
@@ -172,16 +198,40 @@ try {
         signProposal(proposal.row, proposal.execution, transport.privateKey),
       );
       let state = await advance(dir, await open(dir));
-      for (const role of ["buyer", "seller"]) {
-        assert.equal(state.subscription, role + "_acceptance");
-        await deliver(
-          dir,
-          makeDecision(role, state, "accept", parties[role].privateKey),
+      if (browserDir) {
+        const { browserDecision } =
+          await import("../portal/offer-browser-check.mjs");
+        const rejected = await browserDecision(
+          work,
+          "buyer",
+          state,
+          parties.buyer.privateKey,
+          "decline",
+          browserDir,
         );
-        state = await advance(
-          dir,
-          await host(dir, "resume", "engine", state.execution),
-        );
+        assert.equal(rejected.status, "failed");
+        state = await advance(dir, await open(dir));
+        for (const role of ["buyer", "seller"])
+          state = await browserDecision(
+            work,
+            role,
+            state,
+            parties[role].privateKey,
+            "accept",
+            browserDir,
+          );
+      } else {
+        for (const role of ["buyer", "seller"]) {
+          assert.equal(state.subscription, role + "_acceptance");
+          await deliver(
+            dir,
+            makeDecision(role, state, "accept", parties[role].privateKey),
+          );
+          state = await advance(
+            dir,
+            await host(dir, "resume", "engine", state.execution),
+          );
+        }
       }
       assert.equal(state.status, "completed");
     }
@@ -299,9 +349,16 @@ try {
       observer.execution,
     );
   } else {
+    if (browserHandover)
+      await browserHandover(work, browserDir, "pending", base.revision);
     await receipt("coordinator", "complete");
-    const keys = await receipt("estate_agent", "release_keys");
-    assert.deepEqual(await receipt("estate_agent", "release_keys"), keys);
+    if (browserHandover) {
+      await browserHandover(work, browserDir, "completed", base.revision);
+      await browserHandover(work, browserDir, "recovered", base.revision);
+    } else {
+      const keys = await receipt("estate_agent", "release_keys");
+      assert.deepEqual(await receipt("estate_agent", "release_keys"), keys);
+    }
     await receipt("registrar", "register");
     const ack = await host(
       dir,

@@ -25,11 +25,24 @@ await withGateway(work, "coordinator", async (url, browser) => {
       viewport:
         role === "buyer"
           ? { width: 390, height: 844 }
-          : { width: 1280, height: 800 },
+          : role === "seller"
+            ? { width: 768, height: 1024 }
+            : { width: 1280, height: 800 },
     });
     const page = await ctx.newPage();
+    page.setDefaultTimeout(30000);
     page.on("pageerror", (err) => errors.push(err.message));
     await page.goto(url);
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await page.locator(":focus").innerText(),
+      "Skip to case workspace",
+    );
+    await page.keyboard.press("Enter");
+    assert.equal(
+      await page.locator(":focus").getAttribute("id"),
+      "case-content",
+    );
     await page.getByLabel("Role credential").fill(seed(role));
     await page.getByRole("button", { name: "Open workspace" }).click();
     await page.getByRole("heading", { name: "18 Willow Avenue" }).waitFor();
@@ -78,8 +91,15 @@ await withGateway(work, "coordinator", async (url, browser) => {
       .waitFor({ timeout: 180000 });
     assert.match(await page.locator("main code").innerText(), /^local-/);
     console.log(role, await page.locator("main code").innerText());
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      "Case content must fit the viewport",
+    );
     await page.screenshot({ path: join(screenshotDir, role + ".png") });
   }
+  await buyer.bringToFront();
   await buyer.getByRole("button", { name: "Sign out" }).click();
   await buyer.getByLabel("Role credential").waitFor();
   assert.equal(

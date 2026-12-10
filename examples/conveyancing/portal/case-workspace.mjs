@@ -1,0 +1,114 @@
+// The coordinator flow, the five role views and the key receipt share one signed application.
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { read, write } from "../../travel/runtime.mjs";
+import { prepare } from "../coordinator/session.mjs";
+import { addOfferInbox } from "./offer-records.mjs";
+import { issueCredentials } from "./credentials.mjs";
+
+export async function prepareCaseWorkspace(work, createCase = false) {
+  const stage = mkdtempSync(join(work, "authoring-"));
+  const dir = join(work, "coordinator");
+  const source = fileURLToPath(new URL("../coordinator/", import.meta.url));
+  try {
+    for (const name of [
+      "records.json",
+      "application.json",
+      "schema.sql",
+      "statements",
+    ])
+      cpSync(join(source, name), join(stage, name), { recursive: true });
+    const definitions = read(join(stage, "records.json"));
+    const view = structuredClone(definitions.capabilities.case_status);
+    view.permissions = view.permissions
+      .map((s) => s.replace("case_status_get", "assigned_case_get"))
+      .sort();
+    view.config.statements[0].id = "assigned_case_get";
+    view.config.statements[0].columns.push("keys_released");
+    view.config.entities.sale.fields.keys_released = "integer";
+    view.config.output_types.keys_released = "integer";
+    view.config.outputs.keys_released = "keys_released";
+    definitions.capabilities.assigned_case = view;
+    addOfferInbox(stage, definitions);
+    write(join(stage, "records.json"), definitions);
+    cpSync(
+      fileURLToPath(new URL("assigned_case_get.sql", import.meta.url)),
+      join(stage, "statements/assigned_case_get.sql"),
+    );
+    const app = read(join(stage, "application.json"));
+    const routes = [
+      "create_case",
+      "assigned_case",
+      "release_keys",
+      ...["buyer", "seller"].flatMap((r) => [
+        r + "_offer_request",
+        r + "_offer_response",
+        r + "_offer_receipt",
+      ]),
+    ];
+    for (const route of routes) app.exports[route] = { protocols: [] };
+    write(join(stage, "application.json"), app);
+    const participants = [
+      "buyer",
+      "seller",
+      "buyer_firm",
+      "seller_firm",
+      "estate_agent",
+    ];
+    await prepare(dir, {
+      source: stage,
+      createCase,
+      configureIdentities(identities) {
+        const tenant = identities.engine.tenant;
+        identities.operator = { actor: "operator", tenant, scopes: [] };
+        identities.offer_dispatch = {
+          actor: "offer-dispatch",
+          tenant,
+          scopes: [
+            "invoke:publish_offer_request",
+            ...definitions.capabilities.publish_offer_request.permissions,
+          ],
+        };
+        for (const role of participants) {
+          const actor = identities[role] ?? { actor: role, tenant, scopes: [] };
+          actor.scopes = [
+            ...new Set([
+              ...actor.scopes,
+              "invoke:assigned_case",
+              ...view.permissions,
+            ]),
+          ];
+          if (["buyer", "seller"].includes(role)) {
+            for (const suffix of [
+              "_offer_request",
+              "_offer_response",
+              "_offer_receipt",
+            ]) {
+              const route = role + suffix;
+              actor.scopes = [
+                ...new Set([
+                  ...actor.scopes,
+                  "invoke:" + route,
+                  ...definitions.capabilities[route].permissions,
+                ]),
+              ];
+            }
+          }
+          identities[role] = actor;
+        }
+      },
+    });
+    issueCredentials(work, participants);
+    write(join(dir, "profile.json"), {
+      actor: "operator",
+      workspace_deployment: "deployment.json",
+      public: Object.fromEntries(
+        routes.map((r) => ["coordinator." + r, [r, "coordinator." + r + "@1"]]),
+      ),
+      components: ["RecordDetail@1", "TaskActions@1"],
+    });
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+}

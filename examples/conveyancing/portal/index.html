@@ -1,3 +1,167 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Willow Avenue · Case workspace</title><style>
-:root{font:16px/1.55 system-ui,sans-serif;color:#19342d;background:#f3f4ef}body{margin:0}header{background:#183e33;color:white;padding:1rem clamp(1rem,5vw,5rem);display:flex;align-items:center;gap:2rem}header span{margin-right:auto}main{max-width:52rem;margin:clamp(1rem,5vw,4rem) auto;padding:1.5rem}h1{font:clamp(2rem,5vw,3.8rem)/1.1 Georgia,serif;margin:.5em 0}form,dl{background:white;border:1px solid #bccac0;padding:clamp(1rem,3vw,2rem)}form{max-width:28rem}button,input{padding:.7rem 1rem;font:inherit}input{display:block;width:100%;box-sizing:border-box;margin:.5rem 0 1.2rem}button{background:#205c48;color:white;border:1px solid #32775f;border-radius:.3rem;cursor:pointer}.controls{display:flex;gap:.75rem;flex-wrap:wrap}button:disabled{opacity:.65}button:focus-visible,input:focus-visible{outline:3px solid #c47727;outline-offset:3px}dl div{display:flex;justify-content:space-between;border-bottom:1px solid #d8dfd8;padding:.7rem 0;gap:1rem}dd{font-weight:600;margin:0}code{overflow-wrap:anywhere}
-</style></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Willow Avenue · Case workspace</title>
+    <style>
+      :root {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        color: #19342d;
+        background: #f3f4ef;
+      }
+      body {
+        margin: 0;
+      }
+      header {
+        background: #183e33;
+        color: white;
+        padding: 1rem clamp(1rem, 5vw, 5rem);
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+      }
+      header span {
+        margin-right: auto;
+      }
+      main {
+        max-width: 52rem;
+        margin: clamp(1rem, 5vw, 4rem) auto;
+        padding: 1.5rem;
+      }
+      h1 {
+        font:
+          clamp(2rem, 5vw, 3.8rem)/1.1 Georgia,
+          serif;
+        margin: 0.5em 0;
+      }
+      form,
+      dl {
+        background: white;
+        border: 1px solid #bccac0;
+        padding: clamp(1rem, 3vw, 2rem);
+      }
+      form {
+        max-width: 28rem;
+      }
+      button,
+      input {
+        padding: 0.7rem 1rem;
+        font: inherit;
+      }
+      input {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0.5rem 0 1.2rem;
+      }
+      button {
+        background: #205c48;
+        color: white;
+        border: 1px solid #32775f;
+        border-radius: 0.3rem;
+        cursor: pointer;
+      }
+      .controls {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      button:disabled {
+        opacity: 0.65;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #c47727;
+        outline-offset: 3px;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        border-bottom: 1px solid #d8dfd8;
+        padding: 0.7rem 0;
+        gap: 1rem;
+      }
+      dd {
+        font-weight: 600;
+        margin: 0;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      main,
+      section,
+      dd {
+        min-width: 0;
+      }
+      main :is(code, samp, dd, p) {
+        overflow-wrap: anywhere;
+      }
+      section > section {
+        margin-block: 1.25rem;
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        min-height: 6rem;
+        margin: 0.5rem 0 1rem;
+        padding: 0.7rem 1rem;
+        font: inherit;
+        resize: vertical;
+      }
+      a {
+        color: #185641;
+        text-underline-offset: 0.2em;
+      }
+      :focus-visible {
+        outline: 3px solid #975008;
+        outline-offset: 3px;
+      }
+      [role="alert"] {
+        padding: 0.6rem 1rem;
+        border-left: 0.25rem solid #9f392b;
+        background: #fff6ee;
+      }
+      .skip-link {
+        position: absolute;
+        left: 1rem;
+        top: -10rem;
+        padding: 0.65rem;
+        background: white;
+        z-index: 2;
+      }
+      .skip-link:focus {
+        top: 1rem;
+      }
+      @media (max-width: 38rem) {
+        header {
+          flex-wrap: wrap;
+          gap: 0.65rem;
+        }
+        main {
+          margin: 0 auto;
+          padding: 1rem;
+        }
+        dl div {
+          display: block;
+        }
+        section button {
+          max-width: 100%;
+          margin: 0.2rem 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -31,7 +31,8 @@ export function Funding({ session }) {
   const [entry, setEntry] = useState(null),
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(false),
-    [price, setPrice] = useState("");
+    [price, setPrice] = useState(""),
+    [proposalReceipt, setProposalReceipt] = useState(null);
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
   async function view(revision, propose = false) {
@@ -56,6 +57,7 @@ export function Funding({ session }) {
           },
         );
         revision = result.row.revision;
+        if (!controller.signal.aborted) setProposalReceipt(result.receipt);
       }
       const result = await invoke(
         session,
@@ -91,6 +93,11 @@ export function Funding({ session }) {
         </button>
       </div>
       {busy && <p role="status">Retrieving the funding record…</p>}
+      {proposalReceipt && (
+        <p>
+          Buyer-firm proposal execution <samp>{proposalReceipt}</samp>
+        </p>
+      )}
       {err && <p role="alert">{err}</p>}
       {entry && (
         <>

@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { withGateway } from "./browser-session.mjs";
+import { processOffer } from "./offer-worker.mjs";
+
+export async function browserDecision(
+  work,
+  role,
+  state,
+  privateKey,
+  choice,
+  shots,
+) {
+  const dir = join(work, "coordinator");
+  assert.equal(
+    (await processOffer(dir, state.execution)).subscription,
+    role + "_acceptance",
+  );
+  await withGateway(work, "coordinator", async (url, browser) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(45000);
+    await page.goto(url);
+    await page
+      .getByLabel("Role credential")
+      .fill(readFileSync(join(work, "credentials", role), "utf8"));
+    await page.getByRole("button", { name: "Open workspace" }).click();
+    await page.getByRole("button", { name: "Refresh case" }).click();
+    await page.getByRole("button", { name: "Check proposed price" }).click();
+    await page.getByText("£615,000.00", { exact: true }).waitFor();
+    const secret = privateKey.export({ type: "pkcs8", format: "der" });
+    const bodies = [];
+    page.on("request", (request) => {
+      if (request.postData()) bodies.push(request.postData());
+    });
+    await page
+      .getByLabel("Personal signing key")
+      .setInputFiles({
+        name: role + ".pk8",
+        mimeType: "application/octet-stream",
+        buffer: secret,
+      });
+    await page
+      .getByRole("button", {
+        name: choice === "accept" ? "Sign acceptance" : "Sign rejection",
+      })
+      .click();
+    await page.getByText(/Signed instruction queued/).waitFor();
+    const submitted = bodies
+      .map((text) => JSON.parse(text))
+      .find((b) => typeof b.envelope === "string");
+    assert.equal(JSON.parse(submitted.envelope).choice, choice);
+    assert.ok(
+      !bodies.some(
+        (b) =>
+          b.includes(secret.toString("base64")) ||
+          b.includes(secret.toString("hex")),
+      ),
+    );
+    await page.screenshot({
+      path: join(shots, role + "-" + choice + "-offer.png"),
+    });
+  });
+  assert.equal((await processOffer(dir, state.execution)).status, "runnable");
+  return processOffer(dir, state.execution);
+}

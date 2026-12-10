@@ -85,3 +85,26 @@ To demonstrate the return from the external editor, choose `examples/conveyancin
 Enter the review findings and choose **Submit for peer review**. Open a separate browser profile with the credential in `willow-legal/credentials/peer`. Choose **Refresh peer inbox**, **Inspect submitted contract**, then **Download submitted DOCX**. Inspect the changes before selecting **Countersign contract**. The peer receives access only to submitted work matching their firm, case clearance and qualifications.
 
 The case operator’s original execution waits for a notification. To exercise the separate notification identity, open another browser profile with `willow-legal/credentials/notify`. Copy the execution receipt and waiting revision from the case operator’s screen, then select **Deliver notification**. Return to the operator’s screen and choose **Collect countersigned review**. The signed application reads the saved findings, document version and both signatories. Replaying the same notification carries the same event ID.
+
+### Send the proposed price for both clients’ signatures
+
+Prepare the coordinator and buyer-funding workspaces as above, and record the accepted offer in the coordinator. In the buyer-funding workspace, the buyer’s conveyancer can propose a new price after the survey. Copy the **Buyer-firm proposal execution** shown on that screen.
+
+Pair the two private example deployments once. Substitute your workspace paths and paste the proposal execution when prompted.
+
+```sh
+node examples/conveyancing/portal/proposal-transfer.mjs pair willow-funding/buyerfunding willow-private/coordinator
+read -r proposal_execution
+node examples/conveyancing/portal/proposal-transfer.mjs send willow-funding/buyerfunding willow-private/coordinator "$proposal_execution"
+node examples/conveyancing/portal/offer-worker.mjs willow-private/coordinator --open
+```
+
+The transfer verifies the buyer-firm execution, its actor and the current business record. Only a signed proposal goes to the coordinator. Pairing stores the private transfer key in the buyer firm’s workspace and installs its public verification key at the coordinator. Repeating a transfer is safe. The worker prints the agreement execution ID. To reconnect a worker after a restart, pass that ID in place of `--open`.
+
+Use independent browser profiles for the buyer and seller at the coordinator gateway. Sign in with the corresponding role credential, refresh the case, then select **Check proposed price**. Read the amount and revision. Choose the matching `buyer.pk8` or `seller.pk8` file from the coordinator workspace’s private `credentials` directory. Choose **Sign acceptance** or **Sign rejection**. The browser sends the signed instruction and keeps the private key local. **Check instruction delivery** reads the dispatcher’s receipt. After the buyer accepts, the seller receives an independent request. Either rejection ends that agreement attempt. After both accept, **Refresh case** shows the new agreed price. These local keys belong to the synthetic demo participants.
+
+### Record key handover
+
+Once simulated settlement completes, the estate agent can refresh the coordinator case, enter the handover reference and select **Record key handover**. The signed application checks the accepted revision and completion record. Buyers and sellers can refresh the shared case to see the handover status.
+
+The settlement qualification accepts `--browser-evidence NEW_DIRECTORY` after its normal arguments. With a retained PR-17 proof directory and the `revised` scenario, it exercises price instructions and key handover through separate authenticated Chrome sessions. Screenshots go into the specified directory. The remaining case steps run through the signed PR-17 qualification driver.
