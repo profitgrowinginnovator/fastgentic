@@ -1,0 +1,7 @@
+Reproducible signed profile input estatefirm f8370719f4edbb45f25209f51754efaf00de17de4d1604425879768182327019
+Private estate portfolio ready with four signed listings
+Buyer proposal local-76615-1796915311576115000 received by independent estate firm at revision 2 for 61500000 pence; one proposal receipt, zero circulations, zero client acceptances.
+Client decisions requested · local-4298-1796932420603995000
+Signed estate circulation recorded once at £615,000.00 with both client decisions outstanding.
+Independent buyer and seller A2A credentials delivered two synthetic consent messages against circulated revision 2 at 61500000 pence. One decision left it proposed; agreement required two. Forged role, copied receipt ID and changed price rejected; replay returned the original receipt.
+Two circulated revisions, four immutable client receipts. Decline superseded revision 2. Only two matching acceptances concluded revision 3. Duplicate, stale, changed-price and cross-role receipt cases passed.

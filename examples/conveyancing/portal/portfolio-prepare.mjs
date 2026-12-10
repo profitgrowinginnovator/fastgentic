@@ -1,3 +1,7 @@
+import {
+  addEstateConsent,
+  decisionPeers,
+} from "../../federation/estate-consent.mjs";
 // The estate firm's private sales book contains only synthetic listing and progress data.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -67,7 +71,10 @@ try {
   );
   addOfferCoordination(stage, rec);
   const federated = process.argv[3] === "--federated-inbox";
-  if (federated) addPeerProposal(stage, rec);
+  if (federated) {
+    addPeerProposal(stage, rec);
+    addEstateConsent(stage, rec);
+  }
   write(join(stage, "records.json"), rec);
   write(join(stage, "application.json"), {
     $include: ["records.json"],
@@ -99,14 +106,15 @@ try {
     },
     rec.capabilities,
   );
-  identities.offer_delivery = {
-    tenant: "willow-estate-firm",
-    actor: "coordinator-price-delivery",
-    scopes: [
-      "invoke:receive_survey_offer",
-      ...rec.capabilities.receive_survey_offer.permissions,
-    ],
-  };
+  if (!federated)
+    identities.offer_delivery = {
+      tenant: "willow-estate-firm",
+      actor: "coordinator-price-delivery",
+      scopes: [
+        "invoke:receive_survey_offer",
+        ...rec.capabilities.receive_survey_offer.permissions,
+      ],
+    };
   const inbox = federated
     ? firmInbox({
         tenant: "willow-estate-firm",
@@ -117,7 +125,25 @@ try {
         permissions: rec.capabilities.receive_peer_proposal.permissions,
       })
     : undefined;
-  if (inbox) identities.a2a_peer = inbox.identity;
+  if (inbox) {
+    identities.a2a_peer = inbox.identity;
+    for (const { role, address } of decisionPeers) {
+      const target = role + "_price_decision",
+        route = role + "_consent";
+      const peer = firmInbox({
+        tenant: inbox.identity.tenant,
+        peer: role + "-firm",
+        target,
+        folder: "estate-infrastructure",
+        address,
+        route,
+        permissions: rec.capabilities[target].permissions,
+      });
+      identities[route] = peer.identity;
+      Object.assign(inbox.infrastructure.routes, peer.infrastructure.routes);
+      provisionConnection(join(work, route + ".json"), peer.connection);
+    }
+  }
   await deployFirm(
     dir,
     stage,

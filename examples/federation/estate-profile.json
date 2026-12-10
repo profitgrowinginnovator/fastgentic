@@ -13,20 +13,56 @@
   "schema_version": "1",
   "bindings": {
     "a2a": {
-      "target": "receive_peer_proposal",
-      "contract": "estatefirm.receive_peer_proposal@1",
-      "structured": {
-        "schema": "fastgentic.proposed-price@1",
-        "peer": "buyer-firm",
-        "resource_field": "case_id",
-        "resource": "FG-CONV-001"
-      },
-      "discovery": {
-        "name": "Estate proposal inbox",
-        "version": "1",
-        "description": "Record a proposed price for the appointed estate agent."
-      },
-      "message_id_field": "proposal_id"
+      "listeners": {
+        "127.0.0.1:49541": {
+          "target": "receive_peer_proposal",
+          "contract": "estatefirm.receive_peer_proposal@1",
+          "structured": {
+            "schema": "fastgentic.proposed-price@1",
+            "peer": "buyer-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Estate proposal inbox",
+            "version": "1",
+            "description": "Record a proposed price for the appointed estate agent."
+          },
+          "message_id_field": "proposal_id"
+        },
+        "127.0.0.1:49545": {
+          "target": "buyer_price_decision",
+          "contract": "estatefirm.buyer_price_decision@1",
+          "structured": {
+            "schema": "fastgentic.price-decision@1",
+            "peer": "buyer-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Buyer price decision",
+            "version": "1",
+            "description": "Deliver a client decision on circulated price terms."
+          },
+          "message_id_field": "decision_id"
+        },
+        "127.0.0.1:49546": {
+          "target": "seller_price_decision",
+          "contract": "estatefirm.seller_price_decision@1",
+          "structured": {
+            "schema": "fastgentic.price-decision@1",
+            "peer": "seller-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Seller price decision",
+            "version": "1",
+            "description": "Deliver a client decision on circulated price terms."
+          },
+          "message_id_field": "decision_id"
+        }
+      }
     }
   }
 }

@@ -102,3 +102,5 @@ node examples/federation/seller-task-check.mjs "$BUYER_LEGAL" "$REVIEW_EXECUTION
 ```
 
 Use `cancel` in place of `complete` on a second fresh directory to exercise cancellation after the seller has recorded the question. Both checks start a new signed listener for each SDK request on loopback port 49544. The status credential can observe the original peer task. The control credential can cancel that peer’s delegated child. The seller can reconcile a waiting task after queuing its authorised response with `node examples/federation/recover-seller-task.mjs "$SELLER_PORTAL/sellerfirm" "$TASK_ID"`.
+
+To exercise the estate decision receiver, run `node examples/federation/estate-consent-wire.mjs "$ESTATE_PORTAL"` after the estate circulation browser check on a fresh federation profile. This test sends synthetic decisions from two scoped test peers. Run `node examples/federation/estate-consent-check.mjs` for the isolated decline, stale revision and replay checks.
