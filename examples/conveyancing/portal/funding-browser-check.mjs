@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { withGateway } from "./browser-session.mjs";
 if (!process.argv[2]) throw Error("Supply the prepared funding workspace");
@@ -50,8 +51,37 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
   );
   assert.equal(denied.status, 403);
   console.log("Direct buyer proposal denied", denied.status);
+  assert.equal(
+    (
+      await post("/invoke/buyerfunding.read_gift", access_token, {
+        case_id: "FG-CONV-001",
+        revision: 1,
+      })
+    ).status,
+    403,
+  );
+  const declaration = buyer.getByLabel("Fictional gift declaration");
+  await declaration.setInputFiles({
+    name: "gift.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("Unapproved document"),
+  });
+  await click(buyer, "Submit gift evidence");
+  await buyer.getByText(/Upload rejected/).waitFor();
+  await declaration.setInputFiles(
+    fileURLToPath(new URL("../knowledge/documents/gift.md", import.meta.url)),
+  );
+  await click(buyer, "Submit gift evidence");
+  await buyer.locator("samp").waitFor();
+  console.log(
+    "Buyer submitted gift declaration",
+    await buyer.locator("samp").innerText(),
+  );
   const legal = await login(browser, url, "buyer_firm");
   await click(legal, "Read accepted offer");
+  await click(legal, "Read submitted declaration");
+  assert.match(await legal.locator("pre").innerText(), /No repayment expected/);
+  await legal.screenshot({ path: join(shots, "private-gift-review.png") });
   await legal.getByLabel("Proposed price in pounds").fill("615000.00");
   await click(legal, "Submit survey proposal");
   await legal.getByText("requires_confirmation", { exact: true }).waitFor();
@@ -76,6 +106,12 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     readOnly: true,
   });
   try {
+    const gifts = db.prepare("SELECT data_hex FROM gift_submission").all();
+    assert.equal(gifts.length, 1);
+    assert.deepEqual(
+      Buffer.from(gifts[0].data_hex, "hex"),
+      readFileSync(new URL("../knowledge/documents/gift.md", import.meta.url)),
+    );
     assert.deepEqual(
       db
         .prepare(

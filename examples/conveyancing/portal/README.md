@@ -45,3 +45,7 @@ fastgentic sdk serve willow-funding/buyerfunding --port 49420 --web-assets willo
 Sign in with the credential from `willow-funding/credentials/buyer_firm`, select **Read accepted offer**, enter **615000** and submit the proposal. Sign in as the buyer in a second browser and select **Read survey proposal**. The proposed price needs fresh funding confirmation. **Read accepted offer** still shows the original agreement.
 
 For the automated two-session and restart check, prepare a fresh directory, build the web assets and run `node examples/conveyancing/portal/funding-browser-check.mjs willow-funding`.
+
+In the buyer funding workspace, open the accepted offer as the buyer and submit `examples/conveyancing/knowledge/documents/gift.md` under **Gifted deposit evidence**. Open the accepted offer as the buyer’s conveyancer and choose **Read submitted declaration**. Only the supplied synthetic file is accepted. The funding browser check exercises both roles, including a rejected upload.
+
+With the buyer funding and seller enquiry directories prepared and their gateways stopped, run `node examples/conveyancing/portal/firm-isolation-check.mjs willow-funding willow-seller` to exercise credential and token isolation in both directions.

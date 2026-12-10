@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buyerFirm } from "../buyerfunding/firm.mjs";
+import { installGiftRecords } from "./gift-records.mjs";
 import { participants } from "./credentials.mjs";
 import { write } from "../../travel/runtime.mjs";
 process.umask(0o077);
@@ -13,23 +14,30 @@ try {
   writeFileSync(join(work, ".gitignore"), "*\n");
   const read = "settlement_calculate",
     propose = "offer_propose_revision";
-  await buyerFirm(firm, stage, (tenant, caps) =>
-    participants(
-      work,
-      tenant,
-      {
-        buyer: { actor: "sarah", routes: [read] },
-        buyer_firm: { actor: "buyer-conveyancer", routes: [read, propose] },
-      },
-      caps,
-    ),
+  await buyerFirm(
+    firm,
+    stage,
+    (tenant, caps) =>
+      participants(
+        work,
+        tenant,
+        {
+          buyer: { actor: "sarah", routes: [read, "upload_gift"] },
+          buyer_firm: {
+            actor: "buyer-conveyancer",
+            routes: [read, propose, "read_gift"],
+          },
+        },
+        caps,
+      ),
+    installGiftRecords,
   );
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
     components: ["RecordDetail@1"],
     public: Object.fromEntries(
-      [read, propose].map((r) => [
+      [read, propose, "upload_gift", "read_gift"].map((r) => [
         "buyerfunding." + r,
         [r, "buyerfunding." + r + "@1"],
       ]),

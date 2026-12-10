@@ -12,6 +12,20 @@ const presentation = {
     { field: "funding_status", label: "Funding status", format: "text" },
   ],
 };
+async function invoke(session, signal, capability, input) {
+  let r = await session.client.invoke(
+    {
+      application: "buyerfunding",
+      capability,
+      input: { case_id: "FG-CONV-001", ...input },
+    },
+    signal,
+  );
+  for (let i = 0; r.status === "runnable" && i < 12; i++)
+    r = await session.client.resume(r.execution, signal);
+  if (r.status !== "completed") throw Error("Execution incomplete");
+  return { row: JSON.parse(r.output_json), receipt: r.execution };
+}
 export function Funding({ session }) {
   const [entry, setEntry] = useState(null),
     [err, setErr] = useState(""),
@@ -26,32 +40,28 @@ export function Funding({ session }) {
     setBusy(true);
     setErr("");
     setEntry(null);
-    async function invoke(capability, input) {
-      let r = await session.client.invoke(
-        {
-          application: "buyerfunding",
-          capability,
-          input: { case_id: "FG-CONV-001", ...input },
-        },
-        controller.signal,
-      );
-      for (let i = 0; r.status === "runnable" && i < 12; i++)
-        r = await session.client.resume(r.execution, controller.signal);
-      if (r.status !== "completed") throw Error("Execution incomplete");
-      return { row: JSON.parse(r.output_json), receipt: r.execution };
-    }
     try {
       if (propose) {
         if (!/^\d{1,9}(\.\d{1,2})?$/.test(price)) throw Error("Invalid price");
         const [pounds, pence = ""] = price.split(".");
         const amount = Number(pounds) * 100 + Number(pence.padEnd(2, "0"));
-        const result = await invoke("offer_propose_revision", {
-          revision,
-          price_pence: amount,
-        });
+        const result = await invoke(
+          session,
+          controller.signal,
+          "offer_propose_revision",
+          {
+            revision,
+            price_pence: amount,
+          },
+        );
         revision = result.row.revision;
       }
-      const result = await invoke("settlement_calculate", { revision });
+      const result = await invoke(
+        session,
+        controller.signal,
+        "settlement_calculate",
+        { revision },
+      );
       if (!controller.signal.aborted) setEntry(result);
     } catch {
       if (!controller.signal.aborted)
@@ -81,6 +91,9 @@ export function Funding({ session }) {
       {entry && (
         <>
           <FastgenticRecordDetail spec={presentation} record={entry.row} />
+          {entry.row.status === "accepted" && (
+            <Gift session={session} revision={entry.row.revision} />
+          )}
           <p>
             Receipt <code>{entry.receipt}</code>
           </p>
@@ -106,6 +119,109 @@ export function Funding({ session }) {
               </form>
             )}
         </>
+      )}
+    </section>
+  );
+}
+
+function hex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function Gift({ session, revision }) {
+  const upload = session.routes.includes("buyerfunding.upload_gift");
+  const read = session.routes.includes("buyerfunding.read_gift");
+  const [file, setFile] = useState(null),
+    [state, setState] = useState(null),
+    [busy, setBusy] = useState(false);
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+  if (!upload && !read) return null;
+  async function submit() {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    setState(null);
+    try {
+      let bytes;
+      let input = { revision };
+      if (upload) {
+        if (!file || file.size === 0 || file.size > 2048)
+          throw Error("Invalid document size");
+        bytes = new Uint8Array(await file.arrayBuffer());
+        input.data_hex = hex(bytes);
+      }
+      const result = await invoke(
+        session,
+        controller.signal,
+        upload ? "upload_gift" : "read_gift",
+        input,
+      );
+      if (!upload) {
+        if (!/^(?:[a-f0-9]{2}){1,2048}$/.test(result.row.data_hex))
+          throw Error("Invalid document");
+        bytes = Uint8Array.from(result.row.data_hex.match(/../g), (b) =>
+          parseInt(b, 16),
+        );
+      }
+      if (
+        hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))) !==
+        result.row.digest
+      )
+        throw Error("Digest mismatch");
+      if (!controller.signal.aborted)
+        setState({
+          receipt: result.receipt,
+          text: upload
+            ? null
+            : new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+        });
+    } catch {
+      if (!controller.signal.aborted) setState({ error: true });
+    } finally {
+      if (!controller.signal.aborted) {
+        active.current = null;
+        setBusy(false);
+      }
+    }
+  }
+  return (
+    <section aria-label="Gifted deposit evidence" aria-busy={busy}>
+      <h2>Gifted deposit evidence</h2>
+      {upload && (
+        <label>
+          Fictional gift declaration
+          <input
+            type="file"
+            accept=".md"
+            onChange={(e) => {
+              setState(null);
+              setFile(e.target.files[0]);
+            }}
+          />
+        </label>
+      )}
+      <button
+        disabled={busy || (upload && !file)}
+        onClick={() => void submit()}
+      >
+        {upload ? "Submit gift evidence" : "Read submitted declaration"}
+      </button>
+      {busy && <p role="status">Checking the private declaration…</p>}
+      {state?.error && (
+        <p role="alert">
+          {upload
+            ? "Upload rejected. Select the supplied fictional gift.md for this offer."
+            : "No verified gift declaration is available for this offer."}
+        </p>
+      )}
+      {state?.receipt && (
+        <p>
+          Gift evidence receipt <samp>{state.receipt}</samp>
+        </p>
+      )}
+      {state?.text && (
+        <pre style={{ whiteSpace: "pre-wrap" }}>{state.text}</pre>
       )}
     </section>
   );

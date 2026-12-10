@@ -6,20 +6,26 @@ import { fileURLToPath } from "node:url";
 import { deployFirm, host } from "../deploy.mjs";
 import { read, write, sha } from "../../travel/runtime.mjs";
 const source = fileURLToPath(new URL("./", import.meta.url));
-export async function buyerFirm(dir, authoring, workspaceParticipants) {
+export async function buyerFirm(
+  dir,
+  authoring,
+  workspaceParticipants,
+  extendProfile,
+) {
   mkdirSync(authoring);
   const def = read(join(source, "application.json")),
     caps = def.capabilities;
+  cpSync(join(source, "schema.sql"), join(authoring, "schema.sql"));
+  cpSync(join(source, "statements"), join(authoring, "statements"), {
+    recursive: true,
+  });
+  if (extendProfile) extendProfile(authoring, def);
   write(join(authoring, "application.json"), {
     ...def,
     $include: ["records.json"],
     capabilities: {},
   });
   write(join(authoring, "records.json"), { capabilities: caps });
-  cpSync(join(source, "schema.sql"), join(authoring, "schema.sql"));
-  cpSync(join(source, "statements"), join(authoring, "statements"), {
-    recursive: true,
-  });
   const tenant = "willow-buyer-firm";
   const identity = (actor, routes) => ({
     actor,

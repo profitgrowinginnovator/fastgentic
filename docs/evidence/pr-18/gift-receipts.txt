@@ -1,0 +1,10 @@
+id|status|capability
+local-20513-1796892116784368000|Completed|settlement_calculate
+local-20746-1796892123236603000|Failed|upload_gift
+local-21116-1796892129664194000|Completed|upload_gift
+local-21553-1796892134885257000|Completed|settlement_calculate
+local-21770-1796892139904302000|Completed|read_gift
+local-22097-1796892144610387000|Completed|offer_propose_revision
+local-22335-1796892149898247000|Completed|settlement_calculate
+local-22998-1796892161925756000|Completed|settlement_calculate
+local-23230-1796892166553516000|Completed|settlement_calculate
