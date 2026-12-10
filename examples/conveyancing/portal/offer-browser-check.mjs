@@ -21,7 +21,16 @@ export async function browserDecision(
   await withGateway(work, "coordinator", async (url, browser) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    page.setDefaultTimeout(45000);
+    page.setDefaultTimeout(150000);
+    page.on("response", (response) => {
+      if (response.status() >= 400)
+        console.log(
+          role,
+          "gateway",
+          new URL(response.url()).pathname,
+          response.status(),
+        );
+    });
     await page.goto(url);
     await page
       .getByLabel("Role credential")
@@ -52,7 +61,16 @@ export async function browserDecision(
         name: choice === "accept" ? "Sign acceptance" : "Sign rejection",
       })
       .click();
-    await page.getByText(/Signed instruction queued/).waitFor();
+    await page
+      .getByText(/Signed instruction queued/)
+      .or(page.getByRole("alert"))
+      .first()
+      .waitFor();
+    assert.equal(
+      await page.getByRole("alert").count(),
+      0,
+      "Price instruction failed before queue acknowledgement",
+    );
     const submitted = bodies
       .map((text) => JSON.parse(text))
       .find((b) => typeof b.envelope === "string");

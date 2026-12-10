@@ -92,6 +92,46 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
     await buyer.locator("main code").innerText(),
   );
   await buyer.screenshot({ path: join(shots, "buyer-firm-accepted.png") });
+  await button(lawyer, "Read enquiry history").click();
+  const timeline = lawyer.getByRole("region", {
+    name: "Last 16 enquiry changes",
+  });
+  await timeline.waitFor();
+  assert.deepEqual(await timeline.locator("li strong").allTextContents(), [
+    "Revision 2 · answered",
+    "Revision 3 · authorised",
+    "Revision 4 · open",
+    "Revision 5 · answered",
+    "Revision 6 · authorised",
+    "Revision 7 · closed",
+  ]);
+  await lawyer.screenshot({ path: join(shots, "private-enquiry-history.png") });
+  assert.equal(await button(buyer, "Read enquiry history").count(), 0);
+  const post = (path, key, body) =>
+    fetch(url + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + key,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(90000),
+    });
+  const seed = readFileSync(join(work, "credentials/buyer_firm"), "utf8");
+  const session = await post("/local-access-token", seed, {});
+  assert.equal(
+    (
+      await post(
+        "/invoke/sellerfirm.enquiry_history",
+        (await session.json()).access_token,
+        { case_id: "FG-CONV-001", subject: "extension-certificate" },
+      )
+    ).status,
+    403,
+  );
+  console.log(
+    "Seller firm retrieved six signed enquiry revisions. Direct foreign history request denied.",
+  );
   assert.deepEqual(errors, []);
   const db = new DatabaseSync(join(work, "sellerfirm/sql/business.sqlite"), {
     readOnly: true,

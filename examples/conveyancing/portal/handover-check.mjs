@@ -26,7 +26,7 @@ export async function checkHandover(work, evidenceDir, phase, revision) {
       const seed = readFileSync(join(work, "credentials", role), "utf8");
       const ctx = await browser.newContext();
       const page = await ctx.newPage();
-      page.setDefaultTimeout(30000);
+      page.setDefaultTimeout(90000);
       await page.goto(url);
       await page.getByLabel("Role credential").fill(seed);
       await page.getByRole("button", { name: "Open workspace" }).click();

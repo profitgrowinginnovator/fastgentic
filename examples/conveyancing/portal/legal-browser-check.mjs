@@ -13,8 +13,7 @@ const dir = resolve(process.argv[2]),
 const shots = join(dir, "screenshots");
 mkdirSync(shots, { recursive: true });
 try {
-  if (!["--editor-only", "--cancel"].includes(process.argv[3]))
-    await startLegalModel(procs);
+  await startLegalModel(procs);
   await withGateway(dir, "buyerlegal", async (url, browser) => {
     const publicBundle = await fetch(url + "/app.js", {
       signal: AbortSignal.timeout(10000),
