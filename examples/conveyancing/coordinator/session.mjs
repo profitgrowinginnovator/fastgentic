@@ -118,9 +118,9 @@ export async function open(dir, offer = terms) {
   write(join(dir, "offer-" + r.execution + ".json"), offer);
   return r;
 }
-export async function advance(dir, state) {
+export async function advance(dir, state, run = host) {
   for (let n = 0; n < 32 && state.status === "runnable"; n++)
-    state = await host(dir, "resume", "engine", state.execution);
+    state = await run(dir, "resume", "engine", state.execution);
   if (state.status === "runnable") throw Error("Transition budget exhausted");
   return state;
 }
@@ -177,7 +177,7 @@ export function makeDecision(
     signature: sign(null, message(vote), key).toString("base64"),
   };
 }
-export async function deliver(dir, v) {
+export async function deliver(dir, v, run = host) {
   if (
     !v ||
     typeof v.role !== "string" ||
@@ -233,7 +233,7 @@ export async function deliver(dir, v) {
     if (stored.envelope !== envelope || stored.signature !== v.signature)
       throw Error("Conflicting signed event");
     if (stored.receipt !== null) return JSON.parse(stored.receipt);
-    const result = await host(
+    const result = await run(
       dir,
       "deliver",
       v.role,

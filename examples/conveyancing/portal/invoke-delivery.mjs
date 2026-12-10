@@ -1,4 +1,4 @@
-// The local visitor owns both synthetic deployments. Relay only the approved question.
+// Expose one signed operation in a private, temporary public-CLI project.
 import { once } from "node:events";
 import {
   mkdtempSync,

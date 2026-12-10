@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { transferEnquiry } from "./enquiry-delivery.mjs";
+import { dispatchAgreement } from "./agreement-relay.mjs";
 import { relayInstruction } from "./instruction-relay.mjs";
 import { relayProposal } from "./proposal-delivery.mjs";
 import { invokeDelivery } from "./invoke-delivery.mjs";
@@ -31,13 +32,13 @@ export async function relayEnquiry(buyer, seller) {
   const state = new DatabaseSync(ledger, {
     readOnly: true,
   });
-  let candidates;
+  let candidate;
   try {
-    candidates = state
+    candidate = state
       .prepare(
-        "SELECT id FROM executions WHERE json_extract(record,'$.route')='review' AND json_extract(record,'$.status')='completed' AND json_extract(record,'$.actor')=? AND json_extract(record,'$.tenant')=? AND json_extract(record,'$.application_digest')=? ORDER BY rowid DESC LIMIT 16",
+        "SELECT id FROM executions WHERE json_extract(record,'$.route')='review' AND json_extract(record,'$.status')='completed' AND json_extract(record,'$.actor')=? AND json_extract(record,'$.tenant')=? AND json_extract(record,'$.application_digest')=? ORDER BY rowid DESC LIMIT 1",
       )
-      .all(
+      .get(
         profile.identities.engine.actor,
         profile.identities.engine.tenant,
         JSON.parse(json(profile.routes.review.release).manifest).sha256,
@@ -45,20 +46,16 @@ export async function relayEnquiry(buyer, seller) {
   } finally {
     state.close();
   }
-  for (const { id } of candidates) {
-    try {
-      return await transferEnquiry(buyer, seller, id, (actor, route, body) =>
-        invokeDelivery(seller, "sellerfirm", actor, route, body),
-      );
-    } catch (error) {
-      if (id === candidates.at(-1).id) throw error;
-    }
-  }
+  if (candidate)
+    return transferEnquiry(buyer, seller, candidate.id, (actor, route, body) =>
+      invokeDelivery(seller, "sellerfirm", actor, route, body),
+    );
 }
 
-export async function watchEnquiries(root, signal) {
+export async function watchHandoffs(root, signal) {
   let failed = false,
     proposalFailed = false;
+  let agreementFailed = false;
   const pendingInstructions = new Set();
   while (!signal.aborted) {
     try {
@@ -94,6 +91,16 @@ export async function watchEnquiries(root, signal) {
           "Price proposal delivery pending. Check pairing and the current sale revision.",
         );
       proposalFailed = true;
+    }
+    try {
+      await dispatchAgreement(join(root, "sale/coordinator"));
+      agreementFailed = false;
+    } catch {
+      if (!agreementFailed)
+        console.error(
+          "Price agreement pending. Check the coordinator execution and queued signatures.",
+        );
+      agreementFailed = true;
     }
     for (const role of ["buyer", "seller"]) {
       if (signal.aborted) break;

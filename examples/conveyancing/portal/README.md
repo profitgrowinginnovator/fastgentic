@@ -208,6 +208,6 @@ The signature binds the case, client, availability and expiry. Replaying the ide
 Before countersignature, the assigned author can withdraw a submission. An independent peer can inspect the document and return it for revision. Refresh the author’s inbox, update the findings and submit again. The same task keeps its claim, original document and revision history. A stale countersignature is rejected.
 
 
-In the bundled visitor, a submitted buyer-firm price proposal is automatically delivered to the sale coordinator. The current accepted price changes only after the separate agreement execution receives both signed decisions.
+In the bundled visitor, a submitted buyer-firm price proposal is automatically delivered to the sale coordinator. The launcher opens a durable agreement and publishes a price request for each client in turn. In **Sale and dates**, the buyer selects **Check proposed price**, chooses their personal key and signs. The seller repeats this in a separate session. **Check instruction delivery** looks up the saved receipt. Restarting the launcher resumes the same agreement. The accepted price changes only after both decisions are delivered.
 
 To cancel a claimed document review, the current reviewer selects **Cancel claimed review**. The task leaves the workforce inbox. Deliver the usual notification and choose **Collect review outcome** as the case operator. Opening another review creates a fresh execution and preserves the cancelled one.

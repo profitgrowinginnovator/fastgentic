@@ -43,7 +43,23 @@ export function OfferDecision({ session }) {
     };
     try {
       if (choice === "receipt") {
-        const r = await run("receipt", { event_id: receipt });
+        let r;
+        for (let attempt = 0; attempt < 5; attempt++) {
+          try {
+            r = await run("receipt", { event_id: receipt });
+            break;
+          } catch (error) {
+            if (
+              controller.signal.aborted ||
+              ![422, 429, 503, 504].includes(error.status) ||
+              attempt === 4
+            )
+              throw error;
+            await new Promise((resolve) =>
+              setTimeout(resolve, 500 * (attempt + 1)),
+            );
+          }
+        }
         if (
           r.event_id !== receipt ||
           !["queued", "rejected", "delivered"].includes(r.outcome)
@@ -113,9 +129,11 @@ export function OfferDecision({ session }) {
     } catch {
       if (!controller.signal.aborted)
         setError(
-          choice
-            ? "Instruction could not be queued. Check the signing key and refresh the proposal."
-            : "No current proposal is available for your signature.",
+          choice === "receipt"
+            ? "Delivery status is temporarily unavailable. Check instruction delivery again."
+            : choice
+              ? "Instruction could not be queued. Check the signing key and refresh the proposal."
+              : "No current proposal is available for your signature.",
         );
     } finally {
       if (!controller.signal.aborted) {
