@@ -63,3 +63,18 @@ After the listener exits, the estate agent can circulate the terms from a signed
 ```sh
 node examples/federation/estate-circulation-check.mjs willow-estate
 ```
+
+## Review the seller's evidence and return the decision
+
+Start with an existing countersigned PR-18 buyer review. Prepare two fresh portal directories with separate keys, stores and peer grants. Build the audited workforce, travel and conveyancing example assets before the federation assets.
+
+```sh
+node examples/build.mjs federation
+node examples/conveyancing/portal/legal-prepare.mjs willow-buyer-review --federated-review
+node examples/conveyancing/portal/build.mjs willow-buyer-review/web
+node examples/conveyancing/portal/seller-prepare.mjs willow-seller-review --federated-inbox
+node examples/conveyancing/portal/build.mjs willow-seller-review/web
+node examples/federation/enquiry-roundtrip-check.mjs willow-legal/buyerlegal REVIEW_EXECUTION willow-buyer-review willow-seller-review reopen
+```
+
+Replace `REVIEW_EXECUTION` with the execution ID from the original buyer review. The driver starts the local listeners, uses separate signed-in browser contexts for the human decisions and compares the two firms' durable receipts. Choose `accept` for a closed enquiry or `reopen` to send it back to the seller. Use fresh portal directories for each independent run.

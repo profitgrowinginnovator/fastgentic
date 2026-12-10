@@ -6,6 +6,7 @@ import { issueCredentials } from "./credentials.mjs";
 process.umask(0o077);
 if (!process.argv[2])
   throw Error("Supply a new private legal workspace directory");
+const federated = process.argv[3] === "--federated-review";
 const dir = resolve(process.argv[2]),
   legal = join(dir, "buyerlegal");
 mkdirSync(dir, { mode: 0o700 });
@@ -17,14 +18,17 @@ try {
       join(root, "examples/prepare.mjs"),
       "buyerlegal",
       legal,
-      "--review-workspace",
+      federated ? "--federated-review" : "--review-workspace",
     ],
     { stdio: "inherit", timeout: 240000 },
   );
   issueCredentials(dir, ["reviewer", "relief", "peer", "notify"]);
   write(join(legal, "profile.json"), {
     actor: "engine",
-    event_delivery: ["review-FG-CONV-001"],
+    event_delivery: [
+      "review-FG-CONV-001",
+      ...(federated ? ["evidence_decision"] : []),
+    ],
     workspace_deployment: "deployment.json",
     components: [
       "FileUpload@1",
@@ -37,6 +41,14 @@ try {
     ],
     workforce_review: ["workforce", "workforce.claim@1", "workforce:list"],
     public: {
+      ...(federated
+        ? {
+            "buyerlegal.pending_evidence": [
+              "pending_evidence",
+              "buyerlegal.pending_evidence@1",
+            ],
+          }
+        : {}),
       "buyerlegal.review": ["review", "buyerlegal.review@1"],
       "buyerlegal.research": ["research", "buyerlegal.research@1"],
     },

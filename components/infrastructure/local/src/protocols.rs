@@ -410,8 +410,17 @@ pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, Erro
     }
     let def: Value = serde_json::from_slice(&fastgentic::definition::data::get())
         .map_err(|_| ErrorCode::Incompatible)?;
-    let binding: Target = serde_json::from_value(def["bindings"][&ctx.capability].clone())
-        .map_err(|_| ErrorCode::Incompatible)?;
+    let profile = &def["bindings"][&ctx.capability];
+    let profile = if let Some(listeners) = profile.get("listeners") {
+        if profile.as_object().is_none_or(|map| map.len() != 1) {
+            return Err(ErrorCode::Incompatible);
+        }
+        listeners.get(listen.to_string()).ok_or(ErrorCode::Denied)?
+    } else {
+        profile
+    };
+    let binding: Target =
+        serde_json::from_value(profile.clone()).map_err(|_| ErrorCode::Incompatible)?;
     let rpc = ctx.capability == "a2a";
     let listener = TcpListener::bind(listen).map_err(|_| ErrorCode::Unavailable)?;
     let (mut stream, _) = listener.accept().map_err(|_| ErrorCode::Unavailable)?;

@@ -22,6 +22,7 @@ export function firmInbox({
   peer,
   target,
   folder,
+  route = "a2a",
 }) {
   const token = randomBytes(32).toString("hex");
   const grants = [
@@ -35,13 +36,13 @@ export function firmInbox({
     identity: {
       actor: peer,
       tenant,
-      scopes: ["invoke:a2a", ...grants],
+      scopes: ["invoke:" + route, ...grants],
     },
     infrastructure: {
       expiryMs: Date.now() + 3600000,
       source: join(assets, "pr-19", folder),
       routes: {
-        a2a: {
+        [route]: {
           capability: "a2a",
           contract: "adapter.a2a@1",
           max_grants: grants,

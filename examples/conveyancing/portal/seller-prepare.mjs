@@ -1,5 +1,7 @@
+import { installSellerDecision } from "../../federation/seller-decision-record.mjs";
 import {
   addResponseReader,
+  firmInbox,
   sellerInbox,
   provisionConnection,
 } from "../../federation/seller-inbox.mjs";
@@ -54,6 +56,7 @@ try {
   cpSync(source, stage, { recursive: true });
   const app = read(join(stage, "application.json")),
     rec = read(join(stage, "records.json"));
+  if (reviewFile === "--federated-inbox") installSellerDecision(stage, rec);
   const fields = {
     case_id: "text",
     subject: "text",
@@ -227,6 +230,28 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       : undefined;
   if (inbox) {
     identities.a2a_peer = inbox.identity;
+    const decision = firmInbox({
+      tenant,
+      permissions: caps.receive_buyer_decision.permissions,
+      address: "127.0.0.1:49543",
+      peer: "buyer-firm",
+      target: "receive_buyer_decision",
+      folder: "seller-infrastructure",
+      route: "decision_peer",
+    });
+    identities.decision_peer = decision.identity;
+    identities.response_sender = {
+      tenant,
+      actor: "seller-response-publisher",
+      scopes: ["queue_response", "ack_response"]
+        .flatMap((n) => ["invoke:" + n, ...caps[n].permissions])
+        .filter((v, i, a) => a.indexOf(v) === i),
+    };
+    Object.assign(inbox.infrastructure.routes, decision.infrastructure.routes);
+    provisionConnection(
+      join(dir, "buyer-decision-peer.json"),
+      decision.connection,
+    );
     const reader = addResponseReader(inbox, caps.enquiry_inbox.permissions);
     identities.mcp_reader = reader.identity;
     provisionConnection(

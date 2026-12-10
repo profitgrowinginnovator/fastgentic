@@ -227,6 +227,40 @@ if (variant === "federation") {
       compose(definition, join(directory, "infrastructure.wasm")),
     );
   }
+  const buyerDir = join(dir, "buyer-infrastructure");
+  mkdirSync(buyerDir, { recursive: true });
+  const buyerDefinition = join(buyerDir, "definition.json");
+  const buyerProfile = read(example("infrastructure/local-ai.json"));
+  buyerProfile.providers.workforce = "audited-sqlite@1";
+  buyerProfile.adapters = [...new Set([...buyerProfile.adapters, "a2a@1"])];
+  buyerProfile.bindings = {
+    ...buyerProfile.bindings,
+    a2a: {
+      target: "receive_evidence",
+      contract: "buyerlegal.receive_evidence@1",
+      message_id_field: "response_id",
+      structured: {
+        schema: "fastgentic.authorised-evidence@1",
+        peer: "willow-seller-firm",
+        resource_field: "case_id",
+        resource: "FG-CONV-001",
+      },
+      discovery: {
+        name: "Buyer evidence inbox",
+        description: "Receive a response for a previously approved enquiry.",
+        version: "1",
+      },
+    },
+  };
+  write(buyerDefinition, buyerProfile);
+  buildInfra(
+    ["workforce", "invoice-ai", "protocol-adapters"],
+    ["audited-workforce", "execution-history"],
+  );
+  write(
+    join(buyerDir, "lock.json"),
+    compose(buyerDefinition, join(buyerDir, "infrastructure.wasm")),
+  );
 } else if (variant === "advisory") {
   const dir = join(assets, "pr-17/advisory");
   cargo("-p", "fastgentic-ai-capabilities", "--bin", "advisory-runtime");

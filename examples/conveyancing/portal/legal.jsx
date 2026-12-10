@@ -1,3 +1,4 @@
+import {EvidenceDecision} from "./evidence-decision.jsx";
 import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -368,6 +369,7 @@ export function Legal({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Contract review</h1>
+      {session.routes.includes("buyerlegal.pending_evidence") && <EvidenceDecision session={session} />}
       {session.actor === "notify" ? (
         <form
           onSubmit={(e) => {

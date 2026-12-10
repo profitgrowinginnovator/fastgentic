@@ -1,3 +1,5 @@
+import { installResponseWorkflow } from "./federation/buyer-response-workflow.mjs";
+import { firmInbox, provisionConnection } from "./federation/seller-inbox.mjs";
 // Materialize the AI and human-work demos from compiled WASI components.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, cpSync, readFileSync } from "node:fs";
@@ -14,7 +16,10 @@ import {
 } from "./travel/runtime.mjs";
 
 const [example, dest, mode] = process.argv.slice(2);
-const legalPortal = example === "buyerlegal" && mode === "--review-workspace";
+const federated = example === "buyerlegal" && mode === "--federated-review";
+const legalPortal =
+  federated || (example === "buyerlegal" && mode === "--review-workspace");
+let responseRoutes = [];
 if (mode && !legalPortal) throw Error("Unsupported workspace mode");
 if (!["invoice-ai", "conveyancing", "buyerlegal"].includes(example) || !dest)
   throw new Error(
@@ -27,9 +32,11 @@ const infraDir = join(
   assets,
   ai
     ? "pr-07/profile"
-    : legalPortal
-      ? "pr-09/audited-profile"
-      : "pr-09/human-profile",
+    : federated
+      ? "pr-19/buyer-infrastructure"
+      : legalPortal
+        ? "pr-09/audited-profile"
+        : "pr-09/human-profile",
 );
 let app = join(appDir, "application.wasm");
 const infra = join(infraDir, ai ? "local-ai.wasm" : "infrastructure.wasm");
@@ -101,6 +108,8 @@ if (willow) {
     .map((s) => s.replace(/:case$/, ":" + caseId))
     .sort();
   write(manifest, human);
+  if (federated)
+    responseRoutes = installResponseWorkflow(work, authored, registry);
   write(join(project, "application.json"), authored);
   write(join(project, "fastgentic.json"), {
     ...read(join(project, "fastgentic.json")),
@@ -271,6 +280,56 @@ if (ai) {
   actor("notify", "notify", ["deliver:review-" + caseId]);
   input = { case_id: caseId, original, deadline: Date.now() + 86400000 };
 }
+if (federated) {
+  const inbox = firmInbox({
+    tenant,
+    permissions: caps.receive_evidence.permissions,
+    address: "127.0.0.1:49542",
+    peer: "willow-seller-firm",
+    target: "receive_evidence",
+    folder: "buyer-infrastructure",
+  });
+  identities.a2a_peer = inbox.identity;
+  Object.assign(infraBindings, inbox.infrastructure.routes);
+  provisionConnection(join(project, "seller-peer.json"), inbox.connection);
+  infraBindings.sql = binding(
+    "sql",
+    "local.sql@1",
+    [
+      ...new Set(
+        responseRoutes
+          .flatMap((r) => caps[r].permissions)
+          .filter((g) => g === "fs:sql" || g.startsWith("sql:")),
+      ),
+    ],
+    [
+      mount("fs:sql", "sql", "/data"),
+      mount("fs:sql", "statements", "/statements", true),
+    ],
+  );
+  actor("evidence_engine", "buyer-enquiries", [
+    "invoke:review_evidence",
+    "cancel:review_evidence",
+    ...caps.review_evidence.permissions,
+  ]);
+  actor("response_notifier", "response_notifier", [
+    "deliver:evidence_arrived",
+    "invoke:publish_evidence_review",
+    ...caps.publish_evidence_review.permissions,
+    ...[
+      "bind_evidence_review",
+      "cancel_evidence_review",
+      "ack_evidence_decision",
+    ].flatMap((name) => ["invoke:" + name, ...caps[name].permissions]),
+  ]);
+  identities.reviewer.scopes.push(
+    "deliver:evidence_decision",
+    "invoke:pending_evidence",
+    ...caps.pending_evidence.permissions,
+    "invoke:read_evidence",
+    ...caps.read_evidence.permissions,
+  );
+}
 const application = ai ? "invoice" : example,
   route = ai ? "assess" : "review",
   alias = application + "." + route;
@@ -282,7 +341,7 @@ for (const [name, component, bindings] of [
     Object.fromEntries(
       (ai
         ? ["assess", "policy"]
-        : ["review", "research", "research-agent"]
+        : ["review", "research", "research-agent", ...responseRoutes]
       ).map((k) => [
         k,
         binding(
@@ -318,7 +377,7 @@ for (const [name, component, bindings] of [
     "--tenant",
     tenant,
     "--expiry-ms",
-    "4102444800000",
+    String(federated ? Date.now() + 3600000 : 4102444800000),
     "--output",
     folder,
   ]);
