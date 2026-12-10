@@ -60,6 +60,15 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     ).status,
     403,
   );
+  assert.equal(
+    (
+      await post("/invoke/buyerfunding.buyer_readiness", access_token, {
+        case_id: "FG-CONV-001",
+        revision: 1,
+      })
+    ).status,
+    403,
+  );
   for (const request of [
     { op: "list_tasks" },
     { task: "unassigned", revision: 0 },
@@ -129,6 +138,10 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     .getByText("Claimed review · revision 2", { exact: true })
     .waitFor();
   await click(legal, "Read accepted offer");
+  await legal
+    .getByText("Private buyer-firm clearance", { exact: true })
+    .waitFor();
+  await legal.getByText("blocked", { exact: true }).waitFor();
   await click(legal, "Read submitted declaration");
   assert.match(await legal.locator("pre").innerText(), /No repayment expected/);
   await legal.screenshot({ path: join(shots, "private-gift-review.png") });

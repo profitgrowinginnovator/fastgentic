@@ -38,7 +38,7 @@ try {
           buyer: { actor: "sarah", routes: [read, "upload_gift"] },
           buyer_firm: {
             actor: "buyer-conveyancer",
-            routes: [read, propose, "read_gift"],
+            routes: [read, propose, "read_gift", "buyer_readiness"],
           },
         },
         caps,
@@ -79,10 +79,9 @@ try {
     workforce_review: ["workforce", "workforce.claim@1", "workforce:list"],
     public: {
       ...Object.fromEntries(
-        [read, propose, "upload_gift", "read_gift"].map((r) => [
-          "buyerfunding." + r,
-          [r, "buyerfunding." + r + "@1"],
-        ]),
+        [read, propose, "upload_gift", "read_gift", "buyer_readiness"].map(
+          (r) => ["buyerfunding." + r, [r, "buyerfunding." + r + "@1"]],
+        ),
       ),
     },
   });

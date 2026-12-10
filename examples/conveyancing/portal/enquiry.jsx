@@ -6,6 +6,7 @@ import {
   FastgenticAuditTimeline,
   FastgenticFinancialBreakdown,
   FastgenticDocumentViewer,
+  FastgenticDocumentVersionHistory,
   FastgenticRecordDetail,
 } from "@fastgentic/react";
 const base = { case_id: "FG-CONV-001", subject: "extension-certificate" };
@@ -28,7 +29,8 @@ export function Enquiry({ session }) {
     [receipt, setReceipt] = useState(""),
     [document, setDocument] = useState(null),
     [statement, setStatement] = useState(null),
-    [audit, setAudit] = useState(null);
+    [audit, setAudit] = useState(null),
+    [draft, setDraft] = useState(null);
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
   const can = (route) => session.routes.includes("sellerfirm." + route);
@@ -52,6 +54,32 @@ export function Enquiry({ session }) {
       return { id: r.execution, data: JSON.parse(r.output_json) };
     }
     try {
+      if (action === "contract_reference") {
+        setDraft(null);
+        const result = await invoke(action, {
+          case_id: base.case_id,
+          version: reason,
+        });
+        const { content, original, digest, version } = result.data;
+        const hash = Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(content),
+            ),
+          ),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+        if (
+          hash !== digest ||
+          version !== reason ||
+          !/^[0-9a-f]{64}$/.test(original) ||
+          (version === 1 && original !== digest)
+        )
+          throw Error("Unverified reference");
+        if (!controller.signal.aborted) setDraft(result.data);
+        return;
+      }
       if (action === "enquiry_history") {
         const r = await invoke(action, base);
         const rows = JSON.parse(r.data.entries);
@@ -161,6 +189,46 @@ export function Enquiry({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Extension enquiry</h1>
+      {can("contract_reference") && (
+        <section aria-label="Seller contract pack">
+          <h2>Seller contract pack</h2>
+          <button
+            disabled={busy}
+            onClick={() => void act("contract_reference", 1)}
+          >
+            Read original draft
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => void act("contract_reference", 2)}
+          >
+            Read reference amendment
+          </button>
+          {draft && (
+            <>
+              <FastgenticDocumentViewer
+                spec={{
+                  component: "DocumentViewer@1",
+                  title: "Contract reference",
+                }}
+                text={draft.content}
+              />
+              {draft.version === 2 && (
+                <FastgenticDocumentVersionHistory
+                  spec={{
+                    component: "DocumentVersionHistory@1",
+                    title: "Contract reference versions",
+                    originalLabel: "Original draft SHA-256",
+                    reviewedLabel: "Reference amendment SHA-256",
+                  }}
+                  original={draft.original}
+                  reviewed={draft.digest}
+                />
+              )}
+            </>
+          )}
+        </section>
+      )}
       {can("read_statement") && (
         <section aria-label="Seller completion statement">
           <h2>Seller completion statement</h2>

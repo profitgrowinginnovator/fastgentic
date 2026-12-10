@@ -12,7 +12,8 @@ const sdk = createRequire(
   new URL("../../../sdk/package.json", import.meta.url),
 );
 const { chromium } = sdk("playwright");
-const [privateDir, binDir] = process.argv.slice(2);
+const [privateDir, binDir, mode] = process.argv.slice(2);
+if (mode && mode !== "--intake") throw Error("Unknown visitor check");
 if (!privateDir || !binDir)
   throw Error(
     "Supply the prepared visitor directory and installed public CLI bin directory",
@@ -25,7 +26,10 @@ const child = spawn(process.execPath, [join(work, "serve.mjs")], {
   stdio: ["ignore", "pipe", "inherit"],
 });
 const end = once(child, "exit"),
-  deadline = setTimeout(() => child.kill(), 90000);
+  deadline = setTimeout(
+    () => child.kill(),
+    mode === "--intake" ? 900000 : 90000,
+  );
 let browser;
 try {
   const urls = [];
@@ -64,6 +68,10 @@ try {
   assert.equal((await post(urls[0][1])).status, 200);
   for (const [, url] of urls.slice(1))
     assert.equal((await post(url)).status, 401);
+  if (mode === "--intake") {
+    const { checkVisitorIntake } = await import("./visitor-intake-check.mjs");
+    await checkVisitorIntake(browser, urls, work);
+  }
   console.log(
     "Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.",
   );

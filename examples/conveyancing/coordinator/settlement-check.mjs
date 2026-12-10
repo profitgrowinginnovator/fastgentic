@@ -23,7 +23,10 @@ process.umask(0o077);
 const work = mkdtempSync(join(tmpdir(), "fg-settlement-")),
   dir = join(work, "coordinator");
 const args = process.argv.slice(2),
-  flag = args.indexOf("--browser-evidence");
+  flag = args.findIndex((arg) =>
+    ["--browser-evidence", "--completion-browser"].includes(arg),
+  );
+const completionOnly = args[flag] === "--completion-browser";
 let browserDir;
 if (flag !== -1) {
   if (flag !== args.length - 2 || !args[flag + 1])
@@ -200,7 +203,7 @@ try {
         signProposal(proposal.row, proposal.execution, transport.privateKey),
       );
       let state = await advance(dir, await open(dir));
-      if (browserDir) {
+      if (browserDir && !completionOnly) {
         const { browserDecision } =
           await import("../portal/offer-browser-check.mjs");
         const rejected = await browserDecision(
@@ -259,7 +262,7 @@ try {
   }
   await denied(receipt("estate_agent", "release_keys"));
   await denied(receipt("coordinator", "exchange"));
-  if (browserDir) {
+  if (browserDir && !completionOnly) {
     const { recordExchange } =
       await import("../portal/exchange-browser-check.mjs");
     await recordExchange(work, browserDir, false);
@@ -279,10 +282,15 @@ try {
   );
   await run("settlement_clerk", "reconcile", ledger);
   await denied(run("coordinator", "set_date", { due_day: 30 }));
-  if (browserDir) {
+  if (browserDir && !completionOnly) {
     await denied(run("coordinator", "set_date", { due_day: 32 }));
     const { checkDates } = await import("../portal/date-browser-check.mjs");
     await checkDates(work, browserDir, base.revision);
+  }
+  if (completionOnly) {
+    for (const role of ["buyer", "seller"]) {
+      await run(role, role + "_suggest_date", { previous: 0, day: 32 });
+    }
   }
   await run("coordinator", "set_date", { due_day: 32 });
   const pairs = Object.fromEntries(
@@ -306,7 +314,7 @@ try {
     const evidence = firmDigests[role] ?? hash("fixture-report/" + role);
     const digest = dossier(base.case_id, base.revision, 32, ledger, evidence);
     let signed;
-    if (browserDir) {
+    if (browserDir && !completionOnly) {
       const { approvalRequest } =
         await import("../portal/exchange-authority.mjs");
       const { signExchange } =
@@ -334,7 +342,7 @@ try {
     const saved = await accept(dir, signed, evidence);
     assert.deepEqual(await accept(dir, signed, evidence), saved);
   }
-  if (browserDir) {
+  if (browserDir && !completionOnly) {
     const { recordExchange } =
       await import("../portal/exchange-browser-check.mjs");
     await recordExchange(work, browserDir, true);

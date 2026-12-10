@@ -225,3 +225,7 @@ In **Sale and dates**, the settlement clerk signs in with `sale/credentials/sett
 After exchange, use three separate sessions for the synthetic completion day, independent funds confirmation and title registration. The credentials are `sale/credentials/clock`, `sale/credentials/funds_verifier` and `sale/credentials/registrar`. Advance the clock to the agreed case day and record independent receipt of the synthetic funds. The coordinator can then record completion, provided all payment holds have been cleared. The estate agent records the key handover and the registrar records registration.
 
 The seller and their conveyancer can use **Read enquiry history** to inspect the latest 16 revisions and their recorded review notes. The buyer's firm receives the separately authorised response. In **Cited advice**, questions and draft replies stay in the current topic and role session. Use a versioned source button to open the underlying passage.
+
+In **Funding and gifts**, the buyer sees the amounts allocated to the offer. The buyer conveyancer also sees the verified source count and cleared reviews from the private readiness record. An allocation can cover the price before the firm has verified the supporting evidence.
+
+In **Seller enquiries**, the seller conveyancer opens the original contract pack. The reference amendment becomes available after the independently approved enquiry reaches that firm. Both are fictional plain-text source documents. The original and tracked DOCX for human review are in **Contract review**.

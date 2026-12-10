@@ -20,8 +20,8 @@ const breakdown = {
   currency: "GBP",
   lines: [
     { field: "price_pence", label: "Price" },
-    { field: "confirmed_pence", label: "Confirmed funds" },
-    { field: "balance_pence", label: "Still to confirm" },
+    { field: "confirmed_pence", label: "Allocated funding" },
+    { field: "balance_pence", label: "Amount still to allocate" },
   ],
 };
 async function invoke(session, signal, capability, input) {
@@ -38,6 +38,20 @@ async function invoke(session, signal, capability, input) {
   if (r.status !== "completed") throw Error("Execution incomplete");
   return { row: JSON.parse(r.output_json), receipt: r.execution };
 }
+const readiness = {
+  component: "RecordDetail@1",
+  title: "Private buyer-firm clearance",
+  fields: [
+    { field: "status", label: "Clearance", format: "text" },
+    {
+      field: "verified_sources",
+      label: "Verified funding sources",
+      format: "integer",
+    },
+    { field: "cleared_reviews", label: "Cleared reviews", format: "integer" },
+    { field: "required_reviews", label: "Required reviews", format: "integer" },
+  ],
+};
 export function Funding({ session }) {
   const [entry, setEntry] = useState(null),
     [err, setErr] = useState(""),
@@ -76,6 +90,14 @@ export function Funding({ session }) {
         "settlement_calculate",
         { revision },
       );
+      if (session.routes.includes("buyerfunding.buyer_readiness")) {
+        result.readiness = await invoke(
+          session,
+          controller.signal,
+          "buyer_readiness",
+          { revision },
+        );
+      }
       if (!controller.signal.aborted) setEntry(result);
     } catch {
       if (!controller.signal.aborted)
@@ -114,6 +136,12 @@ export function Funding({ session }) {
         <>
           <FastgenticRecordDetail spec={presentation} record={entry.row} />
           <FastgenticFinancialBreakdown spec={breakdown} record={entry.row} />
+          {entry.readiness && (
+            <FastgenticRecordDetail
+              spec={readiness}
+              record={entry.readiness.row}
+            />
+          )}
           {entry.row.status === "accepted" && (
             <Gift session={session} revision={entry.row.revision} />
           )}

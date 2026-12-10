@@ -57,7 +57,7 @@ try {
     reason: "text",
     version: "integer",
   };
-  function query(name, inputs, outputs) {
+  function query(name, inputs, outputs, entity = "question") {
     const all = { ...inputs, ...outputs },
       id = name + "_read";
     return {
@@ -65,13 +65,13 @@ try {
       permissions: ["fs:sql", "invoke:sql", "sql:" + id],
       config: {
         schema_version: 1,
-        entities: { question: { key: "case_id", fields: all, relations: [] } },
+        entities: { [entity]: { key: "case_id", fields: all, relations: [] } },
         inputs,
         outputs: Object.fromEntries(Object.keys(outputs).map((k) => [k, k])),
         output_types: outputs,
         statements: [
           {
-            entity: "question",
+            entity,
             id,
             mode: "read",
             parameters: Object.keys(inputs).map((k) => [k, k]),
@@ -81,6 +81,29 @@ try {
       },
     };
   }
+  rec.capabilities.contract_reference = query(
+    "contract_reference",
+    { case_id: "text", version: "integer" },
+    { version: "integer", digest: "text", original: "text", content: "text" },
+    "contract_reference",
+  );
+  appendFileSync(
+    join(stage, "schema.sql"),
+    `
+CREATE TABLE contract_reference(case_id TEXT NOT NULL REFERENCES assignment(case_id),
+version INTEGER NOT NULL CHECK(version IN (1,2)), digest TEXT NOT NULL CHECK(length(digest)=64),
+content TEXT NOT NULL, PRIMARY KEY(case_id,version)) STRICT;
+`,
+  );
+  writeFileSync(
+    join(stage, "statements/contract_reference_read.sql"),
+    `
+SELECT r.version,r.digest,src.digest AS original,r.content FROM contract_reference r
+JOIN case_source src ON src.case_id=r.case_id AND src.document='draft-contract' AND src.version=1
+WHERE r.case_id=?1 AND r.version=?2 AND
+(r.version=1 OR EXISTS (SELECT 1 FROM question q WHERE q.case_id=r.case_id
+ AND q.subject='extension-certificate' AND length(q.review_task)>0))`,
+  );
   rec.capabilities.enquiry_history = query(
     "enquiry_history",
     { case_id: "text", subject: "text" },
@@ -164,6 +187,7 @@ try {
       seller_firm: {
         actor: "seller-conveyancer",
         routes: [
+          "contract_reference",
           "enquiry_history",
           "read_statement",
           "read_questionnaire",
@@ -206,6 +230,23 @@ try {
     throw Error("Fixture digest mismatch");
   const db = new DatabaseSync(join(firm, "sql/business.sqlite"));
   try {
+    for (const id of ["draft-contract", "draft-contract-v2"]) {
+      const doc = manifest.find((entry) => entry.id === id);
+      const bytes = readFileSync(
+        new URL("../knowledge/documents/" + doc.path, import.meta.url),
+      );
+      if (
+        doc.owner !== "seller-firm" ||
+        createHash("sha256").update(bytes).digest("hex") !== doc.sha256
+      )
+        throw Error("Seller contract reference does not match its manifest");
+      db.prepare("INSERT INTO contract_reference VALUES (?,?,?,?)").run(
+        case_id,
+        doc.version,
+        doc.sha256,
+        bytes.toString("utf8"),
+      );
+    }
     db.prepare("INSERT INTO allowed_attachment VALUES(?,?)").run(
       subject,
       certificate.toString("hex"),
@@ -247,6 +288,7 @@ try {
     );
   }
   const routes = [
+    "contract_reference",
     "enquiry_history",
     "read_statement",
     "read_questionnaire",
@@ -271,6 +313,7 @@ try {
       "FileUpload@1",
       "RecordDetail@1",
       "DocumentViewer@1",
+      "DocumentVersionHistory@1",
     ],
     public: Object.fromEntries(
       routes.map((r) => ["sellerfirm." + r, [r, "sellerfirm." + r + "@1"]]),
