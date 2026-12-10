@@ -1,0 +1,4 @@
+execute discovery denied 401
+execute discovery denied 403
+read discovery denied 404
+Authenticated A2A SDK discovered Travel disruption assistant itinerary 1.0.0

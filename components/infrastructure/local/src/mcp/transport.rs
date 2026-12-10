@@ -12,6 +12,14 @@ pub fn receive(
     addr: SocketAddr,
     path: &str,
 ) -> Result<Request, u16> {
+    receive_on(stream, ctx, addr, &[path]).map(|(_, request)| request)
+}
+pub fn receive_on<'a>(
+    stream: &mut TcpStream,
+    ctx: &Context,
+    addr: SocketAddr,
+    paths: &[&'a str],
+) -> Result<(&'a str, Request), u16> {
     let mut raw = Vec::new();
     let mut chunk = [0; 512];
     while !raw.windows(4).any(|w| w == b"\r\n\r\n") {
@@ -29,9 +37,14 @@ pub fn receive(
     let httparse::Status::Complete(start) = req.parse(&raw).map_err(|_| 400u16)? else {
         return Err(400);
     };
-    if start > 4096 || req.version != Some(1) || req.path != Some(path) {
+    if start > 4096 || req.version != Some(1) {
         return Err(400);
     }
+    let path = paths
+        .iter()
+        .copied()
+        .find(|p| Some(*p) == req.path)
+        .ok_or(400u16)?;
     let method = req.method.ok_or(400u16)?.to_owned();
     let mut headers = BTreeMap::new();
     for header in req.headers.iter() {
@@ -77,11 +90,14 @@ pub fn receive(
     let offset = body.len();
     body.resize(len, 0);
     stream.read_exact(&mut body[offset..]).map_err(|_| 400u16)?;
-    Ok(Request {
-        method,
-        headers,
-        body,
-    })
+    Ok((
+        path,
+        Request {
+            method,
+            headers,
+            body,
+        },
+    ))
 }
 pub fn response(
     stream: &mut TcpStream,

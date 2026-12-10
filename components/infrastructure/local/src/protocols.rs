@@ -21,6 +21,38 @@ struct Target {
     input_defaults: serde_json::Map<String, Value>,
     task_grants: Option<Vec<String>>,
     task_lookup: Option<TaskLookup>,
+    discovery: Option<Discovery>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Discovery {
+    name: String,
+    description: String,
+    version: String,
+}
+
+const AGENT_CARD: &str = "/.well-known/agent-card.json";
+
+fn discover(ctx: &Context, binding: &Target, listen: SocketAddr) -> Option<Value> {
+    let card = binding.discovery.as_ref()?;
+    if !ctx.scopes.contains(&format!("delegate:{}", binding.target))
+        || ctx.scopes.iter().any(|s| s == "fs:history")
+        || [&card.name, &card.description, &card.version]
+            .iter()
+            .any(|field| field.trim().is_empty() || field.len() > 512)
+    {
+        return None;
+    }
+    Some(json!({
+        "name":card.name, "description":card.description, "version":card.version,
+        "supportedInterfaces":[{"url":format!("http://{listen}/rpc"), "protocolBinding":"JSONRPC","protocolVersion":"1.0","tenant":ctx.tenant}],
+        "capabilities":{"streaming":false,"pushNotifications":false},
+        "defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],
+        "securitySchemes":{"peer":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}},
+        "securityRequirements":[{"schemes":{"peer":{"list":[]}}}],
+        "skills":[{"id":binding.target,"name":card.name,"description":card.description,"tags":[binding.target]}]
+    }))
 }
 
 #[derive(Deserialize)]
@@ -252,16 +284,29 @@ pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, Erro
     let rpc = ctx.capability == "a2a";
     let listener = TcpListener::bind(listen).map_err(|_| ErrorCode::Unavailable)?;
     let (mut stream, _) = listener.accept().map_err(|_| ErrorCode::Unavailable)?;
-    let request = transport::receive(
+    let request = transport::receive_on(
         &mut stream,
         &ctx,
         listen,
-        if rpc { "/rpc" } else { "/agent" },
+        if rpc {
+            &["/rpc", AGENT_CARD]
+        } else {
+            &["/agent"]
+        },
     );
     match request {
         Err(status) => reply(&mut stream, status, &Value::Null)?,
-        Ok(r) if r.method != "POST" => reply(&mut stream, 405, &Value::Null)?,
-        Ok(r)
+        Ok((AGENT_CARD, r)) => {
+            if r.method != "GET" || !r.body.is_empty() {
+                reply(&mut stream, 405, &Value::Null)?;
+            } else if let Some(card) = discover(&ctx, &binding, listen) {
+                reply(&mut stream, 200, &card)?;
+            } else {
+                reply(&mut stream, 404, &Value::Null)?;
+            }
+        }
+        Ok((_, r)) if r.method != "POST" => reply(&mut stream, 405, &Value::Null)?,
+        Ok((_, r))
             if r.headers
                 .get("content-type")
                 .and_then(|v| v.split(';').next())
@@ -269,10 +314,10 @@ pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, Erro
         {
             reply(&mut stream, 415, &Value::Null)?
         }
-        Ok(r) if rpc && r.headers.get("a2a-version").map(String::as_str) != Some("1.0") => {
+        Ok((_, r)) if rpc && r.headers.get("a2a-version").map(String::as_str) != Some("1.0") => {
             reply(&mut stream, 400, &Value::Null)?
         }
-        Ok(r) => match serde_json::from_slice(&r.body) {
+        Ok((_, r)) => match serde_json::from_slice(&r.body) {
             Ok(v) if rpc => a2a(&mut stream, &ctx, &binding, &v).await?,
             Ok(v) => ag_ui(&mut stream, &ctx, &binding, &v).await?,
             Err(_) => reply(&mut stream, 400, &Value::Null)?,
