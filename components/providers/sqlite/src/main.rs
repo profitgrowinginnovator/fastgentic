@@ -68,6 +68,21 @@ impl exports::fastgentic::runtime::application::Guest for Application {
         }
         #[cfg(feature = "execution-history")]
         if context.capability == "execution-store"
+            && context
+                .scopes
+                .iter()
+                .any(|grant| grant == "fs:task-control")
+        {
+            return match store::cancel_child(&context, &input) {
+                Ok(data) => StepResult::Completed(data),
+                Err(code) => StepResult::Failed(Failure {
+                    code,
+                    retryable: false,
+                }),
+            };
+        }
+        #[cfg(feature = "execution-history")]
+        if context.capability == "execution-store"
             && context.scopes.iter().any(|grant| grant == "fs:history")
         {
             return match history::observe(&context, &input) {

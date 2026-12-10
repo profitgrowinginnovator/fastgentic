@@ -58,14 +58,22 @@ fn checkpoint(value: &Option<String>) -> Result<()> {
         Ok(())
     }
 }
-fn get(tx: &mut impl Transaction, tenant: &str, key: &str) -> Result<Execution> {
-    let (value,): (String,) = one(
+pub(super) fn lookup(
+    tx: &mut impl Transaction,
+    tenant: &str,
+    key: &str,
+) -> Result<Option<Execution>> {
+    let found: Option<(String,)> = one(
         tx,
         "SELECT record FROM executions WHERE tenant=$1 AND id=$2",
         params![tenant, key],
-    )?
-    .ok_or(ErrorCode::Unavailable)?;
-    serde_json::from_str(&value).map_err(|_| ErrorCode::Incompatible)
+    )?;
+    found
+        .map(|(value,)| serde_json::from_str(&value).map_err(|_| ErrorCode::Incompatible))
+        .transpose()
+}
+fn get(tx: &mut impl Transaction, tenant: &str, key: &str) -> Result<Execution> {
+    lookup(tx, tenant, key)?.ok_or(ErrorCode::Unavailable)
 }
 fn save(tx: &mut impl Transaction, record: &Execution, previous: u64) -> Result<()> {
     let encoded = encode(record)?;
@@ -139,6 +147,25 @@ fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()
         }
     }
     Ok(())
+}
+pub(super) fn cancel_owned(
+    tx: &mut impl Transaction,
+    ctx: &Context,
+    key: &str,
+    actor: &str,
+    revision: u64,
+) -> Result<Execution> {
+    let record = get(tx, &ctx.tenant, key)?;
+    if record.actor != actor {
+        return Err(ErrorCode::Denied);
+    }
+    if record.revision != revision {
+        return Err(ErrorCode::Conflict);
+    }
+    let mut owner = ctx.clone();
+    owner.actor = actor.to_owned();
+    cancel_tree(tx, &owner, key)?;
+    get(tx, &ctx.tenant, key)
 }
 fn wake_parent(tx: &mut impl Transaction, ctx: &Context, child: &Execution) -> Result<()> {
     if let Some(parent) = &child.parent {
@@ -540,19 +567,7 @@ pub(crate) fn transition<T: Transaction>(
             id: key,
             actor,
             revision,
-        } => {
-            let record = get(tx, &ctx.tenant, &key)?;
-            if record.actor != actor {
-                return Err(ErrorCode::Denied);
-            }
-            if record.revision != revision {
-                return Err(ErrorCode::Conflict);
-            }
-            let mut owner = ctx.clone();
-            owner.actor = actor;
-            cancel_tree(tx, &owner, &key)?;
-            Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?))
-        }
+        } => Response::Execution(Box::new(cancel_owned(tx, ctx, &key, &actor, revision)?)),
         Request::Cancel { id: key } => {
             cancel_tree(tx, ctx, &key)?;
             Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?))

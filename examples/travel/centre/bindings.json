@@ -365,6 +365,23 @@
       "execution-store.manage",
       "execution.reconcile",
       "fs:state"
+    ],
+    "a2a-control": [
+      "$session-token",
+      "cancel:itinerary",
+      "control-children:a2a",
+      "delegate:itinerary",
+      "fs:task-control",
+      "tcp:listen:127.0.0.1:49315"
+    ],
+    "api-control": [
+      "$session-token",
+      "cancel:itinerary",
+      "control-children:a2a",
+      "delegate:itinerary",
+      "fs:task-control",
+      "invoke:a2a",
+      "tcp:listen:127.0.0.1:49315"
     ]
   },
   "identities": {
@@ -407,6 +424,11 @@
       "actor": "api",
       "tenant": "synthetic",
       "scopes": "api-restricted"
+    },
+    "api-control": {
+      "actor": "api",
+      "tenant": "synthetic",
+      "scopes": "api-control"
     }
   },
   "groups": {
@@ -616,6 +638,24 @@
           ]
         }
       }
+    },
+    "task-control": {
+      "infrastructure": true,
+      "routes": {
+        "a2a": {
+          "capability": "a2a",
+          "contract": "adapter.a2a@1",
+          "max_grants": "a2a-control",
+          "files": [
+            {
+              "scope": "fs:task-control",
+              "path": "state",
+              "guest_path": "/data",
+              "read_only": false
+            }
+          ]
+        }
+      }
     }
   },
   "views": {
@@ -723,6 +763,19 @@
       },
       "identities": {
         "reconciler": "reconciler"
+      },
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "fuel": 600000000,
+        "dispatch_depth": 8
+      }
+    },
+    "control": {
+      "routes": {
+        "a2a": "task-control"
+      },
+      "identities": {
+        "api": "api-control"
       },
       "execution_limits": {
         "deadline_ms": 120000,

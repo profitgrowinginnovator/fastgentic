@@ -37,7 +37,10 @@ const AGENT_CARD: &str = "/.well-known/agent-card.json";
 fn discover(ctx: &Context, binding: &Target, listen: SocketAddr) -> Option<Value> {
     let card = binding.discovery.as_ref()?;
     if !ctx.scopes.contains(&format!("delegate:{}", binding.target))
-        || ctx.scopes.iter().any(|s| s == "fs:history")
+        || ctx
+            .scopes
+            .iter()
+            .any(|s| matches!(s.as_str(), "fs:history" | "fs:task-control"))
         || [&card.name, &card.description, &card.version]
             .iter()
             .any(|field| field.trim().is_empty() || field.len() > 512)
@@ -169,6 +172,47 @@ async fn get_task(ctx: &Context, b: &Target, params: &Value) -> Result<Value, (i
     Ok(task_result)
 }
 
+async fn cancel_task(
+    ctx: &Context,
+    binding: &Target,
+    params: &Value,
+) -> Result<Value, (i32, &'static str)> {
+    let lookup = binding
+        .task_lookup
+        .as_ref()
+        .ok_or((-32601, "Method not found"))?;
+    let task = id(&params["id"]).ok_or((-32602, "Invalid parameters"))?;
+    if !ctx.scopes.iter().any(|scope| scope == "fs:task-control")
+        || params
+            .get("tenant")
+            .is_some_and(|tenant| tenant != &ctx.tenant)
+        || !ctx.scopes.contains(&format!("cancel:{}", binding.target))
+    {
+        return Err((-32001, "Task not found"));
+    }
+    let request = json!({"execution":task,"parent_route":lookup.parent_route,"target":binding.target,"contract":binding.contract});
+    let mut control = ctx.clone();
+    control.capability = "execution-store".into();
+    match state::step(control, request.to_string().into_bytes(), None).await {
+        StepResult::Completed(bytes) => {
+            let receipt: Value = serde_json::from_slice(&bytes)
+                .map_err(|_| (-32603, "Invalid cancellation receipt"))?;
+            let parent = id(&receipt["parent"]).ok_or((-32603, "Invalid cancellation receipt"))?;
+            if receipt["execution"] != task || receipt["status"] != "cancelled" {
+                return Err((-32603, "Invalid cancellation receipt"));
+            }
+            Ok(json!({"id":task,"contextId":parent,"status":{"state":"TASK_STATE_CANCELED"}}))
+        }
+        StepResult::Failed(f) if matches!(f.code, ErrorCode::Denied) => {
+            Err((-32001, "Task not found"))
+        }
+        StepResult::Failed(f) if matches!(f.code, ErrorCode::Conflict) => {
+            Err((-32002, "Task cannot be cancelled"))
+        }
+        _ => Err((-32603, "Task cancellation unavailable")),
+    }
+}
+
 async fn a2a(
     stream: &mut TcpStream,
     ctx: &Context,
@@ -183,9 +227,16 @@ async fn a2a(
         .and_then(|p| p[0]["text"].as_str());
     let result = if v["jsonrpc"] != "2.0" || !(rpc_id.is_i64() || id(rpc_id).is_some()) {
         Err((-32600, "Invalid request"))
+    } else if v["method"] == "CancelTask" {
+        cancel_task(ctx, b, &v["params"]).await
     } else if v["method"] == "GetTask" {
         get_task(ctx, b, &v["params"]).await
-    } else if v["method"] != "SendMessage" || ctx.scopes.iter().any(|s| s == "fs:history") {
+    } else if v["method"] != "SendMessage"
+        || ctx
+            .scopes
+            .iter()
+            .any(|s| matches!(s.as_str(), "fs:history" | "fs:task-control"))
+    {
         Err((-32601, "Method not found"))
     } else if v["params"].get("tenant").is_some_and(|t| t != &ctx.tenant)
         || msg.get("taskId").is_some()
