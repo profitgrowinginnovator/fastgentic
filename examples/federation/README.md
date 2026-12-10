@@ -78,3 +78,15 @@ node examples/federation/enquiry-roundtrip-check.mjs willow-legal/buyerlegal REV
 ```
 
 Replace `REVIEW_EXECUTION` with the execution ID from the original buyer review. The driver starts the local listeners, uses separate signed-in browser contexts for the human decisions and compares the two firms' durable receipts. Choose `accept` for a closed enquiry or `reopen` to send it back to the seller. Use fresh portal directories for each independent run.
+
+## Run the independent invoice and network checks
+
+The invoice check uses the official MCP Apps host bridge and a Playwright Chromium installation. With the SDK dependencies and federation dependencies installed, run these from the checkout root.
+
+```sh
+node examples/build.mjs mcp-server
+node examples/invoice/serve-mcp.mjs invoice-bridge
+node examples/federation/invoice-apps-check.mjs invoice-bridge
+```
+
+Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. For the signed network and field-technician workflow, run the network incident instructions in the [examples guide](../README.md).
