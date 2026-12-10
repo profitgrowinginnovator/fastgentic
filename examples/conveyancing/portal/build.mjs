@@ -16,6 +16,7 @@ await sdk("esbuild").build({
   entryPoints: [join(src, "app.jsx")],
   bundle: true,
   minify: true,
+  loader: { ".jpg": "dataurl" },
   format: "esm",
   outfile: resolve(dest, "app.js"),
   nodePaths: [dirname(dirname(sdk.resolve("react/package.json")))],

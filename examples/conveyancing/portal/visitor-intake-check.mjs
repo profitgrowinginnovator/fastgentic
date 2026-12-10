@@ -1,4 +1,5 @@
 // Keep the five sale sessions open while the buyer hands evidence to their firm.
+import { refreshCase } from "./browser-session.mjs";
 import assert from "node:assert/strict";
 import { readFileSync, renameSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
@@ -47,9 +48,23 @@ export async function checkVisitorIntake(
     await checkVisitorNegotiation(work, pages, lawyer);
     return;
   }
-  await button(pages.get("estate_agent"), "Record accepted offer").click();
+  const ledger = new DatabaseSync(
+    join(work, "sale/coordinator/sql/business.sqlite"),
+    { readOnly: true },
+  );
+  let intake;
+  try {
+    intake = ledger
+      .prepare("SELECT price_pence FROM sale WHERE case_id=?")
+      .get("FG-CONV-001");
+    if (intake) assert.equal(intake.price_pence, 62500000);
+  } finally {
+    ledger.close();
+  }
+  if (!intake)
+    await button(pages.get("estate_agent"), "Record accepted offer").click();
   for (const [role, page] of pages) {
-    if (role !== "estate_agent") await button(page, "Refresh case").click();
+    await refreshCase(page);
     await page.getByText("£625,000.00", { exact: true }).waitFor();
     if (role === "buyer" || role === "seller")
       await page.getByLabel("Earliest available case day").waitFor();
@@ -159,7 +174,11 @@ export async function checkVisitorIntake(
     const legal = join(work, "legal"),
       seller = join(work, "seller");
     const existing = new Set(browser.contexts());
+    const { services } = await import("../../services.mjs");
+    const { startLegalModel } = await import("../buyerlegal/model.mjs");
+    const model = services();
     try {
+      await startLegalModel(model);
       await checkLegalReview(
         legal,
         addresses.get("Contract review"),
@@ -168,6 +187,7 @@ export async function checkVisitorIntake(
         contexts.get("buyer_firm"),
       );
     } finally {
+      await model.close();
       await Promise.all(
         browser
           .contexts()

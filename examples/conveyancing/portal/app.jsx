@@ -1,3 +1,4 @@
+import house from "./willow-avenue.jpg";
 import { CompletionControls } from "./completion-controls.jsx";
 import { Settlement } from "./settlement.jsx";
 import { ExchangeControl } from "./exchange-control.jsx";
@@ -181,9 +182,17 @@ function Case({ session }) {
   }
   return (
     <section aria-busy={busy}>
-      <p>{roles[session.actor]}</p>
-      <h1>18 Willow Avenue</h1>
-      <p>Freehold sale · Surrey</p>
+      <div className="property-summary">
+        <div>
+          <p>{roles[session.actor]}</p>
+          <h1>18 Willow Avenue</h1>
+          <p>Freehold sale · Surrey</p>
+        </div>
+        <img
+          src={house}
+          alt="Illustration of the fictional Willow Avenue house and garden"
+        />
+      </div>
       <div className="controls">
         {session.routes.includes("coordinator.create_case") && (
           <button disabled={busy} onClick={() => void act("create_case")}>

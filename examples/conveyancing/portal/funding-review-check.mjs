@@ -66,11 +66,15 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
       }
       if (role === "buyer")
         assert.equal(
-          await page.getByLabel("Finding", { exact: true }).count(),
+          await page
+            .getByRole("combobox", { name: "Finding", exact: true })
+            .count(),
           0,
         );
       for (const finding of allowed) {
-        await page.getByLabel("Finding", { exact: true }).selectOption(finding);
+        await page
+          .getByRole("combobox", { name: "Finding", exact: true })
+          .selectOption(finding);
         await button("Read review evidence").click();
         await page
           .getByText("Synthetic receiver qualification · " + finding, {
