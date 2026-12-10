@@ -22,15 +22,17 @@ if (!where || !reviewFile)
   throw Error(
     "Usage: node examples/conveyancing/portal/seller-prepare.mjs NEW_DIRECTORY REVIEW_RECEIPT.json",
   );
-const review = read(resolve(reviewFile)),
+const review =
+    reviewFile === "--await-review" ? null : read(resolve(reviewFile)),
   case_id = "FG-CONV-001",
   subject = "extension-certificate";
 if (
-  review.case_id !== case_id ||
-  !/^local-\d+-\d+$/.test(review.task) ||
-  review.reviewer !== "reviewer" ||
-  review.peer !== "peer" ||
-  typeof review.enquiries?.[0] !== "string"
+  review &&
+  (review.case_id !== case_id ||
+    !/^local-\d+-\d+$/.test(review.task) ||
+    review.reviewer !== "reviewer" ||
+    review.peer !== "peer" ||
+    typeof review.enquiries?.[0] !== "string")
 )
   throw Error("Choose the local operator's completed Willow review receipt");
 const dir = resolve(where),
@@ -50,6 +52,7 @@ try {
     revision: "integer",
     evidence: "text",
     question_text: "text",
+    reason: "text",
     version: "integer",
   };
   function query(name, inputs, outputs) {
@@ -93,7 +96,7 @@ try {
   );
   writeFileSync(
     join(stage, "statements/enquiry_status_read.sql"),
-    "SELECT q.case_id,q.subject,q.status,q.revision,q.evidence,q.question_text,coalesce((SELECT max(a.version) FROM artifact a WHERE a.case_id=q.case_id AND a.document=q.subject),0) version FROM question q WHERE q.case_id=?1 AND q.subject=?2",
+    "SELECT q.case_id,q.subject,q.status,q.revision,q.evidence,q.question_text,q.reason,coalesce((SELECT max(a.version) FROM artifact a WHERE a.case_id=q.case_id AND a.document=q.subject),0) version FROM question q WHERE q.case_id=?1 AND q.subject=?2",
   );
   writeFileSync(
     join(stage, "statements/enquiry_inbox_read.sql"),
@@ -177,37 +180,39 @@ try {
   } finally {
     db.close();
   }
-  const keys = generateKeyPairSync("ed25519");
-  write(join(firm, "enquiry-authority.json"), {
-    enabled: true,
-    sender: "buyer-firm",
-    audience: tenant,
-    case_id,
-    key: keys.publicKey.export({ type: "spki", format: "pem" }),
-  });
-  await deliver(
-    firm,
-    async (actor, route, v) => {
-      const r = await host(
-        firm,
-        "run",
-        actor,
-        route,
-        "sellerfirm." + route + "@1",
-        v,
-      );
-      if (r.status !== "completed") throw Error("Enquiry delivery failed");
-      return JSON.parse(r.output_json);
-    },
-    request(
+  if (review) {
+    const keys = generateKeyPairSync("ed25519");
+    write(join(firm, "enquiry-authority.json"), {
+      enabled: true,
+      sender: "buyer-firm",
+      audience: tenant,
       case_id,
-      subject,
-      review.enquiries[0],
-      review.task,
-      Date.now() + 86400000,
-      keys.privateKey,
-    ),
-  );
+      key: keys.publicKey.export({ type: "spki", format: "pem" }),
+    });
+    await deliver(
+      firm,
+      async (actor, route, v) => {
+        const r = await host(
+          firm,
+          "run",
+          actor,
+          route,
+          "sellerfirm." + route + "@1",
+          v,
+        );
+        if (r.status !== "completed") throw Error("Enquiry delivery failed");
+        return JSON.parse(r.output_json);
+      },
+      request(
+        case_id,
+        subject,
+        review.enquiries[0],
+        review.task,
+        Date.now() + 86400000,
+        keys.privateKey,
+      ),
+    );
+  }
   const routes = [
     "enquiry_status",
     "enquiry_inbox",
@@ -226,7 +231,11 @@ try {
       routes.map((r) => ["sellerfirm." + r, [r, "sellerfirm." + r + "@1"]]),
     ),
   });
-  console.log("Private seller enquiry ready", review.task);
+  console.log(
+    review
+      ? "Private seller enquiry ready " + review.task
+      : "Private seller inbox ready for a signed review",
+  );
 } catch (e) {
   rmSync(dir, { recursive: true, force: true });
   throw e;

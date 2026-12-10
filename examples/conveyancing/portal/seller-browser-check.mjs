@@ -58,6 +58,32 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
   await lawyer.screenshot({ path: join(shots, "seller-firm-enquiry.png") });
   await refresh(buyer);
   await buyer.getByText("authorised", { exact: true }).waitFor();
+  await buyer
+    .getByLabel("Review note")
+    .fill("Please confirm the certificate covers the extension.");
+  await button(buyer, "Reopen enquiry").click();
+  await buyer.getByText(/Enquiry reopened for the seller firm/).waitFor();
+  await refresh(seller);
+  await seller.getByText("open", { exact: true }).waitFor();
+  await seller
+    .getByText(
+      /Latest review note · Please confirm the certificate covers the extension/,
+    )
+    .waitFor();
+  await seller
+    .getByLabel("Review note")
+    .fill("Confirmed the recorded certificate covers the extension.");
+  await button(seller, "Submit evidence").click();
+  await seller.getByText("answered", { exact: true }).waitFor();
+  await refresh(lawyer);
+  await button(lawyer, "Read version 1").click();
+  await lawyer
+    .getByLabel("Review note")
+    .fill("Confirmed the scope with the seller.");
+  await button(lawyer, "Authorise response").click();
+  await lawyer.getByText("authorised", { exact: true }).waitFor();
+  await refresh(buyer);
+  await buyer.getByText("authorised", { exact: true }).waitFor();
   await buyer.getByLabel("Review note").fill("Evidence accepted.");
   await button(buyer, "Accept evidence").click();
   await buyer.getByText("closed", { exact: true }).waitFor();
@@ -72,6 +98,13 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
   });
   try {
     assert.equal(db.prepare("SELECT COUNT(*) n FROM artifact").get().n, 1);
+    assert.deepEqual(
+      db
+        .prepare("SELECT status FROM enquiry_history ORDER BY revision")
+        .all()
+        .map((row) => row.status),
+      ["answered", "authorised", "open", "answered", "authorised", "closed"],
+    );
     assert.equal(
       db
         .prepare("SELECT status FROM question WHERE case_id=? AND subject=?")

@@ -194,6 +194,9 @@ try {
     );
     const findings =
       "Tracked revision extends inspection to fifteen working days.";
+    const enquiry =
+      "Please provide the certificate for the fictional extension.";
+    await reviewer.getByLabel("Enquiry for the seller firm").fill(enquiry);
     await reviewer.getByLabel("Review findings").fill(findings);
     await click(reviewer, "Submit for peer review");
     await reviewer.getByText(/Submitted for independent review/).waitFor();
@@ -229,6 +232,7 @@ try {
     await click(peer, "Refresh peer inbox");
     await click(peer, "Inspect submitted contract");
     await peer.getByText(findings, { exact: true }).waitFor();
+    await peer.getByText(enquiry, { exact: true }).waitFor();
     const pendingDownload = peer.waitForEvent("download");
     await peer.getByRole("link", { name: "Download submitted DOCX" }).click();
     const destination = join(dir, "downloaded-reviewed.docx");

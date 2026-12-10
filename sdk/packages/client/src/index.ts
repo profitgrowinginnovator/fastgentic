@@ -572,6 +572,7 @@ export class FastgenticClient {
     findings: string,
     signal?: AbortSignal,
     requestId?: string,
+    outstandingEnquiries?: readonly string[],
   ): Promise<number> {
     if (
       !executionId.test(task) ||
@@ -584,6 +585,18 @@ export class FastgenticClient {
       throw new FastgenticError("Invalid review draft");
     if (requestId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
       throw new FastgenticError("Invalid request ID");
+    if (
+      outstandingEnquiries !== undefined &&
+      (!Array.isArray(outstandingEnquiries) ||
+        outstandingEnquiries.length > 16 ||
+        outstandingEnquiries.some(
+          (q) =>
+            typeof q !== "string" ||
+            !q.trim() ||
+            new TextEncoder().encode(q).length > 512,
+        ))
+    )
+      throw new FastgenticError("Invalid review enquiries");
     const result = await this.postJson(
       "workforce/review",
       {
@@ -591,7 +604,11 @@ export class FastgenticClient {
         revision,
         original,
         request_id: requestId,
-        action: { op: "draft", findings },
+        action: {
+          op: "draft",
+          findings,
+          outstanding_enquiries: outstandingEnquiries,
+        },
       },
       signal,
     );
@@ -646,6 +663,15 @@ export class FastgenticClient {
       review.reviewed === original ||
       typeof review.findings !== "string" ||
       new TextEncoder().encode(review.findings).length > 8192 ||
+      (review.outstanding_enquiries !== undefined &&
+        (!Array.isArray(review.outstanding_enquiries) ||
+          review.outstanding_enquiries.length > 16 ||
+          review.outstanding_enquiries.some(
+            (q: unknown) =>
+              typeof q !== "string" ||
+              !q.trim() ||
+              new TextEncoder().encode(q).length > 512,
+          ))) ||
       typeof review.reviewer !== "string" ||
       !review.reviewer
     )
@@ -659,6 +685,7 @@ export class FastgenticClient {
       reviewed: review.reviewed,
       findings: review.findings,
       reviewer: review.reviewer,
+      enquiries: (review.outstanding_enquiries ?? []) as string[],
       bytes: await this.verifiedDocument(file, review.reviewed),
     };
   }

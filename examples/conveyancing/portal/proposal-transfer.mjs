@@ -1,56 +1,19 @@
 // Developer-operated transfer for two private, synthetic workspaces on this machine.
 import { DatabaseSync } from "node:sqlite";
-import {
-  generateKeyPairSync,
-  createPrivateKey,
-  createPublicKey,
-} from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { createPrivateKey } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { pairSigner } from "./pair-signer.mjs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { read } from "../../travel/runtime.mjs";
 import { signProposal, receive } from "../coordinator/proposal.mjs";
 const caseId = "FG-CONV-001";
 export function pair(buyer, coordinator) {
-  const path = join(buyer, "proposal-signer.pk8");
-  let key;
-  try {
-    key = createPrivateKey({
-      key: readFileSync(path),
-      format: "der",
-      type: "pkcs8",
-    });
-  } catch (e) {
-    if (e.code !== "ENOENT") throw e;
-    key = generateKeyPairSync("ed25519").privateKey;
-    writeFileSync(path, key.export({ format: "der", type: "pkcs8" }), {
-      flag: "wx",
-      mode: 0o600,
-    });
-  }
-  const authority = {
-    source: "buyer-firm",
-    case_id: caseId,
-    enabled: true,
-    key: createPublicKey(key).export({ format: "pem", type: "spki" }),
-  };
-  const receiver = join(coordinator, "proposal-authority.json");
-  try {
-    writeFileSync(receiver, JSON.stringify(authority), {
-      flag: "wx",
-      mode: 0o600,
-    });
-  } catch (e) {
-    if (e.code !== "EEXIST") throw e;
-    const old = read(receiver);
-    if (
-      old.source !== authority.source ||
-      old.case_id !== caseId ||
-      old.enabled !== true ||
-      old.key !== authority.key
-    )
-      throw Error("Buyer-firm trust already differs or has been revoked");
-  }
+  pairSigner(
+    join(buyer, "proposal-signer.pk8"),
+    join(coordinator, "proposal-authority.json"),
+    { source: "buyer-firm", case_id: caseId, enabled: true },
+  );
 }
 export async function transfer(buyer, coordinator, execution) {
   if (!/^local-[0-9]+-[0-9]+$/.test(execution))

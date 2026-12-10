@@ -136,3 +136,18 @@ Use the `buyer` or `buyer_firm` credential from `willow-advice/credentials`. Ask
 Once both clients have given their availability and accepted the current offer, sign into the coordinator as the buyer or seller. Select **Refresh case**, then **Refresh completion dates**. Enter a case day within your recorded availability and choose **Propose completion day**. Each party can revise their suggestion until the two days match. Both conveyancers can refresh the dates to see the agreement. The coordinator records the agreed day against the accepted offer revision.
 
 For the short browser qualification, prepare a fresh coordinator directory and build its web assets as in the intake walkthrough. Run `node examples/conveyancing/portal/date-integration-check.mjs willow-private willow-date-screenshots`. It records synthetic signed availability, attempts an early agreement, then uses independent buyer, seller and conveyancer browser sessions. It requires no model server.
+
+### Send a countersigned question to the seller firm
+
+In the buyer-legal workspace, enter the request for the extension certificate under **Enquiry for the seller firm** before submitting the reviewed document. The independent reviewer sees the question alongside the findings and redlined document before countersigning. After the case operator collects the completed execution, use its original review execution ID for the handoff.
+
+```sh
+node examples/conveyancing/portal/seller-prepare.mjs willow-seller-live --await-review
+node examples/conveyancing/portal/build.mjs willow-seller-live/web
+node examples/conveyancing/portal/enquiry-transfer.mjs pair willow-legal/buyerlegal willow-seller-live/sellerfirm
+read -r review_execution
+node examples/conveyancing/portal/enquiry-transfer.mjs send willow-legal/buyerlegal willow-seller-live/sellerfirm "$review_execution"
+fastgentic sdk serve willow-seller-live/sellerfirm --port 49419 --web-assets willow-seller-live/web --principal-digests willow-seller-live/principal-digests.json --token-file willow-seller-live/operator.token
+```
+
+Pairing is a local operator action and keeps the signing key in the buyer firm's directory. The seller receives the approved certificate question and its task reference. Repeating the same valid handoff reuses the enquiry. The buyer firm's private findings, research and contract files stay in its own workspace.

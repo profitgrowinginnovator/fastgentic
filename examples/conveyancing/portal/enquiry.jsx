@@ -17,6 +17,7 @@ export function Enquiry({ session }) {
     [err, setErr] = useState(""),
     [reason, setReason] = useState(""),
     [file, setFile] = useState(null),
+    [reopened, setReopened] = useState(""),
     [receipt, setReceipt] = useState(""),
     [document, setDocument] = useState(null);
   const active = useRef(null);
@@ -28,6 +29,7 @@ export function Enquiry({ session }) {
     active.current = controller;
     setBusy(true);
     setErr("");
+    setReopened("");
     setDocument(null);
     async function invoke(capability, input) {
       let r = await session.client.invoke(
@@ -84,12 +86,25 @@ export function Enquiry({ session }) {
         if (!controller.signal.aborted)
           setDocument(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
       } else if (action !== "refresh") {
-        await invoke(action, {
+        const decision = await invoke(action, {
           ...base,
           revision: row.revision,
           evidence: row.evidence,
           reason,
         });
+        if (action === "reopen") {
+          if (
+            decision.data.status !== "open" ||
+            decision.data.revision !== row.revision + 1
+          )
+            throw Error("Unexpected reopen receipt");
+          if (!controller.signal.aborted) {
+            setRow(null);
+            setReceipt("");
+            setReopened(decision.id);
+          }
+          return;
+        }
       }
       const current = await invoke(
         can("enquiry_inbox") ? "enquiry_inbox" : "enquiry_status",
@@ -122,10 +137,16 @@ export function Enquiry({ session }) {
         Refresh enquiry
       </button>
       {busy && <p role="status">Retrieving case evidence…</p>}
+      {reopened && (
+        <p role="status">
+          Enquiry reopened for the seller firm · <samp>{reopened}</samp>
+        </p>
+      )}
       {err && <p role="alert">{err}</p>}
       {row && (
         <>
           <FastgenticRecordDetail spec={spec} record={row} />
+          {row.reason && <p>Latest review note · {row.reason}</p>}
           <p>
             Receipt <code>{receipt}</code>
           </p>

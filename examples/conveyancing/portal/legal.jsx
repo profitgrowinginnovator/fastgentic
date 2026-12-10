@@ -35,6 +35,7 @@ export function Legal({ session }) {
     [selected, setSelected] = useState(null),
     [attached, setAttached] = useState(null),
     [download, setDownload] = useState(null),
+    [enquiry, setEnquiry] = useState(""),
     [findings, setFindings] = useState(""),
     [submitted, setSubmitted] = useState(null),
     [peerReview, setPeerReview] = useState(null),
@@ -143,6 +144,7 @@ export function Legal({ session }) {
           findings,
           c.signal,
           crypto.randomUUID(),
+          enquiry.trim() ? [enquiry.trim()] : [],
         );
         commit(
           setTasks,
@@ -184,6 +186,7 @@ export function Legal({ session }) {
             reviewed: review.reviewed,
             reviewer: review.reviewer,
             findings: review.findings,
+            enquiries: review.enquiries,
           });
         }
       } else if (op === "approve") {
@@ -350,6 +353,9 @@ export function Legal({ session }) {
                 <>
                   <p>Submitted by {peerReview.reviewer}</p>
                   <p>{peerReview.findings}</p>
+                  {peerReview.enquiries.map((q, i) => (
+                    <p key={i}>{q}</p>
+                  ))}
                   <p>{peerReview.reviewed}</p>
                   <a
                     href={download.url}
@@ -453,6 +459,14 @@ export function Legal({ session }) {
                             maxLength={2048}
                             value={findings}
                             onChange={(e) => setFindings(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Enquiry for the seller firm
+                          <textarea
+                            maxLength={512}
+                            value={enquiry}
+                            onChange={(e) => setEnquiry(e.target.value)}
                           />
                         </label>
                         <button
