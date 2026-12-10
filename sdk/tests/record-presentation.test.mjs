@@ -388,3 +388,160 @@ test("incident evidence accepts versioned identifiers, rejects resource URLs and
     /role="alert"/,
   );
 });
+
+test("quote comparisons bind only declared fields across increasing revisions", async () => {
+  const { FastgenticOfferComparison } = await import("@fastgentic/react");
+  const spec = {
+    component: "OfferComparison@1",
+    title: "Supplier quotes",
+    acceptedLabel: "Approved",
+    proposedLabel: "Pending",
+    fields: [{ field: "charge", label: "Charge", format: "gbp-pence" }],
+  };
+  const render = (revision) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticOfferComparison, {
+        spec,
+        accepted: {
+          revision: 2,
+          values: { charge: 200, internal: "private-quote" },
+        },
+        proposed: { revision, values: { charge: 300 } },
+      }),
+    );
+  assert.match(render(3), /£2.00/);
+  assert.match(render(3), /£3.00/);
+  assert.doesNotMatch(render(3), /private-quote/);
+  assert.match(render(2), /Comparable revisions unavailable/);
+});
+test("incident notifications reject duplicate cursors and safely render untrusted text", async () => {
+  const { FastgenticNotificationList } = await import("@fastgentic/react");
+  const spec = {
+    component: "NotificationList@1",
+    title: "Incident notifications",
+    empty: "No changes",
+  };
+  const render = (items) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticNotificationList, { spec, items }),
+    );
+  assert.match(render([]), /No changes/);
+  const row = { sequence: 2, text: "Node <offline>" };
+  assert.match(render([row]), /Node &lt;offline&gt;/);
+  assert.match(render([row, row]), /Invalid notification list/);
+  assert.match(
+    render([{ ...row, url: "file:///etc/passwd" }]),
+    /Invalid notification list/,
+  );
+});
+test("invoice approval requires a reason and a locally installed decision", async () => {
+  const { FastgenticApprovalPanel } = await import("@fastgentic/react");
+  const spec = {
+    component: "ApprovalPanel@1",
+    label: "Invoice approval",
+    noteLabel: "Reason",
+    maxLength: 120,
+    items: [{ action: "reject", label: "Return invoice" }],
+  };
+  const render = (commands) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticApprovalPanel, { spec, commands }),
+    );
+  assert.match(render({ reject() {} }), /Return invoice/);
+  assert.match(render({ reject() {} }), /button[^>]*disabled/);
+  assert.match(render({}), /Unsupported review actions/);
+});
+test("incident chat escapes model text, scopes actions and restricts execution states", async () => {
+  const { FastgenticAgentChat, FastgenticExecutionStatus } =
+    await import("@fastgentic/react");
+  const spec = {
+    component: "AgentChat@1",
+    title: "Incident assistant",
+    prompt: "Question",
+    sendLabel: "Investigate",
+    userLabel: "Operator",
+    agentLabel: "Agent",
+    maxLength: 90,
+    action: "ask",
+  };
+  const messages = [
+    { execution: "incident-7", question: "What failed?", answer: "<script>" },
+  ];
+  const show = (commands) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticAgentChat, { spec, messages, commands }),
+    );
+  assert.match(show({ ask() {} }), /&lt;script&gt;/);
+  assert.match(show({}), /Unsupported conversation/);
+  const render = (status) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticExecutionStatus, {
+        spec: { component: "ExecutionStatus@1", title: "Execution" },
+        record: { execution: "incident-7", revision: 4, status },
+      }),
+    );
+  assert.match(render("waiting"), /waiting/);
+  assert.match(render("trusted"), /unavailable/);
+});
+test("the external editor bridge rejects path and URL filenames and invalid digests", async () => {
+  const { FastgenticDocumentEditor } = await import("@fastgentic/react");
+  const spec = {
+    component: "DocumentEditor@1",
+    title: "Invoice editor",
+    retrieveLabel: "Retrieve invoice",
+    uploadLabel: "Reviewed invoice",
+    submitLabel: "Attach",
+    downloadLabel: "Open verified invoice",
+    filename: "invoice.docx",
+    maxBytes: 8192,
+  };
+  const render = (filename, original) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticDocumentEditor, {
+        spec: { ...spec, filename },
+        original,
+        retrieve() {},
+        select() {},
+        submit() {},
+        selected: false,
+      }),
+    );
+  assert.match(render("invoice.docx", "a".repeat(64)), /Retrieve invoice/);
+  for (const file of [
+    "..\/invoice.docx",
+    "https://example.com/a.docx",
+    "invoice.cmd",
+  ])
+    assert.match(render(file, "a".repeat(64)), /Invalid editor reference/);
+  assert.match(render("invoice.docx", "unknown"), /Invalid editor reference/);
+});
+test("network incident audit enforces ordered revisions and status codes", async () => {
+  const { FastgenticAuditTimeline, FastgenticStatusSummary } =
+    await import("@fastgentic/react");
+  const row = { revision: 1, event: "Reviewed", note: "<private>" };
+  const spec = {
+    component: "AuditTimeline@1",
+    title: "Incident history",
+    empty: "No changes",
+    revisionLabel: "Revision",
+  };
+  const render = (items) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticAuditTimeline, { spec, items }),
+    );
+  assert.match(render([row]), /&lt;private&gt;/);
+  assert.match(render([row, row]), /Invalid audit history/);
+  const status = (value) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticStatusSummary, {
+        spec: {
+          component: "StatusSummary@1",
+          title: "Incident",
+          states: [{ id: "active", label: "Under investigation" }],
+        },
+        value,
+      }),
+    );
+  assert.match(status("active"), /Under investigation/);
+  assert.match(status("unknown"), /Unknown status/);
+});

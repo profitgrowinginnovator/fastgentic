@@ -1,4 +1,8 @@
-import { FastgenticEvidencePanel } from "@fastgentic/react";
+import {
+  FastgenticEvidencePanel,
+  FastgenticAgentChat,
+  FastgenticExecutionStatus,
+} from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 const labels = {
   customer: "Explain funding and survey evidence",
@@ -13,14 +17,14 @@ export function Advice({ session }) {
     Object.hasOwn(labels, r.split(".")[1]),
   );
   const [route, setRoute] = useState(routes[0]),
-    [question, setQuestion] = useState(""),
+    [messages, setMessages] = useState([]),
     [assessment, setAssessment] = useState(null),
     [source, setSource] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
-  async function run(citation) {
+  async function run(citation, question) {
     if (active.current || !route) return;
     const c = new AbortController();
     active.current = c;
@@ -59,6 +63,7 @@ export function Advice({ session }) {
           data.status !== "draft" ||
           typeof data.text !== "string" ||
           !data.text ||
+          data.text.length > 16000 ||
           !Array.isArray(data.citations) ||
           !data.citations.length ||
           data.citations.length > 16 ||
@@ -70,8 +75,18 @@ export function Advice({ session }) {
           )
         )
           throw Error("Invalid advisory evidence");
-        if (!c.signal.aborted)
-          setAssessment({ ...data, execution: r.execution });
+        if (!c.signal.aborted) {
+          setMessages((previous) => [
+            ...previous.filter((t) => t.execution !== r.execution).slice(-15),
+            { execution: r.execution, question, answer: data.text },
+          ]);
+          setAssessment({
+            ...data,
+            execution: r.execution,
+            revision: r.revision,
+            executionStatus: r.status,
+          });
+        }
       }
     } catch {
       if (!c.signal.aborted)
@@ -90,50 +105,55 @@ export function Advice({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Case advice</h1>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run();
-        }}
-      >
-        {routes.length > 1 && (
-          <label>
-            Review topic
-            <select
-              disabled={busy}
-              value={route}
-              onChange={(e) => {
-                setRoute(e.target.value);
-                setSource(null);
-                setAssessment(null);
-              }}
-            >
-              {routes.map((r) => (
-                <option key={r} value={r}>
-                  {labels[r.split(".")[1]]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+
+      {routes.length > 1 && (
         <label>
-          Question about the case
-          <textarea
-            required
-            maxLength={500}
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
+          Review topic
+          <select
+            disabled={busy}
+            value={route}
+            onChange={(e) => {
+              setRoute(e.target.value);
+              setMessages([]);
+              setSource(null);
+              setAssessment(null);
+            }}
+          >
+            {routes.map((r) => (
+              <option key={r} value={r}>
+                {labels[r.split(".")[1]]}
+              </option>
+            ))}
+          </select>
         </label>
-        <button disabled={busy || !question.trim()}>Ask case assistant</button>
-      </form>
+      )}
+      <FastgenticAgentChat
+        key={route}
+        spec={{
+          component: "AgentChat@1",
+          title: "Case conversation",
+          prompt: "Question about the case",
+          sendLabel: "Ask case assistant",
+          userLabel: "You",
+          agentLabel: "Draft response",
+          maxLength: 500,
+          action: "ask",
+        }}
+        messages={messages}
+        commands={{ ask: (q) => void run(null, q) }}
+        busy={busy}
+      />
       {assessment && (
         <article>
           <h2>Draft response</h2>
-          <p>{assessment.text}</p>
-          <p>
-            Execution <code>{assessment.execution}</code>
-          </p>
+          <FastgenticExecutionStatus
+            spec={{ component: "ExecutionStatus@1", title: "Advice execution" }}
+            record={{
+              execution: assessment.execution,
+              status: assessment.executionStatus,
+              revision: assessment.revision,
+            }}
+          />
           <FastgenticEvidencePanel
             spec={{
               component: "EvidencePanel@1",

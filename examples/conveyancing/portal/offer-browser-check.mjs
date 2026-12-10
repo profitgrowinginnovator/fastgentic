@@ -29,7 +29,14 @@ export async function browserDecision(
     await page.getByRole("button", { name: "Open workspace" }).click();
     await page.getByRole("button", { name: "Refresh case" }).click();
     await page.getByRole("button", { name: "Check proposed price" }).click();
-    await page.getByText("£615,000.00", { exact: true }).waitFor();
+    const comparison = page.getByRole("region", {
+      name: "Compare offer terms",
+    });
+    await comparison.getByText("£615,000.00", { exact: true }).waitFor();
+    assert.deepEqual(await comparison.locator("dd").allTextContents(), [
+      "£625,000.00",
+      "£615,000.00",
+    ]);
     const secret = privateKey.export({ type: "pkcs8", format: "der" });
     const bodies = [];
     page.on("request", (request) => {
@@ -61,13 +68,15 @@ export async function browserDecision(
       name: "Check instruction delivery",
     });
     await checkReceipt.click();
-    await page.getByText("Delivery status · queued", { exact: true }).waitFor();
+    await page
+      .getByText("Delivery status · queued", { exact: true })
+      .waitFor({ timeout: 150000 });
     assert.equal((await processOffer(dir, state.execution)).status, "runnable");
     result = await processOffer(dir, state.execution);
     await checkReceipt.click();
     await page
       .getByText("Delivery status · delivered", { exact: true })
-      .waitFor();
+      .waitFor({ timeout: 150000 });
     await page.screenshot({
       path: join(shots, role + "-" + choice + "-offer.png"),
     });

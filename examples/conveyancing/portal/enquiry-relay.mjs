@@ -1,3 +1,4 @@
+import { relayAuthority } from "./authority-relay.mjs";
 import { relaySellerStatement } from "./seller-statement.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -58,6 +59,7 @@ export async function watchHandoffs(root, signal) {
     proposalFailed = false;
   let agreementFailed = false,
     statementFailed = false;
+  const pendingAuthorities = new Set();
   const pendingInstructions = new Set();
   while (!signal.aborted) {
     try {
@@ -117,6 +119,19 @@ export async function watchHandoffs(root, signal) {
     }
     for (const role of ["buyer", "seller"]) {
       if (signal.aborted) break;
+      try {
+        if (await relayAuthority(root, role))
+          console.error("Recorded signed " + role + " exchange authority.");
+        pendingAuthorities.delete(role);
+      } catch {
+        if (!pendingAuthorities.has(role))
+          console.error(
+            "Cannot confirm " +
+              role +
+              " exchange authority. Check the approved dossier, current revision and signature.",
+          );
+        pendingAuthorities.add(role);
+      }
       try {
         if (await relayInstruction(root, role))
           console.error("Recorded signed " + role + " instructions.");

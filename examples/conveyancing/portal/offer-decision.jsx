@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FastgenticTaskActions } from "@fastgentic/react";
+import {
+  FastgenticTaskActions,
+  FastgenticOfferComparison,
+} from "@fastgentic/react";
 import { offerMessage } from "../coordinator/offer-message.mjs";
 const decisions = {
   component: "TaskActions@1",
@@ -9,7 +12,7 @@ const decisions = {
     { action: "decline", label: "Sign rejection" },
   ],
 };
-export function OfferDecision({ session }) {
+export function OfferDecision({ session, accepted }) {
   const [offer, setOffer] = useState(null),
     [key, setKey] = useState(null),
     [receipt, setReceipt] = useState(""),
@@ -83,6 +86,8 @@ export function OfferDecision({ session }) {
       } else {
         if (
           !offer ||
+          offer.case_id !== accepted.case_id ||
+          offer.offer_revision <= accepted.revision ||
           !key ||
           key.size > 256 ||
           !["accept", "decline"].includes(choice)
@@ -150,16 +155,19 @@ export function OfferDecision({ session }) {
       </button>
       {offer && (
         <>
-          <p>
-            Proposed price{" "}
-            <strong>
-              {new Intl.NumberFormat("en-GB", {
-                style: "currency",
-                currency: "GBP",
-              }).format(offer.price_pence / 100)}
-            </strong>{" "}
-            · offer revision {offer.offer_revision}
-          </p>
+          <FastgenticOfferComparison
+            spec={{
+              component: "OfferComparison@1",
+              title: "Compare offer terms",
+              acceptedLabel: "Accepted terms",
+              proposedLabel: "Proposed terms",
+              fields: [
+                { field: "price_pence", label: "Price", format: "gbp-pence" },
+              ],
+            }}
+            accepted={{ revision: accepted.revision, values: accepted }}
+            proposed={{ revision: offer.offer_revision, values: offer }}
+          />
           <label>
             Personal signing key
             <input
@@ -169,7 +177,12 @@ export function OfferDecision({ session }) {
           </label>
           <FastgenticTaskActions
             spec={decisions}
-            busy={busy || !key}
+            busy={
+              busy ||
+              !key ||
+              offer.case_id !== accepted.case_id ||
+              offer.offer_revision <= accepted.revision
+            }
             commands={{
               accept: () => void act("accept"),
               decline: () => void act("decline"),

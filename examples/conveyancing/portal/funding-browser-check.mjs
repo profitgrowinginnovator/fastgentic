@@ -135,7 +135,13 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
   await legal.getByLabel("Proposed price in pounds").fill("615000.00");
   await click(legal, "Submit survey proposal");
   await legal.getByText("requires_confirmation", { exact: true }).waitFor();
-  console.log("Proposed revision", await legal.locator("code").innerText());
+  console.log(
+    "Buyer-firm proposal",
+    await legal
+      .getByText(/Buyer-firm proposal/)
+      .locator("samp")
+      .innerText(),
+  );
 });
 await withGateway(work, "buyerfunding", async (url, browser) => {
   const buyer = await login(browser, url, "buyer");

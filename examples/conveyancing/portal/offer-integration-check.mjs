@@ -9,25 +9,26 @@ import { DatabaseSync } from "node:sqlite";
 import { pair, transfer } from "./proposal-transfer.mjs";
 import { browserDecision } from "./offer-browser-check.mjs";
 import { advance, host, open } from "../coordinator/session.mjs";
-const [buyer, execution, output] = process.argv.slice(2);
-if (!output)
+const [buyer, execution, output, mode] = process.argv.slice(2);
+if (!output || (mode && mode !== "--prepared"))
   throw Error(
-    "Usage: node offer-integration-check.mjs BUYER_FIRM_DIR PROPOSAL_EXECUTION NEW_COORDINATOR_WORKSPACE",
+    "Usage: node offer-integration-check.mjs BUYER_FIRM_DIR PROPOSAL_EXECUTION NEW_COORDINATOR_WORKSPACE [--prepared]",
   );
 process.umask(0o077);
 const work = resolve(output),
   dir = join(work, "coordinator");
-for (const [script, arg] of [
-  ["prepare.mjs", work],
-  ["build.mjs", join(work, "web")],
-])
-  execFileSync(
-    process.execPath,
-    [fileURLToPath(new URL(script, import.meta.url)), arg],
-    { stdio: "inherit", timeout: 300000 },
-  );
+if (mode !== "--prepared")
+  for (const [script, arg] of [
+    ["prepare.mjs", work],
+    ["build.mjs", join(work, "web")],
+  ])
+    execFileSync(
+      process.execPath,
+      [fileURLToPath(new URL(script, import.meta.url)), arg],
+      { stdio: "inherit", timeout: 300000 },
+    );
 const shots = join(work, "screenshots");
-mkdirSync(shots);
+mkdirSync(shots, { recursive: true });
 const created = await host(
   dir,
   "run",

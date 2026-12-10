@@ -2,6 +2,8 @@ import { Questionnaire } from "./questionnaire.jsx";
 import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  FastgenticApprovalPanel,
+  FastgenticAuditTimeline,
   FastgenticFinancialBreakdown,
   FastgenticDocumentViewer,
   FastgenticRecordDetail,
@@ -21,16 +23,16 @@ export function Enquiry({ session }) {
   const [row, setRow] = useState(null),
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
-    [reason, setReason] = useState(""),
     [file, setFile] = useState(null),
     [reopened, setReopened] = useState(""),
     [receipt, setReceipt] = useState(""),
     [document, setDocument] = useState(null),
-    [statement, setStatement] = useState(null);
+    [statement, setStatement] = useState(null),
+    [audit, setAudit] = useState(null);
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
   const can = (route) => session.routes.includes("sellerfirm." + route);
-  async function act(action) {
+  async function act(action, reason) {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -50,6 +52,12 @@ export function Enquiry({ session }) {
       return { id: r.execution, data: JSON.parse(r.output_json) };
     }
     try {
+      if (action === "enquiry_history") {
+        const r = await invoke(action, base);
+        const rows = JSON.parse(r.data.entries);
+        if (!controller.signal.aborted) setAudit(rows);
+        return;
+      }
       if (action === "read_statement") {
         const result = await invoke(action, { case_id: base.case_id });
         if (!controller.signal.aborted) setStatement(result);
@@ -142,6 +150,14 @@ export function Enquiry({ session }) {
       }
     }
   }
+  const actions = Object.entries({
+    respond: ["open", "Submit evidence"],
+    authorise: ["answered", "Authorise response"],
+    accept: ["authorised", "Accept evidence"],
+    reopen: ["authorised", "Reopen enquiry"],
+  })
+    .filter(([id, [state]]) => can(id) && row?.status === state)
+    .map(([action, [, label]]) => ({ action, label }));
   return (
     <section aria-busy={busy}>
       <h1>Extension enquiry</h1>
@@ -191,6 +207,27 @@ export function Enquiry({ session }) {
       {row && (
         <>
           <FastgenticRecordDetail spec={spec} record={row} />
+          {can("enquiry_history") && (
+            <>
+              <button
+                disabled={busy}
+                onClick={() => void act("enquiry_history")}
+              >
+                Read enquiry history
+              </button>
+              {audit && (
+                <FastgenticAuditTimeline
+                  spec={{
+                    component: "AuditTimeline@1",
+                    title: "Last 16 enquiry changes",
+                    revisionLabel: "Revision",
+                    empty: "No recorded changes.",
+                  }}
+                  items={audit}
+                />
+              )}
+            </>
+          )}
           {row.reason && <p>Latest review note · {row.reason}</p>}
           <p>
             Receipt <code>{receipt}</code>
@@ -221,33 +258,25 @@ export function Enquiry({ session }) {
               text={document}
             />
           )}
-          <label>
-            Review note
-            <input
-              value={reason}
-              maxLength={512}
-              onChange={(e) => setReason(e.target.value)}
+          {actions.length > 0 && (
+            <FastgenticApprovalPanel
+              key={row.case_id + ":" + row.revision}
+              spec={{
+                component: "ApprovalPanel@1",
+                label: "Evidence review",
+                noteLabel: "Review note",
+                maxLength: 512,
+                items: actions,
+              }}
+              commands={Object.fromEntries(
+                actions.map(({ action }) => [
+                  action,
+                  (note) => void act(action, note),
+                ]),
+              )}
+              busy={busy}
+              ready={!actions.some((i) => i.action === "respond") || !!file}
             />
-          </label>
-          {Object.entries({
-            respond: ["open", "Submit evidence"],
-            authorise: ["answered", "Authorise response"],
-            accept: ["authorised", "Accept evidence"],
-            reopen: ["authorised", "Reopen enquiry"],
-          }).map(
-            ([r, [state, label]]) =>
-              can(r) &&
-              row.status === state && (
-                <button
-                  key={r}
-                  disabled={
-                    busy || !reason.trim() || (r === "respond" && !file)
-                  }
-                  onClick={() => void act(r)}
-                >
-                  {label}
-                </button>
-              ),
           )}
         </>
       )}

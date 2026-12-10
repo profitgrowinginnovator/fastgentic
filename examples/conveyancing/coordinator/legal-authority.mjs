@@ -56,7 +56,24 @@ export function consent(role, actor, case_id, revision, due_day, digest, key) {
   };
   return { ...v, signature: sign(null, bytes(v), key).toString("base64") };
 }
-export async function accept(dir, v, firmEvidence) {
+export async function accept(
+  dir,
+  v,
+  firmEvidence,
+  invoke = async (actor, route, input) => {
+    const result = await host(
+      dir,
+      "run",
+      actor,
+      route,
+      "coordinator." + route + "@1",
+      input,
+    );
+    if (result.status !== "completed")
+      throw Error("Legal authorisation failed: " + result.failure);
+    return JSON.parse(result.output_json);
+  },
+) {
   if (!Object.hasOwn(roles, v.role)) throw Error("Denied");
   const registry = read(join(dir, "legal-keys.json"));
   const a = registry[v.role];
@@ -123,17 +140,19 @@ export async function accept(dir, v, firmEvidence) {
     if (old.receipt) return JSON.parse(old.receipt);
     const route = v.role + "_legal",
       actor = roles[v.role];
-    const r = await host(
-      dir,
-      "run",
-      actor,
-      route,
-      "coordinator." + route + "@1",
-      { case_id: v.case_id, revision: v.revision, evidence: v.dossier },
-    );
-    if (r.status !== "completed")
-      throw Error("Legal authorisation failed: " + r.failure);
-    const output = JSON.parse(r.output_json);
+    const input = {
+      case_id: v.case_id,
+      revision: v.revision,
+      evidence: v.dossier,
+    };
+    const output = await invoke(actor, route, input);
+    if (
+      output?.case_id !== v.case_id ||
+      output.revision !== v.revision ||
+      output.kind !== route ||
+      output.evidence !== v.dossier
+    )
+      throw Error("Invalid legal authority receipt");
     journal
       .prepare("UPDATE decision SET receipt=? WHERE event=?")
       .run(JSON.stringify(output), v.event);

@@ -4,6 +4,7 @@ import {
   FastgenticDocumentComparison,
   FastgenticRiskAssessment,
   FastgenticDocumentVersionHistory,
+  FastgenticDocumentEditor,
   readTrackedChanges,
   FastgenticTaskActions,
 } from "@fastgentic/react";
@@ -54,7 +55,7 @@ export function Legal({ session }) {
   useEffect(() => () => active.current?.abort(), []);
   useEffect(
     () => () => {
-      if (download) URL.revokeObjectURL(download.url);
+      if (download?.url) URL.revokeObjectURL(download.url);
     },
     [download],
   );
@@ -193,13 +194,13 @@ export function Legal({ session }) {
           c.signal,
         );
         commit(setPeerReview, null);
-        commit(setReturned, task.task);
         commit(
           setTasks,
           op === "withdraw"
             ? await session.client.listContractReviews(c.signal)
             : await session.client.listPeerReviews(c.signal),
         );
+        commit(setReturned, task.task);
       } else if (op === "peers") {
         commit(setPeerReview, null);
         commit(setTasks, await session.client.listPeerReviews(c.signal));
@@ -251,15 +252,7 @@ export function Legal({ session }) {
           task.original,
           c.signal,
         );
-        if (!c.signal.aborted)
-          setDownload({
-            task: task.task,
-            url: URL.createObjectURL(
-              new Blob([bytes], {
-                type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-              }),
-            ),
-          });
+        if (!c.signal.aborted) setDownload({ task: task.task, bytes });
       } else if (op === "attach") {
         if (
           selected?.task !== task.task ||
@@ -491,44 +484,31 @@ export function Legal({ session }) {
                   </button>
                 )}
                 {t.original && (
-                  <button
-                    disabled={busy}
-                    onClick={() => void action("download", t)}
-                  >
-                    Retrieve original contract
-                  </button>
-                )}
-                {download?.task === t.task && (
-                  <p>
-                    <a
-                      download="willow-contract-original.docx"
-                      href={download.url}
-                    >
-                      Download verified DOCX
-                    </a>
-                  </p>
-                )}
-                {t.original && (
                   <section>
-                    <FastgenticFileUpload
+                    <FastgenticDocumentEditor
                       spec={{
-                        component: "FileUpload@1",
-                        label: "Editor-verified contract",
-                        extensions: [".docx"],
+                        component: "DocumentEditor@1",
+                        title: "External contract editor",
+                        retrieveLabel: "Retrieve original contract",
+                        downloadLabel: "Download verified DOCX",
+                        uploadLabel: "Editor-verified contract",
+                        submitLabel: "Attach verified revision",
+                        filename: "willow-contract-original.docx",
                         maxBytes: 6000,
                       }}
-                      disabled={busy}
-                      onSelect={(file) => {
+                      original={t.original}
+                      bytes={
+                        download?.task === t.task ? download.bytes : undefined
+                      }
+                      busy={busy}
+                      selected={selected?.task === t.task}
+                      retrieve={() => void action("download", t)}
+                      select={(file) => {
                         setAttached(null);
                         setSelected(file ? { task: t.task, file } : null);
                       }}
+                      submit={() => void action("attach", t)}
                     />
-                    <button
-                      disabled={busy || selected?.task !== t.task}
-                      onClick={() => void action("attach", t)}
-                    >
-                      Attach verified revision
-                    </button>
                     {attached?.task === t.task && (
                       <>
                         <p>

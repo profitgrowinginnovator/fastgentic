@@ -53,7 +53,7 @@ const receipt = (actor, route) =>
   run(actor, route, { evidence: hash("fixture-report/" + route) });
 const denied = async (promise) => assert.rejects(promise, /conflict|denied/i);
 try {
-  let browserHandover;
+  let browserHandover, browserCompletion;
   if (browserDir) {
     const { prepareCaseWorkspace } =
       await import("../portal/case-workspace.mjs");
@@ -68,6 +68,8 @@ try {
       ],
       { timeout: 30000 },
     );
+    ({ completionAction: browserCompletion } =
+      await import("../portal/completion-browser-check.mjs"));
     ({ checkHandover: browserHandover } =
       await import("../portal/handover-check.mjs"));
   } else await prepare(dir);
@@ -257,6 +259,11 @@ try {
   }
   await denied(receipt("estate_agent", "release_keys"));
   await denied(receipt("coordinator", "exchange"));
+  if (browserDir) {
+    const { recordExchange } =
+      await import("../portal/exchange-browser-check.mjs");
+    await recordExchange(work, browserDir, false);
+  }
   await denied(receipt("buyer_lawyer", "seller_legal"));
   await denied(receipt("buyer_lawyer", "buyer_legal"));
   const ledger = {
@@ -327,11 +334,36 @@ try {
     const saved = await accept(dir, signed, evidence);
     assert.deepEqual(await accept(dir, signed, evidence), saved);
   }
-  await receipt("coordinator", "exchange");
+  if (browserDir) {
+    const { recordExchange } =
+      await import("../portal/exchange-browser-check.mjs");
+    await recordExchange(work, browserDir, true);
+  } else await receipt("coordinator", "exchange");
   await denied(receipt("coordinator", "withdraw"));
   await denied(receipt("coordinator", "complete"));
+  if (browserCompletion)
+    await browserCompletion(
+      work,
+      "coordinator",
+      "Completion reference",
+      "Premature settlement",
+      "Record completion",
+      "Completion",
+      browserDir,
+      false,
+    );
   await denied(run("clock", "date_reached", { clock_day: 31 }));
-  await run("clock", "date_reached", { clock_day: 32 });
+  if (browserCompletion)
+    await browserCompletion(
+      work,
+      "clock",
+      "Current case day",
+      "32",
+      "Advance demo case day",
+      "Demo completion clock",
+      browserDir,
+    );
+  else await run("clock", "date_reached", { clock_day: 32 });
   const elapsed = await host(
     dir,
     "deliver",
@@ -348,7 +380,17 @@ try {
     suspended = await host(dir, "resume", "coordinator", observer.execution);
   assert.equal(suspended.subscription, "registration_ack");
   await denied(receipt("coordinator", "complete"));
-  await receipt("funds_verifier", "confirm_funds");
+  if (browserCompletion)
+    await browserCompletion(
+      work,
+      "funds_verifier",
+      "Independent payment reference",
+      "Synthetic independent payment confirmation",
+      "Confirm receipt of funds",
+      "Funds verification",
+      browserDir,
+    );
+  else await receipt("funds_verifier", "confirm_funds");
   for (const msg of ["changed account", "second changed account"]) {
     const alert = hash(msg),
       verification = hash("independent callback/" + msg);
@@ -371,7 +413,17 @@ try {
   } else {
     if (browserHandover)
       await browserHandover(work, browserDir, "pending", base.revision);
-    await receipt("coordinator", "complete");
+    if (browserCompletion)
+      await browserCompletion(
+        work,
+        "coordinator",
+        "Completion reference",
+        "Willow confirmed settlement",
+        "Record completion",
+        "Completion",
+        browserDir,
+      );
+    else await receipt("coordinator", "complete");
     if (browserHandover) {
       await browserHandover(work, browserDir, "completed", base.revision);
       await browserHandover(work, browserDir, "recovered", base.revision);
@@ -379,7 +431,17 @@ try {
       const keys = await receipt("estate_agent", "release_keys");
       assert.deepEqual(await receipt("estate_agent", "release_keys"), keys);
     }
-    await receipt("registrar", "register");
+    if (browserCompletion)
+      await browserCompletion(
+        work,
+        "registrar",
+        "Registration reference",
+        "Willow demo registration",
+        "Record title registration",
+        "Title registration",
+        browserDir,
+      );
+    else await receipt("registrar", "register");
     const ack = await host(
       dir,
       "deliver",

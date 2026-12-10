@@ -1,3 +1,6 @@
+import { CompletionControls } from "./completion-controls.jsx";
+import { Settlement } from "./settlement.jsx";
+import { ExchangeControl } from "./exchange-control.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
@@ -6,6 +9,7 @@ import timeline from "./timeline.json";
 import {
   FastgenticProcessTimeline,
   FastgenticMilestoneSummary,
+  FastgenticStatusSummary,
   FastgenticRecordDetail,
 } from "@fastgentic/react";
 import { ClientInstruction } from "./client-instruction.jsx";
@@ -24,6 +28,11 @@ const roles = {
   reviewer: "Buyer conveyancer",
   relief: "Second buyer conveyancer",
   engine: "Case operator",
+  coordinator: "Exchange coordinator",
+  settlement_clerk: "Settlement clerk",
+  clock: "Demo completion clock",
+  funds_verifier: "Independent funds verifier",
+  registrar: "Title registrar",
   buyer: "Buyer",
   seller: "Seller",
   buyer_firm: "Buyer conveyancer",
@@ -197,14 +206,39 @@ function Case({ session }) {
           />
           {record.stage === "pre_exchange" &&
             [0, 1].includes(record.exchange_ready) && (
-              <p role="status">
-                {record.exchange_ready === 1
-                  ? "Ready for exchange"
-                  : "Waiting for exchange requirements"}
-              </p>
+              <FastgenticStatusSummary
+                spec={{
+                  component: "StatusSummary@1",
+                  title: "Exchange readiness",
+                  states: [
+                    { id: "1", label: "Ready for exchange" },
+                    { id: "0", label: "Waiting for exchange requirements" },
+                  ],
+                }}
+                value={String(record.exchange_ready)}
+              />
             )}
           <FastgenticProcessTimeline spec={timeline} record={record} />
           <FastgenticRecordDetail spec={view} record={record} />
+          {session.routes.includes("coordinator.exchange") && (
+            <ExchangeControl
+              session={session}
+              record={record}
+              refresh={() => act("assigned_case")}
+            />
+          )}
+          {session.routes.includes("coordinator.reconcile") && (
+            <Settlement
+              key={record.revision}
+              session={session}
+              record={record}
+            />
+          )}
+          <CompletionControls
+            session={session}
+            record={record}
+            refresh={() => act("assigned_case")}
+          />
           <ClientInstruction session={session} record={record} />
           {Number.isSafeInteger(record.sequence) && (
             <CaseUpdates
@@ -224,7 +258,7 @@ function Case({ session }) {
           )}
           {session.routes.includes(
             "coordinator." + session.actor + "_offer_request",
-          ) && <OfferDecision session={session} />}
+          ) && <OfferDecision session={session} accepted={record} />}
           {session.routes.includes("coordinator.release_keys") &&
             ["completed", "registered"].includes(record.stage) &&
             record.keys_released === 0 &&

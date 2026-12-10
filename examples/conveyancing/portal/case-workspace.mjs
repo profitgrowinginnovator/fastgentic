@@ -70,6 +70,12 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       "create_case",
       "assigned_case",
       "release_keys",
+      "exchange",
+      "reconcile",
+      "date_reached",
+      "confirm_funds",
+      "complete",
+      "register",
       "date_proposals",
       "buyer_suggest_date",
       "seller_suggest_date",
@@ -88,6 +94,13 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       "seller_firm",
       "estate_agent",
     ];
+    const operators = [
+      "coordinator",
+      "settlement_clerk",
+      "clock",
+      "funds_verifier",
+      "registrar",
+    ];
     await prepare(dir, {
       source: stage,
       createCase,
@@ -102,6 +115,15 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
             ...definitions.capabilities.publish_offer_request.permissions,
           ],
         };
+        for (const role of operators) {
+          identities[role].scopes = [
+            ...new Set([
+              ...identities[role].scopes,
+              "invoke:assigned_case",
+              ...view.permissions,
+            ]),
+          ];
+        }
         for (const role of participants) {
           const actor = identities[role] ?? { actor: role, tenant, scopes: [] };
           actor.scopes = [
@@ -134,7 +156,7 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
         }
       },
     });
-    issueCredentials(work, participants);
+    issueCredentials(work, [...participants, ...operators]);
     write(join(dir, "profile.json"), {
       actor: "operator",
       workspace_deployment: "deployment.json",
@@ -144,9 +166,14 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       components: [
         "RecordDetail@1",
         "TaskActions@1",
+        "FinancialBreakdown@1",
+        "DynamicForm@1",
         "DateNegotiator@1",
         "ProcessTimeline@1",
         "MilestoneSummary@1",
+        "NotificationList@1",
+        "StatusSummary@1",
+        "OfferComparison@1",
       ],
     });
   } finally {

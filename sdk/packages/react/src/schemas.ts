@@ -1,3 +1,9 @@
+import { auditTimelineSchema, statusSummarySchema } from "./audit.js";
+import { documentEditorSchema } from "./editor.js";
+import { chatSchema, executionStatusSchema } from "./assistant.js";
+import { approvalPanelSchema } from "./approval.js";
+import { notificationListSchema } from "./notifications.js";
+import { offerComparisonSchema } from "./comparison.js";
 import { riskAssessmentSchema, evidencePanelSchema } from "./evidence.js";
 import { humanTaskInboxSchema, taskDetailSchema } from "./tasks.js";
 import { dynamicFormSchema } from "./form.js";
@@ -16,6 +22,14 @@ import {
   documentViewerSchema,
 } from "./documents.js";
 export const presentationSchemas = {
+  "AuditTimeline@1": z.toJSONSchema(auditTimelineSchema),
+  "StatusSummary@1": z.toJSONSchema(statusSummarySchema),
+  "DocumentEditor@1": z.toJSONSchema(documentEditorSchema),
+  "AgentChat@1": z.toJSONSchema(chatSchema),
+  "ExecutionStatus@1": z.toJSONSchema(executionStatusSchema),
+  "ApprovalPanel@1": z.toJSONSchema(approvalPanelSchema),
+  "NotificationList@1": z.toJSONSchema(notificationListSchema),
+  "OfferComparison@1": z.toJSONSchema(offerComparisonSchema),
   "EvidencePanel@1": z.toJSONSchema(evidencePanelSchema),
   "RiskAssessment@1": z.toJSONSchema(riskAssessmentSchema),
   "HumanTaskInbox@1": z.toJSONSchema(humanTaskInboxSchema),

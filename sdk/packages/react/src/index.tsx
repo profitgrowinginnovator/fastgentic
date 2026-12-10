@@ -129,3 +129,15 @@ export {
   FastgenticRiskAssessment,
   FastgenticEvidencePanel,
 } from "./evidence.js";
+
+export { FastgenticOfferComparison } from "./comparison.js";
+
+export { FastgenticNotificationList } from "./notifications.js";
+
+export { FastgenticApprovalPanel } from "./approval.js";
+
+export { FastgenticAgentChat, FastgenticExecutionStatus } from "./assistant.js";
+
+export { FastgenticDocumentEditor } from "./editor.js";
+
+export { FastgenticAuditTimeline, FastgenticStatusSummary } from "./audit.js";

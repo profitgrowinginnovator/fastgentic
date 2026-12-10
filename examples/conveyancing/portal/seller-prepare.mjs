@@ -81,6 +81,15 @@ try {
       },
     };
   }
+  rec.capabilities.enquiry_history = query(
+    "enquiry_history",
+    { case_id: "text", subject: "text" },
+    { entries: "text" },
+  );
+  writeFileSync(
+    join(stage, "statements/enquiry_history_read.sql"),
+    "SELECT json_group_array(json_object('revision',revision,'event',status,'note',reason)) entries FROM (SELECT * FROM (SELECT revision,status,reason FROM enquiry_history WHERE case_id=?1 AND subject=?2 ORDER BY revision DESC LIMIT 16) ORDER BY revision) HAVING EXISTS(SELECT 1 FROM assignment WHERE case_id=?1)",
+  );
   rec.capabilities.enquiry_status = query(
     "enquiry_status",
     { case_id: "text", subject: "text" },
@@ -143,6 +152,7 @@ try {
       seller: {
         actor: "james",
         routes: [
+          "enquiry_history",
           "read_statement",
           "read_questionnaire",
           "submit_questionnaire",
@@ -154,6 +164,7 @@ try {
       seller_firm: {
         actor: "seller-conveyancer",
         routes: [
+          "enquiry_history",
           "read_statement",
           "read_questionnaire",
           "enquiry_status",
@@ -236,6 +247,7 @@ try {
     );
   }
   const routes = [
+    "enquiry_history",
     "read_statement",
     "read_questionnaire",
     "submit_questionnaire",
@@ -252,6 +264,8 @@ try {
     actor: "operator",
     workspace_deployment: "deployment.json",
     components: [
+      "AuditTimeline@1",
+      "ApprovalPanel@1",
       "DynamicForm@1",
       "FinancialBreakdown@1",
       "FileUpload@1",

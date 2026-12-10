@@ -1,9 +1,11 @@
+import { FastgenticNotificationList } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import { watchProjection } from "@fastgentic/client";
 
 export function CaseUpdates({ session, caseId, sequence, onUpdate }) {
   const [watch, setWatch] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [notices, setNotices] = useState([]);
   const current = useRef(sequence),
     apply = useRef(onUpdate);
   useEffect(() => {
@@ -49,6 +51,17 @@ export function CaseUpdates({ session, caseId, sequence, onUpdate }) {
           if (latest.sequence <= current.current) continue;
           current.current = latest.sequence;
           apply.current(latest.row, latest.execution);
+          setNotices((previous) => [
+            ...previous.slice(-31),
+            {
+              sequence: latest.sequence,
+              text:
+                "Change " +
+                latest.sequence +
+                " · offer revision " +
+                latest.row.revision,
+            },
+          ]);
           setMessage("Shared progress updated · change " + latest.sequence);
         }
         if (!signal.aborted) {
@@ -87,6 +100,16 @@ export function CaseUpdates({ session, caseId, sequence, onUpdate }) {
         {watch ? "Stop watching" : "Watch shared progress"}
       </button>
       {message && <p role="status">{message}</p>}
+      {(watch || notices.length > 0) && (
+        <FastgenticNotificationList
+          spec={{
+            component: "NotificationList@1",
+            title: "Updates seen in this session",
+            empty: "No new shared changes observed.",
+          }}
+          items={notices}
+        />
+      )}
     </div>
   );
 }

@@ -71,6 +71,13 @@ await withGateway(work, "coordinator", async (url, browser) => {
   await page
     .getByText("Shared progress updated · change 3", { exact: true })
     .waitFor();
+  assert.deepEqual(
+    await page
+      .getByRole("region", { name: "Updates seen in this session" })
+      .locator("li")
+      .allTextContents(),
+    ["Change 3 · offer revision 1"],
+  );
   assert.equal(await instructions(page).innerText(), "2");
   await page.getByRole("button", { name: "Stop watching" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();

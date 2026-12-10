@@ -43,7 +43,9 @@ try {
               Authorization: "Bearer " + key,
             },
             body: JSON.stringify(data),
-            signal: AbortSignal.timeout(30000),
+            signal: AbortSignal.timeout(90000),
+          }).catch((cause) => {
+            throw Error("Advice gateway request failed at " + path, { cause });
           });
         const t = await post("/local-access-token", credential, {});
         assert.equal(t.status, 200);
@@ -62,6 +64,14 @@ try {
       await page.getByLabel("Question about the case").fill(question);
       await page.getByRole("button", { name: "Ask case assistant" }).click();
       await page.getByRole("heading", { name: "Draft response" }).waitFor();
+      const log = page.getByRole("log", { name: "Case conversation" });
+      assert.ok((await log.textContent()).includes(question));
+      assert.match(
+        await page
+          .getByRole("region", { name: "Advice execution" })
+          .innerText(),
+        /^completed · revision [0-9]+/,
+      );
       const citation = page
         .getByRole("button", { name: / · version 1$/ })
         .first();

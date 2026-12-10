@@ -13,7 +13,8 @@ const dir = resolve(process.argv[2]),
 const shots = join(dir, "screenshots");
 mkdirSync(shots, { recursive: true });
 try {
-  await startLegalModel(procs);
+  if (!["--editor-only", "--cancel"].includes(process.argv[3]))
+    await startLegalModel(procs);
   await withGateway(dir, "buyerlegal", async (url, browser) => {
     const publicBundle = await fetch(url + "/app.js", {
       signal: AbortSignal.timeout(10000),
@@ -262,6 +263,15 @@ try {
     await reviewer.screenshot({
       path: join(shots, "verified-contract-version.png"),
     });
+    if (process.argv[3] === "--editor-only") {
+      console.log(
+        "Editor bridge rejected unchanged bytes and attached tracked DOCX",
+        report.reviewed,
+        "for task",
+        task,
+      );
+      return;
+    }
     await click(reviewer, "Research inspection period");
     const pending = await reviewer.locator("code").innerText();
     const token = readFileSync(join(dir, "operator.token"), "utf8");
