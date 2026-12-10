@@ -215,3 +215,5 @@ To cancel a claimed document review, the current reviewer selects **Cancel claim
 In **Seller enquiries**, sign in as the seller to fill in the property alterations questionnaire. The seller's conveyancer can read the latest disclosure. If another submission has changed the revision, refresh and review the saved answers before submitting again.
 
 In **Sale and dates**, each assigned participant can see when the accepted offer is ready to exchange. Both parties' instructions, both legal authorities, a reconciled ledger and an agreed completion day must refer to the active deal. A proposed price change or withdrawal prevents exchange.
+
+In **Seller enquiries**, choose **Read latest statement**. The first statement becomes available once the clerk has reconciled the sale. The seller and their conveyancer see the offer revision, sale price, mortgage redemption and estimated proceeds. A statement describes its printed revision. For the currently accepted offer, open **Sale and dates**.

@@ -1,3 +1,4 @@
+import { relaySellerStatement } from "./seller-statement.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -55,7 +56,8 @@ export async function relayEnquiry(buyer, seller) {
 export async function watchHandoffs(root, signal) {
   let failed = false,
     proposalFailed = false;
-  let agreementFailed = false;
+  let agreementFailed = false,
+    statementFailed = false;
   const pendingInstructions = new Set();
   while (!signal.aborted) {
     try {
@@ -101,6 +103,17 @@ export async function watchHandoffs(root, signal) {
           "Price agreement pending. Check the coordinator execution and queued signatures.",
         );
       agreementFailed = true;
+    }
+    try {
+      if (await relaySellerStatement(root))
+        console.error("Delivered the reconciled seller statement.");
+      statementFailed = false;
+    } catch {
+      if (!statementFailed)
+        console.error(
+          "Seller statement pending. Check the reconciled revision and the seller workspace.",
+        );
+      statementFailed = true;
     }
     for (const role of ["buyer", "seller"]) {
       if (signal.aborted) break;

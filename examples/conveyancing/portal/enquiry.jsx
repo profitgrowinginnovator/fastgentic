@@ -2,6 +2,7 @@ import { Questionnaire } from "./questionnaire.jsx";
 import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  FastgenticFinancialBreakdown,
   FastgenticDocumentViewer,
   FastgenticRecordDetail,
 } from "@fastgentic/react";
@@ -24,7 +25,8 @@ export function Enquiry({ session }) {
     [file, setFile] = useState(null),
     [reopened, setReopened] = useState(""),
     [receipt, setReceipt] = useState(""),
-    [document, setDocument] = useState(null);
+    [document, setDocument] = useState(null),
+    [statement, setStatement] = useState(null);
   const active = useRef(null);
   useEffect(() => () => active.current?.abort(), []);
   const can = (route) => session.routes.includes("sellerfirm." + route);
@@ -48,6 +50,11 @@ export function Enquiry({ session }) {
       return { id: r.execution, data: JSON.parse(r.output_json) };
     }
     try {
+      if (action === "read_statement") {
+        const result = await invoke(action, { case_id: base.case_id });
+        if (!controller.signal.aborted) setStatement(result);
+        return;
+      }
       if (action === "respond") {
         if (!file || file.size > 2048 || file.size === 0)
           throw Error("Choose the supplied demo certificate (up to 2 KiB).");
@@ -138,6 +145,38 @@ export function Enquiry({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Extension enquiry</h1>
+      {can("read_statement") && (
+        <section aria-label="Seller completion statement">
+          <h2>Seller completion statement</h2>
+          <button disabled={busy} onClick={() => void act("read_statement")}>
+            Read latest statement
+          </button>
+          {statement &&
+            (statement.data.revision === 0 ? (
+              <p>Awaiting a reconciled settlement.</p>
+            ) : (
+              <>
+                <p>Statement for offer revision {statement.data.revision}</p>
+                <FastgenticFinancialBreakdown
+                  spec={{
+                    component: "FinancialBreakdown@1",
+                    title: "Estimated net proceeds",
+                    currency: "GBP",
+                    lines: [
+                      { field: "price", label: "Sale price" },
+                      { field: "redemption", label: "Mortgage redemption" },
+                      { field: "proceeds", label: "Estimated proceeds" },
+                    ],
+                  }}
+                  record={statement.data}
+                />
+                <p>
+                  Statement receipt <samp>{statement.id}</samp>
+                </p>
+              </>
+            ))}
+        </section>
+      )}
       {can("read_questionnaire") && <Questionnaire session={session} />}
       <button disabled={busy} onClick={() => void act("refresh")}>
         Refresh enquiry

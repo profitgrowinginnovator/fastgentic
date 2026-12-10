@@ -1,3 +1,4 @@
+import { installSellerStatement } from "./seller-statement.mjs";
 // Start from the private seller application and a separately authorised local buyer-firm inbox.
 import {
   cpSync,
@@ -132,6 +133,7 @@ try {
   });
   write(join(stage, "application.json"), app);
   installQuestionnaire(stage, rec);
+  installSellerStatement(stage, rec);
   write(join(stage, "records.json"), rec);
   const caps = { ...app.capabilities, ...rec.capabilities };
   const identities = participants(
@@ -141,6 +143,7 @@ try {
       seller: {
         actor: "james",
         routes: [
+          "read_statement",
           "read_questionnaire",
           "submit_questionnaire",
           "enquiry_status",
@@ -151,6 +154,7 @@ try {
       seller_firm: {
         actor: "seller-conveyancer",
         routes: [
+          "read_statement",
           "read_questionnaire",
           "enquiry_status",
           "document_get",
@@ -164,6 +168,11 @@ try {
     },
     caps,
   );
+  identities.settlement_delivery = {
+    actor: "settlement-delivery",
+    tenant,
+    scopes: ["invoke:receive_statement", ...caps.receive_statement.permissions],
+  };
   identities.buyer = {
     actor: "buyer-firm-inbox",
     tenant,
@@ -227,6 +236,7 @@ try {
     );
   }
   const routes = [
+    "read_statement",
     "read_questionnaire",
     "submit_questionnaire",
     "enquiry_status",
@@ -243,6 +253,7 @@ try {
     workspace_deployment: "deployment.json",
     components: [
       "DynamicForm@1",
+      "FinancialBreakdown@1",
       "FileUpload@1",
       "RecordDetail@1",
       "DocumentViewer@1",
