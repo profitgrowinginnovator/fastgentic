@@ -62,3 +62,62 @@ test("invoice and incident tasks share a versioned allowlisted action presentati
   ])
     assert.match(render(spec, { approve() {} }), /Unsupported task action/);
 });
+
+test("maintenance scheduling binds only authorised fields and locks an agreed date", async () => {
+  const { FastgenticDateNegotiator } = await import("@fastgentic/react");
+  const spec = {
+    component: "DateNegotiator@1",
+    title: "Maintenance dates",
+    proposals: [
+      { field: "operator", label: "Operator" },
+      { field: "customer", label: "Customer" },
+    ],
+    agreedField: "scheduled",
+    awaiting: "Awaiting consent",
+    agreed: "Scheduled for day",
+    missing: "Pending",
+    dayLabel: "Day",
+    inputLabel: "Suggested day",
+    submitLabel: "Suggest date",
+  };
+  const record = {
+    operator: 2,
+    customer: 0,
+    scheduled: 0,
+    private: "internal evidence",
+  };
+  const render = (s, r, onSuggest) =>
+    renderToStaticMarkup(
+      React.createElement(FastgenticDateNegotiator, {
+        spec: s,
+        record: r,
+        onSuggest,
+      }),
+    );
+  assert.match(
+    render(spec, record, () => {}),
+    /Suggest date/,
+  );
+  assert.doesNotMatch(render(spec, record), /Suggest date|internal evidence/);
+  assert.doesNotMatch(
+    render(spec, { ...record, scheduled: 2 }, () => {}),
+    /<form/,
+  );
+  assert.match(
+    render(spec, { ...record, scheduled: -1 }),
+    /Invalid date record/,
+  );
+  assert.match(
+    render({ ...spec, component: "DateNegotiator@2" }, record),
+    /Unsupported date presentation/,
+  );
+});
+
+test("published presentation schemas identify their version and reject unknown properties", async () => {
+  const { presentationSchemas } = await import("@fastgentic/react/schemas");
+  for (const [id, schema] of Object.entries(presentationSchemas)) {
+    assert.equal(schema.properties.component.const, id);
+    assert.equal(schema.additionalProperties, false);
+    assert.ok(schema.required.includes("component"));
+  }
+});

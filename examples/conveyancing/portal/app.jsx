@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
 import { FastgenticRecordDetail } from "@fastgentic/react";
+import { Dates } from "./dates.jsx";
 import { Advice } from "./advice.jsx";
 import { OfferDecision } from "./offer-decision.jsx";
 import { Legal } from "./legal.jsx";
@@ -178,6 +179,9 @@ function Case({ session }) {
       {record && (
         <>
           <FastgenticRecordDetail spec={view} record={record} />
+          {session.routes.includes("coordinator.date_proposals") && (
+            <Dates session={session} />
+          )}
           {session.routes.includes(
             "coordinator." + session.actor + "_offer_request",
           ) && <OfferDecision session={session} />}

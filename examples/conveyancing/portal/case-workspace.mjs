@@ -1,9 +1,10 @@
 // The coordinator flow, the five role views and the key receipt share one signed application.
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { read, write } from "../../travel/runtime.mjs";
 import { prepare } from "../coordinator/session.mjs";
+import { addDateProposals } from "./date-records.mjs";
 import { addOfferInbox } from "./offer-records.mjs";
 import { issueCredentials } from "./credentials.mjs";
 
@@ -19,6 +20,13 @@ export async function prepareCaseWorkspace(work, createCase = false) {
       "statements",
     ])
       cpSync(join(source, name), join(stage, name), { recursive: true });
+    appendFileSync(
+      join(stage, "schema.sql"),
+      `
+CREATE TRIGGER portal_assigned_sale BEFORE INSERT ON sale
+WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); END;
+`,
+    );
     const definitions = read(join(stage, "records.json"));
     const view = structuredClone(definitions.capabilities.case_status);
     view.permissions = view.permissions
@@ -31,6 +39,7 @@ export async function prepareCaseWorkspace(work, createCase = false) {
     view.config.outputs.keys_released = "keys_released";
     definitions.capabilities.assigned_case = view;
     addOfferInbox(stage, definitions);
+    addDateProposals(stage, definitions);
     write(join(stage, "records.json"), definitions);
     cpSync(
       fileURLToPath(new URL("assigned_case_get.sql", import.meta.url)),
@@ -41,6 +50,9 @@ export async function prepareCaseWorkspace(work, createCase = false) {
       "create_case",
       "assigned_case",
       "release_keys",
+      "date_proposals",
+      "buyer_suggest_date",
+      "seller_suggest_date",
       ...["buyer", "seller"].flatMap((r) => [
         r + "_offer_request",
         r + "_offer_response",
@@ -77,6 +89,8 @@ export async function prepareCaseWorkspace(work, createCase = false) {
               ...actor.scopes,
               "invoke:assigned_case",
               ...view.permissions,
+              "invoke:date_proposals",
+              ...definitions.capabilities.date_proposals.permissions,
             ]),
           ];
           if (["buyer", "seller"].includes(role)) {
@@ -84,6 +98,7 @@ export async function prepareCaseWorkspace(work, createCase = false) {
               "_offer_request",
               "_offer_response",
               "_offer_receipt",
+              "_suggest_date",
             ]) {
               const route = role + suffix;
               actor.scopes = [
@@ -106,7 +121,7 @@ export async function prepareCaseWorkspace(work, createCase = false) {
       public: Object.fromEntries(
         routes.map((r) => ["coordinator." + r, [r, "coordinator." + r + "@1"]]),
       ),
-      components: ["RecordDetail@1", "TaskActions@1"],
+      components: ["RecordDetail@1", "TaskActions@1", "DateNegotiator@1"],
     });
   } finally {
     rmSync(stage, { recursive: true, force: true });

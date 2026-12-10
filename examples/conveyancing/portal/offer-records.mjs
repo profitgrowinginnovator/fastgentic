@@ -1,4 +1,5 @@
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
+import { recordInstaller } from "./record-installer.mjs";
 import { join } from "node:path";
 
 // Requests bind browser instructions to the coordinator's proposed row and human wait.
@@ -30,7 +31,7 @@ CREATE TABLE offer_response (
     envelope: "text",
     outcome: "text",
   };
-  const fields = (names) => Object.fromEntries(names.map((n) => [n, types[n]]));
+
   const prompt = [
     "execution",
     "revision",
@@ -40,38 +41,13 @@ CREATE TABLE offer_response (
     "price_pence",
     "expires",
   ];
-  function capability(name, inputs, outputs, sql) {
-    const statements = [];
-    for (const [mode, query] of sql) {
-      const id = name + "_" + mode;
-      writeFileSync(join(stage, "statements", id + ".sql"), query);
-      statements.push({
-        id,
-        entity: "offer_request",
-        mode,
-        parameters: inputs.map((k) => [k, k]),
-        columns: mode === "write" ? [] : outputs,
-      });
-    }
-    definitions.capabilities[name] = {
-      kind: "fastgentic.sor@1",
-      permissions: [
-        "fs:sql",
-        "invoke:sql",
-        ...statements.map((s) => "sql:" + s.id),
-      ].sort(),
-      config: {
-        schema_version: 1,
-        entities: {
-          offer_request: { key: "execution", fields: types, relations: [] },
-        },
-        inputs: fields(inputs),
-        outputs: Object.fromEntries(outputs.map((k) => [k, k])),
-        output_types: fields(outputs),
-        statements,
-      },
-    };
-  }
+  const capability = recordInstaller(
+    stage,
+    definitions,
+    "offer_request",
+    "execution",
+    types,
+  );
   capability("publish_offer_request", prompt, prompt, [
     [
       "write",

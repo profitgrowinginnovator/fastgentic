@@ -1,0 +1,15 @@
+{
+  "component": "DateNegotiator@1",
+  "title": "Proposed completion days",
+  "proposals": [
+    { "field": "buyer_day", "label": "Buyer proposal" },
+    { "field": "seller_day", "label": "Seller proposal" }
+  ],
+  "agreedField": "agreed_day",
+  "awaiting": "Awaiting matching dates",
+  "agreed": "Agreed completion · case day",
+  "missing": "Awaiting proposal",
+  "dayLabel": "Case day",
+  "inputLabel": "Proposed completion day",
+  "submitLabel": "Propose completion day"
+}

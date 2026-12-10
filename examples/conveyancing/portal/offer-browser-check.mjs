@@ -17,6 +17,7 @@ export async function browserDecision(
     (await processOffer(dir, state.execution)).subscription,
     role + "_acceptance",
   );
+  let result;
   await withGateway(work, "coordinator", async (url, browser) => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
@@ -34,13 +35,11 @@ export async function browserDecision(
     page.on("request", (request) => {
       if (request.postData()) bodies.push(request.postData());
     });
-    await page
-      .getByLabel("Personal signing key")
-      .setInputFiles({
-        name: role + ".pk8",
-        mimeType: "application/octet-stream",
-        buffer: secret,
-      });
+    await page.getByLabel("Personal signing key").setInputFiles({
+      name: role + ".pk8",
+      mimeType: "application/octet-stream",
+      buffer: secret,
+    });
     await page
       .getByRole("button", {
         name: choice === "accept" ? "Sign acceptance" : "Sign rejection",
@@ -58,10 +57,20 @@ export async function browserDecision(
           b.includes(secret.toString("hex")),
       ),
     );
+    const checkReceipt = page.getByRole("button", {
+      name: "Check instruction delivery",
+    });
+    await checkReceipt.click();
+    await page.getByText("Delivery status · queued", { exact: true }).waitFor();
+    assert.equal((await processOffer(dir, state.execution)).status, "runnable");
+    result = await processOffer(dir, state.execution);
+    await checkReceipt.click();
+    await page
+      .getByText("Delivery status · delivered", { exact: true })
+      .waitFor();
     await page.screenshot({
       path: join(shots, role + "-" + choice + "-offer.png"),
     });
   });
-  assert.equal((await processOffer(dir, state.execution)).status, "runnable");
-  return processOffer(dir, state.execution);
+  return result;
 }

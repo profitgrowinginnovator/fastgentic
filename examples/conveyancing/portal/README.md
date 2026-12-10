@@ -130,3 +130,9 @@ fastgentic sdk serve willow-advice/buyer-firm --port 49424 --web-assets willow-a
 ```
 
 Use the `buyer` or `buyer_firm` credential from `willow-advice/credentials`. Ask about mortgage funding as the buyer or select **Review deposit evidence** as the conveyancer. Select a source and version under the draft response to read the authorised passage. To reproduce the automated check, stop the interactive gateway and model first, then run `node examples/conveyancing/portal/advice-browser-check.mjs willow-advice`.
+
+### Agree a completion date
+
+Once both clients have given their availability and accepted the current offer, sign into the coordinator as the buyer or seller. Select **Refresh case**, then **Refresh completion dates**. Enter a case day within your recorded availability and choose **Propose completion day**. Each party can revise their suggestion until the two days match. Both conveyancers can refresh the dates to see the agreement. The coordinator records the agreed day against the accepted offer revision.
+
+For the short browser qualification, prepare a fresh coordinator directory and build its web assets as in the intake walkthrough. Run `node examples/conveyancing/portal/date-integration-check.mjs willow-private willow-date-screenshots`. It records synthetic signed availability, attempts an early agreement, then uses independent buyer, seller and conveyancer browser sessions. It requires no model server.

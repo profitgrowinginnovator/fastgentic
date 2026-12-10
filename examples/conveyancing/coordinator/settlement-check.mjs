@@ -272,6 +272,11 @@ try {
   );
   await run("settlement_clerk", "reconcile", ledger);
   await denied(run("coordinator", "set_date", { due_day: 30 }));
+  if (browserDir) {
+    await denied(run("coordinator", "set_date", { due_day: 32 }));
+    const { checkDates } = await import("../portal/date-browser-check.mjs");
+    await checkDates(work, browserDir, base.revision);
+  }
   await run("coordinator", "set_date", { due_day: 32 });
   const pairs = Object.fromEntries(
     ["buyer", "seller"].map((role) => [role, generateKeyPairSync("ed25519")]),

@@ -104,3 +104,4 @@ export function FastgenticWorkspace({
 }
 export { FastgenticRecordDetail, recordDetailSchema } from "./records.js";
 export { FastgenticTaskActions, taskActionsSchema } from "./actions.js";
+export { FastgenticDateNegotiator, dateNegotiatorSchema } from "./dates.js";
