@@ -108,3 +108,25 @@ Use independent browser profiles for the buyer and seller at the coordinator gat
 Once simulated settlement completes, the estate agent can refresh the coordinator case, enter the handover reference and select **Record key handover**. The signed application checks the accepted revision and completion record. Buyers and sellers can refresh the shared case to see the handover status.
 
 The settlement qualification accepts `--browser-evidence NEW_DIRECTORY` after its normal arguments. With a retained PR-17 proof directory and the `revised` scenario, it exercises price instructions and key handover through separate authenticated Chrome sessions. Screenshots go into the specified directory. The remaining case steps run through the signed PR-17 qualification driver.
+
+### Ask a question and open its sources
+
+The buyer-firm advice profile uses the PR-17 synthetic document index and local Gemma model. From the repository root, prepare a fresh directory, then build the web assets.
+
+```sh
+node examples/build.mjs advisory
+node examples/conveyancing/knowledge/advice-check.mjs --prepare-portal willow-advice buyer-firm
+node examples/conveyancing/portal/build.mjs willow-advice/web
+```
+
+For interactive use, start the local model at the address allowed by this profile and run the gateway in another terminal.
+
+```sh
+OLLAMA_HOST=127.0.0.1:49328 OLLAMA_NO_CLOUD=1 OLLAMA_MODELS="${FASTGENTIC_EXAMPLE_ASSETS:-$PWD/target}/pr-07/embedding-models" ollama serve
+```
+
+```sh
+fastgentic sdk serve willow-advice/buyer-firm --port 49424 --web-assets willow-advice/web --principal-digests willow-advice/principal-digests.json --token-file willow-advice/operator.token
+```
+
+Use the `buyer` or `buyer_firm` credential from `willow-advice/credentials`. Ask about mortgage funding as the buyer or select **Review deposit evidence** as the conveyancer. Select a source and version under the draft response to read the authorised passage. To reproduce the automated check, stop the interactive gateway and model first, then run `node examples/conveyancing/portal/advice-browser-check.mjs willow-advice`.

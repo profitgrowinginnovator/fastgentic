@@ -22,8 +22,46 @@ struct Question {
     case_id: String,
     question: String,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Citation {
+    id: String,
+    version: u32,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SourceRequest {
+    case_id: String,
+    citation: Citation,
+}
+async fn passage(cfg: &Advice, id: &str, version: u32) -> Result<serde_json::Value, StepResult> {
+    let doc = dispatch(
+        &cfg.index,
+        &cfg.index_contract,
+        &json!({"op":"read","id":id,"version":version}),
+        &format!("read-{id}"),
+    )
+    .await?;
+    let c = &doc["citation"];
+    if c["id"] != id
+        || c["version"].as_u64() != Some(u64::from(version))
+        || c["text"].as_str().is_none_or(|s| s.len() > 1600)
+    {
+        return Err(failure(ErrorCode::Incompatible));
+    }
+    Ok(json!({"id":id,"version":version,"text":c["text"]}))
+}
 async fn run(ctx: Context, bytes: &[u8]) -> Result<StepResult, StepResult> {
     let cfg: Advice = config(&ctx)?;
+    if let Ok(req) = serde_json::from_slice::<SourceRequest>(bytes) {
+        if req.case_id != cfg.case_id
+            || cfg.documents.get(&req.citation.id) != Some(&req.citation.version)
+        {
+            return Err(failure(ErrorCode::Denied));
+        }
+        let source = passage(&cfg, &req.citation.id, req.citation.version).await?;
+        return Ok(StepResult::Completed(source.to_string().into_bytes()));
+    }
     let req: Question =
         serde_json::from_slice(bytes).map_err(|_| failure(ErrorCode::InvalidInput))?;
     if cfg.case_id != req.case_id {
@@ -37,21 +75,7 @@ async fn run(ctx: Context, bytes: &[u8]) -> Result<StepResult, StepResult> {
     }
     let mut passages = Vec::new();
     for (id, version) in &cfg.documents {
-        let doc = dispatch(
-            &cfg.index,
-            &cfg.index_contract,
-            &json!({"op":"read","id":id,"version":version}),
-            &format!("read-{id}"),
-        )
-        .await?;
-        let c = &doc["citation"];
-        if c["id"] != *id
-            || c["version"].as_u64() != Some(u64::from(*version))
-            || c["text"].as_str().is_none_or(|s| s.len() > 1600)
-        {
-            return Err(failure(ErrorCode::Incompatible));
-        }
-        passages.push(json!({"id":id,"version":version,"text":c["text"]}));
+        passages.push(passage(&cfg, id, *version).await?);
     }
     let result=dispatch(&cfg.model,&cfg.model_contract,&json!({"instruction":cfg.instruction,"question":req.question,"passages":passages,"output_tokens":cfg.output_tokens,"choices":cfg.choices}),"draft").await?;
     if (!cfg.choices.is_empty() && !cfg.choices.iter().any(|c| result["text"] == *c))

@@ -1,10 +1,11 @@
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, readFileSync, cpSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { issueCredentials } from "../portal/credentials.mjs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { setTimeout as delay } from "node:timers/promises";
+
 import { services } from "../../services.mjs";
 import {
   native,
@@ -14,56 +15,33 @@ import {
   write,
   sha,
 } from "../../travel/runtime.mjs";
-import { models } from "../../models.mjs";
+import { startAdviceModels, adviceAddress } from "./model.mjs";
 process.umask(0o077);
+const portal = process.argv[2] === "--prepare-portal";
+if (
+  portal &&
+  (!process.argv[3] || !["buyer-firm", "seller-firm"].includes(process.argv[4]))
+)
+  throw Error(
+    "Usage: node advice-check.mjs --prepare-portal NEW_DIRECTORY buyer-firm|seller-firm",
+  );
 const receipts = {};
+let prepared = false;
 const local = services(),
-  work = mkdtempSync(join(tmpdir(), "fg-firm-advice-")),
+  work = portal
+    ? resolve(process.argv[3])
+    : mkdtempSync(join(tmpdir(), "fg-firm-advice-")),
   source = fileURLToPath(new URL("./", import.meta.url)),
   built = join(assets, "pr-17/advisory"),
-  addr = "127.0.0.1:49328",
-  tcp = "tcp:connect:" + addr;
+  tcp = "tcp:connect:" + adviceAddress;
+if (portal) mkdirSync(work, { mode: 0o700 });
 try {
-  const cache = join(assets, "pr-07/embedding-models");
-  await models(["gemma3/latest", "all-minilm/22m"], cache);
-  const child = await local.launch("ollama", ["serve"], {
-    stdio: "ignore",
-    env: {
-      ...process.env,
-      OLLAMA_HOST: addr,
-      OLLAMA_MODELS: cache,
-      OLLAMA_NO_CLOUD: "1",
-    },
-  });
-  for (let i = 0; ; i++) {
-    if (child.exitCode !== null || i > 100)
-      throw Error("Local model failed to start");
-    try {
-      if (
-        (
-          await fetch("http://" + addr + "/api/tags", {
-            signal: AbortSignal.timeout(500),
-          })
-        ).ok
-      )
-        break;
-    } catch {}
-    await delay(150);
-  }
-  const warm = await fetch("http://" + addr + "/api/generate", {
-    method: "POST",
-    body: JSON.stringify({
-      model: "gemma3:latest",
-      prompt: "",
-      stream: false,
-      keep_alive: "10m",
-    }),
-    signal: AbortSignal.timeout(180000),
-  });
-  assert.equal((await warm.json()).done, true);
-  const firms = process.argv[3]
-    ? [process.argv[3]]
-    : ["buyer-firm", "seller-firm"];
+  await startAdviceModels(local);
+  const firms = portal
+    ? [process.argv[4]]
+    : process.argv[3]
+      ? [process.argv[3]]
+      : ["buyer-firm", "seller-firm"];
   if (
     firms.some((f) => !["buyer-firm", "seller-firm", "warehouse"].includes(f))
   )
@@ -125,6 +103,18 @@ try {
         max_grants: cap.permissions,
         files: [],
       };
+    }
+    const firmRole = firm === "buyer-firm" ? "buyer_firm" : "seller_firm";
+    if (portal) {
+      identities.operator = make("operator", []);
+      identities[firmRole] = make(firmRole, [
+        ...new Set(
+          Object.keys(def.capabilities)
+            .filter((n) => n !== "customer")
+            .flatMap((n) => identities[n].scopes),
+        ),
+      ]);
+      if (identities.customer) identities.buyer = identities.customer;
     }
     const archive = join(project, "archive");
     mkdirSync(archive);
@@ -293,6 +283,28 @@ try {
         text: bytes.toString(),
       });
     }
+    if (portal) {
+      issueCredentials(
+        work,
+        identities.buyer ? [firmRole, "buyer"] : [firmRole],
+      );
+      write(join(project, "profile.json"), {
+        actor: "operator",
+        workspace_deployment: "durable.json",
+        components: ["RecordDetail@1"],
+        public: {
+          ...Object.fromEntries(
+            Object.keys(def.capabilities).map((n) => [
+              def.application_id + "." + n,
+              [n, bindings[n].contract],
+            ]),
+          ),
+        },
+      });
+      prepared = true;
+      console.log("Private advice workspace prepared", project);
+      continue;
+    }
     for (const [name, cap] of Object.entries(def.capabilities)) {
       const contract = bindings[name].contract;
       await assert.rejects(
@@ -368,10 +380,10 @@ try {
       console.log(JSON.stringify(receipts[name]));
     }
   }
-  if (process.argv[2]) write(process.argv[2], receipts);
+  if (!portal && process.argv[2]) write(process.argv[2], receipts);
 } finally {
   await local.close();
-  if (process.env.FASTGENTIC_RETAIN_ADVICE === "1")
+  if (prepared || process.env.FASTGENTIC_RETAIN_ADVICE === "1")
     console.log("Private test directory", work);
   else rmSync(work, { recursive: true, force: true });
 }

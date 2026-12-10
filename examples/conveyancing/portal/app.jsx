@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
 import { FastgenticRecordDetail } from "@fastgentic/react";
+import { Advice } from "./advice.jsx";
 import { OfferDecision } from "./offer-decision.jsx";
 import { Legal } from "./legal.jsx";
 import { Funding } from "./funding.jsx";
@@ -273,7 +274,11 @@ function App() {
       </header>
       <main id="case-content" tabIndex={-1}>
         {session ? (
-          ["notify", "peer"].includes(session.actor) ||
+          session.routes.some((r) =>
+            ["buyerfirmadvice", "sellerfirmadvice"].includes(r.split(".")[0]),
+          ) ? (
+            <Advice session={session} />
+          ) : ["notify", "peer"].includes(session.actor) ||
             session.routes.some((r) => r.startsWith("buyerlegal.")) ? (
             <Legal key={session.actor} session={session} />
           ) : session.routes.some((r) => r.startsWith("sellerfirm.")) ? (

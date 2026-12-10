@@ -76,7 +76,7 @@ const example = (...parts) => join(root, "examples", ...parts);
 const world = "fastgentic:runtime/application@0.1.0";
 function registry(dir, base = join(lib, "registry")) {
   mkdirSync(dir, { recursive: true });
-  cpSync(base, dir, { recursive: true });
+  cpSync(base, dir, { recursive: true, dereference: true });
   return dir;
 }
 function extension(reg, manifest, name, source = name) {
