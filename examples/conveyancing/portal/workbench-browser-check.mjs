@@ -100,9 +100,14 @@ try {
   if (browser) await browser.close();
   if (child.exitCode === null && child.signalCode === null)
     child.kill("SIGTERM");
-  const kill = setTimeout(() => child.kill("SIGKILL"), 10000);
+  const kill = setTimeout(() => child.kill("SIGKILL"), 180000);
   try {
-    await end;
+    const [code, signal] = await end;
+    assert.deepEqual(
+      [code, signal],
+      [0, null],
+      "Visitor must shut down gracefully",
+    );
     for (const { folder } of workspaces)
       assert.equal(
         existsSync(join(work, folder, "operator.token")),

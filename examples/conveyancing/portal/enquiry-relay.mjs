@@ -89,6 +89,7 @@ export async function watchHandoffs(root, signal) {
         );
       failed = true;
     }
+    if (signal.aborted) return;
     try {
       const received = await relayProposal(
         join(root, "funding/buyerfunding"),
@@ -106,9 +107,11 @@ export async function watchHandoffs(root, signal) {
         );
       proposalFailed = true;
     }
+    if (signal.aborted) return;
     try {
       if (await estateCanCirculate(root))
         await dispatchAgreement(join(root, "sale/coordinator"));
+      if (signal.aborted) return;
       if (await relayFundingAgreement(root))
         console.error("Delivered the accepted revision to buyer funding.");
       agreementFailed = false;
@@ -119,6 +122,7 @@ export async function watchHandoffs(root, signal) {
         );
       agreementFailed = true;
     }
+    if (signal.aborted) return;
     try {
       if (await relaySellerStatement(root))
         console.error("Delivered the reconciled seller statement.");
@@ -145,6 +149,7 @@ export async function watchHandoffs(root, signal) {
           );
         pendingAuthorities.add(role);
       }
+      if (signal.aborted) return;
       try {
         if (await relayInstruction(root, role))
           console.error("Recorded signed " + role + " instructions.");

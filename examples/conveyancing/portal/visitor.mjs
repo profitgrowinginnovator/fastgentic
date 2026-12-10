@@ -112,7 +112,7 @@ export async function serveVisitor(root, procs = services()) {
     stop = resolve;
   });
   const interrupt = () => stop([0, null]);
-  for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, interrupt);
+  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, interrupt);
   try {
     for (const { label, url } of result.gateways) console.log(label, url);
     const [code, signal] = await Promise.race([
@@ -122,12 +122,12 @@ export async function serveVisitor(root, procs = services()) {
     if (code !== 0)
       throw Error("A workspace stopped (" + (signal ?? code) + ")");
   } finally {
-    for (const sig of ["SIGINT", "SIGTERM"]) process.off(sig, interrupt);
     relayController.abort();
     try {
-      await relay;
+      // Close public listeners immediately while an in-flight private delivery settles.
+      await Promise.all([result.close(), relay]);
     } finally {
-      await result.close();
+      for (const sig of ["SIGINT", "SIGTERM"]) process.off(sig, interrupt);
     }
   }
 }
