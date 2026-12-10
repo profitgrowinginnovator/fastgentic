@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { deployFirm, host } from "../deploy.mjs";
 import { read, write, sha } from "../../travel/runtime.mjs";
 const source = fileURLToPath(new URL("./", import.meta.url));
-export async function buyerFirm(dir, authoring) {
+export async function buyerFirm(dir, authoring, workspaceParticipants) {
   mkdirSync(authoring);
   const def = read(join(source, "application.json")),
     caps = def.capabilities;
@@ -51,6 +51,8 @@ export async function buyerFirm(dir, authoring) {
       scopes: ["invoke:state", "execution-store.manage", "fs:state"],
     },
   };
+  if (workspaceParticipants)
+    Object.assign(identities, workspaceParticipants(tenant, caps));
   await deployFirm(dir, authoring, tenant, identities);
   return async (actor, route, input) => {
     const r = await host(

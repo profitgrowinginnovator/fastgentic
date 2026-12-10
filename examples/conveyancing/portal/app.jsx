@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
 import { FastgenticRecordDetail } from "@fastgentic/react";
+import { Funding } from "./funding.jsx";
 import { Enquiry } from "./enquiry.jsx";
 import view from "./case-view.json";
 
@@ -191,6 +192,8 @@ function App() {
         {session ? (
           session.routes.some((r) => r.startsWith("sellerfirm.")) ? (
             <Enquiry key={session.actor} session={session} />
+          ) : session.routes.includes("buyerfunding.settlement_calculate") ? (
+            <Funding key={session.actor} session={session} />
           ) : (
             <Case key={session.actor} session={session} />
           )

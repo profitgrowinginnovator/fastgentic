@@ -31,3 +31,17 @@ fastgentic sdk serve willow-seller/sellerfirm --port 49419 --web-assets willow-s
 Use separate browser sessions for the credentials under `willow-seller/credentials`. As the seller, refresh the enquiry, choose `examples/conveyancing/knowledge/documents/certificate.md`, enter a note and submit. As the seller’s conveyancer, refresh, open the certificate and authorise the response. As the buyer’s conveyancer, refresh and accept or reopen the enquiry. Each action uses the signed seller application. This local buyer-firm inbox exposes authorised responses and closed enquiries.
 
 For an automated run, use a fresh prepared seller workspace and run `node examples/conveyancing/portal/seller-browser-check.mjs willow-seller` after building its web assets. The test uses one fictional certificate and checks the persisted business record independently.
+
+### Compare the accepted offer with the survey proposal
+
+The private buyer-firm ledger starts with an accepted £625,000 offer. The buyer can inspect its funding. The conveyancer can also record a revised price after the survey.
+
+```sh
+node examples/conveyancing/portal/funding-prepare.mjs willow-funding
+node examples/conveyancing/portal/build.mjs willow-funding/web
+fastgentic sdk serve willow-funding/buyerfunding --port 49420 --web-assets willow-funding/web --principal-digests willow-funding/principal-digests.json --token-file willow-funding/operator.token
+```
+
+Sign in with the credential from `willow-funding/credentials/buyer_firm`, select **Read accepted offer**, enter **615000** and submit the proposal. Sign in as the buyer in a second browser and select **Read survey proposal**. The proposed price needs fresh funding confirmation. **Read accepted offer** still shows the original agreement.
+
+For the automated two-session and restart check, prepare a fresh directory, build the web assets and run `node examples/conveyancing/portal/funding-browser-check.mjs willow-funding`.

@@ -1,0 +1,7 @@
+id|status|capability
+local-26911-1796888542645560000|Completed|settlement_calculate
+local-27139-1796888547623136000|Completed|settlement_calculate
+local-27361-1796888552691707000|Completed|offer_propose_revision
+local-27688-1796888557161920000|Completed|settlement_calculate
+local-29371-1796888589041026000|Completed|settlement_calculate
+local-29706-1796888593773732000|Completed|settlement_calculate
