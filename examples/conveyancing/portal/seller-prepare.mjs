@@ -1,3 +1,8 @@
+import {
+  configureTaskListener,
+  configureTaskViews,
+  installSellerTask,
+} from "../../federation/seller-task.mjs";
 import { installSellerDecision } from "../../federation/seller-decision-record.mjs";
 import {
   addResponseReader,
@@ -56,7 +61,10 @@ try {
   cpSync(source, stage, { recursive: true });
   const app = read(join(stage, "application.json")),
     rec = read(join(stage, "records.json"));
-  if (reviewFile === "--federated-inbox") installSellerDecision(stage, rec);
+  if (reviewFile === "--federated-inbox") {
+    installSellerDecision(stage, rec);
+    installSellerTask(stage, app, rec);
+  }
   const fields = {
     case_id: "text",
     subject: "text",
@@ -230,6 +238,7 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       : undefined;
   if (inbox) {
     identities.a2a_peer = inbox.identity;
+    configureTaskListener(dir, firm, inbox, identities);
     const decision = firmInbox({
       tenant,
       permissions: caps.receive_buyer_decision.permissions,
@@ -266,6 +275,7 @@ WHERE r.case_id=?1 AND r.version=?2 AND
     identities,
     () => inbox?.infrastructure,
   );
+  if (inbox) configureTaskViews(firm);
   if (inbox)
     provisionConnection(join(dir, "buyer-peer.json"), inbox.connection);
   const manifest = read(

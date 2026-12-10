@@ -1,3 +1,4 @@
+import { sellerTaskAddress, taskGrants } from "./federation/seller-task.mjs";
 // Reproduce source examples with the qualified native compiler, P3 sysroot and WAC.
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
@@ -221,7 +222,31 @@ if (variant === "federation") {
     const directory = join(dir, name + "-infrastructure");
     mkdirSync(directory, { recursive: true });
     const definition = join(directory, "definition.json");
-    write(definition, read(example("federation/" + name + "-profile.json")));
+    const profile = read(example("federation/" + name + "-profile.json"));
+    if (name === "seller") {
+      profile.bindings.a2a.listeners[sellerTaskAddress] = {
+        target: "track_enquiry",
+        contract: "sellerfirm.track_enquiry@1",
+        task_grants: taskGrants,
+        structured: {
+          schema: "fastgentic.enquiry@1",
+          peer: "buyer-firm",
+          resource_field: "case_id",
+          resource: "FG-CONV-001",
+        },
+        discovery: {
+          name: "Seller enquiry tasks",
+          description:
+            "Track an approved enquiry until the seller authorises a response.",
+          version: "1",
+        },
+        task_lookup: {
+          parent_route: "enquiry_task",
+          input_subscriptions: ["authorised_response"],
+        },
+      };
+    }
+    write(definition, profile);
     write(
       join(directory, "lock.json"),
       compose(definition, join(directory, "infrastructure.wasm")),

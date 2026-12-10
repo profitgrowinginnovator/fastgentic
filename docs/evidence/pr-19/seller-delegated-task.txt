@@ -1,0 +1,2 @@
+Remote child child-cf06a1d1ed7b3acb99db9779285984f07047d3fb305509f11f58485915500329 reported input required after restart. Read-only cancellation was denied; authorised cancellation and its replay recorded one cancellation and preserved the committed enquiry at revision 1.
+Recovered completed seller task child-200de348ba04bdf9cb24e3c74f81d13e5a189655a27accb32185c2f40f9a1a9d with approved execution local-92429-1796932213044267000 and evidence digest 2c08c352051212f84aa5dc919018cc3591883db5e7ffbdd0604fdd56a3729038

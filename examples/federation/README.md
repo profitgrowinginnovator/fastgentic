@@ -90,3 +90,15 @@ node examples/federation/invoice-apps-check.mjs invoice-bridge
 ```
 
 Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. For the signed network and field-technician workflow, run the network incident instructions in the [examples guide](../README.md).
+
+### Track a delegated seller enquiry
+
+Use the buyer legal workspace and its completed countersigned review from the conveyancing example. Select a review that requested the extension certificate. Prepare a fresh private seller directory for each journey. Run the following from the repository root with the federation assets built.
+
+```sh
+node examples/conveyancing/portal/seller-prepare.mjs "$SELLER_PORTAL" --federated-inbox
+node examples/conveyancing/portal/build.mjs "$SELLER_PORTAL/web"
+node examples/federation/seller-task-check.mjs "$BUYER_LEGAL" "$REVIEW_EXECUTION" "$SELLER_PORTAL" complete
+```
+
+Use `cancel` in place of `complete` on a second fresh directory to exercise cancellation after the seller has recorded the question. Both checks start a new signed listener for each SDK request on loopback port 49544. The status credential can observe the original peer task. The control credential can cancel that peer’s delegated child. The seller can reconcile a waiting task after queuing its authorised response with `node examples/federation/recover-seller-task.mjs "$SELLER_PORTAL/sellerfirm" "$TASK_ID"`.
