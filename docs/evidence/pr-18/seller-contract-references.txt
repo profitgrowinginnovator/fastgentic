@@ -1,0 +1,13 @@
+Reproducible signed profile input sellerfirm 50c3f6017345c602980a53db7f5f3256a36d03e6615ac251122bd77b42a38307
+Private seller inbox ready for a signed review
+Verified private contract reference before-review and denied direct seller and buyer-firm access.
+Seller inbox paired with the buyer firm
+{
+  case_id: 'FG-CONV-001',
+  deadline: 1796996234846,
+  question_text: 'Please provide the certificate for the fictional extension.',
+  review_task: 'local-93544-1796909843489718000',
+  revision: 1,
+  subject: 'extension-certificate'
+}
+Verified private contract reference after-review and denied direct seller and buyer-firm access.

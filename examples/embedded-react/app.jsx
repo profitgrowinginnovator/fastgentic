@@ -52,6 +52,19 @@ function NetworkDesk() {
             application="network"
             capability="topology"
             input={{ node }}
+            recordSpec={{
+              component: "RecordDetail@1",
+              title: "Network incident assignment",
+              fields: [
+                { field: "node", label: "Network node", format: "text" },
+                { field: "link", label: "Link status", format: "text" },
+                {
+                  field: "engineer",
+                  label: "Assigned engineer",
+                  format: "text",
+                },
+              ],
+            }}
             label="Read topology record"
           />
         </div>

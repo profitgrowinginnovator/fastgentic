@@ -3,6 +3,7 @@ import {
   Renderer,
   type ComponentRenderProps,
 } from "@json-render/react";
+import { FastgenticRecordDetail } from "./records.js";
 import { useAssistant, useWorkspace } from "./hooks.js";
 import type { AgentInput } from "@fastgentic/client";
 export * from "./hooks.js";
@@ -51,6 +52,7 @@ export function FastgenticWorkspace({
   input,
   executionId,
   onExecution,
+  recordSpec,
   restoreLabel = "Restore previous execution",
   label = "Submit",
   resumeLabel = "Resume",
@@ -60,6 +62,7 @@ export function FastgenticWorkspace({
   capability: string;
   input: unknown;
   executionId?: string;
+  recordSpec?: unknown;
   onExecution?: (value: import("@fastgentic/client").Execution) => void;
   restoreLabel?: string;
   label?: string;
@@ -68,6 +71,16 @@ export function FastgenticWorkspace({
 }) {
   const { execution, busy, error, invoke, resume, restore } =
     useWorkspace(onExecution);
+  let record: unknown = null;
+  const showRecord =
+    recordSpec !== undefined && execution?.status === "completed";
+  if (showRecord && execution.output_json) {
+    try {
+      record = JSON.parse(execution.output_json);
+    } catch {
+      // The catalogue supplies the accessible error view for malformed output.
+    }
+  }
   return (
     <section aria-label={label} aria-busy={busy}>
       <button
@@ -96,9 +109,15 @@ export function FastgenticWorkspace({
         </button>
       )}
       {error && <p role="alert">{errorLabel}</p>}
-      <output aria-live="polite">
-        {execution?.output_json ?? execution?.status}
-      </output>
+      {showRecord ? (
+        <FastgenticRecordDetail spec={recordSpec} record={record} />
+      ) : (
+        <output aria-live="polite">
+          {recordSpec === undefined
+            ? (execution?.output_json ?? execution?.status)
+            : execution?.status}
+        </output>
+      )}
     </section>
   );
 }
