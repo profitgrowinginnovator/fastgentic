@@ -5,3 +5,9 @@ local-27361-1796888552691707000|Completed|offer_propose_revision
 local-27688-1796888557161920000|Completed|settlement_calculate
 local-29371-1796888589041026000|Completed|settlement_calculate
 local-29706-1796888593773732000|Completed|settlement_calculate
+local-33228-1796888657168029000|Completed|settlement_calculate
+local-33450-1796888661741926000|Completed|settlement_calculate
+local-33668-1796888666130511000|Completed|offer_propose_revision
+local-33892-1796888670549326000|Completed|settlement_calculate
+local-34228-1796888675543450000|Completed|settlement_calculate
+local-34447-1796888680099747000|Completed|settlement_calculate

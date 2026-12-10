@@ -29,6 +29,27 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     await buyer.getByRole("button", { name: "Submit survey proposal" }).count(),
     0,
   );
+  const credential = readFileSync(join(work, "credentials", "buyer"), "utf8");
+  const post = (path, key, data) =>
+    fetch(url + path, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(15000),
+    });
+  const exchange = await post("/local-access-token", credential, {});
+  assert.equal(exchange.status, 200);
+  const { access_token } = await exchange.json();
+  const denied = await post(
+    "/invoke/buyerfunding.offer_propose_revision",
+    access_token,
+    { case_id: "FG-CONV-001", revision: 1, price_pence: 60000000 },
+  );
+  assert.equal(denied.status, 403);
+  console.log("Direct buyer proposal denied", denied.status);
   const legal = await login(browser, url, "buyer_firm");
   await click(legal, "Read accepted offer");
   await legal.getByLabel("Proposed price in pounds").fill("615000.00");
