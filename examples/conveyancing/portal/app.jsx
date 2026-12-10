@@ -31,6 +31,7 @@ const roles = {
   coordinator: "Exchange coordinator",
   settlement_clerk: "Settlement clerk",
   clock: "Demo completion clock",
+  aml_specialist: "Gift review specialist",
   funding_officer: "Buyer funding verifier",
   funds_verifier: "Independent funds verifier",
   registrar: "Title registrar",

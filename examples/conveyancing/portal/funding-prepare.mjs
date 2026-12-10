@@ -6,6 +6,7 @@ import {
   giftFlow,
   claimRoutes,
 } from "./gift-workforce.mjs";
+import { installReviewSupport } from "./review-support.mjs";
 import { installFundingSources } from "./funding-source.mjs";
 import { installFundingAgreement } from "./funding-agreement.mjs";
 import { installGiftRecords } from "./gift-records.mjs";
@@ -37,6 +38,15 @@ try {
         work,
         tenant,
         {
+          aml_specialist: {
+            actor: "gift-review-specialist",
+            routes: [
+              read,
+              "current_funding_offer",
+              "read_gift_support",
+              "clear_gift",
+            ],
+          },
           funding_officer: {
             actor: "funding-verifier",
             routes: [
@@ -55,6 +65,8 @@ try {
             routes: [
               read,
               "current_funding_offer",
+              "read_legal_support",
+              "clear_finding",
               propose,
               "read_gift",
               "buyer_readiness",
@@ -80,11 +92,17 @@ try {
           ...caps.receive_agreement.permissions,
         ],
       };
+      ids.support_delivery = {
+        tenant,
+        actor: "private-evidence-collector",
+        scopes: ["invoke:receive_support", ...caps.receive_support.permissions],
+      };
       return ids;
     },
     (stage, def) => {
       installFundingAgreement(stage, def);
       installFundingSources(stage);
+      installReviewSupport(stage, def);
       const fixtureHex = installGiftRecords(stage, def);
       const caps = def.capabilities;
       caps.store_gift = caps.upload_gift;
@@ -113,6 +131,10 @@ try {
           read,
           "current_funding_offer",
           "confirm_source",
+          "read_legal_support",
+          "read_gift_support",
+          "clear_finding",
+          "clear_gift",
           propose,
           "upload_gift",
           "read_gift",

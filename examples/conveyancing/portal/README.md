@@ -241,3 +241,20 @@ The local profile admits the supplied synthetic documents by content. The editor
 The demo has no antivirus scanner. For an editor that accepts arbitrary uploads, the editor provider must quarantine incoming bytes and issue its digest attestation only after a clean scan and document validation. A missing verdict, a scan error or a changed digest must leave the file unavailable for preview, download and review. Arbitrary customer document intake remains unqualified.
 
 In **Funding and gifts**, the separate `funding/credentials/funding_officer` credential can confirm the sources behind the accepted price. Select **Read accepted offer**, choose a source, enter its amount and select its document. For the original offer, use `mortgage.md` (£500,000), `savings.md` (£100,000) and `gift.md` (£25,000). For the accepted £615,000 revision, use `mortgage-revised.md` (£500,000), `savings-revised.md` (£90,000) and the same gift declaration. Refresh the accepted offer to see the verified count. Funding verification and human clearance have separate counts.
+
+### Clear the buyer firm's findings and request exchange
+
+Keep the visitor directory private. In **Buyer funding**, the funding verifier checks the mortgage, savings and gift documents against the accepted offer. The buyer firm claims the submitted gift declaration. In **Advice**, the buyer firm runs the AML worker and keeps its execution receipt. After both seller enquiries have been accepted, the operator can collect evidence for the three decisions. Substitute the offer revision and the firm's AML execution ID from the browser.
+
+```sh
+node examples/conveyancing/portal/collect-review-support.mjs willow-visitor REVISION AML_EXECUTION_ID
+```
+
+The buyer conveyancer signs in to **Buyer funding**, opens the accepted offer, reads the evidence for each legal finding and approves each separately. The gift review specialist uses the credential in `funding/credentials/aml_specialist` to review the gift declaration and AML draft. The signed store checks the offer revision, finding version, evidence digest and collector's attestation for each decision.
+
+After both clients have agreed a date and the settlement clerk has reconciled the ledger, prepare one request per firm. These commands derive the requests from the firm's verified case records. Each conveyancer inspects and signs their own request in **Sale and dates**.
+
+```sh
+node examples/conveyancing/portal/exchange-authority.mjs visitor-request willow-visitor buyer REVISION buyer-request.json
+node examples/conveyancing/portal/exchange-authority.mjs visitor-request willow-visitor seller REVISION seller-request.json
+```
