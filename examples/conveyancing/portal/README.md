@@ -233,3 +233,9 @@ In **Seller enquiries**, the seller conveyancer opens the original contract pack
 For title research, claim the contract as the buyer conveyancer and choose **Research title covenant**, then **Collect research**. Open the title-register citation to read the passage used by the reviewer’s delegated execution.
 
 When the seller needs to provide consent as well as a completion certificate, enter both questions before submitting the reviewed DOCX. The independent peer sees both questions before countersigning. In **Seller enquiries**, use **Evidence subject** to switch between them. Use `certificate.md` for the extension enquiry and `covenant-consent.md` for the consent enquiry. Each enquiry has its own attachment, review history and acceptance.
+
+### Which documents can enter the demo?
+
+The local profile admits the supplied synthetic documents by content. The editor provider checks the assigned case, task revision and case-scoped filesystem grant. It accepts a returned DOCX only when its original and revised SHA-256 digests match the case editor’s attestation. Unrecognised or changed bytes fail before a version is attached. The preview checks the digest, reads only the bounded Word document XML part and rejects DTD and entity declarations. The gift and seller evidence flows likewise accept the configured fixture bytes for their document type.
+
+The demo has no antivirus scanner. For an editor that accepts arbitrary uploads, the editor provider must quarantine incoming bytes and issue its digest attestation only after a clean scan and document validation. A missing verdict, a scan error or a changed digest must leave the file unavailable for preview, download and review. Arbitrary customer document intake remains unqualified.
