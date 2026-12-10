@@ -1,0 +1,6 @@
+Evidence ready for human review covenant_consent d41a49a2bb7614e0e8785284e65a0cb20b283c06631cf58df6983d441d4934b0
+Evidence ready for human review missing_certificate 5ff7c361be40c4aaa743abdd134dca9a36f094cae85e31c228ac6b6c8f05b7b1
+Evidence ready for human review gifted_deposit e3b84967e560cd832eb5a8d9467361e6560f0494c1957ba722e4ed4dea7d8623
+buyer_firm missing_certificate Decision recorded · local-17795-1796921774679210000
+buyer_firm covenant_consent Decision recorded · local-18687-1796921794735772000
+aml_specialist gifted_deposit Decision recorded · local-21029-1796921842028339000

@@ -284,7 +284,11 @@ async function checkVisitorNegotiation(work, pages, lawyer, estate) {
     await button(lawyer, "Submit survey proposal").click();
     await lawyer.getByText("requires_confirmation", { exact: true }).waitFor();
     const circulate = button(estate, "Check survey proposal");
-    if (await circulate.count()) {
+    const profile = JSON.parse(
+      readFileSync(join(work, "portfolio/estatefirm/deployment.json"), "utf8"),
+    );
+    if (profile.routes.circulate_survey_offer) {
+      await circulate.waitFor();
       await waitForRow(
         "SELECT 1 FROM offer WHERE status='proposed' AND price_pence=?",
         61500000,
