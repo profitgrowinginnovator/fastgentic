@@ -92,7 +92,15 @@ export async function refreshCase(page) {
     { exact: true },
   );
   for (let attempt = 0; attempt < 2; attempt++) {
+    await page.bringToFront();
     await refresh.click();
+    await page
+      .getByRole("button", {
+        name: "Refresh case",
+        disabled: false,
+        exact: true,
+      })
+      .waitFor({ timeout: 150000 });
     await record.or(unavailable).first().waitFor({ timeout: 150000 });
     if (await record.isVisible()) return;
   }

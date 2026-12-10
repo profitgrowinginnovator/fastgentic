@@ -50,6 +50,7 @@ function access(credential) {
   const getAccessToken = async () => {
     if (closed) throw Error("Signed out");
     if (token && Date.now() < until) return token;
+    const requestedAt = Date.now();
     const response = await fetch("/local-access-token", {
       method: "POST",
       headers: {
@@ -57,13 +58,13 @@ function access(credential) {
         Authorization: "Bearer " + credential,
       },
       body: "{}",
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(30000),
       cache: "no-store",
     });
     if (!response.ok || closed) throw Error("Invalid credential");
     const data = await response.json();
     token = data.access_token;
-    until = Date.now() + (data.expires_in - 2) * 1000;
+    until = requestedAt + (data.expires_in - 2) * 1000;
     return token;
   };
   const client = new FastgenticClient({
