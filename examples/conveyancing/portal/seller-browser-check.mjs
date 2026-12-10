@@ -22,7 +22,10 @@ export async function checkSellerEnquiry(work, url, browser, mode, contexts) {
     return page;
   }
   const [seller, lawyer, buyer] = await Promise.all(
-    ["seller", "seller_firm", "buyer_firm"].map(signIn),
+    (mode === "--authorise-only"
+      ? ["seller", "seller_firm"]
+      : ["seller", "seller_firm", "buyer_firm"]
+    ).map(signIn),
   );
   const button = (page, name) =>
     page.getByRole("button", { name, exact: true });
@@ -135,9 +138,11 @@ export async function checkSellerEnquiry(work, url, browser, mode, contexts) {
     await refresh(buyer);
     await buyer.getByText("closed", { exact: true }).waitFor();
   } else {
-    await refresh(buyer);
-    await buyer.getByRole("alert").waitFor();
-    assert.equal(await buyer.locator("main code").count(), 0);
+    if (buyer) {
+      await refresh(buyer);
+      await buyer.getByRole("alert").waitFor();
+      assert.equal(await buyer.locator("main code").count(), 0);
+    }
     await refresh(seller);
     await seller.getByText("open", { exact: true }).waitFor();
     await seller
@@ -161,6 +166,33 @@ export async function checkSellerEnquiry(work, url, browser, mode, contexts) {
     await button(lawyer, "Authorise response").click();
     await lawyer.getByText("authorised", { exact: true }).waitFor();
     await lawyer.screenshot({ path: join(shots, "seller-firm-enquiry.png") });
+    if (mode === "--authorise-only") {
+      const db = new DatabaseSync(
+        join(work, "sellerfirm/sql/business.sqlite"),
+        { readOnly: true },
+      );
+      try {
+        const row = db
+          .prepare(
+            "SELECT status,revision,evidence FROM question WHERE case_id=? AND subject=?",
+          )
+          .get("FG-CONV-001", "extension-certificate");
+        assert.equal(row.status, "authorised");
+        assert.equal(row.revision, 3);
+        assert.match(row.evidence, /^[a-f0-9]{64}$/);
+        assert.deepEqual(errors, []);
+        console.log(
+          "Authenticated seller uploaded the certificate and seller conveyancer reviewed and authorised revision",
+          row.revision,
+          "with evidence digest",
+          row.evidence,
+        );
+      } finally {
+        db.close();
+      }
+      return;
+    }
+
     await refresh(buyer);
     await buyer.getByText("authorised", { exact: true }).waitFor();
     await buyer

@@ -130,13 +130,12 @@ impl Target {
             {
                 return None;
             }
-            if let Some(field) = &self.message_id_field {
-                if payload
+            if let Some(field) = &self.message_id_field
+                && payload
                     .insert(field.clone(), msg["messageId"].clone())
                     .is_some()
-                {
-                    return None;
-                }
+            {
+                return None;
             }
             return serde_json::to_vec(&payload).ok();
         }

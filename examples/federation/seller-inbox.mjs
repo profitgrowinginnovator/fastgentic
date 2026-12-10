@@ -38,3 +38,32 @@ export function sellerInbox(tenant, permissions, address = "127.0.0.1:49539") {
 export function provisionConnection(path, connection) {
   writeFileSync(path, JSON.stringify(connection), { flag: "wx", mode: 0o600 });
 }
+
+export function addResponseReader(inbox, permissions) {
+  const address = "127.0.0.1:49540",
+    token = randomBytes(32).toString("hex");
+  const grants = [
+    "tcp:listen:" + address,
+    "http:token-sha256:" + sha(token),
+    "invoke:enquiry_inbox",
+    ...permissions,
+  ];
+  inbox.infrastructure.routes.mcp = {
+    capability: "mcp",
+    contract: "adapter.mcp@1",
+    max_grants: grants,
+    files: [],
+  };
+  return {
+    identity: {
+      actor: "assigned-buyer-reader",
+      tenant: inbox.identity.tenant,
+      scopes: ["invoke:mcp", ...grants],
+    },
+    connection: {
+      origin: "http://" + address,
+      token,
+      recipient: inbox.identity.tenant,
+    },
+  };
+}

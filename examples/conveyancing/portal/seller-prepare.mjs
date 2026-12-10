@@ -1,3 +1,8 @@
+import {
+  addResponseReader,
+  sellerInbox,
+  provisionConnection,
+} from "../../federation/seller-inbox.mjs";
 import { installSellerAttachments } from "./seller-attachments.mjs";
 import { approvedEnquiries } from "./enquiry-delivery.mjs";
 import { installSellerStatement } from "./seller-statement.mjs";
@@ -26,8 +31,9 @@ if (!where || !reviewFile)
   throw Error(
     "Usage: node examples/conveyancing/portal/seller-prepare.mjs NEW_DIRECTORY REVIEW_RECEIPT.json",
   );
-const review =
-    reviewFile === "--await-review" ? null : read(resolve(reviewFile)),
+const review = ["--await-review", "--federated-inbox"].includes(reviewFile)
+    ? null
+    : read(resolve(reviewFile)),
   case_id = "FG-CONV-001";
 if (
   review &&
@@ -215,7 +221,28 @@ WHERE r.case_id=?1 AND r.version=?2 AND
     scopes: ["invoke:raise_enquiry", ...caps.raise_enquiry.permissions],
   };
   const firm = join(dir, "sellerfirm");
-  await deployFirm(firm, stage, tenant, identities);
+  const inbox =
+    reviewFile === "--federated-inbox"
+      ? sellerInbox(tenant, caps.raise_enquiry.permissions)
+      : undefined;
+  if (inbox) {
+    identities.a2a_peer = inbox.identity;
+    const reader = addResponseReader(inbox, caps.enquiry_inbox.permissions);
+    identities.mcp_reader = reader.identity;
+    provisionConnection(
+      join(dir, "buyer-response-peer.json"),
+      reader.connection,
+    );
+  }
+  await deployFirm(
+    firm,
+    stage,
+    tenant,
+    identities,
+    () => inbox?.infrastructure,
+  );
+  if (inbox)
+    provisionConnection(join(dir, "buyer-peer.json"), inbox.connection);
   const manifest = read(
     fileURLToPath(
       new URL("../knowledge/documents/index.json", import.meta.url),

@@ -1,0 +1,43 @@
+# Send a countersigned enquiry to another firm
+
+Use a completed [buyer-legal browser review](../conveyancing/portal/README.md). The buyer and independent reviewer must have approved at least one enquiry. Keep the original review execution ID. The sender checks the buyer's local execution record before contacting the seller.
+
+From the repository root, prepare a fresh local seller workspace using the qualified example development toolchain.
+
+```sh
+npm ci --ignore-scripts --prefix examples/federation
+node examples/build.mjs travel
+node examples/build.mjs parallel
+node examples/build.mjs federation
+node examples/conveyancing/portal/seller-prepare.mjs willow-seller --federated-inbox
+node examples/conveyancing/portal/build.mjs willow-seller/web
+```
+
+The setup creates a private, one-hour development profile. Provision the generated `willow-seller/buyer-peer.json` to the buyer worker as a private file. It authorises enquiries for one fictional case. The sender only needs its own review workspace and this file.
+
+Start the seller in one terminal. For a single approved question use two requests, one for discovery and one for the message. For two approved questions use three.
+
+```sh
+node examples/federation/receive-enquiries.mjs willow-seller 2
+```
+
+In the buyer terminal, substitute the actual execution ID and private connection path.
+
+```sh
+node examples/federation/buyer-enquiry.mjs willow-legal/buyerlegal REVIEW_EXECUTION BUYER_PEER_FILE
+```
+
+After the listener exits, exercise the seller and conveyancer roles in Chromium. The seller uploads the synthetic certificate and the conveyancer inspects it before authorising revision 3. The test writes a screenshot under `willow-seller/screenshots`.
+
+```sh
+node examples/conveyancing/portal/seller-browser-check.mjs willow-seller --authorise-only
+```
+
+These commands qualify local loopback delivery and the seller's human review. The bounded listener releases the private execution store before the browser gateway opens it.
+
+The buyer also has a separate, read-only MCP credential. To check what a text-only client can see, run the pending check after delivering the question and before opening the browser. Run the authorised check after the browser test exits.
+
+```sh
+node examples/federation/response-reader-check.mjs willow-seller pending
+node examples/federation/response-reader-check.mjs willow-seller authorised
+```

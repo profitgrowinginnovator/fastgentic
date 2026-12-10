@@ -1,6 +1,7 @@
 {
   "adapters": [
-    "a2a@1"
+    "a2a@1",
+    "mcp@1"
   ],
   "profile": "seller-enquiries",
   "providers": {
@@ -26,6 +27,64 @@
         "version": "1",
         "description": "Submit a case-scoped enquiry from the assigned buyer firm."
       }
+    },
+    "mcp": {
+      "tools": [
+        {
+          "name": "enquiry_inbox",
+          "contract": "sellerfirm.enquiry_inbox@1",
+          "description": "Read the authorised seller response for the assigned extension enquiry.",
+          "bound_input": {
+            "case_id": "FG-CONV-001",
+            "subject": "extension-certificate"
+          },
+          "schema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "case_id": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "question_text": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "case_id",
+              "subject",
+              "status",
+              "revision",
+              "evidence",
+              "question_text",
+              "reason",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
     }
   }
 }

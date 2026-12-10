@@ -13,11 +13,28 @@ const SCRIPT_HASH: &str = "Xss5Bg/gbqNtr9Cw9BeOt0SYE+ZqcZg/YD6jqcSizQk=";
 
 struct Tool {
     entry: Value,
+    app: Option<AppResource>,
+}
+struct AppResource {
     uri: String,
     html: String,
 }
 impl Tool {
     fn load(entry: &Value) -> Result<Self, ErrorCode> {
+        if let Some(input) = entry.get("bound_input") {
+            if !input.is_object()
+                || entry.get("form").is_some()
+                || entry["schema"]
+                    != json!({"type":"object","properties":{},"additionalProperties":false})
+                || !entry["description"].is_string()
+            {
+                return Err(ErrorCode::Incompatible);
+            }
+            return Ok(Self {
+                entry: entry.clone(),
+                app: None,
+            });
+        }
         let config = hex::encode(
             serde_json::to_vec(&json!({"name":entry["name"],"form":entry["form"]}))
                 .map_err(|_| ErrorCode::Incompatible)?,
@@ -31,8 +48,7 @@ impl Tool {
         );
         Ok(Self {
             entry: entry.clone(),
-            uri,
-            html,
+            app: Some(AppResource { uri, html }),
         })
     }
     fn name(&self) -> &str {
@@ -84,19 +100,20 @@ async fn request(
     };
     match method {
         "tools/list" => Ok(json!({"tools":visible().map(|t|{
-            let mut v=json!({"name":t.name(),"inputSchema":t.entry["schema"],"outputSchema":t.entry["output"],"description":t.entry["form"]["title"]});
-            if session.ui {v["_meta"]=json!({"ui":{"resourceUri":t.uri}})}
+            let mut v=json!({"name":t.name(),"inputSchema":t.entry["schema"],"outputSchema":t.entry["output"],"description":t.entry.get("description").unwrap_or(&t.entry["form"]["title"])});
+            if let Some(app) = t.app.as_ref().filter(|_|session.ui) {v["_meta"]=json!({"ui":{"resourceUri":app.uri}})}
             v
         }).collect::<Vec<_>>()})),
         "resources/list" => Ok(
-            json!({"resources":visible().filter(|_|session.ui).map(|t|json!({"uri":t.uri,"name":t.name(),"mimeType":MIME})).collect::<Vec<_>>()}),
+            json!({"resources":visible().filter(|_|session.ui).filter_map(|t|t.app.as_ref().map(|app|json!({"uri":app.uri,"name":t.name(),"mimeType":MIME}))).collect::<Vec<_>>()}),
         ),
         "resources/read" => {
-            let t = visible()
-                .find(|t| session.ui && p["uri"] == t.uri)
+            let app = visible()
+                .filter_map(|t| t.app.as_ref())
+                .find(|app| session.ui && p["uri"] == app.uri)
                 .ok_or((-32002, "Resource unavailable"))?;
             Ok(
-                json!({"contents":[{"uri":t.uri,"mimeType":MIME,"text":t.html,"_meta":{"ui":{"csp":{"connectDomains":[],"resourceDomains":[]}}}}]}),
+                json!({"contents":[{"uri":app.uri,"mimeType":MIME,"text":app.html,"_meta":{"ui":{"csp":{"connectDomains":[],"resourceDomains":[]}}}}]}),
             )
         }
         "tools/call" => {
@@ -106,12 +123,20 @@ async fn request(
             let args = p["arguments"]
                 .as_object()
                 .ok_or((-32602, "Invalid arguments"))?;
-            let field = t.entry["form"]["field"]["name"]
-                .as_str()
-                .ok_or((-32603, "Invalid catalogue"))?;
-            if args.len() != 1 || !args.get(field).is_some_and(Value::is_boolean) {
-                return Err((-32602, "Invalid arguments"));
-            }
+            let input = if let Some(bound) = t.entry.get("bound_input") {
+                if !args.is_empty() {
+                    return Err((-32602, "This tool takes no arguments"));
+                }
+                bound
+            } else {
+                let field = t.entry["form"]["field"]["name"]
+                    .as_str()
+                    .ok_or((-32603, "Invalid catalogue"))?;
+                if args.len() != 1 || !args.get(field).is_some_and(Value::is_boolean) {
+                    return Err((-32602, "Invalid arguments"));
+                }
+                &p["arguments"]
+            };
             if let Some(action) = p.get("_meta").and_then(|m| m.get("fastgentic/action"))
                 && (!session.ui
                     || action["session"] != session.id
@@ -127,7 +152,7 @@ async fn request(
                     .as_str()
                     .ok_or((-32603, "Invalid contract"))?
                     .into(),
-                p["arguments"].to_string().into_bytes(),
+                input.to_string().into_bytes(),
                 format!("call-{}", session.revision),
             )
             .await;
