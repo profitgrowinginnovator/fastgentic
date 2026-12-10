@@ -1,3 +1,4 @@
+import { installSellerAttachments } from "./seller-attachments.mjs";
 import { approvedEnquiries } from "./enquiry-delivery.mjs";
 import { installSellerStatement } from "./seller-statement.mjs";
 // Start from the private seller application and a separately authorised local buyer-firm inbox.
@@ -27,8 +28,7 @@ if (!where || !reviewFile)
   );
 const review =
     reviewFile === "--await-review" ? null : read(resolve(reviewFile)),
-  case_id = "FG-CONV-001",
-  subject = "extension-certificate";
+  case_id = "FG-CONV-001";
 if (
   review &&
   (review.case_id !== case_id ||
@@ -240,24 +240,7 @@ WHERE r.case_id=?1 AND r.version=?2 AND
         bytes.toString("utf8"),
       );
     }
-    for (const [document, id] of [
-      [subject, "certificate"],
-      ["covenant-consent", "covenant-consent"],
-    ]) {
-      const doc = manifest.find((entry) => entry.id === id);
-      const bytes = readFileSync(
-        new URL("../knowledge/documents/" + doc.path, import.meta.url),
-      );
-      if (
-        doc.owner !== "seller-firm" ||
-        createHash("sha256").update(bytes).digest("hex") !== doc.sha256
-      )
-        throw Error("Seller attachment does not match its manifest");
-      db.prepare("INSERT INTO allowed_attachment VALUES(?,?)").run(
-        document,
-        bytes.toString("hex"),
-      );
-    }
+    installSellerAttachments(db, manifest);
   } finally {
     db.close();
   }
