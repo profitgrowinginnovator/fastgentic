@@ -1,0 +1,2 @@
+http://127.0.0.1:49534/mcp
+Response lost after commit; one original submission, availability reconciled, identical key recovered the sole supplier receipt.
