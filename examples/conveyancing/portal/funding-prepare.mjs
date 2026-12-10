@@ -6,6 +6,7 @@ import {
   giftFlow,
   claimRoutes,
 } from "./gift-workforce.mjs";
+import { installFundingSources } from "./funding-source.mjs";
 import { installFundingAgreement } from "./funding-agreement.mjs";
 import { installGiftRecords } from "./gift-records.mjs";
 import { participants } from "./credentials.mjs";
@@ -36,6 +37,15 @@ try {
         work,
         tenant,
         {
+          funding_officer: {
+            actor: "funding-verifier",
+            routes: [
+              read,
+              "current_funding_offer",
+              "confirm_source",
+              "buyer_readiness",
+            ],
+          },
           buyer: {
             actor: "sarah",
             routes: [read, "current_funding_offer", "upload_gift"],
@@ -74,6 +84,7 @@ try {
     },
     (stage, def) => {
       installFundingAgreement(stage, def);
+      installFundingSources(stage);
       const fixtureHex = installGiftRecords(stage, def);
       const caps = def.capabilities;
       caps.store_gift = caps.upload_gift;
@@ -101,6 +112,7 @@ try {
         [
           read,
           "current_funding_offer",
+          "confirm_source",
           propose,
           "upload_gift",
           "read_gift",

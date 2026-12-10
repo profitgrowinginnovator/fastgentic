@@ -1,4 +1,5 @@
 import { FastgenticFileUpload } from "@fastgentic/react";
+import { SourceConfirmation } from "./funding-source.jsx";
 import { GiftInbox } from "./gift-inbox.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -158,6 +159,16 @@ export function Funding({ session }) {
         <>
           <FastgenticRecordDetail spec={presentation} record={entry.row} />
           <FastgenticFinancialBreakdown spec={breakdown} record={entry.row} />
+          {entry.row.status === "accepted" &&
+            session.routes.includes("buyerfunding.confirm_source") && (
+              <SourceConfirmation
+                key={entry.row.revision}
+                revision={entry.row.revision}
+                confirm={(input, signal) =>
+                  invoke(session, signal, "confirm_source", input)
+                }
+              />
+            )}
           {entry.readiness && (
             <FastgenticRecordDetail
               spec={readiness}
