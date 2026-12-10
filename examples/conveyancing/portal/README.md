@@ -208,7 +208,7 @@ The signature binds the case, client, availability and expiry. Replaying the ide
 Before countersignature, the assigned author can withdraw a submission. An independent peer can inspect the document and return it for revision. Refresh the author’s inbox, update the findings and submit again. The same task keeps its claim, original document and revision history. A stale countersignature is rejected.
 
 
-In the bundled visitor, a submitted buyer-firm price proposal is automatically delivered to the sale coordinator. The launcher opens a durable agreement and publishes a price request for each client in turn. In **Sale and dates**, the buyer selects **Check proposed price**, chooses their personal key and signs. The seller repeats this in a separate session. **Check instruction delivery** looks up the saved receipt. Restarting the launcher resumes the same agreement. The accepted price changes only after both decisions are delivered.
+In the bundled visitor, a submitted buyer-firm price proposal is automatically delivered to the sale coordinator. The estate agent signs in to **Estate portfolio**, selects **Check survey proposal**, verifies the amount and chooses **Request both client decisions**. The launcher then opens the durable agreement and publishes a price request for each client in turn. In **Sale and dates**, the buyer selects **Check proposed price**, chooses their personal key and signs. The seller repeats this in a separate session. **Check instruction delivery** looks up the saved receipt. Restarting the launcher resumes the same agreement. The accepted price changes only after both decisions are delivered.
 
 To cancel a claimed document review, the current reviewer selects **Cancel claimed review**. The task leaves the workforce inbox. Deliver the usual notification and choose **Collect review outcome** as the case operator. Opening another review creates a fresh execution and preserves the cancelled one.
 
@@ -258,3 +258,11 @@ After both clients have agreed a date and the settlement clerk has reconciled th
 node willow-visitor/exchange-authority.mjs visitor-request willow-visitor buyer REVISION buyer-request.json
 node willow-visitor/exchange-authority.mjs visitor-request willow-visitor seller REVISION seller-request.json
 ```
+
+### Session, event and trace contracts
+
+Each of the six gateway origins issues its own short-lived access tokens. A client supplies the role credential to `/local-access-token`, uses `identity()` and `discover()` to select its actions, and calls `invoke()` with the application, capability and JSON input. A runnable receipt supplies the execution ID for `resume()`. A waiting execution persists across gateway and browser restarts. Reauthenticate to the same origin and retrieve the assigned work there. The human who claims a task uses a separate reviewer-owned execution for delegated research. [Client implementation](../../../sdk/packages/client/src/index.ts) · [Gateway session and access binding](app.jsx)
+
+The shared sale projection contains the offer revision and a separate monotonically increasing public sequence. A participant can reconnect using the last observed sequence, read the authoritative snapshot and render one notification for the change. Private task revisions and case stages belong to their issuing applications. Correlate cross-firm instructions by signed case ID, offer revision and originating execution. Include the originating deployment when comparing execution IDs across hosts. [SDK observation API](../../../sdk/packages/client/src/projection.ts) · [Public sequence](case-cursor.sql) · [Reconnect control](case-updates.jsx)
+
+The browser qualification exports Chromium trace events for at most 256 completed gateway POST requests. Each role session has an anonymous lane. The trace contains allowlisted paths, response status, start time and duration. Use the signed execution and business receipts for outcome and authority checks. Credentials, request bodies, retrieved documents and model output stay out of the browser trace. [Recorder](browser-trace.mjs) · [Five-role sample](../../../docs/evidence/pr-18/intake-trace.json)

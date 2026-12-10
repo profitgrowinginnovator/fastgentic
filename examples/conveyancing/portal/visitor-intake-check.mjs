@@ -45,7 +45,12 @@ export async function checkVisitorIntake(
       await page.getByText("£625,000.00", { exact: true }).waitFor();
     }
     const lawyer = await login("buyer_firm", "funding", "Funding and gifts");
-    await checkVisitorNegotiation(work, pages, lawyer);
+    await checkVisitorNegotiation(
+      work,
+      pages,
+      lawyer,
+      await login("estate_agent", "portfolio", "Estate portfolio"),
+    );
     return;
   }
   const ledger = new DatabaseSync(
@@ -238,11 +243,16 @@ export async function checkVisitorIntake(
     );
   }
   if (["--negotiation", "--case-review"].includes(phase))
-    await checkVisitorNegotiation(work, pages, lawyer);
+    await checkVisitorNegotiation(
+      work,
+      pages,
+      lawyer,
+      await login("estate_agent", "portfolio", "Estate portfolio"),
+    );
 }
 
 // Observe the real relay before each client acts. Both signatures are made in the original sale sessions.
-async function checkVisitorNegotiation(work, pages, lawyer) {
+async function checkVisitorNegotiation(work, pages, lawyer, estate) {
   const db = new DatabaseSync(
     join(work, "sale/coordinator/sql/business.sqlite"),
     { readOnly: true },
@@ -273,6 +283,36 @@ async function checkVisitorNegotiation(work, pages, lawyer) {
     await lawyer.getByLabel("Proposed price in pounds").fill("615000.00");
     await button(lawyer, "Submit survey proposal").click();
     await lawyer.getByText("requires_confirmation", { exact: true }).waitFor();
+    const circulate = button(estate, "Check survey proposal");
+    if (await circulate.count()) {
+      await waitForRow(
+        "SELECT 1 FROM offer WHERE status='proposed' AND price_pence=?",
+        61500000,
+      );
+      const estateStore = new DatabaseSync(
+        join(work, "portfolio/estatefirm/sql/business.sqlite"),
+        { readOnly: true },
+      );
+      try {
+        const deadline = Date.now() + 180000;
+        while (
+          !estateStore
+            .prepare(
+              "SELECT 1 FROM offer WHERE case_id=? AND revision=2 AND status='proposed'",
+            )
+            .get("FG-CONV-001")
+        ) {
+          if (Date.now() > deadline)
+            throw Error("Timed out waiting for estate offer delivery");
+          await delay(500);
+        }
+      } finally {
+        estateStore.close();
+      }
+      await circulate.click();
+      await button(estate, "Request both client decisions").click();
+      await estate.getByText(/Client decisions requested · local-/).waitFor();
+    }
     let execution;
     for (const role of ["buyer", "seller"]) {
       const request = await waitForRow(

@@ -1,3 +1,4 @@
+import { estateCanCirculate } from "./estate-price-relay.mjs";
 import { relayFundingAgreement } from "./funding-agreement.mjs";
 import { relayAuthority } from "./authority-relay.mjs";
 import { relaySellerStatement } from "./seller-statement.mjs";
@@ -106,7 +107,8 @@ export async function watchHandoffs(root, signal) {
       proposalFailed = true;
     }
     try {
-      await dispatchAgreement(join(root, "sale/coordinator"));
+      if (await estateCanCirculate(root))
+        await dispatchAgreement(join(root, "sale/coordinator"));
       if (await relayFundingAgreement(root))
         console.error("Delivered the accepted revision to buyer funding.");
       agreementFailed = false;

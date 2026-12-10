@@ -1,3 +1,4 @@
+import { OfferCoordination } from "./offer-coordination.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { FastgenticRecordTable } from "@fastgentic/react";
 const spec = {
@@ -65,6 +66,9 @@ export function Portfolio({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Sales portfolio</h1>
+      {session.routes.includes("estatefirm.circulate_survey_offer") && (
+        <OfferCoordination session={session} />
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();

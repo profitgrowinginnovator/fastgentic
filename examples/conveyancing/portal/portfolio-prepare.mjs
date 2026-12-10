@@ -1,6 +1,7 @@
 // The estate firm's private sales book contains only synthetic listing and progress data.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { addOfferCoordination } from "./offer-coordination.mjs";
 import { recordInstaller } from "./record-installer.mjs";
 import { participants } from "./credentials.mjs";
 import { deployFirm, host } from "../deploy.mjs";
@@ -57,6 +58,7 @@ try {
       ],
     ],
   );
+  addOfferCoordination(stage, rec);
   write(join(stage, "records.json"), rec);
   write(join(stage, "application.json"), {
     $include: ["records.json"],
@@ -64,6 +66,9 @@ try {
     version: "0.3.0",
     application_id: "estatefirm",
     exports: {
+      pending_survey_offer: { protocols: [] },
+      circulate_survey_offer: { protocols: [] },
+      receive_survey_offer: { protocols: [] },
       browse_sales: { protocols: [] },
       record_listing: { protocols: [] },
     },
@@ -75,11 +80,24 @@ try {
     {
       estate_agent: {
         actor: "estate-agent",
-        routes: ["browse_sales", "record_listing"],
+        routes: [
+          "browse_sales",
+          "record_listing",
+          "pending_survey_offer",
+          "circulate_survey_offer",
+        ],
       },
     },
     rec.capabilities,
   );
+  identities.offer_delivery = {
+    tenant: "willow-estate-firm",
+    actor: "coordinator-price-delivery",
+    scopes: [
+      "invoke:receive_survey_offer",
+      ...rec.capabilities.receive_survey_offer.permissions,
+    ],
+  };
   await deployFirm(dir, stage, "willow-estate-firm", identities);
   for (const [case_id, property, price, status] of [
     ["FG-CONV-001", "18 Willow Avenue", 62500000, "sale_agreed"],
@@ -103,6 +121,12 @@ try {
     workspace_deployment: "deployment.json",
     components: ["RecordTable@1"],
     public: {
+      ...Object.fromEntries(
+        ["pending_survey_offer", "circulate_survey_offer"].map((r) => [
+          "estatefirm." + r,
+          [r, "estatefirm." + r + "@1"],
+        ]),
+      ),
       "estatefirm.browse_sales": ["browse_sales", "estatefirm.browse_sales@1"],
     },
   });
