@@ -307,7 +307,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     stdin=sql.encode(),
                 )
 
-                def discover(query):
+                def discover():
+                    query = "SELECT id FROM fg_dispatch.ready ORDER BY sequence LIMIT 4"
                     value = admin(f"SET ROLE {reader}; " + query, database)
                     return value.decode().strip().splitlines()
 
@@ -318,24 +319,21 @@ with tempfile.TemporaryDirectory() as tmp:
                     ).strip()
                     == b"f"
                 )
-                tick = runpy.run_path(str(root / "deployment/dispatcher/tick.py"))[
-                    "tick"
-                ]
-
-                def resume(execution):
-                    result = check("resume", "POST", {"execution": execution})
-                    assert json.loads(result["output_json"]) == {"message": "hello"}
-                    return result
-
-                assert tick(discover, resume) == 1
-                assert tick(discover, resume) == 0
+                # Probe the app image and scheduler view across replacement. The separate
+                # cloud-job image test drives the native dispatcher over authenticated HTTP.
+                ready = discover()
+                assert len(ready) == 1, ready
+                result = check("resume", "POST", {"execution": ready[0]})
+                assert result["execution"] == ready[0] and result["status"] == "completed"
+                assert json.loads(result["output_json"]) == {"message": "hello"}
+                assert discover() == []
                 counts = admin(
                     "SELECT count(*),count(*) FILTER (WHERE state='receipt') FROM fastgentic_state.effects",
                     database,
                 ).strip()
                 assert counts == b"1|1", counts
                 print(
-                    "PostgreSQL checkpoint survived replacement; ticks dispatched 1 then 0; independently verified effects and receipts",
+                    "PostgreSQL checkpoint survived replacement; ready view returned 1 then 0 across resume; independently verified effects and receipts",
                     counts,
                     flush=True,
                 )

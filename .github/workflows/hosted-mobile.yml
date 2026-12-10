@@ -15,7 +15,7 @@ on:
       - 'scripts/pr14/recovery-regression.py'
       - 'scripts/pr14/demo.py'
       - 'sdk/**'
-      - 'cli/sdk_init.py'
+      - 'src/operations/sdk.rs'
       - 'examples/embedded-react-native/**'
 permissions:
   contents: read
@@ -144,11 +144,22 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/Library/Caches/CocoaPods
-          key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pods.outputs.toolchain }}-${{ hashFiles('sdk/package-lock.json', 'cli/sdk_init.py') }}
+          key: pods-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.pods.outputs.toolchain }}-${{ hashFiles('sdk/package-lock.json', 'src/operations/sdk.rs') }}
+      - name: Restore the native starter CLI
+        id: starter-cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/mobile-cli/fastgentic
+          key: starter-cli-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', 'src/**', 'crates/kernel/**', 'crates/contracts/**', 'wit/**') }}
+      - if: steps.starter-cli.outputs.cache-hit != 'true'
+        run: |
+          CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --target-dir target -p fastgentic
+          mkdir -p target/mobile-cli
+          cp target/debug/fastgentic target/mobile-cli/
       - name: Build and pack the SDK and generate the bare starter
         run: |
           (cd sdk && npm ci --ignore-scripts && npm run build)
-          python3 scripts/pr14/hosted/prepare.py "$RUNNER_TEMP/starter"
+          bash scripts/pr14/hosted/prepare.sh "$RUNNER_TEMP/starter" target/mobile-cli/fastgentic
           (cd "$RUNNER_TEMP/starter" && npm install --ignore-scripts --no-audit)
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:

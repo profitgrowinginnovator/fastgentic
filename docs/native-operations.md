@@ -1,5 +1,8 @@
 # Native operations migration
 
+The current migration branch has removed the Python programs from `cli/` and `deployment/`. The public Rust CLI owns local and cloud operations, offline deployment and SDK generation. The production dispatcher and smoke image run Rust binaries. Repository qualification still uses Python for fixtures and independent checks. The source inventory below names historical paths to show where each responsibility moved.
+
+
 This is a migration branch. The published v0.1.0 installer and the released Cloud Run and SDK-demo workflows still require Python. Keep their documented prerequisites until superseding releases pass the gates below.
 
 ## Execution paths
@@ -42,7 +45,7 @@ The following paths matter when evaluating a release candidate. A repository qua
 | Paths | Classification and remaining work |
 |---|---|
 | scripts/binstall/{prepare,launcher,check,test_cache}.py and scripts/distribution/{bootstrap.rs,fetch.py,install.py} | v0.1.0 release creation, launcher and its checks. Keep the immutable release and regression fixtures identifiable. The current build and generated source crate no longer import or embed those scripts. |
-| scripts/pr13/{acceptance,documentation,image-test,example-runs,cloud-controls,startup-timings,references}.py | Build-side tests. acceptance.py runs an extracted CLI, including a stopped/restarted checkpoint. image-test.py drives real Podman and PostgreSQL, and separately uses the historical Python tick function for one assertion. cloud-controls.py exercises the historical driver. |
+| scripts/pr13/{acceptance,documentation,image-test,example-runs,startup-timings,references}.py | Build-side tests. acceptance.py runs an extracted CLI, including a stopped/restarted checkpoint. image-test.py drives real Podman and PostgreSQL. Rust CLI tests now exercise the cloud controls and the dedicated job image tests drive the production dispatcher. |
 | scripts/pr13/{release,notices,linux-tools,api-preflight}.py, scripts/distribution/{build,publish}.py | Historical builders and test harnesses. The main publish workflow invokes the Rust fastgentic-distribution package to assemble six installers, verify signatures and publish. The public cloud-preflight command queries Google service activation and default-network policy through Rust. The hosted release matrix remains the qualification gate for the new builder. |
 | scripts/pr14/{package-demo,start-demo,demo}.py, scripts/pr12/{fixture,profile_assets}.py and scripts/package-infrastructure.py | The historical assembler copied these runtime files. The native release assembler reads the reviewed SDK bundle manifest, checks component digests and creates the SQLite seed from SQL. The old package-demo.py remains available to compare its output in tests. Runtime setup and serving use the Rust CLI. Other PR-14 hosted-device, lifecycle, access-control, simulation and consumer scripts are tests. |
 | scripts/install-p3-toolchain.py, cargo-v4.py, isolated_cargo.py, build-compiler-fixtures.py, build-scale-fixtures.py, run-p3-fixtures.py, qualification_binaries.py | Source checkout toolchain bootstrap, build wrappers and test fixture generation. The release CLI bundles the qualified compiler, WAC and wasm-tools. End-user application compilation uses those binaries. |

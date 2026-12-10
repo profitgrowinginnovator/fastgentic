@@ -329,6 +329,66 @@ async fn wait_operation(api: &impl ControlPlane, parent: &str, op: Value) -> Res
     .await?
 }
 
+fn max_instances(g: &Value) -> Result<u64> {
+    g["max_instances"]
+        .as_u64()
+        .filter(|n| *n > 0 && *n <= 1000)
+        .ok_or_else(|| "configure a positive max_instances limit".into())
+}
+fn placement(g: &Value, max: u64, template: &mut Value) -> Result<Vec<String>> {
+    let mut flags = vec!["--min".into(), "0".into(), "--max".into(), max.to_string()];
+    if g.get("network").is_some() || g.get("subnet").is_some() || g.get("vpc_egress").is_some() {
+        let network = string(g, "network")?;
+        let subnet = string(g, "subnet")?;
+        if !safe_name(network) || !safe_name(subnet) {
+            return Err("invalid VPC network or subnet".into());
+        }
+        let egress = g
+            .get("vpc_egress")
+            .map(|v| v.as_str().ok_or("invalid VPC egress"))
+            .transpose()?
+            .unwrap_or("private-ranges-only");
+        let policy = match egress {
+            "all-traffic" => "ALL_TRAFFIC",
+            "private-ranges-only" => "PRIVATE_RANGES_ONLY",
+            _ => return Err("invalid VPC egress".into()),
+        };
+        template["vpcAccess"] =
+            json!({"egress":policy,"networkInterfaces":[{"network":network,"subnetwork":subnet}]});
+        flags.extend(
+            [
+                "--network",
+                network,
+                "--subnet",
+                subnet,
+                "--vpc-egress",
+                egress,
+            ]
+            .map(str::to_owned),
+        );
+    }
+    Ok(flags)
+}
+async fn verify_published_image(
+    api: &impl ControlPlane,
+    repository: &str,
+    image: &str,
+) -> Result<()> {
+    let reference = image.rsplit('/').next().ok_or("missing image reference")?;
+    let result = api
+        .request(
+            Method::GET,
+            format!(
+                "https://artifactregistry.googleapis.com/v1/{repository}/dockerImages/{reference}"
+            ),
+            None,
+        )
+        .await?;
+    if result["uri"] != image {
+        return Err("registry digest differs from the build".into());
+    }
+    Ok(())
+}
 async fn publish_image(api: &Api, dir: &Path, registry: &str, tag: &str) -> Result<String> {
     use base64::{Engine, engine::general_purpose::STANDARD};
     let tmp = tempfile::tempdir()?;
@@ -377,8 +437,11 @@ async fn publish_image(api: &Api, dir: &Path, registry: &str, tag: &str) -> Resu
     {
         return Err("Docker buildx failed; verify the daemon, plugin and Artifact Registry writer permission".into());
     }
-    let digest = read(metadata)?;
-    let hash = string(&digest, "containerimage.digest")?;
+    image_reference(&read(metadata)?, tag)
+}
+
+fn image_reference(digest: &Value, tag: &str) -> Result<String> {
+    let hash = string(digest, "containerimage.digest")?;
     if !hash
         .strip_prefix("sha256:")
         .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
@@ -426,10 +489,7 @@ pub(super) async fn deploy(
         .map(|v| v.as_bool().ok_or("invalid first_release"))
         .transpose()?
         .unwrap_or(false);
-    let max = g["max_instances"]
-        .as_u64()
-        .filter(|n| *n > 0 && *n <= 1000)
-        .ok_or("configure a positive max_instances limit")?;
+    let max = max_instances(g)?;
     let smoke = &g["smoke"];
     let alias = string(smoke, "capability")?;
     if g["public"].get(alias).is_none()
@@ -466,33 +526,7 @@ pub(super) async fn deploy(
     }
     let mut template = json!({"serviceAccount":account,"labels":{"fastgentic-schema":"1"},"maxInstanceRequestConcurrency":1,
         "volumes":volumes,"containers":[{"image":tag,"volumeMounts":mounts,"resources":{"limits":{"cpu":"1","memory":"2Gi"}}}]});
-    let mut flags = vec!["--min".into(), "0".into(), "--max".into(), max.to_string()];
-    if g.get("network").is_some() || g.get("subnet").is_some() || g.get("vpc_egress").is_some() {
-        let network = string(g, "network")?;
-        let subnet = string(g, "subnet")?;
-        if !safe_name(network) || !safe_name(subnet) {
-            return Err("invalid VPC network or subnet".into());
-        }
-        let egress = g["vpc_egress"].as_str().unwrap_or("private-ranges-only");
-        let policy = match egress {
-            "all-traffic" => "ALL_TRAFFIC",
-            "private-ranges-only" => "PRIVATE_RANGES_ONLY",
-            _ => return Err("invalid VPC egress".into()),
-        };
-        template["vpcAccess"] =
-            json!({"egress":policy,"networkInterfaces":[{"network":network,"subnetwork":subnet}]});
-        flags.extend(
-            [
-                "--network",
-                network,
-                "--subnet",
-                subnet,
-                "--vpc-egress",
-                egress,
-            ]
-            .map(str::to_owned),
-        );
-    }
+    let flags = placement(g, max, &mut template)?;
     let plan = json!({"project":project,"region":region,"service":service,"application_sha256":digest(app)?,"release":release,"image":tag,"schema":1,"scheduler_job":scheduler,"ingress":"internal","service_account":account,"secret_files":secrets.keys().collect::<Vec<_>>(),"secret_versions":secrets,"scheduler_target":target,"network":g["network"],"subnet":g["subnet"],"initial_traffic":if first{100}else{0},"placement_flags":flags});
     if dry {
         return Ok(plan);
@@ -585,6 +619,7 @@ pub(super) async fn deploy(
         Some(live)
     };
     let image = publish_image(&api, &dir, &registry, &tag).await?;
+    verify_published_image(&api, &format!("{parent}/repositories/{repository}"), &image).await?;
     template["containers"][0]["image"] = json!(image);
     let mut body = json!({"ingress":"INGRESS_TRAFFIC_INTERNAL_ONLY","invokerIamDisabled":false,"labels":{"fastgentic-schema":"1"},"template":template,"scaling":{"minInstanceCount":0,"maxInstanceCount":max}});
     let op = if let Some(live) = live {
@@ -803,6 +838,7 @@ mod tests {
         patched: Cell<bool>,
         schema: &'static str,
         acknowledged: bool,
+        disable_iam: bool,
     }
     const RESOURCE: &str = "projects/fixture/locations/europe-west2/services/example";
     impl ControlPlane for ControlledService {
@@ -830,7 +866,7 @@ mod tests {
             if url.ends_with(RESOURCE) {
                 return Ok(
                     json!({"uri":"https://example.run.app","latestReadyRevision":format!("{RESOURCE}/revisions/example-00002"),
-                "terminalCondition":{"state":"CONDITION_SUCCEEDED"},"etag":"etag-test","ingress":"INGRESS_TRAFFIC_INTERNAL_ONLY",
+                "terminalCondition":{"state":"CONDITION_SUCCEEDED"},"etag":"etag-test","ingress":"INGRESS_TRAFFIC_INTERNAL_ONLY","invokerIamDisabled":self.disable_iam,
                 "trafficStatuses":[{"revision":active,"percent":100}]}),
                 );
             }
@@ -848,6 +884,104 @@ mod tests {
             Err("unexpected control-plane request".into())
         }
     }
+    #[test]
+    fn vpc_placement_requires_an_explicit_valid_binding() {
+        for invalid in [json!(false), json!(0), json!(1001)] {
+            assert!(max_instances(&json!({"max_instances":invalid})).is_err());
+        }
+        assert_eq!(max_instances(&json!({"max_instances":1})).unwrap(), 1);
+        let mut template = json!({});
+        let cfg = json!({"network":"fixture","subnet":"run","vpc_egress":"all-traffic"});
+        assert_eq!(
+            placement(&cfg, 1, &mut template).unwrap(),
+            [
+                "--min",
+                "0",
+                "--max",
+                "1",
+                "--network",
+                "fixture",
+                "--subnet",
+                "run",
+                "--vpc-egress",
+                "all-traffic"
+            ]
+        );
+        assert_eq!(template["vpcAccess"]["egress"], "ALL_TRAFFIC");
+        for invalid in [
+            json!({"network":"n"}),
+            json!({"vpc_egress":"all-traffic"}),
+            json!({"network":"n","subnet":"s","vpc_egress":false}),
+        ] {
+            assert!(placement(&invalid, 1, &mut template).is_err());
+        }
+    }
+    #[tokio::test]
+    async fn mismatched_scheduler_or_disabled_invoker_iam_prevents_traffic_changes() {
+        for (disabled, target) in [
+            (true, "https://dispatch.run.app/tick"),
+            (false, "https://other.run.app/tick"),
+        ] {
+            let api = ControlledService {
+                patched: Cell::new(false),
+                schema: "1",
+                acknowledged: true,
+                disable_iam: disabled,
+            };
+            let profile = json!({"scheduler_job":"tick","scheduler_target":target});
+            assert!(
+                restore_traffic(
+                    &api,
+                    "fixture",
+                    "europe-west2",
+                    "example",
+                    &profile,
+                    "example-00001"
+                )
+                .await
+                .is_err()
+            );
+            assert!(!api.patched.get());
+        }
+    }
+    #[tokio::test]
+    async fn registry_must_confirm_the_exact_pushed_image() {
+        struct Registry<'a>(&'a str, String);
+        impl ControlPlane for Registry<'_> {
+            async fn request(
+                &self,
+                method: Method,
+                url: String,
+                body: Option<Value>,
+            ) -> Result<Value> {
+                assert_eq!(method, Method::GET);
+                assert_eq!(url, self.1);
+                assert!(body.is_none());
+                Ok(json!({"uri":self.0}))
+            }
+        }
+        assert!(image_reference(&json!({}), "repo/demo:release").is_err());
+        assert!(
+            image_reference(
+                &json!({"containerimage.digest":"sha256:short"}),
+                "repo/demo:release"
+            )
+            .is_err()
+        );
+        let repo = "projects/fixture/locations/europe-west2/repositories/demo";
+        let reference = format!("example@sha256:{}", "a".repeat(64));
+        let image = format!("europe-west2-docker.pkg.dev/fixture/demo/{reference}");
+        let url =
+            format!("https://artifactregistry.googleapis.com/v1/{repo}/dockerImages/{reference}");
+        for (actual, valid) in [(image.as_str(), true), ("unrelated", false)] {
+            assert_eq!(
+                verify_published_image(&Registry(actual, url.clone()), repo, &image)
+                    .await
+                    .is_ok(),
+                valid
+            );
+        }
+    }
     #[tokio::test]
     async fn rollback_checks_all_schemas_then_confirms_actual_traffic() {
         let profile =
@@ -861,6 +995,7 @@ mod tests {
                 patched: Cell::new(false),
                 schema,
                 acknowledged: ack,
+                disable_iam: false,
             };
             let before = observe_service(&api, "fixture", "europe-west2", "example", false)
                 .await

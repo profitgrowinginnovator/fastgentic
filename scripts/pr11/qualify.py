@@ -1,4 +1,6 @@
 """Offline local upgrade, wake, rollback and restore with the workspace release build."""
+import copy
+from contextlib import contextmanager
 import errno
 import hashlib
 import json
@@ -15,12 +17,22 @@ import tempfile
 import time
 
 root = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(root / "deployment"))
-import bundle
-from local import operator_request
+operator = Path(os.environ.get("FASTGENTIC_CLI", root / "target/debug/fastgentic")).resolve()
+
+
+def public(*args):
+    return json.loads(subprocess.run([operator, *args], check=True, capture_output=True, timeout=210).stdout)
+
+
+def build_layout(source, layout, key):
+    return public("bundle", source, "--output", layout, "--signing-key", key)["manifest"]
+
+
+def install_layout(layout, releases, key):
+    return Path(public("install", layout, releases, "--trust", key)["release"])
+
 
 pack = runpy.run_path(str(root / "scripts/package-infrastructure.py"))["package"]
-operator = root / "deployment/local.py"
 native = root / "target/pr-11/runtime"
 runtime = json.loads((native / "runtime.json").read_bytes())
 if (
@@ -132,9 +144,63 @@ def stage(
     write(source / "deployment.json", config)
     shutil.copyfile(native / "fastgentic-host", source / "fastgentic-host")
     shutil.copyfile(root / "deployment/README.md", source / "README.md")
-    for tool in ("local.py", "bundle.py"):
-        shutil.copyfile(root / "deployment" / tool, source / tool)
     return source
+
+
+def invoke(folder, action, identity, *args, config=None):
+    proc = subprocess.run(
+        [
+            folder / "fastgentic-host",
+            action,
+            config or folder / "deployment.json",
+            identity,
+            *args,
+        ],
+        timeout=180,
+        text=True,
+        capture_output=True,
+    )
+    if proc.returncode:
+        raise RuntimeError(proc.stderr.strip())
+    return json.loads(proc.stdout)
+
+
+@contextmanager
+def transient_config(active, config):
+    resolved = copy.deepcopy(config)
+    for route in resolved["routes"].values():
+        for entry in [route, *route.get("retained", [])]:
+            for key in ("component", "release"):
+                entry[key] = str(active / entry[key])
+        for grant in route.get("files", []):
+            grant["path"] = str(active / grant["path"])
+    with tempfile.NamedTemporaryFile(dir=active.parent.parent, mode="w") as tmp:
+        json.dump(resolved, tmp)
+        tmp.flush()
+        yield tmp.name
+
+
+def operator_request(active, config, request):
+    binding = config["execution_store"]
+    direct = {
+        **config,
+        "routes": {binding["route"]: config["routes"][binding["route"]]},
+    }
+    del direct["execution_store"]
+    with transient_config(active, direct) as deploy, tempfile.NamedTemporaryFile(
+        mode="w"
+    ) as payload:
+        json.dump(request, payload)
+        payload.flush()
+        return invoke(
+            active,
+            "run",
+            binding["identity"],
+            binding["route"],
+            binding["contract"],
+            payload.name,
+            config=deploy,
+        )
 
 
 def main():
@@ -187,14 +253,14 @@ def main():
                 None if profile == "local" else "127.0.0.1:49370",
             )
             layout = source.parent / "oci"
-            version = bundle.build(source, layout, key)
-            assert version == bundle.build(source, source.parent / "repeat", key)
+            version = build_layout(source, layout, key)
+            assert version == build_layout(source, source.parent / "repeat", key)
             oras = subprocess.check_output(
                 ["oras", "manifest", "fetch", "--oci-layout", str(layout) + ":release"],
                 timeout=30,
             )
-            assert bundle.digest(oras) == version
-            installed = bundle.install(
+            assert hashlib.sha256(oras).hexdigest() == version
+            installed = install_layout(
                 layout,
                 (site if profile == "local" else work / profile) / "releases",
                 pub,
@@ -202,7 +268,7 @@ def main():
             assert installed.name == version and sha(
                 installed / "application.wasm"
             ) == sha(app)
-            assert bundle.install(layout, installed.parent, pub) == installed
+            assert install_layout(layout, installed.parent, pub) == installed
             print(label, profile, "signed OCI", version, "app", sha(app), flush=True)
             if profile == "local":
                 versions.append(version)
@@ -220,7 +286,7 @@ def main():
             check=True,
             timeout=30,
         )
-        assert bundle.install(copied, work / "transport-check", pub).name == v1
+        assert install_layout(copied, work / "transport-check", pub).name == v1
         wrong = work / "wrong.pem"
         foreign = work / "foreign.pub"
         subprocess.run(
@@ -234,7 +300,7 @@ def main():
             timeout=10,
         )
         try:
-            bundle.install(copied, work / "wrong-root", foreign)
+            install_layout(copied, work / "wrong-root", foreign)
         except subprocess.CalledProcessError:
             pass
         else:
@@ -245,18 +311,18 @@ def main():
         with target.open("r+b") as stream:
             stream.write(b"!")
         try:
-            bundle.install(layout, work / "rejected", pub)
-        except ValueError as exc:
-            assert "digest" in str(exc)
+            install_layout(layout, work / "rejected", pub)
+        except subprocess.CalledProcessError as exc:
+            assert b"digest" in exc.stderr, exc.stderr
         else:
             raise AssertionError("accepted tampered OCI")
-        assert not any((work / "rejected").iterdir())
+        assert not (work / "rejected").exists() or not any((work / "rejected").iterdir())
         print("tampered layer rejected before publication", flush=True)
 
         def cli(*args, location=site, failure=None):
             start = time.monotonic()
             result = subprocess.run(
-                [sys.executable, operator, location, *args],
+                [operator, "site", location, *args],
                 capture_output=True,
                 text=True,
                 timeout=210,
