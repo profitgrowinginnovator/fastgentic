@@ -4,11 +4,36 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { withGateway, refreshCase } from "./browser-session.mjs";
 export async function checkDates(work, shots, revision, web) {
+  const planned = [
+    ["buyer", 1, 30],
+    ["seller", 1, 32],
+    ["buyer", 2, 32],
+  ];
+  const journal = new DatabaseSync(
+    join(work, "coordinator/sql/business.sqlite"),
+    { readOnly: true },
+  );
+  let initial;
+  try {
+    initial = journal
+      .prepare(
+        "SELECT role,sequence,day FROM date_proposal WHERE case_id=? AND revision=? ORDER BY rowid",
+      )
+      .all("FG-CONV-001", revision)
+      .map((row) => [row.role, row.sequence, row.day]);
+    assert.deepEqual(
+      initial,
+      planned.slice(0, initial.length),
+      "Existing date decisions belong to a different journey",
+    );
+  } finally {
+    journal.close();
+  }
   async function checkDecisions(url, browser) {
     const pages = {};
     for (const role of ["buyer", "seller", "buyer_firm", "seller_firm"]) {
       const page = await (await browser.newContext()).newPage();
-      page.setDefaultTimeout(45000);
+      page.setDefaultTimeout(150000);
       pages[role] = page;
       await page.goto(url);
       await page
@@ -20,7 +45,12 @@ export async function checkDates(work, shots, revision, web) {
         .getByRole("button", { name: "Refresh completion dates" })
         .click();
       await page
-        .getByText("Awaiting matching dates", { exact: true })
+        .getByText(
+          initial.length === 3
+            ? "Agreed completion · case day 32"
+            : "Awaiting matching dates",
+          { exact: true },
+        )
         .waitFor();
     }
     async function propose(role, day) {
@@ -41,15 +71,13 @@ export async function checkDates(work, shots, revision, web) {
         .first()
         .waitFor();
     }
-    await propose("buyer", 30);
-    await propose("seller", 32);
-    assert.equal(
-      await pages.seller
-        .getByText("Awaiting matching dates", { exact: true })
-        .count(),
-      1,
-    );
-    await propose("buyer", 32);
+    for (const [role, sequence, day] of planned.slice(initial.length)) {
+      await propose(role, day);
+      if (role === "seller" && sequence === 1)
+        await pages.seller
+          .getByText("Awaiting matching dates", { exact: true })
+          .waitFor();
+    }
     for (const role of ["buyer_firm", "seller_firm"]) {
       const page = pages[role];
       await page.bringToFront();

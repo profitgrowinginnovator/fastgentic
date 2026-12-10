@@ -34,7 +34,23 @@ export function Dates({ session, record }) {
           previous: data[session.actor + "_sequence"],
           day,
         });
-      const next = await run("date_proposals", {});
+      let next;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          next = await run("date_proposals", {});
+          break;
+        } catch (error) {
+          if (
+            c.signal.aborted ||
+            attempt === 2 ||
+            ![422, 429, 503, 504].includes(error.status)
+          )
+            throw error;
+          await new Promise((resolve) =>
+            setTimeout(resolve, 500 * (attempt + 1)),
+          );
+        }
+      }
       if (!c.signal.aborted) setData(next);
     } catch {
       if (!c.signal.aborted)

@@ -4,15 +4,12 @@ import { fileURLToPath } from "node:url";
 import { readFileSync, mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { withGateway } from "./browser-session.mjs";
-if (!process.argv[2])
-  throw Error("Supply the prepared private seller workspace");
-const work = resolve(process.argv[2]);
-const shots = join(work, "screenshots");
-mkdirSync(shots, { recursive: true });
-await withGateway(work, "sellerfirm", async (url, browser) => {
+export async function checkSellerEnquiry(work, url, browser, mode, contexts) {
+  const shots = join(work, "screenshots");
+  mkdirSync(shots, { recursive: true });
   const errors = [];
   async function signIn(role) {
-    const ctx = await browser.newContext();
+    const ctx = contexts?.get(role) ?? (await browser.newContext());
     const page = await ctx.newPage();
     page.setDefaultTimeout(90000);
     page.on("pageerror", (e) => errors.push(e.message));
@@ -30,7 +27,7 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
   const button = (page, name) =>
     page.getByRole("button", { name, exact: true });
   const refresh = (page) => button(page, "Refresh enquiry").click();
-  if (process.argv[3] === "--covenant") {
+  if (mode === "--covenant") {
     for (const page of [seller, lawyer, buyer]) {
       await page
         .getByLabel("Evidence subject")
@@ -98,7 +95,7 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
     );
     return;
   }
-  if (process.argv[3] === "--closed-history") {
+  if (mode === "--closed-history") {
     await refresh(lawyer);
     await lawyer.getByText("closed", { exact: true }).waitFor();
     await refresh(buyer);
@@ -212,10 +209,19 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
     readOnly: true,
   });
   try {
-    assert.equal(db.prepare("SELECT COUNT(*) n FROM artifact").get().n, 1);
+    assert.equal(
+      db
+        .prepare(
+          "SELECT COUNT(*) n FROM artifact WHERE case_id=? AND document=?",
+        )
+        .get("FG-CONV-001", "extension-certificate").n,
+      1,
+    );
     assert.deepEqual(
       db
-        .prepare("SELECT status FROM enquiry_history ORDER BY revision")
+        .prepare(
+          "SELECT status FROM enquiry_history WHERE case_id='FG-CONV-001' AND subject='extension-certificate' ORDER BY revision",
+        )
         .all()
         .map((row) => row.status),
       ["answered", "authorised", "open", "answered", "authorised", "closed"],
@@ -229,4 +235,15 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
   } finally {
     db.close();
   }
-});
+}
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  if (!process.argv[2])
+    throw Error("Supply the prepared private seller workspace");
+  const work = resolve(process.argv[2]);
+  await withGateway(work, "sellerfirm", (url, browser) =>
+    checkSellerEnquiry(work, url, browser, process.argv[3]),
+  );
+}

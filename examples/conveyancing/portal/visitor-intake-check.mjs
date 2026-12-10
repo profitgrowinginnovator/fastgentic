@@ -153,7 +153,71 @@ export async function checkVisitorIntake(
     task,
     "and seller access was rejected.",
   );
-  if (phase === "--negotiation")
+  if (phase === "--case-review") {
+    const { checkLegalReview } = await import("./legal-browser-check.mjs");
+    const { checkSellerEnquiry } = await import("./seller-browser-check.mjs");
+    const legal = join(work, "legal"),
+      seller = join(work, "seller");
+    const existing = new Set(browser.contexts());
+    try {
+      await checkLegalReview(
+        legal,
+        addresses.get("Contract review"),
+        browser,
+        "--case-review",
+        contexts.get("buyer_firm"),
+      );
+    } finally {
+      await Promise.all(
+        browser
+          .contexts()
+          .filter((ctx) => !existing.has(ctx))
+          .map((ctx) => ctx.close()),
+      );
+    }
+    const inbox = new DatabaseSync(
+      join(seller, "sellerfirm/sql/business.sqlite"),
+      { readOnly: true },
+    );
+    try {
+      const query = inbox.prepare(
+        "SELECT subject,review_task,status FROM question WHERE case_id=? ORDER BY subject",
+      );
+      const end = Date.now() + 240000;
+      let rows;
+      do {
+        rows = query.all("FG-CONV-001");
+        if (rows.length === 2) break;
+        await delay(500);
+      } while (Date.now() < end);
+      assert.deepEqual(
+        rows.map((r) => [r.subject, r.status]),
+        [
+          ["covenant-consent", "open"],
+          ["extension-certificate", "open"],
+        ],
+      );
+      assert.equal(rows[0].review_task, rows[1].review_task);
+    } finally {
+      inbox.close();
+    }
+    // Check the covenant before closing the extension so subject isolation is observable.
+    await checkSellerEnquiry(
+      seller,
+      addresses.get("Seller enquiries"),
+      browser,
+      "--covenant",
+      contexts,
+    );
+    await checkSellerEnquiry(
+      seller,
+      addresses.get("Seller enquiries"),
+      browser,
+      "--extension",
+      contexts,
+    );
+  }
+  if (["--negotiation", "--case-review"].includes(phase))
     await checkVisitorNegotiation(work, pages, lawyer);
 }
 

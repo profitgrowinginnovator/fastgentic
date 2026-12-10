@@ -15,7 +15,12 @@ const { chromium } = sdk("playwright");
 const [privateDir, binDir, mode] = process.argv.slice(2);
 if (
   mode &&
-  !["--intake", "--negotiation", "--resume-negotiation"].includes(mode)
+  ![
+    "--intake",
+    "--negotiation",
+    "--resume-negotiation",
+    "--case-review",
+  ].includes(mode)
 )
   throw Error("Unknown visitor check");
 if (!privateDir || !binDir)
@@ -37,8 +42,16 @@ const child = spawn(process.execPath, [join(work, "serve.mjs")], {
 const end = once(child, "exit"),
   deadline = setTimeout(
     () => child.kill(),
-    mode === "--negotiation" ? 1800000 : mode ? 900000 : 90000,
+    mode === "--case-review"
+      ? 3600000
+      : mode === "--negotiation"
+        ? 1800000
+        : mode
+          ? 900000
+          : 90000,
   );
+const { services } = await import("../../services.mjs");
+const local = services();
 let browser;
 try {
   const urls = [];
@@ -79,6 +92,10 @@ try {
     assert.equal((await post(url)).status, 401);
   if (mode) {
     const { checkVisitorIntake } = await import("./visitor-intake-check.mjs");
+    if (mode === "--case-review") {
+      const { startLegalModel } = await import("../buyerlegal/model.mjs");
+      await startLegalModel(local);
+    }
     await checkVisitorIntake(browser, urls, work, mode);
   }
   console.log(
@@ -99,6 +116,7 @@ try {
         "Gateway token remained after shutdown: " + folder,
       );
   } finally {
+    await local.close();
     clearTimeout(kill);
     rmSync(clean, { recursive: true, force: true });
   }
