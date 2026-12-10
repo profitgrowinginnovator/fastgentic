@@ -1,4 +1,8 @@
 import {
+  installClientTerms,
+  clientInbox,
+} from "../../federation/client-terms.mjs";
+import {
   configureTaskListener,
   configureTaskViews,
   installSellerTask,
@@ -62,6 +66,7 @@ try {
   const app = read(join(stage, "application.json")),
     rec = read(join(stage, "records.json"));
   if (reviewFile === "--federated-inbox") {
+    installClientTerms(stage, rec);
     installSellerDecision(stage, rec);
     installSellerTask(stage, app, rec);
   }
@@ -194,6 +199,9 @@ WHERE r.case_id=?1 AND r.version=?2 AND
         actor: "james",
         routes: [
           "enquiry_history",
+          ...(reviewFile === "--federated-inbox"
+            ? ["read_circulation", "instruct_estate"]
+            : []),
           "read_statement",
           "read_questionnaire",
           "submit_questionnaire",
@@ -238,6 +246,14 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       : undefined;
   if (inbox) {
     identities.a2a_peer = inbox.identity;
+    const terms = clientInbox(
+      dir,
+      tenant,
+      caps.receive_circulation.permissions,
+      "seller",
+    );
+    identities.estate_circulation = terms.identity;
+    Object.assign(inbox.infrastructure.routes, terms.infrastructure.routes);
     configureTaskListener(dir, firm, inbox, identities);
     const decision = firmInbox({
       tenant,
@@ -341,6 +357,7 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       );
   }
   const routes = [
+    ...(inbox ? ["read_circulation", "instruct_estate"] : []),
     "contract_reference",
     "enquiry_history",
     "read_statement",

@@ -1,3 +1,4 @@
+import { ClientPrice } from "./client-price.jsx";
 import house from "./willow-avenue.jpg";
 import { CompletionControls } from "./completion-controls.jsx";
 import { Settlement } from "./settlement.jsx";
@@ -393,6 +394,17 @@ function App() {
             <button disabled={busy}>Open workspace</button>
           </form>
         )}
+        {session &&
+          ["buyerfunding", "sellerfirm"].map(
+            (application) =>
+              session.routes.includes(application + ".instruct_estate") && (
+                <ClientPrice
+                  key={session.actor + application}
+                  application={application}
+                  session={session}
+                />
+              ),
+          )}
         {error && <p role="alert">{error}</p>}
       </main>
     </>

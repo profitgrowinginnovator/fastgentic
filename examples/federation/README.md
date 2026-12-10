@@ -104,3 +104,17 @@ node examples/federation/seller-task-check.mjs "$BUYER_LEGAL" "$REVIEW_EXECUTION
 Use `cancel` in place of `complete` on a second fresh directory to exercise cancellation after the seller has recorded the question. Both checks start a new signed listener for each SDK request on loopback port 49544. The status credential can observe the original peer task. The control credential can cancel that peer’s delegated child. The seller can reconcile a waiting task after queuing its authorised response with `node examples/federation/recover-seller-task.mjs "$SELLER_PORTAL/sellerfirm" "$TASK_ID"`.
 
 To exercise the estate decision receiver, run `node examples/federation/estate-consent-wire.mjs "$ESTATE_PORTAL"` after the estate circulation browser check on a fresh federation profile. This test sends synthetic decisions from two scoped test peers. Run `node examples/federation/estate-consent-check.mjs` for the isolated decline, stale revision and replay checks.
+
+### Share a buyer and seller price instruction
+
+Start with a fresh federated estate portfolio in which the agent has circulated the buyer firm's £615,000 proposal using the estate browser check above. Build the audited workforce and federation assets. Prepare each client in its own private workspace and build the portal assets there.
+
+```sh
+node examples/conveyancing/portal/funding-prepare.mjs willow-price-buyer --federated-inbox
+node examples/conveyancing/portal/seller-prepare.mjs willow-price-seller --federated-inbox
+node examples/conveyancing/portal/build.mjs willow-price-buyer/web
+node examples/conveyancing/portal/build.mjs willow-price-seller/web
+node examples/federation/human-price-check.mjs "$ESTATE_PORTAL" willow-price-buyer willow-price-seller
+```
+
+The estate agent sends the circulated terms to each firm's signed inbox. The buyer and seller each use their own credential to read the exact terms and choose whether to share their decision. The sender requires the original firm's completed human instruction and compares it with the current case record before delivery. The estate firm records agreement after receiving both acceptances.

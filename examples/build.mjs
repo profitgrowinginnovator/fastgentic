@@ -1,3 +1,4 @@
+import { clientRoles, circulationBinding } from "./federation/client-terms.mjs";
 import { sellerTaskAddress, taskGrants } from "./federation/seller-task.mjs";
 // Reproduce source examples with the qualified native compiler, P3 sysroot and WAC.
 import { homedir } from "node:os";
@@ -224,6 +225,8 @@ if (variant === "federation") {
     const definition = join(directory, "definition.json");
     const profile = read(example("federation/" + name + "-profile.json"));
     if (name === "seller") {
+      profile.bindings.a2a.listeners[clientRoles.seller.address] =
+        circulationBinding("seller");
       profile.bindings.a2a.listeners[sellerTaskAddress] = {
         target: "track_enquiry",
         contract: "sellerfirm.track_enquiry@1",
@@ -275,6 +278,12 @@ if (variant === "federation") {
         description: "Receive a response for a previously approved enquiry.",
         version: "1",
       },
+    },
+  };
+  buyerProfile.bindings.a2a = {
+    listeners: {
+      "127.0.0.1:49542": buyerProfile.bindings.a2a,
+      [clientRoles.buyer.address]: circulationBinding("buyer"),
     },
   };
   write(buyerDefinition, buyerProfile);

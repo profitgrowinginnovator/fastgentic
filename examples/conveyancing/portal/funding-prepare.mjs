@@ -1,3 +1,7 @@
+import {
+  installClientTerms,
+  clientInbox,
+} from "../../federation/client-terms.mjs";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { buyerFirm } from "../buyerfunding/firm.mjs";
@@ -30,6 +34,11 @@ try {
   writeFileSync(join(work, ".gitignore"), "*\n");
   const read = "settlement_calculate",
     propose = "offer_propose_revision";
+  const federated = process.argv[3] === "--federated-inbox";
+  const clientActions = federated
+    ? ["read_circulation", "instruct_estate"]
+    : [];
+  let terms;
   await buyerFirm(
     firm,
     stage,
@@ -58,7 +67,12 @@ try {
           },
           buyer: {
             actor: "sarah",
-            routes: [read, "current_funding_offer", "upload_gift"],
+            routes: [
+              read,
+              "current_funding_offer",
+              "upload_gift",
+              ...clientActions,
+            ],
           },
           buyer_firm: {
             actor: "buyer-conveyancer",
@@ -97,9 +111,19 @@ try {
         actor: "private-evidence-collector",
         scopes: ["invoke:receive_support", ...caps.receive_support.permissions],
       };
+      if (federated) {
+        terms = clientInbox(
+          work,
+          tenant,
+          caps.receive_circulation.permissions,
+          "buyer",
+        );
+        ids.estate_circulation = terms.identity;
+      }
       return ids;
     },
     (stage, def) => {
+      if (federated) installClientTerms(stage, def);
       installFundingAgreement(stage, def);
       installFundingSources(stage);
       installReviewSupport(stage, def);
@@ -112,7 +136,15 @@ try {
         fixtureHex,
       );
     },
-    fundingInfrastructure,
+    (dir, tenant) => {
+      const infra = fundingInfrastructure(dir, tenant);
+      if (terms) {
+        infra.source = terms.infrastructure.source;
+        infra.expiryMs = terms.infrastructure.expiryMs;
+        Object.assign(infra.routes, terms.infrastructure.routes);
+      }
+      return infra;
+    },
   );
   write(join(firm, "profile.json"), {
     actor: "operator",
@@ -130,6 +162,7 @@ try {
         [
           read,
           "current_funding_offer",
+          ...clientActions,
           "confirm_source",
           "read_legal_support",
           "read_gift_support",
