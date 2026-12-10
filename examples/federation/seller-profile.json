@@ -1,0 +1,31 @@
+{
+  "adapters": [
+    "a2a@1"
+  ],
+  "profile": "seller-enquiries",
+  "providers": {
+    "artifacts": "filesystem@1",
+    "execution-store": "sqlite@1",
+    "queue": "filesystem@1",
+    "secrets": "filesystem@1",
+    "sql": "sqlite@1"
+  },
+  "schema_version": "1",
+  "bindings": {
+    "a2a": {
+      "target": "raise_enquiry",
+      "contract": "sellerfirm.raise_enquiry@1",
+      "structured": {
+        "schema": "fastgentic.enquiry@1",
+        "peer": "buyer-firm",
+        "resource_field": "case_id",
+        "resource": "FG-CONV-001"
+      },
+      "discovery": {
+        "name": "Seller enquiry inbox",
+        "version": "1",
+        "description": "Submit a case-scoped enquiry from the assigned buyer firm."
+      }
+    }
+  }
+}

@@ -198,7 +198,7 @@ export async function deployFirm(
         "--tenant",
         tenant,
         "--expiry-ms",
-        "4102444800000",
+        String(infrastructure?.expiryMs ?? 4102444800000),
         "--output",
         folder,
       ],

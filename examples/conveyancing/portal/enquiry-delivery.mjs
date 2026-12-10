@@ -40,25 +40,7 @@ export function pairEnquiry(buyer, seller) {
     authority,
   );
 }
-export async function transferEnquiry(
-  buyer,
-  seller,
-  task,
-  run = async (actor, route, body) => {
-    const r = await host(
-      seller,
-      "run",
-      actor,
-      route,
-      "sellerfirm." + route + "@1",
-      body,
-    );
-    if (r.status !== "completed")
-      throw Error("Seller inbox rejected the signed enquiry");
-    return JSON.parse(r.output_json);
-  },
-  received,
-) {
+export function approvedReviewEnquiries(buyer, task) {
   if (!/^local-[0-9]+-[0-9]+$/.test(task))
     throw Error("Supply the original contract-review execution receipt");
   const profile = read(join(buyer, "deployment.json")),
@@ -105,6 +87,30 @@ export async function transferEnquiry(
   )
     throw Error("Missing independent approval for this contract version");
   const enquiries = approvedEnquiries(review.outstanding_enquiries);
+  if (!Number.isSafeInteger(input.deadline) || input.deadline <= Date.now())
+    throw Error("The approved review has expired");
+  return { case_id: caseId, enquiries, deadline: input.deadline };
+}
+export async function transferEnquiry(
+  buyer,
+  seller,
+  task,
+  run = async (actor, route, body) => {
+    const r = await host(
+      seller,
+      "run",
+      actor,
+      route,
+      "sellerfirm." + route + "@1",
+      body,
+    );
+    if (r.status !== "completed")
+      throw Error("Seller inbox rejected the signed enquiry");
+    return JSON.parse(r.output_json);
+  },
+  received,
+) {
+  const { enquiries, deadline } = approvedReviewEnquiries(buyer, task);
   const key = createPrivateKey({
     key: readFileSync(join(buyer, "enquiry-signer.pk8")),
     format: "der",
@@ -123,7 +129,7 @@ export async function transferEnquiry(
     receipt = await deliver(
       seller,
       run,
-      request(caseId, subject, question, task, input.deadline, key),
+      request(caseId, subject, question, task, deadline, key),
     );
   }
   return receipt;

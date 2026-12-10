@@ -14,7 +14,9 @@ struct Listener {
 struct Target {
     target: String,
     contract: String,
+    #[serde(default)]
     input_field: String,
+    structured: Option<StructuredInput>,
     #[serde(default)]
     message_id_field: Option<String>,
     #[serde(default)]
@@ -32,11 +34,35 @@ struct Discovery {
     version: String,
 }
 
+/// A single application data part, admitted by a signed peer and purpose binding.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StructuredInput {
+    resource_field: String,
+    peer: String,
+    schema: String,
+    resource: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PeerEnvelope {
+    schema: String,
+    recipient: String,
+    resource: String,
+    expires_ms: u64,
+    payload: serde_json::Map<String, Value>,
+}
+
 const AGENT_CARD: &str = "/.well-known/agent-card.json";
 
 fn discover(ctx: &Context, binding: &Target, listen: SocketAddr) -> Option<Value> {
     let card = binding.discovery.as_ref()?;
-    if !ctx.scopes.contains(&format!("delegate:{}", binding.target))
+    if binding
+        .structured
+        .as_ref()
+        .is_some_and(|s| s.peer != ctx.actor)
+        || !ctx.scopes.contains(&format!("delegate:{}", binding.target))
         || ctx
             .scopes
             .iter()
@@ -51,7 +77,7 @@ fn discover(ctx: &Context, binding: &Target, listen: SocketAddr) -> Option<Value
         "name":card.name, "description":card.description, "version":card.version,
         "supportedInterfaces":[{"url":format!("http://{listen}/rpc"), "protocolBinding":"JSONRPC","protocolVersion":"1.0","tenant":ctx.tenant}],
         "capabilities":{"streaming":false,"pushNotifications":false},
-        "defaultInputModes":["text/plain"],"defaultOutputModes":["text/plain"],
+        "defaultInputModes":[if binding.structured.is_some() { "application/json" } else { "text/plain" }],"defaultOutputModes":[if binding.structured.is_some() { "application/json" } else { "text/plain" }],
         "securitySchemes":{"peer":{"httpAuthSecurityScheme":{"scheme":"Bearer"}}},
         "securityRequirements":[{"schemes":{"peer":{"list":[]}}}],
         "skills":[{"id":binding.target,"name":card.name,"description":card.description,"tags":[binding.target]}]
@@ -66,6 +92,67 @@ struct TaskLookup {
 }
 
 impl Target {
+    fn message_input(&self, ctx: &Context, msg: &Value) -> Option<Vec<u8>> {
+        let parts = msg["parts"].as_array()?;
+        let [part] = parts.as_slice() else {
+            return None;
+        };
+        let part = part.as_object()?;
+        if let Some(binding) = &self.structured {
+            if !self.input_field.is_empty()
+                || !self.input_defaults.is_empty()
+                || binding.peer != ctx.actor
+                || part.len() != 1
+            {
+                return None;
+            }
+            let envelope: PeerEnvelope = serde_json::from_value(part.get("data")?.clone()).ok()?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_millis();
+            let expiry = u128::from(envelope.expires_ms);
+            if envelope.schema != binding.schema
+                || envelope.recipient != ctx.tenant
+                || envelope.resource != binding.resource
+                || expiry <= now
+                || expiry > now + 3600000
+            {
+                return None;
+            }
+            let mut payload = envelope.payload;
+            if payload
+                .insert(
+                    binding.resource_field.clone(),
+                    Value::String(envelope.resource),
+                )
+                .is_some()
+            {
+                return None;
+            }
+            if let Some(field) = &self.message_id_field {
+                if payload
+                    .insert(field.clone(), msg["messageId"].clone())
+                    .is_some()
+                {
+                    return None;
+                }
+            }
+            return serde_json::to_vec(&payload).ok();
+        }
+        if part
+            .keys()
+            .any(|k| matches!(k.as_str(), "data" | "raw" | "url"))
+        {
+            return None;
+        }
+        let text = part.get("text")?.as_str()?;
+        if text.is_empty() || text.len() > 512 {
+            return None;
+        }
+        Some(self.input(text, id(&msg["messageId"])))
+    }
+
     fn input(&self, text: &str, message_id: Option<&str>) -> Vec<u8> {
         let mut fields = self.input_defaults.clone();
         fields.insert(self.input_field.clone(), Value::String(text.into()));
@@ -84,23 +171,16 @@ fn sse(stream: &mut TcpStream, event: Value) -> Result<(), ErrorCode> {
         .and_then(|_| stream.flush())
         .map_err(|_| ErrorCode::Unavailable)
 }
-async fn dispatch(
-    ctx: &Context,
-    b: &Target,
-    text: &str,
-    message_id: Option<&str>,
-) -> Result<Value, ErrorCode> {
+async fn dispatch(ctx: &Context, b: &Target, input: Vec<u8>) -> Result<Value, ErrorCode> {
     if !ctx.scopes.contains(&format!("delegate:{}", b.target)) {
         return Err(ErrorCode::Denied);
     }
-    if text.is_empty() || text.len() > 512 {
-        return Err(ErrorCode::InvalidInput);
-    }
+
     match fastgentic::runtime::host::dispatch(
         format!("invoke:{}", b.target),
         b.target.clone(),
         b.contract.clone(),
-        b.input(text, message_id),
+        input,
         "protocol-request".into(),
     )
     .await
@@ -221,10 +301,7 @@ async fn a2a(
 ) -> Result<(), ErrorCode> {
     let rpc_id = &v["id"];
     let msg = &v["params"]["message"];
-    let text = msg["parts"]
-        .as_array()
-        .filter(|p| p.len() == 1)
-        .and_then(|p| p[0]["text"].as_str());
+    let input = b.message_input(ctx, msg);
     let result = if v["jsonrpc"] != "2.0" || !(rpc_id.is_i64() || id(rpc_id).is_some()) {
         Err((-32600, "Invalid request"))
     } else if v["method"] == "CancelTask" {
@@ -243,17 +320,14 @@ async fn a2a(
         || msg.get("contextId").is_some()
         || msg["role"] != "ROLE_USER"
         || id(&msg["messageId"]).is_none()
-        || text.is_none()
+        || input.is_none()
     {
         Err((-32602, "Invalid parameters"))
     } else if v["params"]["configuration"]["returnImmediately"] == true {
-        let value = text.unwrap_or_default();
-        if value.is_empty() || value.len() > 512 {
-            Err((-32602, "Invalid parameters"))
-        } else if let Some(grants) = &b.task_grants {
+        if let Some(grants) = &b.task_grants {
             match fastgentic::execution::delegation::spawn(
                 b.target.clone(), b.contract.clone(),
-                b.input(value, id(&msg["messageId"])),
+                input.unwrap_or_default(),
                 grants.clone(), "protocol-task".into()
             ).await {
                 StepResult::Completed(bytes) => String::from_utf8(bytes)
@@ -265,9 +339,10 @@ async fn a2a(
             Err((-32602, "Task submission unavailable"))
         }
     } else {
-        dispatch(ctx,b,text.unwrap_or_default(),id(&msg["messageId"])).await.map(|value|
-            json!({"message":{"messageId":format!("reply-{}",ctx.execution),"role":"ROLE_AGENT","parts":[{"text":value.to_string()}]}})
-        ).map_err(|_|(-32603,"Invocation failed"))
+        dispatch(ctx,b,input.unwrap_or_default()).await.map(|value| {
+            let part = if b.structured.is_some() { json!({"data": value}) } else { json!({"text":value.to_string()}) };
+            json!({"message":{"messageId":format!("reply-{}",ctx.execution),"role":"ROLE_AGENT","parts":[part]}})
+        }).map_err(|_|(-32603,"Invocation failed"))
     };
     let body = match result {
         Ok(r) => json!({"jsonrpc":"2.0","id":rpc_id,"result":r}),
@@ -297,7 +372,13 @@ async fn ag_ui(
         stream,
         json!({"type":"RUN_STARTED","threadId":thread,"runId":run}),
     )?;
-    match dispatch(ctx, b, text, None).await {
+    if b.structured.is_some() || text.is_empty() || text.len() > 512 {
+        return sse(
+            stream,
+            json!({"type":"RUN_ERROR","message":"Invalid message"}),
+        );
+    }
+    match dispatch(ctx, b, b.input(text, None)).await {
         Ok(value) => {
             let message = &ctx.execution;
             sse(
