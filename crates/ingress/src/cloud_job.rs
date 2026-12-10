@@ -39,6 +39,22 @@ async fn read(request: RequestBuilder, limit: usize) -> Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+fn ready_ids(output: &[u8]) -> Result<Vec<&str>> {
+    let rows = std::str::from_utf8(output)?.lines().collect::<Vec<_>>();
+    let mut seen = BTreeSet::new();
+    for id in &rows {
+        if rows.len() > 4
+            || !seen.insert(*id)
+            || !(1..=160).contains(&id.len())
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+        {
+            return Err("invalid ready result".into());
+        }
+    }
+    Ok(rows)
+}
 struct Job {
     api: Client,
     metadata: Client,
@@ -114,21 +130,7 @@ impl Job {
         if !raw.status.success() || raw.stdout.len() > 648 {
             return Err("ready query rejected".into());
         }
-        let rows = std::str::from_utf8(&raw.stdout)?
-            .lines()
-            .collect::<Vec<_>>();
-        let mut seen = BTreeSet::new();
-        for id in &rows {
-            if rows.len() > 4
-                || !seen.insert(*id)
-                || !(1..=160).contains(&id.len())
-                || !id
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
-            {
-                return Err("invalid ready result".into());
-            }
-        }
+        let rows = ready_ids(&raw.stdout)?;
         for id in &rows {
             let result = self
                 .call(url, url, "/resume", json!({"execution":id}))
@@ -285,5 +287,40 @@ async fn main() -> Result<()> {
             }
         }
         _ => Err("expected dispatcher or smoke".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dispatcher_validates_the_entire_ready_batch_before_resuming() {
+        assert!(ready_ids(b"").unwrap().is_empty());
+        assert_eq!(ready_ids(b"a-1\nb_2\n").unwrap(), ["a-1", "b_2"]);
+        for invalid in [
+            b"a\na".as_slice(),
+            b"a\nb\nc\nd\ne",
+            b"a\n\nb",
+            b"a/b",
+            &[0xff],
+            &[b'x'; 161],
+        ] {
+            assert!(ready_ids(invalid).is_err());
+        }
+    }
+
+    #[test]
+    fn smoke_audience_requires_a_cloud_run_https_origin() {
+        assert!(audience("https://demo.run.app").is_ok());
+        for invalid in [
+            "http://demo.run.app",
+            "https://demo.run.app:8888",
+            "https://demo.run.app/path",
+            "https://demo.run.app.example",
+            "https://user@demo.run.app",
+        ] {
+            assert!(audience(invalid).is_err());
+        }
     }
 }
