@@ -110,3 +110,9 @@ export {
   processTimelineSchema,
 } from "./timeline.js";
 export { FastgenticRecordTable, recordTableSchema } from "./table.js";
+export {
+  FastgenticDocumentComparison,
+  FastgenticDocumentVersionHistory,
+  FastgenticDocumentViewer,
+  readTrackedChanges,
+} from "./documents.js";

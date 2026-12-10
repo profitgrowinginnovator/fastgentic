@@ -5,7 +5,15 @@ import { taskActionsSchema } from "./actions.js";
 
 import { processTimelineSchema } from "./timeline.js";
 import { recordTableSchema } from "./table.js";
+import {
+  documentComparisonSchema,
+  documentVersionHistorySchema,
+  documentViewerSchema,
+} from "./documents.js";
 export const presentationSchemas = {
+  "DocumentComparison@1": z.toJSONSchema(documentComparisonSchema),
+  "DocumentVersionHistory@1": z.toJSONSchema(documentVersionHistorySchema),
+  "DocumentViewer@1": z.toJSONSchema(documentViewerSchema),
   "RecordTable@1": z.toJSONSchema(recordTableSchema),
   "ProcessTimeline@1": z.toJSONSchema(processTimelineSchema),
   "DateNegotiator@1": z.toJSONSchema(dateNegotiatorSchema),

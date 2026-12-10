@@ -233,6 +233,11 @@ try {
     await click(peer, "Inspect submitted contract");
     await peer.getByText(findings, { exact: true }).waitFor();
     await peer.getByText(enquiry, { exact: true }).waitFor();
+    assert.equal(await peer.locator("del").innerText(), report.deleted);
+    assert.equal(await peer.locator("ins").innerText(), report.inserted);
+    await peer
+      .getByRole("heading", { name: "Contract version history" })
+      .waitFor();
     const pendingDownload = peer.waitForEvent("download");
     await peer.getByRole("link", { name: "Download submitted DOCX" }).click();
     const destination = join(dir, "downloaded-reviewed.docx");

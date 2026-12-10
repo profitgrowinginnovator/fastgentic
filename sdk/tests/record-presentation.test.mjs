@@ -165,3 +165,36 @@ test("the generic table renders only bound incident fields and rejects duplicate
   assert.match(render([row, row]), /Invalid table row/);
   assert.match(render([]), /No matching records/);
 });
+
+test("document viewers escape supplied text and reject unauthenticated archive references", async () => {
+  const {
+    FastgenticDocumentComparison,
+    FastgenticDocumentViewer,
+    readTrackedChanges,
+  } = await import("@fastgentic/react");
+  const s = (component) => ({ component, title: "Incident attachment" });
+  const render = (c, props) =>
+    renderToStaticMarkup(React.createElement(c, props));
+  assert.match(
+    render(FastgenticDocumentComparison, {
+      spec: s("DocumentComparison@1"),
+      edits: [{ kind: "inserted", text: "<new>" }],
+    }),
+    /<ins>&lt;new&gt;<\/ins>/,
+  );
+  assert.match(
+    render(FastgenticDocumentViewer, {
+      spec: s("DocumentViewer@1"),
+      text: "<script>",
+    }),
+    /&lt;script&gt;/,
+  );
+  await assert.rejects(
+    readTrackedChanges(new Uint8Array(9000), "0".repeat(64)),
+    /Invalid document reference/,
+  );
+  await assert.rejects(
+    readTrackedChanges(new Uint8Array([5]), "0".repeat(64)),
+    /digest mismatch/,
+  );
+});

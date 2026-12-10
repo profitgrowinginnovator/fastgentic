@@ -226,7 +226,7 @@ try {
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
-    components: ["RecordDetail@1"],
+    components: ["RecordDetail@1", "DocumentViewer@1"],
     public: Object.fromEntries(
       routes.map((r) => ["sellerfirm." + r, [r, "sellerfirm." + r + "@1"]]),
     ),

@@ -1,5 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FastgenticTaskActions } from "@fastgentic/react";
+import {
+  FastgenticDocumentComparison,
+  FastgenticDocumentVersionHistory,
+  readTrackedChanges,
+  FastgenticTaskActions,
+} from "@fastgentic/react";
 import peerActions from "./peer-actions.json";
 
 const case_id = "FG-CONV-001";
@@ -172,6 +177,7 @@ export function Legal({ session }) {
           task.original,
           c.signal,
         );
+        const edits = await readTrackedChanges(review.bytes, review.reviewed);
         if (!c.signal.aborted) {
           setDownload({
             task: task.task,
@@ -187,6 +193,7 @@ export function Legal({ session }) {
             reviewer: review.reviewer,
             findings: review.findings,
             enquiries: review.enquiries,
+            edits,
           });
         }
       } else if (op === "approve") {
@@ -356,7 +363,23 @@ export function Legal({ session }) {
                   {peerReview.enquiries.map((q, i) => (
                     <p key={i}>{q}</p>
                   ))}
-                  <p>{peerReview.reviewed}</p>
+                  <FastgenticDocumentVersionHistory
+                    spec={{
+                      component: "DocumentVersionHistory@1",
+                      title: "Contract version history",
+                      originalLabel: "Original SHA-256",
+                      reviewedLabel: "Submitted SHA-256",
+                    }}
+                    original={t.original}
+                    reviewed={peerReview.reviewed}
+                  />
+                  <FastgenticDocumentComparison
+                    spec={{
+                      component: "DocumentComparison@1",
+                      title: "Tracked text changes",
+                    }}
+                    edits={peerReview.edits}
+                  />
                   <a
                     href={download.url}
                     download="willow-contract-reviewed.docx"

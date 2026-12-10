@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FastgenticRecordDetail } from "@fastgentic/react";
+import {
+  FastgenticDocumentViewer,
+  FastgenticRecordDetail,
+} from "@fastgentic/react";
 const base = { case_id: "FG-CONV-001", subject: "extension-certificate" };
 const spec = {
   component: "RecordDetail@1",
@@ -165,7 +168,15 @@ export function Enquiry({ session }) {
               Read version {row.version}
             </button>
           )}
-          {document && <pre style={{ whiteSpace: "pre-wrap" }}>{document}</pre>}
+          {document && (
+            <FastgenticDocumentViewer
+              spec={{
+                component: "DocumentViewer@1",
+                title: "Verified certificate",
+              }}
+              text={document}
+            />
+          )}
           <label>
             Review note
             <input
