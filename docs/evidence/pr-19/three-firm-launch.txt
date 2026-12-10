@@ -1,0 +1,17 @@
+Reproducible signed profile input estatefirm b1b4b06d8fd6ba422ac5568fa4fb629554ed3c1c106c529c12d44999722b7f9e
+Private estate portfolio ready with four signed listings
+Reproducible signed profile input buyerfunding 073f6485cbac88a446e0fb42934d8786c3c280927f7d9351510104a4a275bfb4
+Private buyer funding workspace ready /private/tmp/fg19-three-firm-launch-01/buyer
+Reproducible signed profile input sellerfirm d3a5867382834e26e02cc20924e99c00be3230d4587aaaafe949fd6726af89aa
+Private seller inbox ready for a signed review
+Buyer proposal local-76615-1796915311576115000 received by independent estate firm at revision 2 for 61500000 pence; one proposal receipt, zero circulations, zero client acceptances.
+Client decisions requested · local-42812-1796939712055146000
+Signed estate circulation recorded once at £615,000.00 with both client decisions outstanding.
+buyer shared price instruction from signed execution local-44537-1796939744595679000 ; estate status proposed
+seller shared price instruction from signed execution local-47331-1796939795881527000 ; estate status accepted
+Two human browser instructions. Three private deployments. One accepted revision and two distinct estate receipts after replay.
+buyer day 30 source local-49233-1796939829519466000 estate receipt ecf1c31ec0d4c0f7e2e61836c2d2f9aebec7fb17970d73616848233a23765acb matched day null
+seller day 32 source local-51019-1796939862620743000 estate receipt e4563db1a01207ddfeb80a7c1465ced43c59324b5460b84cc2e17c374489cab1 matched day null
+buyer day 32 source local-52902-1796939896261759000 estate receipt ea87fcd8494834edd8269a22d3535fe8a6a83adeb1d7decccc8fba74675ddb48 matched day 32
+Three authenticated client instructions, three estate receipts after duplicate delivery. Conflicting days remained pending; the buyer's amendment matched day 32.
+Three signed firms agreed the price and day. Private workspaces and screenshots: /private/tmp/fg19-three-firm-launch-01

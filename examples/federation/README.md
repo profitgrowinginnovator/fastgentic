@@ -145,3 +145,13 @@ To try the seller assistant, use the three-firm setup immediately after the huma
 ```sh
 node examples/federation/seller-assistant-check.mjs willow-price-seller "$ESTATE_PORTAL"
 ```
+
+### Run the three-firm price and date demo in one command
+
+With the signed assets built and a current buyer proposal from the conveyancing funding journey, the launcher provisions three new private deployments, builds their portals and drives the authenticated browser and A2A journeys. Use a directory that does not yet exist.
+
+```sh
+node examples/federation/three-firm-check.mjs BUYER_FUNDING_WORKSPACE PROPOSAL_EXECUTION willow-three-firms
+```
+
+The terminal shows the proposal, circulation, price decisions and date receipts. Screenshots stay inside the generated private workspaces. Use the same Chromium installation as the individual browser checks.
