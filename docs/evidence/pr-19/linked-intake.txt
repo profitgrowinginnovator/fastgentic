@@ -1,0 +1,6 @@
+Reproducible signed profile input coordinator 3343095f85feb4483c706d419b16fdc7bc4dfa46c1aef2072cfcab68e062b111
+Signed coordinator retained the original proposal execution and one proposed offer after duplicate delivery. {"case_id":"FG-CONV-001","price_pence":61500000,"proposal_id":"local-76615-1796915311576115000","revision":2}
+{"case_id":"FG-CONV-001","price_pence":61500000,"proposal_id":"local-76615-1796915311576115000","revision":2}
+Receipts after replacement sender|1
+Proposed offers|1
+Different originating execution for the identical revision and price refused; original receipt preserved.

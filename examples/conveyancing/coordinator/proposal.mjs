@@ -139,7 +139,7 @@ export async function receive(dir, envelope, apply) {
     )
   )
     throw Error("Unauthorised proposal");
-  if (apply) return apply({ case_id, revision, price_pence });
+  if (apply) return apply({ case_id, revision, price_pence }, execution);
   let r = await host(
     dir,
     "run",

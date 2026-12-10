@@ -155,3 +155,12 @@ node examples/federation/three-firm-check.mjs BUYER_FUNDING_WORKSPACE PROPOSAL_E
 ```
 
 The terminal shows the proposal, circulation, price decisions and date receipts. Screenshots stay inside the generated private workspaces. Use the same Chromium installation as the individual browser checks.
+
+To qualify coordinator intake for the same buyer proposal, provision a fresh private coordinator. The buyer workspace must be writable for the local signing key. A previously provisioned buyer retains its key.
+
+```sh
+node examples/federation/coordinator-intake-check.mjs BUYER_FUNDING_WORKSPACE PROPOSAL_EXECUTION willow-coordination
+node examples/federation/deliver-linked-proposal.mjs BUYER_FUNDING_WORKSPACE willow-coordination/coordinator PROPOSAL_EXECUTION
+```
+
+The replay returns the original receipt, including the originating buyer execution.
