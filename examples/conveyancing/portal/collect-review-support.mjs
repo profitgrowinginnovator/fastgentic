@@ -65,14 +65,20 @@ const gift = query(
   case_id,
   revision,
 );
+const reviewer = json(join(funding, "deployment.json")).identities.buyer_firm;
 const claim =
   gift &&
   query(
     join(funding, "workforce/workforce.db"),
-    "SELECT phase FROM review WHERE tenant=? AND task=? AND original=?",
-    "willow-buyer-firm",
+    `SELECT h.actor,h.revision FROM review r JOIN offer o USING(tenant,task)
+     JOIN review_history h USING(tenant,task) WHERE r.tenant=? AND r.task=? AND r.original=?
+     AND o.case_id=? AND o.skill='gift-review' AND o.assignee=? AND h.actor=o.assignee AND h.action='claim'
+     ORDER BY h.revision DESC LIMIT 1`,
+    reviewer.tenant,
     gift.task,
     gift.digest,
+    case_id,
+    reviewer.actor,
   );
 if (!claim)
   throw Error("A buyer-firm reviewer must claim the submitted gift document");
@@ -86,7 +92,7 @@ const materials = legal.questions.map((q) => [
 materials.push([
   "gifted_deposit",
   "Claimed gift " + gift.task + ". AML draft: " + draft.text,
-  [execution, gift, draft],
+  [execution, gift, claim, draft],
 ]);
 for (const [finding, summary, support] of materials) {
   const attestation = createHash("sha256")
