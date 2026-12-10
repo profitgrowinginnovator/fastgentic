@@ -4,6 +4,7 @@ SELECT o.case_id,o.revision,o.price_pence,
  WHEN EXISTS(SELECT 1 FROM completion_event WHERE case_id=o.case_id AND event='completed') THEN 'completed'
  WHEN EXISTS(SELECT 1 FROM completion_event WHERE case_id=o.case_id AND event='exchanged') THEN 'exchanged' ELSE 'pre_exchange' END AS stage,
  (SELECT count(*) FROM participant WHERE case_id=o.case_id) AS instructed,
- EXISTS(SELECT 1 FROM completion_event k WHERE k.case_id=o.case_id AND k.revision=o.revision AND k.event='keys_released') AS keys_released
+ EXISTS(SELECT 1 FROM completion_event k WHERE k.case_id=o.case_id AND k.revision=o.revision AND k.event='keys_released') AS keys_released,
+ (SELECT sequence FROM public_case_revision WHERE case_id=o.case_id) AS sequence
  FROM offer o WHERE o.case_id=?1 AND status='accepted'
  AND o.case_id='FG-CONV-001'

@@ -298,15 +298,30 @@ try {
   for (const role of ["buyer", "seller"]) {
     const evidence = firmDigests[role] ?? hash("fixture-report/" + role);
     const digest = dossier(base.case_id, base.revision, 32, ledger, evidence);
-    const signed = consent(
-      role,
-      role + "-lawyer",
-      base.case_id,
-      base.revision,
-      32,
-      digest,
-      pairs[role].privateKey,
-    );
+    let signed;
+    if (browserDir) {
+      const { approvalRequest } =
+        await import("../portal/exchange-authority.mjs");
+      const { signExchange } =
+        await import("../portal/exchange-browser-check.mjs");
+      const request = approvalRequest(dir, role, base.revision, evidence);
+      assert.equal(request.dossier, digest);
+      signed = await signExchange(
+        work,
+        browserDir,
+        request,
+        pairs[role].privateKey,
+      );
+    } else
+      signed = consent(
+        role,
+        role + "-lawyer",
+        base.case_id,
+        base.revision,
+        32,
+        digest,
+        pairs[role].privateKey,
+      );
     await denied(accept(dir, { ...signed, due_day: 34 }, evidence));
     await denied(accept(dir, signed, hash("different firm dossier")));
     const saved = await accept(dir, signed, evidence);

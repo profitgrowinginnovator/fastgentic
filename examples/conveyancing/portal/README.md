@@ -151,3 +151,23 @@ fastgentic sdk serve willow-seller-live/sellerfirm --port 49419 --web-assets wil
 ```
 
 Pairing is a local operator action and keeps the signing key in the buyer firm's directory. The seller receives the approved certificate question and its task reference. Repeating the same valid handoff reuses the enquiry. The buyer firm's private findings, research and contract files stay in its own workspace.
+
+### Review and sign exchange authority
+
+Once the simulated settlement clerk has reconciled the ledger and the clients have agreed a date, the operator prepares a request separately for each firm. Use the SHA-256 from that firm's verified case evidence for the accepted revision. In these commands `ROLE` is `buyer` or `seller`, and `REVISION` is the accepted offer revision.
+
+```sh
+node examples/conveyancing/portal/exchange-authority.mjs request willow-private/coordinator ROLE REVISION FIRM_EVIDENCE_SHA256 request.json
+```
+
+Give the request to the intended conveyancer. In their authenticated coordinator workspace, select **Refresh case** and **Refresh completion dates**. Open the request using **Inspect approval request**, verify the case, revision, day and dossier digest, and select the corresponding `buyer-lawyer.pk8` or `seller-lawyer.pk8` from their private demo credentials. Choose **Sign exchange authority** and **Download signed authority**. Return the signed JSON to the local operator within five minutes.
+
+```sh
+node examples/conveyancing/portal/exchange-authority.mjs deliver willow-private/coordinator ROLE REVISION FIRM_EVIDENCE_SHA256 signed-authority.json
+```
+
+The coordinator rechecks the dossier, role, case, current ledger, agreed day, signature and expiry. Replaying a verified decision returns the original receipt. The settlement driver exercises this same handoff for each party when run with `--browser-evidence`.
+
+A second qualified buyer conveyancer can use the `relief` credential in a fresh legal workspace. Run `node examples/conveyancing/portal/claim-race-check.mjs willow-legal` on a fresh workspace to test two independent claims on one review. The test starts the local legal model.
+
+To see progress across roles, select **Watch shared progress** after refreshing a case. Returning to the tab or reconnecting reads the latest authorised snapshot. Watching stops after 24 reads or when you sign out. Select the control again to resume. The shared sequence counts public case changes. Firm-private findings and notes stay in the firm workspace.

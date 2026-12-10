@@ -1008,3 +1008,4 @@ export class FastgenticClient {
   }
 }
 export { ComponentCatalogue, type ComponentDefinition } from "./catalogue.js";
+export { watchProjection } from "./projection.js";

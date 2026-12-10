@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient } from "@fastgentic/client";
 import { FastgenticRecordDetail } from "@fastgentic/react";
+import { CaseUpdates } from "./case-updates.jsx";
 import { Dates } from "./dates.jsx";
 import { Advice } from "./advice.jsx";
 import { OfferDecision } from "./offer-decision.jsx";
@@ -14,6 +15,7 @@ const roles = {
   notify: "Case notification adapter",
   peer: "Independent conveyancer",
   reviewer: "Buyer conveyancer",
+  relief: "Second buyer conveyancer",
   engine: "Case operator",
   buyer: "Buyer",
   seller: "Seller",
@@ -179,8 +181,21 @@ function Case({ session }) {
       {record && (
         <>
           <FastgenticRecordDetail spec={view} record={record} />
+          {Number.isSafeInteger(record.sequence) && (
+            <CaseUpdates
+              session={session}
+              caseId={case_id}
+              sequence={record.sequence}
+              onUpdate={(row, execution) => {
+                setRecord((prev) =>
+                  prev && prev.sequence > row.sequence ? prev : row,
+                );
+                setId(execution);
+              }}
+            />
+          )}
           {session.routes.includes("coordinator.date_proposals") && (
-            <Dates session={session} />
+            <Dates session={session} record={record} />
           )}
           {session.routes.includes(
             "coordinator." + session.actor + "_offer_request",

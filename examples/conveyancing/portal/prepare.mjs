@@ -24,6 +24,26 @@ try {
     keys[role] = publicKey.export({ type: "spki", format: "pem" });
   }
   provision(join(dir, "coordinator"), keys);
+  const authorities = {};
+  for (const role of ["buyer", "seller"]) {
+    const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+    writeFileSync(
+      join(dir, "credentials", role + "-lawyer.pk8"),
+      privateKey.export({ type: "pkcs8", format: "der" }),
+      { flag: "wx", mode: 0o600 },
+    );
+    authorities[role] = {
+      actor: role + "-lawyer",
+      case_id: "FG-CONV-001",
+      enabled: true,
+      publicKey: publicKey.export({ type: "spki", format: "pem" }),
+    };
+  }
+  writeFileSync(
+    join(dir, "coordinator", "legal-keys.json"),
+    JSON.stringify(authorities),
+    { flag: "wx", mode: 0o600 },
+  );
   console.log("Private coordinator and role credentials prepared in", dir);
 } catch (error) {
   rmSync(dir, { recursive: true, force: true });

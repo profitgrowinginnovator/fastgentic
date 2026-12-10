@@ -5,7 +5,10 @@ import { join } from "node:path";
 import { read, sha } from "../../travel/runtime.mjs";
 import { host } from "./session.mjs";
 const roles = { buyer: "buyer_lawyer", seller: "seller_lawyer" };
-const format = "fastgentic.exchange-authorisation@1";
+import {
+  legalAuthorityFormat as format,
+  consentMessage,
+} from "./consent-message.mjs";
 export function dossier(case_id, revision, due_day, ledger, firmEvidence) {
   const fields = [
     "lender",
@@ -37,20 +40,7 @@ export function dossier(case_id, revision, due_day, ledger, firmEvidence) {
   );
 }
 function bytes(v) {
-  return Buffer.from(
-    JSON.stringify([
-      format,
-      v.role,
-      v.actor,
-      v.audience,
-      v.case_id,
-      v.revision,
-      v.due_day,
-      v.dossier,
-      v.event,
-      v.expiry,
-    ]),
-  );
+  return Buffer.from(consentMessage(v));
 }
 export function consent(role, actor, case_id, revision, due_day, digest, key) {
   const v = {

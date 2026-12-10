@@ -159,7 +159,12 @@ if (ai) {
         "utf8",
       ),
     );
-    for (const name of ["reviewer", "peer", "supervisor"]) {
+    for (const name of [
+      "reviewer",
+      "peer",
+      "supervisor",
+      ...(legalPortal ? ["relief"] : []),
+    ]) {
       db.prepare("INSERT INTO worker VALUES ('acme',?,?,1,1)").run(name, firm);
       db.prepare(
         "INSERT INTO qualification VALUES ('acme',?,'EW','review')",
@@ -210,13 +215,16 @@ if (ai) {
     ],
   );
   actor("engine", "engine", ["invoke:review", ...caps.review.permissions]);
-  actor("reviewer", "reviewer", [
-    "invoke:research",
-    "cancel:research",
-    ...caps.research.permissions,
-    ...(legalPortal ? ["fs:editor:" + caseId, "workforce:attach-version"] : []),
-    ...human,
-  ]);
+  for (const name of legalPortal ? ["reviewer", "relief"] : ["reviewer"])
+    actor(name, name, [
+      "invoke:research",
+      "cancel:research",
+      ...caps.research.permissions,
+      ...(legalPortal
+        ? ["fs:editor:" + caseId, "workforce:attach-version"]
+        : []),
+      ...human,
+    ]);
   actor("peer", "peer", [
     "invoke:workforce",
     ...(legalPortal

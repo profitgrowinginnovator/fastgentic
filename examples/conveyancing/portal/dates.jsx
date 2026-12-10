@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FastgenticDateNegotiator } from "@fastgentic/react";
 import spec from "./date-view.json";
-export function Dates({ session }) {
+import { LegalConsent } from "./legal-consent.jsx";
+export function Dates({ session, record }) {
   const [data, setData] = useState(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -65,6 +66,12 @@ export function Dates({ session }) {
           }
         />
       )}
+      <LegalConsent
+        key={record.revision}
+        session={session}
+        record={record}
+        agreed={data?.revision === record.revision ? data.agreed_day : 0}
+      />
       {error && <p role="alert">{error}</p>}
     </section>
   );

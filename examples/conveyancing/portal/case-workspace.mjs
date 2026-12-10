@@ -1,5 +1,11 @@
 // The coordinator flow, the five role views and the key receipt share one signed application.
-import { appendFileSync, cpSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { read, write } from "../../travel/runtime.mjs";
@@ -33,13 +39,19 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       .map((s) => s.replace("case_status_get", "assigned_case_get"))
       .sort();
     view.config.statements[0].id = "assigned_case_get";
-    view.config.statements[0].columns.push("keys_released");
-    view.config.entities.sale.fields.keys_released = "integer";
-    view.config.output_types.keys_released = "integer";
-    view.config.outputs.keys_released = "keys_released";
+    for (const field of ["keys_released", "sequence"]) {
+      view.config.statements[0].columns.push(field);
+      view.config.entities.sale.fields[field] = "integer";
+      view.config.output_types[field] = "integer";
+      view.config.outputs[field] = field;
+    }
     definitions.capabilities.assigned_case = view;
     addOfferInbox(stage, definitions);
     addDateProposals(stage, definitions);
+    appendFileSync(
+      join(stage, "schema.sql"),
+      readFileSync(new URL("./case-cursor.sql", import.meta.url)),
+    );
     write(join(stage, "records.json"), definitions);
     cpSync(
       fileURLToPath(new URL("assigned_case_get.sql", import.meta.url)),

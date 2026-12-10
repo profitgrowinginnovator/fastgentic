@@ -21,7 +21,7 @@ try {
     ],
     { stdio: "inherit", timeout: 240000 },
   );
-  issueCredentials(dir, ["reviewer", "peer", "notify"]);
+  issueCredentials(dir, ["reviewer", "relief", "peer", "notify"]);
   write(join(legal, "profile.json"), {
     actor: "engine",
     event_delivery: ["review-FG-CONV-001"],

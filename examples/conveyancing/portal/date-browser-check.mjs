@@ -26,7 +26,12 @@ export async function checkDates(work, shots, revision) {
     async function propose(role, day) {
       const page = pages[role];
       await page.bringToFront();
-      await page.getByLabel("Proposed completion day").fill(String(day));
+      await page
+        .getByRole("spinbutton", {
+          name: "Proposed completion day",
+          exact: true,
+        })
+        .fill(String(day));
       await page
         .getByRole("button", { name: "Propose completion day" })
         .click();
@@ -54,7 +59,15 @@ export async function checkDates(work, shots, revision) {
       await page
         .getByText("Agreed completion · case day 32", { exact: true })
         .waitFor();
-      assert.equal(await page.getByLabel("Proposed completion day").count(), 0);
+      assert.equal(
+        await page
+          .getByRole("spinbutton", {
+            name: "Proposed completion day",
+            exact: true,
+          })
+          .count(),
+        0,
+      );
     }
     await pages.seller_firm.screenshot({
       path: join(shots, "agreed-completion-date.png"),
