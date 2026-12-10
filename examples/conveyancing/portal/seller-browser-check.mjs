@@ -30,68 +30,75 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
   const button = (page, name) =>
     page.getByRole("button", { name, exact: true });
   const refresh = (page) => button(page, "Refresh enquiry").click();
-  await refresh(buyer);
-  await buyer.getByRole("alert").waitFor();
-  assert.equal(await buyer.locator("main code").count(), 0);
-  await refresh(seller);
-  await seller.getByText("open", { exact: true }).waitFor();
-  await seller
-    .getByLabel("Building completion certificate")
-    .setInputFiles(
-      fileURLToPath(
-        new URL("../knowledge/documents/certificate.md", import.meta.url),
-      ),
+  if (process.argv[3] === "--closed-history") {
+    await refresh(lawyer);
+    await lawyer.getByText("closed", { exact: true }).waitFor();
+    await refresh(buyer);
+    await buyer.getByText("closed", { exact: true }).waitFor();
+  } else {
+    await refresh(buyer);
+    await buyer.getByRole("alert").waitFor();
+    assert.equal(await buyer.locator("main code").count(), 0);
+    await refresh(seller);
+    await seller.getByText("open", { exact: true }).waitFor();
+    await seller
+      .getByLabel("Building completion certificate")
+      .setInputFiles(
+        fileURLToPath(
+          new URL("../knowledge/documents/certificate.md", import.meta.url),
+        ),
+      );
+    await seller
+      .getByLabel("Review note")
+      .fill("Certificate attached for legal review.");
+    await button(seller, "Submit evidence").click();
+    await seller.getByText("answered", { exact: true }).waitFor();
+    await refresh(lawyer);
+    await button(lawyer, "Read version 1").click();
+    assert.match(await lawyer.locator("pre").innerText(), /certificate/i);
+    await lawyer
+      .getByLabel("Review note")
+      .fill("Reviewed the completion certificate.");
+    await button(lawyer, "Authorise response").click();
+    await lawyer.getByText("authorised", { exact: true }).waitFor();
+    await lawyer.screenshot({ path: join(shots, "seller-firm-enquiry.png") });
+    await refresh(buyer);
+    await buyer.getByText("authorised", { exact: true }).waitFor();
+    await buyer
+      .getByLabel("Review note")
+      .fill("Please confirm the certificate covers the extension.");
+    await button(buyer, "Reopen enquiry").click();
+    await buyer.getByText(/Enquiry reopened for the seller firm/).waitFor();
+    await refresh(seller);
+    await seller.getByText("open", { exact: true }).waitFor();
+    await seller
+      .getByText(
+        /Latest review note · Please confirm the certificate covers the extension/,
+      )
+      .waitFor();
+    await seller
+      .getByLabel("Review note")
+      .fill("Confirmed the recorded certificate covers the extension.");
+    await button(seller, "Submit evidence").click();
+    await seller.getByText("answered", { exact: true }).waitFor();
+    await refresh(lawyer);
+    await button(lawyer, "Read version 1").click();
+    await lawyer
+      .getByLabel("Review note")
+      .fill("Confirmed the scope with the seller.");
+    await button(lawyer, "Authorise response").click();
+    await lawyer.getByText("authorised", { exact: true }).waitFor();
+    await refresh(buyer);
+    await buyer.getByText("authorised", { exact: true }).waitFor();
+    await buyer.getByLabel("Review note").fill("Evidence accepted.");
+    await button(buyer, "Accept evidence").click();
+    await buyer.getByText("closed", { exact: true }).waitFor();
+    console.log(
+      "Buyer firm closed the authorised enquiry",
+      await buyer.locator("main code").innerText(),
     );
-  await seller
-    .getByLabel("Review note")
-    .fill("Certificate attached for legal review.");
-  await button(seller, "Submit evidence").click();
-  await seller.getByText("answered", { exact: true }).waitFor();
-  await refresh(lawyer);
-  await button(lawyer, "Read version 1").click();
-  assert.match(await lawyer.locator("pre").innerText(), /certificate/i);
-  await lawyer
-    .getByLabel("Review note")
-    .fill("Reviewed the completion certificate.");
-  await button(lawyer, "Authorise response").click();
-  await lawyer.getByText("authorised", { exact: true }).waitFor();
-  await lawyer.screenshot({ path: join(shots, "seller-firm-enquiry.png") });
-  await refresh(buyer);
-  await buyer.getByText("authorised", { exact: true }).waitFor();
-  await buyer
-    .getByLabel("Review note")
-    .fill("Please confirm the certificate covers the extension.");
-  await button(buyer, "Reopen enquiry").click();
-  await buyer.getByText(/Enquiry reopened for the seller firm/).waitFor();
-  await refresh(seller);
-  await seller.getByText("open", { exact: true }).waitFor();
-  await seller
-    .getByText(
-      /Latest review note · Please confirm the certificate covers the extension/,
-    )
-    .waitFor();
-  await seller
-    .getByLabel("Review note")
-    .fill("Confirmed the recorded certificate covers the extension.");
-  await button(seller, "Submit evidence").click();
-  await seller.getByText("answered", { exact: true }).waitFor();
-  await refresh(lawyer);
-  await button(lawyer, "Read version 1").click();
-  await lawyer
-    .getByLabel("Review note")
-    .fill("Confirmed the scope with the seller.");
-  await button(lawyer, "Authorise response").click();
-  await lawyer.getByText("authorised", { exact: true }).waitFor();
-  await refresh(buyer);
-  await buyer.getByText("authorised", { exact: true }).waitFor();
-  await buyer.getByLabel("Review note").fill("Evidence accepted.");
-  await button(buyer, "Accept evidence").click();
-  await buyer.getByText("closed", { exact: true }).waitFor();
-  console.log(
-    "Buyer firm closed the authorised enquiry",
-    await buyer.locator("main code").innerText(),
-  );
-  await buyer.screenshot({ path: join(shots, "buyer-firm-accepted.png") });
+    await buyer.screenshot({ path: join(shots, "buyer-firm-accepted.png") });
+  }
   await button(lawyer, "Read enquiry history").click();
   const timeline = lawyer.getByRole("region", {
     name: "Last 16 enquiry changes",

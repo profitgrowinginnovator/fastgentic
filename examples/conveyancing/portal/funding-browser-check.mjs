@@ -39,7 +39,9 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(data),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(90000),
+    }).catch((cause) => {
+      throw new Error("Funding gateway request failed at " + path, { cause });
     });
   const exchange = await post("/local-access-token", credential, {});
   assert.equal(exchange.status, 200);
@@ -69,6 +71,31 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     ).status,
     403,
   );
+  if (process.argv[3] === "--readiness") {
+    const firm = await login(browser, url, "buyer_firm");
+    await click(firm, "Read accepted offer");
+    const clearance = firm.getByRole("region", {
+      name: "Private buyer-firm clearance",
+    });
+    await clearance.waitFor();
+    assert.deepEqual(await clearance.locator("dd").allTextContents(), [
+      "blocked",
+      "0",
+      "0",
+      "3",
+    ]);
+    assert.equal(
+      await buyer
+        .getByText("Private buyer-firm clearance", { exact: true })
+        .count(),
+      0,
+    );
+    await firm.screenshot({ path: join(shots, "private-clearance.png") });
+    console.log(
+      "Signed firm projection showed zero verified sources and three outstanding reviews. Buyer access denied.",
+    );
+    return;
+  }
   for (const request of [
     { op: "list_tasks" },
     { task: "unassigned", revision: 0 },

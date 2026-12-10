@@ -1,6 +1,7 @@
 // Keep the five sale sessions open while the buyer hands evidence to their firm.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, renameSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
@@ -44,6 +45,27 @@ export async function checkVisitorIntake(browser, urls, work) {
       await page.locator("main code").innerText(),
     );
   }
+  for (const [role, earliest, latest] of [
+    ["buyer", 30, 32],
+    ["seller", 32, 35],
+  ]) {
+    const page = pages.get(role);
+    await page.getByLabel("Earliest available case day").fill(String(earliest));
+    await page.getByLabel("Latest available case day").fill(String(latest));
+    await page
+      .getByLabel("Client instruction key")
+      .setInputFiles(join(work, "sale/credentials", role + ".pk8"));
+    await button(page, "Sign client instructions").click();
+    const pending = page.waitForEvent("download");
+    await page
+      .getByRole("link", { name: "Download signed instructions" })
+      .click();
+    const file = await pending;
+    assert.equal(file.suggestedFilename(), role + "-instruction.json");
+    const dest = join(work, "instructions", file.suggestedFilename());
+    await file.saveAs(dest + ".pending");
+    renameSync(dest + ".pending", dest);
+  }
   const buyer = await login("buyer", "funding", "Funding and gifts");
   const lawyer = await login("buyer_firm", "funding", "Funding and gifts");
   await button(buyer, "Read accepted offer").click();
@@ -81,6 +103,34 @@ export async function checkVisitorIntake(browser, urls, work) {
     assert.equal(JSON.parse(result.output_json).task, task);
   } finally {
     db.close();
+  }
+  const sale = new DatabaseSync(
+    join(work, "sale/coordinator/sql/business.sqlite"),
+    { readOnly: true },
+  );
+  try {
+    const query = sale.prepare(
+      "SELECT role,earliest,latest FROM participant WHERE case_id=? ORDER BY role",
+    );
+    const deadline = Date.now() + 120000;
+    let rows;
+    do {
+      rows = query.all("FG-CONV-001");
+      if (rows.length === 2) break;
+      await delay(500);
+    } while (Date.now() < deadline);
+    assert.deepEqual(
+      rows.map((row) => [row.role, row.earliest, row.latest]),
+      [
+        ["buyer", 30, 32],
+        ["seller", 32, 35],
+      ],
+    );
+    console.log(
+      "Both independently downloaded client instructions delivered by the visitor launcher.",
+    );
+  } finally {
+    sale.close();
   }
   console.log(
     "Private gift execution",

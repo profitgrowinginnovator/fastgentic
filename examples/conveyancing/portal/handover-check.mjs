@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { withGateway } from "./browser-session.mjs";
+import { withGateway, refreshCase } from "./browser-session.mjs";
 
 export async function checkHandover(work, evidenceDir, phase, revision) {
   const db = new DatabaseSync(join(work, "coordinator/sql/business.sqlite"), {
@@ -30,8 +30,7 @@ export async function checkHandover(work, evidenceDir, phase, revision) {
       await page.goto(url);
       await page.getByLabel("Role credential").fill(seed);
       await page.getByRole("button", { name: "Open workspace" }).click();
-      await page.getByRole("button", { name: "Refresh case" }).click();
-      await page.getByRole("heading", { name: "Sale progress" }).waitFor();
+      await refreshCase(page);
       const button = page.getByRole("button", { name: "Record key handover" });
       if (phase === "completed") {
         await page.getByLabel("Key handover reference").fill(note);

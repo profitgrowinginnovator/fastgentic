@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { withGateway } from "./browser-session.mjs";
+import { withGateway, refreshCase } from "./browser-session.mjs";
 export async function checkDates(work, shots, revision) {
   await withGateway(work, "coordinator", async (url, browser) => {
     const pages = {};
@@ -15,7 +15,7 @@ export async function checkDates(work, shots, revision) {
         .getByLabel("Role credential")
         .fill(readFileSync(join(work, "credentials", role), "utf8"));
       await page.getByRole("button", { name: "Open workspace" }).click();
-      await page.getByRole("button", { name: "Refresh case" }).click();
+      await refreshCase(page);
       await page
         .getByRole("button", { name: "Refresh completion dates" })
         .click();

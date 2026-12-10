@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { withGateway } from "./browser-session.mjs";
+import { withGateway, refreshCase } from "./browser-session.mjs";
 export async function completionAction(
   work,
   actor,
@@ -20,7 +20,7 @@ export async function completionAction(
       .getByLabel("Role credential")
       .fill(readFileSync(join(work, "credentials", actor), "utf8"));
     await page.getByRole("button", { name: "Open workspace" }).click();
-    await page.getByRole("button", { name: "Refresh case" }).click();
+    await refreshCase(page);
     await page.getByLabel(label, { exact: true }).fill(value);
     await page.getByRole("button", { name: button, exact: true }).click();
     if (accepted) {

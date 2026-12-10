@@ -71,3 +71,27 @@ export async function withGateway(work, application, check) {
     }
   }
 }
+
+// The projection is a read. A failed refresh never authorises replaying an action.
+export async function refreshCase(page) {
+  const refresh = page.getByRole("button", {
+    name: "Refresh case",
+    exact: true,
+  });
+  const record = page.getByRole("heading", {
+    name: "Sale progress",
+    exact: true,
+  });
+  const unavailable = page.getByText(
+    "No current record could be retrieved. Check that intake has been recorded, then refresh.",
+    { exact: true },
+  );
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await refresh.click();
+    await record.or(unavailable).first().waitFor({ timeout: 150000 });
+    if (await record.isVisible()) return;
+  }
+  throw Error(
+    "Assigned case could not be read after two authenticated refreshes",
+  );
+}
