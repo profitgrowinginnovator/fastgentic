@@ -1,0 +1,10 @@
+http://127.0.0.1:49533/mcp
+malformed JSON rejected after one wire call
+wrong case rejected after one wire call
+additional field rejected after one wire call
+wrong type rejected after one wire call
+duplicate response rejected after one wire call
+rate limit rejected after one wire call
+lost response rejected after one wire call
+ungranted destination received zero connections
+unavailable service rejected

@@ -86,6 +86,7 @@ export async function preparePropertyServices(work) {
         files: [],
       };
   }
+  const expiryMs = String(Date.now() + 60 * 60 * 1000);
   let trust;
   for (const [name, component, bindings] of [
     ["app", join(built, "propertyservices/application.wasm"), appBindings],
@@ -115,7 +116,7 @@ export async function preparePropertyServices(work) {
       "--tenant",
       tenant,
       "--expiry-ms",
-      "4102444800000",
+      expiryMs,
       "--output",
       out,
     ]);
