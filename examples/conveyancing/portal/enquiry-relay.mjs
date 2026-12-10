@@ -14,13 +14,16 @@ export async function relayEnquiry(buyer, seller) {
   const destination = new DatabaseSync(join(seller, "sql/business.sqlite"), {
     readOnly: true,
   });
+  let received;
   try {
-    if (
+    received = new Map(
       destination
-        .prepare("SELECT 1 FROM question WHERE case_id=? AND subject=?")
-        .get("FG-CONV-001", "extension-certificate")
-    )
-      return;
+        .prepare(
+          "SELECT subject, review_task, question_text FROM question WHERE case_id=?",
+        )
+        .all("FG-CONV-001")
+        .map((row) => [row.subject, row]),
+    );
   } finally {
     destination.close();
   }
@@ -49,8 +52,13 @@ export async function relayEnquiry(buyer, seller) {
     state.close();
   }
   if (candidate)
-    return transferEnquiry(buyer, seller, candidate.id, (actor, route, body) =>
-      invokeDelivery(seller, "sellerfirm", actor, route, body),
+    return transferEnquiry(
+      buyer,
+      seller,
+      candidate.id,
+      (actor, route, body) =>
+        invokeDelivery(seller, "sellerfirm", actor, route, body),
+      received,
     );
 }
 

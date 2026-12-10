@@ -9,7 +9,7 @@ import {
   FastgenticDocumentVersionHistory,
   FastgenticRecordDetail,
 } from "@fastgentic/react";
-const base = { case_id: "FG-CONV-001", subject: "extension-certificate" };
+
 const spec = {
   component: "RecordDetail@1",
   title: "Evidence request",
@@ -21,6 +21,26 @@ const spec = {
   ],
 };
 export function Enquiry({ session }) {
+  const [subject, setSubject] = useState("extension-certificate");
+  return (
+    <>
+      <label>
+        Evidence subject{" "}
+        <select
+          value={subject}
+          onChange={(event) => setSubject(event.target.value)}
+        >
+          <option value="extension-certificate">Extension certificate</option>
+          <option value="covenant-consent">Covenant consent</option>
+        </select>
+      </label>
+      <EvidenceRequest key={subject} session={session} subject={subject} />
+    </>
+  );
+}
+function EvidenceRequest({ session, subject }) {
+  const base = { case_id: "FG-CONV-001", subject };
+  const extension = subject === "extension-certificate";
   const [row, setRow] = useState(null),
     [busy, setBusy] = useState(false),
     [err, setErr] = useState(""),
@@ -93,7 +113,9 @@ export function Enquiry({ session }) {
       }
       if (action === "respond") {
         if (!file || file.size > 2048 || file.size === 0)
-          throw Error("Choose the supplied demo certificate (up to 2 KiB).");
+          throw Error(
+            "Choose the evidence document for this enquiry (up to 2 KiB).",
+          );
         const b = new Uint8Array(await file.arrayBuffer());
         const hex = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(
           "",
@@ -188,7 +210,7 @@ export function Enquiry({ session }) {
     .map(([action, [, label]]) => ({ action, label }));
   return (
     <section aria-busy={busy}>
-      <h1>Extension enquiry</h1>
+      <h1>{extension ? "Extension enquiry" : "Covenant consent enquiry"}</h1>
       {can("contract_reference") && (
         <section aria-label="Seller contract pack">
           <h2>Seller contract pack</h2>
@@ -304,7 +326,9 @@ export function Enquiry({ session }) {
             <FastgenticFileUpload
               spec={{
                 component: "FileUpload@1",
-                label: "Building completion certificate",
+                label: extension
+                  ? "Building completion certificate"
+                  : "Covenant consent document",
                 extensions: [".md"],
                 maxBytes: 2048,
               }}
@@ -321,7 +345,9 @@ export function Enquiry({ session }) {
             <FastgenticDocumentViewer
               spec={{
                 component: "DocumentViewer@1",
-                title: "Verified certificate",
+                title: extension
+                  ? "Verified certificate"
+                  : "Verified covenant consent",
               }}
               text={document}
             />

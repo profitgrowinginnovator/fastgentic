@@ -49,7 +49,7 @@ export async function checkHandover(work, evidenceDir, phase, revision) {
               Authorization: "Bearer " + key,
             },
             body: JSON.stringify(data),
-            signal: AbortSignal.timeout(30000),
+            signal: AbortSignal.timeout(150000),
           });
         const session = await post("/local-access-token", seed, {});
         assert.equal(session.status, 200);

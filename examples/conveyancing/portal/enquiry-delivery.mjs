@@ -15,6 +15,24 @@ const caseId = "FG-CONV-001",
     audience: "willow-seller-firm",
     case_id: caseId,
   };
+export function approvedEnquiries(questions) {
+  if (
+    !Array.isArray(questions) ||
+    questions.length < 1 ||
+    questions.length > 2 ||
+    questions.some(
+      (q) => typeof q !== "string" || !q.trim() || Buffer.byteLength(q) > 512,
+    ) ||
+    (questions.length === 2 && !/^Covenant consent: \S/.test(questions[1]))
+  )
+    throw Error(
+      "Expected an approved extension enquiry and an optional covenant consent enquiry",
+    );
+  return questions.map((question, i) => ({
+    subject: i === 0 ? "extension-certificate" : "covenant-consent",
+    question,
+  }));
+}
 export function pairEnquiry(buyer, seller) {
   pairSigner(
     join(buyer, "enquiry-signer.pk8"),
@@ -39,6 +57,7 @@ export async function transferEnquiry(
       throw Error("Seller inbox rejected the signed enquiry");
     return JSON.parse(r.output_json);
   },
+  received,
 ) {
   if (!/^local-[0-9]+-[0-9]+$/.test(task))
     throw Error("Supply the original contract-review execution receipt");
@@ -85,30 +104,27 @@ export async function transferEnquiry(
     review.reviewed === review.original
   )
     throw Error("Missing independent approval for this contract version");
-  const questions = review.outstanding_enquiries;
-  if (
-    !Array.isArray(questions) ||
-    questions.length !== 1 ||
-    typeof questions[0] !== "string" ||
-    !questions[0].trim() ||
-    Buffer.byteLength(questions[0]) > 512
-  )
-    throw Error("Expected one approved extension-certificate enquiry");
+  const enquiries = approvedEnquiries(review.outstanding_enquiries);
   const key = createPrivateKey({
     key: readFileSync(join(buyer, "enquiry-signer.pk8")),
     format: "der",
     type: "pkcs8",
   });
-  return deliver(
-    seller,
-    run,
-    request(
-      caseId,
-      "extension-certificate",
-      questions[0],
-      task,
-      input.deadline,
-      key,
-    ),
-  );
+  let receipt;
+  for (const { subject, question } of enquiries) {
+    if (received?.has(subject)) {
+      const row = received.get(subject);
+      if (row.review_task !== task || row.question_text !== question)
+        throw Error(
+          "An existing seller enquiry belongs to another signed review",
+        );
+      continue;
+    }
+    receipt = await deliver(
+      seller,
+      run,
+      request(caseId, subject, question, task, input.deadline, key),
+    );
+  }
+  return receipt;
 }

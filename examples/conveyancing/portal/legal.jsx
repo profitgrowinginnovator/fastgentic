@@ -44,6 +44,7 @@ export function Legal({ session }) {
     [attached, setAttached] = useState(null),
     [download, setDownload] = useState(null),
     [enquiry, setEnquiry] = useState(""),
+    [covenant, setCovenant] = useState(""),
     [findings, setFindings] = useState(""),
     [returned, setReturned] = useState(null),
     [cancelledReview, setCancelledReview] = useState(null),
@@ -158,7 +159,10 @@ export function Legal({ session }) {
           findings,
           c.signal,
           crypto.randomUUID(),
-          enquiry.trim() ? [enquiry.trim()] : [],
+          [
+            enquiry.trim(),
+            covenant.trim() ? "Covenant consent: " + covenant.trim() : "",
+          ].filter(Boolean),
         );
         commit(
           setTasks,
@@ -269,8 +273,9 @@ export function Legal({ session }) {
         );
         commit(setAttached, { task: task.task, reviewed });
         commit(setSelected, null);
-      } else if (op === "delegate") {
+      } else if (op === "delegate" || op === "covenant") {
         const r = await call("research", {
+          ...(op === "covenant" ? { topic: "covenant" } : {}),
           case_id,
           original: task.original,
           revision: task.revision,
@@ -280,6 +285,8 @@ export function Legal({ session }) {
           throw Error("Delegation rejected");
         commit(setJob, {
           parent: r.execution,
+          finding:
+            op === "covenant" ? "covenant_consent" : "short_inspection_period",
           revision: r.revision,
           child: r.subscription.slice(6),
           original: task.original,
@@ -303,13 +310,31 @@ export function Legal({ session }) {
             throw Error("Child did not complete");
           assessment = JSON.parse(child.output_json);
           if (
-            !["none", "short_inspection_period"].includes(
-              assessment.response?.finding,
-            ) ||
+            !["none", job.finding].includes(assessment.response?.finding) ||
             !["review", "clear"].includes(assessment.response?.decision) ||
             typeof assessment.model !== "string"
           )
             throw Error("Unexpected assessment");
+          if (job.finding === "covenant_consent") {
+            const source = assessment.source;
+            if (
+              typeof source?.passage !== "string" ||
+              source.passage.length > 1024 ||
+              typeof source.reference !== "string" ||
+              source.reference.length > 1024
+            )
+              throw Error("Missing authority for the title passage");
+            const hash = await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(source.passage),
+            );
+            if (
+              Array.from(new Uint8Array(hash), (v) =>
+                v.toString(16).padStart(2, "0"),
+              ).join("") !== source.digest
+            )
+              throw Error("Unverified title passage");
+          }
           commit(setJob, { ...job, assessment });
         }
         const parent = await session.client.resume(job.parent, c.signal);
@@ -530,8 +555,20 @@ export function Legal({ session }) {
                             onChange={(e) => setEnquiry(e.target.value)}
                           />
                         </label>
+                        <label>
+                          Additional covenant consent enquiry
+                          <textarea
+                            maxLength={480}
+                            value={covenant}
+                            onChange={(e) => setCovenant(e.target.value)}
+                          />
+                        </label>
                         <button
-                          disabled={busy || !findings.trim()}
+                          disabled={
+                            busy ||
+                            !findings.trim() ||
+                            (Boolean(covenant.trim()) && !enquiry.trim())
+                          }
                           onClick={() => void action("submit", t)}
                         >
                           Submit for peer review
@@ -548,12 +585,20 @@ export function Legal({ session }) {
                     Claim contract review
                   </button>
                 ) : (
-                  <button
-                    disabled={busy || !!job}
-                    onClick={() => void action("delegate", t)}
-                  >
-                    Research inspection period
-                  </button>
+                  <>
+                    <button
+                      disabled={busy || !!job}
+                      onClick={() => void action("delegate", t)}
+                    >
+                      Research inspection period
+                    </button>
+                    <button
+                      disabled={busy || !!job}
+                      onClick={() => void action("covenant", t)}
+                    >
+                      Research title covenant
+                    </button>
+                  </>
                 )}
               </section>
             ))}
@@ -608,6 +653,14 @@ export function Legal({ session }) {
             execution: result.child,
           }}
         />
+      )}
+      {result?.status === "attached" && result.assessment.source && (
+        <details>
+          <summary>{result.assessment.source.reference}</summary>
+          <p style={{ whiteSpace: "pre-wrap" }}>
+            {result.assessment.source.passage}
+          </p>
+        </details>
       )}
       {(receipt || waiting) && (
         <p>

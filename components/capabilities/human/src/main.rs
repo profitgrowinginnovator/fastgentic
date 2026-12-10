@@ -54,7 +54,7 @@ async fn step(
                 "invoke:model".into(),
                 "model".into(),
                 "local.model@1".into(),
-                research::prompt(cfg, &state.case_id, &state.original)?,
+                research::prompt(cfg, &state.case_id, &state.original, None)?,
                 "analyze".into(),
             )
             .await;

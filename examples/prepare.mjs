@@ -61,7 +61,32 @@ if (willow) {
   const original = sha(readFileSync(join(evidence, "original.docx")));
   if (original !== read(join(evidence, "editor.json")).original)
     throw Error("Original DOCX digest mismatch");
+  const title = readFileSync(
+    join(root, "examples/conveyancing/knowledge/documents/title-register.md"),
+  );
+  const source = read(
+    join(root, "examples/conveyancing/knowledge/documents/index.json"),
+  ).find((doc) => doc.id === "title-register");
+  if (!source || sha(title) !== source.sha256)
+    throw Error("Title register differs from its approved version");
   for (const cap of Object.values(authored.capabilities)) {
+    if (legalPortal && cap.config.operation.startsWith("research")) {
+      cap.config.reference.topics = [
+        {
+          name: "covenant",
+          digest: source.sha256,
+          passage: title.toString("utf8"),
+          reference:
+            "Title register version " +
+            source.version +
+            ", section 3 · " +
+            source.sha256,
+          finding: "covenant_consent",
+          instruction:
+            "Check whether the supplied fictional title requires written consent for alterations and whether that evidence is missing. If evidence is missing, flag covenant_consent for human review.",
+        },
+      ];
+    }
     Object.assign(cap.config.reference, { case_id: caseId, original });
     cap.config.firm = firm;
     cap.permissions = cap.permissions

@@ -1,3 +1,4 @@
+import { approvedEnquiries } from "./enquiry-delivery.mjs";
 import { installSellerStatement } from "./seller-statement.mjs";
 // Start from the private seller application and a separately authorised local buyer-firm inbox.
 import {
@@ -215,19 +216,11 @@ WHERE r.case_id=?1 AND r.version=?2 AND
   };
   const firm = join(dir, "sellerfirm");
   await deployFirm(firm, stage, tenant, identities);
-  const certificate = readFileSync(
-    new URL("../knowledge/documents/certificate.md", import.meta.url),
-  );
   const manifest = read(
     fileURLToPath(
       new URL("../knowledge/documents/index.json", import.meta.url),
     ),
   );
-  if (
-    createHash("sha256").update(certificate).digest("hex") !==
-    manifest.find((d) => d.id === "certificate").sha256
-  )
-    throw Error("Fixture digest mismatch");
   const db = new DatabaseSync(join(firm, "sql/business.sqlite"));
   try {
     for (const id of ["draft-contract", "draft-contract-v2"]) {
@@ -247,10 +240,24 @@ WHERE r.case_id=?1 AND r.version=?2 AND
         bytes.toString("utf8"),
       );
     }
-    db.prepare("INSERT INTO allowed_attachment VALUES(?,?)").run(
-      subject,
-      certificate.toString("hex"),
-    );
+    for (const [document, id] of [
+      [subject, "certificate"],
+      ["covenant-consent", "covenant-consent"],
+    ]) {
+      const doc = manifest.find((entry) => entry.id === id);
+      const bytes = readFileSync(
+        new URL("../knowledge/documents/" + doc.path, import.meta.url),
+      );
+      if (
+        doc.owner !== "seller-firm" ||
+        createHash("sha256").update(bytes).digest("hex") !== doc.sha256
+      )
+        throw Error("Seller attachment does not match its manifest");
+      db.prepare("INSERT INTO allowed_attachment VALUES(?,?)").run(
+        document,
+        bytes.toString("hex"),
+      );
+    }
   } finally {
     db.close();
   }
@@ -263,29 +270,30 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       case_id,
       key: keys.publicKey.export({ type: "spki", format: "pem" }),
     });
-    await deliver(
-      firm,
-      async (actor, route, v) => {
-        const r = await host(
-          firm,
-          "run",
-          actor,
-          route,
-          "sellerfirm." + route + "@1",
-          v,
-        );
-        if (r.status !== "completed") throw Error("Enquiry delivery failed");
-        return JSON.parse(r.output_json);
-      },
-      request(
-        case_id,
-        subject,
-        review.enquiries[0],
-        review.task,
-        Date.now() + 86400000,
-        keys.privateKey,
-      ),
-    );
+    for (const enquiry of approvedEnquiries(review.enquiries))
+      await deliver(
+        firm,
+        async (actor, route, v) => {
+          const r = await host(
+            firm,
+            "run",
+            actor,
+            route,
+            "sellerfirm." + route + "@1",
+            v,
+          );
+          if (r.status !== "completed") throw Error("Enquiry delivery failed");
+          return JSON.parse(r.output_json);
+        },
+        request(
+          case_id,
+          enquiry.subject,
+          enquiry.question,
+          review.task,
+          Date.now() + 86400000,
+          keys.privateKey,
+        ),
+      );
   }
   const routes = [
     "contract_reference",

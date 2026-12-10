@@ -105,6 +105,66 @@ try {
     };
     assert.equal((await doc(0)).status, 422);
     await click(reviewer, "Claim contract review");
+    if (process.argv[3] === "--covenant") {
+      await click(reviewer, "Research title covenant");
+      const parent = await reviewer.locator("code").innerText();
+      assert.notEqual(parent, task);
+      await click(reviewer, "Collect research");
+      await reviewer
+        .getByRole("heading", { name: "Research attached" })
+        .waitFor();
+      await reviewer
+        .locator("summary")
+        .filter({ hasText: "Title register version 1, section 3" })
+        .click();
+      await reviewer
+        .getByText(/no structural alteration without written consent/)
+        .waitFor();
+      const db = new DatabaseSync(
+        join(dir, "buyerlegal/.fastgentic/fixture/state/executions.sqlite"),
+        { readOnly: true },
+      );
+      try {
+        const saved = JSON.parse(
+          db.prepare("SELECT record FROM executions WHERE id=?").get(parent)
+            .record,
+        );
+        const child = JSON.parse(
+          db.prepare("SELECT record FROM executions WHERE parent=?").get(parent)
+            .record,
+        );
+        assert.equal(saved.actor, "reviewer");
+        assert.equal(saved.status, "completed");
+        assert.equal(JSON.parse(saved.input_json).topic, "covenant");
+        const out = JSON.parse(child.output_json);
+        assert.ok(out.tokens.output > 0);
+        assert.equal(out.response.finding, "covenant_consent");
+        assert.equal(
+          out.source.passage,
+          readFileSync(
+            new URL(
+              "../knowledge/documents/title-register.md",
+              import.meta.url,
+            ),
+            "utf8",
+          ),
+        );
+        console.log(
+          "Covenant research",
+          task,
+          parent,
+          child.id,
+          out.response.finding,
+          out.source.digest,
+          "generated tokens",
+          out.tokens.output,
+        );
+      } finally {
+        db.close();
+      }
+      await reviewer.screenshot({ path: join(shots, "covenant-research.png") });
+      return;
+    }
     if (process.argv[3] === "--cancel") {
       const token = async (file) => {
         const response = await post(
@@ -302,6 +362,13 @@ try {
     const enquiry =
       "Please provide the certificate for the fictional extension.";
     await reviewer.getByLabel("Enquiry for the seller firm").fill(enquiry);
+    const covenant = process.argv.includes("--both-enquiries")
+      ? "Please supply signed consent for the extension under the title covenant."
+      : null;
+    if (covenant)
+      await reviewer
+        .getByLabel("Additional covenant consent enquiry")
+        .fill(covenant);
     await reviewer.getByLabel("Review findings").fill(findings);
     await click(reviewer, "Submit for peer review");
     await reviewer.getByText(/Submitted for independent review/).waitFor();
@@ -338,6 +405,10 @@ try {
     await click(peer, "Inspect submitted contract");
     await peer.getByText(findings, { exact: true }).waitFor();
     await peer.getByText(enquiry, { exact: true }).waitFor();
+    if (covenant)
+      await peer
+        .getByText("Covenant consent: " + covenant, { exact: true })
+        .waitFor();
     assert.equal(await peer.locator("del").innerText(), report.deleted);
     assert.equal(await peer.locator("ins").innerText(), report.inserted);
     await peer

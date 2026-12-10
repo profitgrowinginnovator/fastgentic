@@ -30,6 +30,74 @@ await withGateway(work, "sellerfirm", async (url, browser) => {
   const button = (page, name) =>
     page.getByRole("button", { name, exact: true });
   const refresh = (page) => button(page, "Refresh enquiry").click();
+  if (process.argv[3] === "--covenant") {
+    for (const page of [seller, lawyer, buyer]) {
+      await page
+        .getByLabel("Evidence subject")
+        .selectOption("covenant-consent");
+      await page
+        .getByRole("heading", { name: "Covenant consent enquiry" })
+        .waitFor();
+    }
+    await refresh(seller);
+    await seller.getByText("open", { exact: true }).waitFor();
+    const upload = seller.getByLabel("Covenant consent document");
+    const file = (name) =>
+      fileURLToPath(
+        new URL("../knowledge/documents/" + name + ".md", import.meta.url),
+      );
+    await upload.setInputFiles(file("certificate"));
+    await seller
+      .getByLabel("Review note")
+      .fill("Please check the consent for this extension.");
+    await button(seller, "Submit evidence").click();
+    await seller.getByRole("alert").waitFor();
+    await upload.setInputFiles(file("covenant-consent"));
+    await button(seller, "Submit evidence").click();
+    await seller.getByText("answered", { exact: true }).waitFor();
+    await refresh(lawyer);
+    await button(lawyer, "Read version 1").click();
+    assert.equal(
+      await lawyer.locator("pre").textContent(),
+      readFileSync(file("covenant-consent"), "utf8"),
+    );
+    await lawyer
+      .getByLabel("Review note")
+      .fill("Consent verified against the signed title enquiry.");
+    await button(lawyer, "Authorise response").click();
+    await lawyer.getByText("authorised", { exact: true }).waitFor();
+    await refresh(buyer);
+    await buyer.getByLabel("Review note").fill("Verified consent received.");
+    await button(buyer, "Accept evidence").click();
+    await buyer.getByText("closed", { exact: true }).waitFor();
+    await buyer.screenshot({
+      path: join(shots, "buyer-accepted-covenant.png"),
+    });
+    const db = new DatabaseSync(join(work, "sellerfirm/sql/business.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      assert.deepEqual(
+        db
+          .prepare(
+            "SELECT subject,status FROM question WHERE case_id=? ORDER BY subject",
+          )
+          .all("FG-CONV-001")
+          .map((row) => [row.subject, row.status]),
+        [
+          ["covenant-consent", "closed"],
+          ["extension-certificate", "open"],
+        ],
+      );
+    } finally {
+      db.close();
+    }
+    assert.deepEqual(errors, []);
+    console.log(
+      "Three authenticated roles closed the covenant enquiry, rejected an unrelated attachment and preserved the open extension enquiry.",
+    );
+    return;
+  }
   if (process.argv[3] === "--closed-history") {
     await refresh(lawyer);
     await lawyer.getByText("closed", { exact: true }).waitFor();
