@@ -16,6 +16,10 @@ Run `python3 scripts/binstall/check.py dist/binstall` on Apple Silicon macOS and
 
 After release approval, attach both executables and their .sig files to the GitHub release tagged vVERSION and verify their public URLs. Publish the generated crate with `cargo publish --manifest-path dist/binstall/crate/Cargo.toml`. Verify `cargo binstall --only-signed fastgentic` in a fresh environment. Keep the signing key outside the checkout.
 
+The first release uses the platform hashes in [v0.1.0.json](v0.1.0.json) and the Ed25519 key in [release.pub](release.pub). Give the archive builder the hash file with `--release-pins` and the three compiled executables with `--native-dir`. The packager checks the release pins before staging an archive for this signer.
+
+On the release Mac, run `scripts/binstall/sign-keychain.sh dist/binstall` to sign and verify both assets. Minisign 2 requires explicit Ed25519 key generation for cargo-binstall compatibility.
+
 ## Releases from main
 
 The Publish Fastgentic workflow builds macOS, Windows (MSVC), and GNU/Linux binaries for x86-64 and ARM64 on native runners. Each runner invokes the packaged CLI to build and test the travel application. All six jobs must pass before the publisher signs the binaries, publishes a GitHub release, verifies its public downloads and publishes the matching Cargo package.

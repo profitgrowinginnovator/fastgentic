@@ -1,8 +1,15 @@
 {
+  "cargo_lock": "961af18118617e6d96ffa1627c08f1364cb1f0531816d5fd4f1eefc5b3582c43",
   "platforms": {
     "macos-arm64": {
       "fastgentic-host": "f662f93c8e92c235d3634790968b62d70c99b197bc885fe70436a5226ad58d22",
-      "fastgentic-compiler": "c6290eebe1386abd4d1f2f18d73d07eeb1b156b8faa2293f47c8d7dd5342ca14"
+      "fastgentic-compiler": "c6290eebe1386abd4d1f2f18d73d07eeb1b156b8faa2293f47c8d7dd5342ca14",
+      "fastgentic": "34c56c8424b3d88c2a42548f3546db0537c27b8e1ea2ae07c33d1232a735f248"
+    },
+    "linux-amd64": {
+      "fastgentic-host": "31b464fc7e398ef5e20637ed3e732279db7e45b0f2bcc72e07057b1656d6a787",
+      "fastgentic-compiler": "b5b50609ccab8b8db9e1e591243919f1c5d480d92fe54a383ed7fc2fb1c29d46",
+      "fastgentic": "b11882de273a6ffcfa271a84a94cbf7b4e224ae5b2633069ad774e12db2461f2"
     }
   }
 }

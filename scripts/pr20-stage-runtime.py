@@ -17,7 +17,8 @@ if out.exists() or manifest_path.exists():
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-pins = json.loads((root / "scripts/binstall/v0.1.0.json").read_text())["platforms"]["macos-arm64"]
+historical = json.loads((root / "scripts/binstall/v0.1.0.json").read_text())["platforms"]["macos-arm64"]
+pins = {name: historical[name] for name in ["fastgentic-host", "fastgentic-compiler"]}
 cache = Path.home() / ".cache/fastgentic"
 base = next((p / "libexec/fastgentic" for p in cache.iterdir()
              if all((p / "libexec/fastgentic" / name).is_file()
