@@ -1,0 +1,11 @@
+buyer shared price instruction from signed execution local-23308-1796932768974381000 ; estate status proposed
+seller shared price instruction from signed execution local-27180-1796932839428574000 ; estate status accepted
+Two human browser instructions. Three private deployments. One accepted revision and two distinct estate receipts after replay.
+buyer missing source execution and wrong destination both rejected before network discovery
+seller missing source execution and wrong destination both rejected before network discovery
+buyer application 97416bc30b395a046500c884de402096e5352716cc3a1022d0032048c46fd3ce
+buyer infrastructure 5528874ab9c8d23593c5236ee270ebd601dd6a82585c12c15049d37c2daa995a
+seller application 27d296e93b6b753562b0cf544854733d8812242029e7900136b1560344900583
+seller infrastructure f8777ceb1d4c969ea8ca27abf8800faa6ab1135b01121a1d025553702b1615fe
+estate application f8370719f4edbb45f25209f51754efaf00de17de4d1604425879768182327019
+estate infrastructure 6fe0a36bc5ef2b5b766321d5d1ae83cc635953462596297e779b159eaccb6ae9

@@ -1,0 +1,24 @@
+OS network denial confirmed
+fastgentic-compiler 8de9435ef067db096658ec8c485e9e968458020f573f7631ba1fbdf7cd628d93
+fastgentic-host 5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15
+v1 local signed OCI b1a4efc3dedbb89a28582c4e1b3149b9eec4466174fdc64bdb3b5b376e30ab7a app 3dd74b235eb3323ea03d8df3da97aeafff3059f71708a5afeac50f79a96649aa
+v2 local signed OCI 8bc577f1953baf9b8759a7d95097fec9ac1302469a4e0ade2f21a849a41aec03 app e932ef7c85f25a035ff0973afcb7cbcd24619f861a2da2adde6853f3d7e1eb61
+enterprise cloud signed OCI 57b6725ba43513e46ad07ec562cdd97e8f43bea9e50ce8c877664fc33c39cd62 app 3dd74b235eb3323ea03d8df3da97aeafff3059f71708a5afeac50f79a96649aa
+isolated sovereign signed OCI a42fbd6efa43a7e1d469dcf2068f86c96e95564fe2b3c812ebfa8e02e2cc700a app 3dd74b235eb3323ea03d8df3da97aeafff3059f71708a5afeac50f79a96649aa
+tampered layer rejected before publication
+activate b1a4efc3dedbb89a28582c4e1b3149b9eec4466174fdc64bdb3b5b376e30ab7a exit 0 seconds 0.676 []
+run active exit 0 seconds 22.954 {"execution": "local-45434-1796653670753011000", "failure": null, "output_json": null, "revision": 2, "status": "waiting", "subscription": "child:child-bf2f4e4a87ceb106749e09439c97a5de57a28dc11230fddc14f705dd743db8e6"}
+backup /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpvidyvcsd/backup exit 0 seconds 2.785 []
+run 8bc577f1953baf9b8759a7d95097fec9ac1302469a4e0ade2f21a849a41aec03 exit 0 seconds 19.03 {"execution": "local-46712-1796653693390267000", "failure": null, "output_json": null, "revision": 2, "status": "runnable", "subscription": null}
+activate 8bc577f1953baf9b8759a7d95097fec9ac1302469a4e0ade2f21a849a41aec03 exit 0 seconds 0.202 []
+run active exit 0 seconds 19.237 {"execution": "local-47760-1796653713081449000", "failure": null, "output_json": "{\"actor\":\"engine\",\"tenant\":\"acme\"}", "revision": 2, "status": "completed", "subscription": null}
+wake engine exit 0 seconds 19.18 [{"execution": "child-bf2f4e4a87ceb106749e09439c97a5de57a28dc11230fddc14f705dd743db8e6", "failure": null, "output_json": "[\"invoke:app\",\"read:case\"]", "revision": 2, "status": "completed", "subscription": null}]
+activate b1a4efc3dedbb89a28582c4e1b3149b9eec4466174fdc64bdb3b5b376e30ab7a exit 0 seconds 0.176 []
+wake engine exit 0 seconds 31.846 [{"execution": "local-45434-1796653670753011000", "failure": null, "output_json": "{\"child\":\"child-bf2f4e4a87ceb106749e09439c97a5de57a28dc11230fddc14f705dd743db8e6\",\"output_json\":\"[\\\"invoke:app\\\",\\\"read:case\\\"]\",\"status\":\"completed\",\"type\":\"child-completed\"}", "revision": 5, "status": "completed", "subscription": null}, {"execution": "local-46712-1796653693390267000", "failure": null, "output_json": "42", "revision": 4, "status": "completed", "subscription": null}]
+wake engine exit 0 seconds 0.216 []
+restore /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpvidyvcsd/restored exit 0 seconds 2.073 []
+wake engine exit 0 seconds 20.635 [{"execution": "child-bf2f4e4a87ceb106749e09439c97a5de57a28dc11230fddc14f705dd743db8e6", "failure": null, "output_json": "[\"invoke:app\",\"read:case\"]", "revision": 2, "status": "completed", "subscription": null}]
+wake engine exit 0 seconds 16.928 [{"execution": "local-45434-1796653670753011000", "failure": null, "output_json": "{\"child\":\"child-bf2f4e4a87ceb106749e09439c97a5de57a28dc11230fddc14f705dd743db8e6\",\"output_json\":\"[\\\"invoke:app\\\",\\\"read:case\\\"]\",\"status\":\"completed\",\"type\":\"child-completed\"}", "revision": 5, "status": "completed", "subscription": null}]
+activate b1a4efc3dedbb89a28582c4e1b3149b9eec4466174fdc64bdb3b5b376e30ab7a exit 1 seconds 0.178 ['ValueError: incompatible execution-store schema']
+max child RSS bytes 246136832
+release, rollback, external wake and restore passed

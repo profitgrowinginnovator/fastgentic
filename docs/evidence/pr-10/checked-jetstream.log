@@ -1,0 +1,7 @@
+   Compiling fastgentic-jetstream-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream)
+    Checking sha2 v0.10.9
+    Checking getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream/getrandom-0.2.17)
+    Checking ring v0.17.14
+    Checking rustls-webpki v0.103.17
+    Checking rustls v0.23.48
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 16.75s

@@ -1,0 +1,12 @@
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `release` profile [optimized] target(s) in 33.82s
+     Running tests/local_profile.rs (target/release/build/fastgentic-kernel/fd1a69fd011f4765/out/local_profile-fd1a69fd011f4765)
+
+running 1 test
+postgres 206 definition bytes, component "3fce989ce4328e6ab761cdcc3dd9a1cd89e7dee7b95df7aa8e7064991efd0c81"
+test enterprise_profile_definition_round_trip has been running for over 60 seconds
+postgres-vault 211 definition bytes, component "f821aac3c54bc6aa208b1372f92825ccfb1e42721cf50d8d7d7b7c665d57ddfe"
+test enterprise_profile_definition_round_trip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 60.95s
+

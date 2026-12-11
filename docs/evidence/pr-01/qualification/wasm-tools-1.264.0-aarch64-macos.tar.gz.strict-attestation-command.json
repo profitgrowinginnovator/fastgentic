@@ -1,0 +1,21 @@
+{
+  "command": [
+    "gh",
+    "attestation",
+    "verify",
+    "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos.tar.gz",
+    "--repo",
+    "bytecodealliance/wasm-tools",
+    "--cert-identity",
+    "https://github.com/bytecodealliance/wasm-tools/.github/workflows/publish.yml@refs/heads/main",
+    "--cert-oidc-issuer",
+    "https://token.actions.githubusercontent.com",
+    "--source-digest",
+    "9929c14cfcaf56a0024eb43f7e41495bcda14cbc",
+    "--deny-self-hosted-runners",
+    "--format",
+    "json"
+  ],
+  "exit": 0,
+  "stderr": ""
+}

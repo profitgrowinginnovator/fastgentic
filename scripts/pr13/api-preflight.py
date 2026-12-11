@@ -11,7 +11,8 @@ REQUIRED = {
 
 
 def risks(missing, policies):
-    if "compute.googleapis.com" not in missing:
+    missing = set(missing)
+    if not missing.intersection({"compute.googleapis.com"}):
         return []
     checks = {
         "compute.skipDefaultNetworkCreation": "Compute activation can create a project-wide default VPC, regional subnets and inbound firewall rules",
@@ -29,7 +30,7 @@ if __name__ == "__main__":
                                      timeout=90, text=True).split()
     missing = REQUIRED.difference(enabled)
     policies = {}
-    if "compute.googleapis.com" in missing:
+    if missing.intersection({"compute.googleapis.com"}):
         for name in ("compute.skipDefaultNetworkCreation", "iam.automaticIamGrantsForDefaultServiceAccounts"):
             policy = subprocess.check_output([
                 "gcloud", "resource-manager", "org-policies", "describe", "constraints/" + name,

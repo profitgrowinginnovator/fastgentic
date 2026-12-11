@@ -35,7 +35,7 @@ def run(*args):
 
 
 def prepare(version):
-    if not re.fullmatch(r"0\.2\.(?:0|[1-9][0-9]*)", version):
+    if not re.fullmatch(r"0\.1\.[1-9][0-9]*", version):
         raise ValueError("invalid release version")
     key = (ROOT / "scripts/binstall/release.pub").read_text().splitlines()[-1]
     crate = ROOT / "dist/crate"
@@ -47,10 +47,10 @@ def prepare(version):
         name = "fastgentic-" + target + (".exe" if "windows" in target else "")
         asset = DIST / name
         run("minisign", "-V", "-P", key, "-m", asset, "-x", str(asset) + ".sig")
-        meta[target] = {"url": url + name, "sha256": checksum(asset)}
+        meta[target] = {"url": url + name, "sha256": checksum(asset), "size": asset.stat().st_size}
     (src / "assets.json").write_text(json.dumps(meta, indent=2))
     shutil.copyfile(ROOT / "scripts/distribution/source.rs", src / "main.rs")
-    shutil.copyfile(ROOT / "scripts/distribution/fetch.py", src / "fetch.py")
+    shutil.copyfile(ROOT / "crates/release-installer/src/cache.rs", src / "cache.rs")
     (crate / "build.rs").write_text('fn main() { println!("cargo:rustc-env=FASTGENTIC_TARGET={}", std::env::var("TARGET").unwrap()); }\n')
     for filename in ("LICENSE", "README.md"):
         shutil.copyfile(ROOT / filename, crate / filename)
@@ -61,6 +61,13 @@ edition = "2024"
 license = "MIT"
 description = "Fastgentic signed WASI application runtime"
 repository = "https://github.com/{REPO}"
+[dependencies]
+sha2 = "0.11"
+hex = "0.4"
+tempfile = "3"
+serde_json = "1"
+[target.'cfg(unix)'.dependencies]
+rustix = {{ version = "1", features = ["process"] }}
 [package.metadata.binstall]
 pkg-url = "{{ repo }}/releases/download/v{{ version }}/{{ name }}-{{ target }}{{ binary-ext }}"
 pkg-fmt = "bin"
@@ -101,9 +108,6 @@ def publish(version):
         gh("release", "create", tag, "--repo", REPO, "--target", head, "--draft",
            "--title", f"Fastgentic {version}", "--notes", "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64.")
     names = [s["url"].split("/")[-1] for s in meta.values()]
-    if version == "0.2.0":
-        names.extend("fastgentic-engines-" + target + ".zip" for target in TARGETS
-                     if target not in ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu"))
     if existing is None or existing["draft"]:
         gh("release", "upload", tag, "--repo", REPO, "--clobber",
            *(str(DIST / (name + ext)) for name in names for ext in ("", ".sig")))

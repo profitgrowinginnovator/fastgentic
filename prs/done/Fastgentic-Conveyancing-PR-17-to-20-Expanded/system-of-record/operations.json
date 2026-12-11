@@ -1,0 +1,698 @@
+{
+  "status": "operation_design_catalogue",
+  "operations": [
+    {
+      "id": "a2a.send",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "completion.check_readiness",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "completion.propose_date",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "document.compare_versions",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "document.create_version",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "document.get_version",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "document.upload",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "enquiry.accept_response",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "enquiry.get_status",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "enquiry.raise",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "enquiry.respond",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "exchange.authorise",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "finding.record",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "fraud.freeze",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "fraud.verify",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "funding.get_status",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "funding.request_evidence",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "human.request",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "identity.check",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "instruction.record",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "keys.release",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "knowledge.retrieve",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "mcp.get_registration",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "mcp.get_search",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "mcp.order_search",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "mcp.submit_registration",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "offer.accept_revision",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "offer.propose_revision",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "settlement.calculate",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "settlement.reconcile",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "transaction.advance",
+      "effect": "write_or_external",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "transaction.get_blockers",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    },
+    {
+      "id": "transaction.get_status",
+      "effect": "read",
+      "required_context": [
+        "host_actor",
+        "tenant",
+        "case_id",
+        "scope"
+      ],
+      "input": {
+        "case_id": "string",
+        "expected_revision": "integer for mutations",
+        "idempotency_key": "string for mutations"
+      },
+      "output": {
+        "status": "typed enum",
+        "revision": "integer",
+        "result": "operation-specific typed mapping"
+      },
+      "implementation_note": "Resolve explicit input/output schemas and mappings from domain contract; enforce case-scoped ACL and revision."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+deterministic plan {
+  "project": "example-project",
+  "region": "europe-west1",
+  "service": "fastgentic-test",
+  "application_sha256": "21eeed781cfdfd0cf6b9d32254b0f584a2127f7cb025fcd376ec0d0c21d7d303",
+  "release": "590b10427d95adffe37d63acd42d7af9518da5ee4dcd299f7c39b4e2a00755e1",
+  "image": "europe-west1-docker.pkg.dev/example-project/qualification/fastgentic-test:590b10427d95adffe37d63acd42d7af9518da5ee4dcd299f7c39b4e2a00755e1",
+  "schema": 1,
+  "scheduler_job": "execution-tick",
+  "ingress": "internal",
+  "service_account": "runtime@example-project.iam.gserviceaccount.com",
+  "secret_files": [
+    "/secrets/store/ca.der",
+    "/secrets/store/config.json",
+    "/secrets/store/password"
+  ],
+  "initial_traffic": 0
+}
+
+build d0dd38ebf43a360914619c1c3d68eee8ceb94d610f041897266ec975f96edcc8
+
+WARNING: image platform (linux/amd64) does not match the expected platform (linux/arm64)
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 14 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 1 ms: Could not connect to server
+Linux image ready; authenticated-store smoke {'execution': 'local-7-1796659661897986858', 'failure': None, 'output_json': '{"message":"hello"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+WARNING: image platform (linux/amd64) does not match the expected platform (linux/arm64)
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+fresh container ready; independent PostgreSQL count and revision b'1|2'

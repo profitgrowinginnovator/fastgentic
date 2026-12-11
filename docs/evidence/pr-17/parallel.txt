@@ -1,0 +1,10 @@
+Durable join local-70364-1796848506195577000 children [
+  [Object: null prototype] {
+    id: 'child-33620b0704b1fb20472918ec90ac1e464892a37f03bb336898ed9dd23f9d6450',
+    route: 'pack'
+  },
+  [Object: null prototype] {
+    id: 'child-b1306458b88cbfaa394d3523a0ffce102123cc735e228a1e3cb6601133e839a8',
+    route: 'stock'
+  }
+] cancelled tree local-71711-1796848531552668000

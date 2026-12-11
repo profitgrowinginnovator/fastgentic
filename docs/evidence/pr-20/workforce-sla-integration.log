@@ -1,0 +1,1 @@
+{"scenario":"unresponsive-conveyancer","profile":"bounded-demo-sla","lease_ms":15000,"execution":"local-48975-1796990103458809000","expired_claim_denied":true,"missing_profile_bypass_denied":true,"unqualified_reassignment_denied":true,"assigned_actor":"bob","waiting_execution_retained":true,"result":"passed"}

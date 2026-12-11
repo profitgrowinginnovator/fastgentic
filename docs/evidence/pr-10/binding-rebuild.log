@@ -1,0 +1,4 @@
+    Finished `release` profile [optimized] target(s) in 5.71s
+bcd479d5cadd0743f98c3ee14b94a8d13bace325ad66352e2bad628d465f2bb3  target/release/fastgentic-host
+bcd479d5cadd0743f98c3ee14b94a8d13bace325ad66352e2bad628d465f2bb3  target/pr-10/binding-host
+9e94dfe43e5a6bfbb28075e085c92113bdbaad49e106caab912b18dca57fa162  target/pr-09/qualified/fastgentic-host

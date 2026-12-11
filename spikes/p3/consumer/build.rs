@@ -1,4 +1,7 @@
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("wasm32") {
+        return;
+    }
     println!("cargo:rustc-link-arg=-Wl,--export=[async-lift]concurrent");
     println!("cargo:rustc-link-arg=-Wl,--export=[callback][async-lift]concurrent");
     println!("cargo:rustc-link-arg=-Wl,--export=[async-lift]https");

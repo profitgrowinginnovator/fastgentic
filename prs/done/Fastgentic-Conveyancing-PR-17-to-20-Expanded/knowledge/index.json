@@ -1,0 +1,47 @@
+[
+  {
+    "id": "legal-review",
+    "version": 1,
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer-firm"
+    ],
+    "path": "legal-review.md"
+  },
+  {
+    "id": "funding",
+    "version": 1,
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer-firm"
+    ],
+    "path": "funding.md"
+  },
+  {
+    "id": "drafting",
+    "version": 1,
+    "owner": "seller-firm",
+    "acl": [
+      "seller-firm"
+    ],
+    "path": "drafting.md"
+  },
+  {
+    "id": "fraud",
+    "version": 1,
+    "owner": "seller-firm",
+    "acl": [
+      "seller-firm"
+    ],
+    "path": "fraud.md"
+  },
+  {
+    "id": "progress",
+    "version": 1,
+    "owner": "estate-agent",
+    "acl": [
+      "estate-agent"
+    ],
+    "path": "progress.md"
+  }
+]

@@ -1,0 +1,33 @@
+signed workforce rejected {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+
+signed workforce rejected exclusive resource unavailable
+
+signed workforce rejected {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 1
+
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/workforce.mjs:20:8
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.18.0
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr14/human-work.py", line 97, in <module>
+    subprocess.run(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['node', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/workforce.mjs')]' returned non-zero exit status 1.

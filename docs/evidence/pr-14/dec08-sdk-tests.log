@@ -1,0 +1,19 @@
+npm notice run test
+npm notice run npm run build && node --test tests/*.test.mjs
+npm notice run build
+npm notice run tsc -b packages/client packages/react packages/react-native
+✔ only installed component versions can render and dispatch validated actions (10.400333ms)
+✔ incremental UTF-8 decoding, CRLF and run correlation (75.252209ms)
+✔ reject incomplete, unrelated and malformed streams without repeating a POST (3.950583ms)
+✔ credential origin restrictions and abort (0.549459ms)
+✔ resume validates the returned execution and never retries rejected actions (2.871291ms)
+✔ reject a mismatched execution, unoffered control and invalid event cursor (0.880458ms)
+✔ concurrent SDK reads share credential renewal and a later call can refresh (26.479125ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 586.831125

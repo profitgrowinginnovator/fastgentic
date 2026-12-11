@@ -1,0 +1,18 @@
+{
+  "directory": "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/invoice-mcp",
+  "environment": "local"
+}
+{
+  "directory": ".fastgentic/mcp/validate",
+  "sha256": "7cc94eef5827fe5738bb2d2abd225d91c8e747d7dd0173d9d191cff443828ab5"
+}
+{
+  "directory": ".fastgentic/mcp/mcp",
+  "sha256": "095af6ec03e2cdd4037ef05f4522338f369f842d089d99b8bc4363359d406526"
+}
+Inside the project, run:
+fastgentic run .fastgentic/mcp/mcp/infrastructure.wasm --deployment deployment.json --identity operator
+In another terminal in the project, run: fastgentic invoke invoice.mcp --input input.json
+examples/invoice/serve-mcp.mjs exit 0
+Official MCP Apps host rendered the sandboxed signed invoice form, returned approved=true after a user action, and rejected its stale replay.
+examples/federation/invoice-apps-check.mjs exit 0

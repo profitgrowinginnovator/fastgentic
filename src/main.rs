@@ -1,3 +1,4 @@
+mod operations;
 use clap::{CommandFactory, Parser, Subcommand};
 use fastgentic_kernel::{
     Kernel, Limits, Principal,
@@ -10,7 +11,6 @@ use std::{
     fs,
     io::Write,
     path::{Path, PathBuf},
-    process::Command,
 };
 
 #[derive(Parser, Serialize)]
@@ -67,6 +67,10 @@ enum Action {
         artifact: PathBuf,
         #[arg(short = 'o', long)]
         output: PathBuf,
+        #[arg(long)]
+        release: Option<PathBuf>,
+        #[arg(long)]
+        trust: Option<PathBuf>,
     },
     /// Start local service. Example: fastgentic run application.wasm --profile local
     Run {
@@ -109,6 +113,32 @@ enum Action {
         target: String,
         #[arg(short = 'o', long, default_value = "release.oci")]
         output: PathBuf,
+    },
+    /// Sign an existing flat release directory as an offline OCI layout.
+    Bundle {
+        directory: PathBuf,
+        #[arg(short = 'o', long)]
+        output: PathBuf,
+        #[arg(long)]
+        signing_key: PathBuf,
+    },
+    /// Check project-wide side effects before enabling Google Cloud APIs.
+    CloudPreflight {
+        #[arg(long)]
+        project: String,
+    },
+    /// Operate a local release site and its durable state.
+    Site {
+        directory: PathBuf,
+        #[command(subcommand)]
+        action: SiteAction,
+    },
+    /// Verify and install a signed offline OCI release into a local release directory.
+    Install {
+        layout: PathBuf,
+        releases: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
     },
     /// Plan a Cloud Run revision. Example: fastgentic deploy application.wasm --target gcp --dry-run
     Deploy {
@@ -154,6 +184,51 @@ enum Action {
         shell: clap_complete::Shell,
     },
 }
+#[derive(clap::Args, Serialize)]
+struct ProfileOptions {
+    #[arg(long)]
+    component: PathBuf,
+    #[arg(long)]
+    lock: PathBuf,
+    #[arg(long)]
+    bindings: PathBuf,
+    #[arg(long)]
+    signing_key: PathBuf,
+    #[arg(long)]
+    key_id: String,
+    #[arg(long)]
+    tenant: String,
+    #[arg(long)]
+    expiry_ms: u64,
+    #[arg(long)]
+    output: PathBuf,
+}
+#[derive(Subcommand, Serialize)]
+enum SiteAction {
+    Status,
+    Activate {
+        release: String,
+    },
+    Run {
+        release: String,
+        identity: String,
+        route: String,
+        contract: String,
+        input: PathBuf,
+    },
+    Wake {
+        identity: String,
+        #[arg(long, default_value_t = 8)]
+        limit: u32,
+    },
+    Backup {
+        destination: PathBuf,
+    },
+    Restore {
+        destination: PathBuf,
+        trusted_digest: String,
+    },
+}
 #[derive(Subcommand, Serialize)]
 #[serde(tag = "action", rename_all = "kebab-case")]
 enum SdkAction {
@@ -166,6 +241,9 @@ enum SdkAction {
         token_file: PathBuf,
         #[arg(long)]
         web_assets: Option<PathBuf>,
+        /// Operator-owned JSON object mapping additional workspace identities to bearer SHA-256 digests.
+        #[arg(long)]
+        principal_digests: Option<PathBuf>,
         #[arg(long)]
         state_dir: Option<PathBuf>,
     },
@@ -195,25 +273,6 @@ struct Cloud {
     region: Option<String>,
     #[arg(long, env = "FASTGENTIC_SERVICE")]
     service: Option<String>,
-}
-#[derive(clap::Args, Serialize)]
-struct ProfileOptions {
-    #[arg(long)]
-    component: PathBuf,
-    #[arg(long)]
-    lock: PathBuf,
-    #[arg(long)]
-    bindings: PathBuf,
-    #[arg(long)]
-    signing_key: PathBuf,
-    #[arg(long)]
-    key_id: String,
-    #[arg(long)]
-    tenant: String,
-    #[arg(long)]
-    expiry_ms: u64,
-    #[arg(long)]
-    output: PathBuf,
 }
 type Failure = Box<dyn Error>;
 async fn definition(
@@ -288,7 +347,9 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         .join("libexec/fastgentic");
     if let Action::Inspect { artifact, .. } | Action::Export { artifact, .. } = &cli.command {
         let (release, trust) = match &cli.command {
-            Action::Inspect { release, trust, .. } => (release.as_deref(), trust.as_deref()),
+            Action::Inspect { release, trust, .. } | Action::Export { release, trust, .. } => {
+                (release.as_deref(), trust.as_deref())
+            }
             _ => (None, None),
         };
         let (data, m, counts) = definition(
@@ -320,35 +381,26 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         return Ok(());
     }
     if let Some(result) = operations::dispatch(&cli, &install).await? {
-        if !result.is_null() && !cli.quiet {
-            println!("{}", serde_json::to_string_pretty(&result)?);
+        if !cli.quiet && !result.is_null() {
+            println!(
+                "{}",
+                if cli.json {
+                    serde_json::to_string(&result)?
+                } else {
+                    serde_json::to_string_pretty(&result)?
+                }
+            );
         }
         return Ok(());
     }
-    if !install.join("driver.py").is_file() {
-        return Err(
-            "incomplete installation: install the full Fastgentic release directory".into(),
-        );
-    }
-    let mut driver = Command::new(if cfg!(windows) { "python" } else { "python3" });
-    driver
-        .arg("-I")
-        .arg(install.join("driver.py"))
-        .arg(serde_json::to_string(&cli)?);
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::CommandExt;
-        Err(driver.exec().into())
-    }
-    #[cfg(windows)]
-    std::process::exit(driver.status()?.code().unwrap_or(1))
+    Err("unsupported command or package target; see fastgentic --help".into())
 }
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    #[cfg(unix)]
+    rustix::process::umask(rustix::fs::Mode::from_bits_truncate(0o077));
     if let Err(e) = execute(Cli::parse()).await {
         eprintln!("fastgentic: {e}");
         std::process::exit(1)
     }
 }
-
-mod operations;

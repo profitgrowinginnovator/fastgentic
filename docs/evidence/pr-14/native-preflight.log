@@ -1,0 +1,8 @@
+sw_vers -productVersion 0 26.1
+xcode-select -p 0 /Library/Developer/CommandLineTools
+xcodebuild -version 1 xcode-select: error: tool 'xcodebuild' requires Xcode, but active developer directory '/Library/Developer/CommandLineTools' is a command line tools instance
+xcrun --find simctl 72 xcrun: error: unable to find utility "simctl", not a developer tool or in PATH
+Full Xcode in /Applications: []
+SDK manager SHA-256 verified against Homebrew android-commandlinetools 15859902
+8 of 8 SDK package licenses not accepted.
+Review licenses that have not been accepted (y/N)?

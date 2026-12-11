@@ -1,0 +1,2 @@
+aarch64-apple-darwin fastgentic-host f662f93c8e92c235d3634790968b62d70c99b197bc885fe70436a5226ad58d22 matches release pin
+aarch64-apple-darwin fastgentic-compiler c6290eebe1386abd4d1f2f18d73d07eeb1b156b8faa2293f47c8d7dd5342ca14 matches release pin

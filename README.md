@@ -1,39 +1,91 @@
 # Fastgentic
 
-**Your flight is cancelled. The airline has booked you a complimentary seat on hold.**
+Fastgentic is a fast, security-focused agentic framework for business workflows. Let an agent research a decision, use deterministic rules to decide who can approve it, and checkpoint the work while a person responds. All three steps belong to one durable execution model. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets. Build an application once and reuse it across compatible infrastructure profiles.
 
-There’s a £145 train to London at 21:05. A £385 flight gets you there fifteen minutes sooner. Your company pays up to £250. Pick the flight in the [travel demo](#try-the-travel-assistant), pull the plug halfway through, and start the service again. Your choice is still there. So is the need for a manager’s approval. Even WebAssembly can’t sign your expense report.
+**Your flight was cancelled. Get home.** A £145 train gets you to London at 21:05. A £385 flight arrives fifteen minutes earlier. Company policy allows £250. Run the travel assistant locally, choose the flight, then restart the service. The case remembers the choice and still requires a manager.
 
-Fastgentic is a fast, security-focused agentic framework for business work that can outlast a process. An agent can research a choice, a deterministic rule can set the spending limit, and a person can decide what happens next. A small Rust host runs signed WebAssembly applications with scoped permissions and resource budgets.
+The [local conveyancing showcase](examples/showcase/README.md) combines five authenticated perspectives, independent firms, real document review and an operator explorer. Its [PR-20 evidence](docs/evidence/PR-20.md) records completed local qualification and measured limits.
 
 ## What you can build
 
-| When your application needs to… | Use Fastgentic to… |
-| --- | --- |
-| Follow a rule, exercise judgment, or do both | Run a deterministic flow, give an agent a bounded set of tools, or put the agent inside a flow with explicit approval gates. |
-| Answer from company knowledge | Retrieve access-controlled documents with RAG and return citations alongside the answer. |
-| Keep records without an external business system | Have an AI author a declarative system of record with entities, named queries and commands. Review its schema and policy before compiling it. The travel example stores its own cases and audit events. |
-| Manage human work | Let an agent request a qualified worker, suspend while the task is claimed and reviewed, then resume with the worker’s decision. A reviewer can also delegate research to an agent. |
-| Work with tools, models and other assistants | Call MCP tools or expose capabilities to compatible MCP clients, including personal assistants. Use A2A for agent-to-agent requests and a model provider for local or enterprise LLMs. Client support varies by protocol and operation. |
+| When your application needs to…                  | Use Fastgentic to…                                                                                                                                                                                                                      |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Follow a rule, exercise judgment, or do both     | Run a deterministic flow, give an agent a bounded set of tools, or put the agent inside a flow with explicit approval gates.                                                                                                            |
+| Answer from company knowledge                    | Retrieve access-controlled documents with RAG and return citations alongside the answer.                                                                                                                                                |
+| Keep records without an external business system | Have an AI author a declarative system of record with entities, named queries and commands. Review its schema and policy before compiling it. The travel example stores its own cases and audit events.                                 |
+| Manage human work                                | Let an agent request a qualified worker, suspend while the task is claimed and reviewed, then resume with the worker’s decision. A reviewer can also delegate research to an agent.                                                     |
+| Work with tools, models and other assistants     | Call MCP tools or expose capabilities to compatible MCP clients, including personal assistants. Use A2A for agent-to-agent requests and a model provider for local or enterprise LLMs. Client support varies by protocol and operation. |
 
 [Invoice, conveyancing and network examples](examples/README.md) · [Human work](HUMAN_WORK.md) · [Protocol evidence](docs/evidence/PR-12.md)
 
+## Buy a house: run the full conveyancing website
+
+**Buy a house. Experience the future of work.** Play the buyer, seller, either conveyancer or estate agent in a fictional £625,000 transaction. Independent workspaces run real signed WebAssembly applications, local model inference, document review and A2A deliveries. Negotiate £615,000, agree a date, resolve evidence and payment-safety holds, then reach simulated completion, keys and registration. No money moves and no property is registered.
+
+The complete source-checkout website is qualified on **Apple Silicon macOS**, with **Node 24.18.0+, Rust 1.97.0, OpenSSL 3, Ollama and the Xcode command-line tools** installed. Put their executables on PATH. Python 3.11+ is used by the source-build and toolchain preparation scripts below; the CLI and deployment runtime are native Rust. Other targets' CLI qualification does not establish qualification of this full website. The launcher downloads checksum-pinned public model assets (about 4 GB); no cloud account or paid API is needed.
+
+From this repository's root, prepare the locked dependencies, browser and source runtime once:
+
+```sh
+rustup toolchain install 1.97.0 --profile minimal
+npm ci --prefix sdk
+npm run build --prefix sdk
+npm ci --prefix examples/federation
+npm ci --prefix examples/travel/mcp
+(cd sdk && npx playwright install chromium)
+
+export P3_DEV_ROOT="$PWD/target/p3-toolchain"
+python3 scripts/install-p3-toolchain.py
+python3 scripts/pr20-bootstrap-source.py target/showcase-runtime
+export FASTGENTIC_RELEASE_LIB="$PWD/target/showcase-runtime/libexec/fastgentic"
+export FASTGENTIC_QUALIFICATION_MANIFEST="$PWD/target/showcase-runtime/runtime.json"
+export PATH="$PWD/target/showcase-runtime/bin:$PATH"
+```
+
+Start the **full website in manual mode**:
+
+```sh
+node examples/showcase/start.mjs target/my-house
+```
+
+Keep that terminal running and open the printed **Sale and dates** URL in your browser. Choose a perspective and enter its credential from `target/my-house/sale/credentials/ROLE` (`buyer`, `seller`, `buyer_firm`, `seller_firm` or `estate_agent`). Use separate browser profiles for independent participants. Navigate to **Funding and gifts**, **Contract review**, **Seller enquiries**, **Estate portfolio** or **Cited advice** using that workspace's own issued credential. Perspective selection grants no permission. The launcher carries already-approved messages between firms; people still make their own decisions and sign instructions. [Manual role and signing walkthrough](examples/showcase/README.md)
+
+To watch the **complete browser journey** with explicitly labelled synthetic participants, start a different fresh session:
+
+```sh
+node examples/showcase/start.mjs target/my-house-autoplay --autoplay
+```
+
+Chromium performs real authenticated website actions, actual local inference and independent document approval. The journey exercises buyer and seller service restarts, a fraud hold and recovery before registration. Pause/resume or take over using the website header; add `--pause-at-review` to stop before the first legal review. The terminal prints the independently authenticated **Operator explorer** URL and its separate credential file when serving begins. Inspect actual executions, signed definitions and owned-process restart controls there.
+
+Cold source preparation and the exhaustive journey take time: the qualified full run took about **50 minutes including preparation**, while a prepared five-to-eight-minute presenter walkthrough is a separate experience. `--tour --headless` is only a short accepted-offer introduction, not the complete transaction. Use a new directory for every new visitor; existing sessions are never overwritten.
+
+Stop with **Ctrl-C** to close owned services and keep the durable case. Resume in the same configured terminal with:
+
+```sh
+node examples/showcase/start.mjs target/my-house --resume
+```
+
+The original runtime pins and private session directory are required. After restarting your terminal, repeat the four `export` commands above. A new directory resets only the new visitor; keep earlier directories until their evidence is no longer needed. A stopped or divergent autoplay can also be resumed manually with its original directory.
+
+[Detailed setup and troubleshooting](examples/showcase/README.md) · [Presenter walkthrough](examples/showcase/presenter.md) · [Verified journeys, screenshots and measured limits](docs/evidence/PR-20.md)
+
 ## Install and run locally
 
-The package targets Apple Silicon macOS and x86-64 GNU/Linux. The published v0.2.0 CLI requires Python 3.11+ and OpenSSL 3 on PATH. The [source examples](examples/README.md) use the matching native CLI candidate and Node.js for the interactive demos. If you have Cargo but haven’t installed cargo-binstall yet, run:
+The published v0.2.0 release was tested on macOS, Windows and GNU/Linux, on x86-64 and ARM64, and requires Python 3.11+ and OpenSSL 3 on PATH. The new native preview removes the CLI and deployment interpreter dependency; use its release-specific qualification notes. The [source examples](examples/README.md) use the matching native CLI candidate and Node.js for the interactive demos. If you have Cargo but haven’t installed cargo-binstall yet, run:
 
 ```sh
 cargo install cargo-binstall --locked
 ```
 
-Install Fastgentic and check the bundled tools:
+Install the latest stable Cargo release and check its bundled tools (the native preview is published separately on GitHub):
 
 ```sh
 cargo binstall fastgentic
 fastgentic doctor
 ```
 
-The CLI carries its compiler, kernel and composition tools. The first invocation unpacks them into a private cache. A measured clean-room hello quickstart took 120.8 seconds including compilation and tests. Starting a previously built application skips compilation. [Offline installation and prerequisites](docs/getting-started.md)
+For offline installation, transfer a qualified release archive. The CLI carries its compiler, kernel and composition tools. The first invocation unpacks them into a private cache. A measured clean-room hello quickstart took 120.8 seconds including compilation and tests. Starting a previously built application skips compilation. [Offline installation and prerequisites](docs/getting-started.md)
 
 ## Try the travel assistant
 
@@ -44,7 +96,6 @@ The CLI carries its compiler, kernel and composition tools. The first invocation
 ```sh
 examples/travel/centre/start.sh
 ```
-
 
 With the example-enabled release installed, start a project and run it:
 
@@ -84,6 +135,7 @@ The dry run is offline. Live deployment of the travel example has not been quali
 For a first run with just the release and no model or cloud account:
 
 <!-- hello-start -->
+
 ```sh
 fastgentic init hello
 cd hello

@@ -1,0 +1,20 @@
+{
+  "directory": "/private/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/tmpeht4u954/project",
+  "environment": "local"
+}
+fastgentic run application.wasm --deployment deployment.json --identity noc
+fastgentic invoke dispatch.lookup --input input.json
+invoke dispatch.lookup --input input.json 0 7.286
+resume child-123a273116c7a5bbe5ff5a6a0598679f74c3d7f80ce5508804e2191cf03a6634 0 7.388
+resume local-21762-1796662411964213000 0 7.081
+{
+  "directory": "/private/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/tmpgmuq4b_6/project",
+  "environment": "local"
+}
+fastgentic run application.wasm --deployment deployment.json --identity operator
+fastgentic invoke invoice.mcp --input input.json
+{'approved': True}
+{
+  "calls": 1
+}
+{'execution': 'local-21762-1796662411964213000', 'failure': None, 'output_json': '{"engineer":"field-tech","link":"down","node":"edge-a"}', 'revision': 5, 'status': 'completed', 'subscription': None}

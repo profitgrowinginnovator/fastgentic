@@ -1,0 +1,171 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.72s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-2decb5bbc15b2745)
+
+running 2 tests
+test operations::sdk_server::inspection_tests::observer_query_cannot_select_privileged_operations ... ok
+test operations::sdk_server::inspection_tests::effect_response_discards_privileged_fields_and_rejects_bad_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_ai_capabilities-6c5b5432dd6c82e8)
+
+running 3 tests
+test tests::findings_must_match_signed_labels_and_decision ... ok
+test tests::model_can_select_only_a_bounded_read ... ok
+test tests::malformed_output_and_excess_tokens_fail_closed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/advisory-runtime.rs (target/debug/deps/advisory_runtime-40cde6b96ccc10b0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/agent-runtime.rs (target/debug/deps/agent_runtime-c8bed13a6ade4d26)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/knowledge-runtime.rs (target/debug/deps/knowledge_runtime-6d160a65af23d1a5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests ../../../examples/network/incident.rs (target/debug/deps/network_incident-286def0c22309aa9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests ../../../examples/travel/approval/supplier.rs (target/debug/deps/travel_supplier-cad6be11d4448eb0)
+
+running 1 test
+test preferences::tests::only_recognized_requests_allow_booking ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_compiler-32868dc6cd13c210)
+
+running 1 test
+test json::tests::preserve_numbers_and_reject_ambiguity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fastgentic_compiler-8f4f9bea1f51334f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compiler.rs (target/debug/deps/compiler-fb47d33a7dd52135)
+
+running 6 tests
+test duplicate_keys_are_never_silently_overwritten ... ok
+test static_dependencies_must_accept_the_entrys_effective_grants ... ok
+test reject_unknown_schema_missing_dependency_digest_and_wit ... ok
+test actual_lowering_and_ambient_authority_denial has been running for over 60 seconds
+test new_extension_without_host_or_compiler_rebuild has been running for over 60 seconds
+test real_composition_roundtrip_and_reproducible_build has been running for over 60 seconds
+test real_composition_roundtrip_and_reproducible_build ... ok
+test new_extension_without_host_or_compiler_rebuild ... ok
+test actual_lowering_and_ambient_authority_denial ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.33s
+
+     Running tests/resource_policy.rs (target/debug/deps/resource_policy-ebe68418a2b23540)
+
+running 1 test
+test schema_and_runtime_validate_trusted_policy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/routing_capacity.rs (target/debug/deps/routing_capacity-e72fe885fc2058b4)
+
+running 1 test
+test compare_limits ... ignored, requires the PR-07 routing-capacity diagnostic artifact
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fastgentic_component_count_probe-020fe5bad724dfc8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_contracts-49c957bc55f9c6a4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/health.rs (target/debug/deps/health-9ac317d95b6cfe68)
+
+running 2 tests
+test normalize_both_prior_shapes_and_keep_opaque_versions ... ok
+test versioned_health_readiness_and_strict_shape ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fastgentic_host-ca893156009d2ac6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fastgentic_human-ebff4af8cd7390a0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/parallel-runtime.rs (target/debug/deps/parallel_runtime-5431f848d4bd8147)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fastgentic_identity_provider-348a311fd50db50b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/fastgentic_jetstream_provider-b6666808a7e4edec)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_kernel-6d76b882cf524f55)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/execution_store.rs (target/debug/deps/execution_store-95bde822caa44630)
+
+running 3 tests
+test delegated_children_reauthorize_after_restart ... FAILED
+test actual_execution_store_contract has been running for over 60 seconds
+test reopened_store_drives_the_pinned_checkpoint has been running for over 60 seconds
+test actual_execution_store_contract ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+failures:
+
+---- delegated_children_reauthorize_after_restart stdout ----
+
+thread 'delegated_children_reauthorize_after_restart' (471282) panicked at crates/kernel/tests/execution_store.rs:799:10:
+build the delegating P3 fixture: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    delegated_children_reauthorize_after_restart
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 348.16s
+
+error: test failed, to rerun pass `-p fastgentic-kernel --test execution_store`

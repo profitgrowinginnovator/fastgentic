@@ -1,0 +1,27 @@
+TRAVEL-4.2. A replacement train or flight costing up to £250 is within policy. A more expensive replacement requires manager approval of the selected itinerary before booking. A rejection ends the request. train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.
+{
+  booking_status: 'booked',
+  case_id: 'DEMO1',
+  choice: 'train-1840',
+  decision: 'within_policy',
+  explanation: 'train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.',
+  offers: '[{"arrival":"21:05","currency":"GBP","departure":"18:40","fare_gbp":145,"mode":"train","option":"train-1840"},{"arrival":"20:50","currency":"GBP","departure":"19:30","fare_gbp":385,"mode":"flight","option":"flight-1930"}]',
+  policy: '{"embedding":"1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef","id":"travel-fares","text":"TRAVEL-4.2. A replacement train or flight costing up to £250 is within policy. A more expensive replacement requires manager approval of the selected itinerary before booking. A rejection ends the request.","version":1}',
+  recommendation: 'train-1840',
+  reference: 'DEMO-DEMO1',
+  status: 'approved'
+}
+TRAVEL-4.2. A replacement train or flight costing up to £250 is within policy. A more expensive replacement requires manager approval of the selected itinerary before booking. A rejection ends the request. train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.
+TRAVEL-4.2. A replacement train or flight costing up to £250 is within policy. A more expensive replacement requires manager approval of the selected itinerary before booking. A rejection ends the request. train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.
+{
+  booking_status: 'booked',
+  case_id: 'DEMO1',
+  choice: 'flight-1930',
+  decision: 'approve',
+  explanation: 'train arrives at 21:05 for £145. Within policy under TRAVEL-4.2.',
+  offers: '[{"arrival":"21:05","currency":"GBP","departure":"18:40","fare_gbp":145,"mode":"train","option":"train-1840"},{"arrival":"20:50","currency":"GBP","departure":"19:30","fare_gbp":385,"mode":"flight","option":"flight-1930"}]',
+  policy: '{"embedding":"1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef","id":"travel-fares","text":"TRAVEL-4.2. A replacement train or flight costing up to £250 is within policy. A more expensive replacement requires manager approval of the selected itinerary before booking. A rejection ends the request.","version":1}',
+  recommendation: 'train-1840',
+  reference: 'DEMO-DEMO1',
+  status: 'approved'
+}

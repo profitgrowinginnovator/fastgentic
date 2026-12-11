@@ -1,0 +1,378 @@
+   Compiling fastgentic-sqlite-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/sqlite)
+    Finished `release` profile [optimized] target(s) in 6.83s
+     Running unittests src/main.rs (target/release/deps/fastgentic-f08a7d45832f358d)
+
+running 2 tests
+test operations::sdk_server::inspection_tests::observer_query_cannot_select_privileged_operations ... ok
+test operations::sdk_server::inspection_tests::effect_response_discards_privileged_fields_and_rejects_bad_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_ai_capabilities-27da31e1d79a763c)
+
+running 3 tests
+test tests::findings_must_match_signed_labels_and_decision ... ok
+test tests::model_can_select_only_a_bounded_read ... ok
+test tests::malformed_output_and_excess_tokens_fail_closed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/advisory-runtime.rs (target/release/deps/advisory_runtime-20d0dcf8e09061a2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/agent-runtime.rs (target/release/deps/agent_runtime-46b6da440109a855)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/knowledge-runtime.rs (target/release/deps/knowledge_runtime-ebe7a5ee2778b3ce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests ../../../examples/network/incident.rs (target/release/deps/network_incident-9dc6e5902eb69071)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests ../../../examples/travel/approval/supplier.rs (target/release/deps/travel_supplier-eb5c38ea362ad901)
+
+running 1 test
+test preferences::tests::only_recognized_requests_allow_booking ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_compiler-068b7b717ebfa869)
+
+running 1 test
+test json::tests::preserve_numbers_and_reject_ambiguity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_compiler-c17d3fe3bfd26705)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compiler.rs (target/release/deps/compiler-89a39c4ecc526185)
+
+running 6 tests
+test duplicate_keys_are_never_silently_overwritten ... ok
+test static_dependencies_must_accept_the_entrys_effective_grants ... ok
+test reject_unknown_schema_missing_dependency_digest_and_wit ... ok
+test actual_lowering_and_ambient_authority_denial ... ok
+test real_composition_roundtrip_and_reproducible_build ... ok
+test new_extension_without_host_or_compiler_rebuild ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+
+     Running tests/resource_policy.rs (target/release/deps/resource_policy-6f4bc888b1b09cfa)
+
+running 1 test
+test schema_and_runtime_validate_trusted_policy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/routing_capacity.rs (target/release/deps/routing_capacity-b4842928d48fcb90)
+
+running 1 test
+test compare_limits ... ignored, requires the PR-07 routing-capacity diagnostic artifact
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_component_count_probe-4c8284a9de5863f8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_contracts-c0df8e1e1b62fd26)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/health.rs (target/release/deps/health-a728ed4b8cd73d80)
+
+running 2 tests
+test normalize_both_prior_shapes_and_keep_opaque_versions ... ok
+test versioned_health_readiness_and_strict_shape ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_host-d4b1f710d145269d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_human-eaa20c0bf99630d6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/parallel-runtime.rs (target/release/deps/parallel_runtime-30684fa68294ac3f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_identity_provider-0083a6ed2156a0ef)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_jetstream_provider-4ce0bda629cb88bb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_kernel-14ff6292dfe32fc6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/execution_store.rs (target/release/deps/execution_store-8da9daa362aec12f)
+
+running 3 tests
+test actual_execution_store_contract ... ok
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.06s
+
+     Running tests/invoice.rs (target/release/deps/invoice-c1128ab15788f389)
+
+running 1 test
+test invoice_restart_and_transactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.87s
+
+     Running tests/invoice_ai.rs (target/release/deps/invoice_ai-5868c69fcf68301e)
+
+running 1 test
+test signed_invoice_analysis ... ignored, run scripts/verify-invoice-ai.py with the pinned models and loopback
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/local_profile.rs (target/release/deps/local_profile-b3bb103e4676a1e7)
+
+running 4 tests
+test enterprise_profile_definition_round_trip ... ignored, requires the composed PR-10 profiles from scripts/pr10
+test signed_future_and_released_health ... ignored, requires retained PR-09 and signed PR-10 fixtures
+test scoped_sockets_and_concurrent_requests ... ok
+test local_profile ... ok
+
+test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 13.12s
+
+     Running tests/network_definition.rs (target/release/deps/network_definition-7075a15a2f5874fa)
+
+running 1 test
+test signed_network_definitions_round_trip ... ignored, compose the PR-12 fixtures with scripts/pr12/build.py first
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/resource_admission.rs (target/release/deps/resource_admission-4f5927fe9ae67a2e)
+
+running 3 tests
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test trusted_resource_partitions_and_cancellation ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.15s
+
+     Running tests/resource_growth.rs (target/release/deps/resource_growth-b3ee3279b840bd04)
+
+running 1 test
+test actual_wasm_growth_is_bounded_per_object_and_per_store ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/scoped_files.rs (target/release/deps/scoped_files-eb798b1626707830)
+
+running 1 test
+test real_sqlite_serializes_and_resource_owner_survives_process_kill ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.30s
+
+     Running tests/signed_runtime.rs (target/release/deps/signed_runtime-01523204c304f56e)
+
+running 4 tests
+test signatures_and_tampering_fail_closed ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signed_component_identity_and_boundaries ... ok
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.08s
+
+     Running unittests src/main.rs (target/release/deps/kernel_fixture-491bafa214f4d852)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/local_infrastructure-2581c25e04e8a986)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mcp_arguments.rs (target/release/deps/mcp_arguments-f17dc5e318f0a70e)
+
+running 2 tests
+test existing_zero_argument_tools_keep_their_fixed_input ... ok
+test caller_can_supply_only_the_bounded_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/peer_proof.rs (target/release/deps/peer_proof-74fa00f5ded502c9)
+
+running 1 test
+test peer_grants_bind_detached_statements_to_the_exact_envelope ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/lowering_fixture-1a8155e9e3c9a916)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_model_provider-394ffd92e1913431)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_postgres_egress_probe-e536aa3bfa8e3d09)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_postgres_provider-d8719faa1f1d5684)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_records-57ef97c08809bb5b)
+
+running 1 test
+test flow::tests::conditional_human_task_requires_a_typed_condition_and_a_default_answer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/flow-runtime.rs (target/release/deps/flow_runtime-102d5c54ecc94bdf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/mcp-tool-runtime.rs (target/release/deps/mcp_tool_runtime-f64c8093f6e355ba)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/sor-runtime.rs (target/release/deps/sor_runtime-3573fa5ad8e3ef04)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/validate-records.rs (target/release/deps/validate_records-7db27f3e07907c3d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/capability_router-9f053771585808c2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_scale_fixture-73a935c208b2acde)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/sqlite_provider-47dee5573fdf74d1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/toy_runtime-b1a7dbab0c1255bc)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_vault_provider-e124504a87098ef5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/p3_consumer-1ae7cd0cfb959bb9)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/p3_feasibility_host-99f4b1a4516613cd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/p3_producer-5123d53d326aa571)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fastgentic_ai_capabilities
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fastgentic_compiler
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fastgentic_contracts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fastgentic_kernel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fastgentic_records
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

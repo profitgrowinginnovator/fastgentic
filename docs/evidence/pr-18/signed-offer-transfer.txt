@@ -1,0 +1,6 @@
+Reproducible signed profile input coordinator d6ad4b647dc0bac126a4f5a6659d8c4dff49d51b02249333df6a37212fb266f8
+Private coordinator and role credentials prepared in /private/tmp/fg18-actual-offer
+Transferred proposal local-12059-1796893782143244000 accepted once at £615,000 local-91289-1796897029331790000
+buyer|decline|2|61500000|delivered
+buyer|accept|2|61500000|delivered
+seller|accept|2|61500000|delivered

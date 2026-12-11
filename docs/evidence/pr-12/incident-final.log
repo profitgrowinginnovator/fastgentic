@@ -1,0 +1,2 @@
+run indexer 86.831 0 {"id":"optical-link","version":1}
+run noc 134.616 0 {"execution":"local-18577-1796656876409579000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"field-edge-a"}

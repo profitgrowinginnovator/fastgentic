@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/probe-profile-swap.py", line 43, in <module>
+    proc=subprocess.run(command,capture_output=True,text=True,timeout=180)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2109, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '[PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-05/tmpxcp6f69l/host'), 'run', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-05/tmpxcp6f69l/local/deployment.json'), 'tester', 'artifacts', 'local.artifacts@1', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-05/tmpxcp6f69l/input.json')]' timed out after 180 seconds

@@ -1,0 +1,20 @@
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 2.87s
+     Running tests/routing_capacity.rs (target/debug/build/fastgentic-compiler/992af9c694d00686/out/routing_capacity-992af9c694d00686)
+
+running 1 test
+instances=32 memories=8 tables=8 result=Err("resource limit exceeded: table count too high at 9")
+
+thread 'compare_limits' (11417093) panicked at crates/compiler/tests/routing_capacity.rs:45:35:
+called `Result::unwrap()` on an `Err` value: resource limit exceeded: table count too high at 9
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test compare_limits ... FAILED
+
+failures:
+
+failures:
+    compare_limits
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.42s
+
+error: test failed, to rerun pass `-p fastgentic-compiler --test routing_capacity`

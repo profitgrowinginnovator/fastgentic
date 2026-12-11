@@ -1,0 +1,116 @@
+{
+  "kind": "synthetic-local-session-artifact-inventory",
+  "profile_contents_disclosed": false,
+  "host_sha256": "96841c9d297e748fec1af5afc7dc53c9ab0ab72e4cfccf4f21d9ad5029a57627",
+  "compiler_sha256": "2e907676f3956f68fc4baf68b66a800087552449f47364e272b91fbc5823d162",
+  "sessions": [
+    {
+      "session": "flagship-qualified-v2",
+      "workspace": "sale/coordinator",
+      "application_sha256": "a77fb29e9b7b21c98fd374b9c822eeae6a95dc0724d9eea28e5532f71ba30067",
+      "profile_sha256": "6f1045c0596eadf6a326cdd574eb8062013d747d59148485230b07271d34365f"
+    },
+    {
+      "session": "flagship-qualified-v2",
+      "workspace": "funding/buyerfunding",
+      "application_sha256": "a00b3aa7ef141a99db7e19b60eb6512bc059d726b6e5bc11a152cb9c7c7e3f68",
+      "profile_sha256": "59a35b7d4df72fb00986972498d3785201369694f3144b23807ee4c2ccb11ab8"
+    },
+    {
+      "session": "flagship-qualified-v2",
+      "workspace": "legal/buyerlegal",
+      "application_sha256": "a8ee2e34547c156ae05722608685aa2033609cd1fbdf6e423cf2204181d65a47",
+      "profile_sha256": "d0a4b4f97f6ab4f6e9c99e618fc81a7878a9bee78b9b35c1265f98338327f116"
+    },
+    {
+      "session": "flagship-qualified-v2",
+      "workspace": "seller/sellerfirm",
+      "application_sha256": "25fc7120390f718ff3437aeb09e82df6a073116bd30b0d548e0cc848bee482a9",
+      "profile_sha256": "f434dd7a1bc0cbafa3f7d6687c3c89cdae4e3086c779498d4578a2f19d6c25c9"
+    },
+    {
+      "session": "flagship-qualified-v2",
+      "workspace": "portfolio/estatefirm",
+      "application_sha256": "bbdfa53a03b90983b64b88ba763ca541f5aaeb8d8896b583d5abb5c5a95674cc",
+      "profile_sha256": "5416414d4ed33cf497729a42fbe69fefd5526d049e1b0519579fd5fc263acc81"
+    },
+    {
+      "session": "flagship-qualified-v2",
+      "workspace": "advice/buyer-firm",
+      "application_sha256": "44697a70ab49499692b793e3ebc405f59d5e6ba14b9b410d436cf66a1fba3bac",
+      "profile_sha256": "f301c78458253bc264a6da5335390ca73ccadc04e1cbc3e1ea0f688e024a02a5"
+    },
+    {
+      "session": "complex-v2",
+      "workspace": "sale/coordinator",
+      "application_sha256": "750ae0006a1d2c5da3584d26ec6c8f8085c80aa1f6a827fc9078c6b07de70401",
+      "profile_sha256": "c7ea21fa3ac9188fd311924da500507daf54acb8446ad029308735013d1ba242"
+    },
+    {
+      "session": "complex-v2",
+      "workspace": "funding/buyerfunding",
+      "application_sha256": "a00b3aa7ef141a99db7e19b60eb6512bc059d726b6e5bc11a152cb9c7c7e3f68",
+      "profile_sha256": "3cb51f33b403b26c7e0bfe8620a34ddae03c799046b930606caa25d62bfb6b47"
+    },
+    {
+      "session": "complex-v2",
+      "workspace": "legal/buyerlegal",
+      "application_sha256": "a8ee2e34547c156ae05722608685aa2033609cd1fbdf6e423cf2204181d65a47",
+      "profile_sha256": "2d89596607a52253561d7fa4f2b43885c7c2e69ef76ddfb634d24e230b75bf80"
+    },
+    {
+      "session": "complex-v2",
+      "workspace": "seller/sellerfirm",
+      "application_sha256": "25fc7120390f718ff3437aeb09e82df6a073116bd30b0d548e0cc848bee482a9",
+      "profile_sha256": "599729fa5c86785841c02d38bd03a6102d65fd95f0ed2d0740d9b6478a9d0176"
+    },
+    {
+      "session": "complex-v2",
+      "workspace": "portfolio/estatefirm",
+      "application_sha256": "bbdfa53a03b90983b64b88ba763ca541f5aaeb8d8896b583d5abb5c5a95674cc",
+      "profile_sha256": "cd37a438342f201f905e66cb861e7a31de27e5f1c8db19a6fd001f11f9cbd2bb"
+    },
+    {
+      "session": "complex-v2",
+      "workspace": "advice/buyer-firm",
+      "application_sha256": "060efeb4650eed0863992802fb933657d19fb9d3a65a73b41d2d41509333553e",
+      "profile_sha256": "6c805c5a17e6a83dc70f779afebc19df109a11fd7ea5f556be9d8f56b60e50c2"
+    },
+    {
+      "session": "source-only-visitor",
+      "workspace": "sale/coordinator",
+      "application_sha256": "a77fb29e9b7b21c98fd374b9c822eeae6a95dc0724d9eea28e5532f71ba30067",
+      "profile_sha256": "117415af0a8fb0415af4d2bd20786d813b7bee748463763e178d87f006e6be5c"
+    },
+    {
+      "session": "source-only-visitor",
+      "workspace": "funding/buyerfunding",
+      "application_sha256": "a00b3aa7ef141a99db7e19b60eb6512bc059d726b6e5bc11a152cb9c7c7e3f68",
+      "profile_sha256": "b3dae8d0ec88a62dc7de0a5bd30be9132a6f2ce9f9fa2de1daf6aeeb30889f96"
+    },
+    {
+      "session": "source-only-visitor",
+      "workspace": "legal/buyerlegal",
+      "application_sha256": "a8ee2e34547c156ae05722608685aa2033609cd1fbdf6e423cf2204181d65a47",
+      "profile_sha256": "ad23f9310113e74ca7634548df526476ab8f9156edf00525ce6282b5d8a631e3"
+    },
+    {
+      "session": "source-only-visitor",
+      "workspace": "seller/sellerfirm",
+      "application_sha256": "25fc7120390f718ff3437aeb09e82df6a073116bd30b0d548e0cc848bee482a9",
+      "profile_sha256": "1277b029c51f986509801281029ea3010edeb8f5d49443b2a5c94857c2eb2e17"
+    },
+    {
+      "session": "source-only-visitor",
+      "workspace": "portfolio/estatefirm",
+      "application_sha256": "bbdfa53a03b90983b64b88ba763ca541f5aaeb8d8896b583d5abb5c5a95674cc",
+      "profile_sha256": "0507ef9b37aafbc95ffb1e99d08baffb9973a030055733d84b1a557b05e01def"
+    },
+    {
+      "session": "source-only-visitor",
+      "workspace": "advice/buyer-firm",
+      "application_sha256": "44697a70ab49499692b793e3ebc405f59d5e6ba14b9b410d436cf66a1fba3bac",
+      "profile_sha256": "713718bf641d9d1840365343a15002b3faa022a04748177434b2c1c51d9bcbcf"
+    }
+  ]
+}

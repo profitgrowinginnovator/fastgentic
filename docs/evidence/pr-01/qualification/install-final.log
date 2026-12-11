@@ -1,0 +1,21 @@
+verified wasi-sdk-34.0-arm64-macos.tar.gz: 9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9
+verified wasmtime-v48.0.11-aarch64-macos.tar.xz: 1fe542a81cdcd4e5fb48304142c04fede010d18e5a337111c6ba30594f477f18
+verified wasm-tools-1.264.0-aarch64-macos.tar.gz: d62e818727b3ee2d7c90835ab8cf6f0c5aea3eb14e02ea883dc8332b8ee6a3f1
+warning: Rustup is not running natively. It's running under emulation of x86_64-apple-darwin.
+warning: For best compatibility and performance you should reinstall rustup for your native CPU.
+error: DEPRECATED: future versions of rustup will require --force-non-host to install a non-host toolchain.
+warning: toolchain 'nightly-2026-12-05-aarch64-apple-darwin' may not be able to run on this system.
+warning: If you meant to build software to target that platform, perhaps try `rustup target add aarch64-apple-darwin` instead?
+info: syncing channel updates for 'nightly-2026-12-05-aarch64-apple-darwin'
+info: latest update on 2026-12-05, rust version 1.102.0-nightly (61893d563 2026-12-04)
+info: component 'clippy' for target 'aarch64-apple-darwin' is up to date
+info: component 'rust-src' is up to date
+info: component 'rust-std' for target 'wasm32-wasip3' is up to date
+info: component 'rustfmt' for target 'aarch64-apple-darwin' is up to date
+
+  nightly-2026-12-05-aarch64-apple-darwin unchanged - rustc 1.102.0-nightly (61893d563 2026-12-04)
+
+info: self-update is disabled for this build of rustup
+info: any updates to rustup will need to be fetched with your system package manager
+     Ignored package `wac-cli v0.12.0` is already installed, use --force to override
+warning: be sure to add `/private/tmp/fastgentic-p3-qualification/wac/bin` to your PATH to be able to run the installed binaries

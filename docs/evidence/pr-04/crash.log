@@ -1,0 +1,10 @@
+before-intent -9 0 1 runnable
+after-intent -9 0 0 waiting
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/probe-durable-crash.py", line 85, in <module>
+    check(*case)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/probe-durable-crash.py", line 75, in check
+    assert result.returncode == 0, result.stderr
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: artifact digest mismatch
+

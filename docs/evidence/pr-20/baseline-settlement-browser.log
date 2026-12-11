@@ -1,0 +1,35 @@
+Reproducible signed profile input coordinator 14323a885745a1cfe9c594f5aee87a53e3551543dbab9dbf0617827578c9d985
+Joined independent buyer and seller onboarding local-46632-1796992539124596000 [
+  [Object: null prototype] {
+    id: 'child-3b95b5a9cf94c4b723bb3459cbd293e454b660a52892e268f811cadebeb5087b',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-a08a363a114ba07359aba1cef4009902cb0a8614a905b084a18d7629ec42636c',
+    route: 'seller_onboarding'
+  }
+]
+reconcile local-60504-1796993002298640000
+buyer_suggest_date local-61071-1796993016030854000
+seller_suggest_date local-61362-1796993023036555000
+set_date local-61598-1796993030270127000
+exchange local-62414-1796993051139912000
+Demo completion clock recorded · local-65641-1796993126997096000
+Funds verification recorded · local-69608-1796993218170248000
+node:fs:441
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fg-settlement-i951s8/credentials/risk_officer'
+    at readFileSync (node:fs:441:20)
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/completion-browser-check.mjs:55:13
+    at async withGateway (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:55:5)
+    at async paymentSafetyAction (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/completion-browser-check.mjs:49:3)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/coordinator/settlement-check.mjs:408:7 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fg-settlement-i951s8/credentials/risk_officer'
+}
+
+Node.js v24.18.0

@@ -1,0 +1,23 @@
+Reproducible signed profile input coordinator a087fbfab26396a832f5b065fb0ae9176ab38371de16b4455b1859d58a1ba6ac
+Joined independent buyer and seller onboarding local-8505-1796991628066549000 [
+  [Object: null prototype] {
+    id: 'child-86bb0264dc649b9a1851152fbb594cb5504b1c993b383fa4b6c037256d582dc4',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-88874148bdd24baa30a040d8d62e083b5c681d9a30ef0ca944a4955a780d712b',
+    route: 'seller_onboarding'
+  }
+]
+reconcile local-19014-1796991859204035000
+set_date local-20718-1796991900121136000
+exchange local-23044-1796991952061735000
+date_reached local-25960-1796992022819632000
+confirm_funds local-29501-1796992085877291000
+report_fraud local-29944-1796992094348502000
+verify_payee local-31077-1796992124772989000
+report_fraud local-31476-1796992136797891000
+verify_payee local-32842-1796992173250435000
+escalate local-33354-1796992182370677000
+case_status local-34053-1796992200049044000
+Post-exchange withdrawal denied; legal escalation blocked completion local-12935-1796991743817926000

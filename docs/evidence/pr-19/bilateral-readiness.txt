@@ -1,0 +1,3 @@
+buyer receiver: one readiness receipt after replay; conflicting amendment refused during lease and accepted after expiry.
+seller receiver: one readiness receipt after replay; conflicting amendment refused during lease and accepted after expiry.
+Coordinator SQL denied missing, unilateral and expired authority; two current leases permitted exchange and the expired side could renew.

@@ -1,0 +1,6 @@
+buyer day 30 source local-78350-1796938587368874000 estate receipt ecf1c31ec0d4c0f7e2e61836c2d2f9aebec7fb17970d73616848233a23765acb matched day null
+seller day 32 source local-80130-1796938619626316000 estate receipt e4563db1a01207ddfeb80a7c1465ced43c59324b5460b84cc2e17c374489cab1 matched day null
+buyer day 32 source local-81889-1796938651922247000 estate receipt ea87fcd8494834edd8269a22d3535fe8a6a83adeb1d7decccc8fba74675ddb48 matched day 32
+Three authenticated client instructions, three estate receipts after duplicate delivery. Conflicting days remained pending; the buyer's amendment matched day 32.
+Two circulated revisions, four immutable client receipts. Decline superseded revision 2. Only two matching acceptances concluded revision 3. Duplicate, stale, changed-price and cross-role receipt cases passed.
+Date projection requires an accepted current price and two matching current instructions. An amendment invalidated the match; duplicate and out-of-order delivery preserved the latest revisions.

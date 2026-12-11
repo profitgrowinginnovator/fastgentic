@@ -1,0 +1,6 @@
+Verified original DOCX 5007 bytes c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646
+Submitted version reopened [{"actor":"reviewer","action":"withdraw_submission","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"},{"actor":"peer","action":"request_revision","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}]
+Independent countersignature {"phase":"completed","reviewer":"reviewer","peer":"peer","reviewed":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}
+Original review local-88356-1796915549932292000 cancelled reviewer execution local-99825-1796915762281632000 completed reviewer execution local-3219-1796915857287026000 child child-4bb4b5f465bd3e2b20879956e3d4848348aaefec7098dc2ef9268396cbb86fd5
+local-88356-1796915549932292000|0|Please provide the certificate for the fictional extension.
+local-88356-1796915549932292000|1|Covenant consent: Please supply signed consent for the extension under the title covenant.

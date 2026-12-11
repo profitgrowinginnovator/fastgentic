@@ -1,0 +1,9 @@
+time="2026-12-07T14:50:12Z" level=info msg="Sending SIGINT to hostagent process 46033"
+time="2026-12-07T14:50:12Z" level=info msg="Waiting for the host agent and the driver processes to shut down"
+time="2026-12-07T14:50:12Z" level=info msg="[hostagent] Received SIGINT, shutting down the host agent"
+time="2026-12-07T14:50:12Z" level=info msg="[hostagent] Shutting down the host agent"
+time="2026-12-07T14:50:12Z" level=info msg="[hostagent] Shutting down VZ"
+time="2026-12-07T14:50:17Z" level=info msg="[hostagent] [VZ] - vm state change: stopped"
+time="2026-12-07T14:50:17Z" level=info msg="[hostagent] gvproxy API request" component=services-api endpoint=/services/forwarder/unexpose error="proxy not found" local="127.0.0.1:56357" method=POST outcome=error protocol=tcp source=
+time="2026-12-07T14:50:17Z" level=info msg="Waiting for the instance to shut down"
+time="2026-12-07T14:50:18Z" level=info msg="The instance enterprise has shut down"

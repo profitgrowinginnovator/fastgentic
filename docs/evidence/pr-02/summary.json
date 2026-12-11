@@ -1,0 +1,173 @@
+{
+  "commands": [
+    {
+      "name": "fixture-build",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "build",
+        "-p",
+        "fastgentic-kernel-fixture",
+        "--target",
+        "wasm32-wasip3",
+        "--locked",
+        "--offline"
+      ],
+      "exit": 0,
+      "seconds": 0.436
+    },
+    {
+      "name": "component-validate",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "validate",
+        "--features",
+        "all",
+        "target/wasm32-wasip3/debug/kernel-fixture.wasm"
+      ],
+      "exit": 0,
+      "seconds": 0.055
+    },
+    {
+      "name": "component-wit",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "component",
+        "wit",
+        "target/wasm32-wasip3/debug/kernel-fixture.wasm"
+      ],
+      "exit": 0,
+      "seconds": 0.033
+    },
+    {
+      "name": "format",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "seconds": 0.345
+    },
+    {
+      "name": "lint",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "clippy",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 1.818
+    },
+    {
+      "name": "guest-lint",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "clippy",
+        "-p",
+        "fastgentic-kernel-fixture",
+        "--target",
+        "wasm32-wasip3",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 1.283
+    },
+    {
+      "name": "tests",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "test",
+        "--locked",
+        "--offline",
+        "--",
+        "--nocapture"
+      ],
+      "exit": 0,
+      "seconds": 42.361
+    },
+    {
+      "name": "host-build",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "build",
+        "-p",
+        "fastgentic-host",
+        "--locked",
+        "--offline"
+      ],
+      "exit": 0,
+      "seconds": 2.384
+    },
+    {
+      "name": "host-run",
+      "command": [
+        "target/debug/fastgentic-host",
+        "run",
+        "target/pr-02/deployment.json",
+        "local-test",
+        "echo",
+        "example.echo@1",
+        "target/pr-02/input.json"
+      ],
+      "exit": 0,
+      "seconds": 5.999
+    },
+    {
+      "name": "unknown-identity",
+      "command": [
+        "target/debug/fastgentic-host",
+        "run",
+        "target/pr-02/deployment.json",
+        "forged",
+        "echo",
+        "example.echo@1",
+        "target/pr-02/input.json"
+      ],
+      "exit": 1,
+      "seconds": 0.027
+    },
+    {
+      "name": "dependency-boundary",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/check-native-boundary.py"
+      ],
+      "exit": 0,
+      "seconds": 0.585
+    },
+    {
+      "name": "audit",
+      "command": [
+        "cargo",
+        "audit",
+        "--db",
+        "/private/tmp/fastgentic-p3-qualification/advisory-db",
+        "--no-fetch",
+        "--file",
+        "Cargo.lock",
+        "--json"
+      ],
+      "exit": 0,
+      "seconds": 0.591
+    }
+  ],
+  "host_sha256": "b3bce2fc27036cbc6602aa906a5706d5eab22ac12abb498253a37f58342684d3",
+  "component_sha256": "9730dcfbd95178749086761e85d914caf6b23dc78c6fcca38f7529f6425dbc17"
+}

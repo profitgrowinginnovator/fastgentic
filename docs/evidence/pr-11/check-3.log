@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/check-native-boundary.py", line 19, in <module>
+    assert actual==locked,f'{package}: unreviewed transitive dependency/version (inspect Cargo.lock and update inventory explicitly)'
+           ^^^^^^^^^^^^^^
+AssertionError: fastgentic-kernel: unreviewed transitive dependency/version (inspect Cargo.lock and update inventory explicitly)

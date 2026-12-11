@@ -1,0 +1,9 @@
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 5.56s
+     Running tests/resource_policy.rs (target/debug/build/fastgentic-compiler/7a4cce856183799a/out/resource_policy-7a4cce856183799a)
+
+running 1 test
+test schema_and_runtime_validate_trusted_policy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

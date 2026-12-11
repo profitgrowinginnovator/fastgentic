@@ -1,35 +1,27 @@
-// Own local demo processes and release their ports on normal exit or interruption.
+// Own disposable local process groups and release their ports on exit or interruption.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-
 export function services() {
-  const children = new Set();
-  const interrupt = () => {
-    for (const child of children) child.kill();
-  };
-  const signals = new Map(
-    ["SIGINT", "SIGTERM"].map((signal, index) => [
-      signal,
-      () => {
-        if (process.listenerCount(signal) > 0) return;
-        interrupt();
-        process.exit(index === 0 ? 130 : 143);
-      },
-    ]),
-  );
-  for (const [signal, handler] of signals) process.once(signal, handler);
-  return {
-    async launch(command, args, options) {
-      const child = spawn(command, args, options);
-      children.add(child);
-      child.once("close", () => children.delete(child));
-      await once(child, "spawn");
-      return child;
-    },
-    async close() {
+  const children = new Map();
+  let closing;
+  function signalOwned(child, signal) {
+    if (
+      !children.has(child) ||
+      !["SIGINT", "SIGTERM", "SIGKILL"].includes(signal)
+    )
+      throw Error("Not an owned disposable process");
+    try {
+      if (process.platform === "win32") child.kill(signal);
+      else process.kill(-child.pid, signal);
+    } catch (error) {
+      if (error.code !== "ESRCH") throw error;
+    }
+  }
+  async function close() {
+    closing ??= (async () => {
       try {
         await Promise.all(
-          Array.from(children, async (child) => {
+          Array.from(children, async ([child, signal]) => {
             if (
               !child.pid ||
               child.exitCode !== null ||
@@ -37,8 +29,10 @@ export function services() {
             )
               return;
             const exit = once(child, "exit");
-            child.kill();
-            const timer = setTimeout(() => child.kill("SIGKILL"), 4000);
+            signalOwned(child, signal);
+            const timer = setTimeout(() => {
+              if (children.has(child)) signalOwned(child, "SIGKILL");
+            }, 4000);
             try {
               await exit;
             } finally {
@@ -49,6 +43,32 @@ export function services() {
       } finally {
         for (const [signal, handler] of signals) process.off(signal, handler);
       }
+    })();
+    return closing;
+  }
+  const signals = new Map(
+    ["SIGINT", "SIGTERM"].map((signal, index) => [
+      signal,
+      () => {
+        if (process.listenerCount(signal) > 0) return;
+        void close().finally(() => process.exit(index === 0 ? 130 : 143));
+      },
+    ]),
+  );
+  for (const [signal, handler] of signals) process.once(signal, handler);
+  return {
+    async launch(command, args, options, shutdownSignal = "SIGTERM") {
+      if (closing) throw Error("Disposable services are closing");
+      const child = spawn(command, args, {
+        ...options,
+        detached: process.platform !== "win32",
+      });
+      children.set(child, shutdownSignal);
+      child.once("close", () => children.delete(child));
+      await once(child, "spawn");
+      return child;
     },
+    signalOwned,
+    close,
   };
 }

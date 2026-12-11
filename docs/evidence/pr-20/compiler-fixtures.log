@@ -1,0 +1,9 @@
+   Compiling fastgentic-toy-runtime v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/toy)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 4.38s
+   Compiling fastgentic-toy-runtime v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/toy)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1.02s
+   Compiling serde_core v1.0.229
+   Compiling fastgentic-lowering-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/lowering)
+   Compiling wasip3 v0.11.0+wasi-0.3.2
+   Compiling serde_json v1.0.157
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 2.30s

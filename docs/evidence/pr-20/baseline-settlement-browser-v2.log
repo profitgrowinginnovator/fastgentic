@@ -1,0 +1,25 @@
+Reproducible signed profile input coordinator 48d999a91453e19c47b0d381f21259637f08997fc4099f364d60028280fdd29e
+Joined independent buyer and seller onboarding local-88268-1796993647162500000 [
+  [Object: null prototype] {
+    id: 'child-1249497429621bd05e16a792233f14012a390c4d4b53933ff3c18891858c2fea',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-3e888b8ff2793e54fbbba683b19ede933914d2a7ff8e8836fa04c7822f34bf0c',
+    route: 'seller_onboarding'
+  }
+]
+reconcile local-96909-1796993871381859000
+buyer_suggest_date local-97926-1796993897897144000
+seller_suggest_date local-98496-1796993908597645000
+set_date local-98922-1796993919273452000
+exchange local-310-1796993954764306000
+Demo completion clock recorded · local-4137-1796994045523505000
+Funds verification recorded · local-7859-1796994146931539000
+Browser key handover pending revision 1 receipts 0
+Completion recorded · local-18907-1796994441197073000
+Browser key handover completed revision 1 receipts 1
+Browser key handover recovered revision 1 receipts 1
+Title registration recorded · local-22664-1796994538086261000
+Registered case local-94139-1796993797921470000 {"case_id":"FG-CONV-001","revision":1,"stage":"registered"}
+Simulated completion, two independent fraud holds and one key release verified.

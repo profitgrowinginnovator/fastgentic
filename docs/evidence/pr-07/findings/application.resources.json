@@ -1,0 +1,108 @@
+{
+  "core_declarations": {
+    "memories": [
+      {
+        "maximum_pages": null,
+        "minimum_pages": 1,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 18,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 18,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 18,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 18,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 1,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 18,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 1,
+        "page_size_log2": 16
+      },
+      {
+        "maximum_pages": null,
+        "minimum_pages": 1,
+        "page_size_log2": 16
+      }
+    ],
+    "tables": [
+      {
+        "maximum_elements": 179,
+        "minimum_elements": 179
+      },
+      {
+        "maximum_elements": 15,
+        "minimum_elements": 15
+      },
+      {
+        "maximum_elements": 197,
+        "minimum_elements": 197
+      },
+      {
+        "maximum_elements": 16,
+        "minimum_elements": 16
+      },
+      {
+        "maximum_elements": 181,
+        "minimum_elements": 181
+      },
+      {
+        "maximum_elements": 15,
+        "minimum_elements": 15
+      },
+      {
+        "maximum_elements": 190,
+        "minimum_elements": 190
+      },
+      {
+        "maximum_elements": 16,
+        "minimum_elements": 16
+      },
+      {
+        "maximum_elements": 144,
+        "minimum_elements": 144
+      },
+      {
+        "maximum_elements": 17,
+        "minimum_elements": 17
+      }
+    ]
+  },
+  "requirements": {
+    "component_instances": 26,
+    "core_instances": 32,
+    "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+    "largest_initial_memory_pages": 18,
+    "largest_initial_table_elements": 197,
+    "memories": 11,
+    "observed_initial": {
+      "linear_bytes": 8519680,
+      "table_elements": 1292
+    },
+    "tables": 14
+  },
+  "schema": 1,
+  "sha256": "5a9663cce7e0f55459bc1c9dbf22999ffe90831346ae68767deb73a3976d673d"
+}

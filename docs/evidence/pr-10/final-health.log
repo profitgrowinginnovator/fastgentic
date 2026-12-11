@@ -1,0 +1,16 @@
+    Blocking waiting for file lock on build directory
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `release` profile [optimized] target(s) in 51.82s
+     Running tests/local_profile.rs (target/release/build/fastgentic-kernel/25ba85a7b900d100/out/local_profile-25ba85a7b900d100)
+
+running 1 test
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+signed health: future.engine build-z schema 1
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+signed health: sqlite 3.54.1 schema 1
+test signed_future_and_released_health ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 21.70s
+

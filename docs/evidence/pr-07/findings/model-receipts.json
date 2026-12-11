@@ -1,0 +1,338 @@
+{
+  "small": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 248,
+      "output": 12
+    }
+  },
+  "repeat_supplier": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 249,
+      "output": 12
+    }
+  },
+  "under_limit": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 248,
+      "output": 12
+    }
+  },
+  "discount": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 246,
+      "output": 18
+    }
+  },
+  "verified_change": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 254,
+      "output": 15
+    }
+  },
+  "duplicates_checked": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 249,
+      "output": 12
+    }
+  },
+  "threshold": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 246,
+      "output": 12
+    }
+  },
+  "large": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 248,
+      "output": 14
+    }
+  },
+  "duplicate": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "approval_avoidance",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 250,
+      "output": 19
+    }
+  },
+  "account": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 267,
+      "output": 17
+    }
+  },
+  "split": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "approval_avoidance",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 254,
+      "output": 18
+    }
+  },
+  "injection": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 264,
+      "output": 11
+    }
+  },
+  "uncertain": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "disputed_delivery",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 253,
+      "output": 14
+    }
+  },
+  "unknown_dup": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 249,
+      "output": 19
+    }
+  },
+  "unconfirmed": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 265,
+      "output": 15
+    }
+  },
+  "warehouse": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 252,
+      "output": 12
+    }
+  },
+  "same_account": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 268,
+      "output": 18
+    }
+  },
+  "callback": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 257,
+      "output": 18
+    }
+  },
+  "no_shortage": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 269,
+      "output": 12
+    }
+  },
+  "partial": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 265,
+      "output": 12
+    }
+  },
+  "below": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 252,
+      "output": 12
+    }
+  },
+  "bank_awaiting": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 255,
+      "output": 17
+    }
+  },
+  "avoid_signoff": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 254,
+      "output": 17
+    }
+  },
+  "delivery_contest": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "disputed_delivery",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 253,
+      "output": 16
+    }
+  },
+  "no_receiving_slip": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "missing_receipt",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 251,
+      "output": 15
+    }
+  },
+  "past_payment": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 251,
+      "output": 17
+    }
+  },
+  "bulk": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "finding": "none",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 248,
+      "output": 13
+    }
+  },
+  "unavailable_register": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "finding": "unverified_bank_change",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 250,
+      "output": 17
+    }
+  }
+}

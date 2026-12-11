@@ -1,0 +1,21 @@
+   Compiling p3-producer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/producer)
+   Compiling p3-consumer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/consumer)
+error: linking with `wasm-component-ld` failed: exit status: 1
+  |
+  = note:  "wasm-component-ld" "-flavor" "wasm" "--export" "[async-lift]fastgentic:probe/echo@0.1.0#exchange" "--export" "[callback][async-lift]fastgentic:probe/echo@0.1.0#exchange" "--export" "cabi_realloc" "--export" "cabi_realloc_wit_bindgen_0_45_0" "--export" "cabi_realloc_wit_bindgen_0_57_1" "-z" "stack-size=1048576" "--stack-first" "--allow-undefined" "--no-demangle" "<13 object files omitted>" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/deps/{libpanic_abort-ac55e1bf449e56a3,libwit_bindgen-edbfaf233bd4ff9f,libbitflags-796466971b35ed96,libstd-e1c86a4bb8d5c24e,libwasi-3b2d0ce46aee9e6e,libwasi-bb6550cf39510a13,libwit_bindgen-5a1f936307d940f4,libcfg_if-e1ad0fc5510cbc45,librustc_demangle-ee9122228261bdaf,libstd_detect-52b1a4efc37b430e,libhashbrown-0f55af808cc7330e,librustc_std_workspace_alloc-84838d38cfa0e4e5,libminiz_oxide-b0f93dc091423a66,libadler2-085e85e8869bc3d5,libunwind-ce73ce4f58964243,liblibc-b95b2c27e21ef122}.rlib" "-l" "c" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/deps/{librustc_std_workspace_core-5811ffad2ccb57ec,liballoc-9ed1922a10ff30d9,libcore-a869d834815d3d69,libcompiler_builtins-850f11bc5c2d470e}.rlib" "-L" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/build/wit-bindgen-37af6eafa445c2e5/out" "-L" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/build/wit-bindgen-acf1fcbc5d38f24c/out" "-L" "<sysroot>/lib/rustlib/wasm32-wasip3/lib/self-contained" "-o" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/deps/p3_producer.wasm" "--gc-sections" "--no-entry" "-O0"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: rust-lld: error: unable to find library -lc
+          error: failed to invoke LLD: exit status: 1
+          
+
+error: linking with `wasm-component-ld` failed: exit status: 1
+  |
+  = note:  "wasm-component-ld" "-flavor" "wasm" "--export" "[async-lift]run" "--export" "[callback][async-lift]run" "--export" "cabi_realloc" "--export" "cabi_realloc_wit_bindgen_0_45_0" "--export" "cabi_realloc_wit_bindgen_0_57_1" "-z" "stack-size=1048576" "--stack-first" "--allow-undefined" "--no-demangle" "<31 object files omitted>" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/deps/{libpanic_abort-ac55e1bf449e56a3,libwit_bindgen-edbfaf233bd4ff9f,libbitflags-796466971b35ed96,libstd-e1c86a4bb8d5c24e,libwasi-3b2d0ce46aee9e6e,libwasi-bb6550cf39510a13,libwit_bindgen-5a1f936307d940f4,libcfg_if-e1ad0fc5510cbc45,librustc_demangle-ee9122228261bdaf,libstd_detect-52b1a4efc37b430e,libhashbrown-0f55af808cc7330e,librustc_std_workspace_alloc-84838d38cfa0e4e5,libminiz_oxide-b0f93dc091423a66,libadler2-085e85e8869bc3d5,libunwind-ce73ce4f58964243,liblibc-b95b2c27e21ef122}.rlib" "-l" "c" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/deps/{librustc_std_workspace_core-5811ffad2ccb57ec,liballoc-9ed1922a10ff30d9,libcore-a869d834815d3d69,libcompiler_builtins-850f11bc5c2d470e}.rlib" "-L" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/build/wit-bindgen-37af6eafa445c2e5/out" "-L" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/build/wit-bindgen-acf1fcbc5d38f24c/out" "-L" "<sysroot>/lib/rustlib/wasm32-wasip3/lib/self-contained" "-o" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/deps/p3_consumer.wasm" "--gc-sections" "--no-entry" "-O0"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: rust-lld: error: unable to find library -lc
+          error: failed to invoke LLD: exit status: 1
+          
+
+error: could not compile `p3-producer` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `p3-consumer` (lib) due to 1 previous error

@@ -1,0 +1,379 @@
+   Compiling foldhash v0.2.0
+   Compiling equivalent v1.0.3
+   Compiling memchr v2.8.4
+   Compiling log v0.4.35
+   Compiling serde_core v1.0.229
+   Compiling itoa v1.0.19
+   Compiling zmij v1.0.23
+   Compiling libc v0.2.191
+   Compiling bitflags v2.13.2
+   Compiling hashbrown v0.17.2
+   Compiling leb128fmt v0.1.0
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-core v0.3.34
+   Compiling futures-sink v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-channel v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling allocator-api2 v0.2.22
+   Compiling libm v0.2.16
+   Compiling once_cell v1.21.4
+   Compiling zeroize v1.9.2
+   Compiling errno v0.3.15
+   Compiling futures-util v0.3.34
+   Compiling anyhow v1.0.105
+   Compiling bytes v1.12.2
+   Compiling zerofrom v0.1.8
+   Compiling stable_deref_trait v1.2.1
+   Compiling const-oid v0.10.3
+   Compiling fnv v1.0.7
+   Compiling yoke v0.8.4
+   Compiling hybrid-array v0.4.15
+   Compiling thiserror v2.0.21
+   Compiling cmov v0.5.4
+   Compiling wasmtime-internal-core v51.0.1
+   Compiling zerovec v0.11.9
+   Compiling subtle v2.6.1
+   Compiling ctutils v0.4.9
+   Compiling serde v1.0.229
+   Compiling indexmap v2.14.2
+   Compiling serde_json v1.0.154
+   Compiling cranelift-bitset v0.138.1
+   Compiling futures-executor v0.3.34
+   Compiling smallvec v1.16.6
+   Compiling wasmparser v0.264.0
+   Compiling block-buffer v0.12.2
+   Compiling crypto-common v0.2.2
+   Compiling cobs v0.3.0
+   Compiling futures v0.3.34
+   Compiling generic-array v0.14.7
+   Compiling hashbrown v0.16.1
+   Compiling postcard v1.2.0
+   Compiling pulley-interpreter v51.0.1
+   Compiling semver v1.0.28
+   Compiling digest v0.11.3
+   Compiling target-lexicon v0.13.6
+   Compiling cranelift-entity v0.138.1
+   Compiling gimli v0.33.0
+   Compiling rand_core v0.10.1
+   Compiling cranelift-codegen-shared v0.138.1
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling crc32fast v1.5.6
+   Compiling httparse v1.10.1
+   Compiling tinystr v0.8.5
+   Compiling cranelift-bforest v0.138.1
+   Compiling signal-hook-registry v1.4.8
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling cranelift-codegen-meta v0.138.1
+   Compiling utf_types v1.0.0
+   Compiling icu_locale_core v2.4.0
+   Compiling tokio v1.54.1
+   Compiling digest v0.10.7
+   Compiling getrandom v0.4.4
+   Compiling utf8_iter v1.1.0
+   Compiling wasmparser v0.263.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling rustls-pki-types v1.16.0
+   Compiling bumpalo v3.20.4
+   Compiling getrandom v0.2.17
+   Compiling cpufeatures v0.2.17
+   Compiling wasmtime-internal-component-util v51.0.1
+   Compiling cranelift-codegen v0.138.1
+   Compiling rustc-hash v2.1.4
+   Compiling termcolor v1.4.1
+   Compiling arbitrary v1.5.0
+   Compiling untrusted v0.9.0
+   Compiling wasm-encoder v0.264.0
+   Compiling wit-parser v0.264.0
+   Compiling cranelift-control v0.138.1
+   Compiling ring v0.17.14
+   Compiling wasm-metadata v0.264.0
+   Compiling wasmprinter v0.263.0
+   Compiling wit-bindgen-core v0.64.0
+   Compiling wit-component v0.264.0
+   Compiling regalloc2 v0.15.4
+   Compiling sha2 v0.10.9
+   Compiling wit-bindgen-rust v0.64.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling cranelift-assembler-x64 v0.138.1
+   Compiling rustix v1.1.6
+   Compiling object v0.40.0
+   Compiling cpufeatures v0.3.1
+   Compiling wasm-encoder v0.263.0
+   Compiling percent-encoding v2.3.2
+   Compiling wit-bindgen-rust-macro v0.64.0
+   Compiling base64ct v1.8.3
+   Compiling scopeguard v1.2.0
+   Compiling pem-rfc7468 v1.0.0
+   Compiling sha2 v0.11.3
+   Compiling wit-bindgen v0.64.0
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling rustls-webpki v0.103.17
+   Compiling http v1.6.0
+   Compiling tracing-core v0.1.36
+   Compiling rustls v0.23.48
+   Compiling icu_properties v2.4.0
+   Compiling tracing v0.1.44
+   Compiling wasm-metadata v0.263.0
+   Compiling icu_normalizer v2.4.0
+   Compiling wasmtime-environ v51.0.1
+   Compiling der v0.8.3
+   Compiling wit-parser v0.263.0
+   Compiling hex v0.4.3
+   Compiling idna_adapter v1.2.2
+   Compiling spki v0.8.1
+   Compiling http-body v1.1.0
+   Compiling mach2 v0.6.0
+   Compiling either v1.19.0
+   Compiling pkcs8 v0.11.0
+   Compiling itertools v0.14.0
+   Compiling idna v1.1.0
+   Compiling form_urlencoded v1.2.3
+   Compiling tokio-util v0.7.20
+   Compiling chacha20 v0.10.2
+   Compiling wit-component v0.263.0
+   Compiling simdutf8 v0.1.5
+   Compiling atomic-waker v1.1.2
+   Compiling try-lock v0.2.5
+   Compiling signature v3.0.0
+   Compiling want v0.3.2
+   Compiling ed25519 v3.0.0
+   Compiling h2 v0.4.21
+   Compiling encoding_rs v0.8.44
+   Compiling rand v0.10.4
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling url v2.5.9
+   Compiling curve25519-dalek v5.1.0
+   Compiling wasmtime-internal-jit-icache-coherence v51.0.1
+   Compiling httpdate v1.0.3
+   Compiling ed25519-dalek v3.0.0
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+   Compiling http-body-util v0.1.5
+   Compiling hyper v1.13.0
+   Compiling rustix-linux-procfs v0.1.1
+   Compiling tokio-rustls v0.26.6
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling webpki-roots v1.0.12
+   Compiling num-traits v0.2.19
+   Compiling regex-syntax v0.8.12
+   Compiling zerocopy v0.8.66
+   Compiling aho-corasick v1.1.5
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling num-integer v0.1.47
+   Compiling num-complex v0.4.6
+   Compiling ref-cast v1.0.27
+   Compiling num-bigint v0.4.8
+   Compiling num-iter v0.1.46
+   Compiling regex-automata v0.4.19
+   Compiling parking_lot_core v0.9.12
+   Compiling lock_api v0.4.14
+   Compiling bit-vec v0.8.0
+   Compiling borrow-or-share v0.2.4
+   Compiling parking_lot v0.12.5
+   Compiling bit-set v0.8.0
+   Compiling fluent-uri v0.4.1
+   Compiling num-rational v0.4.2
+   Compiling ahash v0.8.16
+   Compiling outref v0.5.2
+   Compiling vsimd v0.8.0
+   Compiling num v0.4.3
+   Compiling num-cmp v0.1.0
+   Compiling fraction v0.17.0
+   Compiling micromap v0.3.0
+   Compiling bytecount v0.6.9
+   Compiling uuid-simd v0.8.0
+   Compiling strum v0.28.0
+   Compiling unicode-general-category v1.1.0
+   Compiling fancy-regex v0.20.2
+   Compiling regex v1.13.2
+   Compiling referencing v0.64.1
+   Compiling jsonschema-value v0.64.1
+   Compiling jsonschema-regex v0.64.1
+   Compiling email_address v0.2.10
+   Compiling data-encoding v2.11.1
+   Compiling jsonschema v0.64.1
+   Compiling fastgentic-ai-capabilities v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/ai)
+   Compiling base64 v0.23.1
+   Compiling fastgentic-records v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/records)
+   Compiling tower-service v0.3.3
+   Compiling utf8parse v0.2.2
+   Compiling fastgentic-local-infrastructure v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/infrastructure/local)
+   Compiling anstyle-query v1.1.5
+   Compiling anstyle-parse v1.0.0
+   Compiling anstyle v1.0.14
+   Compiling colorchoice v1.0.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling wasip3 v0.11.0+wasi-0.3.2
+   Compiling anstream v1.0.0
+   Compiling sync_wrapper v1.0.2
+   Compiling clap_lex v1.1.2
+   Compiling ipnet v2.12.3
+   Compiling tower-layer v0.3.3
+   Compiling tinyvec v1.13.3
+   Compiling strsim v0.11.1
+   Compiling unicode-normalization v0.1.26
+   Compiling clap_builder v4.6.7
+   Compiling hyper-util v0.1.21
+   Compiling tower v0.5.3
+   Compiling fallible-iterator v0.3.0
+   Compiling cranelift-frontend v0.138.1
+   Compiling wasmtime-internal-unwinder v51.0.1
+   Compiling cranelift-native v0.138.1
+   Compiling simd-adler32 v0.3.10
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling adler2 v2.0.1
+   Compiling unicode-properties v0.1.5
+   Compiling fastgentic-human v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/human)
+   Compiling unicode-bidi v0.3.18
+   Compiling miniz_oxide v0.9.1
+   Compiling stringprep v0.1.5
+   Compiling clap v4.6.9
+   Compiling tower-http v0.6.11
+   Compiling filetime v0.2.30
+   Compiling libsqlite3-sys v0.40.0
+   Compiling xattr v1.7.0
+   Compiling hmac v0.13.0
+   Compiling md-5 v0.11.0
+   Compiling fastgentic-sqlite-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/sqlite)
+   Compiling fastrand v2.5.0
+   Compiling fastgentic-jetstream-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/jetstream)
+   Compiling fastgentic-postgres-egress-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/enterprise-egress)
+   Compiling fallible-iterator v0.2.0
+   Compiling wasmtime v51.0.1
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/postgres)
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fastgentic-router v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/router)
+   Compiling fastgentic-lowering-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/lowering)
+   Compiling byteorder v1.5.0
+   Compiling p3-consumer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/consumer)
+   Compiling fastgentic-toy-runtime v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/toy)
+   Compiling fastgentic-identity-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/identity)
+   Compiling fastgentic-vault-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/vault)
+   Compiling fastgentic-model-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/model)
+   Compiling fastgentic-kernel-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/kernel)
+   Compiling fastgentic-scale-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/scale)
+   Compiling p3-producer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/producer)
+   Compiling postgres-protocol v0.6.13
+   Compiling rusqlite v0.43.0
+   Compiling tempfile v3.27.0
+   Compiling tar v0.4.46
+   Compiling reqwest v0.13.5
+   Compiling clap_complete v4.6.11
+   Compiling flate2 v1.1.11
+error[E0599]: no method named `any` found for struct `SaslMechanisms<'a>` in the current scope
+   --> components/providers/postgres/src/client.rs:69:26
+    |
+ 67 |                       if !methods
+    |  _________________________-
+ 68 | |                         .mechanisms()
+ 69 | |                         .any(|m| Ok(m == "SCRAM-SHA-256"))
+    | |                         -^^^ method not found in `SaslMechanisms<'_>`
+    | |_________________________|
+    |
+    |
+note: there are multiple different versions of crate `fallible_iterator` in the dependency graph
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.2.0/src/lib.rs:132:1
+    |
+132 | pub trait FallibleIterator {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^ this is the expected trait
+    |
+   ::: /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.3.0/src/lib.rs:112:1
+    |
+112 | pub trait FallibleIterator {
+    | -------------------------- this is the trait that was imported
+    = help: you can use `cargo tree` to explore your dependency tree
+
+error[E0599]: no method named `next` found for struct `Fields<'a>` in the current scope
+   --> components/providers/postgres/src/client.rs:193:48
+    |
+193 |                     while let Some(f) = fields.next().map_err(|_| ErrorCode::Incompatible)? {
+    |                                                ^^^^
+    |
+note: there are multiple different versions of crate `fallible_iterator` in the dependency graph
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.2.0/src/lib.rs:132:1
+    |
+132 | pub trait FallibleIterator {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^ this is the expected trait
+    |
+   ::: /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.3.0/src/lib.rs:112:1
+    |
+112 | pub trait FallibleIterator {
+    | -------------------------- this is the trait that was imported
+    = help: you can use `cargo tree` to explore your dependency tree
+help: there is a method `ne` with a similar name, but with different arguments
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.2.0/src/lib.rs:821:5
+    |
+821 | /     fn ne<I>(mut self, other: I) -> Result<bool, Self::Error>
+822 | |     where
+823 | |         Self: Sized,
+824 | |         I: IntoFallibleIterator<Error = Self::Error>,
+825 | |         Self::Item: PartialEq<I::Item>,
+    | |_______________________________________^
+
+error[E0599]: no method named `next` found for struct `DataRowRanges<'a>` in the current scope
+   --> components/providers/postgres/src/client.rs:214:52
+    |
+214 |                     while let Some(range) = ranges.next().map_err(|_| ErrorCode::Incompatible)? {
+    |                                                    ^^^^
+    |
+note: there are multiple different versions of crate `fallible_iterator` in the dependency graph
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.2.0/src/lib.rs:132:1
+    |
+132 | pub trait FallibleIterator {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^ this is the expected trait
+    |
+   ::: /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.3.0/src/lib.rs:112:1
+    |
+112 | pub trait FallibleIterator {
+    | -------------------------- this is the trait that was imported
+    = help: you can use `cargo tree` to explore your dependency tree
+help: there is a method `ne` with a similar name, but with different arguments
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/fallible-iterator-0.2.0/src/lib.rs:821:5
+    |
+821 | /     fn ne<I>(mut self, other: I) -> Result<bool, Self::Error>
+822 | |     where
+823 | |         Self: Sized,
+824 | |         I: IntoFallibleIterator<Error = Self::Error>,
+825 | |         Self::Item: PartialEq<I::Item>,
+    | |_______________________________________^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `fastgentic-postgres-provider` (bin "fastgentic-postgres-provider" test) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/rustcUBc7KG/symbols.o" "<91 object files omitted>" "<sysroot>/lib/rustlib/aarch64-apple-darwin/lib/{libtest-*,libgetopts-*,librustc_std_workspace_std-*}.rlib" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/{libwit_bindgen-6fe1b62a66ba4134,libfutures-ddb007a90ebae543,libfutures_executor-53b1a9fd72095b4b,libfutures_util-30b29804d84fa01a,libmemchr-1d779d8102f8b36c,libfutures_io-1cc8988ba0500714,libslab-565cd8baadc4fba3,libfutures_channel-7d9b50f4d5f65151,libpin_project_lite-8c395c78fcc8cf75,libfutures_sink-81a11661a886267e,libfutures_task-818b7b582e6fe825,libfutures_core-1d2f5666dc2bd55a,libbitflags-3d936a771cbc9c64}.rlib" "<sysroot>/lib/rustlib/aarch64-apple-darwin/lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "-lSystem" "-lc" "-lm" "-arch" "arm64" "-mmacosx-version-min=11.0.0" "-o" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/fastgentic_postgres_egress_probe-47d3b43131f3d1a6" "-Wl,-dead_strip" "-nodefaultlibs" "-Wl,--export=fastgentic:runtime/application@0.1.0#describe" "-Wl,--export=fastgentic:runtime/application@0.1.0#export-definition" "-Wl,--export=[async-lift]fastgentic:runtime/application@0.1.0#step" "-Wl,--export=[callback][async-lift]fastgentic:runtime/application@0.1.0#step" "-Wl,--export=cabi_realloc"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: ld: unknown options: --export=fastgentic:runtime/application@0.1.0#describe --export=fastgentic:runtime/application@0.1.0#export-definition --export=[async-lift]fastgentic:runtime/application@0.1.0#step --export=[callback][async-lift]fastgentic:runtime/application@0.1.0#step --export=cabi_realloc 
+          clang: error: linker command failed with exit code 1 (use -v to see invocation)
+          
+
+error: could not compile `fastgentic-postgres-egress-probe` (bin "fastgentic-postgres-egress-probe" test) due to 1 previous error
+error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/rustc150lY4/symbols.o" "<192 object files omitted>" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/{libwasip3-6681aad6d9e37fba,libhex-528a0a13ca4f118d}.rlib" "<sysroot>/lib/rustlib/aarch64-apple-darwin/lib/{libtest-*,libgetopts-*,librustc_std_workspace_std-*}.rlib" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/{libwit_bindgen-6fe1b62a66ba4134,libfutures-ddb007a90ebae543,libfutures_executor-53b1a9fd72095b4b,libfutures_util-30b29804d84fa01a,libfutures_io-1cc8988ba0500714,libslab-565cd8baadc4fba3,libfutures_channel-7d9b50f4d5f65151,libpin_project_lite-8c395c78fcc8cf75,libfutures_sink-81a11661a886267e,libfutures_task-818b7b582e6fe825,libfutures_core-1d2f5666dc2bd55a,libbitflags-3d936a771cbc9c64,librustls-43d0ce7ca4c04c78,libsubtle-a722d0b87f52f385,libwebpki-54209d658c0bc287,libring-b686a96056db922c,libgetrandom-64b1226293d96996,libuntrusted-850f558a0d3c83e9,librustls_pki_types-adc36809c7519f6b,libzeroize-25051cc61345b673,liblog-37cce6256450ac09,libsha2-f3436dde1d92889a,libcpufeatures-e9e20e56288fb31b,liblibc-a432fa0d0554ea93,libcfg_if-56b28ba8b9839aa7,libdigest-4683818dea58305e,libctutils-e7fd74c82c9d5213,libcmov-80fa3bfe97eec6f6,libconst_oid-a7779a7140142a22,libcrypto_common-75f1ec99d4cf6170,libblock_buffer-bb385d85a94aab40,libhybrid_array-71eb72e5e96b3b91,libtypenum-96b1dc5c01d52ba2,libserde_json-586d70c2ba7f8363,libmemchr-1d779d8102f8b36c,libzmij-9caf679489d0cc42,libitoa-ef7964c3eba4007f,libserde-0b795f0de582dff6,libserde_core-016719c1fd4811e2,libbase64-210798614f4b2d4a}.rlib" "<sysroot>/lib/rustlib/aarch64-apple-darwin/lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "-liconv" "-lSystem" "-lc" "-lm" "-arch" "arm64" "-mmacosx-version-min=11.0.0" "-L" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/build/ring-ed11adee9865004a/out" "-o" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/fastgentic_jetstream_provider-d1a16d41e4a47912" "-Wl,-dead_strip" "-nodefaultlibs" "-Wl,--export=fastgentic:runtime/application@0.1.0#describe" "-Wl,--export=fastgentic:runtime/application@0.1.0#export-definition" "-Wl,--export=[async-lift]fastgentic:runtime/application@0.1.0#step" "-Wl,--export=[callback][async-lift]fastgentic:runtime/application@0.1.0#step" "-Wl,--export=cabi_realloc"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: ld: unknown options: --export=fastgentic:runtime/application@0.1.0#describe --export=fastgentic:runtime/application@0.1.0#export-definition --export=[async-lift]fastgentic:runtime/application@0.1.0#step --export=[callback][async-lift]fastgentic:runtime/application@0.1.0#step --export=cabi_realloc 
+          clang: error: linker command failed with exit code 1 (use -v to see invocation)
+          
+
+error: could not compile `fastgentic-jetstream-provider` (bin "fastgentic-jetstream-provider" test) due to 1 previous error
+error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/rustc33RtF8/symbols.o" "<217 object files omitted>" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/libhex-528a0a13ca4f118d.rlib" "<sysroot>/lib/rustlib/aarch64-apple-darwin/lib/{libtest-*,libgetopts-*,librustc_std_workspace_std-*}.rlib" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/{libwit_bindgen-6fe1b62a66ba4134,libfutures-ddb007a90ebae543,libfutures_executor-53b1a9fd72095b4b,libfutures_util-30b29804d84fa01a,libfutures_io-1cc8988ba0500714,libslab-565cd8baadc4fba3,libfutures_channel-7d9b50f4d5f65151,libpin_project_lite-8c395c78fcc8cf75,libfutures_sink-81a11661a886267e,libfutures_task-818b7b582e6fe825,libfutures_core-1d2f5666dc2bd55a,libfastgentic_contracts-737eb1efa802ec41,libsha2-f3436dde1d92889a,libcpufeatures-e9e20e56288fb31b,liblibc-a432fa0d0554ea93,libcfg_if-56b28ba8b9839aa7,libdigest-4683818dea58305e,libctutils-e7fd74c82c9d5213,libcmov-80fa3bfe97eec6f6,libconst_oid-a7779a7140142a22,libcrypto_common-75f1ec99d4cf6170,libblock_buffer-bb385d85a94aab40,libhybrid_array-71eb72e5e96b3b91,libtypenum-96b1dc5c01d52ba2,libserde_json-586d70c2ba7f8363,libmemchr-1d779d8102f8b36c,libzmij-9caf679489d0cc42,libitoa-ef7964c3eba4007f,librusqlite-db139ea889945835,libbitflags-3d936a771cbc9c64,libsmallvec-fd4de2a424088734,libserde-0b795f0de582dff6,libserde_core-016719c1fd4811e2,liblibsqlite3_sys-56a982fb23240e11,libfallible_streaming_iterator-96a9ca8ccf216fd1,libfallible_iterator-80bb67e4d4637ba6}.rlib" "<sysroot>/lib/rustlib/aarch64-apple-darwin/lib/{libstd-*,libpanic_unwind-*,libobject-*,libmemchr-*,libaddr2line-*,libgimli-*,libcfg_if-*,librustc_demangle-*,libstd_detect-*,libhashbrown-*,librustc_std_workspace_alloc-*,libminiz_oxide-*,libadler2-*,libunwind-*,liblibc-*,librustc_std_workspace_core-*,liballoc-*,libcore-*,libcompiler_builtins-*}.rlib" "-liconv" "-lSystem" "-lc" "-lm" "-arch" "arm64" "-mmacosx-version-min=11.0.0" "-L" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/build/libsqlite3-sys-22fe6cdbaf3e5819/out" "-o" "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/deps/sqlite_provider-ba8b53551a37fe33" "-Wl,-dead_strip" "-nodefaultlibs" "-Wl,--export=fastgentic:runtime/application@0.1.0#describe" "-Wl,--export=fastgentic:runtime/application@0.1.0#export-definition" "-Wl,--export=[async-lift]fastgentic:runtime/application@0.1.0#step" "-Wl,--export=[callback][async-lift]fastgentic:runtime/application@0.1.0#step" "-Wl,--export=cabi_realloc"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: ld: unknown options: --export=fastgentic:runtime/application@0.1.0#describe --export=fastgentic:runtime/application@0.1.0#export-definition --export=[async-lift]fastgentic:runtime/application@0.1.0#step --export=[callback][async-lift]fastgentic:runtime/application@0.1.0#step --export=cabi_realloc 
+          clang: error: linker command failed with exit code 1 (use -v to see invocation)
+          
+
+error: could not compile `fastgentic-sqlite-provider` (bin "sqlite-provider" test) due to 1 previous error

@@ -1,0 +1,10 @@
+test_disabled_invoker_iam (__main__.Controls.test_disabled_invoker_iam) ... ok
+test_job_must_target_configured_dispatcher (__main__.Controls.test_job_must_target_configured_dispatcher) ... ok
+test_mixed_schema_rejected_before_traffic_update (__main__.Controls.test_mixed_schema_rejected_before_traffic_update) ... ok
+test_readback_required (__main__.Controls.test_readback_required) ... ok
+test_registry_must_confirm_the_digest_from_this_build (__main__.Controls.test_registry_must_confirm_the_digest_from_this_build) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.005s
+
+OK

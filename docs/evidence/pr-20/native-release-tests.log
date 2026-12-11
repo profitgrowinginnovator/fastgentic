@@ -1,0 +1,261 @@
+   Compiling indexmap v2.14.2
+   Compiling anyhow v1.0.105
+   Compiling futures-executor v0.3.34
+   Compiling zeroize v1.9.2
+   Compiling prettyplease v0.3.0
+   Compiling wit-bindgen-rust v0.64.0
+   Compiling cmov v0.5.4
+   Compiling macro-string v0.3.0
+   Compiling futures v0.3.34
+   Compiling wit-bindgen v0.64.0
+   Compiling ctutils v0.4.9
+   Compiling ring v0.17.14
+   Compiling rustls-pki-types v1.16.0
+   Compiling getrandom v0.2.17
+   Compiling wasmparser v0.264.0
+   Compiling digest v0.11.3
+   Compiling wasmparser v0.263.0
+   Compiling untrusted v0.9.0
+   Compiling rustls v0.23.48
+   Compiling sha2 v0.11.3
+   Compiling der v0.8.3
+   Compiling rand v0.10.4
+   Compiling curve25519-dalek v5.1.0
+   Compiling webpki-roots v1.0.12
+   Compiling fastgentic-ai-capabilities v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/ai)
+   Compiling fastgentic-records v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/records)
+   Compiling vcpkg v0.2.15
+   Compiling spki v0.8.1
+   Compiling pkg-config v0.3.34
+   Compiling pkcs8 v0.11.0
+   Compiling fastgentic-local-infrastructure v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/infrastructure/local)
+   Compiling ed25519 v3.0.0
+   Compiling ed25519-dalek v3.0.0
+   Compiling libsqlite3-sys v0.40.0
+   Compiling tinyvec v1.13.3
+   Compiling unicode-bidi v0.3.18
+   Compiling fastgentic-human v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/human)
+   Compiling unicode-normalization v0.1.26
+   Compiling unicode-properties v0.1.5
+   Compiling hmac v0.13.0
+   Compiling wit-parser v0.264.0
+   Compiling wasm-encoder v0.264.0
+   Compiling stringprep v0.1.5
+   Compiling wasm-encoder v0.263.0
+   Compiling wasm-metadata v0.264.0
+   Compiling wasm-metadata v0.263.0
+   Compiling wit-parser v0.263.0
+   Compiling wit-bindgen-core v0.64.0
+   Compiling wit-component v0.264.0
+   Compiling md-5 v0.11.0
+   Compiling fastgentic-sqlite-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/sqlite)
+   Compiling rustls-webpki v0.103.17
+   Compiling fastgentic-jetstream-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/jetstream)
+   Compiling fastgentic-vault-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/vault)
+   Compiling fastgentic-router v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/router)
+   Compiling fastgentic-kernel-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/kernel)
+   Compiling fastgentic-postgres-egress-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/enterprise-egress)
+   Compiling fastgentic-identity-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/identity)
+   Compiling wit-component v0.263.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fastgentic-scale-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/scale)
+   Compiling byteorder v1.5.0
+   Compiling fastgentic-lowering-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/lowering)
+   Compiling fallible-iterator v0.3.0
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/postgres)
+   Compiling p3-producer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/producer)
+   Compiling wit-bindgen-rust-macro v0.64.0
+   Compiling fastgentic-toy-runtime v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/toy)
+   Compiling p3-consumer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/consumer)
+   Compiling fallible-iterator v0.2.0
+   Compiling fastgentic-model-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/model)
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling postgres-protocol v0.6.13
+   Compiling tokio-rustls v0.26.6
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling wasip3 v0.11.0+wasi-0.3.2
+   Compiling wasmtime v51.0.1
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling rusqlite v0.43.0
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+   Compiling fastgentic-component-count-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/component-counts)
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling p3-feasibility-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/host)
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+   Compiling fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+   Compiling fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+    Finished `release` profile [optimized] target(s) in 2m 42s
+     Running unittests src/main.rs (target/release/deps/fastgentic-f08a7d45832f358d)
+
+running 2 tests
+test operations::sdk_server::inspection_tests::observer_query_cannot_select_privileged_operations ... ok
+test operations::sdk_server::inspection_tests::effect_response_discards_privileged_fields_and_rejects_bad_pages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_ai_capabilities-27da31e1d79a763c)
+
+running 3 tests
+test tests::findings_must_match_signed_labels_and_decision ... ok
+test tests::model_can_select_only_a_bounded_read ... ok
+test tests::malformed_output_and_excess_tokens_fail_closed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/advisory-runtime.rs (target/release/deps/advisory_runtime-20d0dcf8e09061a2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/agent-runtime.rs (target/release/deps/agent_runtime-46b6da440109a855)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/knowledge-runtime.rs (target/release/deps/knowledge_runtime-ebe7a5ee2778b3ce)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests ../../../examples/network/incident.rs (target/release/deps/network_incident-9dc6e5902eb69071)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests ../../../examples/travel/approval/supplier.rs (target/release/deps/travel_supplier-eb5c38ea362ad901)
+
+running 1 test
+test preferences::tests::only_recognized_requests_allow_booking ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_compiler-068b7b717ebfa869)
+
+running 1 test
+test json::tests::preserve_numbers_and_reject_ambiguity ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_compiler-c17d3fe3bfd26705)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compiler.rs (target/release/deps/compiler-89a39c4ecc526185)
+
+running 6 tests
+test duplicate_keys_are_never_silently_overwritten ... ok
+test static_dependencies_must_accept_the_entrys_effective_grants ... ok
+test reject_unknown_schema_missing_dependency_digest_and_wit ... ok
+test actual_lowering_and_ambient_authority_denial ... ok
+test real_composition_roundtrip_and_reproducible_build ... ok
+test new_extension_without_host_or_compiler_rebuild ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.15s
+
+     Running tests/resource_policy.rs (target/release/deps/resource_policy-6f4bc888b1b09cfa)
+
+running 1 test
+test schema_and_runtime_validate_trusted_policy ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/routing_capacity.rs (target/release/deps/routing_capacity-b4842928d48fcb90)
+
+running 1 test
+test compare_limits ... ignored, requires the PR-07 routing-capacity diagnostic artifact
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_component_count_probe-4c8284a9de5863f8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_contracts-c0df8e1e1b62fd26)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/health.rs (target/release/deps/health-a728ed4b8cd73d80)
+
+running 2 tests
+test normalize_both_prior_shapes_and_keep_opaque_versions ... ok
+test versioned_health_readiness_and_strict_shape ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_host-d4b1f710d145269d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_human-eaa20c0bf99630d6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/bin/parallel-runtime.rs (target/release/deps/parallel_runtime-30684fa68294ac3f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_identity_provider-0083a6ed2156a0ef)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/release/deps/fastgentic_jetstream_provider-4ce0bda629cb88bb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/deps/fastgentic_kernel-14ff6292dfe32fc6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/execution_store.rs (target/release/deps/execution_store-8da9daa362aec12f)
+
+running 3 tests
+test actual_execution_store_contract ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+test delegated_children_reauthorize_after_restart ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.82s
+
+     Running tests/invoice.rs (target/release/deps/invoice-c1128ab15788f389)
+
+running 1 test
+test invoice_restart_and_transactions ... FAILED
+
+failures:
+
+---- invoice_restart_and_transactions stdout ----
+
+thread 'invoice_restart_and_transactions' (551008) panicked at crates/kernel/tests/invoice.rs:14:31:
+called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    invoice_restart_and_transactions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p fastgentic-kernel --test invoice`

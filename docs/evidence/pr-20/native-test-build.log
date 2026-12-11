@@ -1,0 +1,25 @@
+   Compiling rustix v1.1.6
+   Compiling wit-parser v0.263.0
+   Compiling errno v0.3.15
+   Compiling tokio v1.54.1
+   Compiling curve25519-dalek v5.1.0
+   Compiling zeroize v1.9.2
+   Compiling signature v3.0.0
+   Compiling ed25519 v3.0.0
+   Compiling ed25519-dalek v3.0.0
+   Compiling wit-component v0.263.0
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling rustix-linux-procfs v0.1.1
+   Compiling tokio-util v0.7.20
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling h2 v0.4.21
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling wasmtime v51.0.1
+   Compiling hyper v1.13.0
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+   Compiling fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 03s

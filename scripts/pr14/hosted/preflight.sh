@@ -2,6 +2,7 @@
 # Run from any directory; no simulator, backend, or cloud credentials required.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
+bash -n scripts/pr14/hosted/prepare.sh
 bash -n scripts/pr14/hosted/android.sh
 bash -n scripts/pr14/hosted/ios.sh
 ruby -c scripts/pr14/hosted/ios-test-target.rb

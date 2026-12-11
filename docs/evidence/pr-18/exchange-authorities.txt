@@ -1,0 +1,13 @@
+Verified independent exchange authority buyer {
+  case_id: 'FG-CONV-001',
+  evidence: '02d025a17e3370cf04083a6d5691d27be5df0c7e9e074e0c38961a88906e9a73',
+  kind: 'buyer_legal',
+  revision: 1
+}
+Verified independent exchange authority seller {
+  case_id: 'FG-CONV-001',
+  evidence: '75325a81f519dfdb3e5db82ed625821a87bebe5fc55563fe70fc6cd63a8de134',
+  kind: 'seller_legal',
+  revision: 1
+}
+Exchange completed only after both authorities

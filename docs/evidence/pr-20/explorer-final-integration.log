@@ -1,0 +1,63 @@
+Fastgentic Explorer
+
+Operator diagnostics · synthetic local demonstration. Read-only signed runtime projections.
+
+Sign outInspection source 
+invoice executions
+network executions
+Refresh and resynchroniseNext page Poll authoritative state every 10 seconds (120-read budget)
+
+Live polling paused
+
+Execution graph
+Search executions Execution state 
+All states
+runnable
+running
+waiting
+completed
+failed
+cancelled
+
+0 matching executions in the loaded page. Parent IDs refer to authorised executions; a parent may be on another page.
+
+Persisted execution relationships
+Execution	Parent	Capability	State	Revision	Attempts	Checkpoint	Wait
+
+No matching executions.
+
+Durable events
+
+No authorised events loaded.
+
+Redacted protocol traffic
+
+No authorised protocol traffic loaded.
+
+Inspector timings
+Graph read p50
+Unavailable · 0 samples · transient
+Graph read p95
+Unavailable · 0 samples · transient
+Model tokens
+Unavailable · 0 samples · persisted
+Model cost
+Unavailable · 0 samples · persisted
+
+Inspection timed out. Refresh to retry.
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 150000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'local-41162-1796992384746896000', exact: true }) to be visible[22m
+
+    at /Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/explorer/check.mjs:212:6 {
+  log: [
+    "  - waiting for getByRole('button', { name: 'local-41162-1796992384746896000', exact: true }) to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.18.0

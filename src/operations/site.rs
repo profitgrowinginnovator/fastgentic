@@ -1,0 +1,352 @@
+//! Local release lifecycle. The signed host still owns every execution transition.
+use super::*;
+use crate::SiteAction;
+use rusqlite::{Connection, OpenFlags, params};
+use sha2::{Digest, Sha256};
+use std::io::Read;
+
+fn selected(site: &Path, id: &str) -> Result<PathBuf> {
+    let id = if id == "active" {
+        fs::read_to_string(site.join("active"))?
+    } else {
+        id.to_string()
+    };
+    if id.len() != 64
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err("expected installed release digest".into());
+    }
+    let p = site.join("releases").join(id);
+    if !p.symlink_metadata()?.is_dir() {
+        return Err("unknown release".into());
+    }
+    Ok(p)
+}
+fn database(site: &Path) -> Result<Connection> {
+    Ok(Connection::open_with_flags(
+        site.join("state/executions.sqlite"),
+        OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )?)
+}
+fn compatible(site: &Path) -> Result<()> {
+    if site.join("state/executions.sqlite").try_exists()?
+        && database(site)?.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))? != 1
+    {
+        return Err("incompatible execution-store schema".into());
+    }
+    Ok(())
+}
+fn activate(site: &Path, id: &str) -> Result<Value> {
+    let path = selected(site, id)?;
+    let cfg = read(path.join("deployment.json"))?;
+    let state = site.join("state");
+    compatible(site)?;
+    fs::create_dir_all(&state)?;
+    let route = string(&cfg["execution_store"], "route")?;
+    if !cfg["routes"][route]["files"].as_array().is_some_and(|f| {
+        f.iter().any(|m| {
+            m["guest_path"] == "/data"
+                && m["read_only"] == false
+                && m["path"]
+                    .as_str()
+                    .and_then(|p| path.join(p).canonicalize().ok())
+                    .as_ref()
+                    == Some(&state)
+        })
+    }) {
+        return Err("local controller requires the local state mount".into());
+    }
+    let id = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or("invalid release")?;
+    let mut pointer = tempfile::NamedTempFile::new_in(site)?;
+    pointer.write_all(id.as_bytes())?;
+    pointer.as_file().sync_all()?;
+    pointer.persist(site.join("active"))?;
+    Ok(json!({"active":id}))
+}
+fn copy_entry(src: &Path, dst: &Path) -> Result<()> {
+    let m = src.symlink_metadata()?;
+    if m.is_dir() {
+        fs::create_dir(dst)?;
+        for e in fs::read_dir(src)? {
+            let e = e?;
+            copy_entry(&e.path(), &dst.join(e.file_name()))?;
+        }
+    } else if m.is_file() {
+        fs::copy(src, dst)?;
+    } else {
+        return Err("unexpected snapshot member".into());
+    }
+    fs::set_permissions(dst, m.permissions())?;
+    Ok(())
+}
+fn fingerprint(root: &Path) -> Result<String> {
+    fn collect(root: &Path, path: &Path, entries: &mut Vec<PathBuf>) -> Result<()> {
+        for e in fs::read_dir(path)? {
+            let e = e?;
+            let p = e.path();
+            entries.push(p.strip_prefix(root)?.to_owned());
+            if e.file_type()?.is_dir() {
+                collect(root, &p, entries)?;
+            }
+        }
+        Ok(())
+    }
+    let mut entries = vec![];
+    collect(root, root, &mut entries)?;
+    entries.sort();
+    let mut digest = Sha256::new();
+    for rel in entries {
+        let name = rel
+            .to_str()
+            .ok_or("non-UTF8 snapshot filename")?
+            .replace(std::path::MAIN_SEPARATOR, "/");
+        let path = root.join(rel);
+        let m = path.symlink_metadata()?;
+        digest.update(u32::try_from(name.len())?.to_be_bytes());
+        digest.update(name.as_bytes());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            digest.update(((m.permissions().mode() & 0o7777) as u16).to_be_bytes());
+        }
+        #[cfg(windows)]
+        {
+            return Err("the released snapshot format requires POSIX permission modes".into());
+        }
+        if m.is_file() {
+            digest.update(b"F");
+            let mut f = fs::File::open(path)?;
+            let mut buf = [0; 65536];
+            let mut h = Sha256::new();
+            loop {
+                let n = f.read(&mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                h.update(&buf[..n]);
+            }
+            digest.update(h.finalize());
+        } else if m.is_dir() {
+            digest.update(b"D");
+        } else {
+            return Err("unexpected snapshot member".into());
+        }
+    }
+    Ok(hex::encode(digest.finalize()))
+}
+fn snapshot(source: &Path, dest: &Path, expected: Option<&str>) -> Result<Value> {
+    compatible(source)?;
+    let dest = std::path::absolute(dest)?;
+    let parent = dest.parent().ok_or("invalid destination")?.canonicalize()?;
+    let dest = parent.join(dest.file_name().ok_or("invalid destination")?);
+    if dest.starts_with(source) || dest.symlink_metadata().is_ok() {
+        return Err("choose a new destination outside the site".into());
+    }
+    let tmp = tempfile::tempdir_in(&parent)?;
+    let tree = tmp.path().join("snapshot");
+    fs::create_dir(&tree)?;
+    for name in ["active", "releases", "state"] {
+        copy_entry(&source.join(name), &tree.join(name))?;
+    }
+    let pin = fingerprint(&tree)?;
+    if expected.is_some_and(|e| e != pin) {
+        return Err("backup digest mismatch".into());
+    }
+    let db = database(&tree)?;
+    let mut stmt = db.prepare("PRAGMA integrity_check")?;
+    let checks = stmt
+        .query_map([], |r| r.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    if checks != ["ok"] {
+        return Err("snapshot failed SQLite integrity check".into());
+    }
+    drop(stmt);
+    drop(db);
+    selected(&tree, "active")?;
+    publish_directory(&tree, &dest)?;
+    Ok(json!(pin))
+}
+async fn invoke(
+    lib: &Path,
+    active: &Path,
+    dep: &Path,
+    op: &str,
+    identity: &str,
+    args: &[&std::ffi::OsStr],
+) -> Result<Value> {
+    let mut c = Command::new(active.join("fastgentic-host"));
+    c.arg(op).arg(dep).arg(identity).args(args);
+    Ok(serde_json::from_slice(&command(lib, c).await?)?)
+}
+fn resolved(active: &Path, mut cfg: Value) -> Result<Value> {
+    for r in cfg["routes"]
+        .as_object_mut()
+        .ok_or("missing routes")?
+        .values_mut()
+    {
+        for k in ["component", "release"] {
+            r[k] = json!(active.join(string(r, k)?));
+        }
+        if let Some(old) = r.get_mut("retained").and_then(Value::as_array_mut) {
+            for r in old {
+                for k in ["component", "release"] {
+                    r[k] = json!(active.join(string(r, k)?));
+                }
+            }
+        }
+        if let Some(m) = r.get_mut("files").and_then(Value::as_array_mut) {
+            for m in m {
+                m["path"] = json!(active.join(string(m, "path")?));
+            }
+        }
+    }
+    Ok(cfg)
+}
+async fn wake(lib: &Path, site: &Path, actor: &str, limit: u32) -> Result<Value> {
+    if !(1..=32).contains(&limit) {
+        return Err("invalid wake batch size".into());
+    }
+    if !site.join("state/executions.sqlite").try_exists()? {
+        return Ok(json!([]));
+    }
+    let active = selected(site, "active")?;
+    let cfg = read(active.join("deployment.json"))?;
+    compatible(site)?;
+    let principal = &cfg["identities"][actor];
+    let tenant = string(principal, "tenant")?;
+    let now = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_millis(),
+    )?;
+    let db = database(site)?;
+    let due: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM timers WHERE tenant=? AND due<=?)",
+        params![tenant, now],
+        |r| r.get(0),
+    )?;
+    let work = tempfile::tempdir_in(site)?;
+    let dep = work.path().join("deployment.json");
+    if due {
+        let store = &cfg["execution_store"];
+        let route = string(store, "route")?;
+        let mut direct = cfg.clone();
+        direct
+            .as_object_mut()
+            .ok_or("invalid deployment")?
+            .remove("execution_store");
+        direct["routes"] = json!({route:cfg["routes"][route]});
+        write(&dep, &resolved(&active, direct)?)?;
+        let p = work.path().join("wake.json");
+        write(&p, &json!({"op":"wake_timers","now":now}))?;
+        if invoke(
+            lib,
+            &active,
+            &dep,
+            "run",
+            string(store, "identity")?,
+            &[
+                route.as_ref(),
+                string(store, "contract")?.as_ref(),
+                p.as_os_str(),
+            ],
+        )
+        .await?["type"]
+            != "ids"
+        {
+            return Err("invalid timer wake response".into());
+        }
+    }
+    let mut stmt=db.prepare("SELECT id, record FROM executions WHERE tenant=? AND json_extract(record,'$.actor')=?             AND (status='Runnable' OR (status='Running' AND json_extract(record,'$.lease_until')<=?))             ORDER BY rowid LIMIT ?")?;
+    let rows = stmt
+        .query_map(
+            params![tenant, string(principal, "actor")?, now, limit],
+            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    drop(stmt);
+    drop(db);
+    let mut results = Vec::new();
+    for (eid, record) in rows {
+        let rec: Value = serde_json::from_str(&record)?;
+        let route = string(&rec, "route")?;
+        let mut options =
+            fs::read_dir(site.join("releases"))?.collect::<std::io::Result<Vec<_>>>()?;
+        options.sort_by_key(|e| e.file_name());
+        let mut retained = None;
+        for e in options {
+            let src = e.path();
+            if !e.file_type()?.is_dir() {
+                continue;
+            }
+            let old = read(src.join("deployment.json"))?;
+            let Some(r) = old["routes"].get(route) else {
+                continue;
+            };
+            let release = src.join(string(r, "release")?);
+            let manifest: Value = serde_json::from_str(string(&read(&release)?, "manifest")?)?;
+            if manifest["sha256"] == rec["application_digest"] {
+                retained =
+                    Some(json!({"component":src.join(string(r,"component")?),"release":release}));
+                break;
+            }
+        }
+        let mut merged = cfg.clone();
+        if !merged["routes"][route].is_object() {
+            return Err("pinned route missing from active release".into());
+        }
+        merged["routes"][route]["retained"] =
+            json!([retained.ok_or("missing pinned application release")?]);
+        write(&dep, &resolved(&active, merged)?)?;
+        results.push(invoke(lib, &active, &dep, "resume", actor, &[eid.as_ref()]).await?);
+    }
+    Ok(json!(results))
+}
+pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Result<Value> {
+    fs::create_dir_all(site)?;
+    let site = site.canonicalize()?;
+    let _lock = lock_file(
+        &site.join("operator.lock"),
+        "site is busy; retry after the active operation completes",
+    )?;
+    match action {
+        SiteAction::Status => {
+            let active = selected(&site, "active")?;
+            compatible(&site)?;
+            Ok(
+                json!({"active":active.file_name().and_then(|n|n.to_str()).ok_or("invalid installed release")?, "ready":true}),
+            )
+        }
+        SiteAction::Activate { release } => activate(&site, release),
+        SiteAction::Backup { destination } => snapshot(&site, destination, None),
+        SiteAction::Restore {
+            destination,
+            trusted_digest,
+        } => snapshot(&site, destination, Some(trusted_digest)),
+        SiteAction::Run {
+            release,
+            identity,
+            route,
+            contract,
+            input,
+        } => {
+            compatible(&site)?;
+            let active = selected(&site, release)?;
+            invoke(
+                lib,
+                &active,
+                &active.join("deployment.json"),
+                "run",
+                identity,
+                &[route.as_ref(), contract.as_ref(), input.as_os_str()],
+            )
+            .await
+        }
+        SiteAction::Wake { identity, limit } => wake(lib, &site, identity, *limit).await,
+    }
+}

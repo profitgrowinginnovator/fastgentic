@@ -1,0 +1,4 @@
+Signed portfolio reads and listing intakes [
+  [Object: null prototype] { route: 'browse_sales', n: 4 },
+  [Object: null prototype] { route: 'record_listing', n: 4 }
+]

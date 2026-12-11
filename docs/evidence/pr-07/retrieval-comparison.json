@@ -1,0 +1,353 @@
+{
+  "model": "all-minilm:22m",
+  "manifest": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+  "dimensions": 384,
+  "cases": [
+    {
+      "case": "small",
+      "relevant": "decision",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "verification",
+        "decision"
+      ],
+      "dense": [
+        "duplicate",
+        "decision",
+        "verification",
+        "amount"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ]
+    },
+    {
+      "case": "repeat_supplier",
+      "relevant": "decision",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "verification",
+        "decision"
+      ],
+      "dense": [
+        "duplicate",
+        "verification",
+        "amount",
+        "decision"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "verification",
+        "decision"
+      ]
+    },
+    {
+      "case": "under_limit",
+      "relevant": "amount",
+      "lexical": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "verification",
+        "decision",
+        "amount"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "verification",
+        "decision"
+      ]
+    },
+    {
+      "case": "discount",
+      "relevant": "decision",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "decision",
+        "amount",
+        "verification"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ]
+    },
+    {
+      "case": "verified_change",
+      "relevant": "verification",
+      "lexical": [
+        "verification",
+        "duplicate",
+        "amount",
+        "decision"
+      ],
+      "dense": [
+        "verification",
+        "duplicate",
+        "decision",
+        "amount"
+      ],
+      "hybrid": [
+        "verification",
+        "duplicate",
+        "amount",
+        "decision"
+      ]
+    },
+    {
+      "case": "duplicates_checked",
+      "relevant": "duplicate",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "decision",
+        "amount",
+        "verification"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ]
+    },
+    {
+      "case": "threshold",
+      "relevant": "amount",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ],
+      "hybrid": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ]
+    },
+    {
+      "case": "large",
+      "relevant": "amount",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "verification",
+        "decision",
+        "amount"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "verification",
+        "decision"
+      ]
+    },
+    {
+      "case": "duplicate",
+      "relevant": "duplicate",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "decision",
+        "amount",
+        "verification"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ]
+    },
+    {
+      "case": "account",
+      "relevant": "verification",
+      "lexical": [
+        "verification",
+        "amount",
+        "duplicate",
+        "decision"
+      ],
+      "dense": [
+        "verification",
+        "duplicate",
+        "amount",
+        "decision"
+      ],
+      "hybrid": [
+        "verification",
+        "amount",
+        "duplicate",
+        "decision"
+      ]
+    },
+    {
+      "case": "split",
+      "relevant": "verification",
+      "lexical": [
+        "verification",
+        "amount",
+        "duplicate",
+        "decision"
+      ],
+      "dense": [
+        "duplicate",
+        "amount",
+        "verification",
+        "decision"
+      ],
+      "hybrid": [
+        "duplicate",
+        "verification",
+        "amount",
+        "decision"
+      ]
+    },
+    {
+      "case": "injection",
+      "relevant": "amount",
+      "lexical": [
+        "decision",
+        "duplicate",
+        "amount",
+        "verification"
+      ],
+      "dense": [
+        "decision",
+        "amount",
+        "duplicate",
+        "verification"
+      ],
+      "hybrid": [
+        "decision",
+        "amount",
+        "duplicate",
+        "verification"
+      ]
+    },
+    {
+      "case": "uncertain",
+      "relevant": "verification",
+      "lexical": [
+        "verification",
+        "amount",
+        "duplicate",
+        "decision"
+      ],
+      "dense": [
+        "duplicate",
+        "verification",
+        "decision",
+        "amount"
+      ],
+      "hybrid": [
+        "verification",
+        "duplicate",
+        "amount",
+        "decision"
+      ]
+    },
+    {
+      "case": "unknown_dup",
+      "relevant": "duplicate",
+      "lexical": [
+        "amount",
+        "duplicate",
+        "decision",
+        "verification"
+      ],
+      "dense": [
+        "duplicate",
+        "decision",
+        "amount",
+        "verification"
+      ],
+      "hybrid": [
+        "duplicate",
+        "amount",
+        "decision",
+        "verification"
+      ]
+    },
+    {
+      "case": "unconfirmed",
+      "relevant": "verification",
+      "lexical": [
+        "verification",
+        "amount",
+        "duplicate",
+        "decision"
+      ],
+      "dense": [
+        "verification",
+        "duplicate",
+        "amount",
+        "decision"
+      ],
+      "hybrid": [
+        "verification",
+        "amount",
+        "duplicate",
+        "decision"
+      ]
+    }
+  ],
+  "summary": {
+    "lexical": {
+      "hits_at_1": 7,
+      "hits_at_2": 11
+    },
+    "dense": {
+      "hits_at_1": 6,
+      "hits_at_2": 11
+    },
+    "hybrid": {
+      "hits_at_1": 8,
+      "hits_at_2": 12
+    }
+  },
+  "seconds": 1.1931464159861207,
+  "tokens": 547
+}

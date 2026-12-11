@@ -1,0 +1,50 @@
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-4081-1796684106216154000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+headless {"engineer":"field-tech","link":"down","node":"edge-a"} seconds 6.992
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+Catalogue selected supported current and older controls; missing required control returned upgrade required
+signed delegated execution resumed from revision 2 to 5
+Fresh SDK recovered terminal state; repeated snapshots preserved revision 5
+Real signed history: replay after reconnect, duplicate page, caught-up cursor and gap recovery passed.
+cancelled caller-owned lookup at revision 3 stale revision rejected
+browser 145.0.7632.6 initial render seconds 0.087
+Keyboard navigation reached embedded workspace; labelled landmarks and workspace focus verified
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-9811-1796684210078717000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+POST agent 200
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+browser result {"engineer":"field-tech","link":"down","node":"edge-a"} one POST; seconds 6.715
+{"event":"invocation-finished","depth":0}
+POST network.topology 200
+workspace {"engineer":"field-tech","link":"down","node":"edge-a"} one additional POST
+POST onboarding.start 200
+POST onboarding.start 200
+Signed onboarding returned both consent outcomes in the web workspace.
+target/pr-12/application/application.wasm 21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8
+target/pr-14/onboarding/application.wasm 92aa8b737b577bee6658e96c412bee6fd4e7f3a59e7e658b07c199a2476646cd
+target/pr-14/embedded-infrastructure.wasm a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2
+target/pr-11/runtime/fastgentic-host 0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25
+target/pr-11/runtime/fastgentic-compiler a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a

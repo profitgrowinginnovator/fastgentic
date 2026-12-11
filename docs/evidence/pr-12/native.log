@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+    Finished `release` profile [optimized] target(s) in 4m 36s
+0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25  target/release/fastgentic-host
+a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a  target/release/fastgentic-compiler

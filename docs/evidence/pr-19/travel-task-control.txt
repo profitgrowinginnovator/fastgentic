@@ -1,0 +1,1 @@
+A2A SDK recovered task child-7f3ff4935d7a762adc10e211d02e1580c1e7e535623beb0b6da525cd91bf3247 after restart; scoped cancellation and replay produced 1 durable cancellation event

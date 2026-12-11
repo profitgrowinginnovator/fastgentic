@@ -1,0 +1,2 @@
+{"profile": "local", "component_sha256": "a87224f323862a6a10edbbe57aec4dc4cc926a09afa9657d35048be305288f9d", "host_sha256": "63453e207312af2b301a3b39fd3a94742e609f0faa8a08f7c6babb90ba10bcb8", "artifact_digest": "03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52"}
+{"profile": "sharded", "component_sha256": "f622d4fd022ffc79aa2e38d8138e16c9e8420f956f1ec21db5afcd4f0cf29e73", "host_sha256": "63453e207312af2b301a3b39fd3a94742e609f0faa8a08f7c6babb90ba10bcb8", "artifact_digest": "03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52"}

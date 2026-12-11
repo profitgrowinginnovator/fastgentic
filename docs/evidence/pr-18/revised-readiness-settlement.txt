@@ -1,0 +1,38 @@
+Reproducible signed profile input coordinator e449cc283890a958af5601960260f183568602ea44e74f2b6b3dcd774b17c517
+Joined independent buyer and seller onboarding local-58637-1796909220694968000 [
+  [Object: null prototype] {
+    id: 'child-73880464171820225ce042e16baeb572440fd76a188608334041d97260e53868',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-c385ec1b39cb95d943a61eb1742700323e6a8bdc238cd1f4761b76d8fd9b50ad',
+    route: 'seller_onboarding'
+  }
+]
+Reproducible signed profile input buyerfunding 8dd61352733d230750edb10d813b45d095501746f87cc84d6b3bea300572040c
+Buyer clearance local-88010-1796909743180659000 {
+  case_id: 'FG-CONV-001',
+  cleared_reviews: 3,
+  price_pence: 61500000,
+  required_reviews: 3,
+  revision: 2,
+  status: 'ready',
+  verified_sources: 3
+} case local-63599-1796909305016660000
+reconcile local-91272-1796909800854529000
+Buyer and seller date proposals reconciled independently to case day 32 2
+set_date local-4039-1796910034855745000
+exchange local-11128-1796910165394961000
+date_reached local-13906-1796910216702747000
+confirm_funds local-17403-1796910285997337000
+report_fraud local-18277-1796910299602488000
+verify_payee local-20274-1796910335716627000
+report_fraud local-20988-1796910346885138000
+verify_payee local-22829-1796910380000148000
+Browser key handover pending revision 2 receipts 0
+complete local-26561-1796910451187911000
+Browser key handover completed revision 2 receipts 1
+Browser key handover recovered revision 2 receipts 1
+register local-41675-1796910714358435000
+Registered case local-63599-1796909305016660000 {"case_id":"FG-CONV-001","revision":2,"stage":"registered"}
+Simulated completion, two independent fraud holds and one key release verified.

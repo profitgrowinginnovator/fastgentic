@@ -1,0 +1,7 @@
+Vault v1.20.2 (824d12909d5b596ddd3f34d9c8f169b4f9701a0c), built 2025-08-05T19:05:39Z
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/identity-profile.py", line 311, in <module>
+    vault["check"](work, oidc=lambda *args: qualify(work, wasm, *args))
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/vault-transit.py", line 62, in check
+    raise TimeoutError("Vault TLS readiness")
+TimeoutError: Vault TLS readiness

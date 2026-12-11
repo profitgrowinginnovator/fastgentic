@@ -1,0 +1,146 @@
+[
+  {
+    "name": "pr01",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/probe-p3.py"
+    ],
+    "exit": 0,
+    "seconds": 444.3129282500013
+  },
+  {
+    "name": "pr02",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/verify-pr02.py"
+    ],
+    "exit": 0,
+    "seconds": 173.42309291602578
+  },
+  {
+    "name": "pr03",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/verify-pr03.py"
+    ],
+    "exit": 0,
+    "seconds": 323.0494609999878
+  },
+  {
+    "name": "pr04",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/verify-pr04.py"
+    ],
+    "exit": 0,
+    "seconds": 824.5872615000117
+  },
+  {
+    "name": "pr05",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/verify-pr05.py"
+    ],
+    "exit": 0,
+    "seconds": 174.28885658300715
+  },
+  {
+    "name": "pr06",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/verify-pr06.py"
+    ],
+    "exit": 0,
+    "seconds": 650.415557499975
+  },
+  {
+    "name": "security",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "test",
+      "--release",
+      "-p",
+      "fastgentic-kernel",
+      "--test",
+      "resource_admission",
+      "--test",
+      "resource_growth",
+      "--locked",
+      "--offline",
+      "--",
+      "--nocapture"
+    ],
+    "exit": 0,
+    "seconds": 14.227146958000958
+  },
+  {
+    "name": "scalability-build",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/build-scale-fixtures.py",
+      "--output",
+      "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06a-qualified"
+    ],
+    "exit": 0,
+    "seconds": 229.19566504197428
+  },
+  {
+    "name": "registry-budget",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/probe-registry-budget.py",
+      "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06a-qualified"
+    ],
+    "exit": 0,
+    "seconds": 2.5219854169990867
+  },
+  {
+    "name": "expanded-instance-probe",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/probe-component-counts.py",
+      "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06a-qualified"
+    ],
+    "exit": 0,
+    "seconds": 2.820460999995703
+  },
+  {
+    "name": "signed-instance-admission",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/probe-signed-instance-limits.py",
+      "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06a-qualified"
+    ],
+    "exit": 0,
+    "seconds": 20.013074082991807
+  },
+  {
+    "name": "bench-build",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "build",
+      "--release",
+      "-p",
+      "fastgentic-compiler",
+      "--example",
+      "measure-stores",
+      "--locked",
+      "--offline"
+    ],
+    "exit": 0,
+    "seconds": 157.1847234579909
+  },
+  {
+    "name": "measurements",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/measure-admission.py",
+      "--components",
+      "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06a-qualified"
+    ],
+    "exit": 0,
+    "seconds": 45.3470432079921
+  }
+]

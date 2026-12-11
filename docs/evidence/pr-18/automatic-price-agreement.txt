@@ -1,0 +1,6 @@
+Receipt lookup /invoke/coordinator.seller_offer_receipt 422
+Receipt lookup /invoke/coordinator.seller_offer_receipt 422
+Receipt lookup /invoke/coordinator.seller_offer_receipt 422
+Price agreement pending. Check the coordinator execution and queued signatures.
+seller signed; authoritative accepted price in pence 61500000
+One acceptance transition after restart and two independently delivered signatures

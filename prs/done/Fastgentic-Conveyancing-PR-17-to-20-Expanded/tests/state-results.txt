@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: full fixture reaches registration with revised balanced price
+ok 1 - full fixture reaches registration with revised balanced price
+  ---
+  duration_ms: 2.92054
+  type: 'test'
+  ...
+# Subtest: wrong role, premature exchange, duplicate and stale revision rejected
+ok 2 - wrong role, premature exchange, duplicate and stale revision rejected
+  ---
+  duration_ms: 0.607966
+  type: 'test'
+  ...
+# Subtest: price remains until both parties accept
+ok 3 - price remains until both parties accept
+  ---
+  duration_ms: 0.328565
+  type: 'test'
+  ...
+# Subtest: fraud blocks settlement and only seller firm verifies
+ok 4 - fraud blocks settlement and only seller firm verifies
+  ---
+  duration_ms: 1.250303
+  type: 'test'
+  ...
+# Subtest: withdrawal prevents progress
+ok 5 - withdrawal prevents progress
+  ---
+  duration_ms: 0.252129
+  type: 'test'
+  ...
+# Subtest: serialized fixture resumes without duplicated actions
+ok 6 - serialized fixture resumes without duplicated actions
+  ---
+  duration_ms: 0.487014
+  type: 'test'
+  ...
+# Subtest: task references and screen catalog are valid
+ok 7 - task references and screen catalog are valid
+  ---
+  duration_ms: 0.894898
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.631712

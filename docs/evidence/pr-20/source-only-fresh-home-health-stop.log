@@ -1,0 +1,13 @@
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/[eval1]:4
+const db=new DatabaseSync(join(root,'sale/coordinator/sql/business.sqlite'),{readOnly:true});try{assert.equal(db.prepare('SELECT count(*) n FROM completion_event').get().n,0);assert.notEqual(db.prepare('SELECT stage FROM sale').get().stage,'registered');}finally{db.close();}
+                                                                                                                                                                                                  ^
+
+Error: no such column: stage
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/[eval1]:4:195
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  code: 'ERR_SQLITE_ERROR',
+  errcode: 1,
+  errstr: 'SQL logic error'
+}
+
+Node.js v24.18.0

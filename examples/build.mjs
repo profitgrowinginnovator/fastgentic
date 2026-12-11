@@ -1,3 +1,12 @@
+import { readinessBinding } from "./federation/readiness.mjs";
+import {
+  catalogueTool,
+  datePresentation,
+} from "./federation/client-catalogue.mjs";
+import { sellerDateTools } from "./federation/seller-dates.mjs";
+import { giftCatalogue } from "./federation/gift-assistant.mjs";
+import { clientRoles, circulationBinding } from "./federation/client-terms.mjs";
+import { sellerTaskAddress, taskGrants } from "./federation/seller-task.mjs";
 // Reproduce source examples with the qualified native compiler, P3 sysroot and WAC.
 import { homedir } from "node:os";
 import { execFileSync } from "node:child_process";
@@ -13,6 +22,11 @@ import { join, resolve, dirname } from "node:path";
 import { root, assets, release, read, write, sha } from "./travel/runtime.mjs";
 const variant = process.argv[2];
 const allowed = [
+  "explorer",
+  "advisory",
+  "federation",
+  "parallel",
+  "audited-workforce",
   "travel",
   "network",
   "invoice-ai",
@@ -73,7 +87,7 @@ const example = (...parts) => join(root, "examples", ...parts);
 const world = "fastgentic:runtime/application@0.1.0";
 function registry(dir, base = join(lib, "registry")) {
   mkdirSync(dir, { recursive: true });
-  cpSync(base, dir, { recursive: true });
+  cpSync(base, dir, { recursive: true, dereference: true });
   return dir;
 }
 function extension(reg, manifest, name, source = name) {
@@ -155,7 +169,214 @@ function invoiceRegistry() {
     extension(reg7, spec, name + "-runtime");
   }
 }
-if (variant === "toy") {
+if (variant === "explorer") {
+  const dir = join(assets, "pr-20/observer");
+  mkdirSync(dir, { recursive: true });
+  buildInfra([], ["execution-history"]);
+  write(
+    join(dir, "lock.json"),
+    compose(join(infraDir, "local.json"), join(dir, "infrastructure.wasm")),
+  );
+} else if (variant === "federation") {
+  const dir = join(assets, "pr-19"),
+    reg = registry(join(dir, "registry"));
+  const source = example("federation/application.json"),
+    app = read(source);
+  const { compileCatalogue } =
+    await import("./federation/catalogue-bundle.mjs");
+  const bundle = await compileCatalogue(dir);
+  env.FASTGENTIC_CATALOGUE_SCRIPT = bundle.file;
+  cargo("-p", "fastgentic-records", "--bin", "mcp-tool-runtime");
+  const configs = Object.values(app.capabilities);
+  const identifier = { type: "string", pattern: "^[A-Za-z0-9_]{1,80}$" };
+  const fields = {
+    type: "object",
+    maxProperties: 64,
+    additionalProperties: { enum: ["text", "integer", "boolean", "integers"] },
+  };
+  extension(
+    reg,
+    {
+      id: "fastgentic.mcp-tool@1",
+      definition_schema: {
+        type: "object",
+        properties: {
+          kind: { const: "fastgentic.mcp-tool@1" },
+          config: {
+            type: "object",
+            additionalProperties: false,
+            properties: {
+              target: identifier,
+              tool: identifier,
+              inputs: fields,
+              outputs: fields,
+              correlate: { type: "array", maxItems: 16, items: identifier },
+            },
+            required: ["target", "tool", "inputs", "outputs", "correlate"],
+          },
+        },
+        required: ["kind", "config"],
+      },
+      input_schema: { type: "object" },
+      output_schema: { type: "object" },
+      permissions: [...new Set(configs.flatMap((c) => c.permissions))].sort(),
+      effects: "calls",
+      execution: "checkpointed",
+      requires: [],
+      bindings: {},
+      lowering: null,
+      conformance: ["property-services"],
+    },
+    "mcp-tool",
+    "mcp-tool-runtime",
+  );
+  product(source, reg, join(dir, "propertyservices"));
+  buildInfra(["protocol-adapters"], ["execution-history"]);
+  write(
+    join(dir, "infrastructure.lock.json"),
+    compose(
+      example("federation/profile.json"),
+      join(dir, "infrastructure.wasm"),
+    ),
+  );
+  for (const name of ["seller", "estate"]) {
+    const directory = join(dir, name + "-infrastructure");
+    mkdirSync(directory, { recursive: true });
+    const definition = join(directory, "definition.json");
+    const profile = read(example("federation/" + name + "-profile.json"));
+    if (name === "seller") {
+      profile.bindings.mcp.tools.push(
+        ...sellerDateTools.map((tool) =>
+          tool.name === "current_date_instruction"
+            ? { ...tool, catalogue_view: datePresentation(bundle.integrity) }
+            : tool,
+        ),
+      );
+      profile.bindings.a2a.listeners["127.0.0.1:49556"] = readinessBinding(
+        "seller",
+        "sellerfirm",
+      );
+      profile.bindings.a2a.listeners[clientRoles.seller.address] =
+        circulationBinding("seller");
+      profile.bindings.a2a.listeners[sellerTaskAddress] = {
+        target: "track_enquiry",
+        contract: "sellerfirm.track_enquiry@1",
+        task_grants: taskGrants,
+        structured: {
+          schema: "fastgentic.enquiry@1",
+          peer: "buyer-firm",
+          resource_field: "case_id",
+          resource: "FG-CONV-001",
+        },
+        discovery: {
+          name: "Seller enquiry tasks",
+          description:
+            "Track an approved enquiry until the seller authorises a response.",
+          version: "1",
+        },
+        task_lookup: {
+          parent_route: "enquiry_task",
+          input_subscriptions: ["authorised_response"],
+        },
+      };
+    }
+    write(definition, profile);
+    write(
+      join(directory, "lock.json"),
+      compose(definition, join(directory, "infrastructure.wasm")),
+    );
+  }
+  const buyerDir = join(dir, "buyer-infrastructure");
+  mkdirSync(buyerDir, { recursive: true });
+  const buyerDefinition = join(buyerDir, "definition.json");
+  const buyerProfile = read(example("infrastructure/local-ai.json"));
+  buyerProfile.providers.workforce = "audited-sqlite@1";
+  buyerProfile.adapters = [
+    ...new Set([...buyerProfile.adapters, "a2a@1", "mcp@1"]),
+  ];
+  buyerProfile.bindings = {
+    ...buyerProfile.bindings,
+    a2a: {
+      target: "receive_evidence",
+      contract: "buyerlegal.receive_evidence@1",
+      message_id_field: "response_id",
+      structured: {
+        schema: "fastgentic.authorised-evidence@1",
+        peer: "willow-seller-firm",
+        resource_field: "case_id",
+        resource: "FG-CONV-001",
+      },
+      discovery: {
+        name: "Buyer evidence inbox",
+        description: "Receive a response for a previously approved enquiry.",
+        version: "1",
+      },
+    },
+  };
+  buyerProfile.bindings.a2a = {
+    listeners: {
+      "127.0.0.1:49542": buyerProfile.bindings.a2a,
+      [clientRoles.buyer.address]: circulationBinding("buyer"),
+      "127.0.0.1:49555": readinessBinding("buyer", "buyerfunding"),
+    },
+  };
+  buyerProfile.bindings.mcp = giftCatalogue();
+  buyerProfile.bindings.mcp.tools.push(
+    catalogueTool("compare_estate_offer", bundle.integrity),
+  );
+  const { giftStatusView } = await import("./federation/gift-status-view.mjs");
+  buyerProfile.bindings.mcp.tools.find(
+    (t) => t.name === "gift_request",
+  ).status_view = giftStatusView();
+  write(buyerDefinition, buyerProfile);
+  buildInfra(
+    ["workforce", "invoice-ai", "protocol-adapters"],
+    ["audited-workforce", "execution-history"],
+  );
+  write(
+    join(buyerDir, "lock.json"),
+    compose(buyerDefinition, join(buyerDir, "infrastructure.wasm")),
+  );
+} else if (variant === "advisory") {
+  const dir = join(assets, "pr-17/advisory");
+  cargo("-p", "fastgentic-ai-capabilities", "--bin", "advisory-runtime");
+  const reg = registry(join(dir, "registry"));
+  extension(
+    reg,
+    read(example("conveyancing/knowledge/advisory.json")),
+    "advisory",
+    "advisory-runtime",
+  );
+  buildInfra(["invoice-ai"], []);
+  write(
+    join(dir, "lock.json"),
+    compose(
+      example("conveyancing/knowledge/profile.json"),
+      join(dir, "infrastructure.wasm"),
+    ),
+  );
+} else if (variant === "parallel") {
+  cargo("-p", "fastgentic-human", "--bin", "parallel-runtime");
+  const reg = registry(join(assets, "pr-17/parallel-registry"));
+  extension(
+    reg,
+    read(example("parallel/extension.json")),
+    "parallel",
+    "parallel-runtime",
+  );
+} else if (variant === "audited-workforce") {
+  const dir = join(assets, "pr-09/audited-profile");
+  mkdirSync(dir, { recursive: true });
+  const definition = read(example("infrastructure/local-ai.json"));
+  definition.providers.workforce = "audited-sqlite@1";
+  const config = join(dir, "definition.json");
+  write(config, definition);
+  buildInfra(["workforce", "invoice-ai"], ["audited-workforce"]);
+  write(
+    join(dir, "lock.json"),
+    compose(config, join(dir, "infrastructure.wasm")),
+  );
+} else if (variant === "toy") {
   cargo("-p", "fastgentic-toy-runtime");
   const reg = join(assets, "pr-03/extension/registry");
   mkdirSync(reg, { recursive: true });

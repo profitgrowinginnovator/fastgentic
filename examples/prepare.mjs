@@ -1,3 +1,5 @@
+import { installResponseWorkflow } from "./federation/buyer-response-workflow.mjs";
+import { firmInbox, provisionConnection } from "./federation/seller-inbox.mjs";
 // Materialize the AI and human-work demos from compiled WASI components.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, cpSync, readFileSync } from "node:fs";
@@ -13,28 +15,115 @@ import {
   release,
 } from "./travel/runtime.mjs";
 
-const [example, dest] = process.argv.slice(2);
-if (!["invoice-ai", "conveyancing"].includes(example) || !dest)
+const [example, dest, mode] = process.argv.slice(2);
+const federated = example === "buyerlegal" && mode === "--federated-review";
+const legalPortal =
+  federated || (example === "buyerlegal" && mode === "--review-workspace");
+let responseRoutes = [];
+if (mode && !legalPortal) throw Error("Unsupported workspace mode");
+if (!["invoice-ai", "conveyancing", "buyerlegal"].includes(example) || !dest)
   throw new Error(
-    "Usage: node examples/prepare.mjs invoice-ai|conveyancing NEW_DIRECTORY",
+    "Usage: node examples/prepare.mjs invoice-ai|conveyancing|buyerlegal NEW_DIRECTORY",
   );
 const ai = example === "invoice-ai",
   project = resolve(dest);
 const appDir = join(assets, ai ? "pr-07/invoice-ai" : "pr-09/application");
-const infraDir = join(assets, ai ? "pr-07/profile" : "pr-09/human-profile");
-const app = join(appDir, "application.wasm"),
-  infra = join(infraDir, ai ? "local-ai.wasm" : "infrastructure.wasm");
-const caps = read(join(appDir, "definition.json")).capabilities;
-const appHash = sha(readFileSync(app)),
-  infraHash = sha(readFileSync(infra));
+const infraDir = join(
+  assets,
+  ai
+    ? "pr-07/profile"
+    : federated
+      ? "pr-19/buyer-infrastructure"
+      : legalPortal
+        ? "pr-09/audited-profile"
+        : "pr-09/human-profile",
+);
+let app = join(appDir, "application.wasm");
+const infra = join(infraDir, ai ? "local-ai.wasm" : "infrastructure.wasm");
+let caps = read(join(appDir, "definition.json")).capabilities;
+let appHash = sha(readFileSync(app));
+const infraHash = sha(readFileSync(infra));
 const lock = read(join(infraDir, ai ? "local-ai.lock.json" : "lock.json"));
-if (lock.composed !== infraHash || (!ai && lock.application !== appHash))
+if (
+  lock.composed !== infraHash ||
+  (!ai &&
+    read(join(assets, "pr-09/human-profile/lock.json")).application !== appHash)
+)
   throw new Error(
     "Example WASM and profile lock differ. Rebuild the matching examples.",
   );
 execFileSync("fastgentic", ["init", project], { timeout: 30000 });
 const work = join(project, ".fastgentic", "fixture");
 mkdirSync(work, { mode: 0o700 });
+const willow = example === "buyerlegal";
+const caseId = willow ? "FG-CONV-001" : "case";
+const evidence = willow
+  ? join(root, "examples/conveyancing/buyerlegal/documents")
+  : join(root, "docs/evidence/pr-09/editor");
+const firm = willow ? "willow-buyer-firm" : "firm";
+if (willow) {
+  const authored = read(join(root, "examples/conveyancing/application.json"));
+  authored.application_id = "buyerlegal";
+  authored.version = "0.3.0";
+  const original = sha(readFileSync(join(evidence, "original.docx")));
+  if (original !== read(join(evidence, "editor.json")).original)
+    throw Error("Original DOCX digest mismatch");
+  const title = readFileSync(
+    join(root, "examples/conveyancing/knowledge/documents/title-register.md"),
+  );
+  const source = read(
+    join(root, "examples/conveyancing/knowledge/documents/index.json"),
+  ).find((doc) => doc.id === "title-register");
+  if (!source || sha(title) !== source.sha256)
+    throw Error("Title register differs from its approved version");
+  for (const cap of Object.values(authored.capabilities)) {
+    if (legalPortal && cap.config.operation.startsWith("research")) {
+      cap.config.reference.topics = [
+        {
+          name: "covenant",
+          digest: source.sha256,
+          passage: title.toString("utf8"),
+          reference:
+            "Title register version " +
+            source.version +
+            ", section 3 · " +
+            source.sha256,
+          finding: "covenant_consent",
+          instruction:
+            "Check whether the supplied fictional title requires written consent for alterations and whether that evidence is missing. If evidence is missing, flag covenant_consent for human review.",
+        },
+      ];
+    }
+    Object.assign(cap.config.reference, { case_id: caseId, original });
+    cap.config.firm = firm;
+    cap.permissions = cap.permissions
+      .map((s) => s.replace(/:case$/, ":" + caseId))
+      .sort();
+  }
+  const registry = join(work, "registry");
+  cpSync(join(assets, "pr-09/human-registry"), registry, { recursive: true });
+  const manifest = join(registry, "human.extension.json");
+  const human = read(manifest);
+  human.permissions = human.permissions
+    .map((s) => s.replace(/:case$/, ":" + caseId))
+    .sort();
+  write(manifest, human);
+  if (federated)
+    responseRoutes = installResponseWorkflow(work, authored, registry);
+  write(join(project, "application.json"), authored);
+  write(join(project, "fastgentic.json"), {
+    ...read(join(project, "fastgentic.json")),
+    registry,
+  });
+  await native(
+    "fastgentic",
+    ["build", "application.json", "-o", "application.wasm"],
+    { cwd: project },
+  );
+  app = join(project, "application.wasm");
+  appHash = sha(readFileSync(app));
+  caps = authored.capabilities;
+}
 const identities = {},
   routes = {};
 const tenant = "acme";
@@ -93,9 +182,8 @@ if (ai) {
     note: "Supplier requests a bank account change that has not been independently verified.",
   };
 } else {
-  const evidence = join(root, "docs/evidence/pr-09/editor"),
-    original = read(join(evidence, "editor.json")).original;
-  cpSync(evidence, join(work, "editor/case"), { recursive: true });
+  const original = read(join(evidence, "editor.json")).original;
+  cpSync(evidence, join(work, "editor", caseId), { recursive: true });
   mkdirSync(join(work, "workforce"));
   const db = new DatabaseSync(join(work, "workforce/workforce.db"));
   try {
@@ -105,27 +193,39 @@ if (ai) {
         "utf8",
       ),
     );
-    for (const name of ["reviewer", "peer", "supervisor"]) {
-      db.prepare("INSERT INTO worker VALUES ('acme',?,'firm',1,1)").run(name);
+    for (const name of [
+      "reviewer",
+      "peer",
+      "supervisor",
+      ...(legalPortal ? ["relief"] : []),
+    ]) {
+      db.prepare("INSERT INTO worker VALUES ('acme',?,?,1,1)").run(name, firm);
       db.prepare(
         "INSERT INTO qualification VALUES ('acme',?,'EW','review')",
       ).run(name);
-      db.prepare("INSERT INTO clearance VALUES ('acme',?,'case')").run(name);
+      db.prepare("INSERT INTO clearance VALUES ('acme',?,?)").run(name, caseId);
     }
-    db.exec(
-      "INSERT INTO offer VALUES ('acme','transfer','case','firm','EW','review',4102444800000,0,NULL)",
-    );
-    db.prepare(
-      "INSERT INTO review(tenant,task,original) VALUES ('acme','transfer',?)",
-    ).run(original);
+    if (!legalPortal) {
+      db.prepare(
+        "INSERT INTO offer VALUES ('acme','transfer',?,?,'EW','review',4102444800000,0,NULL)",
+      ).run(caseId, firm);
+      db.prepare(
+        "INSERT INTO review(tenant,task,original) VALUES ('acme','transfer',?)",
+      ).run(original);
+    }
   } finally {
     db.close();
   }
-  const human = ["fs:workforce", "workforce:claim", "workforce:human"],
+  const human = [
+      "fs:workforce",
+      "workforce:claim",
+      "workforce:human",
+      ...(legalPortal ? ["workforce:list"] : []),
+    ],
     collaboration = [
       "fs:workforce",
-      "workforce:collaborate:case",
-      "fs:editor:case",
+      "workforce:collaborate:" + caseId,
+      "fs:editor:" + caseId,
     ];
   infraBindings.workforce = binding(
     "workforce",
@@ -134,37 +234,103 @@ if (ai) {
       ...new Set([
         ...human,
         ...collaboration,
+        ...(legalPortal ? ["workforce:attach-version"] : []),
         "workforce:peer",
         "workforce:supervise",
         "workforce:research",
         "workforce:verify-claim",
-        "workforce:offer:case",
-        "workforce:collect:case",
+        "workforce:offer:" + caseId,
+        "workforce:collect:" + caseId,
       ]),
     ],
     [
       mount("fs:workforce", "workforce", "/data"),
-      mount("fs:editor:case", "editor", "/editor", true),
+      mount("fs:editor:" + caseId, "editor", "/editor", true),
     ],
   );
   actor("engine", "engine", ["invoke:review", ...caps.review.permissions]);
-  actor("reviewer", "reviewer", [
-    "invoke:research",
-    "cancel:research",
-    ...caps.research.permissions,
-    ...human,
+  for (const name of legalPortal ? ["reviewer", "relief"] : ["reviewer"])
+    actor(name, name, [
+      "invoke:research",
+      "cancel:research",
+      ...caps.research.permissions,
+      ...(legalPortal
+        ? ["fs:editor:" + caseId, "workforce:attach-version"]
+        : []),
+      ...human,
+    ]);
+  actor("peer", "peer", [
+    "invoke:workforce",
+    ...(legalPortal
+      ? [
+          "fs:workforce",
+          "workforce:human",
+          "workforce:list",
+          "fs:editor:" + caseId,
+        ]
+      : human),
+    "workforce:peer",
   ]);
-  actor("peer", "peer", ["invoke:workforce", ...human, "workforce:peer"]);
   actor("editor", "editor", ["invoke:workforce", ...collaboration]);
   actor("supervisor", "supervisor", [
     "invoke:workforce",
     ...human,
     "workforce:supervise",
   ]);
-  actor("notify", "notify", ["deliver:review-case"]);
-  input = { case_id: "case", original, deadline: Date.now() + 86400000 };
+  actor("notify", "notify", ["deliver:review-" + caseId]);
+  input = { case_id: caseId, original, deadline: Date.now() + 86400000 };
 }
-const application = ai ? "invoice" : "conveyancing",
+if (federated) {
+  const inbox = firmInbox({
+    tenant,
+    permissions: caps.receive_evidence.permissions,
+    address: "127.0.0.1:49542",
+    peer: "willow-seller-firm",
+    target: "receive_evidence",
+    folder: "buyer-infrastructure",
+  });
+  identities.a2a_peer = inbox.identity;
+  Object.assign(infraBindings, inbox.infrastructure.routes);
+  provisionConnection(join(project, "seller-peer.json"), inbox.connection);
+  infraBindings.sql = binding(
+    "sql",
+    "local.sql@1",
+    [
+      ...new Set(
+        responseRoutes
+          .flatMap((r) => caps[r].permissions)
+          .filter((g) => g === "fs:sql" || g.startsWith("sql:")),
+      ),
+    ],
+    [
+      mount("fs:sql", "sql", "/data"),
+      mount("fs:sql", "statements", "/statements", true),
+    ],
+  );
+  actor("evidence_engine", "buyer-enquiries", [
+    "invoke:review_evidence",
+    "cancel:review_evidence",
+    ...caps.review_evidence.permissions,
+  ]);
+  actor("response_notifier", "response_notifier", [
+    "deliver:evidence_arrived",
+    "invoke:publish_evidence_review",
+    ...caps.publish_evidence_review.permissions,
+    ...[
+      "bind_evidence_review",
+      "cancel_evidence_review",
+      "ack_evidence_decision",
+    ].flatMap((name) => ["invoke:" + name, ...caps[name].permissions]),
+  ]);
+  identities.reviewer.scopes.push(
+    "deliver:evidence_decision",
+    "invoke:pending_evidence",
+    ...caps.pending_evidence.permissions,
+    "invoke:read_evidence",
+    ...caps.read_evidence.permissions,
+  );
+}
+const application = ai ? "invoice" : example,
   route = ai ? "assess" : "review",
   alias = application + "." + route;
 let trust;
@@ -175,10 +341,17 @@ for (const [name, component, bindings] of [
     Object.fromEntries(
       (ai
         ? ["assess", "policy"]
-        : ["review", "research", "research-agent"]
+        : ["review", "research", "research-agent", ...responseRoutes]
       ).map((k) => [
         k,
-        binding(k, application + "." + k + "@1", caps[k].permissions),
+        binding(
+          k,
+          (willow && k === "research-agent" ? "conveyancing" : application) +
+            "." +
+            k +
+            "@1",
+          caps[k].permissions,
+        ),
       ]),
     ),
   ],
@@ -204,7 +377,7 @@ for (const [name, component, bindings] of [
     "--tenant",
     tenant,
     "--expiry-ms",
-    "4102444800000",
+    String(federated ? Date.now() + 3600000 : 4102444800000),
     "--output",
     folder,
   ]);

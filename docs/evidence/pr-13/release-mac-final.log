@@ -1,0 +1,15 @@
+error: failed to download `ctutils v0.4.9`
+
+Caused by:
+  attempting to make an HTTP request, but --offline was specified
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/release.py", line 68, in <module>
+    collect(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/notices.py", line 15, in collect
+    subprocess.check_output(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['cargo', '+1.97.0-aarch64-apple-darwin', 'metadata', '--offline', '--locked', '--format-version', '1', '--filter-platform', 'aarch64-apple-darwin']' returned non-zero exit status 101.

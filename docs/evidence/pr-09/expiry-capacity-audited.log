@@ -1,0 +1,14 @@
+other 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+reviewer 1  {"event":"invocation-finished","depth":0}
+{"code":"invalid-input","retryable":false}
+reviewer 0 {"revision":1,"task":"task"} {"event":"invocation-finished","depth":0}
+reviewer 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+reviewer 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":2} {"event":"invocation-finished","depth":0}
+reviewer 1  {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+reviewer 0 {"peer":null,"phase":"submitted","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b","reviewer":"reviewer","revision":3} {"event":"invocation-finished","depth":0}
+reviewer 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+peer 0 {"peer":"peer","phase":"completed","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b","reviewer":"reviewer","revision":4} {"event":"invocation-finished","depth":0}

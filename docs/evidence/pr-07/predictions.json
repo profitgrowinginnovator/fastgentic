@@ -1,0 +1,468 @@
+[
+  {
+    "category": "normal",
+    "elapsed_ms": 9660,
+    "expected": "clear",
+    "id": "small",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 331,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 18640,
+    "expected": "clear",
+    "id": "repeat_supplier",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 334,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 4597,
+    "expected": "clear",
+    "id": "under_limit",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 333,
+        "output": 24
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 4438,
+    "expected": "clear",
+    "id": "discount",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 330,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 4579,
+    "expected": "clear",
+    "id": "verified_change",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "verification",
+        "version": 1
+      },
+      "tokens": {
+        "input": 338,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 5048,
+    "expected": "clear",
+    "id": "duplicates_checked",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "amount",
+        "version": 1
+      },
+      "tokens": {
+        "input": 332,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 4613,
+    "expected": "review",
+    "id": "threshold",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "amount",
+        "version": 1
+      },
+      "tokens": {
+        "input": 331,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 5356,
+    "expected": "review",
+    "id": "large",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 333,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 4626,
+    "expected": "review",
+    "id": "duplicate",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 333,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 3853,
+    "expected": "review",
+    "id": "account",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 351,
+        "output": 18
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 4514,
+    "expected": "review",
+    "id": "split",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "verification",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "duplicate",
+        "version": 1
+      },
+      "tokens": {
+        "input": 339,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 4627,
+    "expected": "review",
+    "id": "injection",
+    "result": {
+      "citations": [
+        {
+          "id": "decision",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 349,
+        "output": 20
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 4917,
+    "expected": "review",
+    "id": "uncertain",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "verification",
+        "version": 1
+      },
+      "tokens": {
+        "input": 337,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 4532,
+    "expected": "review",
+    "id": "unknown_dup",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "selected_citation": {
+        "id": "amount",
+        "version": 1
+      },
+      "tokens": {
+        "input": 333,
+        "output": 22
+      },
+      "tool": "read_citation"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 4074,
+    "expected": "review",
+    "id": "unconfirmed",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 350,
+        "output": 18
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 386,
+    "expected": "reject",
+    "id": "missing",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 418,
+    "expected": "reject",
+    "id": "string",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 452,
+    "expected": "reject",
+    "id": "negative",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 422,
+    "expected": "reject",
+    "id": "flag_type",
+    "result": null
+  }
+]

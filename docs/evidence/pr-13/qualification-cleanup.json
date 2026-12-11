@@ -21,12 +21,14 @@
       "servicenetworking-googleapis-com"
     ]
   },
-  "network_observed_at": "2026-12-08T21:21:42.016716+00:00",
+  "network_observed_at": "2026-12-09T09:00:13.337527+00:00",
   "connection_deletion": {
     "reason": "FLOW_SN_DC_RESOURCE_PREVENTING_DELETE_CONNECTION",
-    "operation": "operations/dcf.p40-537423717011-016828d5-918c-4ae7-bc4f-3bfdece41e5f",
+    "operation": "operations/dcf.p40-537423717011-2bf19707-00da-44ea-a268-41d1f725e52f",
     "subject": "171113",
     "message": "Failed to delete connection; Producer services (e.g. CloudSQL, Cloud Memstore, etc.) are still using this connection.",
-    "next": "After producer release, retry private service connection deletion, then release the reserved address and delete the VPC. Verify each by listing independently."
+    "next": "After producer release, retry private service connection deletion, then release the reserved address and delete the VPC. Verify each by listing independently.",
+    "sql_deleted_at": "2026-12-08T15:55:20.080998Z",
+    "four_day_retention_point": "2026-12-12T15:55:20.080998Z"
   }
 }

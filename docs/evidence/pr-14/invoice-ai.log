@@ -1,0 +1,25 @@
+{
+  "directory": "/private/tmp/fg-example-x8si9chh/project",
+  "environment": "local"
+}
+{
+  "id": "amount",
+  "version": 1
+}
+{
+  "id": "duplicate",
+  "version": 1
+}
+{
+  "id": "verification",
+  "version": 1
+}
+{
+  "id": "decision",
+  "version": 1
+}
+fastgentic run application.wasm --deployment deployment.json --identity user
+fastgentic invoke invoice.assess --input input.json
+invoke invoice.assess --input input.json 0 13.586
+resume local-30355-1796662561638758000 0 7.539
+invoice-ai {'execution': 'local-30355-1796662561638758000', 'failure': None, 'output_json': '{"citations":[{"id":"verification","version":1},{"id":"duplicate","version":1}],"finding":"unverified_bank_change","mandatory_review":true,"model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","recommendation":"review","tokens":{"input":258,"output":15},"tool":"none"}', 'revision': 4, 'status': 'completed', 'subscription': None}

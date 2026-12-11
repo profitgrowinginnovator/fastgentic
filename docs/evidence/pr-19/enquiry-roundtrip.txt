@@ -1,0 +1,4 @@
+Authenticated seller uploaded the certificate and seller conveyancer reviewed and authorised revision 3 with evidence digest 2c08c352051212f84aa5dc919018cc3591883db5e7ffbdd0604fdd56a3729038
+Assigned reviewer chose reopen in Chromium for evidence 2c08c352051212f84aa5dc919018cc3591883db5e7ffbdd0604fdd56a3729038 at seller revision 3
+Buyer execution local-80463-1796930232127503000 waited for seller authorisation local-79569-1796930216983359000 and resumed after replacement; assigned reviewer chose reopen for review local-93544-1796909843489718000 with one persisted response after late redelivery.
+Seller open at revision 4 after replay; one decision receipt. Both firms independently acknowledged delivery.

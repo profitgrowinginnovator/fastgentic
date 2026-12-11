@@ -1,0 +1,49 @@
+Verified original DOCX 5007 bytes c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646
+Submitted version reopened [{"actor":"reviewer","action":"withdraw_submission","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"},{"actor":"peer","action":"request_revision","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}]
+Independent countersignature {"phase":"completed","reviewer":"reviewer","peer":"peer","reviewed":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}
+Original review local-54299-1796987835708930000 cancelled reviewer execution local-57107-1796987893751432000 completed reviewer execution local-57669-1796987908914700000 child child-b8649751d6dad6ee78e85c795a6c4bbaa4badb11cd9103cddcb66d75a1d2ca63
+{"case_id":"FG-CONV-001","subject":"extension-certificate","review_task":"local-54299-1796987835708930000","revision":1}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
+-     'covenant-consent',
+-     'open'
+-   ],
+-   [
+      'extension-certificate',
+      'open'
+    ]
+  ]
+
+    at inspectSellerQuestions (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/visitor-intake-check.mjs:251:12)
+    at async reviewCase (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/visitor-intake-check.mjs:68:5)
+    at async checkVisitorIntake (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/visitor-intake-check.mjs:71:5)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench-browser-check.mjs:97:5 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ [ 'extension-certificate', 'open' ] ],
+  expected: [
+    [ 'covenant-consent', 'open' ],
+    [ 'extension-certificate', 'open' ]
+  ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.18.0
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:36
+      code === 0 ? ok() : fail(Error(script + " stopped: " + (sig ?? code))),
+                               ^
+
+Error: ../conveyancing/portal/workbench-browser-check.mjs stopped: 1
+    at ChildProcess.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:36:32)
+    at ChildProcess.emit (node:events:521:24)
+    at ChildProcess._handle.onexit (node:internal/child_process:295:12)
+
+Node.js v24.18.0

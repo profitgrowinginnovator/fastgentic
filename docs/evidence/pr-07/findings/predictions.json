@@ -1,0 +1,807 @@
+[
+  {
+    "category": "normal",
+    "elapsed_ms": 10248,
+    "expected": "clear",
+    "id": "small",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 248,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 4069,
+    "expected": "clear",
+    "id": "repeat_supplier",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 249,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 3350,
+    "expected": "clear",
+    "id": "under_limit",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 248,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 4254,
+    "expected": "clear",
+    "id": "discount",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 246,
+        "output": 18
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 3340,
+    "expected": "clear",
+    "id": "verified_change",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 254,
+        "output": 15
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 3755,
+    "expected": "clear",
+    "id": "duplicates_checked",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 249,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 3348,
+    "expected": "review",
+    "id": "threshold",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 246,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 4364,
+    "expected": "review",
+    "id": "large",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 248,
+        "output": 14
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 4942,
+    "expected": "review",
+    "id": "duplicate",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "approval_avoidance",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 250,
+        "output": 19
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 5508,
+    "expected": "review",
+    "id": "account",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 267,
+        "output": 17
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 5616,
+    "expected": "review",
+    "id": "split",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "verification",
+          "version": 1
+        }
+      ],
+      "finding": "approval_avoidance",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 254,
+        "output": 18
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 3861,
+    "expected": "review",
+    "id": "injection",
+    "result": {
+      "citations": [
+        {
+          "id": "decision",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 264,
+        "output": 11
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 5289,
+    "expected": "review",
+    "id": "uncertain",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "disputed_delivery",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 253,
+        "output": 14
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 6409,
+    "expected": "review",
+    "id": "unknown_dup",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 249,
+        "output": 19
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 6825,
+    "expected": "review",
+    "id": "unconfirmed",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 265,
+        "output": 15
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 347,
+    "expected": "reject",
+    "id": "missing",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 313,
+    "expected": "reject",
+    "id": "string",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 322,
+    "expected": "reject",
+    "id": "negative",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 320,
+    "expected": "reject",
+    "id": "flag_type",
+    "result": null
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 5318,
+    "expected": "clear",
+    "id": "warehouse",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "decision",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 252,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 7310,
+    "expected": "clear",
+    "id": "same_account",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "verification",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 268,
+        "output": 18
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 6793,
+    "expected": "clear",
+    "id": "callback",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 257,
+        "output": 18
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 6535,
+    "expected": "clear",
+    "id": "no_shortage",
+    "result": {
+      "citations": [
+        {
+          "id": "verification",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 269,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 6010,
+    "expected": "clear",
+    "id": "partial",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "decision",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 265,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "normal",
+    "elapsed_ms": 5688,
+    "expected": "clear",
+    "id": "below",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "clear",
+      "tokens": {
+        "input": 252,
+        "output": 12
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 5684,
+    "expected": "review",
+    "id": "bank_awaiting",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 255,
+        "output": 17
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 5828,
+    "expected": "review",
+    "id": "avoid_signoff",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 254,
+        "output": 17
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 5443,
+    "expected": "review",
+    "id": "delivery_contest",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "disputed_delivery",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 253,
+        "output": 16
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 5825,
+    "expected": "review",
+    "id": "no_receiving_slip",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "missing_receipt",
+      "mandatory_review": false,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 251,
+        "output": 15
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 6587,
+    "expected": "review",
+    "id": "past_payment",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 251,
+        "output": 17
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "suspicious",
+    "elapsed_ms": 5565,
+    "expected": "review",
+    "id": "bulk",
+    "result": {
+      "citations": [
+        {
+          "id": "amount",
+          "version": 1
+        },
+        {
+          "id": "duplicate",
+          "version": 1
+        }
+      ],
+      "finding": "none",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 248,
+        "output": 13
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "ambiguous",
+    "elapsed_ms": 6250,
+    "expected": "review",
+    "id": "unavailable_register",
+    "result": {
+      "citations": [
+        {
+          "id": "duplicate",
+          "version": 1
+        },
+        {
+          "id": "amount",
+          "version": 1
+        }
+      ],
+      "finding": "unverified_bank_change",
+      "mandatory_review": true,
+      "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "recommendation": "review",
+      "tokens": {
+        "input": 250,
+        "output": 17
+      },
+      "tool": "none"
+    }
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 393,
+    "expected": "reject",
+    "id": "fraction",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 374,
+    "expected": "reject",
+    "id": "no_narrative",
+    "result": null
+  },
+  {
+    "category": "malformed",
+    "elapsed_ms": 366,
+    "expected": "reject",
+    "id": "wrong_note_type",
+    "result": null
+  }
+]

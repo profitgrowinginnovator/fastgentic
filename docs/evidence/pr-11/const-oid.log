@@ -1,0 +1,8 @@
+const-oid v0.10.3
+└── digest v0.11.3
+    ├── curve25519-dalek v5.1.0
+    │   └── ed25519-dalek v3.0.0
+    │       └── fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    └── sha2 v0.11.3
+        ├── ed25519-dalek v3.0.0 (*)
+        └── fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel) (*)

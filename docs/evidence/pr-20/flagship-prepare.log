@@ -1,0 +1,38 @@
+Preparing Sale and dates
+Reproducible signed profile input coordinator 750ae0006a1d2c5da3584d26ec6c8f8085c80aa1f6a827fc9078c6b07de70401
+Private coordinator and role credentials prepared in /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/flagship/sale
+Preparing Funding and gifts
+Reproducible signed profile input buyerfunding a00b3aa7ef141a99db7e19b60eb6512bc059d726b6e5bc11a152cb9c7c7e3f68
+Private buyer funding workspace ready /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/flagship/funding
+Preparing Contract review
+Inside /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/flagship/legal/buyerlegal, run:
+fastgentic run .fastgentic/fixture/app/infrastructure.wasm --deployment deployment.json --identity engine
+In a second terminal in that directory, run: fastgentic invoke buyerlegal.review --input input.json
+Private legal workspace prepared /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/flagship/legal
+Preparing Seller enquiries
+Reproducible signed profile input sellerfirm 25fc7120390f718ff3437aeb09e82df6a073116bd30b0d548e0cc848bee482a9
+Private seller inbox ready for a signed review
+Preparing Estate portfolio
+Reproducible signed profile input estatefirm bbdfa53a03b90983b64b88ba763ca541f5aaeb8d8896b583d5abb5c5a95674cc
+Private estate portfolio ready with four signed listings
+Preparing Cited advice
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/knowledge/model.mjs:21
+      throw Error("Local model failed to start");
+            ^
+
+Error: Local model failed to start
+    at startAdviceModels (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/knowledge/model.mjs:21:13)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/knowledge/advice-check.mjs:39:3
+
+Node.js v24.18.0
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench.mjs:27
+    throw Error("Workspace preparation failed (" + (signal ?? code) + ")");
+          ^
+
+Error: Workspace preparation failed (1)
+    at run (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench.mjs:27:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async prepare (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench.mjs:66:5)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench.mjs:111:29
+
+Node.js v24.18.0

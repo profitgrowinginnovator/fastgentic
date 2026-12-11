@@ -1,0 +1,5 @@
+run noc 7.172 0 {"execution":"local-56406-1796683278586780000","failure":null,"output_json":"{\"engineer\":\"field-tech\",\"link\":\"down\",\"node\":\"edge-a\"}","revision":2,"status":"completed","subscription":null}
+noc 0 {"event":"invocation-finished","depth":0}
+visitor 1 {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+foreign 1 {"code":"denied","retryable":false}

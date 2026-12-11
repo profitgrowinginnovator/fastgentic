@@ -1,0 +1,10 @@
+ui 59.287 {'execution': 'local-92973-1796656396196295000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+ui 59.254 {'execution': 'local-92974-1796656396181471000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+send 60.154 {'execution': 'local-92972-1796656396141669000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+batch ['send', 'ui', 'ui'] seconds 60.209
+tenant 54.454 {'execution': 'local-97054-1796656453002886000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+bad-key 54.996 {'execution': 'local-97055-1796656453583323000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+grant 55.113 {'execution': 'local-97056-1796656453891320000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+batch ['tenant', 'bad-key', 'grant'] seconds 55.582
+ui-error 47.04 {'execution': 'local-109-1796656500477927000', 'failure': 'unknown-effect', 'output_json': None, 'revision': 2, 'status': 'waiting', 'subscription': 'effects'}
+batch ['ui-error'] seconds 47.067

@@ -1,0 +1,933 @@
+{
+  "capabilities": {
+    "upload": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:upload_receipt",
+        "sql:upload_write"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "artifact": {
+            "key": "digest",
+            "fields": {
+              "case_id": "text",
+              "digest": "text",
+              "document": "text",
+              "version": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "digest": "text",
+          "document": "text",
+          "version": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "digest": "digest",
+          "document": "document",
+          "version": "version"
+        },
+        "output_types": {
+          "case_id": "text",
+          "digest": "text",
+          "document": "text",
+          "version": "integer"
+        },
+        "statements": [
+          {
+            "entity": "artifact",
+            "id": "upload_write",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "document",
+                "document"
+              ],
+              [
+                "version",
+                "version"
+              ]
+            ]
+          },
+          {
+            "entity": "artifact",
+            "id": "upload_receipt",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "digest",
+              "document",
+              "version"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "document",
+                "document"
+              ],
+              [
+                "version",
+                "version"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "respond": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:respond_receipt",
+        "sql:respond_write"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "subject": "subject",
+          "revision": "revision",
+          "status": "status",
+          "evidence": "evidence",
+          "reason": "reason"
+        },
+        "output_types": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "status": "text",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "statements": [
+          {
+            "entity": "question",
+            "id": "respond_write",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          },
+          {
+            "entity": "question",
+            "id": "respond_receipt",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "subject",
+              "revision",
+              "status",
+              "evidence",
+              "reason"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "authorise": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:authorise_receipt",
+        "sql:authorise_write"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "subject": "subject",
+          "revision": "revision",
+          "status": "status",
+          "evidence": "evidence",
+          "reason": "reason"
+        },
+        "output_types": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "status": "text",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "statements": [
+          {
+            "entity": "question",
+            "id": "authorise_write",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          },
+          {
+            "entity": "question",
+            "id": "authorise_receipt",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "subject",
+              "revision",
+              "status",
+              "evidence",
+              "reason"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "accept": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:accept_receipt",
+        "sql:accept_write"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "subject": "subject",
+          "revision": "revision",
+          "status": "status",
+          "evidence": "evidence",
+          "reason": "reason"
+        },
+        "output_types": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "status": "text",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "statements": [
+          {
+            "entity": "question",
+            "id": "accept_write",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          },
+          {
+            "entity": "question",
+            "id": "accept_receipt",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "subject",
+              "revision",
+              "status",
+              "evidence",
+              "reason"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "reopen": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:reopen_receipt",
+        "sql:reopen_write"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "revision": "integer",
+              "evidence": "text",
+              "reason": "text",
+              "status": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "subject": "subject",
+          "revision": "revision",
+          "status": "status",
+          "evidence": "evidence",
+          "reason": "reason"
+        },
+        "output_types": {
+          "case_id": "text",
+          "subject": "text",
+          "revision": "integer",
+          "status": "text",
+          "evidence": "text",
+          "reason": "text"
+        },
+        "statements": [
+          {
+            "entity": "question",
+            "id": "reopen_write",
+            "mode": "write",
+            "columns": [],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          },
+          {
+            "entity": "question",
+            "id": "reopen_receipt",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "subject",
+              "revision",
+              "status",
+              "evidence",
+              "reason"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ],
+              [
+                "reason",
+                "reason"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "search_source": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:search_source"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "case_source": {
+            "key": "document",
+            "fields": {
+              "case_id": "text",
+              "document": "text",
+              "version": "integer",
+              "digest": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        },
+        "statements": [
+          {
+            "id": "search_source",
+            "entity": "case_source",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "document",
+              "version",
+              "digest"
+            ]
+          }
+        ]
+      }
+    },
+    "draft_source": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:draft_source"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "case_source": {
+            "key": "document",
+            "fields": {
+              "case_id": "text",
+              "document": "text",
+              "version": "integer",
+              "digest": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        },
+        "statements": [
+          {
+            "id": "draft_source",
+            "entity": "case_source",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "document",
+              "version",
+              "digest"
+            ]
+          }
+        ]
+      }
+    },
+    "document_version": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:document_version_projection"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "artifact": {
+            "key": "document",
+            "fields": {
+              "case_id": "text",
+              "document": "text",
+              "version": "integer",
+              "digest": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        },
+        "statements": [
+          {
+            "entity": "artifact",
+            "id": "document_version_projection",
+            "mode": "read",
+            "columns": [
+              "case_id",
+              "document",
+              "version",
+              "digest"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "document",
+                "document"
+              ],
+              [
+                "version",
+                "version"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "compare_versions": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:compare_versions_projection"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "artifact": {
+            "key": "document",
+            "fields": {
+              "case_id": "text",
+              "document": "text",
+              "original_version": "integer",
+              "reviewed_version": "integer",
+              "original": "text",
+              "reviewed": "text",
+              "changed": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "document": "text",
+          "original_version": "integer",
+          "reviewed_version": "integer"
+        },
+        "output_types": {
+          "document": "text",
+          "original_version": "integer",
+          "reviewed_version": "integer",
+          "original": "text",
+          "reviewed": "text",
+          "changed": "boolean"
+        },
+        "outputs": {
+          "document": "document",
+          "original_version": "original_version",
+          "reviewed_version": "reviewed_version",
+          "original": "original",
+          "reviewed": "reviewed",
+          "changed": "changed"
+        },
+        "statements": [
+          {
+            "entity": "artifact",
+            "id": "compare_versions_projection",
+            "mode": "read",
+            "columns": [
+              "document",
+              "original_version",
+              "reviewed_version",
+              "original",
+              "reviewed",
+              "changed"
+            ],
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "document",
+                "document"
+              ],
+              [
+                "original_version",
+                "original_version"
+              ],
+              [
+                "reviewed_version",
+                "reviewed_version"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "raise_enquiry": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:raise_get",
+        "sql:raise_set"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "question": {
+            "key": "subject",
+            "fields": {
+              "case_id": "text",
+              "subject": "text",
+              "question_text": "text",
+              "review_task": "text",
+              "deadline": "integer",
+              "revision": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "subject": "text",
+          "question_text": "text",
+          "review_task": "text",
+          "deadline": "integer"
+        },
+        "output_types": {
+          "case_id": "text",
+          "subject": "text",
+          "question_text": "text",
+          "review_task": "text",
+          "deadline": "integer",
+          "revision": "integer"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "subject": "subject",
+          "question_text": "question_text",
+          "review_task": "review_task",
+          "deadline": "deadline",
+          "revision": "revision"
+        },
+        "statements": [
+          {
+            "id": "raise_set",
+            "entity": "question",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "question_text",
+                "question_text"
+              ],
+              [
+                "review_task",
+                "review_task"
+              ],
+              [
+                "deadline",
+                "deadline"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "raise_get",
+            "entity": "question",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "question_text",
+                "question_text"
+              ],
+              [
+                "review_task",
+                "review_task"
+              ],
+              [
+                "deadline",
+                "deadline"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "subject",
+              "question_text",
+              "review_task",
+              "deadline",
+              "revision"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

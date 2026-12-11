@@ -1,0 +1,2 @@
+Assigned reviewer chose reopen in Chromium for evidence 2c08c352051212f84aa5dc919018cc3591883db5e7ffbdd0604fdd56a3729038 at seller revision 3
+Buyer execution local-55620-1796929789965950000 waited for seller authorisation local-59002-1796928013462223000 and resumed after replacement; assigned reviewer chose reopen for review local-93544-1796909843489718000 with one persisted response after late redelivery.

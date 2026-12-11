@@ -1,0 +1,24 @@
+run operator 12.7 0 {"replayed":false,"version":1} 
+run operator 9.55 0 {"replayed":true,"version":1} 
+run operator 7.91 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 7.46 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 9.28 1  {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+run operator 9.12 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 9.33 0 {"rows":[]} 
+run operator 9.77 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+run worker 18.78 0 {"execution":"local-69302-1796643165700269000","failure":null,"output_json":null,"revision":2,"status":"runnable","subscription":null} 
+checkpoint independently inspected; database outage denied activation; restarted cluster
+resume worker 17.93 0 {"execution":"local-69302-1796643165700269000","failure":null,"output_json":null,"revision":4,"status":"runnable","subscription":null} 
+resume worker 20.94 0 {"execution":"local-69302-1796643165700269000","failure":null,"output_json":null,"revision":6,"status":"runnable","subscription":null} 
+resume worker 18.79 0 {"execution":"local-69302-1796643165700269000","failure":null,"output_json":"{\"id\":\"inv-1\",\"total\":21}","revision":8,"status":"completed","subscription":null} 
+executions completed|1
+outbox claimed|4
+created|1
+transition|4
+effects receipt|3
+persisted invoice inv-1 total 21; host 9719ed5178db1ee86ab49a1c5f0c1cb1796c774a01b2fc6cfdbcee7bd1ec6c5d invoice 32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860 infrastructure f3671d5529ab25b7d615e2d396977ffb73e84f50bad28581a387c2d09282c554

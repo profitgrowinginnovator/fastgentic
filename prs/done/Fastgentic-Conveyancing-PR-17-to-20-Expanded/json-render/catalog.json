@@ -1,0 +1,177 @@
+{
+  "status": "prototype_catalogue_reference_not_upstream_json_render_schema",
+  "version": "0.1",
+  "components": {
+    "ProcessTimeline": {
+      "type": "object",
+      "properties": {
+        "milestones": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "HumanTaskInbox": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "EvidencePanel": {
+      "type": "object",
+      "properties": {
+        "findings": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DocumentViewer": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RecordTable": {
+      "type": "object",
+      "properties": {
+        "cases": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "OfferComparison": {
+      "type": "object",
+      "properties": {
+        "offer": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DateNegotiator": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FinancialBreakdown": {
+      "type": "object",
+      "properties": {
+        "finance": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentChat": {
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExecutionGraph": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AuditTimeline": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "RiskAssessment": {
+      "type": "object",
+      "properties": {
+        "blockers": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ApprovalPanel": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DynamicForm": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DocumentComparison": {
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "NotificationList": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExecutionStatus": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "string",
+          "description": "Allowlisted binding name"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "action_policy": "Named fixture reducer only; production server validates actor, case, schema, revision and authority."
+}

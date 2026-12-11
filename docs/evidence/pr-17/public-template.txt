@@ -1,0 +1,10 @@
+Signed application 7031b12561f6f8391c0091ccd3e75d5705cf67e35b2350d81e8db379df26aaea
+settlement_calculate local-47438-1796851763762544000 completed
+review_requirement local-47662-1796851768180242000 completed
+review_requirement local-47883-1796851772716207000 completed
+review_requirement local-48131-1796851777244183000 completed
+offer_propose_revision local-48406-1796851781793145000 completed
+offer_propose_revision local-48652-1796851786261105000 completed
+settlement_calculate local-52965-1796851864951352000 completed
+settlement_calculate local-53187-1796851869463372000 completed
+Verified proposal replay, conflicting and stale writes, restart and independent database counts.

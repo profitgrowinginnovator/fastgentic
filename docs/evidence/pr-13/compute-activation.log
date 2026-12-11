@@ -1,0 +1,7 @@
+default network created 2026-12-08T01:10:55.184-08:00 autoCreateSubnetworks True subnets 42 peerings 0
+default-allow-icmp 2026-12-08T01:11:20.926-08:00 ['0.0.0.0/0'] [{'IPProtocol': 'icmp'}] disabled False
+default-allow-internal 2026-12-08T01:11:20.904-08:00 ['10.128.0.0/9'] [{'IPProtocol': 'tcp', 'ports': ['0-65535']}, {'IPProtocol': 'udp', 'ports': ['0-65535']}, {'IPProtocol': 'icmp'}] disabled False
+default-allow-rdp 2026-12-08T01:11:20.920-08:00 ['0.0.0.0/0'] [{'IPProtocol': 'tcp', 'ports': ['3389']}] disabled False
+default-allow-ssh 2026-12-08T01:11:20.914-08:00 ['0.0.0.0/0'] [{'IPProtocol': 'tcp', 'ports': ['22']}] disabled False
+instances explicitly referencing default network 0
+forwardingRules explicitly referencing default network 0

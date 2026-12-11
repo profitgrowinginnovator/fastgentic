@@ -1,0 +1,18 @@
+     Locking 12 packages to highest Rust 1.102.0-nightly compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.229
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+   Compiling execution-store-health-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/health-contract)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 25.09s
+     Running `target/pr-10/health-contract/target/debug/execution-store-health-probe`
+{"type":"health","value":{"sqlite":"3.42.0","schema":1}} => Ok(Health { sqlite: "3.42.0", schema: 1 })
+{"type":"health","value":{"provider":"postgres","version":"17.12","schema":1}} => Err(Error("missing field `sqlite`", line: 1, column: 77))

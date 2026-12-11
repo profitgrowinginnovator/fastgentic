@@ -1,0 +1,19 @@
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 1.46s
+     Running tests/execution_store.rs (target/debug/build/fastgentic-kernel/e596ea0594601705/out/execution_store-e596ea0594601705)
+
+running 2 tests
+test actual_sqlite_execution_store_contract ... ok
+test reopened_store_drives_the_pinned_checkpoint has been running for over 60 seconds
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.99s
+
+     Running tests/scoped_files.rs (target/debug/build/fastgentic-kernel/39b91a5fd4b7495d/out/scoped_files-39b91a5fd4b7495d)
+
+running 1 test
+test real_sqlite_serializes_and_resource_owner_survives_process_kill has been running for over 60 seconds
+test real_sqlite_serializes_and_resource_owner_survives_process_kill ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 130.79s
+

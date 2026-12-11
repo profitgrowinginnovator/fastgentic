@@ -1,0 +1,7 @@
+rustc 1.102.0-nightly (61893d563 2026-12-04)
+binary: rustc
+commit-hash: 61893d56367670287cae0462cb6618d050a27b2f
+commit-date: 2026-12-04
+host: aarch64-apple-darwin
+release: 1.102.0-nightly
+LLVM version: 23.1.7

@@ -1,0 +1,10 @@
+    Checking getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres/getrandom-0.2.17)
+    Checking sha2 v0.11.3
+    Checking serde_json v1.0.154
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres)
+    Checking postgres-protocol v0.6.12
+    Checking ring v0.17.14
+    Checking fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+    Checking rustls-webpki v0.103.17
+    Checking rustls v0.23.48
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 15.98s

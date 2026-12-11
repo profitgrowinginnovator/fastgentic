@@ -1,0 +1,7 @@
+other 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+reviewer 1  {"event":"invocation-finished","depth":0}
+{"code":"invalid-input","retryable":false}
+reviewer 0 {"revision":1,"task":"task"} {"event":"invocation-finished","depth":0}
+reviewer 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}

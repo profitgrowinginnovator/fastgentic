@@ -1,0 +1,12 @@
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 4.61s
+     Running tests/signed_runtime.rs (target/debug/build/fastgentic-kernel/c4a8b0e480abdfd8/out/signed_runtime-c4a8b0e480abdfd8)
+
+running 4 tests
+test signatures_and_tampering_fail_closed ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signed_component_identity_and_boundaries ... ok
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.14s
+

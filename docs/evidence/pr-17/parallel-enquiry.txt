@@ -1,0 +1,17 @@
+Joined search and contract sources local-76336-1796848616074678000 [
+  [Object: null prototype] {
+    id: 'child-7f480a191813e551efe0fd54c376fec42718fae4ea655eb8a210b996830cd24b'
+  },
+  [Object: null prototype] {
+    id: 'child-085bab355494ee0f416b1e432c4ccb6417fe2de8580c4ea9159efe91b4e590d6'
+  }
+]
+upload local-77687-1796848640974532000
+respond local-78240-1796848651120408000
+authorise local-78791-1796848661049552000
+reopen local-79016-1796848666573513000
+respond local-79352-1796848672548802000
+authorise local-79696-1796848678833479000
+accept local-80036-1796848685283919000
+accept local-80377-1796848690845922000
+Six enquiry transitions; one closing effect.

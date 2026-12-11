@@ -1,0 +1,353 @@
+{
+  "displayTimeUnit": "ms",
+  "traceEvents": [
+    {
+      "name": "/local-access-token",
+      "ts": 967545,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 1,
+      "dur": 11305,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/whoami",
+      "ts": 979332,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 1,
+      "dur": 1777,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/discover",
+      "ts": 981218,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 1,
+      "dur": 850,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 1288175,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 13235,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/whoami",
+      "ts": 1301492,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 452,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/discover",
+      "ts": 1302312,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 437,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 1660398,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 3,
+      "dur": 12721,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/whoami",
+      "ts": 1673591,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 3,
+      "dur": 492,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/discover",
+      "ts": 1674869,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 3,
+      "dur": 722,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 2010042,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 4,
+      "dur": 14424,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/whoami",
+      "ts": 2024600,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 4,
+      "dur": 318,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/discover",
+      "ts": 2025575,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 4,
+      "dur": 556,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 2350102,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 5,
+      "dur": 9689,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/whoami",
+      "ts": 2360950,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 5,
+      "dur": 218,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/discover",
+      "ts": 2361292,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 5,
+      "dur": 1544,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 2382854,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 1141,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/invoke/coordinator.create_case",
+      "ts": 2386187,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 1861,
+      "args": {
+        "status": 403
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 2392769,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 1219,
+      "args": {
+        "status": 401
+      }
+    },
+    {
+      "name": "/logout",
+      "ts": 2395338,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 861,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/whoami",
+      "ts": 2397232,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 617,
+      "args": {
+        "status": 401
+      }
+    },
+    {
+      "name": "/invoke/coordinator.create_case",
+      "ts": 2413396,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 1,
+      "dur": 7596288,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/invoke/coordinator.assigned_case",
+      "ts": 10010207,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 1,
+      "dur": 7178284,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/invoke/coordinator.assigned_case",
+      "ts": 17402044,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 2,
+      "dur": 7261352,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 24808560,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 3,
+      "dur": 13725,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/invoke/coordinator.assigned_case",
+      "ts": 24822825,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 3,
+      "dur": 5854106,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 31243602,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 4,
+      "dur": 11901,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/invoke/coordinator.assigned_case",
+      "ts": 31255729,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 4,
+      "dur": 5875455,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/local-access-token",
+      "ts": 37641343,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 5,
+      "dur": 14182,
+      "args": {
+        "status": 200
+      }
+    },
+    {
+      "name": "/invoke/coordinator.assigned_case",
+      "ts": 37656085,
+      "cat": "fastgentic.sdk",
+      "ph": "X",
+      "pid": 1,
+      "tid": 5,
+      "dur": 5805256,
+      "args": {
+        "status": 200
+      }
+    }
+  ]
+}

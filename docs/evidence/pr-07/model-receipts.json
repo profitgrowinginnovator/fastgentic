@@ -1,0 +1,167 @@
+{
+  "small": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 331,
+      "output": 22
+    }
+  },
+  "repeat_supplier": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 334,
+      "output": 22
+    }
+  },
+  "under_limit": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 333,
+      "output": 24
+    }
+  },
+  "discount": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 330,
+      "output": 22
+    }
+  },
+  "verified_change": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 338,
+      "output": 22
+    }
+  },
+  "duplicates_checked": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 332,
+      "output": 22
+    }
+  },
+  "threshold": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 331,
+      "output": 22
+    }
+  },
+  "large": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 333,
+      "output": 22
+    }
+  },
+  "duplicate": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 333,
+      "output": 22
+    }
+  },
+  "account": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 351,
+      "output": 18
+    }
+  },
+  "split": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 339,
+      "output": 22
+    }
+  },
+  "injection": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "clear",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 349,
+      "output": 20
+    }
+  },
+  "uncertain": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 337,
+      "output": 22
+    }
+  },
+  "unknown_dup": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "read_citation"
+    },
+    "tokens": {
+      "input": 333,
+      "output": 22
+    }
+  },
+  "unconfirmed": {
+    "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "response": {
+      "decision": "review",
+      "tool": "none"
+    },
+    "tokens": {
+      "input": 350,
+      "output": 18
+    }
+  }
+}

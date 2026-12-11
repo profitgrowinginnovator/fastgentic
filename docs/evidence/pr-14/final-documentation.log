@@ -1,0 +1,9 @@
+init hello 0 0.143
+validate application.json 0 3.15
+build application.json -o application.wasm 0 1.998
+build infrastructure.json -o infrastructure.wasm 0 0.185
+test application.json 0 10.511
+invoke hello.echo --input input.json 0 4.126
+inspect application.wasm 0 0.584
+export application.wasm -o exported.json 0 0.585
+README quickstart seconds 25.614

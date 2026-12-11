@@ -1,0 +1,5 @@
+buyer local-18661-1796919962920440000 registered, sequence 13 one handover
+seller local-20295-1796919986004788000 registered, sequence 13 one handover
+buyer_firm local-21417-1796920006492656000 registered, sequence 13 one handover
+seller_firm local-22422-1796920025870890000 registered, sequence 13 one handover
+estate_agent local-23426-1796920045026274000 registered, sequence 13 one handover

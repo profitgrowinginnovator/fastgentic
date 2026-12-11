@@ -1,0 +1,6 @@
+restored local-18577-1796656876409579000 2
+deliver visitor 36.846 1 ['{"event":"invocation-finished","depth":0}', 'event delivery failed Denied']
+deliver field-tech 43.972 0 {"execution":"local-18577-1796656876409579000","revision":3,"status":"runnable"}
+deliver field-tech 32.475 0 {"execution":"local-18577-1796656876409579000","revision":3,"status":"runnable"}
+resume noc 33.547 0 {"execution":"local-18577-1796656876409579000","failure":null,"output_json":"{\"confirmed_by\":\"field-tech\",\"diagnosis\":\"Inspect optical link and confirm power on site\",\"engineer\":\"field-tech\",\"finding\":\"link_down\",\"model\":\"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a\",\"node\":\"edge-a\",\"playbook\":\"optical-link\",\"tokens\":{\"input\":125,\"output\":14},\"version\":1,\"window\":{\"node\":\"edge-a\",\"scheduled\":false}}","revision":5,"status":"completed","subscription":null}
+Verified field confirmation, model tokens, retrieved playbook and MCP tool result {'confirmed_by': 'field-tech', 'diagnosis': 'Inspect optical link and confirm power on site', 'engineer': 'field-tech', 'finding': 'link_down', 'model': 'a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a', 'node': 'edge-a', 'playbook': 'optical-link', 'tokens': {'input': 125, 'output': 14}, 'version': 1, 'window': {'node': 'edge-a', 'scheduled': False}}

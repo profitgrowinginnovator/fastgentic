@@ -1,0 +1,372 @@
+use super::*;
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+
+fn asset_names() -> Vec<String> {
+    TARGETS
+        .iter()
+        .map(|target| {
+            format!(
+                "fastgentic-{target}{}",
+                if target.contains("windows") {
+                    ".exe"
+                } else {
+                    ""
+                }
+            )
+        })
+        .collect()
+}
+fn verify(file: &Path, sig: &Path) -> Result<()> {
+    run(Command::new("minisign")
+        .args(["-V", "-p", "scripts/binstall/release.pub", "-m"])
+        .arg(file)
+        .arg("-x")
+        .arg(sig))
+}
+fn prepare(version: &str, dist: &Path, output: &Path) -> Result<()> {
+    let public = fs::read_to_string("scripts/binstall/release.pub")?;
+    let public = public
+        .lines()
+        .last()
+        .ok_or("missing release verification key")?;
+    let mut assets = BTreeMap::new();
+    for (target, name) in TARGETS.iter().zip(asset_names()) {
+        let file = dist.join(&name);
+        verify(&file, &dist.join(format!("{name}.sig")))?;
+        assets.insert(target,json!({"sha256":hash(&file)?,"size":file.metadata()?.len(),"url":format!("https://github.com/{REPO}/releases/download/v{version}/{name}")}));
+    }
+    let src = output.join("src");
+    fs::create_dir_all(&src)?;
+    write(src.join("assets.json"), &json!(assets))?;
+    copy("scripts/distribution/source.rs", src.join("main.rs"))?;
+    copy(
+        "crates/release-installer/src/cache.rs",
+        src.join("cache.rs"),
+    )?;
+    for name in ["LICENSE", "README.md"] {
+        copy(name, output.join(name))?;
+    }
+    fs::write(
+        output.join("build.rs"),
+        "fn main() { println!(\"cargo:rustc-env=FASTGENTIC_TARGET={}\", std::env::var(\"TARGET\").unwrap()); }\n",
+    )?;
+    let manifest = include_str!("../../../scripts/distribution/source.Cargo.toml.in")
+        .replace("@VERSION@", version)
+        .replace("@PUBLIC_KEY@", public);
+    fs::write(output.join("Cargo.toml"), manifest)?;
+    Ok(())
+}
+fn serve_asset(
+    mut stream: std::net::TcpStream,
+    dist: &Path,
+    allowed: &BTreeSet<String>,
+) -> io::Result<()> {
+    stream.set_nonblocking(false)?;
+    stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let mut line = String::new();
+    let mut request = BufReader::new((&stream).take(16384));
+    if request.read_line(&mut line).is_err() {
+        return Ok(());
+    }
+    let mut header = String::new();
+    while !matches!(header.as_str(), "\r\n" | "\n") {
+        header.clear();
+        if !matches!(request.read_line(&mut header), Ok(n) if n > 0) {
+            break;
+        }
+    }
+    if !matches!(header.as_str(), "\r\n" | "\n") {
+        return Ok(());
+    }
+    let parts: Vec<_> = line.split_ascii_whitespace().collect();
+    if parts.len() != 3
+        || !matches!(parts[0], "GET" | "HEAD")
+        || !parts[1]
+            .strip_prefix('/')
+            .is_some_and(|p| allowed.contains(p))
+    {
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        return Ok(());
+    }
+    let mut f = fs::File::open(dist.join(&parts[1][1..]))?;
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        f.metadata()?.len()
+    )?;
+    if parts[0] == "GET" {
+        io::copy(&mut f, &mut stream)?;
+    }
+    Ok(())
+}
+
+// Serve only the twelve known release files on loopback during cargo-binstall verification.
+fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
+    let rustc = String::from_utf8(capture(Command::new("rustc").arg("-vV"))?)?;
+    let native = rustc
+        .lines()
+        .find_map(|s| s.strip_prefix("host: "))
+        .filter(|target| TARGETS.contains(target))
+        .ok_or("unsupported binstall validation host")?;
+    let temp = tempfile::tempdir()?;
+    let listener = TcpListener::bind(("127.0.0.1", 0))?;
+    listener.set_nonblocking(true)?;
+    let url = format!(
+        "http://{}/{{ name }}-{{ target }}{{ binary-ext }}",
+        listener.local_addr()?
+    );
+    let stop = Arc::new(AtomicBool::new(false));
+    let finished = stop.clone();
+    let dist = dist.to_owned();
+    let server = std::thread::spawn(move || -> io::Result<()> {
+        let allowed: BTreeSet<_> = asset_names()
+            .into_iter()
+            .flat_map(|n| [format!("{n}.sig"), n])
+            .collect();
+        let allowed = Arc::new(allowed);
+        let mut workers = Vec::new();
+        while !finished.load(Ordering::Acquire) {
+            let (stream, _) = match listener.accept() {
+                Ok(v) => v,
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
+            workers.retain(|handle: &std::thread::JoinHandle<()>| !handle.is_finished());
+            if workers.len() >= 16 {
+                continue;
+            }
+            let allowed = allowed.clone();
+            let dist = dist.clone();
+            workers.push(std::thread::spawn(move || {
+                if let Err(error) = serve_asset(stream, &dist, &allowed)
+                    && !matches!(
+                        error.kind(),
+                        io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset
+                    )
+                {
+                    eprintln!("Release fixture connection failed: {error}");
+                }
+            }));
+        }
+        for handle in workers {
+            let _ = handle.join();
+        }
+        Ok(())
+    });
+    let result = run(Command::new("cargo-binstall")
+        .args([
+            "--no-confirm",
+            "--no-track",
+            "--disable-telemetry",
+            "--only-signed",
+            "--targets",
+            native,
+            "--allow-insecure-http",
+            "--strategies",
+            "crate-meta-data",
+            "--manifest-path",
+        ])
+        .arg(manifest)
+        .arg("--install-path")
+        .arg(temp.path())
+        .args(["--pkg-url", &url, "fastgentic"]));
+    stop.store(true, Ordering::Release);
+    server
+        .join()
+        .map_err(|_| "local verification server failed")??;
+    result?;
+    run(Command::new(
+        temp.path()
+            .join(format!("fastgentic{}", std::env::consts::EXE_SUFFIX)),
+    )
+    .arg("doctor"))
+}
+// Verify the actual .crate bytes; Cargo generates the normalized manifests and lock.
+fn inspect_source_crate(path: &Path, version: &str) -> Result<()> {
+    let prefix = format!("fastgentic-{version}/");
+    let mut expected: BTreeSet<_> = [
+        "Cargo.toml",
+        "Cargo.toml.orig",
+        "Cargo.lock",
+        "LICENSE",
+        "README.md",
+        "build.rs",
+        "src/main.rs",
+        "src/cache.rs",
+        "src/assets.json",
+    ]
+    .into_iter()
+    .collect();
+    let file = flate2::read::GzDecoder::new(fs::File::open(path)?);
+    for entry in tar::Archive::new(file).entries()? {
+        let entry = entry?;
+        let path = entry.path()?;
+        let name = path
+            .to_str()
+            .and_then(|s| s.strip_prefix(&prefix))
+            .ok_or("invalid source package path")?;
+        if !entry.header().entry_type().is_file() || !expected.remove(name) {
+            return Err(format!("unexpected source crate member {name}").into());
+        }
+    }
+    if !expected.is_empty() {
+        return Err(format!("missing source crate members {expected:?}").into());
+    }
+    Ok(())
+}
+
+pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Result<()> {
+    let dist = Path::new("dist/main");
+    // Always start from an empty crate tree; stale generated files must never be uploaded.
+    let temp = tempfile::tempdir()?;
+    let dir = temp.path().join("crate");
+    prepare(version, dist, &dir)?;
+    let manifest = dir.join("Cargo.toml");
+    run(Command::new("cargo")
+        .env("CARGO_TARGET_DIR", dir.join("target"))
+        .args(["package", "--manifest-path"])
+        .arg(&manifest))?;
+    let source_crate = dir.join(format!("target/package/fastgentic-{version}.crate"));
+    inspect_source_crate(&source_crate, version)?;
+    binstall_test(dist, &manifest)?;
+    if prepare_only {
+        return Ok(());
+    }
+    let head = std::env::var("GITHUB_SHA")?;
+    let tag = format!("v{version}");
+    let pages: Value = serde_json::from_slice(&capture(Command::new("gh").args([
+        "api",
+        "--paginate",
+        "--slurp",
+        &format!("repos/{REPO}/releases?per_page=100"),
+    ]))?)?;
+    let mut existing = None;
+    for p in pages.as_array().ok_or("invalid release pages")? {
+        for r in p.as_array().ok_or("invalid release list")? {
+            if r["tag_name"] == tag {
+                existing = Some(r);
+                break;
+            }
+        }
+    }
+    if let Some(r) = existing {
+        if r["target_commitish"] != head {
+            return Err("release version belongs to another commit".into());
+        }
+    } else {
+        let title = if preview {
+            format!("Fastgentic {version} native preview")
+        } else {
+            format!("Fastgentic {version}")
+        };
+        let notes = if preview {
+            "Native preview containing all consolidated PR histories. Six signed installers passed hosted platform acceptance. See README.md for the full conveyancing website, role credentials and complete autoplay. CLI and deployment runtime paths contain no Python. Stable promotion still requires the existing isolated PostgreSQL/image and production-packaging qualification. No live cloud deployment is claimed; this preview does not publish a stable Cargo package."
+        } else {
+            "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64."
+        };
+        run(Command::new("gh").args([
+            "release", "create", &tag, "--repo", REPO, "--target", &head, "--draft", "--title",
+            &title, "--notes", notes,
+        ]))?;
+    }
+    let names = asset_names();
+    if existing.is_none_or(|r| r["draft"] == true) {
+        let mut cmd = Command::new("gh");
+        cmd.args(["release", "upload", &tag, "--repo", REPO, "--clobber"]);
+        for name in &names {
+            cmd.arg(dist.join(name))
+                .arg(dist.join(format!("{name}.sig")));
+        }
+        run(&mut cmd)?;
+        let mut publication = Command::new("gh");
+        publication.args(["release", "edit", &tag, "--repo", REPO, "--draft=false"]);
+        if preview {
+            publication.args(["--prerelease", "--latest=false"]);
+        }
+        run(&mut publication)?;
+    }
+    let actual = String::from_utf8(capture(Command::new("gh").args([
+        "api",
+        &format!("repos/{REPO}/commits/{tag}"),
+        "--jq",
+        ".sha",
+    ]))?)?;
+    if actual.trim() != head {
+        return Err("public release tag differs from build commit".into());
+    }
+    for name in names {
+        let url = format!("https://github.com/{REPO}/releases/download/{tag}/{name}");
+        let source = dist.join(name);
+        let public = temp.path().join("public-asset");
+        fetch(&url, &public, source.metadata()?.len())?;
+        if hash(&public)? != hash(&source)? {
+            return Err("public asset checksum mismatch".into());
+        }
+        let signature = temp.path().join("public-signature");
+        fetch(&format!("{url}.sig"), &signature, 16384)?;
+        verify(&public, &signature)?;
+    }
+    if preview {
+        return Ok(());
+    }
+    // This command is the stable publication path, gated by production qualification.
+    // A prior preview of these exact verified bytes may now be promoted.
+    if existing.is_some_and(|release| release["prerelease"] == true) {
+        run(Command::new("gh").args([
+            "release",
+            "edit",
+            &tag,
+            "--repo",
+            REPO,
+            "--prerelease=false",
+            "--latest",
+        ]))?;
+    }
+    let info = temp.path().join("registry.json");
+    let status = String::from_utf8(capture(
+        Command::new("curl")
+            .args([
+                "--disable",
+                "--silent",
+                "--show-error",
+                "--proto",
+                "=https",
+                "--max-time",
+                "30",
+                "--max-filesize",
+                "1048576",
+                "--write-out",
+                "%{http_code}",
+                "-o",
+            ])
+            .arg(&info)
+            .arg(format!(
+                "https://crates.io/api/v1/crates/fastgentic/{version}"
+            )),
+    )?)?;
+    match status.as_str() {
+        "404" => run(Command::new("cargo")
+            .args(["publish", "--manifest-path"])
+            .arg(manifest)),
+        "200" => {
+            if read(info)?["version"]["checksum"] != hash(&source_crate)? {
+                return Err("crates.io already holds different package bytes".into());
+            }
+            Ok(())
+        }
+        _ => Err(format!("registry returned HTTP {status}").into()),
+    }
+}

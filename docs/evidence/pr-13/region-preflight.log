@@ -1,0 +1,8 @@
+networks 1
+subnetworks 42 proposed CIDR overlaps []
+addresses 0
+sql 0
+scheduler 0
+services 0
+repositories 0
+London quotas [('CPUS', 200, 0), ('DISKS_TOTAL_GB', 4096, 0), ('IN_USE_ADDRESSES', 8, 0)]

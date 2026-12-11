@@ -1,0 +1,24 @@
+Vault v1.20.2 (824d12909d5b596ddd3f34d9c8f169b4f9701a0c), built 2025-08-05T19:05:39Z
+signed WASM matched independently verified Ed25519 version 1
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/vault-profile.py", line 127, in <module>
+    fixture["check"](
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/vault-transit.py", line 163, in check
+    assert sign(2) != old
+           ^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/vault-transit.py", line 125, in sign
+    subprocess.run(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2134, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2038, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['openssl', 'pkeyutl', '-verify', '-pubin', '-inkey', PosixPath('/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/tmp_bcqtf7y/pub.der'), '-keyform', 'DER', '-rawin', '-in', PosixPath('/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/tmp_bcqtf7y/input'), '-sigfile', PosixPath('/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/tmp_bcqtf7y/signature')]' timed out after 4.999906709010247 seconds

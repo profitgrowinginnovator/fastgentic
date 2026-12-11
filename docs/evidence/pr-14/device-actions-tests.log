@@ -1,0 +1,15 @@
+✔ only installed component versions can render and dispatch validated actions (2.261292ms)
+✔ incremental UTF-8 decoding, CRLF and run correlation (14.767875ms)
+✔ reject incomplete, unrelated and malformed streams without repeating a POST (2.017666ms)
+✔ credential origin restrictions and abort (0.239292ms)
+✔ resume validates the returned execution and never retries rejected actions (1.264666ms)
+✔ reject a mismatched execution, unoffered control and invalid event cursor (0.62525ms)
+✔ concurrent SDK reads share credential renewal and a later call can refresh (23.778708ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 89.15075

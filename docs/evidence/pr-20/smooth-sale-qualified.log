@@ -1,0 +1,23 @@
+Reproducible signed profile input coordinator a087fbfab26396a832f5b065fb0ae9176ab38371de16b4455b1859d58a1ba6ac
+Joined independent buyer and seller onboarding local-11394-1796994237763591000 [
+  [Object: null prototype] {
+    id: 'child-32f58c0f52931b2cba381f141265c47f557de674abc57a33f3c987c2bcf83640',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-dc156d5f167f01d5ad12d33917227153385225e1e7f7e3eac54aa2eb11edeea5',
+    route: 'seller_onboarding'
+  }
+]
+reconcile local-24415-1796994584311014000
+set_date local-25609-1796994615904872000
+exchange local-27201-1796994657963922000
+date_reached local-29274-1796994712081460000
+confirm_funds local-32056-1796994789781209000
+complete local-32696-1796994804264492000
+release_keys local-33247-1796994818129731000
+release_keys local-33798-1796994831666841000
+register local-34271-1796994843828230000
+Registered case local-20526-1796994483921985000 {"case_id":"FG-CONV-001","revision":1,"stage":"registered"}
+Smooth synthetic sale: valid evidence, no fraud escalation, one authorised key release and registration verified.
+{"scenario":"smooth-sale","exit":0,"signal":null,"synthetic":true}

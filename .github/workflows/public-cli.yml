@@ -25,7 +25,7 @@ jobs:
           python3 scripts/pr13/release.py target/pr-13/fastgentic-macos-arm64
       - name: Exercise the README and extracted release
         run: |
-          python3 scripts/pr13/cloud-controls.py -v
+          cargo test --locked -p fastgentic --bin fastgentic operations::cloud::tests
           python3 scripts/pr13/documentation.py target/pr-13/fastgentic-macos-arm64/bin/fastgentic
           python3 scripts/pr13/acceptance.py target/pr-13/fastgentic-macos-arm64.tar.gz
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -56,7 +56,8 @@ jobs:
           target/ui-venv/bin/python scripts/pr14/mobile-simulation.py
       - name: Exercise the installed SDK release and retained Rust regressions
         run: |
-          python3 scripts/pr14/package-demo.py target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          cargo run --locked -p fastgentic-distribution -- sdk examples/embedded-react/release/bundle.json target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          python3 scripts/distribution/inspect_payload.py archive target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/pr14/release-consumer.py target/pr-13/fastgentic-macos-arm64.tar.gz target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/check-native-boundary.py
           cargo test --locked -p fastgentic-kernel --test signed_runtime --test invoice

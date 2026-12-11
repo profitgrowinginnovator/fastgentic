@@ -1,0 +1,6 @@
+   Compiling httparse v1.10.1
+   Compiling fastgentic-vault-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/vault)
+   Compiling memchr v2.8.4
+   Compiling serde_json v1.0.154
+    Finished `release` profile [optimized] target(s) in 4.35s
+P3-only public imports 19 sha256 ef444bdbcdc30fccf211c759da05f13b2baab7e4f9a2f58f31c2577e4b7fb6be

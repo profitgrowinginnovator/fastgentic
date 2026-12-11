@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "definition_sha256": "47f1d2c246bdffc1f0af1dc1bdab50f53f374be3b6baaf9f873120dc04553655",
+  "sources": {
+    "application.json": "3e033d5d5938cd92494249510d63d97e81b8876209052b19e6e613b9f9220279",
+    "base.json": "9a5eda959a9dc607348d40b5f76d01d9222400a8d240cb8d9a76bc98fcf2d5d1",
+    "capabilities.json": "1aacb0c95bcc47bcc1adc533b5da7e7a6e95a19fccbf6aa2c610c4c496bb906c"
+  },
+  "components": {
+    "example.text@1": {
+      "path": "text.wasm",
+      "sha256": "099591b4f9f8636928cc736ccafcc69691efdd16df26c6263f2177759bc6e18b",
+      "world": "fastgentic:runtime/application@0.1.0"
+    }
+  },
+  "manifests": {
+    "example.text@1": "7d503163754d6837e493648ab6a424c3fefc7282ae3f1e7a23eaab845db8031e"
+  },
+  "graph": {
+    "example.text@1": []
+  }
+}

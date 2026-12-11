@@ -1,0 +1,50 @@
+[
+  {
+    "id": "complex",
+    "name": "Full transaction",
+    "description": "Gift, legal enquiries, price revision and approvals.",
+    "fraud": false
+  },
+  {
+    "id": "fraud",
+    "name": "Suspicious bank details",
+    "description": "Settlement blocks until independent verification.",
+    "fraud": true
+  },
+  {
+    "id": "happy",
+    "name": "Pre-cleared evidence",
+    "description": "Start with legal and funding evidence cleared; still require offer/date/exchange/completion approvals.",
+    "fraud": false,
+    "precompleted": [
+      "gift-upload",
+      "gift-review",
+      "ai-review",
+      "research",
+      "raise-enquiry",
+      "request-evidence",
+      "seller-upload",
+      "respond-enquiry",
+      "close-enquiry",
+      "draft-review"
+    ]
+  },
+  {
+    "id": "restart",
+    "name": "Interrupted review",
+    "description": "Resume a seeded pending enquiry after reloading the browser.",
+    "fraud": false,
+    "precompleted": [
+      "ai-review",
+      "research",
+      "raise-enquiry"
+    ]
+  },
+  {
+    "id": "withdraw",
+    "name": "Buyer withdraws",
+    "description": "Exercise cancellation before exchange.",
+    "fraud": false,
+    "allow_withdraw": true
+  }
+]

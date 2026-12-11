@@ -1,0 +1,40 @@
+{'version': '0.40.21'}
+host 5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15
+run engine 23.66 0 {"execution":"local-62413-1796646760076545000","failure":"timeout","output_json":null,"revision":2,"status":"failed","subscription":null}
+run engine 37.4 0 {"execution":"local-63631-1796646782376025000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"review-case"}
+run reviewer 19.6 0 {"revision":1,"task":"transfer"}
+run reviewer 22.51 0 {"peer":null,"phase":"escalated","reviewed":null,"reviewer":null,"revision":2}
+run supervisor 19.78 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+run peer 17.73 0 {"revision":4,"task":"transfer"}
+run reviewer 16.47 1 
+run peer 16.76 1 
+run reviewer 17.82 0 {"revision":1,"task":"local-63631-1796646782376025000"}
+run reviewer 24.91 1 
+run reviewer 28.46 0 {"execution":"local-73811-1796646979649831000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-4d78722e0cc79e2302af33d041ea376f71ad97322c557a50b795ca2d7efc753a"}
+cancel reviewer 26.58 0 {"execution":"local-73811-1796646979649831000","revision":3,"status":"cancelled"}
+engine local-73811-1796646979649831000 3 1 Denied
+reviewer local-73811-1796646979649831000 0 1 Conflict
+SIGKILL after reviewer checkpoint -9 local-79050-1796647068488969000 child:child-d1d5013745f220fd7b9d3f4b3f6edcb8158b7b7af209b09f8c7726ece4ff91f0
+resume reviewer 24.86 0 {"execution":"child-d1d5013745f220fd7b9d3f4b3f6edcb8158b7b7af209b09f8c7726ece4ff91f0","failure":null,"output_json":"{\"model\":\"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a\",\"response\":{\"decision\":\"review\",\"finding\":\"short_inspection_period\",\"tool\":\"none\"},\"tokens\":{\"input\":123,\"output\":15}}","revision":2,"status":"completed","subscription":null}
+resume reviewer 21.05 0 {"execution":"local-79050-1796647068488969000","failure":null,"output_json":"{\"peer\":null,\"phase\":\"claimed\",\"reviewed\":null,\"reviewer\":null,\"revision\":2}","revision":5,"status":"completed","subscription":null}
+run editor 16.17 0 {"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b"}
+run reviewer 14.9 0 {"findings":null,"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","outstanding_enquiries":[],"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":2}
+run reviewer 13.56 0 {"findings":null,"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","outstanding_enquiries":[],"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":2}
+run reviewer 13.94 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+run reviewer 15.21 0 {"findings":"Inspection period amended in the synthetic contract.","original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","outstanding_enquiries":["Has the seller confirmed the amended period?"],"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+workspace 145.0.7632.6 draft persisted
+run reviewer 13.07 0 {"peer":null,"phase":"submitted","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b","reviewer":"reviewer","revision":4}
+run peer 12.37 0 {"peer":"peer","phase":"completed","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b","reviewer":"reviewer","revision":5}
+deliver notify 14.53 0 {"execution":"local-63631-1796646782376025000","revision":3,"status":"runnable"}
+deliver notify 15.82 0 {"execution":"local-63631-1796646782376025000","revision":3,"status":"runnable"}
+resume engine 16.76 0 {"execution":"local-63631-1796646782376025000","failure":null,"output_json":"{\"case_id\":\"case\",\"findings\":\"Inspection period amended in the synthetic contract.\",\"original\":\"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9\",\"outstanding_enquiries\":[\"Has the seller confirmed the amended period?\"],\"peer\":\"peer\",\"phase\":\"completed\",\"reviewed\":\"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b\",\"reviewer\":\"reviewer\",\"structured_findings\":[{\"author\":\"reviewer\",\"document\":\"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9\",\"reviewed\":\"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b\",\"text\":\"Inspection period amended in the synthetic contract.\"}]}","revision":5,"status":"completed","subscription":null}
+receipt validated against signed output schema
+model finding {"model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a", "response": {"decision": "review", "finding": "short_inspection_period", "tool": "none"}, "tokens": {"input": 123, "output": 15}}
+model finding {"model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a", "response": {"decision": "review", "finding": "short_inspection_period", "tool": "none"}, "tokens": {"input": 123, "output": 15}}
+Reviewer cancellation audit ['child-4d78722e0cc79e2302af33d041ea376f71ad97322c557a50b795ca2d7efc753a', 'local-73811-1796646979649831000'] case local-63631-1796646782376025000 completed
+audit local-62413-1796646760076545000 None engine failed
+audit local-63631-1796646782376025000 None engine completed
+audit local-73811-1796646979649831000 None reviewer cancelled
+audit child-4d78722e0cc79e2302af33d041ea376f71ad97322c557a50b795ca2d7efc753a local-73811-1796646979649831000 reviewer cancelled
+audit local-79050-1796647068488969000 None reviewer completed
+audit child-d1d5013745f220fd7b9d3f4b3f6edcb8158b7b7af209b09f8c7726ece4ff91f0 local-79050-1796647068488969000 reviewer completed

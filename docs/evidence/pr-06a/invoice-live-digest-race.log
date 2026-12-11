@@ -1,0 +1,6 @@
+8fc3b240b57d7caff65521fbfee201636a75f08412234d40cd6104ff9fdd5b09
+{"event":"invocation-finished","depth":0}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/probe-invoice-release.py", line 48, in <module>
+    assert all(digest(file) == before for file, before in frozen.items())
+AssertionError

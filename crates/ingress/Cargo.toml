@@ -1,0 +1,37 @@
+[package]
+name = "fastgentic-ingress"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+bytes.workspace = true
+hex.workspace = true
+http-body-util.workspace = true
+hyper = { workspace = true, features = ["server"] }
+hyper-util.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["net", "process", "signal"] }
+
+[features]
+cloud-jobs = ["dep:reqwest", "dep:rustls", "dep:base64"]
+
+[dependencies.reqwest]
+workspace = true
+optional = true
+
+[dependencies.rustls]
+workspace = true
+optional = true
+
+[dependencies.base64]
+workspace = true
+optional = true
+
+[[bin]]
+name = "fastgentic-cloud-job"
+path = "src/cloud_job.rs"
+required-features = ["cloud-jobs"]

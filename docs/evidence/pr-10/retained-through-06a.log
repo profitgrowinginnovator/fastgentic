@@ -1,0 +1,11 @@
+pr01 1
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06a.py", line 41, in <module>
+    main()
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06a.py", line 28, in main
+    run("pr01",[PYTHON,"scripts/probe-p3.py"],env=dict(os.environ,P3_ADVISORY_DB=str(dev/"advisory-db")))
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06a.py", line 24, in run
+    r.check_returncode()
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 502, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/Library/Frameworks/Python.framework/Versions/3.11/bin/python3', 'scripts/probe-p3.py']' returned non-zero exit status 1.

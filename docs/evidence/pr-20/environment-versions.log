@@ -1,0 +1,11 @@
+{"command": ["sw_vers"], "exit": 0, "output": "ProductName:\t\tmacOS\nProductVersion:\t\t26.1\nBuildVersion:\t\t25B78"}
+{"command": ["uname", "-m"], "exit": 0, "output": "arm64"}
+{"command": ["rustc", "--version"], "exit": 0, "output": "rustc 1.97.0 (2d8144b78 2026-07-07)"}
+{"command": ["cargo", "--version"], "exit": 0, "output": "cargo 1.97.0 (c980f4866 2026-06-30)"}
+{"command": ["/Users/maarten/.nvm/versions/node/v24.18.0/bin/node", "--version"], "exit": 0, "output": "v24.18.0"}
+{"command": ["/Users/maarten/.nvm/versions/node/v24.18.0/bin/node", "/Users/maarten/.nvm/versions/node/v24.18.0/lib/node_modules/npm/bin/npm-cli.js", "--version"], "exit": 0, "output": "12.0.2"}
+{"command": ["python3", "scripts/cargo-v4.py", "--version"], "exit": 0, "output": "cargo 1.102.0-nightly (39eba940b 2026-11-27)"}
+{"command": ["/private/tmp/fastgentic-p3-qualification/wasmtime-v51.0.1-aarch64-macos/wasmtime", "--version"], "exit": 0, "output": "wasmtime 51.0.1 (af889753a 2026-12-04)"}
+{"command": ["/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools", "--version"], "exit": 0, "output": "wasm-tools 1.264.0 (9929c14cf 2026-12-02)"}
+{"command": ["/private/tmp/fastgentic-p3-qualification/wac/bin/wac", "--version"], "exit": 0, "output": "wac-cli 0.12.0"}
+{"command": ["/private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin/clang", "--version"], "exit": 0, "output": "clang version 23.1.0-wasi-sdk (https://github.com/llvm/llvm-project 895aa2c896ada719451be2e3673c83da8ddf1141)\nTarget: wasm32-unknown-wasip1\nThread model: posix\nInstalledDir: /private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin\nConfiguration file: /private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin/clang.cfg"}

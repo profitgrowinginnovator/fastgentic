@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 1.09s
+     Running tests/execution_store.rs (target/release/build/fastgentic-kernel/274e239bb5ba7349/out/execution_store-274e239bb5ba7349)
+
+running 3 tests
+test actual_execution_store_contract ... ok
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.85s
+
+PostgreSQL execution count and highest revision 6|7
+PostgreSQL execution count and highest revision 1|4
+PostgreSQL execution count and highest revision 5|5

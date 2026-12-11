@@ -1,0 +1,65 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.229
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling zmij v1.0.23
+   Compiling foldhash v0.2.0
+   Compiling hashbrown v0.17.2
+   Compiling syn v3.0.10
+   Compiling serde_json v1.0.154
+   Compiling equivalent v1.0.3
+   Compiling anyhow v1.0.105
+   Compiling bitflags v2.13.2
+   Compiling semver v1.0.28
+   Compiling indexmap v2.14.2
+   Compiling serde v1.0.229
+   Compiling wasmparser v0.264.0
+   Compiling serde_derive v1.0.229
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling prettyplease v0.3.0
+   Compiling leb128fmt v0.1.0
+   Compiling log v0.4.35
+   Compiling id-arena v2.3.0
+   Compiling heck v0.5.0
+   Compiling wit-bindgen-rust v0.64.0
+   Compiling macro-string v0.3.0
+   Compiling wit-bindgen v0.64.0
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling version_check v0.9.5
+   Compiling cc v1.13.0
+   Compiling generic-array v0.14.7
+   Compiling wasm-encoder v0.264.0
+   Compiling wit-parser v0.264.0
+   Compiling wasm-metadata v0.264.0
+   Compiling ring v0.17.14
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling wit-bindgen-core v0.64.0
+   Compiling wit-component v0.264.0
+   Compiling wasi v0.11.1+wasi-snapshot-preview1
+   Compiling zeroize v1.9.2
+   Compiling untrusted v0.9.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling rustls v0.23.48
+   Compiling wit-bindgen-rust-macro v0.64.0
+   Compiling digest v0.10.7
+   Compiling subtle v2.6.1
+   Compiling once_cell v1.21.4
+   Compiling fastgentic-jetstream-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream)
+   Compiling sha2 v0.10.9
+   Compiling wasip3 v0.11.0+wasi-0.3.2
+   Compiling getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream/getrandom-0.2.17)
+   Compiling hex v0.4.3
+   Compiling base64 v0.22.1
+   Compiling rustls-webpki v0.103.17
+    Finished `release` profile [optimized] target(s) in 2m 24s
+P3-only public imports 19 sha256 ef89e30ade761c4634716f531ef9efbd0a467d26a8f02129e6b6250c4101a01b
+rten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream/getrandom-0.2.17)
+   Compiling ring v0.17.14
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls v0.23.48
+    Finished `release` profile [optimized] target(s) in 6m 59s

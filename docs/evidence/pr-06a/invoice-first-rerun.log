@@ -1,0 +1,11 @@
+format 0
+profiles 0
+build 1
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06.py", line 33, in <module>
+    run("build", [sys.executable, "scripts/build-invoice.py"])
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06.py", line 28, in run
+    result.check_returncode()
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 502, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/Library/Frameworks/Python.framework/Versions/3.11/bin/python3', 'scripts/build-invoice.py']' returned non-zero exit status 1.

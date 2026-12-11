@@ -1,4 +1,4 @@
-   Compiling fastgentic-kernel v0.1.0 (crates/kernel)
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 19s
      Running tests/invoice.rs (target/debug/deps/invoice-2c0e2b425177ebdc)
 

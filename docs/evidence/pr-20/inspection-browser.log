@@ -1,0 +1,1 @@
+PASS: authenticated fixture reads, refresh, execution switch, principal switch purge, denial, redaction; no page errors.

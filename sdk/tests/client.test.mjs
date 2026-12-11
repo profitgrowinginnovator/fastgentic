@@ -155,3 +155,119 @@ test("concurrent SDK reads share credential renewal and a later call can refresh
   await client.discover();
   assert.equal(tokens, 2);
 });
+
+test("opening review notes binds the evidence digest and revision to the response", async () => {
+  const original = "a".repeat(64);
+  let response = {
+    revision: 2,
+    original,
+    phase: "claimed",
+    findings: "Check the source.",
+  };
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (_url, request) => {
+      assert.deepEqual(JSON.parse(request.body), {
+        task: "task-a",
+        revision: 2,
+        original,
+        action: { op: "open" },
+      });
+      return Response.json(response);
+    },
+  });
+  assert.deepEqual(await client.openReview("task-a", 2, original), {
+    phase: "claimed",
+    findings: "Check the source.",
+  });
+  for (const change of [
+    { original: "b".repeat(64) },
+    { revision: 1 },
+    { findings: "x".repeat(2049) },
+  ]) {
+    response = {
+      revision: 2,
+      original,
+      phase: "claimed",
+      findings: null,
+      ...change,
+    };
+    await assert.rejects(
+      client.openReview("task-a", 2, original),
+      /Invalid review response/,
+    );
+  }
+});
+
+test("attested document import transmits the original and task revision", async () => {
+  const original = "a".repeat(64),
+    bytes = new Uint8Array([0, 1, 2]);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const reviewed = Array.from(hash, (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (_url, req) => {
+      assert.deepEqual(JSON.parse(req.body), {
+        task: "task-a",
+        revision: 3,
+        original,
+        base64: "AAEC",
+      });
+      return Response.json({ original, reviewed });
+    },
+  });
+  assert.equal(
+    await client.importReviewedDocument("task-a", bytes, undefined, {
+      revision: 3,
+      original,
+    }),
+    reviewed,
+  );
+  await assert.rejects(
+    client.importReviewedDocument("task-a", bytes, undefined, {
+      revision: -1,
+      original,
+    }),
+    /Invalid attested version/,
+  );
+});
+
+test("event delivery validates the reference and the durable receipt", async () => {
+  let calls = 0;
+  const event = {
+    execution: "abc",
+    revision: 2,
+    subscription: "review-case",
+    event_id: "completion",
+    payload: {},
+  };
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test",
+    fetch: async (url, request) => {
+      calls++;
+      assert.ok(String(url).endsWith("/deliver"));
+      assert.deepEqual(JSON.parse(request.body), event);
+      return Response.json({
+        execution: "abc",
+        revision: calls === 3 ? 2 : 3,
+        status: calls === 1 ? "runnable" : "completed",
+        output_json: null,
+        subscription: null,
+        failure: null,
+      });
+    },
+  });
+  await assert.rejects(
+    client.deliver({ ...event, revision: -1 }),
+    /Invalid delivery/,
+  );
+  assert.equal((await client.deliver(event)).revision, 3);
+  assert.equal((await client.deliver(event)).status, "completed");
+  await assert.rejects(client.deliver(event), /Invalid event delivery receipt/);
+  assert.equal(calls, 3);
+});

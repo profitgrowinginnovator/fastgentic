@@ -1,0 +1,8 @@
+Vault v1.20.2 (824d12909d5b596ddd3f34d9c8f169b4f9701a0c), built 2025-08-05T19:05:39Z
+signed application admitted; delegation attenuated; undelegated grant denied
+audience mismatch denied
+tenant mismatch denied
+subject mismatch denied
+valid same-audience token with foreign signed tenant denied
+durable delegated child ran with exactly two scopes; prohibited spawn created no child; revoked parent resume denied
+expired ID token and revoked session denied; host 5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15 infra 2a54c34c17039f2e5231e35ae7ff9ec0ba4e636bad9e6becc1bd7022cf0e0ab3

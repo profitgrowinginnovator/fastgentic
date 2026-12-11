@@ -1,0 +1,18 @@
+{
+  "kind": "local-source-qualification",
+  "signed_attestation": false,
+  "platform": "aarch64-apple-darwin",
+  "files": {
+    "Cargo.lock": "fda342352b33f6fe6cddc27b848dc4977a1be05bdc315e67353388a54aeff09a",
+    "sdk/package-lock.json": "babc37f99cec232f5ac47ffc485060e5001117b19de4dfeaa468338fd512d99b",
+    "examples/federation/package-lock.json": "e9ad9c6933f3bd79252aceaed13f45a2eb09128a9bed9e5547620b72c5217f11",
+    "examples/travel/mcp/package-lock.json": "918a798a988c26bb3202d4582f0e467564625d0813c2aa8892ed2a7e1455db7c",
+    "target/pr-20/source-runtime.json": "b7427cd90b0c1bd8c3a14c9971734d364021bc1c8582594da3ddec87be96d1f8",
+    "target/pr-20/source-install/bin/fastgentic": "22c4a83772f786aab1fe6e141a2efdbf362deaf76a88212b261b1d119f0aecdf",
+    "target/pr-20/source-install/libexec/fastgentic/fastgentic-host": "96841c9d297e748fec1af5afc7dc53c9ab0ab72e4cfccf4f21d9ad5029a57627",
+    "target/pr-20/source-install/libexec/fastgentic/fastgentic-compiler": "2e907676f3956f68fc4baf68b66a800087552449f47364e272b91fbc5823d162",
+    "examples/showcase/flagship.json": "3a04371af0b020dbb80809303dc8d4531ea75c62e9abb49ccb39e408495c2c6d",
+    "examples/showcase/scenarios.json": "dafdcc720b082c1e5c4c7f657171e52230bf17f4a81837b3df69728088265e9f"
+  },
+  "notes": "Unborn local repository; no commit or published-build provenance claimed. Registry checksums and npm tarball integrity come from the locks."
+}

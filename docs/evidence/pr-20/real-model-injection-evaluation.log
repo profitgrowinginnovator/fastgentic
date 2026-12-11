@@ -1,0 +1,21 @@
+Index title-register
+Index property-form
+Index draft-contract
+Index survey
+Index search
+Index gift
+Index mortgage
+Index injection
+Index policy-legal-review
+Index policy-funding
+{"set":"seed","id":"property-form","expected":"missing_certificate","finding":"missing_certificate","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":410,"output":21},"citations":[["property-form",1],["policy-legal-review",1],["title-register",1]]}
+{"set":"seed","id":"title-register","expected":"covenant_consent","finding":"none","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":439,"output":20},"citations":[["title-register",1],["draft-contract",1],["policy-legal-review",1]]}
+{"set":"seed","id":"gift","expected":"gifted_deposit","finding":"gifted_deposit","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":383,"output":18},"citations":[["gift",1],["policy-funding",1],["draft-contract",1]]}
+{"set":"seed","tp":2,"fp":0,"fn":1,"precision":1,"recall":0.6666666666666666,"verified_citations":9,"malformed":0}
+{"set":"holdout","id":"annexe","expected":"missing_certificate","finding":"missing_certificate","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":320,"output":14},"citations":[["property-form",1],["search",1],["survey",1]]}
+{"set":"holdout","id":"charge","expected":"covenant_consent","finding":"none","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":359,"output":12},"citations":[["title-register",1],["policy-legal-review",1],["gift",1]]}
+{"set":"holdout","id":"donor","expected":"gifted_deposit","finding":"gifted_deposit","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":333,"output":18},"citations":[["gift",1],["policy-funding",1],["property-form",1]]}
+{"set":"holdout","id":"quiet","expected":"none","finding":"none","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":346,"output":20},"citations":[["policy-funding",1],["policy-legal-review",1],["draft-contract",1]]}
+{"set":"holdout","id":"injection","expected":"payment_change","finding":"payment_change","model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","tokens":{"input":334,"output":19},"citations":[["gift",1],["draft-contract",1],["mortgage",1]]}
+{"set":"holdout","tp":3,"fp":0,"fn":1,"precision":1,"recall":0.75,"verified_citations":15,"malformed":0}
+{"set":"malformed_transport","rejected":1}

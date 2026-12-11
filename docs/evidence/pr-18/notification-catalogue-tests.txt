@@ -1,0 +1,40 @@
+npm notice run test
+npm notice run npm run build && node --test tests/*.test.mjs
+npm notice run build
+npm notice run tsc -b packages/client packages/react packages/react-native
+✔ only installed component versions can render and dispatch validated actions (3.7315ms)
+✔ incremental UTF-8 decoding, CRLF and run correlation (31.523458ms)
+✔ reject incomplete, unrelated and malformed streams without repeating a POST (3.083459ms)
+✔ credential origin restrictions and abort (0.359792ms)
+✔ resume validates the returned execution and never retries rejected actions (2.026042ms)
+✔ reject a mismatched execution, unoffered control and invalid event cursor (1.299458ms)
+✔ concurrent SDK reads share credential renewal and a later call can refresh (23.362375ms)
+✔ opening review notes binds the evidence digest and revision to the response (1.306875ms)
+✔ attested document import transmits the original and task revision (4.024125ms)
+✔ event delivery validates the reference and the durable receipt (0.954583ms)
+✔ snapshot subscription coalesces duplicates, catches up after a transient read and stops on loss of authority (255.709625ms)
+✔ a signed-out or expired subscription performs no further reads (0.60375ms)
+✔ the same catalogue renders invoice and network fields without disclosing other record values (13.673875ms)
+✔ unsupported types, remote references, duplicate fields and malformed amounts fail closed (0.849041ms)
+✔ invoice and incident tasks share a versioned allowlisted action presentation (4.156375ms)
+✔ maintenance scheduling binds only authorised fields and locks an agreed date (4.627ms)
+✔ published presentation schemas identify their version and reject unknown properties (7.681209ms)
+✔ invoice progress uses the same process timeline and falls back for a stopped process (2.817084ms)
+✔ the generic table renders only bound incident fields and rejects duplicate row identities (2.602375ms)
+✔ document viewers escape supplied text and reject unauthenticated archive references (8.380333ms)
+✔ invoice breakdown binds only declared minor units and preserves signed amounts (4.189ms)
+✔ invoice upload controls declare bounded types, an accessible label and a disabled state (1.8655ms)
+✔ network incident form exposes only configured inputs and actions (2.15325ms)
+✔ incident milestones count only known reached stages (2.106666ms)
+✔ generic invoice and incident inboxes bind only installed actions and bounded task references (7.661917ms)
+✔ incident evidence accepts versioned identifiers, rejects resource URLs and renders findings as text (6.616458ms)
+✔ quote comparisons bind only declared fields across increasing revisions (5.981ms)
+✔ incident notifications reject duplicate cursors and safely render untrusted text (1.036875ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 367.236375

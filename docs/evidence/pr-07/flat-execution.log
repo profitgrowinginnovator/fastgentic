@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 0.47s
+     Running tests/routing_capacity.rs (target/debug/build/fastgentic-compiler/992af9c694d00686/out/routing_capacity-992af9c694d00686)
+
+running 1 test
+instances=32 memories=8 tables=8 result=Err("resource limit exceeded: table count too high at 9")
+instances=32 memories=16 tables=8 result=Err("resource limit exceeded: table count too high at 9")
+instances=32 memories=8 tables=16 result=Ok(())
+all four native async step calls passed
+test compare_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.73s
+

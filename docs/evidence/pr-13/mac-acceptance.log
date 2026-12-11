@@ -1,0 +1,31 @@
+--version 0 0.608
+--help 0 0.12
+init hello 0 1.789
+init hello 1 0.696
+validate application.json 0 14.034
+build application.json -o application.wasm 0 13.348
+inspect application.wasm 0 4.671
+validate infrastructure.json 0 2.161
+build infrastructure.json -o infrastructure.wasm 0 1.178
+inspect infrastructure.wasm 0 22.249
+export application.wasm -o exported.json 0 3.431
+build exported.json -o rebuilt.wasm 0 14.46
+export rebuilt.wasm -o second.json 0 3.384
+test application.json 0 48.871
+invoke hello.echo --input input.json 0 23.206
+invocation {'execution': 'local-31882-1796658959566136000', 'failure': None, 'output_json': '{"message":"hello"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+resume local-31882-1796658959566136000 1 16.04
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/acceptance.py", line 120, in <module>
+    round(time.monotonic() - tic, 3),
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/acceptance.py", line 84, in quickstart
+    import copy
+                
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/acceptance.py", line 31, in run
+    raise RuntimeError(result.stderr)
+RuntimeError: fastgentic: fastgentic-host: {"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+step failed Conflict
+

@@ -1,0 +1,12 @@
+0.1.5
+nats-server: v2.11.7
+queue enqueue {"id":"invoice"}
+queue next {"data_hex":"00ff21","id":"invoice"}
+queue enqueue {"id":"invoice"}
+queue next {"data_hex":"00ff21","id":"invoice"}
+queue ack {"id":"invoice"}
+queue next null
+artifacts put {"bytes":27,"digest":"41cf6bd8bfa92b256947309e5a5a30a7cd5cfe397feda3815ed583be865f08b9"}
+artifacts get {"data_hex":"007369676e6564206170706c69636174696f6e206f626a656374ff"}
+independent PostgreSQL receipts 8 infra 76523ca99ad6e89658563226d067100390256a83f9a8addd3e64d2e1a30a0e16 host 9719ed5178db1ee86ab49a1c5f0c1cb1796c774a01b2fc6cfdbcee7bd1ec6c5d
+duplicate publish stored once; outstanding delivery redelivered and acknowledged after restart; binary object survived restart; second account and bad credential denied

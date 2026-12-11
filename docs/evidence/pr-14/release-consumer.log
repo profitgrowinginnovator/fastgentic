@@ -1,0 +1,60 @@
+final-cli.tar.gz 8f90b59b06f60e7c0e9420df7d8962de9f4cde1208f80571e0257f321a25fe0d
+fastgentic-sdk-macos-arm64.tar.gz 8641936e437cfa123c62fa6ff6459a8aabf5a389ed02a80af9305ede3f5b914d
+fastgentic 0.1.0
+{
+  "directory": "/private/tmp/fg-release-w2h3nywt/my-web",
+  "target": "react",
+  "install": "npm install"
+}
+
+added 10 packages in 38s
+npm notice
+npm notice New minor version of npm available! 12.0.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+npm notice run build
+npm notice run esbuild app.jsx --bundle --jsx=automatic --minify --outfile=app.js
+
+  app.js  739.9kb
+
+⚡ Done in 583ms
+{
+  "directory": "/private/tmp/fg-release-w2h3nywt/my-mobile",
+  "target": "react-native",
+  "install": "npm install"
+}
+
+added 518 packages in 2m
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-56258-1796720521584562000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+signed assistant returned field-tech for edge-a []
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-58934-1796720559522878000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+signed assistant returned field-tech for edge-a ['--web-assets', 'my-web']
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}

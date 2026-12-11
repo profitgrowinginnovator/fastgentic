@@ -1,0 +1,21 @@
+Operator qualification at revision 2: {
+  execution: 'local-16450-1796917993820460000',
+  row: {
+    case_id: 'FG-CONV-001',
+    cleared_reviews: 3,
+    price_pence: 61500000,
+    required_reviews: 3,
+    revision: 2,
+    status: 'ready',
+    verified_sources: 3
+  }
+}
+Dossier: {
+  role: 'buyer',
+  actor: 'buyer-lawyer',
+  audience: 'coordinator',
+  case_id: 'FG-CONV-001',
+  revision: 2,
+  due_day: 32,
+  dossier: '515343234b90be3e3ee175249a0bda718eac617eab9662dff39d81ad007eb025'
+}

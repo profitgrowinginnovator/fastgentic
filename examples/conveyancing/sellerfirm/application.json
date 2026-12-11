@@ -1,0 +1,267 @@
+{
+  "$include": [
+    "records.json"
+  ],
+  "schema_version": "1.0",
+  "application_id": "sellerfirm",
+  "version": "0.3.0",
+  "exports": {
+    "respond": {
+      "protocols": []
+    },
+    "authorise": {
+      "protocols": []
+    },
+    "accept": {
+      "protocols": []
+    },
+    "reopen": {
+      "protocols": []
+    },
+    "prepare_pack": {
+      "protocols": []
+    },
+    "document_upload": {
+      "protocols": []
+    },
+    "document_get": {
+      "protocols": []
+    },
+    "compare_versions": {
+      "protocols": []
+    },
+    "order_search": {
+      "protocols": []
+    }
+  },
+  "capabilities": {
+    "prepare_pack": {
+      "kind": "fastgentic.parallel@1",
+      "permissions": [
+        "delegate:draft_source",
+        "delegate:order_search",
+        "fs:sql",
+        "invoke:draft_source",
+        "invoke:order_search",
+        "invoke:search_source",
+        "invoke:sql",
+        "sql:draft_source",
+        "sql:search_source"
+      ],
+      "config": {
+        "branches": [
+          {
+            "name": "search",
+            "target": "order_search",
+            "contract": "sellerfirm.order_search@1",
+            "scopes": [
+              "fs:sql",
+              "invoke:search_source",
+              "invoke:sql",
+              "sql:search_source"
+            ],
+            "inputs": {
+              "case_id": "case_id"
+            }
+          },
+          {
+            "name": "draft",
+            "target": "draft_source",
+            "contract": "sellerfirm.draft_source@1",
+            "scopes": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:draft_source"
+            ],
+            "inputs": {
+              "case_id": "case_id"
+            }
+          }
+        ],
+        "timeout_ms": 300000
+      }
+    },
+    "document_upload": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:artifacts",
+        "fs:sql",
+        "invoke:artifacts",
+        "invoke:sql",
+        "invoke:upload",
+        "sql:upload_receipt",
+        "sql:upload_write"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "op": "text",
+          "digest": "text",
+          "data_hex": "text"
+        },
+        "inputs": [
+          "case_id",
+          "document",
+          "version",
+          "data_hex"
+        ],
+        "steps": [
+          {
+            "op": "set",
+            "into": "op",
+            "value": "put"
+          },
+          {
+            "op": "call",
+            "target": "artifacts",
+            "contract": "local.artifacts@1",
+            "input": {
+              "op": "op",
+              "data_hex": "data_hex"
+            },
+            "output": {
+              "digest": "digest"
+            }
+          },
+          {
+            "op": "call",
+            "target": "upload",
+            "contract": "sellerfirm.upload@1",
+            "input": {
+              "case_id": "case_id",
+              "document": "document",
+              "version": "version",
+              "digest": "digest"
+            },
+            "output": {}
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        }
+      }
+    },
+    "document_get": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:artifacts",
+        "fs:sql",
+        "invoke:artifacts",
+        "invoke:document_version",
+        "invoke:sql",
+        "sql:document_version_projection"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "op": "text",
+          "digest": "text",
+          "data_hex": "text"
+        },
+        "inputs": [
+          "case_id",
+          "document",
+          "version"
+        ],
+        "steps": [
+          {
+            "op": "call",
+            "target": "document_version",
+            "contract": "sellerfirm.document_version@1",
+            "input": {
+              "case_id": "case_id",
+              "document": "document",
+              "version": "version"
+            },
+            "output": {
+              "digest": "digest"
+            }
+          },
+          {
+            "op": "set",
+            "into": "op",
+            "value": "get"
+          },
+          {
+            "op": "call",
+            "target": "artifacts",
+            "contract": "local.artifacts@1",
+            "input": {
+              "op": "op",
+              "digest": "digest"
+            },
+            "output": {
+              "data_hex": "data_hex"
+            }
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest",
+          "data_hex": "data_hex"
+        }
+      }
+    },
+    "order_search": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:search_source",
+        "invoke:sql",
+        "sql:search_source"
+      ],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "document": "text",
+          "version": "integer",
+          "digest": "text",
+          "delivery": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "search_simulator",
+            "subscription": "search_report",
+            "choices": [
+              "available"
+            ],
+            "into": "delivery",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "search_source",
+            "contract": "sellerfirm.search_source@1",
+            "input": {
+              "case_id": "case_id"
+            },
+            "output": {
+              "document": "document",
+              "version": "version",
+              "digest": "digest"
+            }
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "document": "document",
+          "version": "version",
+          "digest": "digest"
+        }
+      }
+    }
+  }
+}

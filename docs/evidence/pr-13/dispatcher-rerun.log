@@ -1,0 +1,38 @@
+deterministic plan {
+  "project": "example-project",
+  "region": "europe-west1",
+  "service": "fastgentic-test",
+  "application_sha256": "7b57aa6a84ab514cb30b3eb568fbe05685b32d9512b20d7365d6ac436e215730",
+  "release": "f0b13a6154cc3a6f9d9973950dd218c94489e7000ab9bccf9e68ddafae14be07",
+  "image": "europe-west1-docker.pkg.dev/example-project/qualification/fastgentic-test:f0b13a6154cc3a6f9d9973950dd218c94489e7000ab9bccf9e68ddafae14be07",
+  "schema": 1,
+  "scheduler_job": "execution-tick",
+  "ingress": "internal",
+  "service_account": "runtime@example-project.iam.gserviceaccount.com",
+  "secret_files": [
+    "/secrets/store/ca.der",
+    "/secrets/store/config.json",
+    "/secrets/store/password"
+  ],
+  "secret_versions": {
+    "/secrets/store/ca.der": "ref-2:1",
+    "/secrets/store/config.json": "ref-1:1",
+    "/secrets/store/password": "ref-0:1"
+  },
+  "scheduler_target": "https://dispatcher.example.test/tick",
+  "network": null,
+  "subnet": null,
+  "initial_traffic": 0
+}
+
+build 16a6ecf3deae0c0fd9e7fe1117acb1a3b961f4e16cc1c618aa70583e62e64961
+
+WARNING: image platform (linux/amd64) does not match the expected platform (linux/arm64)
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+Linux image ready; authenticated-store smoke {'execution': 'local-7-1796682650322428232', 'failure': None, 'output_json': '{"message":"hello"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/image-test.py", line 260, in <module>
+    assert waiting["status"] == "runnable", waiting
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'execution': 'local-12-1796682682875599370', 'failure': None, 'output_json': '{"message":"hello"}', 'revision': 2, 'status': 'completed', 'subscription': None}

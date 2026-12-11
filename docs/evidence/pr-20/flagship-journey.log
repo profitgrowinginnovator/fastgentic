@@ -1,0 +1,31 @@
+estate_agent opened the shared sale local-45073-1796987630452369000
+buyer opened the shared sale local-45349-1796987640277967000
+seller opened the shared sale local-45899-1796987647083103000
+buyer_firm opened the shared sale local-46212-1796987652897019000
+seller_firm opened the shared sale local-46370-1796987658790273000
+Recorded signed buyer instructions.
+Recorded signed seller instructions.
+Both independently downloaded client instructions delivered by the visitor launcher.
+Private gift execution local-47171-1796987679585622000 produced the claimed task local-47171-1796987679585622000 and seller access was rejected.
+fastgentic: No such file or directory (os error 2)
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:42
+        throw Error("Gateway exited before startup");
+              ^
+
+Error: Gateway exited before startup
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:42:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async withGateway (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:37:17)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/legal-browser-check.mjs:17:3
+
+Node.js v24.18.0
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:34
+      code === 0 ? ok() : fail(Error(script + " stopped: " + (sig ?? code))),
+                               ^
+
+Error: ../conveyancing/portal/workbench-browser-check.mjs stopped: 1
+    at ChildProcess.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:34:32)
+    at ChildProcess.emit (node:events:521:24)
+    at ChildProcess._handle.onexit (node:internal/child_process:295:12)
+
+Node.js v24.18.0

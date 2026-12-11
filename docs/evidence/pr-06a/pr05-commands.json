@@ -1,0 +1,132 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "seconds": 0.529,
+    "exit": 0
+  },
+  {
+    "name": "host",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "build",
+      "-p",
+      "fastgentic-host",
+      "--locked",
+      "--offline"
+    ],
+    "seconds": 0.86,
+    "exit": 0
+  },
+  {
+    "name": "profiles",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/build-infrastructure.py"
+    ],
+    "seconds": 4.417,
+    "exit": 0
+  },
+  {
+    "name": "native-clippy",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "clippy",
+      "-p",
+      "fastgentic-host",
+      "-p",
+      "fastgentic-kernel",
+      "-p",
+      "fastgentic-compiler",
+      "--all-targets",
+      "--locked",
+      "--offline",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "seconds": 3.499,
+    "exit": 0
+  },
+  {
+    "name": "guest-clippy",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "clippy",
+      "-p",
+      "fastgentic-local-infrastructure",
+      "-p",
+      "fastgentic-sqlite-provider",
+      "--target",
+      "wasm32-wasip3",
+      "--locked",
+      "--offline",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "seconds": 0.48,
+    "exit": 0
+  },
+  {
+    "name": "profile-integration",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "test",
+      "-p",
+      "fastgentic-kernel",
+      "--test",
+      "local_profile",
+      "--locked",
+      "--offline",
+      "--",
+      "--nocapture"
+    ],
+    "seconds": 150.451,
+    "exit": 0
+  },
+  {
+    "name": "frozen-host",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/probe-profile-swap.py"
+    ],
+    "seconds": 138.01,
+    "exit": 0
+  },
+  {
+    "name": "dependency-boundary",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/check-native-boundary.py"
+    ],
+    "seconds": 1.19,
+    "exit": 0
+  },
+  {
+    "name": "audit",
+    "command": [
+      "cargo",
+      "audit",
+      "--db",
+      "/private/tmp/fastgentic-p3-qualification/advisory-db",
+      "--no-fetch",
+      "--file",
+      "Cargo.lock",
+      "--json"
+    ],
+    "seconds": 0.682,
+    "exit": 0
+  }
+]

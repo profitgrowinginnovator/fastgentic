@@ -1,0 +1,151 @@
+{
+  "id": "fastgentic.advisory@1",
+  "definition_schema": {
+    "type": "object",
+    "required": [
+      "kind",
+      "config"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      },
+      "effects": {
+        "type": "string"
+      },
+      "permissions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "kind": {
+        "const": "fastgentic.advisory@1"
+      },
+      "config": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "instruction",
+          "documents",
+          "model",
+          "model_contract",
+          "index",
+          "index_contract",
+          "output_tokens"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 900
+          },
+          "documents": {
+            "type": "object",
+            "minProperties": 1,
+            "maxProperties": 4,
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "model": {
+            "type": "string"
+          },
+          "model_contract": {
+            "type": "string"
+          },
+          "index": {
+            "type": "string"
+          },
+          "index_contract": {
+            "type": "string"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 32,
+            "maximum": 256
+          },
+          "choices": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "case_id",
+      "question"
+    ],
+    "properties": {
+      "case_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "question": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      }
+    },
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "status",
+      "text",
+      "citations",
+      "model",
+      "tokens"
+    ],
+    "properties": {
+      "status": {
+        "const": "draft"
+      },
+      "text": {
+        "type": "string"
+      },
+      "citations": {
+        "type": "array"
+      },
+      "model": {
+        "type": "string"
+      },
+      "tokens": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": false
+  },
+  "lowering": null,
+  "derived_contracts": false,
+  "requires": [],
+  "bindings": {},
+  "effects": "calls",
+  "execution": "checkpointed",
+  "permissions": [],
+  "conformance": [
+    "exact-version-advice"
+  ]
+}

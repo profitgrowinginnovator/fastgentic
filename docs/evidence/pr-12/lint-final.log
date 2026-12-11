@@ -1,0 +1,6 @@
+    Checking serde_json v1.0.154
+    Checking wit-bindgen v0.64.0
+   Compiling fastgentic-local-infrastructure v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/infrastructure/local)
+    Checking wasip3 v0.11.0+wasi-0.3.2
+    Checking fastgentic-ai-capabilities v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/ai)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 7.49s

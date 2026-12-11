@@ -1,0 +1,47 @@
+estate_agent opened the shared sale local-15225-1796989262293367000
+buyer opened the shared sale local-15539-1796989272494192000
+seller opened the shared sale local-15909-1796989281571530000
+buyer_firm opened the shared sale local-16303-1796989289979172000
+seller_firm opened the shared sale local-16614-1796989298562340000
+Recorded signed buyer instructions.
+Recorded signed seller instructions.
+Both independently downloaded client instructions delivered by the visitor launcher.
+Private gift execution local-17668-1796989326196154000 produced the claimed task local-17668-1796989326196154000 and seller access was rejected.
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/complex-v2/serve.mjs:1860
+      throw Error("A workspace stopped (" + (signal ?? code) + ")");
+            ^
+
+Error: A workspace stopped (restart-failed)
+    at serveVisitor (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/complex-v2/serve.mjs:1860:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/complex-v2/serve.mjs:1873:3
+
+Node.js v24.18.0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Gateway token remained after shutdown: legal
+
+true !== false
+
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench-browser-check.mjs:142:14 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.18.0
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:36
+      code === 0 ? ok() : fail(Error(script + " stopped: " + (sig ?? code))),
+                               ^
+
+Error: ../conveyancing/portal/workbench-browser-check.mjs stopped: 1
+    at ChildProcess.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:36:32)
+    at ChildProcess.emit (node:events:521:24)
+    at ChildProcess._handle.onexit (node:internal/child_process:295:12)
+
+Node.js v24.18.0

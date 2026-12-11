@@ -1,0 +1,8 @@
+Delivered buyer-firm price proposal to the coordinator.
+The five-role visitor negotiated revision 2 at £615,000 with two signatures on local-60733-1796915017849170000
+Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.
+local-60733-1796915017849170000|completed|18|{"case_id":"FG-CONV-001","price_pence":61500000,"revision":2}
+1|62500000|superseded
+2|61500000|accepted
+buyer|delivered
+seller|delivered

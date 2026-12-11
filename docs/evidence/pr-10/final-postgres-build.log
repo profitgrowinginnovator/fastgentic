@@ -1,0 +1,5 @@
+    Blocking waiting for file lock on build directory
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres)
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+    Finished `release` profile [optimized] target(s) in 1m 37s
+P3-only public imports 19 sha256 c687b825cc08c49dcb20f985b0300692226a23d693cb305bc6400d57477cfe45

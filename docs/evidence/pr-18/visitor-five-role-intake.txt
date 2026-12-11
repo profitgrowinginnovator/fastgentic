@@ -1,0 +1,10 @@
+estate_agent opened the shared sale local-22891-1796914257410001000
+buyer opened the shared sale local-25383-1796914307913624000
+seller opened the shared sale local-27704-1796914424519491000
+buyer_firm opened the shared sale local-32611-1796914528673479000
+seller_firm opened the shared sale local-37669-1796914606917339000
+Recorded signed buyer instructions.
+Recorded signed seller instructions.
+Both independently downloaded client instructions delivered by the visitor launcher.
+Private gift execution local-47092-1796914780205690000 produced the claimed task local-47092-1796914780205690000 and seller access was rejected.
+Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.

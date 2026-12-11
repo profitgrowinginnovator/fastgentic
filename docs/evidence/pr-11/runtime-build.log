@@ -1,0 +1,22 @@
+    Blocking waiting for file lock on build directory
+   Compiling futures v0.3.34
+   Compiling zeroize v1.9.2
+   Compiling wasmtime v51.0.1
+   Compiling curve25519-dalek v5.1.0
+   Compiling ed25519-dalek v3.0.0
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+   Compiling fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+    Finished `release` profile [optimized] target(s) in 13m 38s
+{
+  "wasmtime": "51.0.1",
+  "lock_sha256": "36c5e0070ce94781c788a15f495441ef99bf401b4a765c86c6cca941ff07c23e",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "binaries": {
+    "fastgentic-host": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25",
+    "fastgentic-compiler": "a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a"
+  }
+}

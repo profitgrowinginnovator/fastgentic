@@ -1,0 +1,7 @@
+SELECT o.case_id,o.revision,o.price_pence,
+ CASE WHEN EXISTS(SELECT 1 FROM completion_event WHERE case_id=o.case_id AND event='registered') THEN 'registered'
+ WHEN EXISTS(SELECT 1 FROM completion_event WHERE case_id=o.case_id AND event='withdrawn') THEN 'withdrawn'
+ WHEN EXISTS(SELECT 1 FROM completion_event WHERE case_id=o.case_id AND event='completed') THEN 'completed'
+ WHEN EXISTS(SELECT 1 FROM completion_event WHERE case_id=o.case_id AND event='exchanged') THEN 'exchanged' ELSE 'pre_exchange' END AS stage,
+ (SELECT count(*) FROM participant WHERE case_id=o.case_id) AS instructed
+ FROM offer o WHERE o.case_id=?1 AND status='accepted'

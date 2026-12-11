@@ -1,0 +1,9 @@
+run indexer 23.294 0 {"id":"optical-link","version":1}
+run noc 46.621 0 {"execution":"local-73956-1796656007266514000","failure":"incompatible","output_json":null,"revision":2,"status":"failed","subscription":null}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr12/executions.py", line 86, in <module>
+    {"incident":incident,"delegate":delegate}[sys.argv[1]](site)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr12/executions.py", line 72, in incident
+    assert run["status"]=="waiting" and run["subscription"]=="field-edge-a",run
+                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'execution': 'local-73956-1796656007266514000', 'failure': 'incompatible', 'output_json': None, 'revision': 2, 'status': 'failed', 'subscription': None}

@@ -1,0 +1,5 @@
+before-intent -9 0 1 runnable
+after-intent -9 0 0 waiting
+after-effect -9 1 1 waiting
+after-receipt -9 1 1 runnable
+after-checkpoint -9 1 1 completed

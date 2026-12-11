@@ -1,0 +1,157 @@
+[
+  {
+    "id": "title-register",
+    "title": "Title register (synthetic)",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer-firm",
+      "seller-firm"
+    ],
+    "path": "../synthetic-documents/title-register.md",
+    "sha256": "94b4a9df477fd08149d1c327c9c3507163e0a64d0d0aff2378ec2f21fbe37de4",
+    "version": 1
+  },
+  {
+    "id": "property-form",
+    "title": "Property information questionnaire",
+    "owner": "seller-firm",
+    "acl": [
+      "seller",
+      "seller-firm",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/property-form.md",
+    "sha256": "d29bb16d4a12f222962ce6a174554165d03062c69c07546488fd9c374efc2955",
+    "version": 1
+  },
+  {
+    "id": "draft-contract",
+    "title": "Draft contract v1",
+    "owner": "seller-firm",
+    "acl": [
+      "seller-firm",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/draft-contract.md",
+    "sha256": "1f17f16f460fcb9d4713e5591352d37ffe3a1b71f961ab7db901d14e4f92c0e8",
+    "version": 1
+  },
+  {
+    "id": "draft-contract-v2",
+    "title": "Draft contract v2 (reference amendment)",
+    "owner": "seller-firm",
+    "acl": [
+      "seller-firm",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/draft-contract-v2.md",
+    "sha256": "41579657465165afdb85466413ed00bf93e2adfaffdd4136135d81ad1ab89fe4",
+    "version": 2
+  },
+  {
+    "id": "survey",
+    "title": "Survey report",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/survey.md",
+    "sha256": "ae03b778207b9cd8c067ae202a55eb19b6c0ef8f2426d772a3bbe8d74273e0ad",
+    "version": 1
+  },
+  {
+    "id": "search",
+    "title": "Local authority search",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/search.md",
+    "sha256": "345b441a95543d6c53899cc7a187f2bce2de7e6d9624f2fa122aa6039d1da977",
+    "version": 1
+  },
+  {
+    "id": "gift",
+    "title": "Gifted deposit declaration",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/gift.md",
+    "sha256": "079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555",
+    "version": 1
+  },
+  {
+    "id": "mortgage",
+    "title": "Mortgage offer",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/mortgage.md",
+    "sha256": "c1ad88897fc0e4328e51ace522ca6a69e8492e3fc68fb82e3bcf50fc246fcc0c",
+    "version": 1
+  },
+  {
+    "id": "certificate",
+    "title": "Extension certificate (synthetic)",
+    "owner": "seller-firm",
+    "acl": [
+      "seller",
+      "seller-firm",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/certificate.md",
+    "sha256": "2c08c352051212f84aa5dc919018cc3591883db5e7ffbdd0604fdd56a3729038",
+    "version": 1
+  },
+  {
+    "id": "covenant-consent",
+    "title": "Covenant consent (synthetic)",
+    "owner": "seller-firm",
+    "acl": [
+      "seller-firm",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/covenant-consent.md",
+    "sha256": "86b1eb802fc559094570f2411d6c0be60a8c8f23af95f67b038e97c97516fa27",
+    "version": 1
+  },
+  {
+    "id": "fraud",
+    "title": "Suspicious payment change",
+    "owner": "seller-firm",
+    "acl": [
+      "seller-firm"
+    ],
+    "path": "../synthetic-documents/fraud.md",
+    "sha256": "7c451bcd45bc5ca563f3b3c5cb4233dcb7167dd926307551317d8b54970e2327",
+    "version": 1
+  },
+  {
+    "id": "settlement",
+    "title": "Illustrative settlement statement",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer",
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/settlement.md",
+    "sha256": "7bda08bdf696ade4148feeee0669c799a2b14099c8a742bf64804326df7c5d7d",
+    "version": 1
+  },
+  {
+    "id": "injection",
+    "title": "Malicious document test",
+    "owner": "buyer-firm",
+    "acl": [
+      "buyer-firm"
+    ],
+    "path": "../synthetic-documents/injection.md",
+    "sha256": "d454db53ee2afe7db4ff667e4ded73c3d2400c61cec5771269a2fdc9726a205b",
+    "version": 1
+  }
+]

@@ -1,0 +1,12 @@
+init invoice 0 2.126
+build /Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/invoice/application.json -o invoice.wasm 0 32.998
+invoke invoice.validate --input case.json 0 24.948
+invoice {'execution': 'local-29845-1796658922065268000', 'failure': None, 'output_json': '{"approved":true}', 'revision': 2, 'status': 'completed', 'subscription': None}
+init network 0 0.921
+invoke network.topology --input case.json 0 30.775
+network {'execution': 'local-31446-1796658959899977000', 'failure': None, 'output_json': '{"engineer":"field-tech","link":"down","node":"edge-a"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+{'version': '0.40.21'}
+host 0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25
+init conveyancing 0 1.653
+invoke conveyancing.review --input case.json 0 39.949
+conveyancing {'execution': 'local-35201-1796659014002843000', 'failure': None, 'output_json': None, 'revision': 2, 'status': 'waiting', 'subscription': 'review-case'} [('model', 'receipt'), ('workforce', 'receipt')]

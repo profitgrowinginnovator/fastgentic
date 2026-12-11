@@ -1,0 +1,64 @@
+{
+  "observed_at": "2026-12-09T15:27:17.651345+00:00",
+  "project": "greentic-demos",
+  "scope": "Qualification-owned names or references (fg13- or q081). Regional queries use europe-west2.",
+  "queries": {
+    "sql instances list": [],
+    "sql backups list --instance=-": [],
+    "run services list --region=europe-west2": [],
+    "run jobs list --region=europe-west2": [],
+    "run jobs executions list --region=europe-west2": [],
+    "scheduler jobs list --location=europe-west2": [],
+    "privateca pools list --location=europe-west2": [],
+    "artifacts repositories list --location=all": [],
+    "storage buckets list": [],
+    "secrets list": [],
+    "iam service-accounts list": [],
+    "compute instances list": [],
+    "compute disks list": [],
+    "compute snapshots list": [],
+    "compute images list --no-standard-images": [],
+    "compute reservations list": [],
+    "compute forwarding-rules list": [],
+    "compute routers list": [],
+    "compute addresses list": [
+      {
+        "name": "fg13-q081301-psa",
+        "status": "RESERVED",
+        "purpose": "VPC_PEERING",
+        "addressType": "INTERNAL"
+      },
+      {
+        "name": "fg13-q081527-psa",
+        "status": "RESERVED",
+        "purpose": "VPC_PEERING",
+        "addressType": "INTERNAL"
+      }
+    ],
+    "compute networks list": [
+      {
+        "name": "fg13-q081301-net"
+      },
+      {
+        "name": "fg13-q081527-net"
+      }
+    ],
+    "compute networks subnets list": [],
+    "services vpc-peerings list --network=fg13-q081527-net --service=servicenetworking.googleapis.com": [
+      {
+        "peering": "servicenetworking-googleapis-com",
+        "reservedPeeringRanges": [
+          "fg13-q081527-psa"
+        ]
+      }
+    ],
+    "services vpc-peerings list --network=fg13-q081301-net --service=servicenetworking.googleapis.com": [
+      {
+        "peering": "servicenetworking-googleapis-com",
+        "reservedPeeringRanges": [
+          "fg13-q081301-psa"
+        ]
+      }
+    ]
+  }
+}

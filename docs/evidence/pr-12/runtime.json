@@ -1,0 +1,9 @@
+{
+  "wasmtime": "51.0.1",
+  "lock_sha256": "a4a32d51ab00664a5bf01cbea92cfc04ea95fcfcdb9942b13b20910b0c75fdaa",
+  "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+  "binaries": {
+    "fastgentic-host": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25",
+    "fastgentic-compiler": "a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a"
+  }
+}

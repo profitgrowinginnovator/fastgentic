@@ -1,0 +1,15 @@
+    Blocking waiting for file lock on build directory
+    Checking fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+    Checking fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Checking fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+warning: unused dependency `serde_json`
+ --> crates/contracts/Cargo.toml:8:1
+  |
+8 | serde_json.workspace = true
+  | ^^^^^^^^^^
+  |
+  = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `serde_json`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `fastgentic-contracts` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 44.56s

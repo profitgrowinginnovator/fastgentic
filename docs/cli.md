@@ -22,6 +22,10 @@ Commands:
   test             Run declared tests. Example: fastgentic test application.json
   sdk              Generate an embedded client project
   package          Package signed releases. Example: fastgentic package application.wasm --target oci
+  bundle           Sign an existing flat release directory as an offline OCI layout
+  cloud-preflight  Check project-wide side effects before enabling Google Cloud APIs
+  site             Operate a local release site and its durable state
+  install          Verify and install a signed offline OCI release into a local release directory
   deploy           Plan a Cloud Run revision. Example: fastgentic deploy application.wasm --target gcp --dry-run
   status           Read Cloud Run readiness. Example: fastgentic status --target gcp --service my-service
   logs             Read redacted Cloud Run logs. Example: fastgentic logs --target gcp --service my-service
@@ -154,8 +158,10 @@ Arguments:
 Options:
       --json
   -o, --output <OUTPUT>
+      --release <RELEASE>
       --verbose
       --quiet
+      --trust <TRUST>
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
   -h, --help                       Print help
 ```
@@ -273,6 +279,89 @@ Options:
       --json
       --target <TARGET>            [default: oci]
   -o, --output <OUTPUT>            [default: release.oci]
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## bundle
+
+```text
+Sign an existing flat release directory as an offline OCI layout
+
+Usage: fastgentic bundle [OPTIONS] --output <OUTPUT> --signing-key <SIGNING_KEY> <DIRECTORY>
+
+Arguments:
+  <DIRECTORY>
+
+Options:
+      --json
+  -o, --output <OUTPUT>
+      --signing-key <SIGNING_KEY>
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## cloud-preflight
+
+```text
+Check project-wide side effects before enabling Google Cloud APIs
+
+Usage: fastgentic cloud-preflight [OPTIONS] --project <PROJECT>
+
+Options:
+      --json
+      --project <PROJECT>
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## site
+
+```text
+Operate a local release site and its durable state
+
+Usage: fastgentic site [OPTIONS] <DIRECTORY> <COMMAND>
+
+Commands:
+  status
+  activate
+  run
+  wake
+  backup
+  restore
+  help      Print this message or the help of the given subcommand(s)
+
+Arguments:
+  <DIRECTORY>
+
+Options:
+      --json
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## install
+
+```text
+Verify and install a signed offline OCI release into a local release directory
+
+Usage: fastgentic install [OPTIONS] --trust <TRUST> <LAYOUT> <RELEASES>
+
+Arguments:
+  <LAYOUT>
+  <RELEASES>
+
+Options:
+      --json
+      --trust <TRUST>
       --verbose
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
@@ -444,12 +533,23 @@ Arguments:
 
 Options:
       --json
-      --port <PORT>                [default: 49414]
+
+      --port <PORT>
+          [default: 49414]
       --token-file <TOKEN_FILE>
+
       --verbose
+
       --quiet
+
       --web-assets <WEB_ASSETS>
-      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+
+      --environment <ENVIRONMENT>
+          [env: FASTGENTIC_ENV=]
+      --principal-digests <PRINCIPAL_DIGESTS>
+          Operator-owned JSON object mapping additional workspace identities to bearer SHA-256 digests
       --state-dir <STATE_DIR>
-  -h, --help                       Print help
+
+  -h, --help
+          Print help
 ```

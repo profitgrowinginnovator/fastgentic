@@ -1,3 +1,4 @@
+import { inspectEffects, type EffectInspection } from "./inspection.js";
 // Wire shapes accepted by the signed Fastgentic AG-UI adapter.
 export type AgentEvent =
   | { type: "RUN_STARTED" | "RUN_FINISHED"; threadId: string; runId: string }
@@ -187,6 +188,21 @@ export class FastgenticClient {
       expires: result.expires_unix_ms,
     };
   }
+  async identity(signal?: AbortSignal): Promise<string> {
+    const reply = await this.postJson("whoami", {}, signal);
+    if (
+      !record(reply) ||
+      typeof reply.identity !== "string" ||
+      !/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(reply.identity)
+    )
+      throw new FastgenticError("Invalid workspace identity");
+    return reply.identity;
+  }
+
+  async logout(signal?: AbortSignal): Promise<void> {
+    await this.postJson("logout", {}, signal);
+  }
+
   async discover(signal?: AbortSignal): Promise<readonly string[]> {
     const value = await this.postJson("discover", {}, signal);
     if (
@@ -234,6 +250,29 @@ export class FastgenticClient {
       throw new FastgenticError("Incompatible session catalogue");
     return Object.freeze([...value.components]);
   }
+  async inspectEffects(
+    execution: string,
+    signal?: AbortSignal,
+    maxPages = 16,
+  ): Promise<EffectInspection> {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    return inspectEffects(
+      (query, pageSignal) =>
+        this.postJson(
+          "effects",
+          {
+            execution: query.execution,
+            after: query.after ?? null,
+          },
+          pageSignal,
+        ),
+      execution,
+      signal ?? new AbortController().signal,
+      maxPages,
+    );
+  }
+
   async history(
     execution: string,
     after: string | null = null,
@@ -374,6 +413,53 @@ export class FastgenticClient {
       return { task: row.task, revision: row.revision };
     });
   }
+  async listContractReviews(signal?: AbortSignal) {
+    return this.reviewInbox("list_contract_reviews", signal);
+  }
+  async listPeerReviews(signal?: AbortSignal) {
+    return this.reviewInbox("list_peer_reviews", signal);
+  }
+  private async reviewInbox(
+    op: "list_contract_reviews" | "list_peer_reviews",
+    signal?: AbortSignal,
+  ) {
+    const value = await this.postJson("workforce/review", { op }, signal);
+    if (
+      !record(value) ||
+      !Array.isArray(value.tasks) ||
+      value.tasks.length > 32
+    )
+      throw new FastgenticError("Invalid peer inbox");
+    return value.tasks.map((row: unknown) => {
+      if (
+        !record(row) ||
+        typeof row.task !== "string" ||
+        !executionId.test(row.task) ||
+        typeof row.revision !== "number" ||
+        !Number.isSafeInteger(row.revision) ||
+        row.revision < 0 ||
+        !(
+          (op === "list_contract_reviews" && row.original === undefined) ||
+          (typeof row.original === "string" &&
+            /^[a-f0-9]{64}$/.test(row.original))
+        )
+      )
+        throw new FastgenticError("Invalid peer review");
+      if (
+        row.submitted !== undefined &&
+        (op !== "list_contract_reviews" ||
+          typeof row.submitted !== "string" ||
+          !/^[a-f0-9]{64}$/.test(row.submitted))
+      )
+        throw new FastgenticError("Invalid submitted document reference");
+      return {
+        task: row.task,
+        revision: row.revision,
+        original: row.original,
+        ...(row.submitted === undefined ? {} : { submitted: row.submitted }),
+      };
+    });
+  }
   async shareReference(
     execution: string,
     signal?: AbortSignal,
@@ -395,6 +481,34 @@ export class FastgenticClient {
     const result = await this.executionPost("snapshot", { execution }, signal);
     if (result.execution !== execution)
       throw new FastgenticError("Snapshot identity mismatch");
+    return result;
+  }
+  async deliver(
+    event: {
+      execution: string;
+      revision: number;
+      subscription: string;
+      event_id: string;
+      payload: unknown;
+    },
+    signal?: AbortSignal,
+  ): Promise<Execution> {
+    if (
+      !executionId.test(event.execution) ||
+      !Number.isSafeInteger(event.revision) ||
+      event.revision < 0 ||
+      ![event.subscription, event.event_id].every((id) =>
+        /^[A-Za-z0-9_-]{1,100}$/.test(id),
+      ) ||
+      event.payload === undefined
+    )
+      throw new FastgenticError("Invalid delivery reference");
+    const result = await this.executionPost("deliver", event, signal);
+    if (
+      result.execution !== event.execution ||
+      result.revision <= event.revision
+    )
+      throw new FastgenticError("Invalid event delivery receipt");
     return result;
   }
   async cancel(
@@ -454,6 +568,39 @@ export class FastgenticClient {
     return revision + 1;
   }
 
+  async openReview(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ): Promise<{ phase: string; findings: string | null }> {
+    if (
+      !executionId.test(task) ||
+      !Number.isSafeInteger(revision) ||
+      revision < 0 ||
+      !/^[a-f0-9]{64}$/.test(original)
+    )
+      throw new FastgenticError("Invalid review reference");
+    const value = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op: "open" } },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.revision !== revision ||
+      value.original !== original ||
+      typeof value.phase !== "string" ||
+      !(
+        value.findings === null ||
+        (typeof value.findings === "string" &&
+          new TextEncoder().encode(value.findings).length <= 2048)
+      )
+    )
+      throw new FastgenticError("Invalid review response");
+    return { phase: value.phase, findings: value.findings };
+  }
+
   async saveReviewDraft(
     task: string,
     revision: number,
@@ -461,6 +608,7 @@ export class FastgenticClient {
     findings: string,
     signal?: AbortSignal,
     requestId?: string,
+    outstandingEnquiries?: readonly string[],
   ): Promise<number> {
     if (
       !executionId.test(task) ||
@@ -473,6 +621,18 @@ export class FastgenticClient {
       throw new FastgenticError("Invalid review draft");
     if (requestId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
       throw new FastgenticError("Invalid request ID");
+    if (
+      outstandingEnquiries !== undefined &&
+      (!Array.isArray(outstandingEnquiries) ||
+        outstandingEnquiries.length > 16 ||
+        outstandingEnquiries.some(
+          (q) =>
+            typeof q !== "string" ||
+            !q.trim() ||
+            new TextEncoder().encode(q).length > 512,
+        ))
+    )
+      throw new FastgenticError("Invalid review enquiries");
     const result = await this.postJson(
       "workforce/review",
       {
@@ -480,7 +640,11 @@ export class FastgenticClient {
         revision,
         original,
         request_id: requestId,
-        action: { op: "draft", findings },
+        action: {
+          op: "draft",
+          findings,
+          outstanding_enquiries: outstandingEnquiries,
+        },
       },
       signal,
     );
@@ -511,6 +675,125 @@ export class FastgenticClient {
       { task, revision, original },
       signal,
     );
+    return this.verifiedDocument(value, original);
+  }
+  async readPeerReview(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ) {
+    const ref = { task, revision, original };
+    const review = await this.postJson(
+      "workforce/review",
+      { ...ref, action: { op: "open" } },
+      signal,
+    );
+    if (
+      !record(review) ||
+      review.phase !== "submitted" ||
+      review.original !== original ||
+      review.revision !== revision ||
+      typeof review.reviewed !== "string" ||
+      !/^[a-f0-9]{64}$/.test(review.reviewed) ||
+      review.reviewed === original ||
+      typeof review.findings !== "string" ||
+      new TextEncoder().encode(review.findings).length > 8192 ||
+      (review.outstanding_enquiries !== undefined &&
+        (!Array.isArray(review.outstanding_enquiries) ||
+          review.outstanding_enquiries.length > 16 ||
+          review.outstanding_enquiries.some(
+            (q: unknown) =>
+              typeof q !== "string" ||
+              !q.trim() ||
+              new TextEncoder().encode(q).length > 512,
+          ))) ||
+      typeof review.reviewer !== "string" ||
+      !review.reviewer
+    )
+      throw new FastgenticError("Invalid submitted review");
+    const file = await this.postJson(
+      "workforce/review",
+      { ...ref, action: { op: "download_reviewed" } },
+      signal,
+    );
+    return {
+      reviewed: review.reviewed,
+      findings: review.findings,
+      reviewer: review.reviewer,
+      enquiries: (review.outstanding_enquiries ?? []) as string[],
+      bytes: await this.verifiedDocument(file, review.reviewed),
+    };
+  }
+  async cancelClaimedReview(
+    task: string,
+    revision: number,
+    original: string,
+    signal?: AbortSignal,
+  ) {
+    const value = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op: "cancel_review" } },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.phase !== "cancelled" ||
+      value.revision !== revision + 1
+    )
+      throw new FastgenticError("Invalid cancelled review");
+    return value.revision;
+  }
+  async reopenSubmittedReview(
+    task: string,
+    revision: number,
+    original: string,
+    reviewed: string,
+    op: "withdraw_submission" | "request_revision",
+    signal?: AbortSignal,
+  ) {
+    const value = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op, reviewed } },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.phase !== "claimed" ||
+      value.revision !== revision + 1 ||
+      value.peer !== null ||
+      value.reviewed !== reviewed
+    )
+      throw new FastgenticError("Invalid reopened review");
+    return value.revision;
+  }
+  async approvePeerReview(
+    task: string,
+    revision: number,
+    original: string,
+    reviewed: string,
+    signal?: AbortSignal,
+  ) {
+    const r = await this.postJson(
+      "workforce/review",
+      { task, revision, original, action: { op: "peer_approve", reviewed } },
+      signal,
+    );
+    if (
+      !record(r) ||
+      r.phase !== "completed" ||
+      r.revision !== revision + 1 ||
+      r.reviewed !== reviewed ||
+      typeof r.peer !== "string" ||
+      typeof r.reviewer !== "string" ||
+      !r.peer ||
+      !r.reviewer ||
+      r.peer === r.reviewer
+    )
+      throw new FastgenticError("Invalid countersignature");
+    return r.revision;
+  }
+  private async verifiedDocument(value: unknown, original: string) {
     if (
       !record(value) ||
       value.digest !== original ||
@@ -531,12 +814,21 @@ export class FastgenticClient {
     task: string,
     bytes: Uint8Array,
     signal?: AbortSignal,
+    evidence?: { revision: number; original: string },
   ): Promise<string> {
+    if (
+      evidence &&
+      (!Number.isSafeInteger(evidence.revision) ||
+        evidence.revision < 0 ||
+        !/^[a-f0-9]{64}$/.test(evidence.original) ||
+        bytes.length > 6000)
+    )
+      throw new FastgenticError("Invalid attested version");
     if (!executionId.test(task) || !bytes.length || bytes.length > 48000)
       throw new FastgenticError("Invalid reviewed document size or task");
     const value = await this.postJson(
       "workforce/import",
-      { task, base64: btoa(String.fromCharCode(...bytes)) },
+      { task, ...evidence, base64: btoa(String.fromCharCode(...bytes)) },
       signal,
     );
     const hash = new Uint8Array(
@@ -794,3 +1086,15 @@ export class FastgenticClient {
   }
 }
 export { ComponentCatalogue, type ComponentDefinition } from "./catalogue.js";
+export { watchProjection } from "./projection.js";
+export {
+  inspectEffects,
+  type EffectInspection,
+  type InspectedEffect,
+} from "./inspection.js";
+export {
+  ScenarioSession,
+  parseScenario,
+  type ScenarioManifest,
+  type ScenarioAudit,
+} from "./scenario.js";

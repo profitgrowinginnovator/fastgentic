@@ -1,0 +1,3 @@
+8fc3b240b57d7caff65521fbfee201636a75f08412234d40cd6104ff9fdd5b09
+{"event":"invocation-finished","depth":0}
+{"host": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25", "compiler": "a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a", "application": "32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860", "result": {"approved": true}}

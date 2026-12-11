@@ -5,11 +5,23 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
-      - '.github/workflows/publish-main.yml'
-      - 'scripts/distribution/**'
-      - 'scripts/pr13/release.py'
-      - 'cli/**'
-      - 'src/**'
+      - ".github/workflows/publish-main.yml"
+      - "scripts/distribution/**"
+      - "scripts/pr13/release.py"
+      - "scripts/pr13/record_template.py"
+      - "examples/conveyancing/buyerfunding/**"
+      - "cli/**"
+      - "src/**"
+      - "crates/release-installer/**"
+      - "crates/ingress/**"
+      - "crates/kernel/src/filesystem*"
+      - "crates/kernel/src/filesystem/**"
+      - "crates/distribution/**"
+      - "deployment/**"
+      - "Cargo.*"
+concurrency:
+  group: native-release-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -32,22 +44,69 @@ jobs:
           test -n "$start"
           distance=$(git rev-list --first-parent --count "$start..HEAD")
           echo "version=$series.$((patch + distance))" >> "$GITHUB_OUTPUT"
+  windows-grants:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Diagnose the frozen kernel directory ownership primitive on Windows
+        shell: pwsh
+        run: |
+          $scratch = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/fg-grant-probe"
+          rustc scripts/distribution/check-directory-locks.rs -o "$env:RUNNER_TEMP/fg-grant-probe.exe"
+          & "$env:RUNNER_TEMP/fg-grant-probe.exe" $scratch.FullName
+      - name: Verify Windows ownership across processes, aliases and forced exit
+        shell: pwsh
+        run: |
+          rustc --edition=2024 --test scripts/distribution/test-windows-grants.rs -o "$env:RUNNER_TEMP/fg-ownership-tests.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP/fg-ownership-tests.exe" --nocapture
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
+  linux-ingress:
+    if: github.event_name == 'push' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          rustup target add x86_64-unknown-linux-musl
+          sudo apt-get update -qq && sudo apt-get install -y musl-tools
+          cargo build --locked --release -p fastgentic-ingress --bin fastgentic-ingress --target x86_64-unknown-linux-musl
+      - name: Scan the native dispatcher and smoke images and start the dispatcher
+        run: |
+          cargo build --locked --release -p fastgentic-ingress --features cloud-jobs --bin fastgentic-cloud-job --target x86_64-unknown-linux-musl
+          scripts/distribution/check-job-images.sh target/x86_64-unknown-linux-musl/release/fastgentic-cloud-job
+          scripts/distribution/check-smoke-identity.sh fastgentic-smoke:qualification fastgentic-dispatcher:qualification
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cloud-ingress-amd64
+          path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
+          if-no-files-found: error
   build:
     if: github.event_name == 'push' || !github.event.pull_request.draft
     permissions:
       actions: read
       contents: read
-    needs: version
+    needs: [version, linux-ingress]
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15-intel, target: x86_64-apple-darwin}
-          - {runner: macos-15, target: aarch64-apple-darwin}
-          - {runner: windows-2025, target: x86_64-pc-windows-msvc}
-          - {runner: windows-11-arm, target: aarch64-pc-windows-msvc}
-          - {runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
-          - {runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     steps:
@@ -57,29 +116,164 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
-          python-version: '3.13'
-      - name: Check Windows grants across accounts and process lifetimes
-        if: runner.os == 'Windows'
-        shell: pwsh
+          python-version: "3.13"
+      # The two original seed archives already contain their native tools.
+      - name: Restore the signed installer containing native WAC and wasm-tools
+        if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-unknown-linux-gnu'
+        id: tool-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/qualified-tool-installer
+          key: fastgentic-signed-tools-v0.2.0-${{ matrix.target }}
+      - name: Set up precompiled cargo-binstall
+        if: steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true'
+        uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
+        with:
+          version: v1.29.0
+      - name: Download the signed tool installer
+        if: steps.tool-cache.outcome == 'success' && steps.tool-cache.outputs.cache-hit != 'true'
+        shell: bash
         run: |
-          rustc --edition=2024 --test scripts/distribution/test-windows-grants.rs -o "$env:RUNNER_TEMP/ownership.exe"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "$env:RUNNER_TEMP/ownership.exe"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/ownership.exe"
+          mkdir -p target/qualified-tool-installer
+          cargo-binstall --no-confirm --no-track --no-symlinks --disable-telemetry --only-signed \
+            --strategies crate-meta-data --targets "${{ matrix.target }}" \
+            --install-path target/qualified-tool-installer fastgentic@0.2.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: cloud-ingress-amd64
+          path: target/cloud-tools
+      - name: Validate the artifact inspection test fixtures
+        run: python scripts/distribution/test_inspect_payload.py
+      - name: Install Linux execution tracer
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: sudo apt-get update -qq && sudo apt-get install -y strace
       - name: Build and run the signed travel application with the packaged CLI
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/distribution/build.py ${{ matrix.target }} ${{ needs.version.outputs.version }}
+        run: cargo run --locked -p fastgentic-distribution -- build ${{ matrix.target }} ${{ needs.version.outputs.version }}
+      - name: Exercise the installed local server and authenticated client
+        shell: bash
+        run: |
+          asset=(dist/main/fastgentic-*)
+          test "${#asset[@]}" = 1
+          python scripts/distribution/test_packaged_service.py "${asset[0]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: engines-${{ matrix.target }}
+          path: dist/qualification/engines-*.json
+          if-no-files-found: error
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exercise the signed buyer-firm transaction with the packaged CLI
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          mkdir "$RUNNER_TEMP/buyer-firm-cli"
+          ln -s "$GITHUB_WORKSPACE/dist/main/fastgentic-x86_64-unknown-linux-gnu" "$RUNNER_TEMP/buyer-firm-cli/fastgentic"
+          PATH="$RUNNER_TEMP/buyer-firm-cli:$PATH" node examples/conveyancing/buyerfunding/check.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: binary-${{ matrix.target }}
           path: dist/main/fastgentic-*
           if-no-files-found: error
           retention-days: 7
+  preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, windows-grants, build]
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: binary-*
+          path: dist/main
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Sign and verify the six native preview assets
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
+      - name: Install the pinned cargo-binstall validator
+        run: |
+          curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
+          echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $RUNNER_TEMP/binstall.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$RUNNER_TEMP" cargo-binstall
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Verify public assets and publish the native preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }} --preview
+  production-fixture:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: [self-hosted, macOS, ARM64, fastgentic-p3]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: binary-aarch64-apple-darwin
+          path: dist/qualification
+      - name: Build and restart the release image against isolated TLS PostgreSQL
+        shell: bash
+        run: |
+          set -eu
+          : "${FASTGENTIC_QUALIFIED_ASSETS:?configure the qualified assets directory}"
+          : "${LIMA_HOME:?configure the isolated PostgreSQL qualification VM}"
+          for f in pr-10/durable-profile/infrastructure.wasm x86_64-unknown-linux-gnu/release/fastgentic-host x86_64-unknown-linux-musl/release/fastgentic-ingress; do
+            mkdir -p "target/$(dirname "$f")"
+            cp "$FASTGENTIC_QUALIFIED_ASSETS/$f" "target/$f"
+          done
+          export XDG_CACHE_HOME="$RUNNER_TEMP/fg-cache-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          chmod +x dist/qualification/fastgentic-aarch64-apple-darwin
+          dist/qualification/fastgentic-aarch64-apple-darwin doctor
+          export FASTGENTIC_PACKAGING_FIXTURE="$GITHUB_WORKSPACE/dist/cloud-project"
+          cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
+          test -x "$cli"
+          python3 scripts/pr13/image-test.py "$cli"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-packaging-fixture
+          path: dist/cloud-project
+          if-no-files-found: error
+          retention-days: 1
+  production-packaging:
+    needs: production-fixture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-packaging-fixture
+          path: dist/cloud-project
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: binary-x86_64-unknown-linux-gnu
+          path: dist/qualification
+      - name: Trace production packaging without a network or Python
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y strace
+          export XDG_CACHE_HOME="$RUNNER_TEMP/fg-cache"
+          asset=dist/qualification/fastgentic-x86_64-unknown-linux-gnu
+          chmod +x "$asset"
+          "$asset" doctor
+          cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
+          test -x "$cli"
+          scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, build]
+    needs: [version, windows-grants, build, production-packaging]
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 25
@@ -96,21 +290,10 @@ jobs:
           path: dist/main
           merge-multiple: true
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
-      - name: Sign the six qualified assets
+      - name: Sign and verify the qualified release assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          test -n "$MINISIGN_SECRET_KEY" || { echo 'Configure MINISIGN_SECRET_KEY in the release environment'; exit 1; }
-          umask 077
-          key=$(mktemp)
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
-          unset MINISIGN_SECRET_KEY
-          for asset in dist/main/fastgentic-*; do
-            minisign -S -s "$key" -m "$asset" -x "$asset.sig"
-            minisign -V -p scripts/binstall/release.pub -m "$asset" -x "$asset.sig"
-          done
+        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
       - name: Install the pinned cargo-binstall validator
         run: |
           curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
@@ -123,4 +306,4 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/distribution/publish.py ${{ needs.version.outputs.version }}
+        run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }}

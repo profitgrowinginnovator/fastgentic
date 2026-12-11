@@ -70,7 +70,12 @@
           "replacement_decision"
         ]
       },
-      "message_id_field": "case_id"
+      "message_id_field": "case_id",
+      "discovery": {
+        "name": "Travel disruption assistant",
+        "description": "Research and coordinate an authorised itinerary change.",
+        "version": "1.0.0"
+      }
     }
   }
 }

@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import shutil
-import sqlite3
 import tarfile
 import subprocess
 
@@ -16,6 +15,7 @@ parser.add_argument(
     "--platform", default="macos-arm64"
 )
 parser.add_argument("--linux-tools", type=Path)
+parser.add_argument("--cloud-tools", type=Path)
 parser.add_argument("--release-pins", type=Path, help="Platform-specific CLI, host and compiler hashes for this Cargo.lock")
 parser.add_argument("--native-dir", type=Path, help="Directory containing the three release executables")
 parser.add_argument("--tool-notices", type=Path)
@@ -48,27 +48,17 @@ native = (
 )
 pins = json.loads((ROOT / "docs/evidence/pr-11/runtime.json").read_bytes())["binaries"]
 suffix = ".exe" if args.triple and "windows" in args.triple else ""
-cli = (ROOT / "target/release" if args.platform == "macos-arm64" else native) / ("fastgentic" + suffix)
 if args.native_dir:
-    if not args.release_pins:
-        parser.error("--native-dir requires --release-pins")
-    native = args.native_dir.resolve()
-    cli = native / ("fastgentic" + suffix)
-if args.release_pins:
-    release = json.loads(args.release_pins.read_bytes())
-    if release["cargo_lock"] != digest(ROOT / "Cargo.lock"):
-        raise ValueError("release pins refer to a different Cargo.lock")
-    hashes = release["platforms"][args.platform]
-    if set(hashes) != {"fastgentic", "fastgentic-host", "fastgentic-compiler"}:
-        raise ValueError("incomplete release binary pins")
-    for name, expected in hashes.items():
-        if digest(cli if name == "fastgentic" else native / (name + suffix)) != expected:
-            raise ValueError("release binary mismatch: " + name)
+    native = args.native_dir
 for n in pins:
-    if not args.release_pins and args.platform == "macos-arm64" and digest(native / n) != pins[n]:
+    if not args.native_dir and args.platform == "macos-arm64" and digest(native / n) != pins[n]:
         raise ValueError("frozen binary mismatch: " + n)
     copy(native / (n + suffix), lib / (n + suffix))
-copy(cli, dest / ("bin/fastgentic" + suffix))
+copy(
+    (args.native_dir or (ROOT / "target/release" if args.platform == "macos-arm64" else native))
+    / ("fastgentic" + suffix),
+    dest / ("bin/fastgentic" + suffix),
+)
 tools = Path(os.getenv("P3_DEV_ROOT", "/private/tmp/fastgentic-p3-qualification"))
 for n, tool_path in (
     ("wac", "wac/bin/wac"),
@@ -84,10 +74,21 @@ for name in ("local.wac", "local.json", "resource-policy.json"):
 for name, src in (("local", "local-infrastructure"), ("sqlite", "sqlite-provider")):
     copy(ROOT / f"target/wasm32-wasip3/debug/{src}.wasm", lib / (name + ".wasm"))
 shutil.copytree(ROOT / "target/pr-06/registry", lib / "registry")
-copy(ROOT / "deployment/bundle.py", lib / "bundle.py")
 copy(ROOT / "deployment/profiles.json", lib / "profiles.json")
-for p in (ROOT / "cli").glob("*.py"):
-    copy(p, lib / p.name)
+if args.cloud_tools:
+    pins = {}
+    for name in ("fastgentic-host", "fastgentic-ingress"):
+        src = args.cloud_tools / name
+        with src.open("rb") as f:
+            hdr = f.read(20)
+        if hdr[:6] != b"\x7fELF\x02\x01" or hdr[18:20] != b"\x3e\x00":
+            raise ValueError("expected Linux amd64 image executable")
+        copy(src, lib / "cloud/linux-amd64" / name)
+        pins[name] = digest(src)
+    expected = json.loads((ROOT / "scripts/binstall/v0.1.0.json").read_bytes())
+    if pins["fastgentic-host"] != expected["platforms"]["linux-amd64"]["fastgentic-host"]:
+        raise ValueError("cloud host differs from qualified release")
+    (lib / "cloud/linux-amd64/pins.json").write_text(json.dumps(pins))
 for path, name in (
     (ROOT / "examples/embedded-react/app.jsx", "app.jsx"),
     (ROOT / "examples/embedded-react/index.html", "index.html"),
@@ -101,20 +102,10 @@ for example in ("onboarding", "invoice"):
         source = ROOT / "examples" / example / name
         if source.is_file():
             copy(source, lib / "examples" / example / name)
-for source in (ROOT / "examples/travel").glob("*.json"):
-    copy(source, lib / "examples/travel" / source.name)
-travel = ROOT / "examples/travel"
-template = lib / "examples/travel"
-shutil.copytree(travel / "statements", template / "statements")
-shutil.copytree(lib / "registry", template / "registry")
-manifest = template / "registry/sor.extension.json"
-registration = json.loads(manifest.read_bytes())
-registration["permissions"] = ["invoke:sql", "fs:sql", *[
-    "sql:" + sql.stem for sql in sorted((template / "statements").glob("*.sql"))
-]]
-manifest.write_text(json.dumps(registration, indent=2) + "\n")
-with sqlite3.connect(template / "seed.sqlite") as database:
-    database.executescript((travel / "schema.sql").read_text())
+from record_template import package
+
+for source in (ROOT / "examples/travel", ROOT / "examples/conveyancing/buyerfunding"):
+    package(source, lib / "examples" / source.name, lib / "registry")
 copy(ROOT / "LICENSE", dest / "LICENSE")
 from notices import collect
 

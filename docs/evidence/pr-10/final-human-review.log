@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 180, in <module>
+    with_model(lambda work: qualify(work, wasm, backend), address=backend)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/with_model.py", line 54, in main
+    raise TimeoutError("model startup")
+TimeoutError: model startup

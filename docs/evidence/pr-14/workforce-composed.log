@@ -1,0 +1,16 @@
+signed workforce rejected {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+
+signed workforce rejected exclusive resource unavailable
+
+signed workforce rejected {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+
+signed workforce rejected {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+
+signed workforce rejected {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+
+Signed workforce SDK: unauthorised claim rejected; concurrent claims produced one winner; stale revision, unknown document and duplicate submission rejected.
+Independent database read verified the reviewer and exact submitted document digest.

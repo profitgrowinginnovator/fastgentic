@@ -1,7 +1,11 @@
+mod bundle;
+mod cloud;
+mod image;
 mod local;
 mod profile;
 mod sdk;
 mod sdk_server;
+mod site;
 use super::{Action, Cli, Failure};
 use ed25519_dalek::{
     Signer, SigningKey,
@@ -393,22 +397,105 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
     )
 }
 pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
+    if let Action::CloudPreflight { project } = &cli.command {
+        let report = cloud::preflight(project).await?;
+        if report["activation_risks"]
+            .as_array()
+            .is_some_and(|risks| !risks.is_empty())
+        {
+            return Err(format!(
+                "{}\nResolve the reported project-wide side effects before enabling APIs.",
+                report
+            )
+            .into());
+        }
+        return Ok(Some(report));
+    }
+    if let Action::Bundle {
+        directory,
+        output,
+        signing_key,
+    } = &cli.command
+    {
+        let key = SigningKey::from_pkcs8_pem(&fs::read_to_string(signing_key)?)?;
+        return Ok(Some(
+            json!({"layout":output,"manifest":bundle::build(directory,output,&key)?}),
+        ));
+    }
     if let Action::PackageProfile { options } = &cli.command {
         return Ok(Some(profile::package(options)?));
     }
-    if !matches!(
-        &cli.command,
-        Action::Sdk { .. }
-            | Action::Doctor
-            | Action::Init { .. }
-            | Action::Build { .. }
-            | Action::Validate { .. }
-            | Action::Test { .. }
-            | Action::Run { .. }
-            | Action::Resume { .. }
-            | Action::Invoke { .. }
-            | Action::Reset { .. }
-    ) {
+    if let Action::Site { directory, action } = &cli.command {
+        return Ok(Some(site::operate(lib, directory, action).await?));
+    }
+    if let Action::Install {
+        layout,
+        releases,
+        trust,
+    } = &cli.command
+    {
+        return Ok(Some(bundle::install(layout, releases, trust)?));
+    }
+    if let Action::Deploy {
+        artifact,
+        cloud,
+        dry_run,
+        yes,
+    } = &cli.command
+    {
+        let config = read("fastgentic.json")?;
+        return Ok(Some(
+            cloud::deploy(lib, cloud, &config["gcp"], artifact, *dry_run, *yes).await?,
+        ));
+    }
+    if let Action::Rollback {
+        cloud,
+        revision,
+        dry_run,
+        yes,
+    } = &cli.command
+    {
+        let config = if Path::new("fastgentic.json").try_exists()? {
+            read("fastgentic.json")?
+        } else {
+            json!({})
+        };
+        return Ok(Some(
+            cloud::rollback(cloud, &config["gcp"], revision, *dry_run, *yes).await?,
+        ));
+    }
+    if let Action::Status { cloud } | Action::Logs { cloud } = &cli.command {
+        let config = if Path::new("fastgentic.json").try_exists()? {
+            read("fastgentic.json")?
+        } else {
+            json!({})
+        };
+        return Ok(Some(
+            cloud::observe(
+                cloud,
+                &config["gcp"],
+                matches!(cli.command, Action::Logs { .. }),
+            )
+            .await?,
+        ));
+    }
+    let oci =
+        matches!(&cli.command,Action::Package{target,..} if target=="oci" || target=="cloud-run");
+    if !oci
+        && !matches!(
+            &cli.command,
+            Action::Sdk { .. }
+                | Action::Doctor
+                | Action::Init { .. }
+                | Action::Build { .. }
+                | Action::Validate { .. }
+                | Action::Test { .. }
+                | Action::Run { .. }
+                | Action::Resume { .. }
+                | Action::Invoke { .. }
+                | Action::Reset { .. }
+        )
+    {
         return Ok(None);
     }
     if cli.verbose {
@@ -514,6 +601,14 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
             local::client(json!({"op":"resume","execution":execution})).await?
         }
         Action::Reset { yes } => local::reset(*yes)?,
+        Action::Package {
+            artifact,
+            output,
+            target,
+        } if target == "cloud-run" => image::package(lib, &config["gcp"], artifact, output).await?,
+        Action::Package {
+            artifact, output, ..
+        } => bundle::package(lib, &config, artifact, output).await?,
         Action::Sdk {
             action:
                 crate::SdkAction::Serve {
@@ -521,6 +616,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                     port,
                     token_file,
                     web_assets,
+                    principal_digests,
                     state_dir,
                 },
         } => {
@@ -531,6 +627,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 token_file,
                 web_assets.as_deref(),
                 state_dir.as_deref(),
+                principal_digests.as_deref(),
             )
             .await?;
             Value::Null

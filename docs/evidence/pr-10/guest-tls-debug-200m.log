@@ -1,0 +1,9 @@
+trusted 1  {"event":"invocation-finished","depth":0}
+{"code":"exhausted","retryable":false}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/probe-tls.py", line 123, in <module>
+    check(Path(tmp))
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/probe-tls.py", line 110, in check
+    assert p.returncode == 0 and json.loads(p.stdout) == {
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

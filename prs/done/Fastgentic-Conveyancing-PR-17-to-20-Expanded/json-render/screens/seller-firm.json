@@ -1,0 +1,42 @@
+{
+  "role": "seller-firm",
+  "title": "Sale legal workspace",
+  "subtitle": "Manage contracts, enquiries and completion readiness.",
+  "components": [
+    {
+      "id": "ProcessTimeline",
+      "type": "ProcessTimeline",
+      "binding": "milestones"
+    },
+    {
+      "id": "HumanTaskInbox",
+      "type": "HumanTaskInbox",
+      "binding": "tasks"
+    },
+    {
+      "id": "EvidencePanel",
+      "type": "EvidencePanel",
+      "binding": "findings"
+    },
+    {
+      "id": "DocumentViewer",
+      "type": "DocumentViewer",
+      "binding": "documents"
+    },
+    {
+      "id": "DocumentComparison",
+      "type": "DocumentComparison",
+      "binding": "documents"
+    },
+    {
+      "id": "RiskAssessment",
+      "type": "RiskAssessment",
+      "binding": "blockers"
+    },
+    {
+      "id": "AgentChat",
+      "type": "AgentChat",
+      "binding": "messages"
+    }
+  ]
+}

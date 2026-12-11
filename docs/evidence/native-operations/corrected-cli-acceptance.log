@@ -1,0 +1,24 @@
+--version 0 0.027
+--help 0 0.026
+init hello 0 0.028
+init hello 1 0.037
+validate application.json 0 2.158
+build application.json -o application.wasm 0 2.068
+inspect application.wasm 0 9.857
+validate infrastructure.json 0 0.179
+build infrastructure.json -o infrastructure.wasm 0 0.197
+inspect infrastructure.wasm 0 56.589
+export application.wasm -o exported.json 0 9.785
+build exported.json -o rebuilt.wasm 0 2.091
+export rebuilt.wasm -o second.json 0 9.74
+test application.json 0 77.745
+invoke hello.echo --input input.json 0 4.385
+invocation {'execution': 'local-45859-1796755794861232000', 'failure': None, 'output_json': '{"message":"hello"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+build checkpoint.json -o checkpoint.wasm 0 3.415
+invoke hello.echo --input input.json 0 4.327
+resume local-49911-1796755869306019000 0 4.313
+package application.wasm --target oci 0 136.938
+test bad-test.json 1 75.856
+validate invalid.json 1 0.077
+inspect application.wasm 1 0.03
+quickstart and negative controls seconds 602.436

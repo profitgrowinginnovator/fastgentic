@@ -1,0 +1,13 @@
+{
+  "directory": "/private/tmp/fg-example-nfppjaon/project",
+  "environment": "local"
+}
+fastgentic run application.wasm --deployment deployment.json --identity noc
+fastgentic invoke network.topology --input input.json
+test application.wasm --deployment deployment.json --identity noc --cases cases.json 0 10.901
+invoke network.topology --input input.json 0 26.686
+network {'execution': 'local-74457-1796663380404897000', 'failure': None, 'output_json': '{"engineer":"field-tech","link":"down","node":"edge-a"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/example-runs.py", line 73, in <module>
+    raise RuntimeError("model startup failed")
+RuntimeError: model startup failed

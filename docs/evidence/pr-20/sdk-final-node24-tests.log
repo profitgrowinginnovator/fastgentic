@@ -1,0 +1,59 @@
+npm notice run test
+npm notice run npm run build && node --test tests/*.test.mjs
+npm notice run build
+npm notice run tsc -b packages/client packages/react packages/react-native
+✔ only installed component versions can render and dispatch validated actions (4.251208ms)
+✔ incremental UTF-8 decoding, CRLF and run correlation (44.399875ms)
+✔ reject incomplete, unrelated and malformed streams without repeating a POST (5.665292ms)
+✔ credential origin restrictions and abort (0.860666ms)
+✔ resume validates the returned execution and never retries rejected actions (2.958375ms)
+✔ reject a mismatched execution, unoffered control and invalid event cursor (1.390208ms)
+✔ concurrent SDK reads share credential renewal and a later call can refresh (53.217042ms)
+✔ opening review notes binds the evidence digest and revision to the response (2.497417ms)
+✔ attested document import transmits the original and task revision (16.033541ms)
+✔ event delivery validates the reference and the durable receipt (2.509084ms)
+✔ invoice and network share authorised graph presentation without fabricated metrics (37.4665ms)
+✔ duplicate executions, privileged fields and unsupported protocol types fail closed (5.126875ms)
+✔ invoice and network share bounded redacted inspection (27.603958ms)
+✔ drift, repeated cursors, malformed pages and exhausted budgets fail (0.772708ms)
+✔ cancellation and denial stop without retries (1.43425ms)
+✔ view rejects privileged fields and escapes labels (4.660208ms)
+✔ authenticated client renews credentials per page and sends fixed read-only requests (53.336125ms)
+✔ client inspection preserves HTTP denial and cancels before transport (0.832958ms)
+✔ snapshot subscription coalesces duplicates, catches up after a transient read and stops on loss of authority (286.360875ms)
+✔ a signed-out or expired subscription performs no further reads (0.456333ms)
+✔ actual protocol metadata is retained while auth, params and payloads are discarded (41.877042ms)
+✔ unknown response status and protocol version remain unavailable after a transport failure (0.362875ms)
+✔ the same catalogue renders invoice and network fields without disclosing other record values (26.46475ms)
+✔ unsupported types, remote references, duplicate fields and malformed amounts fail closed (1.218125ms)
+✔ invoice and incident tasks share a versioned allowlisted action presentation (12.903708ms)
+✔ maintenance scheduling binds only authorised fields and locks an agreed date (23.705875ms)
+✔ published presentation schemas identify their version and reject unknown properties (15.111334ms)
+✔ invoice progress uses the same process timeline and falls back for a stopped process (5.8265ms)
+✔ the generic table renders only bound incident fields and rejects duplicate row identities (8.032125ms)
+✔ document viewers escape supplied text and reject unauthenticated archive references (14.141833ms)
+✔ invoice breakdown binds only declared minor units and preserves signed amounts (8.549208ms)
+✔ invoice upload controls declare bounded types, an accessible label and a disabled state (3.151292ms)
+✔ network incident form exposes only configured inputs and actions (2.174084ms)
+✔ incident milestones count only known reached stages (1.923417ms)
+✔ generic invoice and incident inboxes bind only installed actions and bounded task references (7.249375ms)
+✔ incident evidence accepts versioned identifiers, rejects resource URLs and renders findings as text (2.945875ms)
+✔ quote comparisons bind only declared fields across increasing revisions (7.802916ms)
+✔ incident notifications reject duplicate cursors and safely render untrusted text (1.28ms)
+✔ invoice approval requires a reason and a locally installed decision (3.550625ms)
+✔ incident chat escapes model text, scopes actions and restricts execution states (3.517042ms)
+✔ the external editor bridge rejects path and URL filenames and invalid digests (2.557291ms)
+✔ network incident audit enforces ordered revisions and status codes (1.964292ms)
+✔ invoice and network share a manifest runner with audited synthetic identity and explicit human pause (6.140458ms)
+✔ uncertain outcomes halt instead of retrying a mutation (0.619833ms)
+✔ unknown versions, actor policy escalation, references and unbounded budgets fail (0.559417ms)
+✔ cancellation before intent performs no operation or audit (0.390625ms)
+✔ caller mutations cannot change the active scenario policy (0.703625ms)
+ℹ tests 47
+ℹ suites 0
+ℹ pass 47
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 969.664

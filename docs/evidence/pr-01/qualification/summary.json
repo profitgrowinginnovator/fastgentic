@@ -1,0 +1,419 @@
+{
+  "commands": [
+    {
+      "name": "rust",
+      "command": [
+        "rustc",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "-vV"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.209
+    },
+    {
+      "name": "target-spec",
+      "command": [
+        "rustc",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "-Z",
+        "unstable-options",
+        "--print",
+        "target-spec-json",
+        "--target",
+        "wasm32-wasip3"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.107
+    },
+    {
+      "name": "clang",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin/clang",
+        "--version"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.862
+    },
+    {
+      "name": "lld",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin/wasm-ld",
+        "--version"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.073
+    },
+    {
+      "name": "component-linker",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin/wasm-component-ld",
+        "--version"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.19
+    },
+    {
+      "name": "sysroot-search",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos/bin/wasm32-wasip3-clang",
+        "-print-search-dirs"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.05
+    },
+    {
+      "name": "wac",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wac/bin/wac",
+        "--version"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.616
+    },
+    {
+      "name": "wasm-tools",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "--version"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.167
+    },
+    {
+      "name": "wasmtime",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasmtime-v48.0.11-aarch64-macos/wasmtime",
+        "--version"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.426
+    },
+    {
+      "name": "format",
+      "command": [
+        "cargo",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "fmt",
+        "--manifest-path",
+        "spikes/p3/Cargo.toml",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.257
+    },
+    {
+      "name": "clippy-host",
+      "command": [
+        "cargo",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "clippy",
+        "--manifest-path",
+        "spikes/p3/Cargo.toml",
+        "-p",
+        "p3-feasibility-host",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.932
+    },
+    {
+      "name": "clippy-guests",
+      "command": [
+        "cargo",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "clippy",
+        "--manifest-path",
+        "spikes/p3/Cargo.toml",
+        "--target",
+        "wasm32-wasip3",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.324
+    },
+    {
+      "name": "build",
+      "command": [
+        "cargo",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "build",
+        "--manifest-path",
+        "spikes/p3/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--target",
+        "wasm32-wasip3"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.402
+    },
+    {
+      "name": "validate-producer",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "validate",
+        "--features",
+        "all",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_producer.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.026
+    },
+    {
+      "name": "wit-producer",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "component",
+        "wit",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_producer.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.028
+    },
+    {
+      "name": "validate-consumer",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "validate",
+        "--features",
+        "all",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_consumer.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.029
+    },
+    {
+      "name": "wit-consumer",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "component",
+        "wit",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_consumer.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.034
+    },
+    {
+      "name": "invoke-producer",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasmtime-v48.0.11-aarch64-macos/wasmtime",
+        "run",
+        "-W",
+        "component-model-async=y,component-model-threading=y",
+        "-S",
+        "p3=y,http=y",
+        "--invoke",
+        "exchange([0, 42, 255])",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_producer.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.043
+    },
+    {
+      "name": "compose",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wac/bin/wac",
+        "compose",
+        "spikes/p3/compose.wac",
+        "--dep",
+        "fastgentic:producer=/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_producer.wasm",
+        "--dep",
+        "fastgentic:consumer=/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_consumer.wasm",
+        "-o",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/composed.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.037
+    },
+    {
+      "name": "validate-composed",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "validate",
+        "--features",
+        "all",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/composed.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.03
+    },
+    {
+      "name": "wit-composed",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "component",
+        "wit",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/composed.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.03
+    },
+    {
+      "name": "build-negative",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "parse",
+        "spikes/p3/toolchain/incompatible.wat",
+        "-o",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/incompatible.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.027
+    },
+    {
+      "name": "reject-incompatible",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wac/bin/wac",
+        "compose",
+        "spikes/p3/compose.wac",
+        "--dep",
+        "fastgentic:producer=/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/incompatible.wasm",
+        "--dep",
+        "fastgentic:consumer=/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/wasm32-wasip3/debug/p3_consumer.wasm",
+        "-o",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/rejected.wasm"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "passed": true,
+      "seconds": 0.03
+    },
+    {
+      "name": "build-host",
+      "command": [
+        "cargo",
+        "+nightly-2026-12-05-aarch64-apple-darwin",
+        "build",
+        "--manifest-path",
+        "spikes/p3/Cargo.toml",
+        "-p",
+        "p3-feasibility-host",
+        "--locked",
+        "--offline"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.389
+    },
+    {
+      "name": "runtime",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/run-p3-fixtures.py",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/target/evidence/composed.wasm"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 9.718
+    },
+    {
+      "name": "audit",
+      "command": [
+        "cargo",
+        "audit",
+        "--db",
+        "/private/tmp/fastgentic-p3-qualification/advisory-db",
+        "--no-fetch",
+        "--file",
+        "spikes/p3/Cargo.lock",
+        "--json"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "passed": true,
+      "seconds": 0.826
+    }
+  ],
+  "gate": "PASS: executable feasibility; owner review required",
+  "source_sha256": {
+    "scripts/install-p3-toolchain.py": "7a5e06c490d5e6bd83e284695a8977b160d843161fcb977b1bb6a1112322899d",
+    "scripts/probe-p3.py": "e32069c4c3ca760e11ec688e690ea9b71db7d161985a435f1aad134bf7d0b94c",
+    "scripts/run-p3-fixtures.py": "ce171fe0d722f1490880dd9145184b3d7b7e185576e0c390f5db56894db17572",
+    "spikes/p3/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "spikes/p3/Cargo.lock": "7918f4903f58d5cfc9912ec7d5c0fe814ffa5774049f0138f520b4973c5965f8",
+    "spikes/p3/Cargo.toml": "3d4ed9071d0298842b0d53d4f100a395fae1910c24b52a2cff120e4d61bef3a9",
+    "spikes/p3/README.md": "2c1307772460071496a900cd07b4acf131171b679234ce873fd817e3cae4456d",
+    "spikes/p3/compose.wac": "2756ff2dc1333be9b7a1775dc7dc0b97b8f2e8740b4ebca99434b54e7a25b892",
+    "spikes/p3/consumer/Cargo.toml": "0083748d0f2d1b0403cc4b58a7df8723d060c09f8bcb3b52b093c2ffe397a727",
+    "spikes/p3/consumer/build.rs": "9e02079565ad0b3a8059e19fd5534359aa48931aaa1805cb65102b23952b93f0",
+    "spikes/p3/consumer/src/main.rs": "e8fec638192f557e5f3f3457a423fee6042be3fbc78b67a3ad1b082ade2e6cbf",
+    "spikes/p3/host/Cargo.toml": "e6ef19b30938ac1de5538704f7cbd0e31cb23c7280920dcd0e3834f9a6c66b0a",
+    "spikes/p3/host/src/main.rs": "dc365fad1d6e54d3bf652d6dab7dd25c3ed2cefd15512af08c516c026615791b",
+    "spikes/p3/host/src/tls.rs": "35b3d234ef9360265afedeae245afbed2df32a1b71dedb7e0f6f22549c84f75b",
+    "spikes/p3/producer/Cargo.toml": "2fcf1290c30f9b9b0d08f9c420d4f0a212a654b110d4f27edf231f2aa426e968",
+    "spikes/p3/producer/build.rs": "f99d7806bf37be54a9e13952b7395f496d4cf6cf96944f25aee129a9d9eae95a",
+    "spikes/p3/producer/src/main.rs": "76e17ee0871f443d8a961fbe5937cafa0ef26805fe43d2754592a509315191e1",
+    "spikes/p3/rust-toolchain.toml": "4d7270ef07d9003290936834a982a0a85f7ea62644975b78ce3f9c3701233299",
+    "spikes/p3/toolchain/artifacts.json": "a4b667fbb3497fa1eef70d7f6d725bc2278c956cf11e733de3db45e85a549c3f",
+    "spikes/p3/toolchain/incompatible.wat": "ca60ca63d62c9e42a78c01f6131443d0f17f3f0553612e110d01be209c2a6821",
+    "spikes/p3/toolchain/sdk-release.json": "193255453311a3e48344e8aea15cabdf440da2536ceb480f8af286f27b9a0fe3",
+    "spikes/p3/wit/probe.wit": "e32256d5b11fc59dc77a12e5bef33c53bf3ae006f9c77dfdf950ac417ad7c9c6"
+  },
+  "artifact_sha256": {
+    "spikes/p3/target/wasm32-wasip3/debug/p3_producer.wasm": "f35a8dec305b87bba4da071b2da5baf84bc0e0aeada9265b6d028d9147f5af57",
+    "spikes/p3/target/wasm32-wasip3/debug/p3_consumer.wasm": "0cbd8695000bc7d8b31e199b59bf8cc8cacdd8f66274b2e8254faedf841edeb3",
+    "spikes/p3/target/evidence/composed.wasm": "f25a76cf32732479033f5a2304194c6251ff4f16b32d5b0b50c5976cd7785844"
+  },
+  "artifact_bytes": {
+    "spikes/p3/target/wasm32-wasip3/debug/p3_producer.wasm": 3512476,
+    "spikes/p3/target/wasm32-wasip3/debug/p3_consumer.wasm": 4226007,
+    "spikes/p3/target/evidence/composed.wasm": 7748033
+  }
+}

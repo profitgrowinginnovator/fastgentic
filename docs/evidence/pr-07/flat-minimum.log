@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 3.36s
+     Running tests/routing_capacity.rs (target/debug/build/fastgentic-compiler/992af9c694d00686/out/routing_capacity-992af9c694d00686)
+
+running 1 test
+memories=1 tables=16: resource limit exceeded: memory count too high at 2
+memories=2 tables=16: resource limit exceeded: memory count too high at 3
+memories=3 tables=16: resource limit exceeded: memory count too high at 4
+memories=4 tables=16: resource limit exceeded: memory count too high at 5
+memories=5 tables=16: resource limit exceeded: memory count too high at 6
+memories=16 tables=1: resource limit exceeded: table count too high at 2
+memories=16 tables=2: resource limit exceeded: table count too high at 3
+memories=16 tables=3: resource limit exceeded: table count too high at 4
+memories=16 tables=4: resource limit exceeded: table count too high at 5
+memories=16 tables=5: resource limit exceeded: table count too high at 6
+memories=16 tables=6: resource limit exceeded: table count too high at 7
+memories=16 tables=7: resource limit exceeded: table count too high at 8
+memories=16 tables=8: resource limit exceeded: table count too high at 9
+memories=16 tables=9: resource limit exceeded: table count too high at 10
+instances=32 minimum memories=6 tables=10
+all four native async step calls passed
+test compare_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.45s
+

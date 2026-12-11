@@ -1,0 +1,6 @@
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1.52s
+bb5839473f79d773e175609012aa868e1a2bdcd3076cbf131c2a9d4ad6450887
+cbdfa3f2ea88a8628672bd665164209f69280812e10af675b2724fafc2e55352
+   Compiling fastgentic-local-infrastructure v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/infrastructure/local)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 3.81s
+{"fastgentic-host": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25", "fastgentic-compiler": "a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a", "network": "21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8", "dispatch": "1ba1dd76c8ba85c3fc7fe90e2abea485183a2209f6ed9ca46d0fc35dd1d0ebd3", "infrastructure": "a5a9adcfe14c78e0fd848e5f97c9c5aeecd8113fbbba807778b9687b119e9feb"}

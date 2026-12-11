@@ -1,0 +1,1 @@
+{"firm":"warehouse","worker":"triage","citations":[{"id":"handling","version":1}],"model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","status":"draft","text":"Hold the parcel for inspection.","tokens":{"input":147,"output":17},"execution":"local-5622-1796851011154074000","digest":"da6a48624493d4df584f22d707e3d5ad10c0af85f83d1fa8d5ac1a8fab007566"}

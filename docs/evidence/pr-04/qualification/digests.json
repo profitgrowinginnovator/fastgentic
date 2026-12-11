@@ -1,0 +1,6 @@
+{
+  "crash-host": "da5552863db06dc480b57389f863883731510ec1ab69396f26b12e60762af992",
+  "kernel-fixture.wasm": "3ffc0d026d2cc90e9536a3d91ff4e884e655f60196d0947d548e2504c4a926a5",
+  "sqlite-provider.wasm": "1f1485b95b2fc650ff80a5a21e48b6933131dea5af6c752cc40f5b1b89aff492",
+  "lowering-fixture.wasm": "24cf37bc5da31c32530191f6e02cb7453a55f1d4fd4e23919919be9e23fb357d"
+}

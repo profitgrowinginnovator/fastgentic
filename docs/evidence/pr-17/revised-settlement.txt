@@ -1,0 +1,36 @@
+Reproducible signed profile input coordinator 56e028ba2e76b35929b931564a59fc99fad43e224a05d027c71c0b67f71503df
+Joined independent buyer and seller onboarding local-55933-1796851921650001000 [
+  [Object: null prototype] {
+    id: 'child-a04dd34ef8f96bbd254a09bfa0bdab93e29e3e00f8f48e0e53afb1a9e9aa04de',
+    route: 'buyer_onboarding'
+  },
+  [Object: null prototype] {
+    id: 'child-25ee90c2895d45a413f668cee2e11e828cab8174eb5f968cb27a279e255e2d5f',
+    route: 'seller_onboarding'
+  }
+]
+Reproducible signed profile input buyerfunding 8dd61352733d230750edb10d813b45d095501746f87cc84d6b3bea300572040c
+Buyer clearance local-68357-1796852149186301000 {
+  case_id: 'FG-CONV-001',
+  cleared_reviews: 3,
+  price_pence: 61500000,
+  required_reviews: 3,
+  revision: 2,
+  status: 'ready',
+  verified_sources: 3
+} case local-60022-1796851997038771000
+reconcile local-70112-1796852183929625000
+set_date local-70768-1796852195581040000
+exchange local-71672-1796852212967480000
+date_reached local-72966-1796852236084153000
+confirm_funds local-74494-1796852265011481000
+report_fraud local-74818-1796852270775108000
+verify_payee local-75804-1796852288231030000
+report_fraud local-76053-1796852294087412000
+verify_payee local-77021-1796852311302347000
+complete local-77345-1796852317077512000
+release_keys local-77673-1796852322931844000
+release_keys local-77921-1796852328649008000
+register local-78245-1796852334361640000
+Registered case local-60022-1796851997038771000 {"case_id":"FG-CONV-001","revision":2,"stage":"registered"}
+Simulated completion, two independent fraud holds and one key release verified.

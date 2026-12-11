@@ -1,0 +1,6 @@
+search get_search_report,order_search,search_status
+identity get_check_result,request_check
+bank get_funds_confirmation,get_mortgage_status,verify_payment_details
+calendar cancel_reservation,get_availability,reserve_completion_slot
+calendar cancel_reservation,get_availability,reserve_completion_slot
+registry get_registration_status,get_signature_status,request_signature,submit_registration

@@ -1,0 +1,13 @@
+✔ only installed component versions can render and dispatch validated actions (1.813208ms)
+✔ incremental UTF-8 decoding, CRLF and run correlation (16.483667ms)
+✔ reject incomplete, unrelated and malformed streams without repeating a POST (2.014708ms)
+✔ credential origin restrictions and abort (0.468209ms)
+✔ resume validates the returned execution and never retries rejected actions (1.761958ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 77.64225

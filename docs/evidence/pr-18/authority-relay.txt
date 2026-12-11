@@ -1,0 +1,2 @@
+buyer exchange authority recorded once buyer_legal f95613b6ee3dd9f7d6b7acc55f5d84ddf2e7cc34cbcd300d7c26ac8517670de1
+seller exchange authority recorded once seller_legal 9d1f932cb4ef0c06e597da75f3d886000c8401eeee7855e7dbc59a9c5ae61ae1

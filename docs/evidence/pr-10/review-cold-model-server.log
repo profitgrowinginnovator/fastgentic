@@ -1,0 +1,2 @@
+time=2026-12-07T12:25:29.757Z level=WARN source=llama_server.go:1406 msg="client connection closed before llama-server finished loading, aborting load"
+[GIN] 2026/12/07 - 12:25:30 | 499 |     1m0s |       127.0.0.1 | POST     "/api/generate"

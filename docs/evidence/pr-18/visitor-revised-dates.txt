@@ -1,0 +1,5 @@
+Buyer and seller date proposals reconciled independently to case day 32 2
+2|buyer|1|30
+2|seller|1|32
+2|buyer|2|32
+2|32

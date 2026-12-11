@@ -1,0 +1,29 @@
+nice: setpriority: Operation not permitted
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 31.63s
+     Running tests/execution_store.rs (target/debug/build/fastgentic-kernel/38c3decbdfb8eb75/out/execution_store-38c3decbdfb8eb75)
+
+running 3 tests
+test actual_sqlite_execution_store_contract ... ok
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 770.89s
+
+     Running tests/invoice.rs (target/debug/build/fastgentic-kernel/998e3a4660626a3b/out/invoice-998e3a4660626a3b)
+
+running 1 test
+test invoice_restart_and_transactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 493.23s
+
+     Running tests/signed_runtime.rs (target/debug/build/fastgentic-kernel/771d2b9f09dd0b3f/out/signed_runtime-771d2b9f09dd0b3f)
+
+running 4 tests
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signatures_and_tampering_fail_closed ... ok
+test signed_component_identity_and_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.05s
+

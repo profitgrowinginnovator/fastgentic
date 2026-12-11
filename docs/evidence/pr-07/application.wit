@@ -1,0 +1,160 @@
+package root:component;
+
+world root {
+  import wasi:cli/environment@0.3.0;
+  import wasi:cli/exit@0.3.0;
+  import wasi:cli/types@0.3.0;
+  import wasi:cli/stdin@0.3.0;
+  import wasi:cli/stdout@0.3.0;
+  import wasi:cli/stderr@0.3.0;
+  import wasi:cli/terminal-input@0.3.0;
+  import wasi:cli/terminal-output@0.3.0;
+  import wasi:cli/terminal-stdin@0.3.0;
+  import wasi:cli/terminal-stdout@0.3.0;
+  import wasi:cli/terminal-stderr@0.3.0;
+  import wasi:clocks/types@0.3.0;
+  import wasi:clocks/monotonic-clock@0.3.0;
+  import wasi:clocks/system-clock@0.3.0;
+  import fastgentic:runtime/types@0.1.0;
+  import fastgentic:runtime/host@0.1.0;
+
+  export fastgentic:runtime/application@0.1.0;
+}
+package wasi:cli@0.3.0 {
+  interface environment {
+    get-environment: func() -> list<tuple<string, string>>;
+  }
+  interface exit {
+    exit: func(status: result);
+
+    exit-with-code: func(status-code: u8);
+  }
+  interface types {
+    enum error-code {
+      io,
+      illegal-byte-sequence,
+      pipe,
+    }
+  }
+  interface stdin {
+    use types.{error-code};
+
+    read-via-stream: func() -> tuple<stream<u8>, future<result<_, error-code>>>;
+  }
+  interface stdout {
+    use types.{error-code};
+
+    write-via-stream: func(data: stream<u8>) -> future<result<_, error-code>>;
+  }
+  interface stderr {
+    use types.{error-code};
+
+    write-via-stream: func(data: stream<u8>) -> future<result<_, error-code>>;
+  }
+  interface terminal-input {
+    resource terminal-input;
+  }
+  interface terminal-output {
+    resource terminal-output;
+  }
+  interface terminal-stdin {
+    use terminal-input.{terminal-input};
+
+    get-terminal-stdin: func() -> option<terminal-input>;
+  }
+  interface terminal-stdout {
+    use terminal-output.{terminal-output};
+
+    get-terminal-stdout: func() -> option<terminal-output>;
+  }
+  interface terminal-stderr {
+    use terminal-output.{terminal-output};
+
+    get-terminal-stderr: func() -> option<terminal-output>;
+  }
+}
+
+
+package wasi:clocks@0.3.0 {
+  interface types {
+    type duration = u64;
+  }
+  interface monotonic-clock {
+    use types.{duration};
+
+    type mark = u64;
+
+    now: func() -> mark;
+
+    wait-for: async func(how-long: duration);
+  }
+  interface system-clock {
+    record instant {
+      seconds: s64,
+      nanoseconds: u32,
+    }
+
+    now: func() -> instant;
+  }
+}
+
+
+package fastgentic:runtime@0.1.0 {
+  interface types {
+    enum error-code {
+      invalid-input,
+      denied,
+      unavailable,
+      conflict,
+      timeout,
+      unknown-effect,
+      incompatible,
+      internal,
+      cancelled,
+      exhausted,
+    }
+
+    record failure {
+      code: error-code,
+      retryable: bool,
+    }
+
+    record wait-state {
+      checkpoint: list<u8>,
+      subscription: string,
+      deadline-unix-ms: option<u64>,
+    }
+
+    variant step-result {
+      completed(list<u8>),
+      failed(failure),
+      waiting(wait-state),
+      runnable(list<u8>),
+    }
+
+    record context {
+      tenant: string,
+      actor: string,
+      execution: string,
+      capability: string,
+      deadline-unix-ms: u64,
+      trace: string,
+      idempotency: string,
+      scopes: list<string>,
+    }
+  }
+  interface host {
+    use types.{step-result};
+
+    dispatch: async func(grant: string, target: string, contract: string, input: list<u8>, effect-id: string) -> step-result;
+  }
+  interface application {
+    use types.{context, step-result};
+
+    describe: func() -> list<u8>;
+
+    export-definition: func() -> list<u8>;
+
+    step: async func(context: context, input: list<u8>, checkpoint: option<list<u8>>) -> step-result;
+  }
+}

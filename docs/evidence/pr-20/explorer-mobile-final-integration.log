@@ -1,0 +1,3 @@
+Invoice browser projection verified; switching source
+Network browser graph verified; inspecting effects
+{"result":"passed","fixtures":["invoice","network"],"signed_component_sha256":"00aa234e14758c86da8de8c55f540a2a0d634f889032acfa4f6e3f0d36af812e","host_sha256":"96841c9d297e748fec1af5afc7dc53c9ab0ab72e4cfccf4f21d9ad5029a57627","checks":["signed-owner-and-tenant-reads","foreign-and-unassigned-denied","bare-inspection-denied","graph-matches-independent-store","parent-child-link","metadata-redaction","signed-definition-download","HTTP-auth-Origin-injection","real-browser-source-switch-purge","search","signout","mobile-desktop"],"screenshots":["invoice-explorer.png","network-explorer.png","mobile-explorer.png"]}

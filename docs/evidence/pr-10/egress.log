@@ -1,0 +1,5 @@
+sql 0 {"postgres_ssl_response":"S"} {"event":"invocation-finished","depth":0}
+save 1  {"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+host 9e94dfe43e5a6bfbb28075e085c92113bdbaad49e106caab912b18dca57fa162 invoice 32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860 WAC probe 2c04408df8a1146ccb22ed9b67e7782f008ffbb6e66b37a4515a945aebe60f69

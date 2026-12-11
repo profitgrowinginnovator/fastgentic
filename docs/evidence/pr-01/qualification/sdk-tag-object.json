@@ -1,0 +1,24 @@
+{
+  "node_id": "TA_kwDOCmIlrdoAKDg2ZTExNjQ0ZjhkNjlkNzhlNDEwM2M2YzBhYmVjYjVlMzY0YzA2M2Y",
+  "sha": "86e11644f8d69d78e4103c6c0abecb5e364c063f",
+  "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/tags/86e11644f8d69d78e4103c6c0abecb5e364c063f",
+  "tagger": {
+    "name": "Alex Crichton",
+    "email": "alex@alexcrichton.com",
+    "date": "2026-08-24T19:52:43Z"
+  },
+  "object": {
+    "sha": "5a0bf653a1a06e1c18867567c5937006d3394a69",
+    "type": "commit",
+    "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/commits/5a0bf653a1a06e1c18867567c5937006d3394a69"
+  },
+  "tag": "wasi-sdk-34",
+  "message": "Release wasi-sdk-34\n",
+  "verification": {
+    "verified": false,
+    "reason": "unsigned",
+    "signature": null,
+    "payload": null,
+    "verified_at": null
+  }
+}

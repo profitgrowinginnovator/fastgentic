@@ -1,0 +1,20 @@
+{
+  "case_id": "case",
+  "findings": "Inspection period amended in the synthetic contract.",
+  "original": "9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9",
+  "outstanding_enquiries": [
+    "Has the seller confirmed the amended period?"
+  ],
+  "peer": "peer",
+  "phase": "completed",
+  "reviewed": "635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b",
+  "reviewer": "reviewer",
+  "structured_findings": [
+    {
+      "author": "reviewer",
+      "document": "9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9",
+      "reviewed": "635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b",
+      "text": "Inspection period amended in the synthetic contract."
+    }
+  ]
+}

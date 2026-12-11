@@ -54,7 +54,7 @@ async fn step(
                 "invoke:model".into(),
                 "model".into(),
                 "local.model@1".into(),
-                research::prompt(cfg, &state.case_id, &state.original)?,
+                research::prompt(cfg, &state.case_id, &state.original, None)?,
                 "analyze".into(),
             )
             .await;
@@ -92,6 +92,12 @@ async fn step(
         return Ok(result);
     };
     let reply: Value = serde_json::from_slice(&bytes).map_err(|_| ErrorCode::Incompatible)?;
+    if checkpoint.is_some() && reply["phase"] == "cancelled" {
+        if reply["case_id"] != state.case_id || reply["original"] != state.original {
+            return Err(ErrorCode::Incompatible);
+        }
+        return Err(ErrorCode::Cancelled);
+    }
     if checkpoint.is_some() && reply["phase"] == "completed" {
         if reply["case_id"] != state.case_id
             || reply["original"] != state.original

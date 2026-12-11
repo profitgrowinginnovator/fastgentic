@@ -1,0 +1,990 @@
+{
+  "machine": "macOS-26.1-arm64-arm-64bit",
+  "cpu": "Apple M3",
+  "logical_cpus": "8",
+  "ram_bytes": 17179869184,
+  "logical_test_ceiling": 805306368,
+  "rows": [
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445812031488
+      ],
+      "compile_seconds": 3.98835575,
+      "compiled_rss_vsz_bytes": [
+        35880960,
+        445819371520
+      ],
+      "kinds": 1,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 904.1934684680612,
+          "cold_calls_per_second_including_sampling": 33.08063368070976,
+          "disposed_rss_vsz_bytes": [
+            36405248,
+            445819371520
+          ],
+          "instantiation_p50_us": 799,
+          "invocation_p50_us": 462,
+          "invocation_p95_us": 462,
+          "live_rss_vsz_bytes": [
+            36421632,
+            445974773760
+          ],
+          "logical_bytes_after_call": 1179648
+        },
+        {
+          "calls_per_second_including_teardown": 1790.6449544997117,
+          "cold_calls_per_second_including_sampling": 53.30810083227272,
+          "disposed_rss_vsz_bytes": [
+            36421632,
+            445819371520
+          ],
+          "instantiation_p50_us": 780,
+          "invocation_p50_us": 334,
+          "invocation_p95_us": 334,
+          "live_rss_vsz_bytes": [
+            36536320,
+            445974773760
+          ],
+          "logical_bytes_after_call": 1179648
+        },
+        {
+          "calls_per_second_including_teardown": 1797.6170788003421,
+          "cold_calls_per_second_including_sampling": 89.50514574033376,
+          "disposed_rss_vsz_bytes": [
+            36421632,
+            445819371520
+          ],
+          "instantiation_p50_us": 682,
+          "invocation_p50_us": 327,
+          "invocation_p95_us": 327,
+          "live_rss_vsz_bytes": [
+            36536320,
+            445974773760
+          ],
+          "logical_bytes_after_call": 1179648
+        }
+      ],
+      "stores": 1,
+      "component_sha256": "039ab4adcdb4845c063db9be602e560c96826b97371409e024f16bac5c0b39a1"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811359744
+      ],
+      "compile_seconds": 4.146421583,
+      "compiled_rss_vsz_bytes": [
+        36438016,
+        445818699776
+      ],
+      "kinds": 1,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 4209.8616007998735,
+          "cold_calls_per_second_including_sampling": 758.4400344695827,
+          "disposed_rss_vsz_bytes": [
+            37126144,
+            445818699776
+          ],
+          "instantiation_p50_us": 584,
+          "invocation_p50_us": 1352,
+          "invocation_p95_us": 1466,
+          "live_rss_vsz_bytes": [
+            38174720,
+            447372722176
+          ],
+          "logical_bytes_after_call": 11796480
+        },
+        {
+          "calls_per_second_including_teardown": 4626.596638499946,
+          "cold_calls_per_second_including_sampling": 501.48565124180385,
+          "disposed_rss_vsz_bytes": [
+            37158912,
+            445818699776
+          ],
+          "instantiation_p50_us": 410,
+          "invocation_p50_us": 240,
+          "invocation_p95_us": 403,
+          "live_rss_vsz_bytes": [
+            38305792,
+            447372722176
+          ],
+          "logical_bytes_after_call": 11796480
+        },
+        {
+          "calls_per_second_including_teardown": 3568.773658738874,
+          "cold_calls_per_second_including_sampling": 444.11956604721905,
+          "disposed_rss_vsz_bytes": [
+            37175296,
+            445818699776
+          ],
+          "instantiation_p50_us": 465,
+          "invocation_p50_us": 71,
+          "invocation_p95_us": 251,
+          "live_rss_vsz_bytes": [
+            38322176,
+            447372722176
+          ],
+          "logical_bytes_after_call": 11796480
+        }
+      ],
+      "stores": 10,
+      "component_sha256": "039ab4adcdb4845c063db9be602e560c96826b97371409e024f16bac5c0b39a1"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445812129792
+      ],
+      "compile_seconds": 3.855185542,
+      "compiled_rss_vsz_bytes": [
+        36536320,
+        445819469824
+      ],
+      "kinds": 1,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 18772.292096865025,
+          "cold_calls_per_second_including_sampling": 2083.1850799951403,
+          "disposed_rss_vsz_bytes": [
+            38567936,
+            445819469824
+          ],
+          "instantiation_p50_us": 388,
+          "invocation_p50_us": 138,
+          "invocation_p95_us": 391,
+          "live_rss_vsz_bytes": [
+            44204032,
+            453589581824
+          ],
+          "logical_bytes_after_call": 58982400
+        },
+        {
+          "calls_per_second_including_teardown": 18819.391802423488,
+          "cold_calls_per_second_including_sampling": 2052.9033185182143,
+          "disposed_rss_vsz_bytes": [
+            38666240,
+            445819469824
+          ],
+          "instantiation_p50_us": 430,
+          "invocation_p50_us": 128,
+          "invocation_p95_us": 301,
+          "live_rss_vsz_bytes": [
+            44400640,
+            453589581824
+          ],
+          "logical_bytes_after_call": 58982400
+        },
+        {
+          "calls_per_second_including_teardown": 19069.71085360221,
+          "cold_calls_per_second_including_sampling": 1524.696298793636,
+          "disposed_rss_vsz_bytes": [
+            38666240,
+            445819469824
+          ],
+          "instantiation_p50_us": 446,
+          "invocation_p50_us": 133,
+          "invocation_p95_us": 284,
+          "live_rss_vsz_bytes": [
+            44400640,
+            453589581824
+          ],
+          "logical_bytes_after_call": 58982400
+        }
+      ],
+      "stores": 50,
+      "component_sha256": "039ab4adcdb4845c063db9be602e560c96826b97371409e024f16bac5c0b39a1"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811736576
+      ],
+      "compile_seconds": 15.919428042,
+      "compiled_rss_vsz_bytes": [
+        67158016,
+        445825712128
+      ],
+      "kinds": 2,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 695.0477845351868,
+          "cold_calls_per_second_including_sampling": 83.05073245347725,
+          "disposed_rss_vsz_bytes": [
+            67682304,
+            445825712128
+          ],
+          "instantiation_p50_us": 1116,
+          "invocation_p50_us": 1133,
+          "invocation_p95_us": 1133,
+          "live_rss_vsz_bytes": [
+            67829760,
+            446207606784
+          ],
+          "logical_bytes_after_call": 3538944
+        },
+        {
+          "calls_per_second_including_teardown": 1349.4511782058237,
+          "cold_calls_per_second_including_sampling": 74.22779709267533,
+          "disposed_rss_vsz_bytes": [
+            67698688,
+            445825712128
+          ],
+          "instantiation_p50_us": 1776,
+          "invocation_p50_us": 463,
+          "invocation_p95_us": 463,
+          "live_rss_vsz_bytes": [
+            67944448,
+            446207606784
+          ],
+          "logical_bytes_after_call": 3538944
+        },
+        {
+          "calls_per_second_including_teardown": 1032.301754190371,
+          "cold_calls_per_second_including_sampling": 63.11305258080948,
+          "disposed_rss_vsz_bytes": [
+            67698688,
+            445825712128
+          ],
+          "instantiation_p50_us": 1864,
+          "invocation_p50_us": 543,
+          "invocation_p95_us": 543,
+          "live_rss_vsz_bytes": [
+            67944448,
+            446207606784
+          ],
+          "logical_bytes_after_call": 3538944
+        }
+      ],
+      "stores": 1,
+      "component_sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811572736
+      ],
+      "compile_seconds": 16.193050333,
+      "compiled_rss_vsz_bytes": [
+        66600960,
+        445825548288
+      ],
+      "kinds": 2,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 931.485340935744,
+          "cold_calls_per_second_including_sampling": 79.10917749998292,
+          "disposed_rss_vsz_bytes": [
+            67715072,
+            445825548288
+          ],
+          "instantiation_p50_us": 1208,
+          "invocation_p50_us": 3895,
+          "invocation_p95_us": 4886,
+          "live_rss_vsz_bytes": [
+            69992448,
+            449644494848
+          ],
+          "logical_bytes_after_call": 35389440
+        },
+        {
+          "calls_per_second_including_teardown": 7092.198581560284,
+          "cold_calls_per_second_including_sampling": 92.91981919996091,
+          "disposed_rss_vsz_bytes": [
+            67731456,
+            445825548288
+          ],
+          "instantiation_p50_us": 1061,
+          "invocation_p50_us": 357,
+          "invocation_p95_us": 505,
+          "live_rss_vsz_bytes": [
+            70189056,
+            449644494848
+          ],
+          "logical_bytes_after_call": 35389440
+        },
+        {
+          "calls_per_second_including_teardown": 8214.67913874018,
+          "cold_calls_per_second_including_sampling": 159.32298184304315,
+          "disposed_rss_vsz_bytes": [
+            67846144,
+            445825548288
+          ],
+          "instantiation_p50_us": 1088,
+          "invocation_p50_us": 332,
+          "invocation_p95_us": 516,
+          "live_rss_vsz_bytes": [
+            70303744,
+            449644494848
+          ],
+          "logical_bytes_after_call": 35389440
+        }
+      ],
+      "stores": 10,
+      "component_sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811703808
+      ],
+      "compile_seconds": 12.979687291,
+      "compiled_rss_vsz_bytes": [
+        67420160,
+        445825679360
+      ],
+      "kinds": 2,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 9170.94644167278,
+          "cold_calls_per_second_including_sampling": 2230.4334887633213,
+          "disposed_rss_vsz_bytes": [
+            70565888,
+            445825679360
+          ],
+          "instantiation_p50_us": 960,
+          "invocation_p50_us": 279,
+          "invocation_p95_us": 2001,
+          "live_rss_vsz_bytes": [
+            82755584,
+            464920412160
+          ],
+          "logical_bytes_after_call": 176947200
+        },
+        {
+          "calls_per_second_including_teardown": 10301.933178364787,
+          "cold_calls_per_second_including_sampling": 2450.474921643614,
+          "disposed_rss_vsz_bytes": [
+            70746112,
+            445825679360
+          ],
+          "instantiation_p50_us": 1130,
+          "invocation_p50_us": 270,
+          "invocation_p95_us": 1249,
+          "live_rss_vsz_bytes": [
+            83034112,
+            464920412160
+          ],
+          "logical_bytes_after_call": 176947200
+        },
+        {
+          "calls_per_second_including_teardown": 9558.78374800293,
+          "cold_calls_per_second_including_sampling": 2192.205280908527,
+          "disposed_rss_vsz_bytes": [
+            70746112,
+            445825679360
+          ],
+          "instantiation_p50_us": 1225,
+          "invocation_p50_us": 285,
+          "invocation_p95_us": 1966,
+          "live_rss_vsz_bytes": [
+            83034112,
+            464920412160
+          ],
+          "logical_bytes_after_call": 176947200
+        }
+      ],
+      "stores": 50,
+      "component_sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811572736
+      ],
+      "compile_seconds": 18.517580708,
+      "compiled_rss_vsz_bytes": [
+        91553792,
+        445831561216
+      ],
+      "kinds": 4,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 952.0028712406596,
+          "cold_calls_per_second_including_sampling": 160.33886657417253,
+          "disposed_rss_vsz_bytes": [
+            92078080,
+            445831561216
+          ],
+          "instantiation_p50_us": 1793,
+          "invocation_p50_us": 832,
+          "invocation_p95_us": 832,
+          "live_rss_vsz_bytes": [
+            92487680,
+            446666440704
+          ],
+          "logical_bytes_after_call": 8257536
+        },
+        {
+          "calls_per_second_including_teardown": 1524.4855242477045,
+          "cold_calls_per_second_including_sampling": 213.09466730595068,
+          "disposed_rss_vsz_bytes": [
+            92094464,
+            445831561216
+          ],
+          "instantiation_p50_us": 1643,
+          "invocation_p50_us": 409,
+          "invocation_p95_us": 409,
+          "live_rss_vsz_bytes": [
+            92602368,
+            446666440704
+          ],
+          "logical_bytes_after_call": 8257536
+        },
+        {
+          "calls_per_second_including_teardown": 1633.3197223356474,
+          "cold_calls_per_second_including_sampling": 208.8100728308653,
+          "disposed_rss_vsz_bytes": [
+            92110848,
+            445831561216
+          ],
+          "instantiation_p50_us": 1573,
+          "invocation_p50_us": 452,
+          "invocation_p95_us": 452,
+          "live_rss_vsz_bytes": [
+            92602368,
+            446666440704
+          ],
+          "logical_bytes_after_call": 8257536
+        }
+      ],
+      "stores": 1,
+      "component_sha256": "07c86fe712c767133931239f0ad0a822c9871853e62a018706e67151d0d0415e"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811965952
+      ],
+      "compile_seconds": 20.336398875,
+      "compiled_rss_vsz_bytes": [
+        91389952,
+        445831954432
+      ],
+      "kinds": 4,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 1799.7617475398608,
+          "cold_calls_per_second_including_sampling": 417.13594460434655,
+          "disposed_rss_vsz_bytes": [
+            92733440,
+            445831954432
+          ],
+          "instantiation_p50_us": 5922,
+          "invocation_p50_us": 547,
+          "invocation_p95_us": 2240,
+          "live_rss_vsz_bytes": [
+            97648640,
+            454180749312
+          ],
+          "logical_bytes_after_call": 82575360
+        },
+        {
+          "calls_per_second_including_teardown": 2866.7670035117894,
+          "cold_calls_per_second_including_sampling": 561.6597044265806,
+          "disposed_rss_vsz_bytes": [
+            92782592,
+            445831954432
+          ],
+          "instantiation_p50_us": 2588,
+          "invocation_p50_us": 383,
+          "invocation_p95_us": 3237,
+          "live_rss_vsz_bytes": [
+            97861632,
+            454180749312
+          ],
+          "logical_bytes_after_call": 82575360
+        },
+        {
+          "calls_per_second_including_teardown": 2673.975533123872,
+          "cold_calls_per_second_including_sampling": 621.3125874575131,
+          "disposed_rss_vsz_bytes": [
+            92815360,
+            445831954432
+          ],
+          "instantiation_p50_us": 2459,
+          "invocation_p50_us": 537,
+          "invocation_p95_us": 876,
+          "live_rss_vsz_bytes": [
+            97894400,
+            454180749312
+          ],
+          "logical_bytes_after_call": 82575360
+        }
+      ],
+      "stores": 10,
+      "component_sha256": "07c86fe712c767133931239f0ad0a822c9871853e62a018706e67151d0d0415e"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445812031488
+      ],
+      "compile_seconds": 23.510346125,
+      "compiled_rss_vsz_bytes": [
+        89227264,
+        445832019968
+      ],
+      "kinds": 4,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 3619.9095022624433,
+          "cold_calls_per_second_including_sampling": 1062.636198081508,
+          "disposed_rss_vsz_bytes": [
+            94060544,
+            445832019968
+          ],
+          "instantiation_p50_us": 7565,
+          "invocation_p50_us": 2910,
+          "invocation_p95_us": 7520,
+          "live_rss_vsz_bytes": [
+            119963648,
+            487575994368
+          ],
+          "logical_bytes_after_call": 412876800
+        },
+        {
+          "calls_per_second_including_teardown": 6646.799825109403,
+          "cold_calls_per_second_including_sampling": 1675.3411924482186,
+          "disposed_rss_vsz_bytes": [
+            94142464,
+            445832019968
+          ],
+          "instantiation_p50_us": 3808,
+          "invocation_p50_us": 620,
+          "invocation_p95_us": 3698,
+          "live_rss_vsz_bytes": [
+            119537664,
+            487575994368
+          ],
+          "logical_bytes_after_call": 412876800
+        },
+        {
+          "calls_per_second_including_teardown": 6569.72641162726,
+          "cold_calls_per_second_including_sampling": 1674.5627323183676,
+          "disposed_rss_vsz_bytes": [
+            94142464,
+            445832019968
+          ],
+          "instantiation_p50_us": 6733,
+          "invocation_p50_us": 503,
+          "invocation_p95_us": 950,
+          "live_rss_vsz_bytes": [
+            119537664,
+            487575994368
+          ],
+          "logical_bytes_after_call": 412876800
+        }
+      ],
+      "stores": 50,
+      "component_sha256": "07c86fe712c767133931239f0ad0a822c9871853e62a018706e67151d0d0415e"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811310592
+      ],
+      "compile_seconds": 40.076335125,
+      "compiled_rss_vsz_bytes": [
+        131121152,
+        445841768448
+      ],
+      "kinds": 8,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 57.873300876057094,
+          "cold_calls_per_second_including_sampling": 4.952855011360612,
+          "disposed_rss_vsz_bytes": [
+            131629056,
+            445841768448
+          ],
+          "instantiation_p50_us": 6420,
+          "invocation_p50_us": 3730,
+          "invocation_p95_us": 3730,
+          "live_rss_vsz_bytes": [
+            132792320,
+            447582617600
+          ],
+          "logical_bytes_after_call": 17694720
+        },
+        {
+          "calls_per_second_including_teardown": 429.94571935293175,
+          "cold_calls_per_second_including_sampling": 4.973092461599956,
+          "disposed_rss_vsz_bytes": [
+            131612672,
+            445841768448
+          ],
+          "instantiation_p50_us": 11030,
+          "invocation_p50_us": 906,
+          "invocation_p95_us": 906,
+          "live_rss_vsz_bytes": [
+            132661248,
+            447582617600
+          ],
+          "logical_bytes_after_call": 17694720
+        },
+        {
+          "calls_per_second_including_teardown": 425.41877160329705,
+          "cold_calls_per_second_including_sampling": 14.76226312638663,
+          "disposed_rss_vsz_bytes": [
+            131612672,
+            445841768448
+          ],
+          "instantiation_p50_us": 5084,
+          "invocation_p50_us": 891,
+          "invocation_p95_us": 891,
+          "live_rss_vsz_bytes": [
+            132644864,
+            447582617600
+          ],
+          "logical_bytes_after_call": 17694720
+        }
+      ],
+      "stores": 1,
+      "component_sha256": "a6525611b73cf337fa5f559b2fcca4779ef855df43ef00e9531cdbe454b357de"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811425280
+      ],
+      "compile_seconds": 108.470836667,
+      "compiled_rss_vsz_bytes": [
+        134660096,
+        445841883136
+      ],
+      "kinds": 8,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 2387.4656145264867,
+          "cold_calls_per_second_including_sampling": 340.4149051755559,
+          "disposed_rss_vsz_bytes": [
+            137232384,
+            445841883136
+          ],
+          "instantiation_p50_us": 5882,
+          "invocation_p50_us": 2069,
+          "invocation_p95_us": 2530,
+          "live_rss_vsz_bytes": [
+            147341312,
+            463250374656
+          ],
+          "logical_bytes_after_call": 176947200
+        },
+        {
+          "calls_per_second_including_teardown": 3700.162511137489,
+          "cold_calls_per_second_including_sampling": 332.5315664734093,
+          "disposed_rss_vsz_bytes": [
+            137396224,
+            445841883136
+          ],
+          "instantiation_p50_us": 4936,
+          "invocation_p50_us": 742,
+          "invocation_p95_us": 871,
+          "live_rss_vsz_bytes": [
+            147718144,
+            463250374656
+          ],
+          "logical_bytes_after_call": 176947200
+        },
+        {
+          "calls_per_second_including_teardown": 3413.1148939801183,
+          "cold_calls_per_second_including_sampling": 323.22231444113993,
+          "disposed_rss_vsz_bytes": [
+            137461760,
+            445841883136
+          ],
+          "instantiation_p50_us": 4165,
+          "invocation_p50_us": 762,
+          "invocation_p95_us": 865,
+          "live_rss_vsz_bytes": [
+            147783680,
+            463250374656
+          ],
+          "logical_bytes_after_call": 176947200
+        }
+      ],
+      "stores": 10,
+      "component_sha256": "a6525611b73cf337fa5f559b2fcca4779ef855df43ef00e9531cdbe454b357de"
+    },
+    {
+      "kinds": 8,
+      "stores": 50,
+      "skipped": "projected live linear bytes exceed test ceiling",
+      "projected_bytes": 884736000,
+      "component_sha256": "a6525611b73cf337fa5f559b2fcca4779ef855df43ef00e9531cdbe454b357de"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811572736
+      ],
+      "compile_seconds": 66.543064042,
+      "compiled_rss_vsz_bytes": [
+        229556224,
+        445862871040
+      ],
+      "kinds": 16,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 311.69232725699527,
+          "cold_calls_per_second_including_sampling": 52.10063237142541,
+          "disposed_rss_vsz_bytes": [
+            230408192,
+            445862871040
+          ],
+          "instantiation_p50_us": 7780,
+          "invocation_p50_us": 1691,
+          "invocation_p95_us": 1691,
+          "live_rss_vsz_bytes": [
+            232341504,
+            449415659520
+          ],
+          "logical_bytes_after_call": 36569088
+        },
+        {
+          "calls_per_second_including_teardown": 500.46918986549895,
+          "cold_calls_per_second_including_sampling": 48.755912446667736,
+          "disposed_rss_vsz_bytes": [
+            230424576,
+            445862871040
+          ],
+          "instantiation_p50_us": 12124,
+          "invocation_p50_us": 1259,
+          "invocation_p95_us": 1259,
+          "live_rss_vsz_bytes": [
+            232505344,
+            449415659520
+          ],
+          "logical_bytes_after_call": 36569088
+        },
+        {
+          "calls_per_second_including_teardown": 506.29706980570853,
+          "cold_calls_per_second_including_sampling": 33.86582718248069,
+          "disposed_rss_vsz_bytes": [
+            230359040,
+            445862871040
+          ],
+          "instantiation_p50_us": 11677,
+          "invocation_p50_us": 1123,
+          "invocation_p95_us": 1123,
+          "live_rss_vsz_bytes": [
+            232439808,
+            449415659520
+          ],
+          "logical_bytes_after_call": 36569088
+        }
+      ],
+      "stores": 1,
+      "component_sha256": "9a5dc2bd288aa607be69425f77b600ef9c3b2aabd066e78a87d4d40c211751b9"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811261440
+      ],
+      "compile_seconds": 64.592458667,
+      "compiled_rss_vsz_bytes": [
+        232488960,
+        445862559744
+      ],
+      "kinds": 16,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 1895.9890730357743,
+          "cold_calls_per_second_including_sampling": 339.04817108262216,
+          "disposed_rss_vsz_bytes": [
+            236453888,
+            445862559744
+          ],
+          "instantiation_p50_us": 10366,
+          "invocation_p50_us": 1224,
+          "invocation_p95_us": 1372,
+          "live_rss_vsz_bytes": [
+            257081344,
+            481390444544
+          ],
+          "logical_bytes_after_call": 365690880
+        },
+        {
+          "calls_per_second_including_teardown": 2149.4592068108627,
+          "cold_calls_per_second_including_sampling": 279.02239592792483,
+          "disposed_rss_vsz_bytes": [
+            236470272,
+            445862559744
+          ],
+          "instantiation_p50_us": 9588,
+          "invocation_p50_us": 917,
+          "invocation_p95_us": 1492,
+          "live_rss_vsz_bytes": [
+            257277952,
+            481390444544
+          ],
+          "logical_bytes_after_call": 365690880
+        },
+        {
+          "calls_per_second_including_teardown": 2368.3117986688667,
+          "cold_calls_per_second_including_sampling": 288.04332171558605,
+          "disposed_rss_vsz_bytes": [
+            236486656,
+            445862559744
+          ],
+          "instantiation_p50_us": 9974,
+          "invocation_p50_us": 892,
+          "invocation_p95_us": 1004,
+          "live_rss_vsz_bytes": [
+            257294336,
+            481390444544
+          ],
+          "logical_bytes_after_call": 365690880
+        }
+      ],
+      "stores": 10,
+      "component_sha256": "9a5dc2bd288aa607be69425f77b600ef9c3b2aabd066e78a87d4d40c211751b9"
+    },
+    {
+      "kinds": 16,
+      "stores": 50,
+      "skipped": "projected live linear bytes exceed test ceiling",
+      "projected_bytes": 1828454400,
+      "component_sha256": "9a5dc2bd288aa607be69425f77b600ef9c3b2aabd066e78a87d4d40c211751b9"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811392512
+      ],
+      "compile_seconds": 106.318698708,
+      "compiled_rss_vsz_bytes": [
+        433176576,
+        445907927040
+      ],
+      "kinds": 32,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 203.050838853778,
+          "cold_calls_per_second_including_sampling": 42.60009691522048,
+          "disposed_rss_vsz_bytes": [
+            431128576,
+            445907927040
+          ],
+          "instantiation_p50_us": 14019,
+          "invocation_p50_us": 2072,
+          "invocation_p95_us": 2072,
+          "live_rss_vsz_bytes": [
+            438337536,
+            453084594176
+          ],
+          "logical_bytes_after_call": 74317824
+        },
+        {
+          "calls_per_second_including_teardown": 571.2108584899355,
+          "cold_calls_per_second_including_sampling": 49.19524693234428,
+          "disposed_rss_vsz_bytes": [
+            431210496,
+            445907927040
+          ],
+          "instantiation_p50_us": 14462,
+          "invocation_p50_us": 1017,
+          "invocation_p95_us": 1017,
+          "live_rss_vsz_bytes": [
+            435404800,
+            453084594176
+          ],
+          "logical_bytes_after_call": 74317824
+        },
+        {
+          "calls_per_second_including_teardown": 598.1458674401092,
+          "cold_calls_per_second_including_sampling": 52.562417871222074,
+          "disposed_rss_vsz_bytes": [
+            431210496,
+            445907927040
+          ],
+          "instantiation_p50_us": 13992,
+          "invocation_p50_us": 962,
+          "invocation_p95_us": 962,
+          "live_rss_vsz_bytes": [
+            435404800,
+            453084594176
+          ],
+          "logical_bytes_after_call": 74317824
+        }
+      ],
+      "stores": 1,
+      "component_sha256": "bbc0307da07d87d9910b42938b6c0d6c96571bc0c4bdb55a594093d36c2ff603"
+    },
+    {
+      "baseline_rss_vsz_bytes": [
+        3162112,
+        445811261440
+      ],
+      "compile_seconds": 95.871168875,
+      "compiled_rss_vsz_bytes": [
+        428900352,
+        445907795968
+      ],
+      "kinds": 32,
+      "rounds": [
+        {
+          "calls_per_second_including_teardown": 721.8631634743592,
+          "cold_calls_per_second_including_sampling": 93.11839509477623,
+          "disposed_rss_vsz_bytes": [
+            423460864,
+            445907795968
+          ],
+          "instantiation_p50_us": 39345,
+          "invocation_p50_us": 2031,
+          "invocation_p95_us": 5027,
+          "live_rss_vsz_bytes": [
+            465158144,
+            517674467328
+          ],
+          "logical_bytes_after_call": 743178240
+        },
+        {
+          "calls_per_second_including_teardown": 1235.133317820059,
+          "cold_calls_per_second_including_sampling": 158.8675918056096,
+          "disposed_rss_vsz_bytes": [
+            423477248,
+            445907795968
+          ],
+          "instantiation_p50_us": 22448,
+          "invocation_p50_us": 1096,
+          "invocation_p95_us": 1818,
+          "live_rss_vsz_bytes": [
+            465420288,
+            517674467328
+          ],
+          "logical_bytes_after_call": 743178240
+        },
+        {
+          "calls_per_second_including_teardown": 1333.7631607412682,
+          "cold_calls_per_second_including_sampling": 185.3821537235164,
+          "disposed_rss_vsz_bytes": [
+            423559168,
+            445907795968
+          ],
+          "instantiation_p50_us": 32376,
+          "invocation_p50_us": 1127,
+          "invocation_p95_us": 1880,
+          "live_rss_vsz_bytes": [
+            465502208,
+            517674467328
+          ],
+          "logical_bytes_after_call": 743178240
+        }
+      ],
+      "stores": 10,
+      "component_sha256": "bbc0307da07d87d9910b42938b6c0d6c96571bc0c4bdb55a594093d36c2ff603"
+    },
+    {
+      "kinds": 32,
+      "stores": 50,
+      "skipped": "projected live linear bytes exceed test ceiling",
+      "projected_bytes": 3715891200,
+      "component_sha256": "bbc0307da07d87d9910b42938b6c0d6c96571bc0c4bdb55a594093d36c2ff603"
+    }
+  ]
+}

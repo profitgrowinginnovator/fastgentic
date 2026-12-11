@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr14/demo.py", line 381, in <module>
+    serve(args.port, args.token_file, args.web_assets, args.state_dir)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr14/demo.py", line 136, in serve
+    sock.bind(("127.0.0.1", 0))
+PermissionError: [Errno 1] Operation not permitted
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr14/integration.py", line 40, in <module>
+    assert endpoint.startswith("http://127.0.0.1:")
+AssertionError

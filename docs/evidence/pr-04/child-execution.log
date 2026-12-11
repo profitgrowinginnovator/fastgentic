@@ -1,0 +1,11 @@
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 4.56s
+     Running tests/execution_store.rs (target/debug/build/fastgentic-kernel/e596ea0594601705/out/execution_store-e596ea0594601705)
+
+running 1 test
+test actual_sqlite_execution_store_contract has been running for over 60 seconds
+test actual_sqlite_execution_store_contract ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 71.78s
+

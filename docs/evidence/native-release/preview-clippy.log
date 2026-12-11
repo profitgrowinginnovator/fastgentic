@@ -1,0 +1,20 @@
+   Compiling rustix v1.1.6
+    Checking errno v0.3.15
+   Compiling getrandom v0.4.4
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+    Checking hashbrown v0.17.2
+    Checking smallvec v1.16.6
+    Checking once_cell v1.21.4
+    Checking sha2 v0.11.3
+    Checking rusqlite v0.43.0
+    Checking indexmap v2.14.2
+    Checking zip v9.1.2
+    Checking xattr v1.7.0
+    Checking tempfile v3.27.0
+   Compiling clap_derive v4.6.9
+    Checking tar v0.4.46
+    Checking serde_json v1.0.157
+    Checking clap v4.6.9
+    Checking fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.14s

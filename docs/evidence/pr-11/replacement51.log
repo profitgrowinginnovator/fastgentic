@@ -1,0 +1,7 @@
+8fc3b240b57d7caff65521fbfee201636a75f08412234d40cd6104ff9fdd5b09
+{"event":"invocation-finished","depth":0}
+{"host": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25", "compiler": "a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a", "application": "32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860", "result": {"approved": true}}
+scripts/probe-invoice-release.py 0
+{"profile": "local", "component_sha256": "6984e6f700d4ecf453f762239681fd9e031cc967b9993f9b9567f0c9f2f4b76c", "host_sha256": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25", "artifact_digest": "03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52"}
+{"profile": "sharded", "component_sha256": "2abc81bc36e9d19f77a73380799f11a7d84a052246ab7b3e47fe0a9abdd9680c", "host_sha256": "0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25", "artifact_digest": "03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52"}
+scripts/probe-profile-swap.py 0

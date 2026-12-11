@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "willow-accepted-offer",
+  "seed": "willow-local-1",
+  "reset_scope": "session-directory",
+  "fixture_notice": "Synthetic participants and property. No money or registration leaves this isolated session.",
+  "simulated_effects": ["accepted-offer"],
+  "clock": "bounded-test-profile",
+  "actors": [
+    { "id": "estate_agent", "actions": ["record-offer", "inspect-offer"] }
+  ],
+  "actions": [
+    {
+      "id": "record-offer",
+      "actor": "estate_agent",
+      "prompt": "Record the fictional accepted GBP 625000 offer",
+      "pause": false,
+      "request": {
+        "kind": "invoke",
+        "application": "coordinator",
+        "capability": "create_case",
+        "input": {
+          "case_id": "FG-CONV-001",
+          "title": "DEMO-0001",
+          "address": "18 Willow Avenue, fictional Surrey",
+          "price_pence": 62500000
+        }
+      },
+      "expected": ["completed"]
+    },
+    {
+      "id": "inspect-offer",
+      "actor": "estate_agent",
+      "prompt": "Pause before the five participants make their own instructions",
+      "pause": true,
+      "request": {
+        "kind": "invoke",
+        "application": "coordinator",
+        "capability": "assigned_case",
+        "input": { "case_id": "FG-CONV-001" }
+      },
+      "expected": ["completed"]
+    }
+  ],
+  "max_actions": 2,
+  "deadline_ms": 300000
+}

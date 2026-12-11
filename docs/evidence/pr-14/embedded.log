@@ -1,0 +1,37 @@
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-1959-1796662067928663000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+headless {"engineer":"field-tech","link":"down","node":"edge-a"} seconds 7.208
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+browser 145.0.7632.6 initial render seconds 0.097
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-2622-1796662078848021000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+browser result {"engineer":"field-tech","link":"down","node":"edge-a"} one POST; seconds 6.896
+{"event":"invocation-finished","depth":0}
+target/pr-12/application/application.wasm 21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8
+target/pr-12/infrastructure.wasm a5a9adcfe14c78e0fd848e5f97c9c5aeecd8113fbbba807778b9687b119e9feb
+target/pr-11/runtime/fastgentic-host 0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25
+target/pr-11/runtime/fastgentic-compiler a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a

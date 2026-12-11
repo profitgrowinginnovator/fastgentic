@@ -1,0 +1,13 @@
+fastgentic: /private/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/tmpm73yzckx/hello/application.json: fastgentic-compiler: invalid definition: permission exceeds registered ceiling
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/image-test.py", line 114, in <module>
+    call([cli, "build", "application.json", "-o", "application.wasm"], cwd=site)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/image-test.py", line 31, in call
+    return subprocess.check_output(cmd, timeout=1200, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '[PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-14/cli-qualified/bin/fastgentic'), 'build', 'application.json', '-o', 'application.wasm']' returned non-zero exit status 1.

@@ -16,12 +16,17 @@
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
+    },
+    "./schemas": {
+      "types": "./dist/schemas.d.ts",
+      "import": "./dist/schemas.js"
     }
   },
   "dependencies": {
     "@fastgentic/client": "0.1.0",
-    "@json-render/react": "0.23.2",
     "@json-render/core": "0.23.2",
+    "@json-render/react": "0.23.2",
+    "fflate": "0.8.4",
     "zod": "^4"
   },
   "peerDependencies": {

@@ -95,3 +95,82 @@ pub fn execute(ctx: &Context, request: Request) -> Result<Response> {
     tx.commit().map_err(database_error)?;
     Ok(result)
 }
+
+// A signed adapter may cancel an owned child of its own submission route. This
+// path never accepts an owner from the wire or grants general store management.
+#[cfg(feature = "execution-history")]
+pub fn cancel_child(ctx: &Context, input: &[u8]) -> Result<Vec<u8>> {
+    use fastgentic_contracts::execution::Status;
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Child {
+        execution: String,
+        parent_route: String,
+        target: String,
+        contract: String,
+    }
+    let child: Child = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
+    for field in [
+        &child.execution,
+        &child.parent_route,
+        &child.target,
+        &child.contract,
+    ] {
+        if field.is_empty() || field.len() > 160 {
+            return Err(ErrorCode::InvalidInput);
+        }
+    }
+    if ![
+        format!("cancel:{}", child.target),
+        format!("delegate:{}", child.target),
+        format!("control-children:{}", child.parent_route),
+    ]
+    .iter()
+    .all(|grant| ctx.scopes.contains(grant))
+    {
+        return Err(ErrorCode::Denied);
+    }
+    let mut db = Connection::open_with_flags(
+        "/data/executions.sqlite",
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE,
+    )
+    .map_err(database_error)?;
+    let mode: String = db
+        .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+        .map_err(database_error)?;
+    let version: u32 = db
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(database_error)?;
+    if version != 1 || mode != "delete" {
+        return Err(ErrorCode::Incompatible);
+    }
+    db.execute_batch("PRAGMA synchronous=FULL; PRAGMA temp_store=MEMORY;")
+        .map_err(database_error)?;
+    let mut tx = db
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(database_error)?;
+    let record =
+        lifecycle::lookup(&mut tx, &ctx.tenant, &child.execution)?.ok_or(ErrorCode::Denied)?;
+    let parent_id = record.parent.as_deref().ok_or(ErrorCode::Denied)?;
+    let parent = lifecycle::lookup(&mut tx, &ctx.tenant, parent_id)?.ok_or(ErrorCode::Denied)?;
+    if record.actor != ctx.actor
+        || parent.actor != ctx.actor
+        || parent.route != child.parent_route
+        || record.contract != child.contract
+        || record.route != child.target
+    {
+        return Err(ErrorCode::Denied);
+    }
+    match record.status {
+        Status::Runnable | Status::Waiting => {
+            lifecycle::cancel_owned(&mut tx, ctx, &record.id, &ctx.actor, record.revision)?;
+        }
+        Status::Cancelled => {}
+        _ => return Err(ErrorCode::Conflict),
+    }
+    tx.commit().map_err(database_error)?;
+    serde_json::to_vec(
+        &serde_json::json!({"execution":record.id,"parent":parent_id,"status":"cancelled"}),
+    )
+    .map_err(|_| ErrorCode::Internal)
+}

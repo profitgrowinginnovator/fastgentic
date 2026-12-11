@@ -1,0 +1,62 @@
+[
+  {
+    "kinds": 1,
+    "elapsed_ms": [
+      59.443,
+      42.508,
+      41.958
+    ],
+    "median_ms": 42.508,
+    "counts": "expanded_component_instances=5 core_instances=5 limit=512"
+  },
+  {
+    "kinds": 2,
+    "elapsed_ms": [
+      62.376,
+      49.504,
+      46.366
+    ],
+    "median_ms": 49.504,
+    "counts": "expanded_component_instances=12 core_instances=14 limit=512"
+  },
+  {
+    "kinds": 4,
+    "elapsed_ms": [
+      60.587,
+      59.461,
+      57.709
+    ],
+    "median_ms": 59.461,
+    "counts": "expanded_component_instances=26 core_instances=32 limit=512"
+  },
+  {
+    "kinds": 8,
+    "elapsed_ms": [
+      82.535,
+      78.904,
+      77.634
+    ],
+    "median_ms": 78.904,
+    "counts": "expanded_component_instances=54 core_instances=68 limit=512"
+  },
+  {
+    "kinds": 16,
+    "elapsed_ms": [
+      124.503,
+      126.61,
+      127.25
+    ],
+    "median_ms": 126.61,
+    "counts": "expanded_component_instances=110 core_instances=140 limit=512"
+  },
+  {
+    "kinds": 32,
+    "elapsed_ms": [
+      233.366,
+      227.035,
+      230.84
+    ],
+    "median_ms": 230.84,
+    "counts": "expanded_component_instances=222 core_instances=284 limit=512"
+  }
+]

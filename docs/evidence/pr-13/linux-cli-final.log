@@ -1,0 +1,36 @@
+   Compiling hashbrown v0.17.2
+   Compiling wasmtime-internal-core v51.0.1
+   Compiling indexmap v2.14.2
+   Compiling regalloc2 v0.15.4
+   Compiling percent-encoding v2.3.2
+   Compiling cranelift-bitset v0.138.1
+   Compiling wasmtime-internal-jit-icache-coherence v51.0.1
+   Compiling serde_json v1.0.154
+   Compiling form_urlencoded v1.2.3
+   Compiling gimli v0.33.0
+   Compiling object v0.40.0
+   Compiling h2 v0.4.21
+   Compiling cranelift-entity v0.138.1
+   Compiling pulley-interpreter v51.0.1
+   Compiling url v2.5.9
+   Compiling cranelift-bforest v0.138.1
+   Compiling hyper v1.13.0
+   Compiling wasmtime-environ v51.0.1
+   Compiling cranelift-codegen v0.138.1
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling cranelift-frontend v0.138.1
+   Compiling cranelift-native v0.138.1
+   Compiling wasmtime-internal-unwinder v51.0.1
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling wasmtime v51.0.1
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+warning: linker stderr: ignoring deprecated linker optimization setting '1'
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: `fastgentic` (bin "fastgentic") generated 1 warning
+    Finished `release` profile [optimized] target(s) in 5m 30s
