@@ -29,6 +29,7 @@ From this repository's root, prepare the locked dependencies, browser and source
 ```sh
 rustup toolchain install 1.97.0 --profile minimal
 npm ci --prefix sdk
+npm run build --prefix sdk
 npm ci --prefix examples/federation
 npm ci --prefix examples/travel/mcp
 (cd sdk && npx playwright install chromium)

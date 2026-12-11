@@ -4,7 +4,7 @@ This is an isolated synthetic transaction. It sends no money, registers no prope
 
 Qualified development target: Apple Silicon macOS, Node 24.18.0, Rust 1.97, the checksum-pinned WASI P3 toolchain installed by `python3 scripts/install-p3-toolchain.py`, Ollama and the pinned local model cache. See [qualification evidence](../../docs/evidence/PR-20.md) for exact host/compiler pins and measured limits. Other platforms and public cloud deployment are unqualified.
 
-Install locked JavaScript dependencies in `sdk`, `examples/federation`, and `examples/travel/mcp` with `npm ci`. Put the qualified `fastgentic` executable on PATH. For source qualification set `FASTGENTIC_RELEASE_LIB` and `FASTGENTIC_QUALIFICATION_MANIFEST` together to the explicitly staged pair described in the evidence. Do not edit an installed release cache or substitute an unverified executable.
+Install locked JavaScript dependencies in `sdk`, `examples/federation`, and `examples/travel/mcp` with `npm ci`, then run `npm run build --prefix sdk` from the repository root to produce the SDK workspace exports. Put the qualified `fastgentic` executable on PATH. For source qualification set `FASTGENTIC_RELEASE_LIB` and `FASTGENTIC_QUALIFICATION_MANIFEST` together to the explicitly staged pair described in the evidence. Do not edit an installed release cache or substitute an unverified executable.
 
 From the repository root:
 
