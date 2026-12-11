@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { currentBuyerProposal } from "../conveyancing/portal/proposal-delivery.mjs";
 import { host } from "../conveyancing/deploy.mjs";
 import { connectPeer } from "./peer-client.mjs";
-const [buyer, id, estate] = process.argv.slice(2);
-if (!estate)
+const [buyer, id, estate, mode] = process.argv.slice(2);
+if (!estate || (mode && mode !== "--deliver"))
   throw Error(
     "Supply BUYER_FUNDING_WORKSPACE PROPOSAL_EXECUTION ESTATE_WORKSPACE",
   );
@@ -36,47 +36,57 @@ const deliver = async (key, data) => {
   if (result.status === "rejected") throw result.reason;
   return result.value;
 };
-await assert.rejects(deliver(id, { ...payload, revision: row.revision + 1 }));
-await assert.rejects(deliver(id, { ...payload, status: "accepted" }));
-const receipt = await deliver(id, payload);
-assert.deepEqual(receipt, {
-  case_id: row.case_id,
-  ...payload,
-  proposal_id: id,
-});
-assert.deepEqual(await deliver(id, payload), receipt);
-await assert.rejects(
-  deliver(id, { ...payload, price_pence: payload.price_pence - 1 }),
-);
-await assert.rejects(deliver("replacement-id", payload));
-const db = new DatabaseSync(join(estate, "estatefirm/sql/business.sqlite"), {
-  readOnly: true,
-});
-try {
-  assert.equal(
-    db.prepare("SELECT count(*) n FROM proposal_receipt").get().n,
-    1,
+if (mode === "--deliver") {
+  const receipt = await deliver(id, payload);
+  assert.deepEqual(receipt, {
+    case_id: row.case_id,
+    ...payload,
+    proposal_id: id,
+  });
+  console.log("Estate acknowledged the originating buyer proposal.");
+} else {
+  await assert.rejects(deliver(id, { ...payload, revision: row.revision + 1 }));
+  await assert.rejects(deliver(id, { ...payload, status: "accepted" }));
+  const receipt = await deliver(id, payload);
+  assert.deepEqual(receipt, {
+    case_id: row.case_id,
+    ...payload,
+    proposal_id: id,
+  });
+  assert.deepEqual(await deliver(id, payload), receipt);
+  await assert.rejects(
+    deliver(id, { ...payload, price_pence: payload.price_pence - 1 }),
   );
-  const offer = db
-    .prepare(
-      "SELECT status,price_pence FROM offer WHERE case_id=? AND revision=?",
-    )
-    .get(row.case_id, row.revision);
-  assert.equal(offer.status, "proposed");
-  assert.equal(offer.price_pence, row.price_pence);
-  assert.equal(
-    db.prepare("SELECT count(*) n FROM offer_circulation").get().n,
-    0,
-  );
-  console.log(
-    "Buyer proposal",
-    id,
-    "received by independent estate firm at revision",
-    row.revision,
-    "for",
-    row.price_pence,
-    "pence; one proposal receipt, zero circulations, zero client acceptances.",
-  );
-} finally {
-  db.close();
+  await assert.rejects(deliver("replacement-id", payload));
+  const db = new DatabaseSync(join(estate, "estatefirm/sql/business.sqlite"), {
+    readOnly: true,
+  });
+  try {
+    assert.equal(
+      db.prepare("SELECT count(*) n FROM proposal_receipt").get().n,
+      1,
+    );
+    const offer = db
+      .prepare(
+        "SELECT status,price_pence FROM offer WHERE case_id=? AND revision=?",
+      )
+      .get(row.case_id, row.revision);
+    assert.equal(offer.status, "proposed");
+    assert.equal(offer.price_pence, row.price_pence);
+    assert.equal(
+      db.prepare("SELECT count(*) n FROM offer_circulation").get().n,
+      0,
+    );
+    console.log(
+      "Buyer proposal",
+      id,
+      "received by independent estate firm at revision",
+      row.revision,
+      "for",
+      row.price_pence,
+      "pence; one proposal receipt, zero circulations, zero client acceptances.",
+    );
+  } finally {
+    db.close();
+  }
 }

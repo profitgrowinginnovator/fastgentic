@@ -3,6 +3,15 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { advance, deliver, host } from "../coordinator/session.mjs";
 
+export function claimableAgreement(record) {
+  return (
+    record.status === "runnable" ||
+    (record.status === "running" &&
+      Number.isSafeInteger(record.lease_until) &&
+      record.lease_until <= Date.now())
+  );
+}
+
 export async function processOffer(dir, id, run = host) {
   if (!/^local-[0-9]+-[0-9]+$/.test(id))
     throw Error("Invalid coordinator execution");
@@ -49,7 +58,7 @@ export async function processOffer(dir, id, run = host) {
         "UPDATE offer_request SET closed=1 WHERE execution=? AND revision<? AND closed=0",
       )
       .run(id, record.revision);
-    if (record.status === "runnable")
+    if (claimableAgreement(record))
       return advance(dir, await run(dir, "resume", "engine", id), run);
     if (record.status !== "waiting")
       return {

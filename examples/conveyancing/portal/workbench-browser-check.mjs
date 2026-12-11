@@ -52,6 +52,13 @@ const end = once(child, "exit"),
           : 90000,
   );
 let browser;
+// A sibling check may fail while the signed gateways are still serving this test.
+const stop = () => {
+  if (child.exitCode === null && child.signalCode === null)
+    child.kill("SIGTERM");
+  browser?.close().catch(() => {});
+};
+process.once("SIGTERM", stop);
 try {
   const urls = [];
   const lines = createInterface({ input: child.stdout });
@@ -116,6 +123,7 @@ try {
         "Gateway token remained after shutdown: " + folder,
       );
   } finally {
+    process.removeListener("SIGTERM", stop);
     clearTimeout(kill);
     rmSync(clean, { recursive: true, force: true });
   }

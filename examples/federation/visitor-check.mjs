@@ -8,7 +8,11 @@ import { fileURLToPath } from "node:url";
 import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
 import { query } from "./price-delivery.mjs";
 const [directory, bin, recovery] = process.argv.slice(2);
-if (!bin || (recovery && recovery !== "--resume-reviewed"))
+if (
+  !bin ||
+  (recovery &&
+    !["--resume-reviewed", "--resume-negotiation"].includes(recovery))
+)
   throw Error(
     "Supply a newly prepared federated visitor and the public CLI bin directory",
   );
@@ -63,7 +67,7 @@ async function waitForExecution(workspace, route) {
 }
 async function estateIntake() {
   const proposal = await waitForExecution(firm, "offer_propose_revision");
-  await run("./estate-proposal-check.mjs", firm, proposal, estate);
+  await run("./estate-proposal-check.mjs", firm, proposal, estate, "--deliver");
 }
 async function deliverEnquiries() {
   const legal = join(root, "legal/buyerlegal"),
@@ -84,7 +88,7 @@ try {
       recovery ?? "--case-review",
     ),
     estateIntake(),
-    deliverEnquiries(),
+    ...(recovery === "--resume-negotiation" ? [] : [deliverEnquiries()]),
   ]);
   for (const folder of ["funding", "seller", "portfolio"])
     await run(portal + "build.mjs", join(root, folder, "web"));

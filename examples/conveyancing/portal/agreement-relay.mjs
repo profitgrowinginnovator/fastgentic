@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes } from "node:crypto";
 import { services } from "../../services.mjs";
-import { processOffer } from "./process-offer.mjs";
+import { claimableAgreement, processOffer } from "./process-offer.mjs";
 
 // Keep the dispatcher gateway and all of its credentials private to the launcher.
 export async function agreementGateway(dir) {
@@ -197,7 +197,7 @@ export async function dispatchAgreement(dir) {
         !["buyer_acceptance", "seller_acceptance"].includes(record.subscription)
       )
         return;
-      if (!pending && record.status !== "runnable") {
+      if (!pending && !claimableAgreement(record)) {
         if (
           record.status !== "waiting" ||
           db

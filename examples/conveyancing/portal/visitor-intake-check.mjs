@@ -288,13 +288,22 @@ async function checkVisitorNegotiation(work, pages, lawyer, estate) {
         .get("FG-CONV-001").n,
       2,
     );
-    await button(lawyer, "Read accepted offer").click();
-    await lawyer
-      .getByText("Private buyer-firm clearance", { exact: true })
-      .waitFor();
-    await lawyer.getByLabel("Proposed price in pounds").fill("615000.00");
-    await button(lawyer, "Submit survey proposal").click();
-    await lawyer.getByText("requires_confirmation", { exact: true }).waitFor();
+    const alreadyProposed = db
+      .prepare(
+        "SELECT 1 FROM offer WHERE case_id=? AND revision=2 AND price_pence=61500000",
+      )
+      .get("FG-CONV-001");
+    if (!alreadyProposed) {
+      await button(lawyer, "Read accepted offer").click();
+      await lawyer
+        .getByText("Private buyer-firm clearance", { exact: true })
+        .waitFor();
+      await lawyer.getByLabel("Proposed price in pounds").fill("615000.00");
+      await button(lawyer, "Submit survey proposal").click();
+      await lawyer
+        .getByText("requires_confirmation", { exact: true })
+        .waitFor();
+    }
     const circulate = button(estate, "Check survey proposal");
     const profile = JSON.parse(
       readFileSync(join(work, "portfolio/estatefirm/deployment.json"), "utf8"),
@@ -309,6 +318,7 @@ async function checkVisitorNegotiation(work, pages, lawyer, estate) {
         join(work, "portfolio/estatefirm/sql/business.sqlite"),
         { readOnly: true },
       );
+      let circulated;
       try {
         const deadline = Date.now() + 180000;
         while (
@@ -322,12 +332,19 @@ async function checkVisitorNegotiation(work, pages, lawyer, estate) {
             throw Error("Timed out waiting for estate offer delivery");
           await delay(500);
         }
+        circulated = estateStore
+          .prepare(
+            "SELECT 1 FROM offer_circulation WHERE case_id=? AND revision=2 AND price_pence=61500000",
+          )
+          .get("FG-CONV-001");
       } finally {
         estateStore.close();
       }
-      await circulate.click();
-      await button(estate, "Request both client decisions").click();
-      await estate.getByText(/Client decisions requested · local-/).waitFor();
+      if (!circulated) {
+        await circulate.click();
+        await button(estate, "Request both client decisions").click();
+        await estate.getByText(/Client decisions requested · local-/).waitFor();
+      }
     }
     let execution;
     for (const role of ["buyer", "seller"]) {
