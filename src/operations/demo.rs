@@ -415,6 +415,9 @@ pub(super) fn private_dir(p: &Path) -> Result<()> {
         }
         builder.create(p)?;
     }
+    validate_private_dir(p)
+}
+fn validate_private_dir(p: &Path) -> Result<()> {
     if !p.symlink_metadata()?.is_dir() {
         return Err("demo storage must be a real directory".into());
     }
@@ -971,7 +974,7 @@ async fn run(
             return Err("invalid session ID".into());
         }
         let dir = sessions.join(session_id);
-        private_dir(&dir)?;
+        validate_private_dir(&dir)?;
         let session: Session = serde_json::from_slice(&fs::read(dir.join("session.json"))?)?;
         if session.id != session_id || !pin(&session.commit) {
             return Err("retained session identity or commit pin is invalid".into());
@@ -1213,7 +1216,7 @@ pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
                 return Err("invalid session ID".into());
             }
             let dir = root.join(demo).join("sessions").join(session);
-            private_dir(&dir)?;
+            validate_private_dir(&dir)?;
             let record: Session = serde_json::from_slice(&fs::read(dir.join("session.json"))?)?;
             let (_, tree, install) = installed(&root.join(demo), Some(&record.installation))?;
             if record.commit != install.commit {
@@ -1354,7 +1357,12 @@ pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
                 for entry in fs::read_dir(path)? {
                     let entry = entry?;
                     if entry.file_type()?.is_dir() {
-                        sessions.push(read(entry.path().join("session.json"))?);
+                        let record = entry.path().join("session.json");
+                        // A cancelled startup can retain an empty private directory.
+                        // Preserve it without hiding other valid durable cases.
+                        if record.try_exists()? {
+                            sessions.push(read(record)?);
+                        }
                     }
                 }
             }
@@ -1365,6 +1373,17 @@ pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn unknown_resume_does_not_create_a_broken_case_record() {
+        let root = tempfile::tempdir().unwrap();
+        let unknown = "0".repeat(32);
+        assert!(
+            run(root.path(), "network", None, Some(&unknown), true)
+                .await
+                .is_err()
+        );
+        assert!(!root.path().join("network/sessions").join(unknown).exists());
+    }
     #[test]
     fn source_refs_are_immutable_and_safe() {
         assert_eq!(
