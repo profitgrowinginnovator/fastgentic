@@ -31,7 +31,8 @@ export function approvalRequest(dir, role, revision, evidence) {
         "The accepted revision requires a reconciled ledger and an agreed day",
       );
     return {
-      ...(read(join(dir, "legal-keys.json")).readiness
+      ...(existsSync(join(dir, "legal-keys.json")) &&
+      read(join(dir, "legal-keys.json")).readiness
         ? { proposal_id: originatingProposal(dir, caseId, revision) }
         : {}),
       role,

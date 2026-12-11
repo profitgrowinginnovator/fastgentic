@@ -1,7 +1,8 @@
+import { read, write } from "../../travel/runtime.mjs";
 // Resume the same visitor's browser journey after both firms have verified their evidence.
 import assert from "node:assert/strict";
 import { createPrivateKey } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pinVisitorRequest } from "./firm-dossier.mjs";
@@ -37,31 +38,39 @@ try {
     const request = await pinVisitorRequest(root, role, 2);
     assert.equal(request.due_day, 32);
     const path = join(root, "instructions", role + "-exchange-authority.json");
-    if (!existsSync(path)) {
+    const previous = existsSync(path) ? read(path) : undefined;
+    const renewal = Boolean(
+      request.proposal_id &&
+      previous &&
+      previous.expiry <= Date.now() &&
+      !event("exchanged"),
+    );
+    if (!previous || renewal) {
       const key = createPrivateKey({
         key: readFileSync(join(sale, "credentials", role + "-lawyer.pk8")),
         format: "der",
         type: "pkcs8",
       });
       const signed = await signExchange(sale, shots, request, key);
-      writeFileSync(path, JSON.stringify(signed), { mode: 0o600, flag: "wx" });
+      write(path, signed);
     }
     if (request.proposal_id) {
-      const { read, write } = await import("../../travel/runtime.mjs");
       const { relayReadiness } =
         await import("../../federation/relay-readiness.mjs");
       const peer = role === "buyer" ? "seller" : "buyer";
       const office = join(root, peer === "buyer" ? "funding" : "seller");
       const ackFile = join(root, "instructions", role + "-peer-ack.json");
-      if (!existsSync(ackFile)) {
-        await relayAuthority(root, role);
-        assert.equal(
-          row(
-            "SELECT 1 FROM shared_fact WHERE case_id=? AND revision=? AND kind=?",
-            role + "_legal",
-          ),
-          undefined,
-        );
+      if (!existsSync(ackFile) || renewal) {
+        if (!renewal) {
+          await relayAuthority(root, role);
+          assert.equal(
+            row(
+              "SELECT 1 FROM shared_fact WHERE case_id=? AND revision=? AND kind=?",
+              role + "_legal",
+            ),
+            undefined,
+          );
+        }
         write(
           ackFile,
           await relayReadiness(office, peer, read(path).peer_readiness),
