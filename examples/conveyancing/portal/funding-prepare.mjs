@@ -1,4 +1,8 @@
 import {
+  installClientView,
+  priceReader,
+} from "../../federation/client-catalogue.mjs";
+import {
   installGiftAssistant,
   configureGiftAssistant,
 } from "../../federation/gift-assistant.mjs";
@@ -131,6 +135,7 @@ try {
           "buyer",
         );
         ids.estate_circulation = terms.identity;
+        ids.price_reader = priceReader(work, terms, caps, tenant);
         ids.gift_processor = {
           tenant,
           actor: "buyer-gift-intake",
@@ -146,7 +151,10 @@ try {
       installFundingSources(stage);
       installReviewSupport(stage, def);
       const fixtureHex = installGiftRecords(stage, def);
-      if (federated) installGiftAssistant(stage, def);
+      if (federated) {
+        installGiftAssistant(stage, def);
+        installClientView(stage, def, "compare_estate_offer");
+      }
       const caps = def.capabilities;
       caps.store_gift = caps.upload_gift;
       caps.upload_gift = giftFlow(

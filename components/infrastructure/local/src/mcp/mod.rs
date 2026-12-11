@@ -30,6 +30,38 @@ impl AppResource {
         Self { uri, html }
     }
 
+    fn catalogue(view: &Value) -> Result<Self, ErrorCode> {
+        let bundle = include_str!(concat!(env!("OUT_DIR"), "/catalogue-app.js.gz.b64"));
+        const LOADER: &str = include_str!("catalogue.js");
+        const LOADER_HASH: &str = "3O+DDZ1QpQXuYHD6WSI4PDCH2nuKPizfa5IqaoufwSY=";
+        let integrity = view["integrity"].as_str().ok_or(ErrorCode::Incompatible)?;
+        if bundle.is_empty()
+            || integrity.len() != 44
+            || !integrity
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
+            || !matches!(
+                view["spec"]["component"].as_str(),
+                Some("OfferComparison@1" | "DateNegotiator@1")
+            )
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        let config = hex::encode(serde_json::to_vec(view).map_err(|_| ErrorCode::Incompatible)?);
+        // The immutable view includes the executable's content pin. Hashing the multi-hundred-KiB
+        // React bundle on every discovery request needlessly consumes the guest's execution fuel.
+        let key = Sha256::new()
+            .chain_update(b"fastgentic.catalogue.v1")
+            .chain_update(LOADER_HASH)
+            .chain_update(&config)
+            .finalize();
+        let uri = format!("ui://fastgentic/{}.html", hex::encode(key));
+        let html = format!(
+            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{integrity}' 'sha256-{LOADER_HASH}'; base-uri 'none'; form-action 'none'"><title>Fastgentic workspace</title><main data-view="{config}" data-bundle="{bundle}"></main><script>{LOADER}</script></html>"#
+        );
+        Ok(Self { uri, html })
+    }
+
     fn status(view: &Value) -> Result<Self, ErrorCode> {
         if view["component"] != "StatusSummary@1"
             || !view["field"].is_string()
@@ -61,6 +93,7 @@ impl Tool {
                 app: entry
                     .get("status_view")
                     .map(AppResource::status)
+                    .or_else(|| entry.get("catalogue_view").map(AppResource::catalogue))
                     .transpose()?,
                 arguments: Some(
                     arguments::Schema::load(&entry["schema"], input)

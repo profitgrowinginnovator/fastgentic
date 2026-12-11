@@ -1,3 +1,7 @@
+import {
+  catalogueTool,
+  datePresentation,
+} from "./federation/client-catalogue.mjs";
 import { sellerDateTools } from "./federation/seller-dates.mjs";
 import { giftCatalogue } from "./federation/gift-assistant.mjs";
 import { clientRoles, circulationBinding } from "./federation/client-terms.mjs";
@@ -168,6 +172,10 @@ if (variant === "federation") {
     reg = registry(join(dir, "registry"));
   const source = example("federation/application.json"),
     app = read(source);
+  const { compileCatalogue } =
+    await import("./federation/catalogue-bundle.mjs");
+  const bundle = await compileCatalogue(dir);
+  env.FASTGENTIC_CATALOGUE_SCRIPT = bundle.file;
   cargo("-p", "fastgentic-records", "--bin", "mcp-tool-runtime");
   const configs = Object.values(app.capabilities);
   const identifier = { type: "string", pattern: "^[A-Za-z0-9_]{1,80}$" };
@@ -227,7 +235,13 @@ if (variant === "federation") {
     const definition = join(directory, "definition.json");
     const profile = read(example("federation/" + name + "-profile.json"));
     if (name === "seller") {
-      profile.bindings.mcp.tools.push(...sellerDateTools);
+      profile.bindings.mcp.tools.push(
+        ...sellerDateTools.map((tool) =>
+          tool.name === "current_date_instruction"
+            ? { ...tool, catalogue_view: datePresentation(bundle.integrity) }
+            : tool,
+        ),
+      );
       profile.bindings.a2a.listeners[clientRoles.seller.address] =
         circulationBinding("seller");
       profile.bindings.a2a.listeners[sellerTaskAddress] = {
@@ -292,6 +306,9 @@ if (variant === "federation") {
     },
   };
   buyerProfile.bindings.mcp = giftCatalogue();
+  buyerProfile.bindings.mcp.tools.push(
+    catalogueTool("compare_estate_offer", bundle.integrity),
+  );
   const { giftStatusView } = await import("./federation/gift-status-view.mjs");
   buyerProfile.bindings.mcp.tools.find(
     (t) => t.name === "gift_request",

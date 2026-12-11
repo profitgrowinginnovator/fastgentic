@@ -174,3 +174,17 @@ node examples/federation/milestone-delivery-check.mjs willow-visitor/sale/coordi
 ```
 
 The check opens replacement A2A listeners, attempts completion out of order, and sends both milestones twice. The estate projection retains its own receipts. The private legal and settlement dossiers stay with the coordinator.
+
+### Compare prices and request a date in an independent MCP Apps host
+
+Build the React SDK before building the federation assets. After the two client price instructions and before sharing dates, open the buyer and seller applications through their scoped MCP sessions.
+
+```sh
+npm ci --prefix sdk
+npm run build --prefix sdk
+node examples/build.mjs federation
+node examples/federation/catalogue-apps-check.mjs BUYER_PORTAL price
+node examples/federation/catalogue-apps-check.mjs SELLER_PORTAL date
+```
+
+Each check launches Chromium and saves a screenshot inside its workspace. The seller sees the assistant's suggestion for human review. Only the seller's own authenticated decision can share it with the estate firm.
