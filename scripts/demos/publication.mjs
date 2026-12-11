@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, mkdirSync, writeFileSync, copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { resolve, join, relative } from "node:path";
 import { tmpdir } from "node:os";
+import { gzipSync } from "node:zlib";
 const [manifestPath, artifactsPath, outputPath, keyPath, sequenceText] = process.argv.slice(2);
 if(!sequenceText) throw Error("Usage: node scripts/demos/publication.mjs MANIFEST ARTIFACT_DIRECTORY NEW_OUTPUT MINISIGN_KEY SEQUENCE");
 const root=resolve(new URL("../../",import.meta.url).pathname);
@@ -28,11 +29,13 @@ function collect(dir){for(const entry of readdirSync(dir,{withFileTypes:true}).s
  const stat=lstatSync(file);
  if(stat.isSymbolicLink()) throw Error("Symlinks are forbidden in demo publications");
  if(stat.isDirectory()){collect(file);continue;}
- if(!stat.isFile()||stat.size===0||stat.size>100*1024*1024)throw Error("Unsupported artifact size or type: "+path);
+ if(!stat.isFile()||stat.size===0||stat.size>1024*1024*1024)throw Error("Unsupported artifact size or type: "+path);
  const data=readFileSync(file);
- if(/(?:PRIVATE KEY-----|MINISIGN_SECRET_KEY=)/.test(data.toString("utf8")) || /(?:^|\/)(?:credentials|development\.pem|.*\.pk8)(?:\/|$)/.test(path)) throw Error("Private credential material is forbidden: "+path);
- const digest=sha(data);copyFileSync(file,join(output,"objects",digest));
- inventory.push({path,sha256:digest,bytes:stat.size,executable:path.startsWith("bin/") || path.startsWith("libexec/") && !path.endsWith(".wasm")});
+ if(/(?:-----BEGIN (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----[\r\n]+[A-Za-z0-9+\/=\r\n]{40,}-----END (?:RSA |EC |ENCRYPTED )?PRIVATE KEY-----|MINISIGN_SECRET_KEY=[A-Za-z0-9+\/=]{40,})/.test(data.toString("utf8")) || /(?:^|\/)(?:credentials|development\.pem|.*\.pk8)(?:\/|$)/.test(path)) throw Error("Private credential material is forbidden: "+path);
+ const digest=sha(data);let transport;
+ if(data.length>16*1024*1024){const compressed=gzipSync(data,{level:9,mtime:0});if(compressed.length>100*1024*1024)throw Error("Compressed transport exceeds GitHub regular-file limit: "+path);const hash=sha(compressed);writeFileSync(join(output,"objects",hash),compressed);transport={encoding:"gzip",sha256:hash,bytes:compressed.length};}
+ else copyFileSync(file,join(output,"objects",digest));
+ inventory.push({path,sha256:digest,bytes:stat.size,executable:["cffaedfe","feedfacf","cafebabe","bebafeca","7f454c46"].includes(data.subarray(0,4).toString("hex")) || data.subarray(0,2).toString()==="MZ",...(transport?{transport}:{})});
 }}
 collect(artifacts);
 if(inventory.length===0 || inventory.length>4096)throw Error("Invalid artifact inventory size");

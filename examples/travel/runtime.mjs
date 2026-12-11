@@ -42,13 +42,13 @@ export function release() {
     if (
       !process.env.FASTGENTIC_RELEASE_LIB ||
       qualification.schema_version !== 1 ||
-      qualification.kind !== "local-source-qualification" ||
+      !["local-source-qualification", "prepared-demo-runtime"].includes(qualification.kind) ||
       qualification.platform !== "macos-arm64" ||
       !["fastgentic-host", "fastgentic-compiler"].every((n) =>
         /^[a-f0-9]{64}$/.test(qualification.binaries?.[n] ?? ""),
       )
     )
-      throw new Error("Invalid explicit local qualification manifest");
+      throw new Error("Invalid explicit runtime pin manifest");
     pins = qualification.binaries;
   }
   const paths = process.env.FASTGENTIC_RELEASE_LIB
@@ -76,6 +76,8 @@ export function release() {
   );
 }
 const run = promisify(execFile);
+let ownedNativeSignal;
+export function setNativeCancellation(signal) { ownedNativeSignal = signal; }
 export async function native(program, args, options = {}) {
   const { stdout } = await run(program, args, {
     timeout: 220000,
@@ -85,6 +87,7 @@ export async function native(program, args, options = {}) {
       RAYON_NUM_THREADS: process.env.RAYON_NUM_THREADS ?? "4",
     },
     ...options,
+    signal: options.signal && ownedNativeSignal ? AbortSignal.any([options.signal, ownedNativeSignal]) : options.signal ?? ownedNativeSignal,
   });
   return stdout.trim() ? JSON.parse(stdout) : null;
 }

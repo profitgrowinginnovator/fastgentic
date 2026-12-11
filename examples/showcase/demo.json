@@ -2,18 +2,39 @@
   "schema_version": 1,
   "id": "conveyancing",
   "version": "0.1.0",
-  "description": "Full manual conveyancing website with independent buyer, seller, firms and estate agent. Publication remains unavailable until the native carrier and fresh-session factory are qualified.",
+  "description": "Six independent conveyancing workspaces with signed WASM, role credentials, human approvals, real local Gemma/embedding inference and a read-only operator explorer. Synthetic case and organisations.",
   "platforms": [
     "macos-aarch64"
   ],
   "publication": "demo-publications",
   "services": [
     {
+      "id": "factory",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/factory.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "p49273",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/models.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
       "id": "website",
       "kind": "native-worker",
-      "artifact": "bin/conveyancing-service",
-      "config": "services/conveyancing.json",
-      "depends_on": [],
+      "artifact": "bin/conveyancing-worker",
+      "config": "services/website.json",
+      "depends_on": [
+        "factory",
+        "p49273"
+      ],
       "readiness_seconds": 600,
       "frontend": true
     }
@@ -32,6 +53,48 @@
       "bytes": 45961703,
       "licence": "Apache-2.0",
       "prerequisite": "ollama"
+    }
+  ],
+  "private_ports": [
+    "p49539",
+    "p49540",
+    "p49541",
+    "p49543",
+    "p49544",
+    "p49545",
+    "p49546",
+    "p49547",
+    "p49548",
+    "p49549",
+    "p49550",
+    "p49551",
+    "p49552",
+    "p49553",
+    "p49554",
+    "p49555",
+    "p49556",
+    "funding",
+    "legal",
+    "seller",
+    "portfolio",
+    "advice",
+    "explorer"
+  ],
+  "actions": [
+    {
+      "id": "lawyer-request",
+      "artifact": "bin/conveyancing-worker",
+      "description": "Produce an unsigned pinned request for the human client to review and sign."
+    },
+    {
+      "id": "import-instruction",
+      "artifact": "bin/conveyancing-worker",
+      "description": "Verify and relay a separately human-signed client instruction."
+    },
+    {
+      "id": "import-legal-authority",
+      "artifact": "bin/conveyancing-worker",
+      "description": "Verify and relay separately human-signed exchange authority."
     }
   ]
 }

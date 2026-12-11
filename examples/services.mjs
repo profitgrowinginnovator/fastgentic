@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 export function services() {
   const children = new Map();
+  const isolated = process.platform !== "win32" && process.env.FASTGENTIC_DEMO_OWNED_PROCESS_GROUP !== "1";
   let closing;
   function signalOwned(child, signal) {
     if (
@@ -11,7 +12,7 @@ export function services() {
     )
       throw Error("Not an owned disposable process");
     try {
-      if (process.platform === "win32") child.kill(signal);
+      if (!isolated) child.kill(signal);
       else process.kill(-child.pid, signal);
     } catch (error) {
       if (error.code !== "ESRCH") throw error;
@@ -61,7 +62,7 @@ export function services() {
       if (closing) throw Error("Disposable services are closing");
       const child = spawn(command, args, {
         ...options,
-        detached: process.platform !== "win32",
+        detached: isolated,
       });
       children.set(child, shutdownSignal);
       child.once("close", () => children.delete(child));

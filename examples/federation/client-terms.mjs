@@ -1,3 +1,4 @@
+import { preparedAddress } from "../demo-endpoint.mjs";
 import { installClientDates } from "./date-consent.mjs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,12 +8,12 @@ import { firmInbox, provisionConnection } from "./seller-inbox.mjs";
 export const clientRoles = {
   buyer: {
     application: "buyerfunding",
-    address: "127.0.0.1:49547",
+    address: preparedAddress("127.0.0.1:49547"),
     folder: "buyer-infrastructure",
   },
   seller: {
     application: "sellerfirm",
-    address: "127.0.0.1:49548",
+    address: preparedAddress("127.0.0.1:49548"),
     folder: "seller-infrastructure",
   },
 };

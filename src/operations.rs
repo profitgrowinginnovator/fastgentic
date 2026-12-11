@@ -1,6 +1,7 @@
 mod bundle;
 mod cloud;
 pub(crate) mod demo;
+mod demo_factory;
 mod image;
 mod local;
 mod profile;

@@ -22,6 +22,8 @@ pub(crate) enum DemoAction {
         source: String,
         #[arg(long)]
         yes: bool,
+        #[arg(long, default_value_t=LIMIT)]
+        max_download_bytes: u64,
     },
     /// Launch an installed snapshot without accessing GitHub.
     Run {
@@ -50,6 +52,18 @@ pub(crate) enum DemoAction {
         #[arg(long)]
         show: bool,
     },
+    /// List the operations declared by a prepared demo.
+    Actions { demo: String },
+    /// Invoke one authenticated demo operation with JSON input; no shell/argv hooks.
+    Action {
+        demo: String,
+        session: String,
+        action: String,
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
     /// List durable sessions and their immutable versions.
     Sessions { demo: String },
 }
@@ -64,6 +78,17 @@ struct Manifest {
     publication: String,
     services: Vec<Service>,
     models: Vec<Model>,
+    #[serde(default)]
+    private_ports: Vec<String>,
+    #[serde(default)]
+    actions: Vec<DemoOperation>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DemoOperation {
+    id: String,
+    artifact: String,
+    description: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -97,6 +122,20 @@ struct Artifact {
     sha256: String,
     bytes: u64,
     executable: bool,
+    #[serde(default)]
+    transport: Option<Transport>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Transport {
+    encoding: Encoding,
+    sha256: String,
+    bytes: u64,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Encoding {
+    Gzip,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -273,6 +312,26 @@ impl Manifest {
                 );
             }
         }
+        if self.private_ports.len() > 128 {
+            return Err("too many private service ports".into());
+        }
+        for port in &self.private_ports {
+            id(port)?;
+            if !seen.insert(port.clone()) {
+                return Err("duplicate service/private port identity".into());
+            }
+        }
+        if self.actions.len() > 32 {
+            return Err("too many demo actions".into());
+        }
+        let mut actions = BTreeSet::new();
+        for action in &self.actions {
+            id(&action.id)?;
+            safe_path(&action.artifact)?;
+            if action.description.len() > 2048 || !actions.insert(&action.id) {
+                return Err("invalid demo action".into());
+            }
+        }
         for model in &self.models {
             if model.sha256.len() != 64
                 || !pin(&model.sha256)
@@ -312,7 +371,7 @@ fn authenticate(envelope: &Envelope, key: &str) -> Result<Publication> {
         &Signature::from_slice(&signature[10..])?,
     )?;
     let publication: Publication = serde_json::from_str(&envelope.metadata)?;
-    if publication.schema_version != 1 {
+    if publication.schema_version != 1 || publication.sequence == 0 {
         return Err("unsupported publication".into());
     }
     Ok(publication)
@@ -334,7 +393,7 @@ fn home() -> Result<PathBuf> {
     private_dir(&root)?;
     Ok(root)
 }
-fn private_dir(p: &Path) -> Result<()> {
+pub(super) fn private_dir(p: &Path) -> Result<()> {
     if !p.try_exists()? {
         let mut builder = fs::DirBuilder::new();
         builder.recursive(true);
@@ -382,12 +441,32 @@ fn client() -> Result<reqwest::Client> {
         .build()?)
 }
 async fn bytes(client: &reqwest::Client, url: &str, limit: u64) -> Result<Vec<u8>> {
-    let mut response = client.get(url).send().await?.error_for_status()?;
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(reqwest::Error::without_url)?;
+    if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS
+        || response.status() == reqwest::StatusCode::FORBIDDEN
+            && response
+                .headers()
+                .get("x-ratelimit-remaining")
+                .is_some_and(|v| v == "0")
+    {
+        return Err("GitHub rate limit reached; retry after its reset or run an already prepared version offline".into());
+    }
+    let mut response = response
+        .error_for_status()
+        .map_err(reqwest::Error::without_url)?;
     if response.content_length().is_some_and(|n| n > limit) {
         return Err("download exceeds declared size limit".into());
     }
     let mut data = Vec::new();
-    while let Some(chunk) = response.chunk().await? {
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(reqwest::Error::without_url)?
+    {
         if (data.len() as u64).saturating_add(chunk.len() as u64) > limit {
             return Err("download exceeds declared size limit".into());
         }
@@ -417,6 +496,14 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
         {
             return Err("invalid artifact inventory".into());
         }
+        if let Some(transport) = &artifact.transport
+            && (transport.sha256.len() != 64
+                || !pin(&transport.sha256)
+                || transport.bytes == 0
+                || transport.bytes > LIMIT)
+        {
+            return Err("invalid authenticated artifact transport".into());
+        }
         size = size
             .checked_add(artifact.bytes)
             .ok_or("artifact size overflow")?;
@@ -436,7 +523,7 @@ fn validate_tree(tree: &Path, install: &Installation) -> Result<()> {
         install.manifest_bytes.as_bytes(),
     )?;
     if serde_json::to_value(&publication)? != serde_json::to_value(&install.publication)?
-        || serde_json::from_str::<Value>(&install.manifest_bytes)?
+        || serde_json::to_value(serde_json::from_str::<Manifest>(&install.manifest_bytes)?)?
             != serde_json::to_value(&install.manifest)?
     {
         return Err("installation record differs from authenticated publication".into());
@@ -453,6 +540,9 @@ fn validate_tree(tree: &Path, install: &Installation) -> Result<()> {
     for artifact in &install.publication.artifacts {
         let p = tree.join("files").join(&artifact.path);
         let m = p.symlink_metadata()?;
+        if artifact.executable {
+            native_executable(&p)?;
+        }
         if !m.is_file() || m.len() != artifact.bytes || digest(&p)? != artifact.sha256 {
             return Err(format!(
                 "missing or corrupt pinned artifact {}; repeat prepare at {}",
@@ -466,18 +556,23 @@ fn validate_tree(tree: &Path, install: &Installation) -> Result<()> {
     }
     Ok(())
 }
-async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
+async fn prepare(
+    root: &Path,
+    source_text: &str,
+    yes: bool,
+    max_download_bytes: u64,
+) -> Result<Value> {
     let source = Source::parse(source_text)?;
     let client = client()?;
     let commit = if pin(&source.reference) {
         source.reference.clone()
     } else {
         let url = format!(
-            "https://api.github.com/repos/{}/commits/{}",
+            "https://api.github.com/repos/{}/commits?sha={}&per_page=1",
             source.repository, source.reference
         );
         let value: Value = serde_json::from_slice(&bytes(&client, &url, METADATA_LIMIT).await?)?;
-        let commit = string(&value, "sha")?;
+        let commit = string(&value[0], "sha")?;
         if !pin(commit) {
             return Err("GitHub returned an invalid commit".into());
         }
@@ -500,10 +595,22 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
         platform()
     );
     // The publication branch is merely a transport. Only the provisioned key authenticates it.
-    let envelope_bytes=bytes(&client,&metadata_url,METADATA_LIMIT).await.map_err(|e|format!("artifacts not yet available for {commit}: {e}; previous install retained; select a published pinned commit or retry after publication"))?;
+    let envelope_bytes=bytes(&client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
+        if error.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status)==Some(reqwest::StatusCode::NOT_FOUND){format!("artifacts not yet available for {commit}; previous install retained; select a published pinned commit or retry after publication")}
+        else{format!("cannot obtain authenticated publication for {commit}: {error}; previous install retained; retry when GitHub is reachable or run an already prepared version offline")}
+    })?;
     let envelope: Envelope = serde_json::from_slice(&envelope_bytes)?;
     let publication = verify(&envelope, ROOT)?;
     bind(&publication, &source, &commit, &manifest_bytes)?;
+    let declared: u64 = publication
+        .artifacts
+        .iter()
+        .map(|a| a.transport.as_ref().map_or(a.bytes, |t| t.bytes))
+        .sum::<u64>()
+        .saturating_add(manifest.models.iter().map(|m| m.bytes).sum::<u64>());
+    if declared > max_download_bytes {
+        return Err(format!("declared download budget {declared} exceeds configured limit {max_download_bytes}; previous installation retained").into());
+    }
     let demo = root.join(&manifest.id);
     private_dir(&demo)?;
     let _lock = lock_file(
@@ -525,6 +632,7 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
         let installed: Installation =
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
         validate_tree(&destination, &installed)?;
+        prepare_models(root, &manifest.models).await?;
         atomic(&demo.join("active"), version.as_bytes())?;
         return Ok(
             json!({"demo":manifest.id,"commit":commit,"version":version,"cache":"verified","next":format!("fastgentic demo run {}",manifest.id)}),
@@ -532,12 +640,18 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
     }
     let total: u64 = publication.artifacts.iter().map(|a| a.bytes).sum();
     let models: u64 = manifest.models.iter().map(|m| m.bytes).sum();
+    let encoded: u64 = publication
+        .artifacts
+        .iter()
+        .map(|a| a.transport.as_ref().map_or(a.bytes, |t| t.bytes))
+        .sum();
     #[cfg(unix)]
     {
         let disk = rustix::fs::statvfs(root)?;
         let available = (disk.f_bavail as u64).saturating_mul(disk.f_frsize as u64);
         let needed = total
             .saturating_mul(2)
+            .saturating_add(encoded)
             .saturating_add(models)
             .saturating_add(256 * 1024 * 1024);
         if available < needed {
@@ -545,7 +659,7 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
         }
     }
     eprintln!(
-        "Prepare {} at {commit}: artifacts {total} bytes; pinned external models {models} bytes",
+        "Prepare {} at {commit}: artifacts {total} installed bytes / {encoded} transport bytes; pinned external models {models} bytes",
         manifest.id
     );
     for model in &manifest.models {
@@ -596,11 +710,7 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
             || fs::metadata(&cached)?.len() != artifact.bytes
             || digest(&cached)? != artifact.sha256
         {
-            let url = format!(
-                "https://raw.githubusercontent.com/{}/demo-publications/objects/{}",
-                source.repository, artifact.sha256
-            );
-            download(&client, &url, &cached, artifact).await?;
+            fetch_artifact(&client, &source.repository, &cache, &cached, artifact).await?;
         }
         let out = temp.path().join("files").join(&artifact.path);
         fs::create_dir_all(out.parent().ok_or("invalid artifact parent")?)?;
@@ -625,6 +735,15 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
                 .any(|a| a.path == service.config && !a.executable)
         {
             return Err("service executable/config absent from authenticated inventory".into());
+        }
+    }
+    for action in &manifest.actions {
+        if !publication
+            .artifacts
+            .iter()
+            .any(|a| a.path == action.artifact && a.executable)
+        {
+            return Err("declared demo action lacks an authenticated native executable".into());
         }
     }
     let runtime = publication
@@ -665,7 +784,7 @@ async fn prepare(root: &Path, source_text: &str, yes: bool) -> Result<Value> {
     )?;
     atomic(&demo.join("active"), version.as_bytes())?;
     Ok(
-        json!({"demo":install.manifest.id,"commit":commit,"version":version,"download_bytes":total,"next":format!("fastgentic demo run {}",install.manifest.id)}),
+        json!({"demo":install.manifest.id,"commit":commit,"version":version,"artifact_bytes":total,"transport_bytes":encoded,"next":format!("fastgentic demo run {}",install.manifest.id)}),
     )
 }
 fn random_id() -> Result<String> {
@@ -781,11 +900,37 @@ async fn run(
     let mut session = session;
     let mut listeners = Vec::new();
     for service in &install.manifest.services {
-        let listener = std::net::TcpListener::bind(("127.0.0.1", 0))?;
+        let requested = if resume.is_some() {
+            *session
+                .ports
+                .get(&service.id)
+                .ok_or("original session port record missing")?
+        } else {
+            0
+        };
+        let listener = std::net::TcpListener::bind(("127.0.0.1", requested)).map_err(|e|format!("cannot reserve owned service port {requested}: {e}; no existing service was stopped"))?;
         session
             .ports
             .insert(service.id.clone(), listener.local_addr()?.port());
         listeners.push(listener);
+    }
+    let mut private_reservations = vec![];
+    for name in &install.manifest.private_ports {
+        let requested = if resume.is_some() {
+            *session
+                .ports
+                .get(name)
+                .ok_or("original private port record missing")?
+        } else {
+            0
+        };
+        let listener = std::net::TcpListener::bind(("127.0.0.1", requested)).map_err(|e| {
+            format!("cannot reserve private port {requested}: {e}; retained session unchanged")
+        })?;
+        session
+            .ports
+            .insert(name.clone(), listener.local_addr()?.port());
+        private_reservations.push(listener);
     }
     atomic(
         &dir.join("session.json"),
@@ -795,6 +940,13 @@ async fn run(
         "Running {name} commit {} in private session {}. Prepare again to check for updates.",
         install.commit, session.id
     );
+    drop(private_reservations);
+    let model_cache = model_collection(root, &install.manifest.models)?;
+    let ollama = if install.manifest.models.is_empty() {
+        None
+    } else {
+        Some(external_ollama()?)
+    };
     let mut owned = Owned(Vec::new());
     let stop = tokio::signal::ctrl_c();
     tokio::pin!(stop);
@@ -807,7 +959,7 @@ async fn run(
         atomic(
             &config,
             &serde_json::to_vec(
-                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":tree.join("runtime"),"ports":session.ports,"service":service.id,"ready_file":ready}),
+                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":tree.join("runtime"),"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models}),
             )?,
         )?;
         let mut options = fs::OpenOptions::new();
@@ -899,7 +1051,11 @@ async fn run(
 pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
     let root = home()?;
     match action {
-        DemoAction::Prepare { source, yes } => prepare(&root, source, *yes).await,
+        DemoAction::Prepare {
+            source,
+            yes,
+            max_download_bytes,
+        } => prepare(&root, source, *yes, *max_download_bytes).await,
         DemoAction::Run {
             demo,
             version,
@@ -912,6 +1068,105 @@ pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
             Ok(
                 json!({"demo":demo,"version":version,"commit":installation.commit,"requested_ref":installation.requested_ref,"verified":true,"installation":tree,"models":installation.manifest.models,"network":"not accessed","warmup":"unavailable; source WASM only; no untrusted precompiled modules"}),
             )
+        }
+        DemoAction::Actions { demo } => {
+            id(demo)?;
+            let (_, _, install) = installed(&root.join(demo), None)?;
+            Ok(json!(install.manifest.actions))
+        }
+        DemoAction::Action {
+            demo,
+            session,
+            action,
+            input,
+            output,
+        } => {
+            id(demo)?;
+            id(action)?;
+            if session.len() != 32 || !session.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err("invalid session ID".into());
+            }
+            let dir = root.join(demo).join("sessions").join(session);
+            private_dir(&dir)?;
+            let record: Session = serde_json::from_slice(&fs::read(dir.join("session.json"))?)?;
+            let (_, tree, install) = installed(&root.join(demo), Some(&record.installation))?;
+            if record.commit != install.commit {
+                return Err("session commit differs from its original installation".into());
+            }
+            let operation = install
+                .manifest
+                .actions
+                .iter()
+                .find(|a| a.id == *action)
+                .ok_or("action not declared by this pinned demo version")?;
+            if !install
+                .publication
+                .artifacts
+                .iter()
+                .any(|a| a.path == operation.artifact && a.executable)
+            {
+                return Err("action executable missing from authenticated inventory".into());
+            }
+            if fs::metadata(input)?.len() > 1024 * 1024 {
+                return Err("demo action input exceeds 1 MiB budget".into());
+            }
+            let data = read(input)?;
+            let _lock = lock_file(
+                &dir.join("action.lock"),
+                "another demo action is active; retry",
+            )?;
+            let temp = tempfile::tempdir_in(&dir)?;
+            let result = temp.path().join("result.json");
+            let descriptor = temp.path().join("action.json");
+            write(
+                &descriptor,
+                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"runtime":tree.join("runtime"),"action":action,"input":data,"output":result,"ports":record.ports}),
+            )?;
+            let mut command = Command::new(tree.join("files").join(&operation.artifact));
+            command
+                .arg("demo-action")
+                .arg(&descriptor)
+                .current_dir(&dir)
+                .env_clear()
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .kill_on_drop(true);
+            #[cfg(unix)]
+            command.process_group(0);
+            let child = command.spawn()?;
+            let pid = child.id().ok_or("action worker has no process ID")?;
+            let mut owned = Owned(vec![(pid, child)]);
+            let status = tokio::select! {
+                value = tokio::time::timeout(Duration::from_secs(240), owned.0[0].1.wait()) => value??,
+                signal = tokio::signal::ctrl_c() => { signal?; owned.stop().await; return Err("demo action cancelled; retained case state".into()); }
+            };
+            owned.stop().await;
+            if !status.success() {
+                return Err(
+                    "demo action rejected; inspect the current case, role and signed evidence"
+                        .into(),
+                );
+            }
+            if fs::metadata(&result)?.len() > 1024 * 1024 {
+                return Err("demo action response exceeds budget".into());
+            }
+            let data = read(&result)?;
+            if let Some(output) = output {
+                let mut options = fs::OpenOptions::new();
+                options.create_new(true).write(true);
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::OpenOptionsExt;
+                    options.mode(0o600);
+                }
+                let mut file = options.open(output)?;
+                file.write_all(&serde_json::to_vec_pretty(&data)?)?;
+                file.sync_all()?;
+                Ok(json!({"output":output,"session":session,"commit":record.commit}))
+            } else {
+                Ok(data)
+            }
         }
         DemoAction::Versions { demo } => {
             id(demo)?;
@@ -1061,10 +1316,29 @@ struct Launch {
     ports: std::collections::BTreeMap<String, u16>,
     service: String,
     ready_file: PathBuf,
+    #[serde(default)]
+    model_cache: Option<PathBuf>,
+    #[serde(default)]
+    ollama: Option<PathBuf>,
+    #[serde(default)]
+    models: Vec<Model>,
 }
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 enum NativeConfig {
+    Ollama {
+        models: Vec<String>,
+    },
+    WorkspaceHttp {
+        profile: String,
+        web: String,
+        libexec: String,
+        principals: String,
+        credentials: String,
+    },
+    WorkspaceFactory {
+        recipe: String,
+    },
     SdkHttp {
         profile: String,
         web: String,
@@ -1087,6 +1361,177 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
         .get(&launch.service)
         .ok_or("missing allocated service port")?;
     match config {
+        NativeConfig::Ollama { models } => {
+            if models.is_empty()
+                || !models
+                    .iter()
+                    .all(|n| launch.models.iter().any(|m| m.name == *n))
+            {
+                return Err("model service requests an unpinned model".into());
+            }
+            let executable = launch
+                .ollama
+                .ok_or("install Ollama before running this demo")?;
+            let cache = launch
+                .model_cache
+                .ok_or("prepared pinned model collection missing")?;
+            let private = launch
+                .session
+                .join(format!("{}-model-home", launch.service));
+            private_dir(&private)?;
+            let mut child = Command::new(executable)
+                .arg("serve")
+                .env_clear()
+                .env("HOME", &private)
+                .env("PATH", "/usr/bin:/bin")
+                .env("OLLAMA_MODELS", &cache)
+                .env("OLLAMA_HOST", format!("127.0.0.1:{port}"))
+                .env("OLLAMA_NO_CLOUD", "1")
+                .env("OLLAMA_NUM_PARALLEL", "1")
+                .env("OLLAMA_MAX_LOADED_MODELS", "2")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .kill_on_drop(true)
+                .spawn()?;
+            let client = reqwest::Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_secs(2))
+                .build()?;
+            for attempt in 0..300 {
+                if child.try_wait()?.is_some() {
+                    return Err("owned Ollama model service exited".into());
+                }
+                let matches = async {
+                    let tags: Value = client
+                        .get(format!("http://127.0.0.1:{port}/api/tags"))
+                        .send()
+                        .await?
+                        .error_for_status()?
+                        .json()
+                        .await?;
+                    Ok::<_, Failure>(models.iter().all(|name| {
+                        launch
+                            .models
+                            .iter()
+                            .find(|m| m.name == *name)
+                            .is_some_and(|m| {
+                                tags["models"].as_array().is_some_and(|tags| {
+                                    tags.iter()
+                                        .any(|t| t["name"] == m.name && t["digest"] == m.sha256)
+                                })
+                            })
+                    }))
+                }
+                .await
+                .unwrap_or(false);
+                if matches {
+                    atomic(
+                        &launch.ready_file,
+                        &serde_json::to_vec(
+                            &json!({"ready":true,"port":port,"model_digests_verified":true}),
+                        )?,
+                    )?;
+                    break;
+                }
+                if attempt == 299 {
+                    return Err(
+                        "Ollama did not expose the exact pinned models before readiness deadline"
+                            .into(),
+                    );
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            tokio::select! {signal=tokio::signal::ctrl_c()=>{signal?;let _=child.start_kill();let _=child.wait().await;Ok(())},status=child.wait()=>{status?;Err("owned model service exited unexpectedly".into())}}
+        }
+        NativeConfig::WorkspaceHttp {
+            profile,
+            web,
+            libexec,
+            principals,
+            credentials,
+        } => {
+            let workspace = launch.session.join("workspace");
+            let profile = workspace.join(safe_path(&profile)?);
+            let web = workspace.join(safe_path(&web)?);
+            let lib = launch.assets.join(safe_path(&libexec)?);
+            let principals = workspace.join(safe_path(&principals)?);
+            let credentials = workspace.join(safe_path(&credentials)?);
+            let public = launch.session.join("credentials");
+            private_dir(&public)?;
+            let public = public.join(&launch.service);
+            private_dir(&public)?;
+            for entry in fs::read_dir(credentials)? {
+                let entry = entry?;
+                if !entry.file_type()?.is_file() {
+                    return Err("unexpected private credential member".into());
+                }
+                let name = entry.file_name();
+                let name = name.to_str().ok_or("invalid credential name")?;
+                if name.ends_with(".pk8") {
+                    continue;
+                }
+                id(name)?;
+                let bytes = fs::read(entry.path())?;
+                if bytes.len() != 64 || !bytes.iter().all(u8::is_ascii_hexdigit) {
+                    return Err("unexpected participant credential encoding".into());
+                }
+                atomic(&public.join(name), &bytes)?;
+            }
+            let token = public.join("gateway-operator");
+            if token.try_exists()? {
+                fs::remove_file(&token)?;
+            }
+            let serve = super::sdk_server::serve(
+                &lib,
+                &profile,
+                port,
+                &token,
+                Some(&web),
+                None,
+                Some(&principals),
+            );
+            let ready = async {
+                let client = reqwest::Client::builder()
+                    .no_proxy()
+                    .timeout(Duration::from_secs(2))
+                    .build()?;
+                loop {
+                    if token.try_exists()?
+                        && client
+                            .get(format!("http://127.0.0.1:{port}/"))
+                            .send()
+                            .await
+                            .is_ok_and(|r| r.status().is_success())
+                    {
+                        atomic(
+                            &launch.ready_file,
+                            &serde_json::to_vec(&json!({"ready":true,"port":port}))?,
+                        )?;
+                        std::future::pending::<()>().await;
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                #[allow(unreachable_code)]
+                Ok::<(), Failure>(())
+            };
+            tokio::select! {result=serve=>result,result=ready=>result}
+        }
+        NativeConfig::WorkspaceFactory { recipe } => {
+            super::demo_factory::materialize(
+                &launch.assets,
+                &launch.assets.join(safe_path(&recipe)?),
+                &launch.session,
+                &launch.ports,
+            )
+            .await?;
+            atomic(
+                &launch.ready_file,
+                &serde_json::to_vec(&json!({"ready":true,"port":port}))?,
+            )?;
+            tokio::signal::ctrl_c().await?;
+            Ok(())
+        }
         NativeConfig::SdkHttp {
             profile,
             web,
@@ -1165,7 +1610,12 @@ async fn download(
         if offset > 0 {
             request = request.header(reqwest::header::RANGE, format!("bytes={offset}-"));
         }
-        let mut response = request.send().await?.error_for_status()?;
+        let mut response = request
+            .send()
+            .await
+            .map_err(reqwest::Error::without_url)?
+            .error_for_status()
+            .map_err(reqwest::Error::without_url)?;
         if offset > 0 {
             if response.status() == reqwest::StatusCode::PARTIAL_CONTENT {
                 let expected = format!("bytes {offset}-");
@@ -1187,7 +1637,11 @@ async fn download(
             }
         }
         file.seek(SeekFrom::Start(offset))?;
-        while let Some(chunk) = response.chunk().await? {
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(reqwest::Error::without_url)?
+        {
             offset = offset
                 .checked_add(chunk.len() as u64)
                 .ok_or("download overflow")?;
@@ -1319,12 +1773,16 @@ async fn prepare_models(root: &Path, models: &[Model]) -> Result<()> {
                         sha256: sha.clone(),
                         bytes: length,
                         executable: false,
+                        transport: None,
                     },
                 )
                 .await?;
             }
             let out = blobs.join(format!("sha256-{sha}"));
-            if !out.try_exists()? {
+            if !out.try_exists()? || digest(&out)? != sha {
+                if out.try_exists()? {
+                    fs::remove_file(&out)?;
+                }
                 fs::hard_link(&cached, &out)?;
             }
         }
@@ -1367,6 +1825,7 @@ mod recovery_tests {
             sha256: hash(b"abcdef"),
             bytes: 6,
             executable: false,
+            transport: None,
         };
         download(
             &reqwest::Client::new(),
@@ -1414,6 +1873,7 @@ mod recovery_tests {
                 sha256: hash(before),
                 bytes: before.len() as u64,
                 executable: false,
+                transport: None,
             }],
         };
         assert!(bind(&publication, &source, &"a".repeat(64), before).is_ok());
@@ -1464,4 +1924,185 @@ mod recovery_tests {
         fs::set_permissions(&private, fs::Permissions::from_mode(0o755)).unwrap();
         assert!(private_dir(&private).is_err());
     }
+}
+
+fn external_ollama() -> Result<PathBuf> {
+    let path = std::env::var_os("PATH").ok_or(
+        "Ollama is required; install it from https://ollama.com and open a fresh terminal",
+    )?;
+    for root in std::env::split_paths(&path) {
+        let candidate = root.join(format!("ollama{}", std::env::consts::EXE_SUFFIX));
+        if candidate.is_file() {
+            return Ok(candidate.canonicalize()?);
+        }
+    }
+    Err("Ollama is required; install it from https://ollama.com and open a fresh terminal".into())
+}
+fn model_collection(root: &Path, models: &[Model]) -> Result<Option<PathBuf>> {
+    if models.is_empty() {
+        return Ok(None);
+    }
+    let identity = hash(&serde_json::to_vec(
+        &models
+            .iter()
+            .map(|m| (&m.name, &m.sha256))
+            .collect::<Vec<_>>(),
+    )?);
+    let sets = root.join("models/sets");
+    private_dir(&sets)?;
+    let collection = sets.join(identity);
+    private_dir(&collection)?;
+    for model in models {
+        let (name, tag) = model
+            .name
+            .split_once(':')
+            .ok_or("invalid pinned model name")?;
+        let model_dir = root.join("models").join(&model.sha256);
+        let manifest = model_dir
+            .join("manifests/registry.ollama.ai/library")
+            .join(name)
+            .join(tag);
+        if digest(&manifest)? != model.sha256 {
+            return Err(
+                "pinned model manifest missing or corrupt; repeat prepare at original commit"
+                    .into(),
+            );
+        }
+        let spec = read(&manifest)?;
+        let mut layers = vec![&spec["config"]];
+        layers.extend(spec["layers"].as_array().ok_or("model layers missing")?);
+        let blobs = collection.join("blobs");
+        private_dir(&blobs)?;
+        for layer in layers {
+            let sha = string(layer, "digest")?
+                .strip_prefix("sha256:")
+                .filter(|s| s.len() == 64 && pin(s))
+                .ok_or("invalid model layer digest")?;
+            let source = model_dir.join("blobs").join(format!("sha256-{sha}"));
+            if digest(&source)? != sha {
+                return Err(
+                    "pinned model bytes missing or corrupt; repeat prepare at original commit"
+                        .into(),
+                );
+            }
+            let target = blobs.join(format!("sha256-{sha}"));
+            if !target.try_exists()? || digest(&target)? != sha {
+                if target.try_exists()? {
+                    fs::remove_file(&target)?;
+                }
+                fs::hard_link(source, target)?;
+            }
+        }
+        let dest = collection
+            .join("manifests/registry.ollama.ai/library")
+            .join(name);
+        private_dir(&dest)?;
+        atomic(&dest.join(tag), &fs::read(manifest)?)?;
+    }
+    Ok(Some(collection))
+}
+
+async fn fetch_artifact(
+    client: &reqwest::Client,
+    repository: &str,
+    cache: &Path,
+    dest: &Path,
+    artifact: &Artifact,
+) -> Result<()> {
+    if let Some(transport) = &artifact.transport {
+        let packed = cache.join(&transport.sha256);
+        let _lock = lock_file(
+            &cache.join(format!("{}.lock", transport.sha256)),
+            "shared compressed download active; retry",
+        )?;
+        if !packed.try_exists()?
+            || fs::metadata(&packed)?.len() != transport.bytes
+            || digest(&packed)? != transport.sha256
+        {
+            let url = format!(
+                "https://raw.githubusercontent.com/{repository}/demo-publications/objects/{}",
+                transport.sha256
+            );
+            download(
+                client,
+                &url,
+                &packed,
+                &Artifact {
+                    path: artifact.path.clone(),
+                    sha256: transport.sha256.clone(),
+                    bytes: transport.bytes,
+                    executable: false,
+                    transport: None,
+                },
+            )
+            .await?;
+        }
+        unpack_gzip(&packed, dest, artifact)?;
+    } else {
+        let url = format!(
+            "https://raw.githubusercontent.com/{repository}/demo-publications/objects/{}",
+            artifact.sha256
+        );
+        download(client, &url, dest, artifact).await?;
+    }
+    Ok(())
+}
+fn unpack_gzip(packed: &Path, dest: &Path, artifact: &Artifact) -> Result<()> {
+    use std::io::Read;
+    let input = fs::File::open(packed)?;
+    let mut decoder = flate2::read::GzDecoder::new(input).take(
+        artifact
+            .bytes
+            .checked_add(1)
+            .ok_or("artifact size overflow")?,
+    );
+    let mut output = tempfile::NamedTempFile::new_in(dest.parent().ok_or("invalid object path")?)?;
+    let mut sha = Sha256::new();
+    let mut total = 0u64;
+    let mut buffer = [0; 65536];
+    loop {
+        let n = decoder.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        total += n as u64;
+        if total > artifact.bytes {
+            return Err(
+                "decompressed artifact exceeded authenticated size; previous install retained"
+                    .into(),
+            );
+        }
+        sha.update(&buffer[..n]);
+        output.write_all(&buffer[..n])?;
+    }
+    if total != artifact.bytes || hex::encode(sha.finalize()) != artifact.sha256 {
+        return Err(
+            "decompressed artifact digest/length mismatch; previous install retained".into(),
+        );
+    }
+    output.as_file().sync_all()?;
+    output.persist(dest)?;
+    Ok(())
+}
+
+fn native_executable(path: &Path) -> Result<()> {
+    use std::io::Read;
+    let mut magic = [0; 4];
+    fs::File::open(path)?.read_exact(&mut magic)?;
+    let native = match std::env::consts::OS {
+        "macos" => matches!(
+            magic,
+            [0xcf, 0xfa, 0xed, 0xfe]
+                | [0xfe, 0xed, 0xfa, 0xcf]
+                | [0xca, 0xfe, 0xba, 0xbe]
+                | [0xbe, 0xba, 0xfe, 0xca]
+        ),
+        "linux" => magic == [0x7f, b'E', b'L', b'F'],
+        "windows" => magic[..2] == *b"MZ",
+        _ => false,
+    };
+    if !native {
+        return Err("published executable is not a native binary for this platform; shell/interpreter entrypoints are forbidden".into());
+    }
+    Ok(())
 }

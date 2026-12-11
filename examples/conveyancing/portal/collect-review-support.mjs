@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { legalEvidence } from "./firm-dossier.mjs";
 import { invokeDelivery } from "./invoke-delivery.mjs";
 
-const [path, rev, execution] = process.argv.slice(2);
+export async function collectReviewSupport(path, rev, execution) {
 const revision = Number(rev);
 if (
   !path ||
@@ -109,3 +110,6 @@ for (const [finding, summary, support] of materials) {
     throw Error("Support receipt mismatch");
   console.log("Evidence ready for human review", finding, attestation);
 }
+
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await collectReviewSupport(...process.argv.slice(2));

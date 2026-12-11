@@ -2,18 +2,63 @@
   "schema_version": 1,
   "id": "travel",
   "version": "0.1.0",
-  "description": "Travel Operations Centre with real signed Fastgentic itinerary execution, simulated local MCP suppliers, deterministic local ranking and embedding-based policy retrieval. Native centre/supplier publication is pending.",
+  "description": "Travel Operations Centre with real signed WASM, local ranking, real embedding retrieval and durable approvals. Travel suppliers and browser identity selection are explicitly simulated.",
   "platforms": [
     "macos-aarch64"
   ],
   "publication": "demo-publications",
   "services": [
     {
+      "id": "factory",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/factory.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "p49312",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/models.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "p49313",
+      "kind": "native-worker",
+      "artifact": "bin/travel-worker",
+      "config": "services/research.json",
+      "depends_on": [
+        "factory"
+      ],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "p49314",
+      "kind": "native-worker",
+      "artifact": "bin/travel-worker",
+      "config": "services/booking.json",
+      "depends_on": [
+        "factory"
+      ],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
       "id": "website",
       "kind": "native-worker",
-      "artifact": "bin/travel-service",
-      "config": "services/travel.json",
-      "depends_on": [],
+      "artifact": "bin/travel-worker",
+      "config": "services/website.json",
+      "depends_on": [
+        "factory",
+        "p49312",
+        "p49313",
+        "p49314"
+      ],
       "readiness_seconds": 600,
       "frontend": true
     }
@@ -26,5 +71,8 @@
       "licence": "Apache-2.0",
       "prerequisite": "ollama"
     }
+  ],
+  "private_ports": [
+    "p49315"
   ]
 }

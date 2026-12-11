@@ -253,7 +253,7 @@ export async function watchTransport(root, signal, options = {}) {
             ];
         const child = await owned.launch(
           process.execPath,
-          [fileURLToPath(new URL(script, import.meta.url)), ...args],
+          options.compiledWorker ? [support ? "--support" : "--carry", ...args] : [fileURLToPath(new URL(script, import.meta.url)), ...args],
           {
             stdio: ["ignore", "ignore", "pipe"],
             env: {

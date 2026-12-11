@@ -177,9 +177,77 @@ jobs:
           path: dist/main/fastgentic-*
           if-no-files-found: error
           retention-days: 7
+  demo-publications:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: macos-15
+    environment: release
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      checks: read
+      security-events: read
+    concurrency:
+      group: authenticated-demo-publications
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: demo-toolchain
+        with:
+          path: /private/tmp/fastgentic-p3-qualification
+          key: demos-p3-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'scripts/install-p3-toolchain.py', 'spikes/p3/toolchain/artifacts.json') }}
+      - if: steps.demo-toolchain.outputs.cache-hit != 'true'
+        run: python3 scripts/install-p3-toolchain.py
+      - name: Install checksum-pinned publisher tools and Ollama
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/demo-tools"
+          curl -fL --retry 3 https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip -o "$RUNNER_TEMP/bun.zip"
+          echo "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10  $RUNNER_TEMP/bun.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/demo-tools"
+          curl -fL --retry 3 https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md -o "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+          echo "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd  $RUNNER_TEMP/demo-tools/BUN-LICENSE.md" | shasum -a 256 -c -
+          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
+          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
+          test -n "$ollama"
+          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+          brew install minisign
+      - name: Build the pinned source runtime and native domain worker
+        run: |
+          python3 scripts/pr20-bootstrap-source.py target/demo-source-runtime
+          echo "$GITHUB_WORKSPACE/target/demo-source-runtime/bin" >> "$GITHUB_PATH"
+          echo "FASTGENTIC_RELEASE_LIB=$GITHUB_WORKSPACE/target/demo-source-runtime/libexec/fastgentic" >> "$GITHUB_ENV"
+          echo "FASTGENTIC_QUALIFICATION_MANIFEST=$GITHUB_WORKSPACE/target/demo-source-runtime/runtime.json" >> "$GITHUB_ENV"
+          echo "P3_DEV_ROOT=/private/tmp/fastgentic-p3-qualification" >> "$GITHUB_ENV"
+          cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
+          npm ci --prefix sdk
+          npm run build --prefix sdk
+          npm exec --prefix sdk -- playwright install chromium
+      - name: Build fresh synthetic demo artifacts without cases or credentials
+        run: node scripts/demos/build.mjs target/demo-packages target/release/fastgentic target/release/fastgentic-travel-demo "$RUNNER_TEMP/demo-tools/bun-darwin-aarch64/bun" "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+      - name: Exercise real websites, native backends, role denial and local models
+        run: python3 scripts/demos/qualify.py target/demo-packages
+      - name: Wait for the complete Rust CodeQL configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/demos/wait-codeql.py
+      - name: Sign and append only public immutable demo artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: python3 scripts/demos/publish.py target/demo-packages
   preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, windows-grants, build]
+    needs: [version, windows-grants, build, demo-publications]
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 15

@@ -37,7 +37,7 @@ export async function startWorkbench(entries, web, procs) {
     writeFileSync(join(temp, "index.html"), template);
     const gateways = [];
     let closing = false;
-    for (const { label, work, app } of entries) {
+    for (const { label, work, app, port: requestedPort = 0 } of entries) {
       let child,
         currentExit,
         tokenDigest,
@@ -138,7 +138,7 @@ export async function startWorkbench(entries, web, procs) {
         gateway.pid = child.pid;
         gateway.generation++;
       }
-      let initialPort = 0;
+      let initialPort = requestedPort;
       if (existsSync(ownerFile)) {
         const previous = JSON.parse(readFileSync(ownerFile, "utf8"));
         if (
@@ -153,6 +153,7 @@ export async function startWorkbench(entries, web, procs) {
             previous.port > 65535
           )
             throw Error("Invalid retained listener port");
+          if (requestedPort && requestedPort !== previous.port) throw Error("Prepared session listener port differs from its original pin");
           initialPort = previous.port;
         }
       }

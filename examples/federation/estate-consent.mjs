@@ -1,10 +1,11 @@
+import { preparedAddress } from "../demo-endpoint.mjs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
 
 export const decisionPeers = [
-  { role: "buyer", address: "127.0.0.1:49545" },
-  { role: "seller", address: "127.0.0.1:49546" },
+  { role: "buyer", address: preparedAddress("127.0.0.1:49545") },
+  { role: "seller", address: preparedAddress("127.0.0.1:49546") },
 ];
 
 export const decisionFields = {
