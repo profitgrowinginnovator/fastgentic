@@ -1,4 +1,8 @@
 import {
+  configureReadiness,
+  installReadiness,
+} from "../../federation/readiness.mjs";
+import {
   installSellerSuggestions,
   configureSellerAssistant,
 } from "../../federation/seller-dates.mjs";
@@ -71,6 +75,7 @@ try {
     rec = read(join(stage, "records.json"));
   if (reviewFile === "--federated-inbox") {
     installClientTerms(stage, rec);
+    if (process.argv[4]) installReadiness(stage, rec);
     installSellerSuggestions(stage, rec);
     installSellerDecision(stage, rec);
     installSellerTask(stage, app, rec);
@@ -270,6 +275,7 @@ WHERE r.case_id=?1 AND r.version=?2 AND
       "seller",
     );
     identities.estate_circulation = terms.identity;
+    configureReadiness(dir, inbox, caps, identities, "seller", process.argv[4]);
     Object.assign(inbox.infrastructure.routes, terms.infrastructure.routes);
     configureTaskListener(dir, firm, inbox, identities);
     const decision = firmInbox({

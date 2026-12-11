@@ -46,6 +46,28 @@ try {
       const signed = await signExchange(sale, shots, request, key);
       writeFileSync(path, JSON.stringify(signed), { mode: 0o600, flag: "wx" });
     }
+    if (request.proposal_id) {
+      const { read, write } = await import("../../travel/runtime.mjs");
+      const { relayReadiness } =
+        await import("../../federation/relay-readiness.mjs");
+      const peer = role === "buyer" ? "seller" : "buyer";
+      const office = join(root, peer === "buyer" ? "funding" : "seller");
+      const ackFile = join(root, "instructions", role + "-peer-ack.json");
+      if (!existsSync(ackFile)) {
+        await relayAuthority(root, role);
+        assert.equal(
+          row(
+            "SELECT 1 FROM shared_fact WHERE case_id=? AND revision=? AND kind=?",
+            role + "_legal",
+          ),
+          undefined,
+        );
+        write(
+          ackFile,
+          await relayReadiness(office, peer, read(path).peer_readiness),
+        );
+      }
+    }
     await relayAuthority(root, role);
     assert.equal(
       row(

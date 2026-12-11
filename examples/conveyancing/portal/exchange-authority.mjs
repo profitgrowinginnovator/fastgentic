@@ -15,7 +15,8 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  const [action, dir, role, rev, evidence, file] = process.argv.slice(2);
+  const [action, dir, role, rev, evidence, file, peerAck] =
+    process.argv.slice(2);
   if (action === "visitor-request") {
     if (!evidence || file)
       throw Error(
@@ -44,7 +45,18 @@ if (
       });
     else {
       const v = load(file);
-      if (!Object.entries(expected).every(([k, val]) => v[k] === val))
+      if (expected.proposal_id) {
+        if (!peerAck)
+          throw Error(
+            "Supply the receiving firm’s signed acknowledgement file",
+          );
+        v.peer_ack = load(peerAck);
+      }
+      if (
+        !Object.entries(expected).every(
+          ([k, val]) => k === "proposal_id" || v[k] === val,
+        )
+      )
         throw Error(
           "The signed authority does not match the current firm dossier",
         );

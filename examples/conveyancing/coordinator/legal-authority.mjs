@@ -1,3 +1,7 @@
+import {
+  originatingProposal,
+  verifyAcknowledgement,
+} from "./readiness-authority.mjs";
 // Case-specific legal decisions bind to an immutable date, ledger and firm evidence.
 import { createPublicKey, randomUUID, sign, verify } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
@@ -121,6 +125,15 @@ export async function accept(
       v.dossier
   )
     throw Error("Denied stale dossier");
+  if (registry.readiness) {
+    const counterparty = v.role === "buyer" ? "seller" : "buyer";
+    verifyAcknowledgement(
+      v,
+      originatingProposal(dir, v.case_id, v.revision),
+      a.publicKey,
+      registry.readiness[counterparty],
+    );
+  }
   const journal = new DatabaseSync(join(dir, "legal-decisions.sqlite"));
   try {
     journal.exec(
@@ -144,6 +157,7 @@ export async function accept(
       case_id: v.case_id,
       revision: v.revision,
       evidence: v.dossier,
+      ...(registry.readiness ? { expires: v.expiry } : {}),
     };
     const output = await invoke(actor, route, input);
     if (

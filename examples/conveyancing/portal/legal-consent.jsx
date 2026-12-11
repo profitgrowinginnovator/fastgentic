@@ -1,3 +1,7 @@
+import {
+  readinessMessage,
+  recipient,
+} from "../coordinator/readiness-message.mjs";
 import React, { useEffect, useState, useRef } from "react";
 import { consentMessage } from "../coordinator/consent-message.mjs";
 
@@ -43,6 +47,8 @@ export function LegalConsent({ session, record, agreed }) {
         !Number.isSafeInteger(agreed) ||
         !agreed ||
         q.due_day !== agreed ||
+        (q.proposal_id !== undefined &&
+          !/^local-[0-9]+-[0-9]+$/.test(q.proposal_id)) ||
         !/^[0-9a-f]{64}$/.test(q.dossier)
       )
         throw Error();
@@ -78,6 +84,27 @@ export function LegalConsent({ session, record, agreed }) {
         ...v,
         signature: btoa(String.fromCharCode(...new Uint8Array(sig))),
       };
+      if (q.proposal_id) {
+        const encode = (bytes) =>
+          Array.from(new Uint8Array(bytes), (b) =>
+            b.toString(16).padStart(2, "0"),
+          ).join("");
+        const commitment = encode(
+          await crypto.subtle.digest(
+            "SHA-256",
+            new TextEncoder().encode(consentMessage(v)),
+          ),
+        );
+        const document = readinessMessage(v, q.proposal_id, commitment);
+        const signature = encode(
+          await crypto.subtle.sign(
+            "Ed25519",
+            signingKey,
+            new TextEncoder().encode(document),
+          ),
+        );
+        signed.peer_readiness = { document, signature };
+      }
       if (mounted.current)
         setDownload(
           URL.createObjectURL(
@@ -126,6 +153,13 @@ export function LegalConsent({ session, record, agreed }) {
               <p>
                 Firm dossier SHA-256 <samp>{request.dossier}</samp>
               </p>
+              {request.proposal_id && (
+                <p>
+                  Your signature also shares readiness for this offer and day
+                  with {recipient(role)}. Your private dossier stays with your
+                  firm and the coordinator.
+                </p>
+              )}
               <label>
                 Conveyancer signing key
                 <input

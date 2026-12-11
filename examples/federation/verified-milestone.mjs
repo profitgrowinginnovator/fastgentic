@@ -25,8 +25,10 @@ export function verifiedMilestone(firm, proposal, phase, execution) {
     db,
     `SELECT d.case_id,d.revision,d.price_pence,c.due_day FROM active_deal d
     JOIN completion_calendar c USING(case_id,revision) JOIN completion_event e USING(case_id,revision)
-    JOIN exchange_ready r USING(case_id,revision)
-    WHERE d.case_id=? AND d.revision=? AND e.event=? AND e.evidence=?`,
+    JOIN settlement r USING(case_id,revision)
+    WHERE d.case_id=? AND d.revision=? AND e.event=? AND e.evidence=?
+    AND (SELECT count(*) FROM participant WHERE case_id=d.case_id)=2
+    AND (SELECT count(*) FROM shared_fact f WHERE f.case_id=d.case_id AND f.revision=d.revision AND f.kind IN ('buyer_legal','seller_legal'))=2`,
     receipt.case_id,
     receipt.revision,
     phase,

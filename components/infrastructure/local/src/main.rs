@@ -4,6 +4,8 @@ mod http;
 #[cfg(feature = "mcp")]
 mod mcp;
 #[cfg(feature = "protocol-adapters")]
+mod peer_proof;
+#[cfg(feature = "protocol-adapters")]
 mod protocols;
 #[cfg(all(feature = "protocol-adapters", feature = "remote-sql"))]
 compile_error!("the registered protocol adapter package uses the local-protocols WIT world");

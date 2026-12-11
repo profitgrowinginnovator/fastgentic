@@ -1,3 +1,4 @@
+import { readinessBinding } from "./federation/readiness.mjs";
 import {
   catalogueTool,
   datePresentation,
@@ -242,6 +243,10 @@ if (variant === "federation") {
             : tool,
         ),
       );
+      profile.bindings.a2a.listeners["127.0.0.1:49556"] = readinessBinding(
+        "seller",
+        "sellerfirm",
+      );
       profile.bindings.a2a.listeners[clientRoles.seller.address] =
         circulationBinding("seller");
       profile.bindings.a2a.listeners[sellerTaskAddress] = {
@@ -303,6 +308,7 @@ if (variant === "federation") {
     listeners: {
       "127.0.0.1:49542": buyerProfile.bindings.a2a,
       [clientRoles.buyer.address]: circulationBinding("buyer"),
+      "127.0.0.1:49555": readinessBinding("buyer", "buyerfunding"),
     },
   };
   buyerProfile.bindings.mcp = giftCatalogue();

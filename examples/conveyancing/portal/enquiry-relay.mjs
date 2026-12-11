@@ -13,6 +13,7 @@ import { relayProposal } from "./proposal-delivery.mjs";
 import { invokeDelivery } from "./invoke-delivery.mjs";
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 export async function relayEnquiry(buyer, seller) {
+  if (json(join(seller, "deployment.json")).identities.a2a_peer) return;
   const destination = new DatabaseSync(join(seller, "sql/business.sqlite"), {
     readOnly: true,
   });

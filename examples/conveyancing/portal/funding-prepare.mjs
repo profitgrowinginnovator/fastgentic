@@ -1,4 +1,8 @@
 import {
+  configureReadiness,
+  installReadiness,
+} from "../../federation/readiness.mjs";
+import {
   installClientView,
   priceReader,
 } from "../../federation/client-catalogue.mjs";
@@ -135,6 +139,7 @@ try {
           "buyer",
         );
         ids.estate_circulation = terms.identity;
+        configureReadiness(work, terms, caps, ids, "buyer", process.argv[4]);
         ids.price_reader = priceReader(work, terms, caps, tenant);
         ids.gift_processor = {
           tenant,
@@ -147,6 +152,7 @@ try {
     },
     (stage, def) => {
       if (federated) installClientTerms(stage, def);
+      if (federated && process.argv[4]) installReadiness(stage, def);
       installFundingAgreement(stage, def);
       installFundingSources(stage);
       installReviewSupport(stage, def);

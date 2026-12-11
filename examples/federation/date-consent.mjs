@@ -30,24 +30,36 @@ CREATE TABLE client_date(case_id TEXT NOT NULL, revision INTEGER NOT NULL, seque
     "t.revision=(SELECT max(revision) FROM client_terms WHERE case_id=t.case_id) AND i.decision='accept'";
   const seq =
     "coalesce((SELECT max(sequence) FROM client_date d WHERE d.case_id=t.case_id AND d.revision=t.revision),0)";
-  add("current_date_instruction", ["case_id"], keys, [
+  add(
+    "current_date_instruction",
+    ["case_id"],
+    keys,
     [
-      "read",
-      `SELECT t.case_id,t.revision,t.proposal_id,${seq} sequence,coalesce((SELECT day FROM client_date d WHERE d.case_id=t.case_id AND d.revision=t.revision ORDER BY sequence DESC LIMIT 1),0) day FROM client_terms t JOIN client_instruction i USING(case_id,revision) WHERE t.case_id=?1 AND ${current}`,
+      [
+        "read",
+        `SELECT t.case_id,t.revision,t.proposal_id,${seq} sequence,coalesce((SELECT day FROM client_date d WHERE d.case_id=t.case_id AND d.revision=t.revision ORDER BY sequence DESC LIMIT 1),0) day FROM client_terms t JOIN client_instruction i USING(case_id,revision) WHERE t.case_id=?1 AND ${current}`,
+      ],
     ],
-  ]);
-  add("share_completion_day", keys, keys, [
+    "current_day",
+  );
+  add(
+    "share_completion_day",
+    keys,
+    keys,
     [
-      "write",
-      `INSERT INTO client_date SELECT ?1,?2,?4,?5 FROM client_terms t JOIN client_instruction i USING(case_id,revision)
+      [
+        "write",
+        `INSERT INTO client_date SELECT ?1,?2,?4,?5 FROM client_terms t JOIN client_instruction i USING(case_id,revision)
       WHERE t.case_id=?1 AND t.revision=?2 AND t.proposal_id=?3 AND ${current} AND ?4=${seq}+1 ON CONFLICT DO NOTHING`,
-    ],
-    [
-      "read",
-      `SELECT t.case_id,t.revision,t.proposal_id,d.sequence,d.day FROM client_terms t JOIN client_instruction i USING(case_id,revision) JOIN client_date d USING(case_id,revision)
+      ],
+      [
+        "read",
+        `SELECT t.case_id,t.revision,t.proposal_id,d.sequence,d.day FROM client_terms t JOIN client_instruction i USING(case_id,revision) JOIN client_date d USING(case_id,revision)
       WHERE t.case_id=?1 AND t.revision=?2 AND t.proposal_id=?3 AND d.sequence=?4 AND d.day=?5 AND ${current} AND d.sequence=${seq}`,
+      ],
     ],
-  ]);
+    "share_day",
+  );
 }
 
 export function installEstateDates(stage, records) {

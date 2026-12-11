@@ -1,3 +1,4 @@
+import { installLegalLeases } from "../../federation/readiness-lease.mjs";
 // The coordinator flow, the five role views and the key receipt share one signed application.
 import {
   appendFileSync,
@@ -16,7 +17,11 @@ import { issueCredentials } from "./credentials.mjs";
 
 import { installLinkedProposal } from "../../federation/linked-proposal.mjs";
 
-export async function prepareCaseWorkspace(work, createCase = false) {
+export async function prepareCaseWorkspace(
+  work,
+  createCase = false,
+  federated = false,
+) {
   const stage = mkdtempSync(join(work, "authoring-"));
   const dir = join(work, "coordinator");
   const source = fileURLToPath(new URL("../coordinator/", import.meta.url));
@@ -64,6 +69,7 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       fileURLToPath(new URL("./exchange-set.sql", import.meta.url)),
       join(stage, "statements/exchange_set.sql"),
     );
+    if (federated) installLegalLeases(stage, definitions);
     write(join(stage, "records.json"), definitions);
     cpSync(
       fileURLToPath(new URL("assigned_case_get.sql", import.meta.url)),

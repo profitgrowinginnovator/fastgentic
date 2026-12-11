@@ -1,3 +1,5 @@
+import { originatingProposal } from "../coordinator/readiness-authority.mjs";
+import { read } from "../../travel/runtime.mjs";
 // The local operator pins verified firm evidence. A participant's upload cannot set this value.
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -29,6 +31,9 @@ export function approvalRequest(dir, role, revision, evidence) {
         "The accepted revision requires a reconciled ledger and an agreed day",
       );
     return {
+      ...(read(join(dir, "legal-keys.json")).readiness
+        ? { proposal_id: originatingProposal(dir, caseId, revision) }
+        : {}),
       role,
       actor: role + "-lawyer",
       audience: "coordinator",
@@ -109,6 +114,13 @@ export async function relayAuthority(root, role) {
     } finally {
       journal.close();
     }
+  }
+  if (read(join(dir, "legal-keys.json")).readiness) {
+    const ack = readHandoff(
+      join(root, "instructions", role + "-peer-ack.json"),
+    );
+    if (!ack) return;
+    v.peer_ack = ack;
   }
   return accept(dir, v, record.evidence, (actor, route, input) =>
     invokeDelivery(dir, "coordinator", actor, route, input),

@@ -29,6 +29,17 @@ export async function estateCanCirculate(root) {
     "SELECT status FROM offer WHERE case_id=? AND revision=? AND price_pence=?",
     ...args,
   );
+  if (profile.identities.a2a_peer && !profile.identities.offer_delivery) {
+    // The independent estate application owns its projection and its two client receipts.
+    if (!existing) return false;
+    return Boolean(
+      get(
+        store,
+        "SELECT 1 FROM offer_circulation WHERE case_id=? AND revision=? AND price_pence=?",
+        ...args,
+      ),
+    );
+  }
   if (existing?.status !== offer.status) {
     const receipt = await invokeDelivery(
       estate,

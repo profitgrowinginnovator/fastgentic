@@ -87,22 +87,34 @@ CREATE TABLE client_instruction(case_id TEXT NOT NULL,revision INTEGER NOT NULL,
     "case_id=?1 AND revision=?2 AND price_pence=?3 AND proposal_id=?4 AND circulation_id=?5";
   const current =
     "revision=(SELECT max(revision) FROM client_terms WHERE case_id=?1)";
-  terms("receive_circulation", termFields, termFields, [
+  terms(
+    "receive_circulation",
+    termFields,
+    termFields,
     [
-      "write",
-      "INSERT INTO client_terms SELECT ?1,?2,?3,?4,?5 WHERE ?2=coalesce((SELECT max(revision) FROM client_terms WHERE case_id=?1),1)+1 ON CONFLICT DO NOTHING",
+      [
+        "write",
+        "INSERT INTO client_terms SELECT ?1,?2,?3,?4,?5 WHERE ?2=coalesce((SELECT max(revision) FROM client_terms WHERE case_id=?1),1)+1 ON CONFLICT DO NOTHING",
+      ],
+      [
+        "read",
+        `SELECT ${termFields} FROM client_terms WHERE ${key} AND ${current}`,
+      ],
     ],
+    "circulate",
+  );
+  terms(
+    "read_circulation",
+    ["case_id"],
+    termFields,
     [
-      "read",
-      `SELECT ${termFields} FROM client_terms WHERE ${key} AND ${current}`,
+      [
+        "read",
+        `SELECT ${termFields} FROM client_terms WHERE case_id=?1 AND ${current}`,
+      ],
     ],
-  ]);
-  terms("read_circulation", ["case_id"], termFields, [
-    [
-      "read",
-      `SELECT ${termFields} FROM client_terms WHERE case_id=?1 AND ${current}`,
-    ],
-  ]);
+    "terms",
+  );
   const signed = [...termFields, "decision"];
   const instruction = recordInstaller(
     stage,
@@ -111,14 +123,20 @@ CREATE TABLE client_instruction(case_id TEXT NOT NULL,revision INTEGER NOT NULL,
     "case_id",
     fields,
   );
-  instruction("instruct_estate", signed, signed, [
+  instruction(
+    "instruct_estate",
+    signed,
+    signed,
     [
-      "write",
-      `INSERT INTO client_instruction SELECT case_id,revision,?6 FROM client_terms WHERE ${key} AND ${current} AND ?6 IN ('accept','decline') ON CONFLICT DO NOTHING`,
+      [
+        "write",
+        `INSERT INTO client_instruction SELECT case_id,revision,?6 FROM client_terms WHERE ${key} AND ${current} AND ?6 IN ('accept','decline') ON CONFLICT DO NOTHING`,
+      ],
+      [
+        "read",
+        `SELECT ${signed} FROM client_terms JOIN client_instruction USING(case_id,revision) WHERE ${key} AND ${current} AND decision=?6`,
+      ],
     ],
-    [
-      "read",
-      `SELECT ${signed} FROM client_terms JOIN client_instruction USING(case_id,revision) WHERE ${key} AND ${current} AND decision=?6`,
-    ],
-  ]);
+    "instruct",
+  );
 }

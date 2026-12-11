@@ -38,6 +38,8 @@ struct Discovery {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StructuredInput {
+    #[serde(default)]
+    signed: bool,
     resource_field: String,
     peer: String,
     schema: String,
@@ -120,7 +122,19 @@ impl Target {
             {
                 return None;
             }
-            let mut payload = envelope.payload;
+            let mut payload = if binding.signed {
+                super::peer_proof::verify(
+                    envelope.payload,
+                    &ctx.scopes,
+                    &binding.schema,
+                    &ctx.tenant,
+                    &binding.resource,
+                    id(&msg["messageId"])?,
+                    envelope.expires_ms,
+                )?
+            } else {
+                envelope.payload
+            };
             if payload
                 .insert(
                     binding.resource_field.clone(),

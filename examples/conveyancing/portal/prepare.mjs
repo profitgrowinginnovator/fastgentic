@@ -12,7 +12,7 @@ const dir = resolve(process.argv[2]);
 mkdirSync(dir, { mode: 0o700 });
 try {
   writeFileSync(join(dir, ".gitignore"), "*\n", { flag: "wx" });
-  await prepareCaseWorkspace(dir);
+  await prepareCaseWorkspace(dir, false, process.argv[3] === "--federated");
   const keys = {};
   for (const role of ["buyer", "seller"]) {
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");

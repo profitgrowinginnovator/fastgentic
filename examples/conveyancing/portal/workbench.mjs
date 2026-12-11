@@ -45,7 +45,7 @@ export async function bundleVisitor(root) {
     target: "node24",
   });
 }
-async function prepare(root) {
+async function prepare(root, federated) {
   mkdirSync(root, { mode: 0o700 });
   writeFileSync(join(root, ".gitignore"), "*\n", { flag: "wx", mode: 0o600 });
   for (const { folder: name, label } of workspaces) {
@@ -54,8 +54,23 @@ async function prepare(root) {
     const args =
       name === "advice"
         ? ["--prepare-portal", target, "buyer-firm"]
-        : [target, ...(name === "seller" ? ["--await-review"] : [])];
-    await run([join(here, scripts[name]), ...args], 600000);
+        : federated && ["seller", "funding", "portfolio"].includes(name)
+          ? [
+              target,
+              "--federated-inbox",
+              ...(name === "portfolio"
+                ? []
+                : [join(root, "sale/coordinator/legal-keys.json")]),
+            ]
+          : [target, ...(name === "seller" ? ["--await-review"] : [])];
+    await run(
+      [
+        join(here, scripts[name]),
+        ...args,
+        ...(name === "sale" && federated ? ["--federated"] : []),
+      ],
+      600000,
+    );
   }
   pair(
     join(root, "funding", "buyerfunding"),
@@ -65,6 +80,15 @@ async function prepare(root) {
     join(root, "legal", "buyerlegal"),
     join(root, "seller", "sellerfirm"),
   );
+  if (federated) {
+    const { pairReadiness } =
+      await import("../../federation/pair-readiness.mjs");
+    pairReadiness(
+      join(root, "sale/coordinator"),
+      join(root, "funding/readiness-receipt.pub"),
+      join(root, "seller/readiness-receipt.pub"),
+    );
+  }
   await bundleVisitor(root);
   console.log("Private visitor workspace ready", root);
 }
@@ -78,13 +102,13 @@ if (
   if (
     !path ||
     !["prepare", "serve"].includes(action) ||
-    (flag && (action !== "serve" || flag !== "--models"))
+    (flag && flag !== (action === "serve" ? "--models" : "--federated"))
   )
     throw Error(
-      "Usage: node workbench.mjs prepare NEW_DIR | serve PRIVATE_DIR [--models]",
+      "Usage: node workbench.mjs prepare NEW_DIR [--federated] | serve PRIVATE_DIR [--models]",
     );
   const root = resolve(path);
-  if (action === "prepare") await prepare(root);
+  if (action === "prepare") await prepare(root, flag === "--federated");
   else {
     if (!existsSync(join(root, "web", "app.js")))
       throw Error("Prepare the visitor directory before serving");
