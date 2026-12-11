@@ -39,7 +39,15 @@ export async function checkVisitorIntake(
     contexts.set(role, await browser.newContext());
     pages.set(role, await login(role, "sale", "Sale and dates"));
   }
-  if (phase === "--resume-negotiation") {
+  if (phase === "--resume-reviewed") {
+    await inspectSellerQuestions(
+      join(work, "seller"),
+      addresses,
+      contexts,
+      browser,
+    );
+  }
+  if (["--resume-negotiation", "--resume-reviewed"].includes(phase)) {
     for (const page of pages.values()) {
       await button(page, "Refresh case").click();
       await page.getByText("£625,000.00", { exact: true }).waitFor();
@@ -175,7 +183,6 @@ export async function checkVisitorIntake(
   );
   if (phase === "--case-review") {
     const { checkLegalReview } = await import("./legal-browser-check.mjs");
-    const { checkSellerEnquiry } = await import("./seller-browser-check.mjs");
     const legal = join(work, "legal"),
       seller = join(work, "seller");
     const existing = new Set(browser.contexts());
@@ -200,47 +207,7 @@ export async function checkVisitorIntake(
           .map((ctx) => ctx.close()),
       );
     }
-    const inbox = new DatabaseSync(
-      join(seller, "sellerfirm/sql/business.sqlite"),
-      { readOnly: true },
-    );
-    try {
-      const query = inbox.prepare(
-        "SELECT subject,review_task,status FROM question WHERE case_id=? ORDER BY subject",
-      );
-      const end = Date.now() + 240000;
-      let rows;
-      do {
-        rows = query.all("FG-CONV-001");
-        if (rows.length === 2) break;
-        await delay(500);
-      } while (Date.now() < end);
-      assert.deepEqual(
-        rows.map((r) => [r.subject, r.status]),
-        [
-          ["covenant-consent", "open"],
-          ["extension-certificate", "open"],
-        ],
-      );
-      assert.equal(rows[0].review_task, rows[1].review_task);
-    } finally {
-      inbox.close();
-    }
-    // Check the covenant before closing the extension so subject isolation is observable.
-    await checkSellerEnquiry(
-      seller,
-      addresses.get("Seller enquiries"),
-      browser,
-      "--covenant",
-      contexts,
-    );
-    await checkSellerEnquiry(
-      seller,
-      addresses.get("Seller enquiries"),
-      browser,
-      "--extension",
-      contexts,
-    );
+    await inspectSellerQuestions(seller, addresses, contexts, browser);
   }
   if (["--negotiation", "--case-review"].includes(phase))
     await checkVisitorNegotiation(
@@ -252,6 +219,51 @@ export async function checkVisitorIntake(
 }
 
 // Observe the real relay before each client acts. Both signatures are made in the original sale sessions.
+async function inspectSellerQuestions(seller, addresses, contexts, browser) {
+  const { checkSellerEnquiry } = await import("./seller-browser-check.mjs");
+  const inbox = new DatabaseSync(
+    join(seller, "sellerfirm/sql/business.sqlite"),
+    { readOnly: true },
+  );
+  try {
+    const query = inbox.prepare(
+      "SELECT subject,review_task,status FROM question WHERE case_id=? ORDER BY subject",
+    );
+    const end = Date.now() + 240000;
+    let rows;
+    do {
+      rows = query.all("FG-CONV-001");
+      if (rows.length === 2) break;
+      await delay(500);
+    } while (Date.now() < end);
+    assert.deepEqual(
+      rows.map((r) => [r.subject, r.status]),
+      [
+        ["covenant-consent", "open"],
+        ["extension-certificate", "open"],
+      ],
+    );
+    assert.equal(rows[0].review_task, rows[1].review_task);
+  } finally {
+    inbox.close();
+  }
+  // Check the covenant before closing the extension so subject isolation is observable.
+  await checkSellerEnquiry(
+    seller,
+    addresses.get("Seller enquiries"),
+    browser,
+    "--covenant",
+    contexts,
+  );
+  await checkSellerEnquiry(
+    seller,
+    addresses.get("Seller enquiries"),
+    browser,
+    "--extension",
+    contexts,
+  );
+}
+
 async function checkVisitorNegotiation(work, pages, lawyer, estate) {
   const db = new DatabaseSync(
     join(work, "sale/coordinator/sql/business.sqlite"),

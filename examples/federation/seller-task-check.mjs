@@ -1,3 +1,4 @@
+import { interruptSellerListener } from "./interrupt-seller-listener.mjs";
 // SDK client and bounded listener supervisor. Each request runs a new seller process.
 import { SendMessageRequest, Task, TaskState } from "@a2a-js/sdk";
 import {
@@ -198,6 +199,14 @@ try {
     assert.equal(
       (await recoverSellerTask(seller, task.id)).subscription,
       "authorised_response",
+    );
+    await interruptSellerListener(seller, payload);
+    assert.equal(
+      (await client.getTask({ id: task.id })).status.state,
+      TaskState.TASK_STATE_INPUT_REQUIRED,
+    );
+    console.log(
+      "Replacement seller process recovered the original pending child after SIGKILL.",
     );
     const wake = () =>
       host(

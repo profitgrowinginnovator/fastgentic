@@ -19,6 +19,7 @@ if (
     "--intake",
     "--negotiation",
     "--resume-negotiation",
+    "--resume-reviewed",
     "--case-review",
   ].includes(mode)
 )

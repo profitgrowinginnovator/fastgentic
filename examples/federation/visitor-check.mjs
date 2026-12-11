@@ -7,8 +7,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
 import { query } from "./price-delivery.mjs";
-const [directory, bin] = process.argv.slice(2);
-if (!bin)
+const [directory, bin, recovery] = process.argv.slice(2);
+if (!bin || (recovery && recovery !== "--resume-reviewed"))
   throw Error(
     "Supply a newly prepared federated visitor and the public CLI bin directory",
   );
@@ -50,8 +50,13 @@ function execution(dir, route) {
 async function waitForExecution(workspace, route) {
   const deadline = Date.now() + 45 * 60_000;
   while (!signal.signal.aborted && Date.now() < deadline) {
-    const completed = execution(workspace, route);
-    if (completed) return completed;
+    try {
+      const completed = execution(workspace, route);
+      if (completed) return completed;
+    } catch (error) {
+      // The signed writer owns journal recovery. A transient hot journal must not terminate it.
+      if (![5, 6, 776].includes(error.errcode)) throw error;
+    }
     await delay(1000, undefined, { signal: signal.signal });
   }
   throw Error("Timed out waiting for the signed execution");
@@ -76,7 +81,7 @@ try {
       portal + "workbench-browser-check.mjs",
       root,
       resolve(bin),
-      "--case-review",
+      recovery ?? "--case-review",
     ),
     estateIntake(),
     deliverEnquiries(),
