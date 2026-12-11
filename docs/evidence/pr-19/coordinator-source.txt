@@ -1,0 +1,3 @@
+{"case_id":"FG-CONV-001","revision":2,"price_pence":61500000,"due_day":32,"coordinator_proposal_execution":"local-60384-1796920737453271000","phase":"exchanged","execution":"local-56628-1796922506528329000"}
+{"case_id":"FG-CONV-001","revision":2,"price_pence":61500000,"due_day":32,"coordinator_proposal_execution":"local-60384-1796920737453271000","phase":"completed","execution":"local-66860-1796922698541339000"}
+Wrong phase, wrong proposal route and unrelated buyer execution all rejected.

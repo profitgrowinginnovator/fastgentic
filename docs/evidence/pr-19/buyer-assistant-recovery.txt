@@ -1,0 +1,7 @@
+Reproducible signed profile input buyerfunding 43ddbe758333e51c6ce770a8c449c757f12717aaee9d7d7594fc9aba74570872
+Private buyer funding workspace ready /private/tmp/fg19-assistant-gift-02
+Buyer approved Consent receipt · local-96847-1796938917808588000
+Buyer revoked Consent receipt · local-97177-1796938924105213000
+Buyer approved Consent receipt · local-707-1796938970949688000
+Assistant credential was denied human approval and case override. Unapproved, revoked and substituted evidence failed. Approved declaration submitted twice; one private gift record, digest 079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555
+Restart reconciled the authorised submission to one workforce review local-1502-1796938983971578000

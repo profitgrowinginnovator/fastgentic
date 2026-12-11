@@ -22,7 +22,7 @@ def prop(name, value):
     return p
 
 
-def fixture(office, out):
+def fixture(office, out, document_text=None):
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as temporary:
         work = Path(temporary)
@@ -83,7 +83,7 @@ def fixture(office, out):
                 "private:factory/swriter", "_blank", 0, load
             )
             doc.Text.String = (
-                "Synthetic conveyancing exercise. Inspection period: ten working days."
+                document_text or "Synthetic conveyancing exercise. Inspection period: ten working days."
             )
             doc.storeAsURL(first.as_uri(), save)
             doc.close(True)
@@ -136,4 +136,4 @@ def fixture(office, out):
 
 
 if __name__ == "__main__":
-    fixture(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    fixture(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), sys.argv[3] if len(sys.argv) > 3 else None)

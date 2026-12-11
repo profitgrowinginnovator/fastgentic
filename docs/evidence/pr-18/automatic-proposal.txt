@@ -1,0 +1,2 @@
+Browser proposal local-83696-1796907852718386000 delivered automatically [{"revision":1,"status":"accepted","price_pence":62500000},{"revision":2,"status":"proposed","price_pence":61500000}]
+Delivered buyer-firm price proposal to the coordinator.

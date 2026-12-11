@@ -1,0 +1,5 @@
+execute discovery denied 401
+execute discovery denied 403
+read discovery denied 404
+Authenticated A2A SDK discovered Travel disruption assistant itinerary 1.0.0
+A2A SDK recovered task child-628a1cc33da49d9cbd7d64f8b725a93684802e5eb6a13b88777a5232e8c70bc5 after restart; scoped cancellation and replay produced 1 durable cancellation event

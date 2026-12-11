@@ -1,0 +1,2 @@
+Buyer cancellation cancel-before fenced execution local-64094-1796929944695398000 and rejected the late seller response without a human decision.
+Buyer cancellation cancel-after fenced execution local-68417-1796930022263198000 and retained the committed seller response without a human decision.

@@ -237,6 +237,9 @@ enum SdkAction {
         token_file: PathBuf,
         #[arg(long)]
         web_assets: Option<PathBuf>,
+        /// Operator-owned JSON object mapping additional workspace identities to bearer SHA-256 digests.
+        #[arg(long)]
+        principal_digests: Option<PathBuf>,
         #[arg(long)]
         state_dir: Option<PathBuf>,
     },

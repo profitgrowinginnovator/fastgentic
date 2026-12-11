@@ -38,11 +38,12 @@ impl exports::fastgentic::runtime::application::Guest for Application {
             let fields = serde_json::from_slice::<serde_json::Value>(&input).ok();
             let result = match fields.as_ref() {
                 Some(value)
-                    if value.get("op").and_then(serde_json::Value::as_str)
-                        == Some("list_tasks")
-                        && value.as_object().is_some_and(|fields| fields.len() == 1) =>
+                    if matches!(
+                        value.get("op").and_then(serde_json::Value::as_str),
+                        Some("list_tasks" | "list_contract_reviews" | "list_peer_reviews")
+                    ) && value.as_object().is_some_and(|fields| fields.len() == 1) =>
                 {
-                    workforce::list(&context)
+                    workforce::list(&context, value["op"].as_str().unwrap_or_default())
                 }
                 Some(value) if value.get("op").is_some() => assignment::execute(&context, &input),
                 Some(value) if value.get("action").is_some() => review::execute(&context, &input),
@@ -58,6 +59,21 @@ impl exports::fastgentic::runtime::application::Guest for Application {
         }
         if context.capability == "sql" {
             return match sql::execute(&context, &input) {
+                Ok(data) => StepResult::Completed(data),
+                Err(code) => StepResult::Failed(Failure {
+                    code,
+                    retryable: false,
+                }),
+            };
+        }
+        #[cfg(feature = "execution-history")]
+        if context.capability == "execution-store"
+            && context
+                .scopes
+                .iter()
+                .any(|grant| grant == "fs:task-control")
+        {
+            return match store::cancel_child(&context, &input) {
                 Ok(data) => StepResult::Completed(data),
                 Err(code) => StepResult::Failed(Failure {
                     code,

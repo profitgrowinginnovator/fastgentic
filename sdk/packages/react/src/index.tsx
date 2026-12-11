@@ -3,6 +3,7 @@ import {
   Renderer,
   type ComponentRenderProps,
 } from "@json-render/react";
+import { FastgenticRecordDetail } from "./records.js";
 import { useAssistant, useWorkspace } from "./hooks.js";
 import type { AgentInput } from "@fastgentic/client";
 export * from "./hooks.js";
@@ -51,6 +52,7 @@ export function FastgenticWorkspace({
   input,
   executionId,
   onExecution,
+  recordSpec,
   restoreLabel = "Restore previous execution",
   label = "Submit",
   resumeLabel = "Resume",
@@ -60,6 +62,7 @@ export function FastgenticWorkspace({
   capability: string;
   input: unknown;
   executionId?: string;
+  recordSpec?: unknown;
   onExecution?: (value: import("@fastgentic/client").Execution) => void;
   restoreLabel?: string;
   label?: string;
@@ -68,6 +71,16 @@ export function FastgenticWorkspace({
 }) {
   const { execution, busy, error, invoke, resume, restore } =
     useWorkspace(onExecution);
+  let record: unknown = null;
+  const showRecord =
+    recordSpec !== undefined && execution?.status === "completed";
+  if (showRecord && execution.output_json) {
+    try {
+      record = JSON.parse(execution.output_json);
+    } catch {
+      // The catalogue supplies the accessible error view for malformed output.
+    }
+  }
   return (
     <section aria-label={label} aria-busy={busy}>
       <button
@@ -96,9 +109,54 @@ export function FastgenticWorkspace({
         </button>
       )}
       {error && <p role="alert">{errorLabel}</p>}
-      <output aria-live="polite">
-        {execution?.output_json ?? execution?.status}
-      </output>
+      {showRecord ? (
+        <FastgenticRecordDetail spec={recordSpec} record={record} />
+      ) : (
+        <output aria-live="polite">
+          {recordSpec === undefined
+            ? (execution?.output_json ?? execution?.status)
+            : execution?.status}
+        </output>
+      )}
     </section>
   );
 }
+export { FastgenticRecordDetail, recordDetailSchema } from "./records.js";
+export { FastgenticTaskActions, taskActionsSchema } from "./actions.js";
+export { FastgenticDateNegotiator, dateNegotiatorSchema } from "./dates.js";
+export {
+  FastgenticProcessTimeline,
+  FastgenticMilestoneSummary,
+  milestoneSummarySchema,
+  processTimelineSchema,
+} from "./timeline.js";
+export { FastgenticRecordTable, recordTableSchema } from "./table.js";
+export {
+  FastgenticDocumentComparison,
+  FastgenticDocumentVersionHistory,
+  FastgenticDocumentViewer,
+  readTrackedChanges,
+} from "./documents.js";
+export {
+  FastgenticFinancialBreakdown,
+  financialBreakdownSchema,
+} from "./finance.js";
+export { FastgenticFileUpload, fileUploadSchema } from "./upload.js";
+export { FastgenticDynamicForm, dynamicFormSchema } from "./form.js";
+export { FastgenticHumanTaskInbox, FastgenticTaskDetail } from "./tasks.js";
+export {
+  FastgenticRiskAssessment,
+  FastgenticEvidencePanel,
+} from "./evidence.js";
+
+export { FastgenticOfferComparison } from "./comparison.js";
+
+export { FastgenticNotificationList } from "./notifications.js";
+
+export { FastgenticApprovalPanel } from "./approval.js";
+
+export { FastgenticAgentChat, FastgenticExecutionStatus } from "./assistant.js";
+
+export { FastgenticDocumentEditor } from "./editor.js";
+
+export { FastgenticAuditTimeline, FastgenticStatusSummary } from "./audit.js";

@@ -8,6 +8,8 @@ on:
       - '.github/workflows/publish-main.yml'
       - 'scripts/distribution/**'
       - 'scripts/pr13/release.py'
+      - 'scripts/pr13/record_template.py'
+      - 'examples/conveyancing/buyerfunding/**'
       - 'cli/**'
       - 'src/**'
       - 'crates/release-installer/**'
@@ -158,6 +160,17 @@ jobs:
           name: engines-${{ matrix.target }}
           path: dist/qualification/engines-*.json
           if-no-files-found: error
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exercise the signed buyer-firm transaction with the packaged CLI
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          mkdir "$RUNNER_TEMP/buyer-firm-cli"
+          ln -s "$GITHUB_WORKSPACE/dist/main/fastgentic-x86_64-unknown-linux-gnu" "$RUNNER_TEMP/buyer-firm-cli/fastgentic"
+          PATH="$RUNNER_TEMP/buyer-firm-cli:$PATH" node examples/conveyancing/buyerfunding/check.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: binary-${{ matrix.target }}

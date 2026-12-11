@@ -1,0 +1,34 @@
+✔ only installed component versions can render and dispatch validated actions (1.696583ms)
+✔ incremental UTF-8 decoding, CRLF and run correlation (15.031541ms)
+✔ reject incomplete, unrelated and malformed streams without repeating a POST (1.638625ms)
+✔ credential origin restrictions and abort (0.22875ms)
+✔ resume validates the returned execution and never retries rejected actions (1.128792ms)
+✔ reject a mismatched execution, unoffered control and invalid event cursor (0.564541ms)
+✔ concurrent SDK reads share credential renewal and a later call can refresh (24.287833ms)
+✔ opening review notes binds the evidence digest and revision to the response (0.644416ms)
+✔ attested document import transmits the original and task revision (1.734667ms)
+✔ event delivery validates the reference and the durable receipt (0.402292ms)
+✔ snapshot subscription coalesces duplicates, catches up after a transient read and stops on loss of authority (257.321792ms)
+✔ a signed-out or expired subscription performs no further reads (0.184584ms)
+✔ the same catalogue renders invoice and network fields without disclosing other record values (6.662375ms)
+✔ unsupported types, remote references, duplicate fields and malformed amounts fail closed (0.373542ms)
+✔ invoice and incident tasks share a versioned allowlisted action presentation (2.286125ms)
+✔ maintenance scheduling binds only authorised fields and locks an agreed date (2.444584ms)
+✔ published presentation schemas identify their version and reject unknown properties (4.580042ms)
+✔ invoice progress uses the same process timeline and falls back for a stopped process (1.649916ms)
+✔ the generic table renders only bound incident fields and rejects duplicate row identities (1.541292ms)
+✔ document viewers escape supplied text and reject unauthenticated archive references (2.920666ms)
+✔ invoice breakdown binds only declared minor units and preserves signed amounts (1.55675ms)
+✔ invoice upload controls declare bounded types, an accessible label and a disabled state (0.685709ms)
+✔ network incident form exposes only configured inputs and actions (0.830375ms)
+✔ incident milestones count only known reached stages (0.645708ms)
+✔ generic invoice and incident inboxes bind only installed actions and bounded task references (2.055875ms)
+✔ incident evidence accepts versioned identifiers, rejects resource URLs and renders findings as text (0.979958ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 303.051916

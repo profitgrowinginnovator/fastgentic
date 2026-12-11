@@ -1,0 +1,3 @@
+buyer_firm missing_certificate Decision recorded · local-40072-1796918410460115000
+buyer_firm covenant_consent Decision recorded · local-41516-1796918446339681000
+aml_specialist gifted_deposit Decision recorded · local-50502-1796918657499815000

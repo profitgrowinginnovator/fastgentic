@@ -1,0 +1,107 @@
+{
+  "adapters": ["a2a@1", "mcp@1"],
+  "profile": "seller-enquiries",
+  "providers": {
+    "artifacts": "filesystem@1",
+    "execution-store": "sqlite@1",
+    "queue": "filesystem@1",
+    "secrets": "filesystem@1",
+    "sql": "sqlite@1"
+  },
+  "schema_version": "1",
+  "bindings": {
+    "a2a": {
+      "listeners": {
+        "127.0.0.1:49539": {
+          "target": "raise_enquiry",
+          "contract": "sellerfirm.raise_enquiry@1",
+          "structured": {
+            "schema": "fastgentic.enquiry@1",
+            "peer": "buyer-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Seller enquiry inbox",
+            "version": "1",
+            "description": "Submit a case-scoped enquiry from the assigned buyer firm."
+          }
+        },
+        "127.0.0.1:49543": {
+          "target": "receive_buyer_decision",
+          "contract": "sellerfirm.receive_buyer_decision@1",
+          "message_id_field": "decision_id",
+          "structured": {
+            "schema": "fastgentic.evidence-decision@1",
+            "peer": "buyer-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Buyer evidence decisions",
+            "description": "Receive a decision for the assigned, authorised response.",
+            "version": "1"
+          }
+        }
+      }
+    },
+    "mcp": {
+      "tools": [
+        {
+          "name": "enquiry_inbox",
+          "contract": "sellerfirm.enquiry_inbox@1",
+          "description": "Read the authorised seller response for the assigned extension enquiry.",
+          "bound_input": {
+            "case_id": "FG-CONV-001",
+            "subject": "extension-certificate"
+          },
+          "schema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "output": {
+            "type": "object",
+            "properties": {
+              "case_id": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "integer"
+              },
+              "evidence": {
+                "type": "string"
+              },
+              "question_text": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "case_id",
+              "subject",
+              "status",
+              "revision",
+              "evidence",
+              "question_text",
+              "reason",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  }
+}

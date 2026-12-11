@@ -22,6 +22,7 @@ jobs:
       - run: cargo test --locked -p fastgentic --bin fastgentic
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
       - run: cargo test --locked -p fastgentic-records --lib
+      - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -31,6 +32,7 @@ jobs:
           rustc --test examples/travel/approval/preferences.rs -o "$RUNNER_TEMP/travel-preferences"
           "$RUNNER_TEMP/travel-preferences"
           node --check examples/travel/centre/app.js
+          node examples/federation/readiness-lease-check.mjs
           git ls-files -z -- 'examples/*.mjs' | xargs -0 -n1 node --check
           test -z "$(git ls-files -- 'examples/*.py' 'cli/*.py' 'deployment/*.py')"
           npm ci --prefix examples/travel/mcp --ignore-scripts
@@ -59,3 +61,4 @@ jobs:
           package-manager-cache: false
       - run: npm audit --prefix sdk --audit-level=high
       - run: npm audit --prefix examples/travel/mcp --audit-level=high
+      - run: npm audit --prefix examples/federation --audit-level=high

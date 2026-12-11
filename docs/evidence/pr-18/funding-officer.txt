@@ -1,0 +1,4 @@
+Funding officer confirmed three document digests and £625,000. Wrong revision rejected, buyer denied and three human reviews still outstanding.
+gift|2500000|079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555
+mortgage|50000000|c1ad88897fc0e4328e51ace522ca6a69e8492e3fc68fb82e3bcf50fc246fcc0c
+savings|10000000|958541414cfd98259fdc616aa38f2fe21dcae55efcdbc43ab87ffefa4d7fa5d2

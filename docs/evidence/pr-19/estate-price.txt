@@ -1,0 +1,4 @@
+Buyer proposal local-76615-1796915311576115000 received by independent estate firm at revision 2 for 61500000 pence; one proposal receipt, zero circulations, zero client acceptances.
+{"case_id":"FG-CONV-001","price_pence":61500000,"proposal_id":"local-76615-1796915311576115000","revision":2}
+Client decisions requested · local-75619-1796928310343305000
+Signed estate circulation recorded once at £615,000.00 with both client decisions outstanding.

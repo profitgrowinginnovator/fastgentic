@@ -1,4 +1,5 @@
 include!("../guest.rs");
+include!("../viewer.rs");
 use serde::Deserialize;
 
 #[derive(Deserialize)]

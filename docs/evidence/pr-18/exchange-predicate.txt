@@ -1,0 +1,1 @@
+All 256 readiness combinations matched the released exchange predicate; invalid evidence denied in every combination.

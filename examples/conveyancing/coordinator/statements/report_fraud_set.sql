@@ -1,0 +1,1 @@
+INSERT INTO payment_hold(case_id,revision,alert) SELECT case_id,revision,?3 FROM active_deal d WHERE d.case_id=?1 AND d.revision=?2 AND NOT EXISTS(SELECT 1 FROM completion_event e WHERE e.case_id=?1 AND e.revision=?2 AND e.event='completed') AND length(?3)=64 AND ?3 NOT GLOB '*[^0-9a-f]*' ON CONFLICT DO NOTHING

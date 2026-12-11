@@ -86,26 +86,7 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             {
                 return Err(ErrorCode::Denied);
             }
-            let folder = std::path::Path::new("/editor").join(&case_id);
-            let report: serde_json::Value =
-                serde_json::from_slice(&read_file(&folder.join("editor.json"), 4096)?)
-                    .map_err(|_| ErrorCode::Incompatible)?;
-            use sha2::{Digest, Sha256};
-            let original = hex::encode(Sha256::digest(read_file(
-                &folder.join("original.docx"),
-                8 << 20,
-            )?));
-            let reviewed = hex::encode(Sha256::digest(read_file(
-                &folder.join("reviewed.docx"),
-                8 << 20,
-            )?));
-            if report["reopened_changes"].as_u64().unwrap_or(0) == 0
-                || report["original"] != original
-                || report["reviewed"] != reviewed
-                || original == reviewed
-            {
-                return Err(ErrorCode::Conflict);
-            }
+            let (original, reviewed) = verified_versions(&case_id)?;
             let authorized:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM offer JOIN review USING(tenant,task) WHERE tenant=? AND case_id=? AND task=? AND original=? AND phase='claimed' AND assignee IS NOT NULL)",params![ctx.tenant,case_id,task,original],|r|r.get(0)).map_err(|_|ErrorCode::Unavailable)?;
             if !authorized {
                 return Err(ErrorCode::Denied);
@@ -119,7 +100,9 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         }
         Assignment::Collect { case_id, original } => {
             let row=tx.query_row("SELECT phase,reviewed,reviewer,peer,draft FROM review JOIN offer USING (tenant,task) WHERE tenant=? AND task=? AND case_id=? AND original=?", params![ctx.tenant,task,case_id,original],|r| Ok((r.get::<_,String>(0)?,r.get::<_,Option<String>>(1)?,r.get::<_,Option<String>>(2)?,r.get::<_,Option<String>>(3)?,r.get::<_,Option<String>>(4)?))).optional().map_err(|_|ErrorCode::Unavailable)?.ok_or(ErrorCode::Denied)?;
-            if row.0 != "completed" {
+            if row.0 == "cancelled" {
+                json!({"phase":"cancelled","case_id":case_id,"original":original})
+            } else if row.0 != "completed" {
                 json!({"phase":"pending"})
             } else {
                 json!({"phase":"completed","case_id":case_id,"original":original,"reviewed":row.1,"reviewer":row.2,"peer":row.3,"findings":row.4,"structured_findings":[{"document":original,"reviewed":row.1,"author":row.2,"text":row.4}],"outstanding_enquiries":crate::review::enquiries(&tx,&ctx.tenant,task)?})
@@ -130,7 +113,38 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     Ok(response.to_string().into_bytes())
 }
 
-fn read_file(path: &std::path::Path, limit: u64) -> Result<Vec<u8>, ErrorCode> {
+pub(crate) fn verified_versions(case_id: &str) -> Result<(String, String), ErrorCode> {
+    if case_id.is_empty()
+        || !case_id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    {
+        return Err(ErrorCode::Denied);
+    }
+    let folder = std::path::Path::new("/editor").join(case_id);
+    let report: serde_json::Value =
+        serde_json::from_slice(&read_file(&folder.join("editor.json"), 4096)?)
+            .map_err(|_| ErrorCode::Incompatible)?;
+    use sha2::{Digest, Sha256};
+    let original = hex::encode(Sha256::digest(read_file(
+        &folder.join("original.docx"),
+        8 << 20,
+    )?));
+    let reviewed = hex::encode(Sha256::digest(read_file(
+        &folder.join("reviewed.docx"),
+        8 << 20,
+    )?));
+    if report["reopened_changes"].as_u64().unwrap_or(0) == 0
+        || report["original"] != original
+        || report["reviewed"] != reviewed
+        || original == reviewed
+    {
+        return Err(ErrorCode::Conflict);
+    }
+    Ok((original, reviewed))
+}
+
+pub(crate) fn read_file(path: &std::path::Path, limit: u64) -> Result<Vec<u8>, ErrorCode> {
     use std::io::Read;
     let mut bytes = Vec::new();
     std::fs::File::open(path)

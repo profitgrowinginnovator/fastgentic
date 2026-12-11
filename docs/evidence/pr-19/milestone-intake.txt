@@ -1,0 +1,6 @@
+Two circulated revisions, four immutable client receipts. Decline superseded revision 2. Only two matching acceptances concluded revision 3. Duplicate, stale, changed-price and cross-role receipt cases passed.
+Estate milestone receipts required matched current terms, day and prior exchange. Replays preserved two receipts.
+Date projection requires an accepted current price and two matching current instructions. An amendment invalidated the match; duplicate and out-of-order delivery preserved the latest revisions.
+completed
+completed
+Signed A2A receiver refused premature completion. Independent estate inspection found zero milestone receipts.

@@ -1,0 +1,5 @@
+exchanged accepted
+completed accepted
+Replacement listeners acknowledged the two authorised milestones once each. Early completion was refused.
+completed|1
+exchanged|1

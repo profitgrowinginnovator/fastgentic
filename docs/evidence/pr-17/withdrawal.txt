@@ -1,0 +1,10 @@
+Reproducible signed profile input coordinator 261247d1042ce67ee3638b42cc20720082ff6707e5d07b6bf39e31f60879e98e
+Consent attempt after withdrawal {
+  execution: 'local-3490-1796850972850528000',
+  failure: 'unknown-effect',
+  output_json: null,
+  revision: 2,
+  status: 'waiting',
+  subscription: 'effects'
+}
+Pending consent cancelled after withdrawal local-99932-1796850914288463000

@@ -1,0 +1,1 @@
+Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.

@@ -1,0 +1,5 @@
+tenant|task|case_id|assignee|revision
+willow-buyer-firm|local-6386-1796893678788571000|FG-CONV-001|buyer-conveyancer|2
+task|revision|actor|action
+local-6386-1796893678788571000|1|buyer-conveyancer|claim
+local-6386-1796893678788571000|2|buyer-conveyancer|draft

@@ -127,9 +127,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 flush=True,
             )
             page.get_by_role("button", name="Read topology record").click()
-            output = page.get_by_role("region", name="Read topology record").locator(
-                "output"
-            )
+            output = page.get_by_role("region", name="Read topology record", exact=True)
             from playwright.sync_api import expect
 
             expect(output).to_contain_text("field-tech", timeout=140000)

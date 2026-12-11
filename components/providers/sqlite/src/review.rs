@@ -18,6 +18,11 @@ struct Request {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Action {
     Open,
+    DownloadOriginal,
+    DownloadReviewed,
+    ImportAttested {
+        base64: String,
+    },
     AuthorizeResearch {
         case_id: String,
     },
@@ -31,9 +36,16 @@ enum Action {
         #[serde(default)]
         outstanding_enquiries: Vec<String>,
     },
+    CancelReview,
     Release,
     Escalate,
     Submit {
+        reviewed: String,
+    },
+    WithdrawSubmission {
+        reviewed: String,
+    },
+    RequestRevision {
         reviewed: String,
     },
     PeerApprove {
@@ -132,6 +144,35 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             tx.execute("INSERT INTO research VALUES(?,?,?,?,?,?,?,?)",params![ctx.tenant,req.task,case,ctx.execution,ctx.actor,child,original,result.to_string()]).map_err(|_|ErrorCode::Conflict)?;
             ("research","claimed")
         }
+        action @ (Action::DownloadOriginal | Action::DownloadReviewed) => {
+            let (filename,expected)=match action {
+                Action::DownloadOriginal if assigned && phase=="claimed" => ("original.docx",original.as_str()),
+                Action::DownloadReviewed if peer_access => ("reviewed.docx",document.as_deref().ok_or(ErrorCode::Incompatible)?),
+                _ => return Err(ErrorCode::Denied),
+            };
+            if case_id.is_empty() || !case_id.bytes().all(|c| c.is_ascii_alphanumeric() || c==b'-') || !has(ctx,&format!("fs:editor:{case_id}")) {
+                return Err(ErrorCode::Denied);
+            }
+            // Keep the encoded reply within the signed local adapter's 8 KiB message budget.
+            let file=std::path::Path::new("/editor").join(&case_id).join(filename);
+            let bytes=crate::assignment::read_file(&file,6000)?;
+            use sha2::{Digest,Sha256};
+            use base64::{Engine,engine::general_purpose::STANDARD};
+            if hex::encode(Sha256::digest(&bytes))!=expected {return Err(ErrorCode::Incompatible);}
+            return Ok(json!({"digest":expected,"base64":STANDARD.encode(&bytes)}).to_string().into_bytes());
+        }
+        Action::ImportAttested{base64} if assigned && phase=="claimed" => {
+            if !has(ctx, "workforce:attach-version") || !has(ctx,&format!("fs:editor:{case_id}")) {return Err(ErrorCode::Denied);}
+            if base64.is_empty() || base64.len()>8000 {return Err(ErrorCode::Exhausted);}
+            use base64::{Engine,engine::general_purpose::STANDARD};
+            use sha2::{Digest,Sha256};
+            let bytes=STANDARD.decode(&base64).map_err(|_|ErrorCode::InvalidInput)?;
+            let (source,reviewed)=crate::assignment::verified_versions(&case_id)?;
+            if source!=original || hex::encode(Sha256::digest(&bytes))!=reviewed{return Err(ErrorCode::Conflict);}
+            tx.execute("INSERT INTO document_version VALUES(?,?,?,?) ON CONFLICT DO NOTHING",params![ctx.tenant,req.task,source,reviewed]).map_err(|_|ErrorCode::Unavailable)?;
+            tx.commit().map_err(|_|ErrorCode::Unavailable)?;
+            return Ok(json!({"original":source,"reviewed":reviewed}).to_string().into_bytes());
+        }
         Action::Open => return Ok(json!({"revision":revision,"phase":phase,"original":original,"reviewed":document,"reviewer":author,"peer":attestor,"findings":findings,"outstanding_enquiries":enquiries(&tx,&ctx.tenant,&req.task)?}).to_string().into_bytes()),
         Action::Draft{findings:text,outstanding_enquiries} if assigned && phase=="claimed" => {
             if text.trim().is_empty() || text.len()>8192 || outstanding_enquiries.len()>16 || outstanding_enquiries.iter().any(|q|q.trim().is_empty() || q.len()>512) {return Err(ErrorCode::InvalidInput);}
@@ -140,6 +181,9 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
                 tx.execute("INSERT INTO review_enquiry VALUES(?,?,?,?)",params![ctx.tenant,req.task,index,question]).map_err(|_|ErrorCode::Unavailable)?;
             }
             findings=Some(text); ("draft","claimed")
+        }
+        Action::CancelReview if assigned && phase=="claimed" => {
+            holder=None; ("cancel_review","cancelled")
         }
         Action::Release if (assigned || supervisor) && phase=="claimed" => {
             holder=None;findings=None;("release","claimed")
@@ -151,6 +195,14 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
                 params![ctx.tenant,req.task,original,reviewed],|r|r.get(0)).map_err(|_|ErrorCode::Unavailable)?;
             if !exists {return Err(ErrorCode::Conflict);}
             document=Some(reviewed); author=Some(ctx.actor.clone());("submit","submitted")
+        }
+        Action::WithdrawSubmission{reviewed} if assigned && phase=="submitted" && author.as_deref()==Some(&ctx.actor) => {
+            if document.as_deref()!=Some(&reviewed) {return Err(ErrorCode::Conflict);}
+            ("withdraw_submission","claimed")
+        }
+        Action::RequestRevision{reviewed} if peer_access => {
+            if document.as_deref()!=Some(&reviewed) {return Err(ErrorCode::Conflict);}
+            ("request_revision","claimed")
         }
         Action::PeerApprove{reviewed} if peer_access => {
             if document.as_deref()!=Some(&reviewed) {return Err(ErrorCode::Conflict);}

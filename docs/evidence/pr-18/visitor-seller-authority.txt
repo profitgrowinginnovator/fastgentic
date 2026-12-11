@@ -1,0 +1,22 @@
+Private settlement {
+  case_id: 'FG-CONV-001',
+  price: 61500000,
+  proceeds: 21500000,
+  redemption: 40000000,
+  revision: 2
+}
+Verified firm request {
+  role: 'seller',
+  actor: 'seller-lawyer',
+  audience: 'coordinator',
+  case_id: 'FG-CONV-001',
+  revision: 2,
+  due_day: 32,
+  dossier: '1e2f0c2e77d1e38c7127ad0b194d5c3602cea7eb083ccfda79e5c1009e10a25d'
+}
+Authority {
+  case_id: 'FG-CONV-001',
+  evidence: '1e2f0c2e77d1e38c7127ad0b194d5c3602cea7eb083ccfda79e5c1009e10a25d',
+  kind: 'seller_legal',
+  revision: 2
+}

@@ -1,0 +1,1 @@
+Authenticated observer caught up from cursor 1 to 3 after an offline interval; two replayed instructions added zero events. A new gateway recovered the same projection.

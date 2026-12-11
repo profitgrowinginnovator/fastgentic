@@ -1,0 +1,18 @@
+Received buyer-firm proposal local-39893-1796847970316038000 { case_id: 'FG-CONV-001', price_pence: 61500000, revision: 2 }
+First checkpoint {
+  execution: 'local-40744-1796847986092720000',
+  failure: null,
+  output_json: null,
+  revision: 4,
+  status: 'waiting',
+  subscription: 'buyer_acceptance'
+}
+Second checkpoint {
+  execution: 'local-42184-1796848012092314000',
+  failure: null,
+  output_json: null,
+  revision: 11,
+  status: 'waiting',
+  subscription: 'seller_acceptance'
+}
+Accepted after two distinct signatures local-42184-1796848012092314000 18

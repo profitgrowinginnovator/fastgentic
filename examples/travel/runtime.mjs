@@ -61,7 +61,10 @@ export async function native(program, args, options = {}) {
   const { stdout } = await run(program, args, {
     timeout: 220000,
     maxBuffer: 4 << 20,
-    env: { ...process.env, RAYON_NUM_THREADS: "4" },
+    env: {
+      ...process.env,
+      RAYON_NUM_THREADS: process.env.RAYON_NUM_THREADS ?? "4",
+    },
     ...options,
   });
   return stdout.trim() ? JSON.parse(stdout) : null;

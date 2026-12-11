@@ -31,7 +31,7 @@ window.addEventListener("message", event => {
   } else if (msg.id === pending && pending !== undefined) {
     pending = undefined;
     if (msg.result) show(msg.result);
-    else output.textContent = "Refresh the invoice check before trying again.";
+    else output.textContent = "Refresh this form before trying again.";
   }
 });
 button.addEventListener("click", () => {
@@ -42,4 +42,4 @@ button.addEventListener("click", () => {
     arguments:{[config.form.field.name]:box.checked},_meta:{"fastgentic/action":{session, revision}}}});
 });
 send({id:1,method:"ui/initialize",params:{protocolVersion:"2026-01-26",
-  appInfo:{name:"Fastgentic invoice form",version:"1"},appCapabilities:{}}});
+  appInfo:{name:"Fastgentic form",version:"1"},appCapabilities:{}}});

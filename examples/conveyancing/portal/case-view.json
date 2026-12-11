@@ -1,0 +1,15 @@
+{
+  "component": "RecordDetail@1",
+  "title": "Sale progress",
+  "fields": [
+    { "field": "case_id", "label": "Case reference", "format": "text" },
+    { "field": "stage", "label": "Current stage", "format": "text" },
+    { "field": "price_pence", "label": "Agreed price", "format": "gbp-pence" },
+    { "field": "revision", "label": "Offer revision", "format": "integer" },
+    {
+      "field": "instructed",
+      "label": "Party instructions received",
+      "format": "integer"
+    }
+  ]
+}

@@ -52,7 +52,11 @@ pub fn claim(context: &Context, bytes: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         .into_bytes())
 }
 
-pub fn list(context: &Context) -> Result<Vec<u8>, ErrorCode> {
+pub fn list(context: &Context, list: &str) -> Result<Vec<u8>, ErrorCode> {
+    let peer_reviews = list == "list_peer_reviews";
+    if peer_reviews && !context.scopes.iter().any(|s| s == "workforce:peer") {
+        return Err(ErrorCode::Denied);
+    }
     if !["workforce:list", "fs:workforce"]
         .iter()
         .all(|scope| context.scopes.iter().any(|s| s == scope))
@@ -65,21 +69,38 @@ pub fn list(context: &Context) -> Result<Vec<u8>, ErrorCode> {
         .as_millis();
     let db = Connection::open_with_flags("/data/workforce.db", OpenFlags::SQLITE_OPEN_READ_WRITE)
         .map_err(|_| ErrorCode::Unavailable)?;
-    let mut query = db.prepare("SELECT o.task,o.revision FROM offer o JOIN worker w ON w.tenant=o.tenant AND w.firm=o.firm
+    let mut query = db.prepare("SELECT o.task,o.revision,r.original,o.assignee,o.case_id,r.phase,r.reviewed FROM offer o JOIN worker w ON w.tenant=o.tenant AND w.firm=o.firm
         JOIN clearance c ON c.tenant=o.tenant AND c.actor=w.actor AND c.case_id=o.case_id
         JOIN qualification q ON q.tenant=o.tenant AND q.actor=w.actor AND q.skill=o.skill AND q.jurisdiction=o.jurisdiction
         JOIN review r ON r.tenant=o.tenant AND r.task=o.task
-        WHERE o.tenant=?1 AND w.actor=?2 AND w.active=1 AND o.deadline>?3 AND (o.assignee=w.actor OR
-        (o.assignee IS NULL AND r.phase='claimed' AND w.capacity>(SELECT count(*) FROM offer held WHERE held.tenant=w.tenant AND held.assignee=w.actor AND held.deadline>?3)))
+        WHERE o.tenant=?1 AND w.actor=?2 AND w.active=1 AND o.deadline>?3 AND ((?4 AND r.phase='submitted' AND r.reviewer<>w.actor) OR (NOT ?4 AND (o.assignee=w.actor OR
+        (o.assignee IS NULL AND r.phase='claimed' AND w.capacity>(SELECT count(*) FROM offer held WHERE held.tenant=w.tenant AND held.assignee=w.actor AND held.deadline>?3)))))
         ORDER BY o.deadline,o.task LIMIT 32").map_err(|_|ErrorCode::Unavailable)?;
     let rows = query
         .query_map(
             rusqlite::params![
                 context.tenant,
                 context.actor,
-                i64::try_from(now).map_err(|_| ErrorCode::Unavailable)?
+                i64::try_from(now).map_err(|_| ErrorCode::Unavailable)?,
+                peer_reviews
             ],
-            |r| Ok(serde_json::json!({"task":r.get::<_,String>(0)?,"revision":r.get::<_,u32>(1)?})),
+            |r| {
+                let mut row =
+                    serde_json::json!({"task":r.get::<_,String>(0)?,"revision":r.get::<_,u32>(1)?});
+                let assigned: Option<String> = r.get(3)?;
+                let case_id: String = r.get(4)?;
+                if peer_reviews
+                    || (list == "list_contract_reviews"
+                        && assigned.as_deref() == Some(&context.actor)
+                        && context.scopes.contains(&format!("fs:editor:{case_id}")))
+                {
+                    if !peer_reviews && r.get::<_, String>(5)? == "submitted" {
+                        row["submitted"] = r.get::<_, String>(6)?.into();
+                    }
+                    row["original"] = r.get::<_, String>(2)?.into();
+                }
+                Ok(row)
+            },
         )
         .map_err(|_| ErrorCode::Unavailable)?;
     let tasks = rows

@@ -6,6 +6,10 @@ Install the public CLI following the [installation instructions](../README.md#in
 
 Run the bundled travel template to compare a train and a flight against the employer’s policy. [Install, run and test the signed flow](travel/README.md)
 
+## Conveyancing and revised funding
+
+A survey changes the proposed sale price by £10,000. Use the buyer firm's signed record application to see which funding evidence still applies after a restart. [Run the short funding check or the multi-firm Willow Avenue journey](conveyancing/README.md).
+
 ## Network incident demo
 
 Use Node 24, Ollama and the native CLI from this revision. Prepare the source-build toolchain once with `bash examples/toolchain.sh` on Apple Silicon macOS. The CLI supplies the released compiler and WAC. From the repository root run:
@@ -43,6 +47,19 @@ fastgentic run application.wasm --profile local
 ```
 
 In a second terminal in `demo-invoice`, run `fastgentic invoke invoice.validate --input input.json`. To try onboarding, initialize with `fastgentic init demo-onboarding --example onboarding`, run the same build and serve commands in that directory, then invoke `onboarding.start` with its provided input.
+
+### Check invoice approval in the browser
+
+After the invoice example above, stop its server. From the checkout root, use Node 24 to build the React catalogue and prepare a private workspace for the same signed invoice application.
+
+```sh
+npm ci --prefix sdk
+npm run build --prefix sdk
+node examples/invoice/approval-workspace.mjs demo-invoice invoice-workspace
+fastgentic sdk serve invoice-workspace --web-assets invoice-workspace/web --token-file invoice-workspace/operator.token
+```
+
+Open the printed loopback address and enter the credential from the token file. Choose **Check missing approval**, then **Check with approval**. The signed invoice validator decides each outcome. The page displays a separate durable execution receipt for each check.
 
 ### Use your qualified extension registry
 

@@ -1,0 +1,12 @@
+{
+  "component": "ProcessTimeline@1",
+  "title": "Sale timeline",
+  "field": "stage",
+  "milestones": [
+    { "id": "pre_exchange", "label": "Before exchange" },
+    { "id": "exchanged", "label": "Contracts exchanged" },
+    { "id": "completed", "label": "Sale completed" },
+    { "id": "registered", "label": "Title registered" }
+  ],
+  "exceptions": [{ "id": "withdrawn", "label": "Sale withdrawn" }]
+}

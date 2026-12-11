@@ -1,0 +1,15 @@
+id|status|capability
+local-17564-1796856748195744000|Completed|raise_enquiry
+local-22842-1796856842529864000|Failed|enquiry_inbox
+local-23178-1796856848745146000|Completed|enquiry_status
+local-23516-1796856854711083000|Completed|document_upload
+local-24849-1796856878032463000|Completed|respond
+local-25192-1796856883771799000|Completed|enquiry_status
+local-25429-1796856889585680000|Completed|enquiry_status
+local-25761-1796856895339252000|Completed|document_get
+local-26779-1796856912594638000|Completed|enquiry_status
+local-27127-1796856918816045000|Completed|authorise
+local-27455-1796856924593094000|Completed|enquiry_status
+local-27801-1796856930895437000|Completed|enquiry_inbox
+local-28135-1796856937052201000|Completed|accept
+local-28462-1796856942740178000|Completed|enquiry_inbox

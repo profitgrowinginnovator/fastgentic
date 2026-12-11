@@ -1,0 +1,8 @@
+Signed five-role visitor qualification, macOS ARM64, local simulated sale
+Tested code: 8f07d0715481c2a548df06ee4f5513bf0de17883a1839ef02b9506a1a13c0136
+Final stage: node examples/federation/visitor-check.mjs VISITOR_ROOT CLI_BIN_DIRECTORY --resume-negotiation
+Process exit: 0
+Replacement listeners acknowledged the two authorised milestones once each. Early completion was refused.
+{"independent_client_decisions":2,"verified_lawyer_signatures":2,"matched_remote_acknowledgements":2,"estate_milestones":2,"local_completion_events":4}
+The same visitor transaction completed bilateral readiness, exchange and estate acknowledgement.
+Independent estate store query after replay: completed=1, exchanged=1
