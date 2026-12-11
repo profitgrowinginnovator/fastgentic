@@ -2324,7 +2324,13 @@ mod snapshot_protocol_tests {
     }
     impl Publisher {
         fn snapshot(&mut self, commit: &str, frontend: &[u8], sequence: u64) {
-            let manifest = include_bytes!("../../examples/network/demo.json");
+            let mut spec: Value =
+                serde_json::from_slice(include_bytes!("../../examples/network/demo.json")).unwrap();
+            // This protocol fixture never runs native bytes. Exercise the current
+            // test host without changing the real demo's qualified platforms.
+            spec["platforms"] = json!([platform()]);
+            let manifest_bytes = serde_json::to_vec(&spec).unwrap();
+            let manifest = manifest_bytes.as_slice();
             let native: &[u8] = match std::env::consts::OS {
                 "macos" => b"\xcf\xfa\xed\xfetest-native",
                 "windows" => b"MZtest-native",

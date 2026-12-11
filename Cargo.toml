@@ -1,8 +1,8 @@
 [package]
 license.workspace = true
 name = "fastgentic"
-default-run = "fastgentic"
 version = "0.1.0"
+default-run = "fastgentic"
 edition = "2024"
 publish = false
 
