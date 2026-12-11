@@ -6,8 +6,7 @@ import runpy
 import subprocess
 import tempfile
 
-from qualify import bundle, root, stage, sha, pins, native
-from local import invoke
+from qualify import build_layout, install_layout, public, root, stage, sha, pins, native
 
 suite = runpy.run_path(str(root / "scripts/pr10/store-conformance.py"))
 
@@ -50,10 +49,10 @@ def main():
                     (),
                 )
                 layout = site / "oci"
-                bundle.build(payload, layout, key)
-                release = bundle.install(layout, site / "releases", pub)
-                result = invoke(
-                    release, "run", "engine", "validate", "invoice.validate@1", request
+                build_layout(payload, layout, key)
+                release = install_layout(layout, site / "releases", pub)
+                result = public(
+                    "site", site, "run", release.name, "engine", "validate", "invoice.validate@1", request
                 )
                 assert result["status"] == "completed" and json.loads(
                     result["output_json"]

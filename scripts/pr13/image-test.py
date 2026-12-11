@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import runpy
 import secrets
+import shutil
 import shlex
 import subprocess
 import sys
@@ -15,7 +16,6 @@ root = Path(__file__).resolve().parents[2]
 cli = Path(sys.argv[1]).resolve()
 lib = cli.parent.parent / "libexec/fastgentic"
 suite = runpy.run_path(str(root / "scripts/pr10/store-conformance.py"))
-pack = runpy.run_path(str(root / "scripts/package-infrastructure.py"))["package"]
 cfgfile = Path(os.environ["LIMA_HOME"]) / "enterprise/ssh.config"
 
 
@@ -65,6 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "valid_until_unix_ms": 4102444800000,
             }
             elf = root / "target/x86_64-unknown-linux-gnu/release/fastgentic-host"
+            ingress = root / "target/x86_64-unknown-linux-musl/release/fastgentic-ingress"
             config["gcp"] = dict(
                 project="example-project",
                 service="fastgentic-test",
@@ -77,7 +78,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 deployment="prod.json",
                 linux_host=str(elf),
                 linux_host_sha256=sha(elf),
-                python_base="docker.io/library/python@sha256:807598ca5fc229ee3c3df79960185d05138befcd43ebc337d0a0ac3d19612285",
+                runtime_base="gcr.io/distroless/base-debian13@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252",
+                linux_ingress=str(ingress),
+                linux_ingress_sha256=sha(ingress),
+                max_instances=1,
                 scheduler_job="execution-tick",
                 scheduler_target="https://dispatcher.example.test/tick",
                 state_schema=1,
@@ -154,16 +158,10 @@ with tempfile.TemporaryDirectory() as tmp:
             )
             infra = root / "target/pr-10/durable-profile/infrastructure.wasm"
             write(work / "lock.json", {"composed": sha(infra)})
-            pack(
-                infra,
-                work / "lock.json",
-                work / "bindings.json",
-                key,
-                "operations",
-                "acme",
-                4102444800000,
-                site / "infra",
-            )
+            call([cli, "package-profile", "--component", infra, "--lock", work / "lock.json",
+                  "--bindings", work / "bindings.json", "--signing-key", key, "--key-id", "operations",
+                  "--tenant", "acme", "--expiry-ms", "4102444800000", "--output", site / "infra"],
+                 cwd=site, env={**os.environ, "PATH": ""})
             dep = json.loads((site / "infra/deployment.json").read_bytes())
             for field in ("component", "release"):
                 dep["routes"]["state"][field] = "infra/" + dep["routes"]["state"][field]
@@ -192,7 +190,7 @@ with tempfile.TemporaryDirectory() as tmp:
             }
             write(site / "prod.json", dep)
             args = [cli, "deploy", "application.wasm", "--target", "gcp", "--dry-run"]
-            plan = call(args, cwd=site)
+            plan = call(args, cwd=site, env={**os.environ, "PATH": ""})
             assert call(args, cwd=site) == plan
             print("deterministic plan", plan.decode(), flush=True)
             call(
@@ -205,8 +203,24 @@ with tempfile.TemporaryDirectory() as tmp:
                     "-o",
                     "image",
                 ],
-                cwd=site,
+                cwd=site, env={**os.environ, "PATH": ""},
             )
+            # Export only public signatures and verified components for the Linux release gate.
+            if destination := os.environ.get("FASTGENTIC_PACKAGING_FIXTURE"):
+                fixture = Path(destination)
+                fixture.mkdir(parents=True, exist_ok=False)
+                portable = {k: v for k, v in config["gcp"].items()
+                            if k not in ("linux_host", "linux_ingress", "linux_host_sha256", "linux_ingress_sha256")}
+                write(fixture / "fastgentic.json", {"gcp": portable})
+                for name in ["prod.json", "production-trust.json", *[
+                    route[k] for route in dep["routes"].values() for k in ("component", "release")
+                ]]:
+                    src = (site / name).resolve()
+                    if not src.is_relative_to(site.resolve()) or src.suffix not in (".wasm", ".json"):
+                        raise ValueError("invalid packaging fixture input")
+                    dst = fixture / name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src, dst)
             for filename in ("password", "config.json", "ca.der"):
                 secret = (work / "store" / filename).read_bytes()
                 assert all(
@@ -230,6 +244,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 ).decode(),
                 flush=True,
             )
+            remote(f"sudo podman save --format docker-archive -o {prefix}/image.tar {container} && sudo chmod 644 {prefix}/image.tar")
+            call(["scp", "-q", "-F", cfgfile, f"lima-enterprise:{prefix}/image.tar", work / "image.tar"])
+            call([sys.executable, root / "scripts/distribution/inspect_payload.py", "image", work / "image.tar"])
             volumes = " ".join(
                 f"-v {prefix}/store/{f}:/run/fastgentic-volumes/{hashlib.sha256(('/secrets/store/'+f).encode()).hexdigest()}/value:ro"
                 for f in ("password", "ca.der", "config.json")
@@ -290,7 +307,8 @@ with tempfile.TemporaryDirectory() as tmp:
                     stdin=sql.encode(),
                 )
 
-                def discover(query):
+                def discover():
+                    query = "SELECT id FROM fg_dispatch.ready ORDER BY sequence LIMIT 4"
                     value = admin(f"SET ROLE {reader}; " + query, database)
                     return value.decode().strip().splitlines()
 
@@ -301,24 +319,21 @@ with tempfile.TemporaryDirectory() as tmp:
                     ).strip()
                     == b"f"
                 )
-                tick = runpy.run_path(str(root / "deployment/dispatcher/tick.py"))[
-                    "tick"
-                ]
-
-                def resume(execution):
-                    result = check("resume", "POST", {"execution": execution})
-                    assert json.loads(result["output_json"]) == {"message": "hello"}
-                    return result
-
-                assert tick(discover, resume) == 1
-                assert tick(discover, resume) == 0
+                # Probe the app image and scheduler view across replacement. The separate
+                # cloud-job image test drives the native dispatcher over authenticated HTTP.
+                ready = discover()
+                assert len(ready) == 1, ready
+                result = check("resume", "POST", {"execution": ready[0]})
+                assert result["execution"] == ready[0] and result["status"] == "completed"
+                assert json.loads(result["output_json"]) == {"message": "hello"}
+                assert discover() == []
                 counts = admin(
                     "SELECT count(*),count(*) FILTER (WHERE state='receipt') FROM fastgentic_state.effects",
                     database,
                 ).strip()
                 assert counts == b"1|1", counts
                 print(
-                    "PostgreSQL checkpoint survived replacement; ticks dispatched 1 then 0; independently verified effects and receipts",
+                    "PostgreSQL checkpoint survived replacement; ready view returned 1 then 0 across resume; independently verified effects and receipts",
                     counts,
                     flush=True,
                 )

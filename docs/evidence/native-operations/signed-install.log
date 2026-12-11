@@ -1,0 +1,3 @@
+cargo-binstall:  INFO resolve: Verified signature for package 'fastgentic': timestamp:1796751321	file:fastgentic-aarch64-apple-darwin	hashed
+cargo-binstall:  INFO Done in 857.765792ms
+  "native_backend": "rust",

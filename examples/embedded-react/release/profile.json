@@ -1,0 +1,775 @@
+{
+  "actor": "noc",
+  "adapter_contract": "adapter.ag-ui@1",
+  "adapter_identity": "api",
+  "adapter_route": "ag-ui",
+  "components": [
+    "NetworkTopology@2",
+    "NetworkTopology@1"
+  ],
+  "history_contract": "local.execution-history@1",
+  "history_route": "history",
+  "profiles": {
+    "adapter": {
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "dispatch_depth": 8,
+        "fuel": 600000000
+      },
+      "execution_store": {
+        "contract": "local.execution-store@1",
+        "identity": "store",
+        "policy_ref": "network",
+        "route": "state"
+      },
+      "identities": {
+        "api": {
+          "actor": "api",
+          "scopes": [
+            "delegate:topology",
+            "fs:sql",
+            "$session-token",
+            "invoke:a2a",
+            "invoke:ag-ui",
+            "invoke:sql",
+            "invoke:topology",
+            "sql:read_node",
+            "$guest-listener"
+          ],
+          "tenant": "synthetic"
+        },
+        "field-tech": {
+          "actor": "field-tech",
+          "scopes": [
+            "deliver:field-edge-a"
+          ],
+          "tenant": "synthetic"
+        },
+        "indexer": {
+          "actor": "indexer",
+          "scopes": [
+            "document:operations",
+            "fs:policy-index",
+            "index:read",
+            "index:write",
+            "invoke:policy-index",
+            "tcp:connect:127.0.0.1:49312"
+          ],
+          "tenant": "synthetic"
+        },
+        "limited": {
+          "actor": "limited",
+          "scopes": [
+            "fs:sql",
+            "$session-token",
+            "invoke:a2a",
+            "invoke:sql",
+            "invoke:topology",
+            "sql:read_node",
+            "$guest-listener"
+          ],
+          "tenant": "synthetic"
+        },
+        "noc": {
+          "actor": "noc",
+          "scopes": [
+            "cancel:incident",
+            "cancel:lookup",
+            "delegate:topology",
+            "document:operations",
+            "fs:mcp-client",
+            "fs:policy-index",
+            "fs:sql",
+            "index:read",
+            "invoke:diagnose",
+            "invoke:incident",
+            "invoke:lookup",
+            "invoke:mcp-client",
+            "invoke:model",
+            "invoke:playbooks",
+            "invoke:policy-index",
+            "invoke:sql",
+            "invoke:topology",
+            "mcp:tool:maintenance_window",
+            "model:assess",
+            "sql:read_node",
+            "tcp:connect:127.0.0.1:49312",
+            "tcp:connect:127.0.0.1:49313",
+            "invoke:history",
+            "execution:observe-own",
+            "fs:history",
+            "invoke:start",
+            "execution:share-reference"
+          ],
+          "tenant": "synthetic"
+        },
+        "store": {
+          "actor": "store",
+          "scopes": [
+            "execution-store.manage",
+            "fs:state",
+            "invoke:state"
+          ],
+          "tenant": "synthetic"
+        },
+        "visitor": {
+          "actor": "visitor",
+          "scopes": [
+            "invoke:incident",
+            "invoke:history",
+            "execution:observe-own",
+            "fs:history"
+          ],
+          "tenant": "synthetic"
+        }
+      },
+      "resource_policy": {
+        "application": {
+          "budget": {
+            "memory_bytes": 1073741824,
+            "stores": 8,
+            "table_elements": 1024000
+          },
+          "store": {
+            "component_instances": 512,
+            "instances": 512,
+            "memories": 128,
+            "memory_bytes": 8388608,
+            "table_elements": 10000,
+            "tables": 256,
+            "total_memory_bytes": 134217728,
+            "total_table_elements": 128000
+          },
+          "tenant_reservations": {
+            "synthetic": {
+              "memory_bytes": 268435456,
+              "stores": 2,
+              "table_elements": 256000
+            }
+          }
+        },
+        "host": {
+          "memory_bytes": 1207959552,
+          "stores": 12,
+          "table_elements": 1536000
+        },
+        "infrastructure": {
+          "budget": {
+            "memory_bytes": 134217728,
+            "stores": 4,
+            "table_elements": 512000
+          },
+          "store": {
+            "component_instances": 512,
+            "instances": 512,
+            "memories": 128,
+            "memory_bytes": 8388608,
+            "table_elements": 10000,
+            "tables": 256,
+            "total_memory_bytes": 33554432,
+            "total_table_elements": 128000
+          }
+        },
+        "infrastructure_routes": [
+          "execution-store",
+          "queue",
+          "artifacts",
+          "secrets",
+          "sql",
+          "http"
+        ]
+      },
+      "routes": {
+        "ag-ui": {
+          "component": "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm",
+          "files": [],
+          "infrastructure": true,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "ag-ui",
+            "contract": "adapter.ag-ui@1",
+            "max_grants": [
+              "delegate:topology",
+              "fs:sql",
+              "$session-token",
+              "invoke:sql",
+              "invoke:topology",
+              "sql:read_node",
+              "$guest-listener"
+            ],
+            "schema": 1,
+            "sha256": "a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "sql": {
+          "component": "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm",
+          "files": [
+            {
+              "guest_path": "/data",
+              "path": "sql",
+              "read_only": false,
+              "scope": "fs:sql"
+            },
+            {
+              "guest_path": "/statements",
+              "path": "statements",
+              "read_only": true,
+              "scope": "fs:sql"
+            }
+          ],
+          "infrastructure": true,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "sql",
+            "contract": "local.sql@1",
+            "max_grants": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:read_node"
+            ],
+            "schema": 1,
+            "sha256": "a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "state": {
+          "component": "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm",
+          "files": [
+            {
+              "guest_path": "/data",
+              "path": "state",
+              "read_only": false,
+              "scope": "fs:state"
+            }
+          ],
+          "infrastructure": true,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "execution-store",
+            "contract": "local.execution-store@1",
+            "max_grants": [
+              "execution-store.manage",
+              "fs:state"
+            ],
+            "schema": 1,
+            "sha256": "a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "topology": {
+          "component": "components/21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8.wasm",
+          "files": [],
+          "infrastructure": false,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "topology",
+            "contract": "network.topology@1",
+            "max_grants": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:read_node"
+            ],
+            "schema": 1,
+            "sha256": "21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        }
+      }
+    },
+    "observation": {
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "dispatch_depth": 8,
+        "fuel": 600000000
+      },
+      "identities": {
+        "api": {
+          "actor": "api",
+          "scopes": [
+            "delegate:topology",
+            "fs:sql",
+            "$session-token",
+            "invoke:a2a",
+            "invoke:ag-ui",
+            "invoke:sql",
+            "invoke:topology",
+            "sql:read_node",
+            "$guest-listener"
+          ],
+          "tenant": "synthetic"
+        },
+        "field-tech": {
+          "actor": "field-tech",
+          "scopes": [
+            "deliver:field-edge-a"
+          ],
+          "tenant": "synthetic"
+        },
+        "indexer": {
+          "actor": "indexer",
+          "scopes": [
+            "document:operations",
+            "fs:policy-index",
+            "index:read",
+            "index:write",
+            "invoke:policy-index",
+            "tcp:connect:127.0.0.1:49312"
+          ],
+          "tenant": "synthetic"
+        },
+        "limited": {
+          "actor": "limited",
+          "scopes": [
+            "fs:sql",
+            "$session-token",
+            "invoke:a2a",
+            "invoke:sql",
+            "invoke:topology",
+            "sql:read_node",
+            "$guest-listener"
+          ],
+          "tenant": "synthetic"
+        },
+        "noc": {
+          "actor": "noc",
+          "scopes": [
+            "cancel:incident",
+            "cancel:lookup",
+            "delegate:topology",
+            "document:operations",
+            "fs:mcp-client",
+            "fs:policy-index",
+            "fs:sql",
+            "index:read",
+            "invoke:diagnose",
+            "invoke:incident",
+            "invoke:lookup",
+            "invoke:mcp-client",
+            "invoke:model",
+            "invoke:playbooks",
+            "invoke:policy-index",
+            "invoke:sql",
+            "invoke:topology",
+            "mcp:tool:maintenance_window",
+            "model:assess",
+            "sql:read_node",
+            "tcp:connect:127.0.0.1:49312",
+            "tcp:connect:127.0.0.1:49313",
+            "invoke:history",
+            "execution:observe-own",
+            "fs:history",
+            "invoke:start",
+            "execution:share-reference"
+          ],
+          "tenant": "synthetic"
+        },
+        "store": {
+          "actor": "store",
+          "scopes": [
+            "execution-store.manage",
+            "fs:state",
+            "invoke:state"
+          ],
+          "tenant": "synthetic"
+        },
+        "visitor": {
+          "actor": "visitor",
+          "scopes": [
+            "invoke:incident",
+            "invoke:history",
+            "execution:observe-own",
+            "fs:history"
+          ],
+          "tenant": "synthetic"
+        }
+      },
+      "resource_policy": {
+        "application": {
+          "budget": {
+            "memory_bytes": 1073741824,
+            "stores": 8,
+            "table_elements": 1024000
+          },
+          "store": {
+            "component_instances": 512,
+            "instances": 512,
+            "memories": 128,
+            "memory_bytes": 8388608,
+            "table_elements": 10000,
+            "tables": 256,
+            "total_memory_bytes": 134217728,
+            "total_table_elements": 128000
+          },
+          "tenant_reservations": {
+            "synthetic": {
+              "memory_bytes": 268435456,
+              "stores": 2,
+              "table_elements": 256000
+            }
+          }
+        },
+        "host": {
+          "memory_bytes": 1207959552,
+          "stores": 12,
+          "table_elements": 1536000
+        },
+        "infrastructure": {
+          "budget": {
+            "memory_bytes": 134217728,
+            "stores": 4,
+            "table_elements": 512000
+          },
+          "store": {
+            "component_instances": 512,
+            "instances": 512,
+            "memories": 128,
+            "memory_bytes": 8388608,
+            "table_elements": 10000,
+            "tables": 256,
+            "total_memory_bytes": 33554432,
+            "total_table_elements": 128000
+          }
+        },
+        "infrastructure_routes": [
+          "execution-store",
+          "queue",
+          "artifacts",
+          "secrets",
+          "sql",
+          "http"
+        ]
+      },
+      "routes": {
+        "history": {
+          "component": "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm",
+          "files": [
+            {
+              "guest_path": "/data",
+              "path": "state",
+              "read_only": true,
+              "scope": "fs:history"
+            }
+          ],
+          "infrastructure": true,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "execution-store",
+            "contract": "local.execution-history@1",
+            "max_grants": [
+              "execution:observe-own",
+              "execution:share-reference",
+              "fs:history"
+            ],
+            "schema": 1,
+            "sha256": "a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        }
+      }
+    },
+    "workspace": {
+      "execution_limits": {
+        "deadline_ms": 120000,
+        "dispatch_depth": 8,
+        "fuel": 600000000
+      },
+      "execution_store": {
+        "contract": "local.execution-store@1",
+        "identity": "store",
+        "policy_ref": "network",
+        "route": "state"
+      },
+      "identities": {
+        "api": {
+          "actor": "api",
+          "scopes": [
+            "delegate:topology",
+            "fs:sql",
+            "$session-token",
+            "invoke:a2a",
+            "invoke:ag-ui",
+            "invoke:sql",
+            "invoke:topology",
+            "sql:read_node",
+            "$guest-listener"
+          ],
+          "tenant": "synthetic"
+        },
+        "field-tech": {
+          "actor": "field-tech",
+          "scopes": [
+            "deliver:field-edge-a"
+          ],
+          "tenant": "synthetic"
+        },
+        "indexer": {
+          "actor": "indexer",
+          "scopes": [
+            "document:operations",
+            "fs:policy-index",
+            "index:read",
+            "index:write",
+            "invoke:policy-index",
+            "tcp:connect:127.0.0.1:49312"
+          ],
+          "tenant": "synthetic"
+        },
+        "limited": {
+          "actor": "limited",
+          "scopes": [
+            "fs:sql",
+            "$session-token",
+            "invoke:a2a",
+            "invoke:sql",
+            "invoke:topology",
+            "sql:read_node",
+            "$guest-listener"
+          ],
+          "tenant": "synthetic"
+        },
+        "noc": {
+          "actor": "noc",
+          "scopes": [
+            "cancel:incident",
+            "cancel:lookup",
+            "delegate:topology",
+            "document:operations",
+            "fs:mcp-client",
+            "fs:policy-index",
+            "fs:sql",
+            "index:read",
+            "invoke:diagnose",
+            "invoke:incident",
+            "invoke:lookup",
+            "invoke:mcp-client",
+            "invoke:model",
+            "invoke:playbooks",
+            "invoke:policy-index",
+            "invoke:sql",
+            "invoke:topology",
+            "mcp:tool:maintenance_window",
+            "model:assess",
+            "sql:read_node",
+            "tcp:connect:127.0.0.1:49312",
+            "tcp:connect:127.0.0.1:49313",
+            "invoke:history",
+            "execution:observe-own",
+            "fs:history",
+            "invoke:start",
+            "execution:share-reference"
+          ],
+          "tenant": "synthetic"
+        },
+        "store": {
+          "actor": "store",
+          "scopes": [
+            "execution-store.manage",
+            "fs:state",
+            "invoke:state"
+          ],
+          "tenant": "synthetic"
+        },
+        "visitor": {
+          "actor": "visitor",
+          "scopes": [
+            "invoke:incident",
+            "invoke:history",
+            "execution:observe-own",
+            "fs:history"
+          ],
+          "tenant": "synthetic"
+        }
+      },
+      "resource_policy": {
+        "application": {
+          "budget": {
+            "memory_bytes": 1073741824,
+            "stores": 8,
+            "table_elements": 1024000
+          },
+          "store": {
+            "component_instances": 512,
+            "instances": 512,
+            "memories": 128,
+            "memory_bytes": 8388608,
+            "table_elements": 10000,
+            "tables": 256,
+            "total_memory_bytes": 134217728,
+            "total_table_elements": 128000
+          },
+          "tenant_reservations": {
+            "synthetic": {
+              "memory_bytes": 268435456,
+              "stores": 2,
+              "table_elements": 256000
+            }
+          }
+        },
+        "host": {
+          "memory_bytes": 1207959552,
+          "stores": 12,
+          "table_elements": 1536000
+        },
+        "infrastructure": {
+          "budget": {
+            "memory_bytes": 134217728,
+            "stores": 4,
+            "table_elements": 512000
+          },
+          "store": {
+            "component_instances": 512,
+            "instances": 512,
+            "memories": 128,
+            "memory_bytes": 8388608,
+            "table_elements": 10000,
+            "tables": 256,
+            "total_memory_bytes": 33554432,
+            "total_table_elements": 128000
+          }
+        },
+        "infrastructure_routes": [
+          "execution-store",
+          "queue",
+          "artifacts",
+          "secrets",
+          "sql",
+          "http"
+        ]
+      },
+      "routes": {
+        "lookup": {
+          "component": "components/1ba1dd76c8ba85c3fc7fe90e2abea485183a2209f6ed9ca46d0fc35dd1d0ebd3.wasm",
+          "files": [],
+          "infrastructure": false,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "lookup",
+            "contract": "dispatch.lookup@1",
+            "max_grants": [
+              "delegate:topology",
+              "fs:sql",
+              "invoke:sql",
+              "invoke:topology",
+              "sql:read_node"
+            ],
+            "schema": 1,
+            "sha256": "1ba1dd76c8ba85c3fc7fe90e2abea485183a2209f6ed9ca46d0fc35dd1d0ebd3",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "sql": {
+          "component": "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm",
+          "files": [
+            {
+              "guest_path": "/data",
+              "path": "sql",
+              "read_only": false,
+              "scope": "fs:sql"
+            },
+            {
+              "guest_path": "/statements",
+              "path": "statements",
+              "read_only": true,
+              "scope": "fs:sql"
+            }
+          ],
+          "infrastructure": true,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "sql",
+            "contract": "local.sql@1",
+            "max_grants": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:read_node"
+            ],
+            "schema": 1,
+            "sha256": "a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "start": {
+          "component": "components/92aa8b737b577bee6658e96c412bee6fd4e7f3a59e7e658b07c199a2476646cd.wasm",
+          "files": [],
+          "infrastructure": false,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "start",
+            "contract": "onboarding.start@1",
+            "max_grants": [],
+            "schema": 1,
+            "sha256": "92aa8b737b577bee6658e96c412bee6fd4e7f3a59e7e658b07c199a2476646cd",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "state": {
+          "component": "components/a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2.wasm",
+          "files": [
+            {
+              "guest_path": "/data",
+              "path": "state",
+              "read_only": false,
+              "scope": "fs:state"
+            }
+          ],
+          "infrastructure": true,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "execution-store",
+            "contract": "local.execution-store@1",
+            "max_grants": [
+              "execution-store.manage",
+              "fs:state"
+            ],
+            "schema": 1,
+            "sha256": "a85aae4392327f06a0960c8939876ee83f9c0fb47fd87aa99750fbc4b5156af2",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        },
+        "topology": {
+          "component": "components/21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8.wasm",
+          "files": [],
+          "infrastructure": false,
+          "manifest": {
+            "abi": "fastgentic:runtime/application@0.1.0",
+            "capability": "topology",
+            "contract": "network.topology@1",
+            "max_grants": [
+              "fs:sql",
+              "invoke:sql",
+              "sql:read_node"
+            ],
+            "schema": 1,
+            "sha256": "21cbd992e186e07303c87c8d7b42144d4c2561cd13df9f3dcacb9638ca7808b8",
+            "tenant": "synthetic",
+            "valid_until_unix_ms": 4102444800000
+          }
+        }
+      }
+    }
+  },
+  "public": {
+    "dispatch.lookup": [
+      "lookup",
+      "dispatch.lookup@1"
+    ],
+    "network.topology": [
+      "topology",
+      "network.topology@1"
+    ],
+    "onboarding.start": [
+      "start",
+      "onboarding.start@1"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "fastgentic-distribution"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+clap.workspace = true
+flate2.workspace = true
+hex.workspace = true
+rusqlite.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+zip.workspace = true

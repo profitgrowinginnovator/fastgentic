@@ -1,0 +1,160 @@
+{
+  "cloud_profile_configured": false,
+  "native_backend": "rust",
+  "project": false,
+  "tools": {
+    "fastgentic-compiler": "5653c53f6dedc8c597bf4e69e6517c64e9642318641835b53fea3dff67bab09e",
+    "fastgentic-host": "3931775b519dccd4ca5a548c22889a04bc348e1866cd6d198ced3a4a91e3f3df",
+    "local.wasm": "85d75e062afc3f7ee3856b35ad8e377b98a274b7f1f53cdfa4711957845d0f8e",
+    "sqlite.wasm": "d86990d954d582dcf26f3c210d6eacee35a72989164a87723625f2e1efd472d6"
+  },
+  "wac": "wac-cli 0.12.0",
+  "wasm_tools": "wasm-tools 1.264.0"
+}
+STEP 1/6: FROM scratch
+STEP 2/6: COPY root /
+--> da2b16db1ebc
+STEP 3/6: USER 65532:65532
+--> 13f0a4338602
+STEP 4/6: ENV HOME=/work XDG_CACHE_HOME=/work/cache PATH=/bin
+--> 84b84abeb38a
+STEP 5/6: WORKDIR /work
+--> c6a777ec31cc
+STEP 6/6: ENTRYPOINT ["/bin/strace","-f","-qq","-s","512","-e","trace=execve,execveat","-o","/work/exec.log","/bin/fastgentic"]
+COMMIT fastgentic-clean:qualification-31906
+--> a953143a65a2
+Successfully tagged localhost/fastgentic-clean:qualification-31906
+a953143a65a2bac2a37ed5abe92c37b638530751b97821828f12a4858b60c41a
+Copying blob sha256:47ffe10bcf2238e36e3d6d4acbcda8f6fa1d0a701af5e136a5942970c100c848
+Copying config sha256:a953143a65a2bac2a37ed5abe92c37b638530751b97821828f12a4858b60c41a
+Writing manifest to image destination
+Inspected image successfully
+{
+  "cloud_profile_configured": false,
+  "native_backend": "rust",
+  "project": false,
+  "tools": {
+    "fastgentic-compiler": "5653c53f6dedc8c597bf4e69e6517c64e9642318641835b53fea3dff67bab09e",
+    "fastgentic-host": "3931775b519dccd4ca5a548c22889a04bc348e1866cd6d198ced3a4a91e3f3df",
+    "local.wasm": "85d75e062afc3f7ee3856b35ad8e377b98a274b7f1f53cdfa4711957845d0f8e",
+    "sqlite.wasm": "d86990d954d582dcf26f3c210d6eacee35a72989164a87723625f2e1efd472d6"
+  },
+  "wac": "wac-cli 0.12.0",
+  "wasm_tools": "wasm-tools 1.264.0"
+}
+Traced doctor: 4 process execution calls
+{
+  "directory": "/work/example",
+  "environment": "local"
+}
+Traced init: 2 process execution calls
+{
+  "source": "/work/example/application.json",
+  "valid": true
+}
+Traced validate: 6 process execution calls
+{
+  "artifact": "/work/example/application.wasm",
+  "capabilities": [
+    "echo"
+  ],
+  "sha256": "640135159bf8774c6b1171f14b683b4a176c680355e03aa854ec0430274892ee"
+}
+Traced build: 6 process execution calls
+{
+  "passed": [
+    "echo"
+  ]
+}
+Traced test: 11 process execution calls
+{
+  "execution": "local-5-1796759270725026954",
+  "failure": null,
+  "output_json": "{\"message\":\"hello\"}",
+  "revision": 2,
+  "status": "completed",
+  "subscription": null
+}
+Traced invoke: 2 process execution calls
+time="2026-12-08T19:48:00Z" level=warning msg="StopSignal SIGTERM failed to stop container gallant_bartik in 10 seconds, resorting to SIGKILL"
+Traced run: 3 process execution calls
+{
+  "definition_sha256": "b374fef024af4599b19fcf4d6728003d1e67de8237bd840b0f3c7967953ffc1c",
+  "dependencies": {
+    "fastgentic.flow@1": {
+      "component_sha256": "498932e959bc2e99f27fd036553f1b2fa8fca75a34791f88489c4f4a16286a3e",
+      "lowering_sha256": "f9eed2bff06a8a4d9b2d3e53a523c7fbe60cca8eb9859aadde61edf1c4ac66e5",
+      "manifest_sha256": "d0f5a9a7303e0c494137de685d54d0aee159c5416a302ac0e406107a99b02816"
+    }
+  },
+  "exports": {
+    "echo": {
+      "protocols": []
+    }
+  },
+  "manifest": {
+    "abi": "fastgentic:runtime/application@0.1.0",
+    "capability": "echo",
+    "contract": "hello.echo@1",
+    "max_grants": [],
+    "schema": 1,
+    "sha256": "640135159bf8774c6b1171f14b683b4a176c680355e03aa854ec0430274892ee",
+    "tenant": "local",
+    "valid_until_unix_ms": 2000000000000
+  },
+  "resources": {
+    "component_instances": 5,
+    "core_instances": 5
+  },
+  "verified": true
+}
+Traced inspect: 2 process execution calls
+{"bytes":1055,"output":"exported.json"}
+Traced export: 2 process execution calls
+{
+  "artifact": "/work/example/rebuilt.wasm",
+  "capabilities": [
+    "echo"
+  ],
+  "sha256": "640135159bf8774c6b1171f14b683b4a176c680355e03aa854ec0430274892ee"
+}
+Traced build: 6 process execution calls
+{
+  "layout": "/work/example/release.oci",
+  "manifest": "db042798dd79a4b6ff039feb561ffd03df46f68f0987533e7430b2c2091b76b0",
+  "profile": "local"
+}
+Traced package: 2 process execution calls
+{
+  "manifest": "db042798dd79a4b6ff039feb561ffd03df46f68f0987533e7430b2c2091b76b0",
+  "release": "/work/site/releases/db042798dd79a4b6ff039feb561ffd03df46f68f0987533e7430b2c2091b76b0"
+}
+Traced install: 2 process execution calls
+{
+  "active": "db042798dd79a4b6ff039feb561ffd03df46f68f0987533e7430b2c2091b76b0"
+}
+Traced site: 2 process execution calls
+{
+  "execution": "local-5-1796759298606859267",
+  "failure": null,
+  "output_json": "{\"message\":\"hello\"}",
+  "revision": 2,
+  "status": "completed",
+  "subscription": null
+}
+Traced site: 3 process execution calls
+"b807c8c7902c56eb16db682f9b013b2c253a1d665ed6abe89636851a2dd4b58a"
+Traced site: 2 process execution calls
+"b807c8c7902c56eb16db682f9b013b2c253a1d665ed6abe89636851a2dd4b58a"
+Traced site: 2 process execution calls
+{
+  "execution": "local-5-1796759303717252471",
+  "failure": null,
+  "output_json": "{\"message\":\"hello\"}",
+  "revision": 2,
+  "status": "completed",
+  "subscription": null
+}
+Traced site: 3 process execution calls
+site independent execution count 1
+restored independent execution count 2

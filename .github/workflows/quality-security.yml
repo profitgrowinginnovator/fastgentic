@@ -17,8 +17,10 @@ jobs:
         with:
           persist-credentials: false
       - run: cargo fmt --all --check
-      - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts --all-targets -- -D warnings
-      - run: cargo test --locked -p fastgentic-contracts
+      - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings
+      - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
+      - run: cargo test --locked -p fastgentic --bin fastgentic
+      - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
       - run: cargo test --locked -p fastgentic-records --lib
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -30,10 +32,9 @@ jobs:
           "$RUNNER_TEMP/travel-preferences"
           node --check examples/travel/centre/app.js
           git ls-files -z -- 'examples/*.mjs' | xargs -0 -n1 node --check
-          test -z "$(git ls-files -- 'examples/*.py')"
+          test -z "$(git ls-files -- 'examples/*.py' 'cli/*.py' 'deployment/*.py')"
           npm ci --prefix examples/travel/mcp --ignore-scripts
           npm test --prefix examples/travel/mcp
-      - run: python3 scripts/pr13/cloud-controls.py -v
       - run: python3 scripts/binstall/test_cache.py -v
   security:
     name: Security audit

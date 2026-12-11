@@ -17,7 +17,7 @@ import durable_review
 import with_model
 
 durable_review.host = root / "target/pr-11/runtime/fastgentic-host"
-invoke = runpy.run_path(str(root / "cli/ingress.py"))["invoke"]
+invoke = runpy.run_path(str(root / "scripts/pr14/invoke_fixture.py"))["invoke"]
 
 
 def exercise(work, durable, versions):

@@ -1,0 +1,16 @@
+[package]
+name = "fastgentic-release-installer"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+flate2.workspace = true
+hex.workspace = true
+sha2.workspace = true
+tar.workspace = true
+tempfile.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true

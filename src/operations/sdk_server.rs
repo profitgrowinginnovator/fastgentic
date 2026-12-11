@@ -192,6 +192,8 @@ impl Server {
             .arg(string(&self.profile, "adapter_contract")?)
             .arg(self.work.path().join("listen.json"));
         let mut worker = cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+        #[allow(deprecated)] // Use the workspace TLS provider even for the loopback-only client.
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())

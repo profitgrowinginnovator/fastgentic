@@ -182,7 +182,7 @@ def serve(port, token_path, web_assets=None, state_dir=None):
         request = site.payload({"listen": f"127.0.0.1:{guest_port}"})
         gate = threading.Lock()
         access = LocalAccessTokens()
-        invoke = runpy.run_path(str(root / "cli/ingress.py"))["invoke"]
+        invoke = runpy.run_path(str(root / "scripts/pr14/invoke_fixture.py"))["invoke"]
         public_routes = {
             "onboarding.start": ["start", "onboarding.start@1"],
             "dispatch.lookup": ["lookup", "dispatch.lookup@1"],
