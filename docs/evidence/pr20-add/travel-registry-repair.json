@@ -1,0 +1,19 @@
+{
+  "first_hosted_publication": {
+    "commit": "cdb2b0de258e18ce2195edcc5e7eb710d0f6ba52b4270243a402b6ef01acd5e6",
+    "run": 48887329625,
+    "job": 150358809687,
+    "result": "failed before browser qualification or signing",
+    "reason": "No digest-matching source registry for session-bound application travel"
+  },
+  "repair": "Carry the exact original pr-15 registry into the new private source; existing signed dependency checks remain enforced",
+  "local_validation": {
+    "fresh_provisioning": "passed",
+    "factory_export": "passed",
+    "session_bound_applications": 1,
+    "registered_parts": 11,
+    "real_native_factory_ready": true,
+    "existing_source_refused_without_any_file_change": true
+  },
+  "public_github_acceptance": "still pending; addendum remains open"
+}
