@@ -1,0 +1,4 @@
+Reproducible signed profile input buyerfunding 073f6485cbac88a446e0fb42934d8786c3c280927f7d9351510104a4a275bfb4
+Private buyer funding workspace ready /private/tmp/fg19-status-gift-01
+Read-only StatusSummary@1 rendered the current private record through the official MCP Apps bridge.
+Official MCP Apps host rendered the isolated gift request form, requested buyer review, and rejected stale replay. Disclosure still requires separate buyer consent.

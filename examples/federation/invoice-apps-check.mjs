@@ -90,10 +90,11 @@ async function browserCheck() {
     const tools = await client.listTools();
     const advertised = tools.tools.filter((t) => t._meta?.ui?.resourceUri);
     assert.deepEqual(
-      advertised.map((t) => t.name),
-      [toolName],
+      advertised.map((t) => t.name).sort(),
+      gift ? ["gift_request", toolName] : [toolName],
     );
-    const uri = advertised[0]._meta.ui.resourceUri;
+    const uri = advertised.find((t) => t.name === toolName)._meta.ui
+      .resourceUri;
     const {
       contents: [resource],
     } = await client.readResource({ uri });
@@ -166,6 +167,43 @@ async function browserCheck() {
       client.callTool(requests[0]),
       /Stale or unauthorized action/i,
     );
+    if (gift) {
+      const statusUri = advertised.find((t) => t.name === "gift_request")._meta
+        .ui.resourceUri;
+      const {
+        contents: [view],
+      } = await client.readResource({ uri: statusUri });
+      assert.equal(view.mimeType, mimeType);
+      assert.deepEqual(view._meta.ui.csp, {
+        connectDomains: [],
+        resourceDomains: [],
+      });
+      const current = await client.callTool({
+        name: "gift_request",
+        arguments: {},
+      });
+      assert.equal(current.structuredContent.state, "proposed");
+      await page.goto(hostPage);
+      await page.addScriptTag({ content: js.outputFiles[0].text });
+      await page.evaluate(
+        ([html, result]) => window.attachForm(html, result),
+        [view.text, current],
+      );
+      const status = page
+        .frameLocator("iframe")
+        .getByRole("status", { name: "Gift declaration status" });
+      await status.waitFor();
+      assert.equal(await status.textContent(), "Awaiting buyer consent");
+      assert.equal(
+        await page.frameLocator("iframe").getByRole("button").count(),
+        0,
+      );
+      await page.screenshot({ path: join(project, "gift-status-app.png") });
+      assert.equal(requests.length, 1);
+      console.log(
+        "Read-only StatusSummary@1 rendered the current private record through the official MCP Apps bridge.",
+      );
+    }
     console.log(
       gift
         ? "Official MCP Apps host rendered the isolated gift request form, requested buyer review, and rejected stale replay. Disclosure still requires separate buyer consent."
@@ -202,5 +240,5 @@ const [listener] = await Promise.all([
 ]);
 if (gift) assert.equal(listener.status, "completed");
 assert.deepEqual(gift ? JSON.parse(listener.output_json) : listener, {
-  calls: 2,
+  calls: gift ? 3 : 2,
 });

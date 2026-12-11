@@ -21,6 +21,32 @@ struct AppResource {
     uri: String,
     html: String,
 }
+impl AppResource {
+    fn from_html(html: String) -> Self {
+        let uri = format!(
+            "ui://fastgentic/{}.html",
+            hex::encode(Sha256::digest(html.as_bytes()))
+        );
+        Self { uri, html }
+    }
+
+    fn status(view: &Value) -> Result<Self, ErrorCode> {
+        if view["component"] != "StatusSummary@1"
+            || !view["field"].is_string()
+            || !view["title"].is_string()
+            || !view["states"]
+                .as_object()
+                .is_some_and(|s| (1..=32).contains(&s.len()) && s.values().all(Value::is_string))
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        let config = hex::encode(serde_json::to_vec(view).map_err(|_| ErrorCode::Incompatible)?);
+        let script = include_str!("status.js");
+        Ok(Self::from_html(format!(
+            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i875CwXB2RJ5+J1OsXmxBH6gBSirX2S3ziXtk8wNTZg='; base-uri 'none'; form-action 'none'"><title>Fastgentic status</title><main data-view="{config}"><h1></h1><p aria-live="polite"></p></main><script>{script}</script></html>"#
+        )))
+    }
+}
 impl Tool {
     fn load(entry: &Value) -> Result<Self, ErrorCode> {
         if let Some(input) = entry.get("bound_input") {
@@ -32,7 +58,10 @@ impl Tool {
             }
             return Ok(Self {
                 entry: entry.clone(),
-                app: None,
+                app: entry
+                    .get("status_view")
+                    .map(AppResource::status)
+                    .transpose()?,
                 arguments: Some(
                     arguments::Schema::load(&entry["schema"], input)
                         .ok_or(ErrorCode::Incompatible)?,
@@ -46,13 +75,9 @@ impl Tool {
         let html = format!(
             r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{SCRIPT_HASH}'; form-action 'none'; base-uri 'none'"><title>Fastgentic form</title><main data-form="{config}"><h1></h1><form><label><input type="checkbox"><span></span></label><button type="button" disabled></button><output aria-live="polite"></output></form></main><script>{SCRIPT}</script></html>"#
         );
-        let uri = format!(
-            "ui://fastgentic/{}.html",
-            hex::encode(Sha256::digest(html.as_bytes()))
-        );
         Ok(Self {
             entry: entry.clone(),
-            app: Some(AppResource { uri, html }),
+            app: Some(AppResource::from_html(html)),
             arguments: None,
         })
     }

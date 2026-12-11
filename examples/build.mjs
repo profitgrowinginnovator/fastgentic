@@ -292,6 +292,10 @@ if (variant === "federation") {
     },
   };
   buyerProfile.bindings.mcp = giftCatalogue();
+  const { giftStatusView } = await import("./federation/gift-status-view.mjs");
+  buyerProfile.bindings.mcp.tools.find(
+    (t) => t.name === "gift_request",
+  ).status_view = giftStatusView();
   write(buyerDefinition, buyerProfile);
   buildInfra(
     ["workforce", "invoice-ai", "protocol-adapters"],
