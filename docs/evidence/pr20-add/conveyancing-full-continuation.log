@@ -1,0 +1,41 @@
+Estate acknowledged the originating buyer proposal.
+The five-role visitor negotiated revision 2 at £615,000 with two signatures on local-83395-1797021367844965000
+Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.
+buyer shared price instruction from signed execution local-91562-1797021514650811000 ; estate status proposed
+seller shared price instruction from signed execution local-94634-1797021572319086000 ; estate status accepted
+Two human browser instructions. Three private deployments. One accepted revision and two distinct estate receipts after replay.
+buyer day 30 source local-96622-1797021608458311000 estate receipt 85006cd8f9b2476b1c0fe28d4ba1383fe25910c6fe9f776eeb2e490cb0c45978 matched day null
+seller day 32 source local-98800-1797021646044299000 estate receipt 569339a5a8c8997c958339cf7055152b6f43701a6e56e8468257018c8baee25f matched day null
+buyer day 32 source local-1113-1797021682214861000 estate receipt 4758fe571b1858598d1dce09d35af511ede17733e5ad72ad5e2b70d5532e9154 matched day 32
+Three authenticated client instructions, three estate receipts after duplicate delivery. Conflicting days remained pending; the buyer's amendment matched day 32.
+Funding officer confirmed three document digests for revision 2. Wrong revision rejected, buyer denied and three human reviews still outstanding.
+buyer local-7403-1797021794210221000 mortgage c1ad88897fc0e4328e51ace522ca6a69e8492e3fc68fb82e3bcf50fc246fcc0c generated tokens 73
+buyer_firm local-8436-1797021813338726000 gift 079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555 generated tokens 49
+Evidence ready for human review covenant_consent 526c3277a2b6600f71e7fdbf683ef2225575544a7573b535b2a6f660f27e7d07
+Evidence ready for human review missing_certificate 5f8083aeb35aab3306b54a9ea3dd6e7074c16606186349bcf0b7f7b0752ba402
+Evidence ready for human review gifted_deposit 08f2199574cd6686055242ae25cdd6afb9735136435d67468611f56ff28531ab
+buyer_firm missing_certificate Decision recorded · local-11764-1797021875351741000
+buyer_firm covenant_consent Decision recorded · local-12440-1797021888580494000
+aml_specialist gifted_deposit Decision recorded · local-13850-1797021914921773000
+Buyer and seller date proposals reconciled independently to case day 32 2
+Clerk reconciled revision 2 in the browser local-22257-1797022064427334000 ; duplicate and conflicting requests left one statement; buyer request denied.
+Verified legal authority buyer 150977d6616f33e791ba4e3034fdeeb0b23752c2d36b53e73fd4ae8dbe9e919a
+Verified legal authority seller 4c61634302759657ae5bd319ea851416dbef9cdd6657bbeea6bb18efc3d65953
+Demo completion clock recorded · local-29489-1797022196524368000
+Funds verification recorded · local-30271-1797022210720731000
+Browser payment hold blocked completion until independent verification
+Browser key handover pending revision 2 receipts 0
+Completion recorded · local-34316-1797022282725127000
+Browser key handover completed revision 2 receipts 1
+Browser key handover recovered revision 2 receipts 1
+Title registration recorded · local-36297-1797022318753184000
+exchanged 51d88b5b616c5ecc472d6acea544a9ff38f900c480f3ad918fe4095cbaafd990
+completed af7e361fa135d1542e0ddcf912348471689cce11c996535c609cd5f8c62fe2e2
+keys_released 65409e31eec4fca2c40d7fe52d9f4afb89156fe54f758c977418b7b60b5d2cbe
+registered 55b44335692193f1b72efcfab7b597bda3ae587ea1deccee8d7944b0bf915fe9
+{"case_id":"FG-CONV-001","day":32,"milestone_id":"5f6a4f904ee822b4c239b8e6feeb5bca11db2070c1f599f4cc4c7b1ef63b0629","phase":"exchanged","price_pence":61500000,"proposal_id":"local-72982-1797021182808518000","revision":2,"status":"accepted"}
+{"case_id":"FG-CONV-001","day":32,"milestone_id":"88d94fa2dc2857b9f45f775196192fdb7bac3602b14b5ae90f85d4485afeaa9f","phase":"completed","price_pence":61500000,"proposal_id":"local-72982-1797021182808518000","revision":2,"status":"accepted"}
+Replacement listeners acknowledged the two authorised milestones once each. Early completion was refused.
+{"independent_client_decisions":2,"verified_lawyer_signatures":2,"matched_remote_acknowledgements":2,"estate_milestones":2,"local_completion_events":4}
+The same visitor transaction completed bilateral readiness, exchange and estate acknowledgement.
+{"passed":true,"qualification":"complete original browser scenario continued from native-factory review","same_prepared_frontend_sha256":"eff20edd4f0105cb80673f3f5e65f2734de642b8f62287b2d63f2a9b65135418","source_automation":true,"manual_runtime_requires_node":false}
