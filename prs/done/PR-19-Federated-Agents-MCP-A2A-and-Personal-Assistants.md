@@ -1,6 +1,6 @@
 # PR-19 — Federated agents, MCP, A2A and personal assistants
 
-**Status:** Proposed implementation brief  
+**Status:** Qualified. [Acceptance evidence](../../docs/evidence/PR-19.md)
 **Depends on:** PR-17 domain applications and message contracts; PR-18 for frontend integration; PR-08 and PR-12 protocol adapters.  
 **Outcome:** independently deployed firms communicate over real authenticated A2A and consume/expose actual MCP tools; optional personal-assistant interoperability with verified client capabilities.
 
