@@ -1,5 +1,19 @@
 # Travel Operations Centre
 
+## Prepared native website
+
+See the [current qualification status](../../../docs/demos/status.md) and use the compatible native preview CLI after matching signed artifacts and its public smoke test are complete. The first complete platform is Apple Silicon macOS with Ollama 0.40.21. Manual use requires neither a checkout nor Node/Python. The pinned embedding model contains 45,961,703 bytes, under Apache-2.0; consent is interactive.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/travel/demo.json
+fastgentic demo run travel
+```
+
+Create a case, select the more expensive flight and make the manager decision. The centre calls real signed WASM through A2A, performs actual embedding-based policy retrieval, and retains case/booking state in SQLite. Supplier MCP services and the browser identity selector are explicitly simulated; local ranking is deterministic. This is not production participant authentication or a remote agent integration.
+
+`fastgentic demo sessions travel` lists retained cases; `fastgentic demo run travel --resume SESSION_ID` uses the same task, original artifacts and ports. Updates never migrate that case. See the [generic operating guide](../../../docs/demos/README.md) for repeated preparation, offline use, multiple demos, storage and cleanup. Source development remains below.
+
+
 Start the local development showcase from the source checkout on Apple Silicon macOS. Install the [travel demo prerequisites](../approval/README.md) and run `examples/travel/approval/demo.sh prepare` once. Then run:
 
 ```sh

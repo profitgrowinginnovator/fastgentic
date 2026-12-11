@@ -38,7 +38,7 @@ export async function connectPeer(connection) {
         });
       } catch (error) {
         // No connection means no request reached the destination. Never replay a dropped response.
-        if (error.cause?.code !== "ECONNREFUSED") throw error;
+        if ((error.cause?.code ?? error.code) !== "ECONNREFUSED") throw error;
         await delay(100, undefined, { signal });
       }
     }

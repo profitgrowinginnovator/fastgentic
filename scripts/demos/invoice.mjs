@@ -1,0 +1,24 @@
+// Package the existing boolean invoice-validation browser, not a new approval workflow.
+import {execFileSync} from "node:child_process";
+import {mkdirSync,writeFileSync,copyFileSync,cpSync} from "node:fs";
+import {join,resolve,dirname} from "node:path";
+import {createRequire} from "node:module";
+import {prepareInspectionFixture} from "../../examples/explorer/fixture.mjs";
+import {root,release} from "../../examples/travel/runtime.mjs";
+import {npmNotices} from "./notices.mjs";
+const [source,destination,cli]=process.argv.slice(2);
+if(!cli)throw Error("Usage: node scripts/demos/invoice.mjs NEW_SOURCE NEW_OUTPUT CLI");
+const input=resolve(source),out=resolve(destination);mkdirSync(input,{mode:0o700});
+const workspace=join(input,"invoice");
+await prepareInspectionFixture(workspace,"invoice",{execute:false});
+writeFileSync(join(workspace,"profile.json"),JSON.stringify({actor:"worker",workspace_deployment:"deployment.json",public:{"invoice.validate":["validate","invoice.validate@1"]},components:["TaskActions@1","ExecutionStatus@1"]}));
+const sdk=createRequire(new URL("../../sdk/package.json",import.meta.url));
+await sdk("esbuild").build({entryPoints:[join(root,"examples/invoice/approval.jsx")],bundle:true,minify:true,format:"esm",outfile:join(workspace,"web/app.js"),nodePaths:[dirname(dirname(sdk.resolve("react/package.json")))],define:{"process.env.NODE_ENV":'"production"'}});
+copyFileSync(join(root,"examples/invoice/approval.html"),join(workspace,"web/index.html"));
+mkdirSync(join(workspace,"credentials"),{mode:0o700});writeFileSync(join(workspace,"principal-digests.json"),"{}",{mode:0o600});
+execFileSync(process.execPath,[join(root,"scripts/demos/export-factory.mjs"),input,out],{stdio:"inherit",timeout:600000});
+mkdirSync(join(out,"bin"));mkdirSync(join(out,"services"));copyFileSync(resolve(cli),join(out,"bin/fastgentic"));
+writeFileSync(join(out,"services/factory.json"),JSON.stringify({kind:"workspace-factory",recipe:"factory.json"}));
+writeFileSync(join(out,"services/website.json"),JSON.stringify({kind:"workspace-http",profile:"invoice",web:"invoice/web",libexec:"libexec/fastgentic",credentials:"invoice/credentials"}));
+cpSync(join(resolve(release(),"../.."),"notices"),join(out,"notices"),{recursive:true});npmNotices(out);copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));
+console.log(JSON.stringify({output:out,scenario:"existing signed invoice validator checks caller-supplied boolean approval",workforce_or_payment_approval:false,manual_requires_node:false}));

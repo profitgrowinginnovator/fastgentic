@@ -52,7 +52,7 @@ export async function carry(root, kind, role, id, extra) {
           { signal: controller.signal, timeout: 110000 },
         );
         if (result.status !== "completed")
-          throw Error("Signed receiver did not complete");
+          throw Error("Signed receiver did not complete: " + JSON.stringify({status:result.status,failure:result.failure,code:result.code,fields:Object.keys(result)}));
       }
     };
     try {

@@ -15,11 +15,10 @@ cli = (packages / "travel/bin/fastgentic").resolve()
 ollama = shutil.which("ollama")
 if not ollama:
     raise SystemExit("Install pinned Ollama before publisher qualification")
-cases = [("network", "network", "network-browser-check.mjs"),
-         ("travel", "travel", "travel-native-browser.mjs"),
-         ("conveyancing", "showcase", "conveyancing-native-browser.mjs")]
-for demo, folder, browser in cases:
-    manifest = json.loads((root / f"examples/{folder}/demo.json").read_text())
+catalog = json.loads((root / "scripts/demos/catalog.json").read_text())
+for entry in catalog["demos"]:
+    demo, browser = entry["id"], entry["browser"]
+    manifest = json.loads((root / entry["manifest"]).read_text())
     session = Path(tempfile.mkdtemp(prefix=f"fastgentic-{demo}-qualification-"))
     children, logs, sockets, ports = [], [], [], {}
     try:
@@ -28,6 +27,11 @@ for demo, folder, browser in cases:
             listener.bind(("127.0.0.1", 0))
             sockets.append(listener)
             ports[name] = listener.getsockname()[1]
+        declarations = packages / demo / "private-ports.json"
+        if declarations.exists():
+            missing = set(json.loads(declarations.read_text())) - set(ports)
+            if missing:
+                raise RuntimeError(f"Manifest omits factory endpoint bindings: {sorted(missing)}")
         for listener in sockets:
             listener.close()
         for service in manifest["services"]:
@@ -57,6 +61,42 @@ for demo, folder, browser in cases:
             if actual.get("ready") is not True or actual.get("port") != ports[service["id"]]:
                 raise RuntimeError("Worker readiness did not match its allocated listener")
         subprocess.run(["node", str(root / "scripts/demos" / browser), str(session)], check=True, timeout=900)
+        for extra in entry.get("extra_browsers", []):
+            subprocess.run(["node", str(root / "scripts/demos" / extra), str(session)], check=True, timeout=3600)
+        if demo == "conveyancing":
+            deadline = time.monotonic() + 300
+            audit = session / "workspace/transport-audit.jsonl"
+            while True:
+                events = [json.loads(line) for line in audit.read_text().splitlines()] if audit.exists() else []
+                if any(event.get("kind") == "enquiry" and event.get("phase") == "receipt" for event in events):
+                    break
+                if any(p.poll() is not None for p in children) or time.monotonic() > deadline:
+                    raise RuntimeError("Actual approved-enquiry carrier did not obtain its signed cross-firm receipt")
+                time.sleep(0.5)
+        if entry.get("full_qualification"):
+            # This is an automation adapter, not a different application/runtime.
+            # Pause only the owned website while the original full browser driver
+            # continues this case; then restore the ordinary standalone service.
+            website = children.pop()
+            os.killpg(website.pid, signal.SIGINT)
+            try:
+                website.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                os.killpg(website.pid, signal.SIGKILL)
+                website.wait(timeout=5)
+            subprocess.run(["node", str(root / "scripts/demos" / entry["full_qualification"]),
+                            str(session / "website-launch.json")], check=True, timeout=3900)
+            (session / "website.ready.json").unlink(missing_ok=True)
+            last = manifest["services"][-1]
+            child = subprocess.Popen([str(packages / demo / last["artifact"]), "demo-service", str(session / "website-launch.json")],
+                                     env={"PATH": "/usr/bin:/bin"}, stdin=subprocess.DEVNULL,
+                                     stdout=logs[-1], stderr=logs[-1], start_new_session=True)
+            children.append(child)
+            deadline = time.monotonic() + last["readiness_seconds"]
+            while not (session / "website.ready.json").exists():
+                if child.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError("Ordinary website failed to resume the completed native-factory case")
+                time.sleep(0.2)
         print(json.dumps(dict(demo=demo, passed=True, private_evidence=str(session),
                               service_path="/usr/bin:/bin; no Node/Python/Bun installation used")), flush=True)
     finally:

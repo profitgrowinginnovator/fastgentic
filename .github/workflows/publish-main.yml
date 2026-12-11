@@ -1,5 +1,6 @@
 name: Publish Fastgentic
 on:
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
@@ -29,6 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.compute.outputs.version }}
+      preview_ready: ${{ steps.compute.outputs.preview_ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -44,6 +46,11 @@ jobs:
           test -n "$start"
           distance=$(git rev-list --first-parent --count "$start..HEAD")
           echo "version=$series.$((patch + distance))" >> "$GITHUB_OUTPUT"
+          # Publish the preview only after the new public workflow is verified,
+          # its instruction is archived, and README uses those tested commands.
+          preview_ready=true
+          if test -f prs/PR-20-add-GitHub-Two-Command-Demos.md; then preview_ready=false; fi
+          echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
   windows-grants:
     if: github.event_name == 'push' || !github.event.pull_request.draft
     strategy:
@@ -178,11 +185,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   demo-publications:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: build
     runs-on: macos-15
     environment: release
-    timeout-minutes: 120
+    timeout-minutes: 180
     permissions:
       contents: write
       checks: read
@@ -231,10 +238,25 @@ jobs:
           cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
           npm ci --prefix sdk
           npm run build --prefix sdk
+          npm ci --prefix examples/federation
+          npm ci --prefix examples/travel/mcp
           npm exec --prefix sdk -- playwright install chromium
+      - id: demo-inputs
+        name: Identify all tracked artifact source and dependency inputs
+        run: node --input-type=module -e 'import {sourceInputs} from "./scripts/demos/provenance.mjs"; console.log("digest="+sourceInputs())' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: public-demo-cache
+        with:
+          path: target/demo-packages
+          key: public-demo-v1-${{ runner.arch }}-${{ steps.demo-inputs.outputs.digest }}
       - name: Build fresh synthetic demo artifacts without cases or credentials
+        if: steps.public-demo-cache.outputs.cache-hit != 'true'
         run: node scripts/demos/build.mjs target/demo-packages target/release/fastgentic target/release/fastgentic-travel-demo "$RUNNER_TEMP/demo-tools/bun-darwin-aarch64/bun" "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+      - name: Restore or verify the exact qualified model contents
+        if: steps.public-demo-cache.outputs.cache-hit != 'true'
+        run: node examples/models.mjs both
       - name: Exercise real websites, native backends, role denial and local models
+        if: steps.public-demo-cache.outputs.cache-hit != 'true'
         run: python3 scripts/demos/qualify.py target/demo-packages
       - name: Wait for the complete Rust CodeQL configuration
         env:
@@ -245,8 +267,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: python3 scripts/demos/publish.py target/demo-packages
+      - name: Free only disposable build outputs before clean-cache qualification
+        run: |
+          test "$GITHUB_ACTIONS" = true
+          rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
+      - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
+        run: python3 scripts/demos/public-smoke.py target/demo-packages/travel/bin/fastgentic
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
     needs: [version, windows-grants, build, demo-publications]
     runs-on: ubuntu-24.04
     environment: release

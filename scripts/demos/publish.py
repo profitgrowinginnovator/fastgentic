@@ -1,5 +1,7 @@
 """Sign only public demo packages and append immutable objects to the publication branch."""
 import argparse
+import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -28,9 +30,15 @@ with tempfile.TemporaryDirectory(prefix="fastgentic-demo-publication-") as tempo
     key.chmod(0o600)
     sequence = str(int(time.time()))
     publications = []
-    for demo, manifest in [("conveyancing", "showcase"), ("travel", "travel"), ("network", "network")]:
+    catalog = json.loads((root / "scripts/demos/catalog.json").read_text())
+    if catalog["schema_version"] != 1:
+        raise ValueError("Unsupported publisher catalog")
+    for entry in catalog["demos"]:
+        demo, manifest = entry["id"], entry["manifest"]
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", demo):
+            raise ValueError("Invalid demo identity")
         output = stage / demo
-        run("node", "scripts/demos/publication.mjs", f"examples/{manifest}/demo.json",
+        run("node", "scripts/demos/publication.mjs", manifest,
             str(packages / demo), str(output), str(key), sequence)
         publications.append(output)
     key.unlink()

@@ -24,7 +24,7 @@ export const workspaces = [
   { folder: "portfolio", app: "estatefirm", label: "Estate portfolio" },
   { folder: "advice", app: "buyer-firm", label: "Cited advice" },
 ];
-export async function startWorkbench(entries, web, procs) {
+export async function startWorkbench(entries, web, procs, additionalLinks = []) {
   const temp = mkdtempSync(join(tmpdir(), "willow-workbench-"));
   try {
     copyFileSync(join(web, "app.js"), join(temp, "app.js"));
@@ -220,7 +220,8 @@ export async function startWorkbench(entries, web, procs) {
       };
       gateways.push(gateway);
     }
-    const links = gateways
+    if(additionalLinks.length>8 || additionalLinks.some(link=>!/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(link.url) || !/^[A-Za-z0-9 -]{1,80}$/.test(link.label)))throw Error("Invalid additional local workspace link");
+    const links = [...gateways,...additionalLinks]
       .map(
         (g) => '<a rel="noreferrer" href="' + g.url + '">' + g.label + "</a>",
       )

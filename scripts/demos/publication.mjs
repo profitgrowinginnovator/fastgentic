@@ -2,8 +2,9 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, mkdirSync, writeFileSync, copyFileSync, mkdtempSync, rmSync } from "node:fs";
-import { resolve, join, relative } from "node:path";
+import { resolve, join, relative, dirname } from "node:path";
 import { tmpdir } from "node:os";
+import {sourceInputs} from "./provenance.mjs";
 import { gzipSync } from "node:zlib";
 const [manifestPath, artifactsPath, outputPath, keyPath, sequenceText] = process.argv.slice(2);
 if(!sequenceText) throw Error("Usage: node scripts/demos/publication.mjs MANIFEST ARTIFACT_DIRECTORY NEW_OUTPUT MINISIGN_KEY SEQUENCE");
@@ -21,6 +22,8 @@ if(spec.schema_version!==1 || !/^[a-z][a-z0-9-]{0,63}$/.test(spec.id)) throw Err
 const sequence=Number(sequenceText);
 if(!Number.isSafeInteger(sequence)||sequence<1) throw Error("Positive monotonic publication sequence required");
 const artifacts=resolve(artifactsPath), output=resolve(outputPath);
+const provenance=JSON.parse(readFileSync(join(dirname(artifacts),"SOURCE-INPUTS.json")));
+if(provenance.schema_version!==1 || provenance.source_inputs_sha256!==sourceInputs())throw Error("Public packages do not match this snapshot's source/build/dependency inputs; rebuild instead of publishing stale artifacts");
 mkdirSync(output,{mode:0o700});mkdirSync(join(output,"objects"));
 const inventory=[];
 function collect(dir){for(const entry of readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
@@ -39,12 +42,13 @@ function collect(dir){for(const entry of readdirSync(dir,{withFileTypes:true}).s
 }}
 collect(artifacts);
 if(inventory.length===0 || inventory.length>4096)throw Error("Invalid artifact inventory size");
-const platform=`${process.platform==='darwin'?'macos':process.platform}-${process.arch==='arm64'?'aarch64':process.arch}`;
+const platform=`${process.platform==='darwin'?'macos':process.platform==='win32'?'windows':process.platform}-${process.arch==='arm64'?'aarch64':process.arch==='x64'?'x86_64':process.arch}`;
 if(!spec.platforms.includes(platform))throw Error("Build platform absent from demo manifest");
 const origin=execFileSync("git",["remote","get-url","origin"],{cwd:root,encoding:"utf8"}).trim();
 const repository=origin.replace(/^https:\/\/github\.com\//,"").replace(/^git@github\.com:/,"").replace(/\.git$/,"");
 if(!/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+$/.test(repository))throw Error("Expected a GitHub origin repository");
-const metadata=JSON.stringify({schema_version:1,repository,commit,manifest_path:manifest,manifest_sha256:sha(manifestBytes),platform,sequence,expires_unix:Math.floor(Date.now()/1000)+14*86400,artifacts:inventory});
+const metadata=JSON.stringify({schema_version:1,repository,commit,source_inputs_sha256:provenance.source_inputs_sha256,manifest_path:manifest,manifest_sha256:sha(manifestBytes),platform,sequence,expires_unix:Math.floor(Date.now()/1000)+14*86400,artifacts:inventory});
+if(Buffer.byteLength(metadata)>1024*1024 || inventory.reduce((n,a)=>n+a.bytes,0)>8*1024**3 || inventory.reduce((n,a)=>n+(a.transport?.bytes??a.bytes),0)>8*1024**3)throw Error("Publication exceeds native metadata/artifact resource budgets");
 const scratch=mkdtempSync(join(tmpdir(),"fastgentic-demo-sign-"));
 try{
  const message=join(scratch,"metadata.json"),signature=join(scratch,"metadata.minisig");

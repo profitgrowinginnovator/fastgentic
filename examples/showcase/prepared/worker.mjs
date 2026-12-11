@@ -37,7 +37,30 @@ if(mode==="--carry"){
   write(launch.output,{status:"signed-handoff-retained-for-verification",file:destination,approval:"Inspect the signed application receipt; importing a file does not grant authority."});
  }else throw Error("Unknown prepared demo action");
 }else{
- const config=JSON.parse(readFileSync(launch.config,"utf8"));if(config.kind!=="conveyancing-website")throw Error("Unsupported domain service");
+ const config=JSON.parse(readFileSync(launch.config,"utf8"));
+ if(config.kind==="execution-explorer"){
+  const root=join(launch.session,"workspace");const {native,release}=await import("../../travel/runtime.mjs");
+  const marker=join(root,"fixture-executions.json");
+  if(!existsSync(marker)){
+   const receipts=[];
+   for(const kind of ["network","invoice"]){
+    const work=join(root,kind),deployment=join(work,"deployment.json"),host=join(release(),"fastgentic-host");
+    let result=await native(host,["run",deployment,"worker",kind==="network"?"lookup":"validate",kind==="network"?"dispatch.lookup@1":"invoice.validate@1",join(work,"input.json")]);
+    if(kind==="network"){
+     if(result.status!=="waiting" || !result.subscription?.startsWith("child:"))throw Error("Synthetic network inspection did not delegate");
+     await native(host,["resume",deployment,"worker",result.subscription.slice(6)]);
+     result=await native(host,["resume",deployment,"worker",result.execution]);
+    }
+    if(result.status!=="completed")throw Error("Synthetic inspection fixture did not complete");receipts.push({kind,execution:result.execution});
+   }
+   write(marker,{synthetic:true,read_only_frontend:true,receipts});
+  }
+  const directory=join(launch.session,"credentials",launch.service);mkdirSync(directory,{recursive:true,mode:0o700});const token=join(directory,"operator");if(existsSync(token))unlinkSync(token);
+  const {serveExplorer}=await import("../../explorer/adapter.mjs");
+  const explorer=await serveExplorer({sources:JSON.parse(readFileSync(join(root,"inspection/sources.json"))),web:join(root,"inspection/web"),tokenFile:token,port:launch.ports[launch.service]});
+  try{write(launch.ready_file,{ready:true,port:launch.ports[launch.service]});await new Promise(resolve=>controller.signal.addEventListener("abort",resolve,{once:true}));}finally{await explorer.close();}
+ }else if(config.kind==="conveyancing-website"){
+
  const root=join(launch.session,"workspace");mkdirSync(join(root,"instructions"),{recursive:true,mode:0o700});
  const {services}=await import("../../services.mjs");const procs=services();
  const {workspaces,startWorkbench}=await import("../../conveyancing/portal/visitor.mjs");
@@ -45,7 +68,7 @@ if(mode==="--carry"){
  const {serveExplorer}=await import("../../explorer/adapter.mjs");
  let workbench,explorer,journal;
  try{
-  workbench=await startWorkbench(workspaces.map(({folder,app,label})=>({work:join(root,folder),app,label,port:folder==="sale"?launch.ports[launch.service]:launch.ports[folder]})),join(root,"web"),procs);
+  workbench=await startWorkbench(workspaces.map(({folder,app,label})=>({work:join(root,folder),app,label,port:folder==="sale"?launch.ports[launch.service]:launch.ports[folder]})),join(root,"web"),procs,[{label:"Operator inspector",url:`http://127.0.0.1:${launch.ports.explorer}`}]);
   const sources=JSON.parse(readFileSync(join(root,"inspection/sources.json"),"utf8"));
   const directory=join(launch.session,"credentials/explorer");mkdirSync(directory,{recursive:true,mode:0o700});const token=join(directory,"operator");if(existsSync(token))unlinkSync(token);
   journal=await open(join(root,"operator-actions.jsonl"),"a",0o600);
@@ -57,4 +80,5 @@ if(mode==="--carry"){
   const transport=watchTransport(root,controller.signal,{compiledWorker:true}).finally(()=>controller.abort());const handoffs=watchHandoffs(root,controller.signal);
   try{await Promise.race([stopped,...workbench.gateways.map(g=>g.exited.then(()=>{throw Error("Owned native gateway exited");}))]);}finally{controller.abort();await Promise.allSettled([transport,handoffs]);}
  }finally{controller.abort();await explorer?.close();await workbench?.close();await procs.close();await journal?.close();}
+ }else throw Error("Unsupported domain service");
 }

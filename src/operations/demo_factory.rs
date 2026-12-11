@@ -17,6 +17,27 @@ struct Recipe {
     signatures: Vec<Envelope>,
     #[serde(default)]
     compositions: Vec<Composition>,
+    #[serde(default)]
+    applications: Vec<Application>,
+    #[serde(default)]
+    inspections: Vec<Inspection>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Inspection {
+    component: String,
+    release: String,
+    trust: String,
+    definition: String,
+    metadata: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Application {
+    id: String,
+    outputs: Vec<String>,
+    definition: String,
+    registry: Vec<File>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -109,8 +130,18 @@ fn render(value: &mut Value, replacements: &BTreeMap<String, Value>) -> Result<(
             }
         }
         Value::Object(values) => {
-            for v in values.values_mut() {
-                render(v, replacements)?;
+            let original = std::mem::take(values);
+            for (key, mut value) in original {
+                let mut key = json!(key);
+                render(&mut key, replacements)?;
+                let key = key
+                    .as_str()
+                    .ok_or("JSON key template must remain text")?
+                    .to_owned();
+                render(&mut value, replacements)?;
+                if values.insert(key, value).is_some() {
+                    return Err("session template produced duplicate JSON object keys".into());
+                }
             }
         }
         _ => {}
@@ -136,6 +167,8 @@ pub(super) async fn materialize(
         || recipe.directories.len() > 4096
         || recipe.signatures.len() > 2048
         || recipe.compositions.len() > 64
+        || recipe.applications.len() > 64
+        || recipe.inspections.len() > 64
     {
         return Err("unsupported or oversized private session recipe".into());
     }
@@ -211,9 +244,19 @@ pub(super) async fn materialize(
             let path = work.join(relative(&output.path)?);
             parent(&path)?;
             match output.format {
-                KeyFormat::Pkcs8Der => fs::write(&path, signing.to_pkcs8_der()?.as_bytes())?,
-                KeyFormat::Pkcs8Pem => {
-                    fs::write(&path, signing.to_pkcs8_pem(Default::default())?.as_bytes())?
+                KeyFormat::Pkcs8Der | KeyFormat::Pkcs8Pem => {
+                    // Browser WebCrypto accepts RFC 8410's PKCS#8 v0 encoding;
+                    // omit the optional public-key field (v1 OneAsymmetricKey).
+                    let mut encoded = ed25519_dalek::pkcs8::KeypairBytes::from(&signing);
+                    encoded.public_key = None;
+                    match output.format {
+                        KeyFormat::Pkcs8Der => {
+                            fs::write(&path, encoded.to_pkcs8_der()?.as_bytes())?
+                        }
+                        KeyFormat::Pkcs8Pem => {
+                            fs::write(&path, encoded.to_pkcs8_pem(Default::default())?.as_bytes())?
+                        }
+                    }
                 }
             }
             #[cfg(unix)]
@@ -305,6 +348,76 @@ pub(super) async fn materialize(
         }
         compositions.push(json!({"source_component_sha256":composition.id,"definition_sha256":digest(&source)?,"local_sha256":digest(&local)?,"sqlite_sha256":digest(&sqlite)?,"composed_sha256":sha,"outputs":composition.outputs}));
     }
+    // Rebind authenticated application data (endpoints and session public keys)
+    // through the existing generic compiler and prebuilt registered WASM guests.
+    // Neither a Rust/WASI toolchain nor a capability-specific compiler path is used.
+    for (index, application) in recipe.applications.into_iter().enumerate() {
+        if application.id.len() != 64
+            || !application.id.bytes().all(|b| b.is_ascii_hexdigit())
+            || application.outputs.is_empty()
+            || application.outputs.len() > 128
+            || application.registry.is_empty()
+            || application.registry.len() > 256
+        {
+            return Err("invalid bounded application composition".into());
+        }
+        let scratch = work.join(format!(".application-{index}"));
+        demo::private_dir(&scratch)?;
+        let registry = scratch.join("registry");
+        demo::private_dir(&registry)?;
+        let mut entries = BTreeSet::new();
+        for file in application.registry {
+            if !entries.insert(file.path.clone()) {
+                return Err("duplicate registered application input".into());
+            }
+            let destination = registry.join(relative(&file.path)?);
+            parent(&destination)?;
+            let source = assets.join(relative(&file.source)?).canonicalize()?;
+            if !source.starts_with(assets.canonicalize()?) {
+                return Err("registered input escaped authenticated assets".into());
+            }
+            match file.format {
+                Format::Bytes => {
+                    fs::copy(source, destination)?;
+                }
+                Format::Json => {
+                    let mut data = read(source)?;
+                    render(&mut data, &replacements)?;
+                    write(destination, &data)?;
+                }
+                Format::Text => {
+                    return Err("application registry supports only JSON and WASM bytes".into());
+                }
+            }
+        }
+        let mut definition = read(assets.join(relative(&application.definition)?))?;
+        render(&mut definition, &replacements)?;
+        let source = scratch.join("definition.json");
+        write(&source, &definition)?;
+        let lib = assets.join("libexec/fastgentic");
+        let mut compiler = Command::new(tool(&lib, "fastgentic-compiler"));
+        compiler
+            .arg("build")
+            .arg(&source)
+            .arg(&registry)
+            .arg(scratch.join("built"));
+        command(&lib, compiler).await?;
+        let component = scratch.join("built/application.wasm");
+        if fs::metadata(&component)?.len() > 32 * 1024 * 1024 {
+            return Err("application exceeds component size budget".into());
+        }
+        let sha = digest(&component)?;
+        replacements.insert(format!("{{{{component:{}}}}}", application.id), json!(sha));
+        for output in &application.outputs {
+            if !outputs.insert(output.clone()) {
+                return Err("duplicate application output".into());
+            }
+            let path = work.join(relative(output)?);
+            parent(&path)?;
+            fs::copy(&component, path)?;
+        }
+        compositions.push(json!({"source_component_sha256":application.id,"definition_sha256":digest(&source)?,"application_sha256":sha,"outputs":application.outputs,"registered_guests":"authenticated prebuilt WASM; compiler digest checks retained"}));
+    }
     for file in recipe.files {
         if !outputs.insert(file.path.clone()) {
             return Err("duplicate session output".into());
@@ -356,6 +469,56 @@ pub(super) async fn materialize(
         value["signature"] = json!(hex::encode(key.sign(message.as_bytes()).to_bytes()));
         write(path, &value)?;
     }
+    for inspection in recipe.inspections {
+        let component = work.join(relative(&inspection.component)?);
+        let release = work.join(relative(&inspection.release)?);
+        let trust = work.join(relative(&inspection.trust)?);
+        let definition = work.join(relative(&inspection.definition)?);
+        let metadata = work.join(relative(&inspection.metadata)?);
+        let lib = assets.join("libexec/fastgentic");
+        let mut inspect = Command::new(assets.join("bin/fastgentic"));
+        inspect
+            .arg("inspect")
+            .arg(&component)
+            .arg("--release")
+            .arg(&release)
+            .arg("--trust")
+            .arg(&trust);
+        let verified: Value = serde_json::from_slice(&command(&lib, inspect).await?)?;
+        if verified["verified"] != true {
+            return Err("session application inspection failed".into());
+        }
+        // This is still new private staging, never an existing durable case.
+        // The public CLI deliberately refuses to overwrite export files.
+        if definition.try_exists()? {
+            fs::remove_file(&definition)?;
+        }
+        let mut export = Command::new(assets.join("bin/fastgentic"));
+        export
+            .arg("export")
+            .arg(&component)
+            .arg("--release")
+            .arg(&release)
+            .arg("--trust")
+            .arg(&trust)
+            .arg("-o")
+            .arg(&definition);
+        command(&lib, export).await?;
+        if json!(digest(&definition)?) != verified["definition_sha256"] {
+            return Err("session canonical definition digest mismatch".into());
+        }
+        let mut data = read(&metadata)?;
+        data["application_digest"] = json!(digest(&component)?);
+        data["definition_sha256"] = verified["definition_sha256"].clone();
+        data["capabilities"] = json!(
+            verified["exports"]
+                .as_object()
+                .ok_or("missing verified application exports")?
+                .keys()
+                .collect::<Vec<_>>()
+        );
+        write(&metadata, &data)?;
+    }
     write(
         work.join("factory.json"),
         &json!({"schema_version":1,"recipe_sha256":recipe_digest,"created_from_authenticated_templates":true,"compositions":compositions}),
@@ -373,7 +536,7 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let assets = root.path().join("assets");
         demo::private_dir(&assets).unwrap();
-        write(assets.join("config.json"),&json!({"root":"{{session}}","port":"{{port:backend}}","secret":"{{secret:participant}}","digest":"{{bearer-sha256:participant}}","public":"{{key:signer:public-hex}}","expiry":"{{expires_unix_ms}}"})).unwrap();
+        write(assets.join("config.json"),&json!({"root":"{{session}}","port":"{{port:backend}}","listeners":{"127.0.0.1:{{port:backend}}":true},"secret":"{{secret:participant}}","digest":"{{bearer-sha256:participant}}","public":"{{key:signer:public-hex}}","expiry":"{{expires_unix_ms}}"})).unwrap();
         let recipe = json!({"schema_version":1,"validity_seconds":3600,"keys":[{"id":"signer","outputs":[{"path":"credentials/signer.pk8","format":"pkcs8-der"}]}],"secrets":["participant"],"files":[{"path":"config.json","source":"config.json","format":"json"}],"signatures":[]});
         write(assets.join("recipe.json"), &recipe).unwrap();
         let ports = [("backend".into(), 12345)].into_iter().collect();
@@ -390,9 +553,17 @@ mod tests {
         let a_config = read(a.join("config.json")).unwrap();
         let b_config = read(b.join("config.json")).unwrap();
         assert_eq!(a_config["port"], 12345);
+        assert_eq!(a_config["listeners"]["127.0.0.1:12345"], true);
         assert!(a_config["expiry"].as_u64().is_some());
         assert_ne!(a_config["secret"], b_config["secret"]);
         assert_ne!(a_config["public"], b_config["public"]);
+        let encoded = fs::read(a.join("credentials/signer.pk8")).unwrap();
+        assert_eq!(encoded.len(), 48, "WebCrypto-compatible RFC 8410 PKCS#8 v0");
+        let restored = SigningKey::from_pkcs8_der(&encoded).unwrap();
+        assert_eq!(
+            hex::encode(restored.verifying_key().as_bytes()),
+            a_config["public"].as_str().unwrap()
+        );
         assert_eq!(
             a_config["digest"],
             fastgentic_kernel::artifact::digest(

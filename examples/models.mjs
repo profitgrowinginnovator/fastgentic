@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  copyFileSync,
   rmSync,
 } from "node:fs";
 import { Readable } from "node:stream";
@@ -63,7 +64,15 @@ export async function models(names, cache) {
     if (!pins[name]) throw new Error("Unsupported model");
     const registry = "https://registry.ollama.ai/v2/library/" + model;
     const rel = "manifests/registry.ollama.ai/library/" + name;
-    await fetchFile(cache, rel, registry + "/manifests/" + tag, pins[name]);
+    const snapshot=fileURLToPath(new URL(`./demo-models/${model}-${tag}.manifest`,import.meta.url));
+    if(existsSync(snapshot)){
+      if((await hash(snapshot))!==pins[name])throw Error("Pinned model metadata snapshot mismatch");
+      const destination=join(cache,rel);
+      if(!existsSync(destination) || (await hash(destination))!==pins[name]){
+        mkdirSync(dirname(destination),{recursive:true});const temporary=destination+"-"+randomBytes(6).toString("hex");
+        try{copyFileSync(snapshot,temporary);renameSync(temporary,destination);}finally{rmSync(temporary,{force:true});}
+      }
+    }else await fetchFile(cache, rel, registry + "/manifests/" + tag, pins[name]);
     const spec = JSON.parse(readFileSync(join(cache, rel), "utf8"));
     for (const layer of [spec.config, ...spec.layers]) {
       if (!/^sha256:[a-f0-9]{64}$/.test(layer.digest))

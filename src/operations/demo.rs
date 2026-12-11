@@ -114,6 +114,8 @@ struct Model {
     bytes: u64,
     licence: String,
     prerequisite: String,
+    #[serde(default)]
+    manifest: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -144,6 +146,7 @@ struct Publication {
     repository: String,
     commit: String,
     manifest_path: String,
+    source_inputs_sha256: String,
     manifest_sha256: String,
     platform: String,
     sequence: u64,
@@ -176,6 +179,8 @@ struct Session {
     id: String,
     installation: String,
     commit: String,
+    #[serde(default)]
+    source: String,
     ports: std::collections::BTreeMap<String, u16>,
 }
 #[derive(Debug, PartialEq)]
@@ -277,6 +282,9 @@ impl Manifest {
             return Err("unsupported demo schema".into());
         }
         id(&self.id)?;
+        if matches!(self.id.to_ascii_lowercase().as_str(), "objects" | "models") {
+            return Err("demo ID conflicts with a reserved cache namespace".into());
+        }
         if self.version.is_empty()
             || self.version.len() > 64
             || !self
@@ -333,6 +341,9 @@ impl Manifest {
             }
         }
         for model in &self.models {
+            if let Some(path) = &model.manifest {
+                safe_path(path)?;
+            }
             if model.sha256.len() != 64
                 || !pin(&model.sha256)
                 || model.bytes == 0
@@ -475,6 +486,9 @@ async fn bytes(client: &reqwest::Client, url: &str, limit: u64) -> Result<Vec<u8
     Ok(data)
 }
 fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8]) -> Result<()> {
+    if publication.source_inputs_sha256.len() != 64 || !pin(&publication.source_inputs_sha256) {
+        return Err("publication lacks authenticated source-input provenance".into());
+    }
     if publication.repository != source.repository
         || publication.commit != commit
         || publication.manifest_path != source.path
@@ -487,6 +501,7 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
     }
     let mut paths = BTreeSet::new();
     let mut size = 0u64;
+    let mut encoded = 0u64;
     for artifact in &publication.artifacts {
         safe_path(&artifact.path)?;
         if !paths.insert(&artifact.path)
@@ -504,17 +519,32 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
         {
             return Err("invalid authenticated artifact transport".into());
         }
+        encoded = encoded
+            .checked_add(
+                artifact
+                    .transport
+                    .as_ref()
+                    .map_or(artifact.bytes, |t| t.bytes),
+            )
+            .ok_or("transport size overflow")?;
         size = size
             .checked_add(artifact.bytes)
             .ok_or("artifact size overflow")?;
     }
-    if publication.artifacts.is_empty() || publication.artifacts.len() > 4096 || size > LIMIT {
+    if publication.artifacts.is_empty()
+        || publication.artifacts.len() > 4096
+        || size > LIMIT
+        || encoded > LIMIT
+    {
         return Err("publication exceeds supported resource limits".into());
     }
     Ok(())
 }
 fn validate_tree(tree: &Path, install: &Installation) -> Result<()> {
-    let publication = authenticate(&install.envelope, ROOT)?;
+    validate_tree_with(tree, install, ROOT)
+}
+fn validate_tree_with(tree: &Path, install: &Installation, key: &str) -> Result<()> {
+    let publication = authenticate(&install.envelope, key)?;
     let source = Source::parse(&install.source)?;
     bind(
         &publication,
@@ -562,46 +592,87 @@ async fn prepare(
     yes: bool,
     max_download_bytes: u64,
 ) -> Result<Value> {
+    prepare_with(
+        root,
+        source_text,
+        yes,
+        max_download_bytes,
+        &SnapshotTransport {
+            client: client()?,
+            api: "https://api.github.com",
+            raw: "https://raw.githubusercontent.com",
+            key: ROOT,
+        },
+    )
+    .await
+}
+// Only the native entrypoint above selects production transports/trust. No manifest,
+// user flag or environment variable may override these roots.
+struct SnapshotTransport<'a> {
+    client: reqwest::Client,
+    api: &'a str,
+    raw: &'a str,
+    key: &'a str,
+}
+async fn prepare_with(
+    root: &Path,
+    source_text: &str,
+    yes: bool,
+    max_download_bytes: u64,
+    transport: &SnapshotTransport<'_>,
+) -> Result<Value> {
     let source = Source::parse(source_text)?;
-    let client = client()?;
+    let client = &transport.client;
     let commit = if pin(&source.reference) {
         source.reference.clone()
     } else {
         let url = format!(
-            "https://api.github.com/repos/{}/commits?sha={}&per_page=1",
-            source.repository, source.reference
+            "{}/repos/{}/commits?sha={}&per_page=1",
+            transport.api, source.repository, source.reference
         );
-        let value: Value = serde_json::from_slice(&bytes(&client, &url, METADATA_LIMIT).await?)?;
+        let value: Value = serde_json::from_slice(&bytes(client, &url, METADATA_LIMIT).await?)?;
         let commit = string(&value[0], "sha")?;
         if !pin(commit) {
             return Err("GitHub returned an invalid commit".into());
         }
         commit.to_owned()
     };
-    let raw = format!(
-        "https://raw.githubusercontent.com/{}/{commit}",
-        source.repository
-    );
-    let manifest_bytes = bytes(&client, &format!("{raw}/{}", source.path), METADATA_LIMIT).await?;
+    let raw = format!("{}/{}/{commit}", transport.raw, source.repository);
+    let manifest_bytes = bytes(client, &format!("{raw}/{}", source.path), METADATA_LIMIT).await?;
     let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
     manifest.validate()?;
     if !manifest.platforms.contains(&platform()) {
         return Err(format!("demo is not qualified for {}", platform()).into());
     }
     let metadata_url = format!(
-        "https://raw.githubusercontent.com/{}/demo-publications/{commit}/{}/{}.json",
+        "{}/{}/demo-publications/{commit}/{}/{}.json",
+        transport.raw,
         source.repository,
         manifest.id,
         platform()
     );
     // The publication branch is merely a transport. Only the provisioned key authenticates it.
-    let envelope_bytes=bytes(&client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
+    let envelope_bytes=bytes(client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
         if error.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status)==Some(reqwest::StatusCode::NOT_FOUND){format!("artifacts not yet available for {commit}; previous install retained; select a published pinned commit or retry after publication")}
         else{format!("cannot obtain authenticated publication for {commit}: {error}; previous install retained; retry when GitHub is reachable or run an already prepared version offline")}
     })?;
     let envelope: Envelope = serde_json::from_slice(&envelope_bytes)?;
-    let publication = verify(&envelope, ROOT)?;
+    let publication = verify(&envelope, transport.key)?;
     bind(&publication, &source, &commit, &manifest_bytes)?;
+    for model in &manifest.models {
+        if let Some(path) = &model.manifest
+            && !publication.artifacts.iter().any(|a| {
+                a.path == *path
+                    && a.sha256 == model.sha256
+                    && !a.executable
+                    && a.bytes <= METADATA_LIMIT
+            })
+        {
+            return Err(
+                "pinned model metadata absent from authenticated artifact inventory".into(),
+            );
+        }
+    }
     let declared: u64 = publication
         .artifacts
         .iter()
@@ -631,8 +702,11 @@ async fn prepare(
     if destination.try_exists()? {
         let installed: Installation =
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
-        validate_tree(&destination, &installed)?;
-        prepare_models(root, &manifest.models).await?;
+        validate_tree_with(&destination, &installed, transport.key)?;
+        prepare_models(root, &manifest.models, Some(&destination.join("files"))).await?;
+        if !pin(&source.reference) {
+            advance_sequence(&high_water, publication.sequence)?;
+        }
         atomic(&demo.join("active"), version.as_bytes())?;
         return Ok(
             json!({"demo":manifest.id,"commit":commit,"version":version,"cache":"verified","next":format!("fastgentic demo run {}",manifest.id)}),
@@ -681,12 +755,15 @@ async fn prepare(
         }
     }
     for model in &manifest.models {
-        if !Command::new("ollama")
-            .arg("--version")
-            .kill_on_drop(true)
-            .output()
-            .await
-            .is_ok_and(|o| o.status.success())
+        if !tokio::time::timeout(
+            Duration::from_secs(10),
+            Command::new("ollama")
+                .arg("--version")
+                .kill_on_drop(true)
+                .output(),
+        )
+        .await
+        .is_ok_and(|result| result.is_ok_and(|o| o.status.success()))
         {
             return Err(format!(
                 "{} requires Ollama: install it from https://ollama.com before preparation",
@@ -697,7 +774,6 @@ async fn prepare(
     }
     let cache = root.join("objects");
     private_dir(&cache)?;
-    prepare_models(root, &manifest.models).await?;
     let temp = tempfile::tempdir_in(&versions)?;
     private_dir(&temp.path().join("files"))?;
     for artifact in &publication.artifacts {
@@ -710,7 +786,15 @@ async fn prepare(
             || fs::metadata(&cached)?.len() != artifact.bytes
             || digest(&cached)? != artifact.sha256
         {
-            fetch_artifact(&client, &source.repository, &cache, &cached, artifact).await?;
+            fetch_artifact(
+                client,
+                transport.raw,
+                &source.repository,
+                &cache,
+                &cached,
+                artifact,
+            )
+            .await?;
         }
         let out = temp.path().join("files").join(&artifact.path);
         fs::create_dir_all(out.parent().ok_or("invalid artifact parent")?)?;
@@ -724,6 +808,7 @@ async fn prepare(
             )?;
         }
     }
+    prepare_models(root, &manifest.models, Some(&temp.path().join("files"))).await?;
     for service in &manifest.services {
         if !publication
             .artifacts
@@ -772,20 +857,23 @@ async fn prepare(
         temp.path().join("installation.json"),
         &serde_json::to_value(&install)?,
     )?;
-    validate_tree(temp.path(), &install)?;
+    validate_tree_with(temp.path(), &install, transport.key)?;
     publish_directory(temp.path(), &destination)?;
-    let old = fs::read_to_string(&high_water)
-        .ok()
-        .and_then(|s| s.parse::<u64>().ok())
-        .unwrap_or(0);
-    atomic(
-        &high_water,
-        old.max(install.publication.sequence).to_string().as_bytes(),
-    )?;
+    if !pin(&install.requested_ref) {
+        advance_sequence(&high_water, install.publication.sequence)?;
+    }
     atomic(&demo.join("active"), version.as_bytes())?;
     Ok(
         json!({"demo":install.manifest.id,"commit":commit,"version":version,"artifact_bytes":total,"transport_bytes":encoded,"next":format!("fastgentic demo run {}",install.manifest.id)}),
     )
+}
+fn advance_sequence(path: &Path, sequence: u64) -> Result<()> {
+    let old = if path.try_exists()? {
+        fs::read_to_string(path)?.parse::<u64>()?
+    } else {
+        0
+    };
+    atomic(path, old.max(sequence).to_string().as_bytes())
 }
 fn random_id() -> Result<String> {
     let mut bytes = [0; 16];
@@ -853,6 +941,19 @@ impl Drop for Owned {
         }
     }
 }
+fn reserve_loopback(leases: &Path, requested: u16) -> Result<(std::net::TcpListener, fs::File)> {
+    const BUSY: &str = "port is leased by another Fastgentic session";
+    for _ in 0..128 {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", requested))?;
+        let port = listener.local_addr()?.port();
+        match lock_file(&leases.join(format!("{port}.lock")), BUSY) {
+            Ok(lease) => return Ok((listener, lease)),
+            Err(error) if requested == 0 && error.to_string() == BUSY => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err("unable to allocate an unleased loopback port; existing services were not stopped".into())
+}
 async fn run(
     root: &Path,
     name: &str,
@@ -872,10 +973,17 @@ async fn run(
         let dir = sessions.join(session_id);
         private_dir(&dir)?;
         let session: Session = serde_json::from_slice(&fs::read(dir.join("session.json"))?)?;
+        if session.id != session_id || !pin(&session.commit) {
+            return Err("retained session identity or commit pin is invalid".into());
+        }
         if version.is_some_and(|v| v != session.installation) {
             return Err("resume cannot change pinned runtime or artifacts".into());
         }
-        let (_, tree, install) = installed(&demo, Some(&session.installation))?;
+        let (_, tree, install) = installed(&demo, Some(&session.installation)).map_err(|error| {
+            let restore = Source::parse(&session.source).map(|s| format!("fastgentic demo prepare github:{}@{}:{}", s.repository, session.commit, s.path))
+                .unwrap_or_else(|_| format!("restore original installation {} from backup", session.installation));
+            format!("cannot resume original session {session_id}: {error}; {restore}; never select a newer version for this case")
+        })?;
         if install.commit != session.commit {
             return Err("session commit mismatch".into());
         }
@@ -889,6 +997,7 @@ async fn run(
             id: session_id,
             installation: version,
             commit: install.commit.clone(),
+            source: install.source.clone(),
             ports: Default::default(),
         };
         (session, dir, tree, install)
@@ -898,6 +1007,12 @@ async fn run(
         "session is already running; choose a new session",
     )?;
     let mut session = session;
+    // Some protocol listeners bind only for an individual request. Keep an
+    // advisory lease while their TCP reservation is released, so another demo
+    // cannot allocate the same dormant endpoint. Never stop an unrelated owner.
+    let lease_directory = root.join(".port-leases");
+    private_dir(&lease_directory)?;
+    let mut port_leases = Vec::new();
     let mut listeners = Vec::new();
     for service in &install.manifest.services {
         let requested = if resume.is_some() {
@@ -908,7 +1023,8 @@ async fn run(
         } else {
             0
         };
-        let listener = std::net::TcpListener::bind(("127.0.0.1", requested)).map_err(|e|format!("cannot reserve owned service port {requested}: {e}; no existing service was stopped"))?;
+        let (listener, lease) = reserve_loopback(&lease_directory, requested).map_err(|e|format!("cannot reserve owned service port {requested}: {e}; no existing service was stopped"))?;
+        port_leases.push(lease);
         session
             .ports
             .insert(service.id.clone(), listener.local_addr()?.port());
@@ -924,9 +1040,10 @@ async fn run(
         } else {
             0
         };
-        let listener = std::net::TcpListener::bind(("127.0.0.1", requested)).map_err(|e| {
+        let (listener, lease) = reserve_loopback(&lease_directory, requested).map_err(|e| {
             format!("cannot reserve private port {requested}: {e}; retained session unchanged")
         })?;
+        port_leases.push(lease);
         session
             .ports
             .insert(name.clone(), listener.local_addr()?.port());
@@ -937,8 +1054,8 @@ async fn run(
         &serde_json::to_vec_pretty(&session)?,
     )?;
     eprintln!(
-        "Running {name} commit {} in private session {}. Prepare again to check for updates.",
-        install.commit, session.id
+        "Running {name} commit {} in a private case. Use demo sessions to inspect retained cases. Prepare again to check for updates.",
+        install.commit
     );
     drop(private_reservations);
     let model_cache = model_collection(root, &install.manifest.models)?;
@@ -999,8 +1116,8 @@ async fn run(
                 .is_some()
             {
                 return Err(format!(
-                    "service {} exited before readiness; retained session {}",
-                    service.id, session.id
+                    "service {} exited before readiness; the private case was retained",
+                    service.id
                 )
                 .into());
             }
@@ -1065,8 +1182,17 @@ pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
         DemoAction::Doctor { demo, version } => {
             id(demo)?;
             let (version, tree, installation) = installed(&root.join(demo), version.as_deref())?;
+            let model_status = model_collection(&root, &installation.manifest.models);
+            let model_error = model_status.as_ref().err().map(ToString::to_string);
+            let prerequisite = if installation.manifest.models.is_empty() {
+                None
+            } else {
+                external_ollama().ok()
+            };
+            let ready = model_error.is_none()
+                && (installation.manifest.models.is_empty() || prerequisite.is_some());
             Ok(
-                json!({"demo":demo,"version":version,"commit":installation.commit,"requested_ref":installation.requested_ref,"verified":true,"installation":tree,"models":installation.manifest.models,"network":"not accessed","warmup":"unavailable; source WASM only; no untrusted precompiled modules"}),
+                json!({"demo":demo,"version":version,"commit":installation.commit,"requested_ref":installation.requested_ref,"verified":model_error.is_none(),"ready":ready,"artifacts_verified":true,"installation":tree,"models":installation.manifest.models,"model_error":model_error,"ollama":prerequisite,"network":"not accessed","warmup":"unavailable; source WASM only; no untrusted precompiled modules"}),
             )
         }
         DemoAction::Actions { demo } => {
@@ -1276,6 +1402,7 @@ mod tests {
             schema_version: 1,
             repository: "o/r".into(),
             commit: "a".repeat(64),
+            source_inputs_sha256: "1".repeat(64),
             manifest_path: "demo.json".into(),
             manifest_sha256: "b".repeat(64),
             platform: platform(),
@@ -1333,7 +1460,7 @@ enum NativeConfig {
         profile: String,
         web: String,
         libexec: String,
-        principals: String,
+        principals: Option<String>,
         credentials: String,
     },
     WorkspaceFactory {
@@ -1455,7 +1582,9 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
             let profile = workspace.join(safe_path(&profile)?);
             let web = workspace.join(safe_path(&web)?);
             let lib = launch.assets.join(safe_path(&libexec)?);
-            let principals = workspace.join(safe_path(&principals)?);
+            let principals = principals
+                .map(|path| safe_path(&path).map(|path| workspace.join(path)))
+                .transpose()?;
             let credentials = workspace.join(safe_path(&credentials)?);
             let public = launch.session.join("credentials");
             private_dir(&public)?;
@@ -1489,7 +1618,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 &token,
                 Some(&web),
                 None,
-                Some(&principals),
+                principals.as_deref(),
             );
             let ready = async {
                 let client = reqwest::Client::builder()
@@ -1679,7 +1808,7 @@ async fn download(
     Ok(())
 }
 
-async fn prepare_models(root: &Path, models: &[Model]) -> Result<()> {
+async fn prepare_models(root: &Path, models: &[Model], assets: Option<&Path>) -> Result<()> {
     let objects = root.join("objects");
     private_dir(&objects)?;
     let model_root = root.join("models");
@@ -1711,13 +1840,20 @@ async fn prepare_models(root: &Path, models: &[Model]) -> Result<()> {
         )?;
         let manifest_path = objects.join(&model.sha256);
         if !manifest_path.try_exists()? || digest(&manifest_path)? != model.sha256 {
-            let url = format!(
-                "https://registry.ollama.ai/v2/library/{name}/manifests/sha256:{}",
-                model.sha256
-            );
-            let data = bytes(&client, &url, METADATA_LIMIT).await?;
+            let data = if let Some(path) = &model.manifest {
+                let source = assets
+                    .ok_or("authenticated model metadata directory missing")?
+                    .join(safe_path(path)?);
+                if fs::metadata(&source)?.len() > METADATA_LIMIT {
+                    return Err("model metadata exceeds budget".into());
+                }
+                fs::read(source)?
+            } else {
+                let url = format!("https://registry.ollama.ai/v2/library/{name}/manifests/{tag}");
+                bytes(&client, &url, METADATA_LIMIT).await?
+            };
             if hash(&data) != model.sha256 {
-                return Err("pinned model manifest digest mismatch".into());
+                return Err("registry tag no longer supplies the pinned model manifest; restore the verified original model cache or request a publisher update; previous installation retained".into());
             }
             atomic(&manifest_path, &data)?;
         }
@@ -1863,6 +1999,7 @@ mod recovery_tests {
             schema_version: 1,
             repository: source.repository.clone(),
             commit: "a".repeat(64),
+            source_inputs_sha256: "1".repeat(64),
             manifest_path: source.path.clone(),
             manifest_sha256: hash(before),
             platform: platform(),
@@ -1899,6 +2036,8 @@ mod recovery_tests {
         for real in [
             include_str!("../../examples/showcase/demo.json"),
             include_str!("../../examples/travel/demo.json"),
+            include_str!("../../examples/explorer/demo.json"),
+            include_str!("../../examples/invoice/demo.json"),
             include_str!("../../docs/demos/manifest.template.json"),
         ] {
             serde_json::from_str::<Manifest>(real)
@@ -2004,6 +2143,7 @@ fn model_collection(root: &Path, models: &[Model]) -> Result<Option<PathBuf>> {
 
 async fn fetch_artifact(
     client: &reqwest::Client,
+    raw: &str,
     repository: &str,
     cache: &Path,
     dest: &Path,
@@ -2020,7 +2160,7 @@ async fn fetch_artifact(
             || digest(&packed)? != transport.sha256
         {
             let url = format!(
-                "https://raw.githubusercontent.com/{repository}/demo-publications/objects/{}",
+                "{raw}/{repository}/demo-publications/objects/{}",
                 transport.sha256
             );
             download(
@@ -2040,7 +2180,7 @@ async fn fetch_artifact(
         unpack_gzip(&packed, dest, artifact)?;
     } else {
         let url = format!(
-            "https://raw.githubusercontent.com/{repository}/demo-publications/objects/{}",
+            "{raw}/{repository}/demo-publications/objects/{}",
             artifact.sha256
         );
         download(client, &url, dest, artifact).await?;
@@ -2105,4 +2245,382 @@ fn native_executable(path: &Path) -> Result<()> {
         return Err("published executable is not a native binary for this platform; shell/interpreter entrypoints are forbidden".into());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod snapshot_protocol_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+    use std::sync::{Arc, Mutex};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    #[test]
+    fn dormant_protocol_ports_remain_leased_until_the_owning_session_stops() {
+        let directory = tempfile::tempdir().unwrap();
+        let (socket, lease) = reserve_loopback(directory.path(), 0).unwrap();
+        let port = socket.local_addr().unwrap().port();
+        drop(socket); // A per-request receiver is not continuously listening.
+        assert!(reserve_loopback(directory.path(), port).is_err());
+        drop(lease);
+        assert!(reserve_loopback(directory.path(), port).is_ok());
+    }
+
+    #[tokio::test]
+    async fn authenticated_model_metadata_and_replaced_shared_objects_repair_stale_hardlinks() {
+        tls();
+        // Isolated byte-cache fixture; never advertised or executed as inference.
+        let directory = tempfile::tempdir().unwrap();
+        let storage = directory.path().join("storage");
+        private_dir(&storage).unwrap();
+        let objects = storage.join("objects");
+        private_dir(&objects).unwrap();
+        let assets = directory.path().join("assets");
+        private_dir(&assets).unwrap();
+        let config = b"{}";
+        let weights = b"isolated cache fixture";
+        let config_sha = hash(config);
+        let weights_sha = hash(weights);
+        fs::write(objects.join(&config_sha), config).unwrap();
+        fs::write(objects.join(&weights_sha), weights).unwrap();
+        let metadata = serde_json::to_vec(&json!({"config":{"digest":format!("sha256:{config_sha}"),"size":config.len()},"layers":[{"digest":format!("sha256:{weights_sha}"),"size":weights.len()}]})).unwrap();
+        fs::write(assets.join("fixture.manifest"), &metadata).unwrap();
+        let models = vec![Model {
+            name: "fixture:1".into(),
+            sha256: hash(&metadata),
+            bytes: (metadata.len() + config.len() + weights.len()) as u64,
+            licence: "isolated test bytes; no model inference".into(),
+            prerequisite: "ollama".into(),
+            manifest: Some("fixture.manifest".into()),
+        }];
+        prepare_models(&storage, &models, Some(&assets))
+            .await
+            .unwrap();
+        let collection = model_collection(&storage, &models).unwrap().unwrap();
+        let link = collection
+            .join("blobs")
+            .join(format!("sha256-{weights_sha}"));
+        fs::write(&link, b"corrupt previous inode").unwrap();
+        atomic(&objects.join(&weights_sha), weights).unwrap();
+        prepare_models(&storage, &models, Some(&assets))
+            .await
+            .unwrap();
+        model_collection(&storage, &models).unwrap();
+        assert_eq!(digest(&link).unwrap(), weights_sha);
+        fs::write(objects.join(&models[0].sha256), b"corrupt manifest").unwrap();
+        fs::write(assets.join("fixture.manifest"), b"untrusted replacement").unwrap();
+        assert!(
+            prepare_models(&storage, &models, Some(&assets))
+                .await
+                .is_err()
+        );
+    }
+
+    // A GitHub-protocol fixture, with an independently provisioned test publisher.
+    // Minimal native headers below are never executed; real website binaries are
+    // exercised by scripts/demos/qualify.py, not substituted by this fixture.
+    struct Publisher {
+        key: SigningKey,
+        files: BTreeMap<String, Vec<u8>>,
+    }
+    impl Publisher {
+        fn snapshot(&mut self, commit: &str, frontend: &[u8], sequence: u64) {
+            let manifest = include_bytes!("../../examples/network/demo.json");
+            let native: &[u8] = match std::env::consts::OS {
+                "macos" => b"\xcf\xfa\xed\xfetest-native",
+                "windows" => b"MZtest-native",
+                _ => b"\x7fELFtest-native",
+            };
+            let files = [
+                ("bin/fastgentic", native, true),
+                ("services/network.json", b"{}".as_slice(), false),
+                ("web/app.js", frontend, false),
+            ];
+            let artifacts = files
+                .iter()
+                .map(|(path, data, executable)| {
+                    let sha = hash(data);
+                    self.files.insert(
+                        format!("/o/r/demo-publications/objects/{sha}"),
+                        data.to_vec(),
+                    );
+                    Artifact {
+                        path: (*path).into(),
+                        sha256: sha,
+                        bytes: data.len() as u64,
+                        executable: *executable,
+                        transport: None,
+                    }
+                })
+                .collect();
+            let metadata = serde_json::to_string(&Publication {
+                schema_version: 1,
+                repository: "o/r".into(),
+                commit: commit.into(),
+                source_inputs_sha256: "1".repeat(64),
+                manifest_path: "demo.json".into(),
+                manifest_sha256: hash(manifest),
+                platform: platform(),
+                sequence,
+                expires_unix: now().unwrap() + 3600,
+                artifacts,
+            })
+            .unwrap();
+            let mut signature = b"Ed12345678".to_vec();
+            signature.extend(self.key.sign(metadata.as_bytes()).to_bytes());
+            let envelope = Envelope {
+                metadata,
+                signature: format!("untrusted comment: fixture\n{}", STANDARD.encode(signature)),
+            };
+            self.files.insert(
+                format!(
+                    "/o/r/demo-publications/{commit}/network/{}.json",
+                    platform()
+                ),
+                serde_json::to_vec(&envelope).unwrap(),
+            );
+            self.files
+                .insert(format!("/o/r/{commit}/demo.json"), manifest.to_vec());
+            self.files.insert(
+                "/repos/o/r/commits?sha=main&per_page=1".into(),
+                serde_json::to_vec(&json!([{"sha":commit}])).unwrap(),
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn github_snapshot_cache_real_source_update_and_failed_upgrade_are_atomic() {
+        tls();
+        let key = SigningKey::from_bytes(&[91; 32]);
+        let mut packet = b"Ed12345678".to_vec();
+        packet.extend(key.verifying_key().as_bytes());
+        let root_key = format!("untrusted comment: fixture\n{}", STANDARD.encode(packet));
+        let source = tempfile::tempdir().unwrap();
+        let source_file = source.path().join("app.js");
+        fs::write(&source_file, "document.title = 'first real source';").unwrap();
+        let first = "a".repeat(64);
+        let second = "b".repeat(64);
+        let missing = "c".repeat(64);
+        let mut publisher = Publisher {
+            key,
+            files: BTreeMap::new(),
+        };
+        publisher.snapshot(&first, &fs::read(&source_file).unwrap(), 1);
+        let state = Arc::new(Mutex::new(publisher));
+        let requests = Arc::new(Mutex::new(Vec::<String>::new()));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let data = Arc::clone(&state);
+        let seen = Arc::clone(&requests);
+        let server = tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut request = vec![];
+                loop {
+                    let mut buf = [0; 1024];
+                    let n = stream.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    request.extend_from_slice(&buf[..n]);
+                    if request.windows(4).any(|b| b == b"\r\n\r\n") {
+                        break;
+                    }
+                }
+                let text = String::from_utf8(request).unwrap();
+                let path = text.split_whitespace().nth(1).unwrap().to_owned();
+                seen.lock().unwrap().push(path.clone());
+                let body = data.lock().unwrap().files.get(&path).cloned();
+                let status = if body.is_some() {
+                    "200 OK"
+                } else {
+                    "404 Not Found"
+                };
+                let body = body.unwrap_or_default();
+                let head = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                stream.write_all(head.as_bytes()).await.unwrap();
+                stream.write_all(&body).await.unwrap();
+            }
+        });
+        let transport = SnapshotTransport {
+            client: reqwest::Client::builder().no_proxy().build().unwrap(),
+            api: &base,
+            raw: &base,
+            key: &root_key,
+        };
+        let storage = tempfile::tempdir().unwrap();
+        let root = storage.path().join("demos");
+        private_dir(&root).unwrap();
+        let input = "github:o/r@main:demo.json";
+        let original = prepare_with(&root, input, true, LIMIT, &transport)
+            .await
+            .unwrap();
+        let pointer = root.join("network/active");
+        let first_version = fs::read(&pointer).unwrap();
+        let objects = || {
+            requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|p| p.contains("/objects/"))
+                .count()
+        };
+        let downloads = objects();
+        let repeated = prepare_with(&root, input, true, LIMIT, &transport)
+            .await
+            .unwrap();
+        assert_eq!(repeated["cache"], "verified");
+        assert_eq!(downloads, objects());
+        let old_tree = root
+            .join("network/versions")
+            .join(original["version"].as_str().unwrap());
+        let case = root.join("network/sessions/retained-case");
+        private_dir(&case).unwrap();
+        fs::write(
+            case.join("case.json"),
+            b"original task and private principal",
+        )
+        .unwrap();
+        // Change an actual frontend source file, not just its manifest.
+        fs::write(&source_file, "document.title = 'updated real source';").unwrap();
+        state
+            .lock()
+            .unwrap()
+            .snapshot(&second, &fs::read(&source_file).unwrap(), 2);
+        let updated = prepare_with(&root, input, true, LIMIT, &transport)
+            .await
+            .unwrap();
+        assert_eq!(updated["commit"], second);
+        assert_ne!(first_version, fs::read(&pointer).unwrap());
+        assert_eq!(
+            objects(),
+            downloads + 1,
+            "unchanged native/config bytes must be shared"
+        );
+        assert_eq!(
+            fs::read(old_tree.join("files/web/app.js")).unwrap(),
+            b"document.title = 'first real source';"
+        );
+        assert_eq!(
+            fs::read(case.join("case.json")).unwrap(),
+            b"original task and private principal"
+        );
+        let active = fs::read(&pointer).unwrap();
+        state.lock().unwrap().files.insert(
+            "/repos/o/r/commits?sha=main&per_page=1".into(),
+            serde_json::to_vec(&json!([{"sha":missing}])).unwrap(),
+        );
+        state.lock().unwrap().files.insert(
+            format!("/o/r/{missing}/demo.json"),
+            include_bytes!("../../examples/network/demo.json").to_vec(),
+        );
+        let error = prepare_with(&root, input, true, LIMIT, &transport)
+            .await
+            .unwrap_err();
+        assert!(error.to_string().contains("artifacts not yet available"));
+        assert_eq!(active, fs::read(&pointer).unwrap());
+        state
+            .lock()
+            .unwrap()
+            .snapshot(&missing, b"new source with unavailable object", 3);
+        state.lock().unwrap().files.remove(&format!(
+            "/o/r/demo-publications/objects/{}",
+            hash(b"new source with unavailable object")
+        ));
+        assert!(
+            prepare_with(&root, input, true, LIMIT, &transport)
+                .await
+                .is_err()
+        );
+        assert_eq!(active, fs::read(&pointer).unwrap());
+        state
+            .lock()
+            .unwrap()
+            .snapshot(&first, b"document.title = 'first real source';", 1);
+        assert!(
+            prepare_with(&root, input, true, LIMIT, &transport)
+                .await
+                .unwrap_err()
+                .to_string()
+                .contains("rollback")
+        );
+        assert_eq!(active, fs::read(&pointer).unwrap());
+        let concurrent = "d".repeat(64);
+        state
+            .lock()
+            .unwrap()
+            .snapshot(&concurrent, b"document.title = 'concurrent update';", 4);
+        let (left, right) = tokio::join!(
+            prepare_with(&root, input, true, LIMIT, &transport),
+            prepare_with(&root, input, true, LIMIT, &transport)
+        );
+        assert!(left.is_ok() || right.is_ok());
+        for result in [&left, &right] {
+            if let Err(error) = result {
+                assert!(error.to_string().contains("another prepare is active"));
+            }
+        }
+        let current: Installation = serde_json::from_slice(
+            &fs::read(
+                root.join("network/versions")
+                    .join(String::from_utf8(fs::read(&pointer).unwrap()).unwrap())
+                    .join("installation.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(current.commit, concurrent);
+        validate_tree_with(
+            &root
+                .join("network/versions")
+                .join(String::from_utf8(fs::read(&pointer).unwrap()).unwrap()),
+            &current,
+            &root_key,
+        )
+        .unwrap();
+        let installed: Installation =
+            serde_json::from_slice(&fs::read(old_tree.join("installation.json")).unwrap()).unwrap();
+        validate_tree_with(&old_tree, &installed, &root_key).unwrap();
+        // Every floating-ref prepare resolves exactly once, even across updates.
+        assert_eq!(
+            requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|p| p.starts_with("/repos/"))
+                .count(),
+            8
+        );
+        server.abort();
+    }
+
+    #[test]
+    fn gzip_bombs_corruption_and_native_shell_substitution_preserve_previous_bytes() {
+        let root = tempfile::tempdir().unwrap();
+        let packed = root.path().join("packed");
+        let dest = root.path().join("active-object");
+        fs::write(&dest, b"previous verified bytes").unwrap();
+        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+        encoder.write_all(&vec![b'x'; 1024 * 1024]).unwrap();
+        fs::write(&packed, encoder.finish().unwrap()).unwrap();
+        let mut artifact = Artifact {
+            path: "bin/worker".into(),
+            sha256: hash(b"x"),
+            bytes: 1,
+            executable: true,
+            transport: None,
+        };
+        assert!(unpack_gzip(&packed, &dest, &artifact).is_err());
+        assert_eq!(fs::read(&dest).unwrap(), b"previous verified bytes");
+        artifact.bytes = 1024 * 1024;
+        assert!(unpack_gzip(&packed, &dest, &artifact).is_err());
+        assert_eq!(fs::read(&dest).unwrap(), b"previous verified bytes");
+        artifact.sha256 = hash(&vec![b'x'; 1024 * 1024]);
+        unpack_gzip(&packed, &dest, &artifact).unwrap();
+        assert_eq!(digest(&dest).unwrap(), artifact.sha256);
+        fs::write(&dest, b"#!/bin/sh\necho bypass").unwrap();
+        assert!(native_executable(&dest).is_err());
+    }
 }

@@ -127,6 +127,11 @@
           },
           "prerequisite": {
             "const": "ollama"
+          },
+          "manifest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
           }
         }
       }
@@ -164,7 +169,7 @@
           "description": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 4096
+            "maxLength": 2048
           }
         }
       }

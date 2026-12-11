@@ -36,7 +36,7 @@ for(const file of files){
 function secret(value){if(!/^[a-f0-9]{64}$/.test(value))throw Error("Unexpected private credential format");let id=secretByValue.get(value);if(!id){id=`secret-${secrets.length}`;secrets.push(id);secretByValue.set(value,id);replacements.set(value,`{{secret:${id}}}`);replacements.set(sha(value),`{{sha256:${id}}}`);replacements.set(sha("Bearer "+value),`{{bearer-sha256:${id}}}`);}return id;}
 function findSecrets(value){if(Array.isArray(value))value.forEach(findSecrets);else if(value && typeof value==="object")for(const [key,v]of Object.entries(value)){if(["token","bearer"].includes(key)&&typeof v==="string")secret(v);else findSecrets(v);}}
 for(const file of files){if(file.name.split("/").includes("credentials") && !privatePaths.has(file.name))secret(file.bytes.toString("utf8").trim());if(file.name.endsWith(".json"))findSecrets(JSON.parse(file.bytes));}
-const compositions=new Map(),scannedComponents=new Set();
+const compositions=new Map(),applications=new Map(),scannedComponents=new Set();
 for(const file of files.filter(f=>f.name.endsWith(".json"))){const value=JSON.parse(file.bytes);for(const route of Object.values(value.routes??{})){
  if(!route || route.infrastructure!==true || typeof route.component!=="string" || !value.trust_roots)continue;
  const original=resolve(dirname(file.path),route.component),digest=sha(readFileSync(original));if(scannedComponents.has(digest))continue;scannedComponents.add(digest);
@@ -47,7 +47,7 @@ for(const file of files.filter(f=>f.name.endsWith(".json"))){const value=JSON.pa
   const canonical=JSON.parse(readFileSync(definition));
   // package-profile uses an infrastructure filename for both group kinds. Classify
   // the verified exported definition, not that intermediate filename/flag.
-  if(canonical.application_id)continue;
+  if(canonical.application_id){applications.set(digest,{definition:canonical,outputs:files.filter(f=>f.name.endsWith(".wasm") && sha(f.bytes)===digest).map(f=>f.name)});continue;}
   if(!canonical.providers || !Array.isArray(canonical.adapters))throw Error("Unrecognised infrastructure definition");
   compositions.set(digest,{definition:canonical,outputs:files.filter(f=>f.name.endsWith(".wasm") && sha(f.bytes)===digest).map(f=>f.name)});
  }finally{rmSync(scratch,{recursive:true,force:true});}
@@ -55,20 +55,54 @@ for(const file of files.filter(f=>f.name.endsWith(".json"))){const value=JSON.pa
 const ports=new Set();
 function renderString(value){for(const [from,to]of replacements)value=value.replaceAll(from,to);return value.replaceAll(/127\.0\.0\.1:([0-9]{1,5})/g,(_,port)=>{if(Number(port)<1||Number(port)>65535)throw Error("Invalid loopback endpoint");const binding=endpointAliases[`p${port}`]??`p${port}`;if(!/^p[0-9]{1,5}$/.test(binding))throw Error("Invalid declarative endpoint binding");ports.add(binding);return `127.0.0.1:{{port:${binding}}}`;});}
 function render(value,key=""){
- if(typeof value==="string"){if(key==="sha256" && compositions.has(value))return `{{component:${value}}}`;return renderString(value);}
+ if(typeof value==="string"){if(key==="sha256" && (compositions.has(value)||applications.has(value)))return `{{component:${value}}}`;return renderString(value);}
  if(typeof value==="number" && ["valid_until_unix_ms"].includes(key))return "{{expires_unix_ms}}";
  if(Array.isArray(value))return value.map(v=>render(v));
- if(value && typeof value==="object")return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,render(v,k)]));return value;
+ if(value && typeof value==="object")return Object.fromEntries(Object.entries(value).map(([k,v])=>[renderString(k),render(v,k)]));return value;
 }
-const recipe={schema_version:1,validity_seconds:14400,keys,secrets,directories:directories.filter(n=>!/(?:^|\/)(?:registry|node_modules)(?:\/|$)/.test(n)),files:[],signatures:[],compositions:[]};
+const recipe={schema_version:1,validity_seconds:14400,keys,secrets,directories:directories.filter(n=>!/(?:^|\/)(?:registry|node_modules)(?:\/|$)/.test(n)),files:[],signatures:[],compositions:[],applications:[],inspections:[]};
 mkdirSync(join(output,"providers"));
 for(const name of ["local.wasm","sqlite.wasm"])copyFileSync(join(assets,"demo-providers",name),join(output,"providers",name));
 const lib=join(output,"libexec/fastgentic");mkdirSync(join(lib,"tools/wac/bin"),{recursive:true});mkdirSync(join(lib,"tools/wasm-tools-1.264.0-aarch64-macos"));
 for(const name of ["fastgentic-host","fastgentic-compiler","local.wac","tools/wac/bin/wac","tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools"])copyFileSync(join(release(),name),join(lib,name));
 for(const [digest,composition]of compositions){const source=`templates/compose-${recipe.compositions.length}.json`;writeFileSync(join(output,source),JSON.stringify(render(composition.definition)));recipe.compositions.push({id:digest,outputs:composition.outputs,definition:source,local:"providers/local.wasm",sqlite:"providers/sqlite.wasm"});}
+// Only application definitions with session-bound endpoints/keys need rebuilding.
+// Select an original registry by its independently verified dependency digests.
+const registryFiles=[...files];
+// External build registries are only candidates: original signed dependency
+// manifest/component hashes below must match before any guest can be included.
+for(const directory of [join(release(),"registry"),join(assets,"pr-07/registry"),join(assets,"pr-12/registry")]){
+ let entries;try{entries=readdirSync(directory,{withFileTypes:true});}catch(error){if(error.code==="ENOENT")continue;throw error;}
+ for(const entry of entries){if(!entry.isFile() || !/\.(?:wasm|json)$/.test(entry.name))continue;const path=join(directory,entry.name);registryFiles.push({name:path,path,bytes:readFileSync(path)});}
+}
+const registries=new Map();
+for(const file of registryFiles.filter(f=>f.name.endsWith(".extension.json"))){const directory=dirname(file.name);if(!registries.has(directory))registries.set(directory,new Map());const manifest=JSON.parse(file.bytes);registries.get(directory).set(manifest.id,{file,manifest});}
+for(const [digest,application]of [...applications]){
+ const original=application.definition;
+ if(JSON.stringify(render(original))===JSON.stringify(original)){applications.delete(digest);continue;}
+ const dependencies=Object.entries(original.dependencies??{}).filter(([id])=>id!=="$router");
+ const match=[...registries].find(([,entries])=>dependencies.length && dependencies.every(([id,pin])=>{const item=entries.get(id);return item && sha(item.file.bytes)===pin.manifest_sha256 && item.manifest.runtime.sha256===pin.component_sha256;}));
+ if(!match)throw Error("No digest-matching source registry for session-bound application "+original.application_id);
+ const definition=structuredClone(original);delete definition.dependencies;
+ const source=`templates/application-${recipe.applications.length}.json`;writeFileSync(join(output,source),JSON.stringify(render(definition)));
+ const directory=match[0],registry=[];
+ for(const file of registryFiles.filter(f=>dirname(f.name)===directory && (f.name.endsWith(".wasm") || f.name.endsWith(".extension.json") || f.name.endsWith("/router.json")))){
+  const json=file.name.endsWith(".json"),path=`templates/registry-${recipe.applications.length}-${registry.length}.${json?"json":"wasm"}`;
+  writeFileSync(join(output,path),json?JSON.stringify(render(JSON.parse(file.bytes))):file.bytes);
+  registry.push({path:relative(directory,file.name),source:path,format:json?"json":"bytes"});
+ }
+ recipe.applications.push({id:digest,outputs:application.outputs,definition:source,registry});
+}
+for(const file of files.filter(f=>f.name.endsWith("/artifact.json"))){
+ const metadata=JSON.parse(file.bytes),application=applications.get(metadata.application_digest);if(!application)continue;
+ const release=files.find(f=>{if(!f.name.endsWith(".release.json"))return false;const value=JSON.parse(f.bytes);return value.manifest && JSON.parse(value.manifest).sha256===metadata.application_digest;});
+ if(!release)throw Error("Missing signed release for session-bound inspector application");
+ const directory=dirname(file.name);
+ recipe.inspections.push({component:application.outputs[0],release:release.name,trust:directory+"/application-trust.json",definition:directory+"/canonical.json",metadata:file.name});
+}
 let total=0;
 for(const file of files){
- if(file.name.endsWith(".wasm") && compositions.has(sha(file.bytes)))continue;
+ if(file.name.endsWith(".wasm") && (compositions.has(sha(file.bytes))||applications.has(sha(file.bytes))))continue;
  if(privatePaths.has(file.name) || /(?:^|\/)(?:registry|node_modules)(?:\/|$)/.test(file.name) || /\.(?:mjs|wat|wac)$/.test(file.name) || file.name.endsWith(".gitignore") || file.name.endsWith("principal-digests.json") || file.name.includes("owner.sqlite") || file.name.endsWith("lock.json") || file.name.endsWith(".routes.json"))continue;
  if(file.name.endsWith("executions.sqlite") || file.name.endsWith("executions.sqlite-journal")){
   const db=new DatabaseSync(file.path,{readOnly:true});try{

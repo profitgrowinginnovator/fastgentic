@@ -11,7 +11,7 @@ import {
   sha,
 } from "../travel/runtime.mjs";
 import { readFileSync } from "node:fs";
-export async function prepareInspectionFixture(directory, kind) {
+export async function prepareInspectionFixture(directory, kind, { execute = true } = {}) {
   const work = resolve(directory);
   await native("fastgentic", ["init", work]);
   const tenant = "synthetic-" + kind;
@@ -164,6 +164,7 @@ export async function prepareInspectionFixture(directory, kind) {
   write(input, kind === "network" ? { node: "edge-a" } : { approved: true });
   const host = join(release(), "fastgentic-host"),
     configFile = join(work, "deployment.json");
+  if (!execute) return { work, execution: null };
   const result = await native(host, [
     "run",
     configFile,

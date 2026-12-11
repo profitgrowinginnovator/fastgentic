@@ -73,7 +73,7 @@ async function restartOwned(id) {
 const end = once(child, "exit"),
   deadline = setTimeout(
     () => child.kill(),
-    ["--case-review", "--resume-legal"].includes(mode)
+    ["--case-review", "--resume-legal", "--resume-reviewed"].includes(mode)
       ? 3600000
       : mode === "--negotiation"
         ? 1800000

@@ -711,7 +711,12 @@ async fn run() -> Result<()> {
             let definition = read(&output)?["capabilities"]["itinerary"]["config"].clone();
             fs::remove_file(output)?;
             if !work.join("policy.ready").try_exists()? {
-                host.call("run","indexer","indexer",&["policy-index","local.policy-index@1"],Some(&json!({"op":"upsert","id":"travel-fares","expected":0,"access":"travel","text":fs::read_to_string(launch.assets.join("travel-fares.txt"))?.trim()}))).await?;
+                let receipt = host.call("run","indexer","indexer",&["policy-index","local.policy-index@1"],Some(&json!({"op":"upsert","id":"travel-fares","expected":0,"access":"travel","text":fs::read_to_string(launch.assets.join("travel-fares.txt"))?.trim()}))).await?;
+                if receipt["status"] != "completed" {
+                    return Err(
+                        "pinned policy indexing did not complete; website is not ready".into(),
+                    );
+                }
                 write(work.join("policy.ready"), &json!(true))?;
             }
             Site::Centre(Centre {

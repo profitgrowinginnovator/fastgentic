@@ -4,3 +4,6 @@ prs/done/Fastgentic-Conveyancing-PR-17-to-20-Expanded/tests/*-results.txt -white
 
 # Retained raw Ed25519 signatures must not be treated as terminal text.
 docs/evidence/**/*.sig binary
+
+# OCI metadata is checksum-pinned as exact bytes, including line endings.
+examples/demo-models/** -text

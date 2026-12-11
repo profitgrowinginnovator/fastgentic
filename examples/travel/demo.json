@@ -69,7 +69,8 @@
       "sha256": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
       "bytes": 45961703,
       "licence": "Apache-2.0",
-      "prerequisite": "ollama"
+      "prerequisite": "ollama",
+      "manifest": "models/all-minilm-22m.manifest"
     }
   ],
   "private_ports": [

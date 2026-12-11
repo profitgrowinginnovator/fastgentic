@@ -1,3 +1,4 @@
+import {npmNotices} from "./notices.mjs";
 // Build-time only: package the existing Network Desk and native SDK service.
 import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
@@ -43,4 +44,5 @@ copyFileSync(join(release(),"fastgentic-host"),join(out,"libexec/fastgentic/fast
 mkdirSync(join(out,"services"));
 writeFileSync(join(out,"services/network.json"),JSON.stringify({kind:"sdk-http",profile:"network",web:"network",libexec:"libexec/fastgentic"}));
 copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));
+npmNotices(out);
 console.log(JSON.stringify({output:out,components:sources.size,source_only_build:true,node_required_at_runtime:false}));

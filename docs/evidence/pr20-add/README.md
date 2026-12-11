@@ -5,7 +5,7 @@ PR-20-add is **open**. The complete GitHub-backed conveyancing and travel websit
 On Apple Silicon macOS, Rust/Cargo 1.97.0 and Node 24.18.0 (build/browser tooling only):
 
 - Native snapshot/parser/signature/schema/private-storage/download-recovery tests: 7 passed after enabling localhost access and initializing the workspace's rustls provider. Earlier attempts correctly failed at sandbox loopback binding, then exposed the missing provider initialization; both are recorded in local logs, not relabelled as passes.
-- Full native CLI suite: `cargo test --locked -p fastgentic --bin fastgentic`: **14 passed, 0 failed**; [CLI output](cli-tests.log).
+- Full native CLI suite: `cargo test --locked -p fastgentic --bin fastgentic`: **20 passed, 0 failed**; [CLI output](cli-tests.log).
 - `cargo clippy --locked -p fastgentic --all-targets -- -D warnings`: passed on the tested source slice. Formatting passed. Full final workspace/security/release checks must be rerun on the completed addendum.
 - Rebuilt the network WASM fixtures using the existing source example builder, enabling execution-history in the network SQLite provider. The first invocation failed because the qualification PATH omitted Cargo; the corrected build completed. Existing vendor C warnings remain visible in its build log.
 - Built the existing Network Desk React assets, topology/dispatch/onboarding WASMs, fresh seed database and native SDK HTTP service package using `scripts/demos/network.mjs`.
@@ -19,6 +19,18 @@ GitHub default setup still includes Rust. The main analysis at commit `c7a7a5176
 
 The missing-configuration warning occurred while faster language analyses had uploaded but the Rust result was still pending. The final PR-27 CodeQL check at its exact head also completed successfully: [check](https://github.com/profitgrowinginnovator/fastgentic/runs/150108571016). No language was removed, rule weakened, result fabricated or alert dismissed to clear it. Future release qualification must wait for the Rust result and the aggregate CodeQL check, not infer success from the faster language jobs.
 
+## Native service browser qualification — 2026-12-11
+
+These checks exercised packaged services with `PATH=/usr/bin:/bin`; Node and Chromium ran only as external qualification tools. They do not yet establish the real public GitHub prepare/run path.
+
+- [Travel](travel-browser.log): real signed Fastgentic operations, local simulated MCP suppliers, manager approval and persisted booking. Native Centre restart retained its original task, case and revision. Browser identity selection remains explicitly simulated.
+- [Execution Explorer](explorer-browser.log): signed invoice/network executions in durable stores, existing read-only React inspector and unauthorized request rejection.
+- [Invoice](invoice-browser.log): existing React website and signed WASM validator returned failed without the supplied flag and completed with it; invalid bearer returned 401. This does not independently authorize workforce actions or payment.
+- Conveyancing: [participant separation](conveyancing-browser.log), [both clients’ browser signatures and intake handoffs](conveyancing-intake-browser.log), [tracked DOCX, independent countersignature, actual Gemma research, cited embedding retrieval and retained waiting-task restart](conveyancing-deep-browser.log). The approved-enquiry carrier obtained a cross-firm receipt on its first attempt. Full continuation through completion is still running.
+- The first browser client signature exposed unsupported PKCS8 v1 encoding; fresh factory keys now use browser-compatible RFC 8410 v0. Cross-firm delivery exposed template object keys that retained source ports; both exporter and native factory now bind object keys and reject duplicates. Failed private cases remain retained, rather than silently migrated.
+- The qualified Gemma manifest is no longer served by its mutable registry tag. Exact verified manifest/config snapshots are committed as metadata-only inputs; weights remain downloaded by their original verified blob digests. No new model is silently substituted.
+- Final native CLI tests: 20 passed; formatting and CLI Clippy passed. Earlier relevant-workspace Clippy and RustSec audit passed with zero vulnerabilities and four dependency warnings (chrono unmaintained; serde/core/derive yanked). Final hosted checks remain required.
+
 ## Remaining acceptance work
 
-Implement and qualify the native conveyancing fresh-session factory, actual approved-fact carrier and operator explorer service; native Travel Operations Centre and simulated MCP suppliers; model-service lifecycle and readiness; enforced signed artifact publication; actual GitHub two-command preparation from a fresh terminal; source-change/publication/cache/rollback/concurrent multi-demo and pinned-session resume browser tests. Re-run final security and release checks, then update the root README with exact **tested** published commands. The manifests intentionally do not fall back to stale artifacts or the Node source launcher.
+Finish the full native-factory conveyancing continuation, enforce signed artifact publication, and run actual GitHub two-command preparation from a fresh terminal with a new home and no checkout-dependent environment. Verify public cached preparation, concurrent fresh sessions, independent demos and pinned resume. Then update the root README with exact tested published commands and archive the addendum only when its acceptance is evidenced. Native preview publication is held until this closure; the stable self-hosted qualification gate remains intact.

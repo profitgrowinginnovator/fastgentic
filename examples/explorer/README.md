@@ -1,5 +1,17 @@
 # Read-only local execution explorer
 
+## Prepared read-only inspector
+
+Check the [publication/qualification inventory](../../docs/demos/status.md). The compatible native preview on Apple Silicon macOS uses:
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/explorer/demo.json
+fastgentic demo run explorer
+```
+
+Use `fastgentic demo credentials explorer SESSION_ID --show` privately. The existing UI inspects real signed synthetic invoice-validation and delegated network executions through fresh read-only observer profiles. It is not an invoice approval UI. The packaged worker embeds its JavaScript engine, so users install neither Node, Python nor Bun. It requires no model. Updates, fresh cases and original-pin resume use the [generic commands](../../docs/demos/README.md).
+
+
 This source adapter reads a separately signed observer profile through the frozen
 host. It never opens the business SQLite file itself. `prepareObserver` creates a
 new profile with an explicit `execution:inspect-tenant` grant for the local

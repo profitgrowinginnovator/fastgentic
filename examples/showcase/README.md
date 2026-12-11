@@ -1,5 +1,19 @@
 # Local conveyancing showcase
 
+## Prepared native website
+
+Check the [current native qualification status](../../docs/demos/status.md) before using the download path. Matching authenticated artifacts and the public prepare/run browser test must pass before this is presented as a supported native preview. Use its compatible CLI installer on Apple Silicon macOS, with Ollama 0.40.21, 16 GB RAM and at least 8 GB free disk. Normal manual use needs no Node, Python, Bun installation, Rust/WASI toolchain or checkout. The standalone domain worker embeds its JavaScript engine; the generic CLI/factory/gateways are Rust.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/showcase/demo.json
+fastgentic demo run conveyancing
+```
+
+The website opens with six independent workspaces and an operator inspector link. Read each participant's private credential with `fastgentic demo credentials conveyancing SESSION_ID --role sale/buyer --show` (replace the audience/role as needed), using independent browser profiles. Gemma plus embeddings contain 3,384,764,363 bytes before shared-cache reuse; licence/download consent is interactive. The exact qualified metadata is shipped because the upstream Gemma `latest` tag changed; weights remain pinned, real manufacturer downloads.
+
+See the [session, credentials, signing, upload samples, update and resume guide](../../docs/demos/README.md). New runs create new cases; `demo run conveyancing --resume SESSION_ID` retains original pins and ports. Certificates expire after four hours and are never silently renewed. Native autoplay is not implemented. The separately qualified source autoplay below uses Node/Playwright; a short tour is not the complete approximately 50-minute scenario.
+
+
 This is an isolated synthetic transaction. It sends no money, registers no property and needs no paid service. Human approvals are real authenticated actions on fictional evidence. Autoplay labels its synthetic participants. Local Gemma inference is actual inference; recorded replay is a separate read-only facility.
 
 Qualified development target: Apple Silicon macOS, Node 24.18.0, Rust 1.97, the checksum-pinned WASI P3 toolchain installed by `python3 scripts/install-p3-toolchain.py`, Ollama and the pinned local model cache. See [qualification evidence](../../docs/evidence/PR-20.md) for exact host/compiler pins and measured limits. Other platforms and public cloud deployment are unqualified.

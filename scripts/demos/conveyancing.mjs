@@ -1,3 +1,5 @@
+import {modelMetadata} from "./model-metadata.mjs";
+import {npmNotices} from "./notices.mjs";
 // Publisher-only assembly. Manual users execute the authenticated native artifacts.
 import {execFileSync} from "node:child_process";
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync,cpSync} from "node:fs";
@@ -22,4 +24,8 @@ mkdirSync(join(out,"notices/bun"),{recursive:true});copyFileSync(resolve(notices
 execFileSync(resolve(bun),["build",join(root,"examples/showcase/prepared/worker.mjs"),"--target=bun","--outfile",join(out,"notices/bun/worker.bundle.mjs")],{stdio:"inherit",timeout:180000});
 writeFileSync(join(out,"notices/bun/RELINK.md"),`The worker embeds Bun 1.4.5 and JavaScriptCore. See LICENSE.md for all upstream notices and LGPL relinking requirements.\n\nApplication source is bundled in worker.bundle.mjs and in this Fastgentic source snapshot. Bun source: https://github.com/oven-sh/bun/tree/bun-v1.4.5 . Follow the upstream LICENSE.md instructions to rebuild Bun with modified JavaScriptCore, then run the rebuilt Bun with:\n\nbun build ${flags.join(" ")} worker.bundle.mjs --outfile conveyancing-worker\n\nThis permits replacement/relinking of the runtime; it is not an MIT-only binary.\n`);
 copyFileSync(join(root,"scripts/demos/toolchain.json"),join(out,"notices/demo-toolchain.json"));copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));
+cpSync(join(root,"examples/conveyancing/buyerlegal/documents"),join(out,"samples/contract"),{recursive:true});
+cpSync(join(root,"examples/conveyancing/knowledge/documents"),join(out,"samples/case"),{recursive:true});
+modelMetadata(out,"examples/showcase/demo.json");
+npmNotices(out);
 console.log(JSON.stringify({output:out,manual_requires_node:false,manual_requires_python:false,embedded_javascript_runtime:"Bun 1.4.5; signed worker artifact",generic_platform:"Rust"}));
