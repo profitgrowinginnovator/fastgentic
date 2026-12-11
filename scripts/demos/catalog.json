@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "build_variants": [
+    "invoice-ai",
+    "conveyancing",
+    "audited-workforce",
+    "travel",
+    "parallel",
+    "advisory",
+    "federation",
+    "explorer",
+    "network",
+    "demo-runtime"
+  ],
+  "demos": [
+    {
+      "id": "conveyancing",
+      "manifest": "examples/showcase/demo.json",
+      "builder": {
+        "script": "scripts/demos/conveyancing-source.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$bun",
+          "$bun_license"
+        ]
+      },
+      "browser": "conveyancing-native-browser.mjs",
+      "extra_browsers": [
+        "conveyancing-intake-browser.mjs",
+        "conveyancing-deep-browser.mjs"
+      ],
+      "full_qualification": "conveyancing-full-check.mjs"
+    },
+    {
+      "id": "travel",
+      "manifest": "examples/travel/demo.json",
+      "builder": {
+        "script": "scripts/demos/travel-source-package.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$worker"
+        ]
+      },
+      "browser": "travel-native-browser.mjs",
+      "extra_browsers": []
+    },
+    {
+      "id": "network",
+      "manifest": "examples/network/demo.json",
+      "builder": {
+        "script": "scripts/demos/network.mjs",
+        "arguments": [
+          "$output",
+          "$cli"
+        ]
+      },
+      "browser": "network-browser-check.mjs",
+      "extra_browsers": []
+    },
+    {
+      "id": "explorer",
+      "manifest": "examples/explorer/demo.json",
+      "builder": {
+        "script": "scripts/demos/explorer.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$bun",
+          "$bun_license"
+        ]
+      },
+      "browser": "explorer-native-browser.mjs",
+      "extra_browsers": []
+    },
+    {
+      "id": "invoice",
+      "manifest": "examples/invoice/demo.json",
+      "builder": {
+        "script": "scripts/demos/invoice.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli"
+        ]
+      },
+      "browser": "invoice-native-browser.mjs",
+      "extra_browsers": []
+    }
+  ]
+}

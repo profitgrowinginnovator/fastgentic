@@ -34,6 +34,13 @@ struct Cli {
 #[derive(Subcommand, Serialize)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 enum Action {
+    #[command(hide = true)]
+    DemoService { descriptor: PathBuf },
+    /// Prepare and supervise immutable, publisher-authenticated local demos.
+    Demo {
+        #[command(subcommand)]
+        action: operations::demo::DemoAction,
+    },
     /// Create a project. Example: fastgentic init hello
     Init {
         directory: PathBuf,

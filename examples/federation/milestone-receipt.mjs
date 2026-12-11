@@ -1,10 +1,11 @@
+import { preparedAddress } from "../demo-endpoint.mjs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
 import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
 
 export const milestonePeer = {
   role: "coordinator",
-  address: "127.0.0.1:49553",
+  address: preparedAddress("127.0.0.1:49553"),
   target: "receive_milestone",
   route: "coordinator_milestones",
 };

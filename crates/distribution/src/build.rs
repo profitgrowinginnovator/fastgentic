@@ -227,31 +227,37 @@ fn assemble(
             }
         }
     }
-    let travel = Path::new("examples/travel");
-    let out = lib.join("examples/travel");
-    for entry in fs::read_dir(travel)? {
-        let entry = entry?;
-        if entry.path().extension().is_some_and(|s| s == "json") {
-            copy(entry.path(), out.join(entry.file_name()))?;
+    for source in [
+        Path::new("examples/travel"),
+        Path::new("examples/conveyancing/buyerfunding"),
+    ] {
+        let out = lib
+            .join("examples")
+            .join(source.file_name().ok_or("missing example name")?);
+        for entry in fs::read_dir(source)? {
+            let entry = entry?;
+            if entry.path().extension().is_some_and(|s| s == "json") {
+                copy(entry.path(), out.join(entry.file_name()))?;
+            }
         }
-    }
-    copy(travel.join("statements"), out.join("statements"))?;
-    copy(lib.join("registry"), out.join("registry"))?;
-    let reg = out.join("registry/sor.extension.json");
-    let mut data = read(&reg)?;
-    let mut grants = vec![String::from("invoke:sql"), String::from("fs:sql")];
-    let mut names = BTreeSet::new();
-    for e in fs::read_dir(out.join("statements"))? {
-        let p = e?.path();
-        if p.extension().is_some_and(|s| s == "sql") {
-            names.insert(format!("sql:{}", p.file_stem().unwrap().to_string_lossy()));
+        copy(source.join("statements"), out.join("statements"))?;
+        copy(lib.join("registry"), out.join("registry"))?;
+        let reg = out.join("registry/sor.extension.json");
+        let mut data = read(&reg)?;
+        let mut grants = vec![String::from("invoke:sql"), String::from("fs:sql")];
+        let mut names = BTreeSet::new();
+        for e in fs::read_dir(out.join("statements"))? {
+            let p = e?.path();
+            if p.extension().is_some_and(|s| s == "sql") {
+                names.insert(format!("sql:{}", p.file_stem().unwrap().to_string_lossy()));
+            }
         }
+        grants.extend(names);
+        data["permissions"] = json!(grants);
+        write(reg, &data)?;
+        rusqlite::Connection::open(out.join("seed.sqlite"))?
+            .execute_batch(&fs::read_to_string(source.join("schema.sql"))?)?;
     }
-    grants.extend(names);
-    data["permissions"] = json!(grants);
-    write(reg, &data)?;
-    rusqlite::Connection::open(out.join("seed.sqlite"))?
-        .execute_batch(&fs::read_to_string(travel.join("schema.sql"))?)?;
     copy("LICENSE", release.join("LICENSE"))?;
     notices(&release.join("notices"), target)?;
     let seed_notices = base

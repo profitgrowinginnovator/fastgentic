@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "id": "conveyancing",
+  "version": "0.1.0",
+  "description": "Six independent conveyancing workspaces with signed WASM, role credentials, human approvals, real local Gemma/embedding inference and a read-only operator explorer. Synthetic case and organisations.",
+  "platforms": [
+    "macos-aarch64"
+  ],
+  "publication": "demo-publications",
+  "services": [
+    {
+      "id": "factory",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/factory.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "p49273",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/models.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "website",
+      "kind": "native-worker",
+      "artifact": "bin/conveyancing-worker",
+      "config": "services/website.json",
+      "depends_on": [
+        "factory",
+        "p49273"
+      ],
+      "readiness_seconds": 600,
+      "frontend": true
+    }
+  ],
+  "models": [
+    {
+      "name": "gemma3:latest",
+      "sha256": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "bytes": 3338802660,
+      "licence": "Gemma terms: https://ai.google.dev/gemma/terms",
+      "prerequisite": "ollama",
+      "manifest": "models/gemma3-latest.manifest"
+    },
+    {
+      "name": "all-minilm:22m",
+      "sha256": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+      "bytes": 45961703,
+      "licence": "Apache-2.0",
+      "prerequisite": "ollama",
+      "manifest": "models/all-minilm-22m.manifest"
+    }
+  ],
+  "private_ports": [
+    "advice",
+    "explorer",
+    "funding",
+    "legal",
+    "p49271",
+    "p49539",
+    "p49540",
+    "p49541",
+    "p49542",
+    "p49543",
+    "p49544",
+    "p49545",
+    "p49546",
+    "p49547",
+    "p49548",
+    "p49549",
+    "p49550",
+    "p49551",
+    "p49552",
+    "p49553",
+    "p49554",
+    "p49555",
+    "p49556",
+    "portfolio",
+    "seller"
+  ],
+  "actions": [
+    {
+      "id": "lawyer-request",
+      "artifact": "bin/conveyancing-worker",
+      "description": "Produce an unsigned pinned request for the human client to review and sign."
+    },
+    {
+      "id": "import-instruction",
+      "artifact": "bin/conveyancing-worker",
+      "description": "Verify and relay a separately human-signed client instruction."
+    },
+    {
+      "id": "import-legal-authority",
+      "artifact": "bin/conveyancing-worker",
+      "description": "Verify and relay separately human-signed exchange authority."
+    }
+  ]
+}

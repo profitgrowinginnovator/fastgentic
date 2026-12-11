@@ -24,7 +24,7 @@ export const workspaces = [
   { folder: "portfolio", app: "estatefirm", label: "Estate portfolio" },
   { folder: "advice", app: "buyer-firm", label: "Cited advice" },
 ];
-export async function startWorkbench(entries, web, procs) {
+export async function startWorkbench(entries, web, procs, additionalLinks = []) {
   const temp = mkdtempSync(join(tmpdir(), "willow-workbench-"));
   try {
     copyFileSync(join(web, "app.js"), join(temp, "app.js"));
@@ -37,7 +37,7 @@ export async function startWorkbench(entries, web, procs) {
     writeFileSync(join(temp, "index.html"), template);
     const gateways = [];
     let closing = false;
-    for (const { label, work, app } of entries) {
+    for (const { label, work, app, port: requestedPort = 0 } of entries) {
       let child,
         currentExit,
         tokenDigest,
@@ -138,7 +138,7 @@ export async function startWorkbench(entries, web, procs) {
         gateway.pid = child.pid;
         gateway.generation++;
       }
-      let initialPort = 0;
+      let initialPort = requestedPort;
       if (existsSync(ownerFile)) {
         const previous = JSON.parse(readFileSync(ownerFile, "utf8"));
         if (
@@ -153,6 +153,7 @@ export async function startWorkbench(entries, web, procs) {
             previous.port > 65535
           )
             throw Error("Invalid retained listener port");
+          if (requestedPort && requestedPort !== previous.port) throw Error("Prepared session listener port differs from its original pin");
           initialPort = previous.port;
         }
       }
@@ -219,7 +220,8 @@ export async function startWorkbench(entries, web, procs) {
       };
       gateways.push(gateway);
     }
-    const links = gateways
+    if(additionalLinks.length>8 || additionalLinks.some(link=>!/^http:\/\/127\.0\.0\.1:[0-9]+$/.test(link.url) || !/^[A-Za-z0-9 -]{1,80}$/.test(link.label)))throw Error("Invalid additional local workspace link");
+    const links = [...gateways,...additionalLinks]
       .map(
         (g) => '<a rel="noreferrer" href="' + g.url + '">' + g.label + "</a>",
       )

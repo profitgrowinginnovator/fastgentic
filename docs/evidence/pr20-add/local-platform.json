@@ -1,0 +1,11 @@
+{
+  "os": "macOS 26.1",
+  "architecture": "aarch64",
+  "memory_gib": 16,
+  "rust": "1.97.0 (2d8144b78 2026-07-07)",
+  "node": "24.18.0",
+  "playwright": "1.61.0",
+  "chromium": "149.0.7827.55",
+  "ollama": "0.40.21",
+  "manual_runtime_requires_node_python_bun": false
+}

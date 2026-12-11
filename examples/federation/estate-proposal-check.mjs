@@ -1,3 +1,4 @@
+import { preparedAddress } from "../demo-endpoint.mjs";
 // The sender verifies only its own records. The estate agent owns a separate price projection.
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -13,7 +14,7 @@ if (!estate || (mode && mode !== "--deliver"))
 const row = currentBuyerProposal(buyer, id);
 const receive = () =>
   host(join(estate, "estatefirm"), "run", "a2a_peer", "a2a", "adapter.a2a@1", {
-    listen: "127.0.0.1:49541",
+    listen: preparedAddress("127.0.0.1:49541"),
   });
 const [send] = await Promise.all([
   connectPeer(join(estate, "buyer-peer.json")),

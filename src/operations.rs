@@ -1,5 +1,7 @@
 mod bundle;
 mod cloud;
+pub(crate) mod demo;
+mod demo_factory;
 mod image;
 mod local;
 mod profile;
@@ -397,6 +399,13 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
     )
 }
 pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
+    if let Action::DemoService { descriptor } = &cli.command {
+        demo::service(descriptor).await?;
+        return Ok(Some(Value::Null));
+    }
+    if let Action::Demo { action } = &cli.command {
+        return Ok(Some(demo::operate(action).await?));
+    }
     if let Action::CloudPreflight { project } = &cli.command {
         let report = cloud::preflight(project).await?;
         if report["activation_risks"]

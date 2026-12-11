@@ -1,3 +1,4 @@
+import { preparedPort } from "../demo-endpoint.mjs";
 // The sender needs the public destination and a signed notice, never the recipient's database.
 import { connectPeer } from "./peer-client.mjs";
 import { read } from "../travel/runtime.mjs";
@@ -11,8 +12,8 @@ export async function deliverReadiness(proof, connection) {
   const statement = JSON.parse(proof.document),
     peer = read(connection);
   const expectedPort = new Map([
-    [recipient("buyer"), 49556],
-    [recipient("seller"), 49555],
+    [recipient("buyer"), preparedPort(49556)],
+    [recipient("seller"), preparedPort(49555)],
   ]).get(statement.recipient);
   if (
     !expectedPort ||

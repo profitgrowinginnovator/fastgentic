@@ -6,6 +6,10 @@ Fastgentic is a fast, security-focused agentic framework for business workflows.
 
 The [local conveyancing showcase](examples/showcase/README.md) combines five authenticated perspectives, independent firms, real document review and an operator explorer. Its [PR-20 evidence](docs/evidence/PR-20.md) records completed local qualification and measured limits.
 
+## Try the demos
+
+The full [conveyancing website](#buy-a-house-run-the-full-conveyancing-website) and [Travel Operations Centre](examples/travel/centre/README.md) currently use the qualified source-development paths below. The GitHub-backed native `demo prepare` / `demo run` workflow is being implemented in [PR-20-add](prs/PR-20-add-GitHub-Two-Command-Demos.md); it is not yet a published, qualified replacement. See the [demo inventory and remaining work](docs/demos/status.md) and [native manifest guide](docs/demos/README.md). Installing the older stable CLI does not provide these new subcommands.
+
 ## What you can build
 
 | When your application needs to…                  | Use Fastgentic to…                                                                                                                                                                                                                      |

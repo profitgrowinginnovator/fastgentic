@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "explorer",
+  "version": "0.1.0",
+  "description": "Existing read-only execution explorer with real signed synthetic invoice validation and delegated network lookup. It is not an invoice approval website.",
+  "platforms": [
+    "macos-aarch64"
+  ],
+  "publication": "demo-publications",
+  "services": [
+    {
+      "id": "factory",
+      "kind": "native-worker",
+      "artifact": "bin/fastgentic",
+      "config": "services/factory.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": false
+    },
+    {
+      "id": "website",
+      "kind": "native-worker",
+      "artifact": "bin/explorer-worker",
+      "config": "services/website.json",
+      "depends_on": [
+        "factory"
+      ],
+      "readiness_seconds": 600,
+      "frontend": true
+    }
+  ],
+  "models": [],
+  "private_ports": [
+    "p49271",
+    "p49312",
+    "p49313"
+  ]
+}

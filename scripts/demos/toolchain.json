@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "build_only": {
+    "bun": {
+      "version": "1.4.5",
+      "platform": "darwin-aarch64",
+      "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip",
+      "sha256": "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10",
+      "licence": "Bun MIT; embedded JavaScriptCore LGPL and upstream dependency notices; bundled source and relinking instructions included",
+      "licence_sha256": "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd"
+    }
+  },
+  "manual_runtime": "Signed standalone carrier includes its JavaScript engine; no Node, Python or Bun installation is required. Generic CLI, factory, gateways, model supervision and travel service are Rust."
+}
