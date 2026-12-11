@@ -1,4 +1,8 @@
 import {
+  installMilestoneReceipt,
+  milestonePeer,
+} from "../../federation/milestone-receipt.mjs";
+import {
   datePeers,
   installEstateDates,
 } from "../../federation/date-consent.mjs";
@@ -79,6 +83,7 @@ try {
     addPeerProposal(stage, rec);
     addEstateConsent(stage, rec);
     installEstateDates(stage, rec);
+    installMilestoneReceipt(stage, rec);
   }
   write(join(stage, "records.json"), rec);
   write(join(stage, "application.json"), {
@@ -133,6 +138,7 @@ try {
   if (inbox) {
     identities.a2a_peer = inbox.identity;
     for (const { role, address, target, route } of [
+      milestonePeer,
       ...decisionPeers.map((p) => ({
         ...p,
         target: p.role + "_price_decision",

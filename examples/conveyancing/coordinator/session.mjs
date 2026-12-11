@@ -1,3 +1,4 @@
+import { proposalRoute } from "../../federation/linked-proposal.mjs";
 import { offerMessage } from "./offer-message.mjs";
 import { existsSync } from "node:fs";
 import { createPublicKey, randomUUID, sign, verify } from "node:crypto";
@@ -20,6 +21,7 @@ export async function prepare(
   { source = defaultSource, configureIdentities, createCase = true } = {},
 ) {
   const records = read(join(source, "records.json")).capabilities;
+  const intake = proposalRoute(records);
   const flow = read(join(source, "application.json")).capabilities.agree;
   const identities = {
     engine: {
@@ -30,10 +32,7 @@ export async function prepare(
     buyerfirm: {
       actor: "buyer-firm-inbox",
       tenant,
-      scopes: [
-        "invoke:receive_proposal",
-        ...records.receive_proposal.permissions,
-      ],
+      scopes: ["invoke:" + intake, ...records[intake].permissions],
     },
     store: {
       actor: "store",

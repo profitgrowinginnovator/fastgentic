@@ -93,6 +93,22 @@
             "description": "Receive a dated instruction for the current accepted offer."
           },
           "message_id_field": "date_id"
+        },
+        "127.0.0.1:49553": {
+          "target": "receive_milestone",
+          "contract": "estatefirm.receive_milestone@1",
+          "structured": {
+            "schema": "fastgentic.sale-milestone@1",
+            "peer": "coordinator-firm",
+            "resource_field": "case_id",
+            "resource": "FG-CONV-001"
+          },
+          "discovery": {
+            "name": "Estate transaction milestones",
+            "version": "1",
+            "description": "Receive exchange and completion notices for the appointed estate firm."
+          },
+          "message_id_field": "milestone_id"
         }
       }
     }

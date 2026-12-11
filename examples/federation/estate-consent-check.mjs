@@ -1,3 +1,4 @@
+import { installMilestoneReceipt } from "./milestone-receipt.mjs";
 import { installEstateDates } from "./date-consent.mjs";
 // Exercise the exact SQL installed in the signed application, including replay after agreement.
 import assert from "node:assert/strict";
@@ -27,6 +28,7 @@ try {
   addPeerProposal(stage, records);
   addEstateConsent(stage, records);
   installEstateDates(stage, records);
+  installMilestoneReceipt(stage, records);
   db.exec(readFileSync(schema, "utf8"));
   const id = "FG-CONV-001",
     price = 61500000;
@@ -123,6 +125,20 @@ try {
   assert.equal(matched(), undefined);
   propose("buyer", 2, 32, "d3");
   assert.equal(matched().day, 32);
+  const notice = (phase, key, day = 32, source = "p3") =>
+    call("receive_milestone", id, 3, price, source, day, phase, key.repeat(64));
+  assert.equal(notice("completed", "a").status, "denied");
+  assert.equal(notice("exchanged", "b", 31).status, "denied");
+  assert.equal(notice("exchanged", "b", 32, "p2").status, "denied");
+  const exchanged = notice("exchanged", "b");
+  assert.deepEqual(notice("exchanged", "b"), exchanged);
+  assert.equal(notice("exchanged", "c").status, "denied");
+  const completed = notice("completed", "a");
+  assert.deepEqual(notice("completed", "a"), completed);
+  assert.equal(db.prepare("SELECT count(*) n FROM peer_milestone").get().n, 2);
+  console.log(
+    "Estate milestone receipts required matched current terms, day and prior exchange. Replays preserved two receipts.",
+  );
   assert.deepEqual(propose("buyer", 1, 30, "d1"), first);
   assert.equal(matched().buyer_receipt, "d3");
   assert.throws(

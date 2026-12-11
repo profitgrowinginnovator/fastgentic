@@ -2,10 +2,16 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 export function recordInstaller(stage, definitions, entity, key, types) {
   const fields = (names) => Object.fromEntries(names.map((n) => [n, types[n]]));
-  return function capability(name, inputs, outputs, sql) {
+  return function capability(
+    name,
+    inputs,
+    outputs,
+    sql,
+    statementPrefix = name,
+  ) {
     const statements = [];
     for (const [mode, query] of sql) {
-      const id = name + "_" + mode;
+      const id = statementPrefix + "_" + mode;
       writeFileSync(join(stage, "statements", id + ".sql"), query);
       statements.push({
         id,

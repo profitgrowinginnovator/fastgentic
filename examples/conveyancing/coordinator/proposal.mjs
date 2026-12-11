@@ -1,3 +1,4 @@
+import { proposalRoute } from "../../federation/linked-proposal.mjs";
 // The sender runs with buyer-firm authority. Only the signed projection crosses firms.
 import { sign, verify, createPublicKey } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -140,17 +141,27 @@ export async function receive(dir, envelope, apply) {
   )
     throw Error("Unauthorised proposal");
   if (apply) return apply({ case_id, revision, price_pence }, execution);
+  const intakeRoute = proposalRoute(read(join(dir, "deployment.json")).routes);
+  const linked = intakeRoute !== "receive_proposal";
+  const route = intakeRoute;
+  const terms = { case_id, revision, price_pence };
   let r = await host(
     dir,
     "run",
     "buyerfirm",
-    "receive_proposal",
-    "coordinator.receive_proposal@1",
-    { case_id, revision, price_pence },
+    route,
+    "coordinator." + route + "@1",
+    linked ? { ...terms, proposal_id: execution } : terms,
   );
   for (let i = 0; i < 16 && r.status === "runnable"; i++)
     r = await host(dir, "resume", "buyerfirm", r.execution);
   if (r.status !== "completed")
     throw Error("Proposal delivery failed: " + r.failure);
-  return JSON.parse(r.output_json);
+  const receipt = JSON.parse(r.output_json);
+  if (route === "record_buyer_offer") {
+    if (receipt.proposal_id !== execution)
+      throw Error("Different proposal receipt");
+    return terms;
+  }
+  return receipt;
 }

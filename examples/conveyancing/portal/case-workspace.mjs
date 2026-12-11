@@ -14,6 +14,8 @@ import { addDateProposals } from "./date-records.mjs";
 import { addOfferInbox } from "./offer-records.mjs";
 import { issueCredentials } from "./credentials.mjs";
 
+import { installLinkedProposal } from "../../federation/linked-proposal.mjs";
+
 export async function prepareCaseWorkspace(work, createCase = false) {
   const stage = mkdtempSync(join(work, "authoring-"));
   const dir = join(work, "coordinator");
@@ -46,6 +48,8 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       view.config.outputs[field] = field;
     }
     definitions.capabilities.assigned_case = view;
+    delete definitions.capabilities.receive_proposal;
+    installLinkedProposal(stage, definitions, true);
     addOfferInbox(stage, definitions);
     addDateProposals(stage, definitions);
     appendFileSync(

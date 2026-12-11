@@ -1,6 +1,8 @@
+import { proposalRoute } from "./linked-proposal.mjs";
 // Inspect a coordinator's own transaction. No authority is transferred by this inspection.
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { read } from "../travel/runtime.mjs";
 import { authorisedOutput, query } from "./price-delivery.mjs";
 
 export function verifiedMilestone(firm, proposal, phase, execution) {
@@ -32,15 +34,38 @@ export function verifiedMilestone(firm, proposal, phase, execution) {
   );
   if (!row || receipt.event !== phase)
     throw Error("No matching current milestone");
+  const intakeRoute = proposalRoute(read(join(firm, "deployment.json")).routes);
+  const linked = intakeRoute !== "receive_proposal";
   const terms = authorisedOutput(
     firm,
     proposal,
-    "receive_proposal",
+    intakeRoute,
     "coordinator",
     "buyerfirm",
   );
-  if (!["case_id", "revision", "price_pence"].every((k) => terms[k] === row[k]))
+  if (
+    intakeRoute !== "record_buyer_offer" &&
+    !["case_id", "revision", "price_pence"].every((k) => terms[k] === row[k])
+  )
     throw Error("The coordinator proposal does not match this milestone");
+  if (linked) {
+    const source = query(
+      db,
+      "SELECT proposal_id FROM peer_offer_source WHERE case_id=? AND revision=? AND price_pence=?",
+      row.case_id,
+      row.revision,
+      row.price_pence,
+    );
+    if (!source || source.proposal_id !== terms.proposal_id)
+      throw Error("No matching signed buyer proposal");
+    return {
+      ...row,
+      proposal_id: source.proposal_id,
+      coordinator_proposal_execution: proposal,
+      phase,
+      execution,
+    };
+  }
   return { ...row, coordinator_proposal_execution: proposal, phase, execution };
 }
 if (

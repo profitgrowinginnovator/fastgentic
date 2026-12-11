@@ -164,3 +164,13 @@ node examples/federation/deliver-linked-proposal.mjs BUYER_FUNDING_WORKSPACE wil
 ```
 
 The replay returns the original receipt, including the originating buyer execution.
+
+### Acknowledge exchange and completion
+
+Use a newly prepared visitor transaction and a federated estate portfolio which has accepted that transaction’s original buyer proposal and matched both completion-day instructions. The coordinator intake execution is the receipt for `record_buyer_offer`. The exchange and completion IDs come from the same coordinator. On a portfolio with no milestone receipts, run the ordered-delivery qualification.
+
+```sh
+node examples/federation/milestone-delivery-check.mjs willow-visitor/sale/coordinator INTAKE_EXECUTION EXCHANGE_EXECUTION COMPLETION_EXECUTION "$ESTATE_PORTAL"
+```
+
+The check opens replacement A2A listeners, attempts completion out of order, and sends both milestones twice. The estate projection retains its own receipts. The private legal and settlement dossiers stay with the coordinator.

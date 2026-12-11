@@ -1,3 +1,4 @@
+import { proposalRoute } from "../../federation/linked-proposal.mjs";
 // Developer-operated transfer for two private, synthetic workspaces on this machine.
 import { DatabaseSync } from "node:sqlite";
 import { createPrivateKey } from "node:crypto";
@@ -106,14 +107,18 @@ export async function relayProposal(buyer, coordinator) {
     dest.close();
     store.close();
   }
-  if (id)
-    return transfer(buyer, coordinator, id, (body) =>
-      invokeDelivery(
-        coordinator,
-        "coordinator",
-        "buyerfirm",
-        "receive_proposal",
-        body,
-      ),
-    );
+  if (!id) return;
+  const intakeRoute = proposalRoute(
+    read(join(coordinator, "deployment.json")).routes,
+  );
+  const linked = intakeRoute !== "receive_proposal";
+  return transfer(buyer, coordinator, id, (terms, verifiedSource) =>
+    invokeDelivery(
+      coordinator,
+      "coordinator",
+      "buyerfirm",
+      intakeRoute,
+      linked ? { ...terms, proposal_id: verifiedSource } : terms,
+    ),
+  );
 }
