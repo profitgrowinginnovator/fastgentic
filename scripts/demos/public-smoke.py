@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,19 @@ cwd.mkdir()
 env = {"HOME": str(home), "PATH": str(binary) + ":/usr/bin:/bin", "TMPDIR": str(home)}
 catalog = json.loads((root / "scripts/demos/catalog.json").read_text())["demos"]
 children = []
+# Browser automation is external tooling, not a runtime dependency. Copy only
+# standalone drivers and Playwright outside the disposable checkout so genuine
+# CLI/services cannot accidentally succeed by reading source/build outputs.
+tooling = Path(tempfile.mkdtemp(prefix="fastgentic-public-browser-tools-"))
+(tooling / "scripts/demos").mkdir(parents=True)
+(tooling / "sdk/node_modules").mkdir(parents=True)
+(tooling / "sdk/package.json").write_text("{}")
+for package in ("playwright", "playwright-core"):
+    shutil.copytree(root / "sdk/node_modules" / package, tooling / "sdk/node_modules" / package)
+for entry in catalog:
+    shutil.copy2(root / "scripts/demos" / entry["browser"], tooling / "scripts/demos" / entry["browser"])
+checkout_mode = stat.S_IMODE(root.stat().st_mode)
+checkout_disabled = False
 
 def cli(*args, timeout=1200):
     result = subprocess.run([str(binary / "fastgentic"), "--json", "demo", *args], cwd=cwd, env=env,
@@ -78,6 +92,14 @@ def stop(child):
         raise RuntimeError("Owned supervisor did not stop cleanly")
 
 try:
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        if not os.environ.get("GITHUB_RUN_ID") or Path(os.environ.get("GITHUB_WORKSPACE", "")).resolve() != root:
+            raise RuntimeError("Checkout isolation requires the disposable GitHub Actions workspace")
+        # CI checks out source for publishing. Deny access while exercising the
+        # installed application, then restore it even when qualification fails.
+        # Never change permissions on a user's normal development checkout.
+        root.chmod(0)
+        checkout_disabled = True
     first_network = None
     conveyancing_live = None
     for entry in catalog:
@@ -98,7 +120,7 @@ try:
         if repeated.get("cache") != "verified" or repeated["version"] != prepared["version"]:
             raise RuntimeError("Repeated public preparation did not reuse the exact verified installation")
         child, session, record = start(entry)
-        subprocess.run([node, str(root / "scripts/demos" / entry["browser"]), str(session)], check=True, timeout=900)
+        subprocess.run([node, str(tooling / "scripts/demos" / entry["browser"]), str(session)], cwd=tooling, check=True, timeout=900)
         if demo == "network":
             other, second, second_record = start(entry)
             if session == second or set(record["ports"].values()) & set(second_record["ports"].values()):
@@ -143,8 +165,13 @@ try:
     stop(resumed)
     print(json.dumps({"public_github_smoke": "passed", "demos": len(catalog),
                       "concurrent_network_sessions": 2, "cross_demo_pin_isolation": True,
+                      "source_checkout_access_disabled": checkout_disabled,
                       "private_evidence": str(home)}), flush=True)
 finally:
+    # Restore before cleanup so an unexpected child failure cannot leave the CI
+    # workspace unreadable for later steps or post-job artifact/cache handling.
+    if checkout_disabled:
+        root.chmod(checkout_mode)
     for child, log in reversed(children):
         if child.poll() is None:
             child.send_signal(signal.SIGINT)

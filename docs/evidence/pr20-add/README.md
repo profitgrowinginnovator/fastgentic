@@ -2,10 +2,10 @@
 
 PR-20-add is **open**. The complete GitHub-backed conveyancing and travel websites are not qualified, and no new release has been published for this addendum.
 
-On Apple Silicon macOS, Rust/Cargo 1.97.0 and Node 24.18.0 (build/browser tooling only):
+On Apple Silicon macOS 26.1 (16 GB RAM), Chromium 149.0.7827.55 / Playwright 1.61.0, Rust/Cargo 1.97.0 and Node 24.18.0 (build/browser tooling only):
 
 - Native snapshot/parser/signature/schema/private-storage/download-recovery tests: 7 passed after enabling localhost access and initializing the workspace's rustls provider. Earlier attempts correctly failed at sandbox loopback binding, then exposed the missing provider initialization; both are recorded in local logs, not relabelled as passes.
-- Full native CLI suite: `cargo test --locked -p fastgentic --bin fastgentic`: **20 passed, 0 failed**; [CLI output](cli-tests.log).
+- Full native CLI suite: `cargo test --locked -p fastgentic --bin fastgentic`: **21 passed, 0 failed**; [CLI output](cli-tests.log).
 - `cargo clippy --locked -p fastgentic --all-targets -- -D warnings`: passed on the tested source slice. Formatting passed. Full final workspace/security/release checks must be rerun on the completed addendum.
 - Rebuilt the network WASM fixtures using the existing source example builder, enabling execution-history in the network SQLite provider. The first invocation failed because the qualification PATH omitted Cargo; the corrected build completed. Existing vendor C warnings remain visible in its build log.
 - Built the existing Network Desk React assets, topology/dispatch/onboarding WASMs, fresh seed database and native SDK HTTP service package using `scripts/demos/network.mjs`.
@@ -29,7 +29,7 @@ These checks exercised packaged services with `PATH=/usr/bin:/bin`; Node and Chr
 - Conveyancing: [participant separation](conveyancing-browser.log), [both clients’ browser signatures and intake handoffs](conveyancing-intake-browser.log), [tracked DOCX, independent countersignature, actual Gemma research, cited embedding retrieval and retained waiting-task restart](conveyancing-deep-browser.log). The approved-enquiry carrier obtained a cross-firm receipt on its first attempt. The [full continuation](conveyancing-full-continuation.log) passed: two independent client decisions, two verified lawyer signatures, two remote acknowledgements, two estate milestones and four local completion events. Payment-safety hold, key-handover restart/recovery and title registration were exercised against the same retained native-factory case. The prepared frontend SHA-256 remained `eff20edd4f0105cb80673f3f5e65f2734de642b8f62287b2d63f2a9b65135418`.
 - The first browser client signature exposed unsupported PKCS8 v1 encoding; fresh factory keys now use browser-compatible RFC 8410 v0. Cross-firm delivery exposed template object keys that retained source ports; both exporter and native factory now bind object keys and reject duplicates. Failed private cases remain retained, rather than silently migrated.
 - The qualified Gemma manifest is no longer served by its mutable registry tag. Exact verified manifest/config snapshots are committed as metadata-only inputs; weights remain downloaded by their original verified blob digests. No new model is silently substituted.
-- Final native CLI tests: 20 passed; formatting and CLI Clippy passed. Earlier relevant-workspace Clippy and RustSec audit passed with zero vulnerabilities and four dependency warnings (chrono unmaintained; serde/core/derive yanked). Final hosted checks remain required.
+- Final native CLI tests: 21 passed; formatting and CLI Clippy passed. Earlier relevant-workspace Clippy and RustSec audit passed with zero vulnerabilities and four dependency warnings (chrono unmaintained; serde/core/derive yanked). Final hosted checks remain required.
 
 Actual service-level screenshots: [travel booking](travel-completed.png), [invoice validation](invoice-validation.png), [execution explorer](execution-explorer.png), [cited conveyancing advice](conveyancing-cited-advice.png). These are synthetic local cases, not public prepare/run proof.
 
