@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '37 5 * * 1'
+    - cron: "37 5 * * 1"
 permissions:
   contents: read
 jobs:
@@ -38,6 +38,7 @@ jobs:
           npm ci --prefix examples/travel/mcp --ignore-scripts
           npm test --prefix examples/travel/mcp
       - run: python3 scripts/binstall/test_cache.py -v
+      - run: python3 scripts/pr13/test_security_boundaries.py
   security:
     name: Security audit
     runs-on: ubuntu-latest

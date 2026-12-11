@@ -22,7 +22,7 @@ def serve(work):
             "--port",
             "0",
             "--state-dir",
-            os.path.relpath(work / "state"),
+            work / "state",
         ],
         stdout=subprocess.PIPE,
         text=True,

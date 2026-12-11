@@ -1,0 +1,11 @@
+error: no test target named `execution` in `fastgentic-kernel` package
+help: available test targets:
+    execution_store
+    invoice
+    invoice_ai
+    local_profile
+    network_definition
+    resource_admission
+    resource_growth
+    scoped_files
+    signed_runtime

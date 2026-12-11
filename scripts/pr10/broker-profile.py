@@ -75,7 +75,7 @@ def qualify(work, wasm, state, database, address, ca, password, cli):
         binding = work / name
         binding.mkdir()
         (binding / "ca.der").write_bytes(ssl.PEM_cert_to_DER_cert(ca.read_text()))
-        (binding / "password").write_text(password)
+        pg["write_binding_password"](binding, password)
         write(
             binding / "config.json",
             dict(

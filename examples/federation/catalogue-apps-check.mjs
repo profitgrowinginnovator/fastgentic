@@ -47,7 +47,7 @@ async function test() {
     );
     assert.ok(packed.length <= 256 * 1024);
     const executable = gunzipSync(packed, { maxOutputLength: 1024 * 1024 });
-    const loader = /<script>([\s\S]*)<\/script>/.exec(resource.text)[1];
+    const loader = /<script>([\s\S]*)<\/script>/i.exec(resource.text)[1];
     for (const bytes of [executable, loader]) {
       const hash = createHash("sha256").update(bytes).digest("base64");
       assert.ok(resource.text.includes("'sha256-" + hash + "'"));

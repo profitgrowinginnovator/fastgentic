@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from inventory_urls import inventory_destination, asset_service, open_inventory
 
 project = "greentic-demos"
 compute = f"https://compute.googleapis.com/compute/v1/projects/{project}"
@@ -14,11 +14,12 @@ token = subprocess.check_output(["gcloud", "auth", "print-access-token", "--quie
 
 
 def read(url):
+    destination = inventory_destination(url)
     try:
         headers = {"Authorization":"Bearer "+token}
-        if "cloudresourcemanager.googleapis.com" in url:
+        if destination.hostname == "cloudresourcemanager.googleapis.com":
             headers["X-Goog-User-Project"] = project
-        with urlopen(Request(url, headers=headers), timeout=45) as response:
+        with open_inventory(url, headers) as response:
             return json.load(response)
     except HTTPError as error:
         try:
@@ -104,7 +105,7 @@ def scan(item):
             result["types"]=dict(Counter(r["assetType"] for r in rows))
             result["read_times"]=sorted({r.get("updateTime","") for r in found})
         if kind == "assets":
-            run = [r for r in rows if r["assetType"].startswith("run.googleapis.com/")]
+            run = [r for r in rows if asset_service(r["assetType"]) == "run.googleapis.com"]
             result["run_vpc_settings_present"] = sum(any(marker in json.dumps(r).lower() for marker in ("vpcaccess", "vpc-access-connector", "network-interfaces")) for r in run)
         return kind,result
     except Exception as error:

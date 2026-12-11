@@ -25,9 +25,9 @@ export async function completionAction(
     await page.getByRole("button", { name: button, exact: true }).click();
     if (accepted) {
       const receipt = await page
-        .getByText(new RegExp("^" + status + " recorded · local-"))
+        .getByText(status + " recorded · local-", { exact: false })
         .textContent();
-      assert.ok(receipt);
+      assert.ok(receipt?.startsWith(status + " recorded · local-"));
       console.log(receipt);
       await page.screenshot({ path: join(shots, actor + "-completion.png") });
     } else {
