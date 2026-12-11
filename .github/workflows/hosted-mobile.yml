@@ -47,7 +47,8 @@ jobs:
   fixtures:
     needs: preflight
     if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
-    runs-on: macos-26
+    # Portable P3 fixtures use the same Apple Silicon toolchain as release qualification.
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
