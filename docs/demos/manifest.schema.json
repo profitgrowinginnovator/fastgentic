@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/profitgrowinginnovator/fastgentic/blob/main/docs/demos/manifest.schema.json",
+  "title": "Fastgentic demo manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "description",
+    "platforms",
+    "publication",
+    "services",
+    "models"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,64}$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4096
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "publication": {
+      "const": "demo-publications"
+    },
+    "services": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "artifact",
+          "config",
+          "depends_on",
+          "readiness_seconds",
+          "frontend"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "kind": {
+            "enum": [
+              "native-worker"
+            ]
+          },
+          "artifact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "config": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "depends_on": {
+            "type": "array",
+            "maxItems": 15,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "readiness_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "frontend": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "models": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "sha256",
+          "bytes",
+          "licence",
+          "prerequisite"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8589934592
+          },
+          "licence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prerequisite": {
+            "const": "ollama"
+          }
+        }
+      }
+    }
+  }
+}

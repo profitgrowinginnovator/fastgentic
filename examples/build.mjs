@@ -523,7 +523,7 @@ if (variant === "explorer") {
     );
     for (const n of ["application", "dispatch"])
       product(example("network/" + n + ".json"), reg, join(out, n));
-    buildInfra(["invoice-ai", "protocol-adapters"], ["workforce"]);
+    buildInfra(["invoice-ai", "protocol-adapters"], ["workforce", "execution-history"]);
     compose(example("network/profile.json"), join(out, "infrastructure.wasm"));
   }
 } else {

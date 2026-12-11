@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "id": "example",
+  "version": "0.1.0",
+  "description": "Describe the real supported scenario and disclose simulated services.",
+  "platforms": ["macos-aarch64"],
+  "publication": "demo-publications",
+  "services": [{"id":"website","kind":"native-worker","artifact":"bin/fastgentic","config":"services/example.json","depends_on":[],"readiness_seconds":120,"frontend":true}],
+  "models": []
+}

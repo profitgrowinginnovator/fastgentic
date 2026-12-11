@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "id": "travel",
+  "version": "0.1.0",
+  "description": "Travel Operations Centre with real signed Fastgentic itinerary execution, simulated local MCP suppliers, deterministic local ranking and embedding-based policy retrieval. Native centre/supplier publication is pending.",
+  "platforms": [
+    "macos-aarch64"
+  ],
+  "publication": "demo-publications",
+  "services": [
+    {
+      "id": "website",
+      "kind": "native-worker",
+      "artifact": "bin/travel-service",
+      "config": "services/travel.json",
+      "depends_on": [],
+      "readiness_seconds": 600,
+      "frontend": true
+    }
+  ],
+  "models": [
+    {
+      "name": "all-minilm:22m",
+      "sha256": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+      "bytes": 45961703,
+      "licence": "Apache-2.0",
+      "prerequisite": "ollama"
+    }
+  ]
+}

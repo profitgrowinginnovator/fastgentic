@@ -1,0 +1,22 @@
+   Compiling fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.71s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-7a43b07cce3cd0f7)
+
+running 14 tests
+test operations::cloud::tests::vpc_placement_requires_an_explicit_valid_binding ... ok
+test operations::cloud::tests::credentialed_requests_require_an_approved_https_authority ... ok
+test operations::cloud::tests::mismatched_scheduler_or_disabled_invoker_iam_prevents_traffic_changes ... ok
+test operations::cloud::tests::registry_must_confirm_the_exact_pushed_image ... ok
+test operations::demo::recovery_tests::snapshot_binding_rejects_commit_and_manifest_mismatch ... ok
+test operations::demo::recovery_tests::private_storage_rejects_symlinks_and_shared_directories ... ok
+test operations::cloud::tests::rollback_checks_all_schemas_then_confirms_actual_traffic ... ok
+test operations::demo::recovery_tests::manifests_reject_unknown_execution_and_cyclic_services ... ok
+test operations::demo::tests::source_refs_are_immutable_and_safe ... ok
+test operations::demo::tests::traversal_and_symlink_artifacts_are_rejected ... ok
+test operations::sdk_server::inspection_tests::effect_response_discards_privileged_fields_and_rejects_bad_pages ... ok
+test operations::sdk_server::inspection_tests::observer_query_cannot_select_privileged_operations ... ok
+test operations::demo::tests::signature_authenticates_exact_commit_and_inventory ... ok
+test operations::demo::recovery_tests::interrupted_download_resumes_and_corruption_never_activates ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
