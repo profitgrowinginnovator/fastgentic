@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (target/debug/build/fastgentic-ai-capabilities/c6b8456987feb653/out/fastgentic_ai_capabilities-c6b8456987feb653)
+
+running 3 tests
+test tests::findings_must_match_signed_labels_and_decision ... ok
+test tests::model_can_select_only_a_bounded_read ... ok
+test tests::malformed_output_and_excess_tokens_fail_closed ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

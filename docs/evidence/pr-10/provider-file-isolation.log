@@ -1,0 +1,26 @@
+sql 0 {"postgres_ssl_response":"S"} {"event":"invocation-finished","depth":0}
+save 1  {"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+visible 0 false {"event":"invocation-finished","depth":0}
+forward 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+sql credential true
+other credential false
+sql port-51295 false
+revoked binding 1 {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+missing business grant 1 {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+application route 1 provider transport requires a current infrastructure route
+mismatched sha256 1 invalid release manifest
+mismatched tenant 1 invalid release manifest
+mismatched contract 1 invalid release manifest
+mismatched route 1 invalid release manifest
+mismatched capability 1 invalid release manifest
+sql credential true
+other credential false
+writable logical-scope credential 1 invalid release manifest
+logical mount without bound provider 1 invalid release manifest
+sql credential false
+host af83859c0a88fe1ff82828cdd0fca9ebbcf0fd6c9dc95d3d1505c06647cf282d invoice 32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860 WAC probe 9f078c8edd359a468946413293fd68ccc8b4a49fea5fe36bc9417bc1a11df5f7

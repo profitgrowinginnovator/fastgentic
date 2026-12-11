@@ -1,0 +1,4 @@
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+    Finished `release` profile [optimized] target(s) in 1m 04s

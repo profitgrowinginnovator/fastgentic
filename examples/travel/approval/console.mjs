@@ -7,9 +7,14 @@ import assert from "node:assert/strict";
 import { openSession, assets, read, write } from "../runtime.mjs";
 process.umask(0o077);
 const test = process.argv[2] === "test";
-const workspace = test
-  ? mkdtempSync(join(tmpdir(), "travel-"))
-  : resolve(process.argv[3] ?? join(assets, "pr-15/session-native"));
+const resumeTest = test && process.argv[3] === "--resume";
+if (resumeTest && !process.argv[4])
+  throw Error("Supply the retained synthetic test directory");
+const workspace = resumeTest
+  ? resolve(process.argv[4])
+  : test
+    ? mkdtempSync(join(tmpdir(), "travel-"))
+    : resolve(process.argv[3] ?? join(assets, "pr-15/session-native"));
 async function journey(dir, answers) {
   const site = await openSession(dir, "approval");
   const terminal = createInterface({
@@ -42,6 +47,11 @@ async function journey(dir, answers) {
       const observed = await site.a2a("GetTask", { id: task.id });
       if (state.status === "completed") {
         const output = JSON.parse(observed.artifacts[0].parts[0].text);
+        if (answers?.length) {
+          assert.equal(output.choice, answers[0]);
+          if (answers.length === 2) assert.equal(output.decision, answers[1]);
+          answers.splice(0);
+        }
         console.log(output);
         return output;
       }
@@ -68,6 +78,9 @@ async function journey(dir, answers) {
           : ["approve", "reject"];
       let value;
       if (answers) {
+        // A retained manager wait has already recorded the traveller choice.
+        if (actor === "manager" && answers[0] === record.choice)
+          answers.shift();
         value = answers.shift();
         assert.ok(choices.includes(value));
       } else {
@@ -171,6 +184,6 @@ if (test) {
       }
     }
   } finally {
-    rmSync(workspace, { recursive: true, force: true });
+    if (!resumeTest) rmSync(workspace, { recursive: true, force: true });
   }
 } else await journey(workspace);

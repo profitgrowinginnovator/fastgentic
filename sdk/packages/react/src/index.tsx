@@ -160,3 +160,15 @@ export { FastgenticAgentChat, FastgenticExecutionStatus } from "./assistant.js";
 export { FastgenticDocumentEditor } from "./editor.js";
 
 export { FastgenticAuditTimeline, FastgenticStatusSummary } from "./audit.js";
+export {
+  FastgenticExecutionDetail,
+  FastgenticExecutionInspector,
+  executionDetailSchema,
+} from "./inspection.js";
+export {
+  FastgenticExecutionGraph,
+  FastgenticTraceTimeline,
+  FastgenticArtifactInspector,
+  FastgenticProtocolInspector,
+  FastgenticMetricsSummary,
+} from "./explorer.js";

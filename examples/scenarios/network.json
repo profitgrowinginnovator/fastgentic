@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "network-inspection",
+  "seed": "local-1",
+  "reset_scope": "session-directory",
+  "fixture_notice": "Synthetic isolated qualification. No real payment or production record changes.",
+  "simulated_effects": [],
+  "clock": "wall",
+  "actors": [
+    {
+      "id": "worker",
+      "actions": ["inspect", "confirm"]
+    }
+  ],
+  "actions": [
+    {
+      "id": "inspect",
+      "actor": "worker",
+      "prompt": "Read the signed synthetic record",
+      "pause": false,
+      "request": {
+        "kind": "invoke",
+        "application": "network",
+        "capability": "topology",
+        "input": {
+          "node": "edge-a"
+        }
+      },
+      "expected": ["completed"]
+    },
+    {
+      "id": "confirm",
+      "actor": "worker",
+      "prompt": "Synthetic participant confirms a second authenticated read",
+      "pause": true,
+      "request": {
+        "kind": "invoke",
+        "application": "network",
+        "capability": "topology",
+        "input": {
+          "node": "edge-a"
+        }
+      },
+      "expected": ["completed"]
+    }
+  ],
+  "max_actions": 2,
+  "deadline_ms": 180000
+}

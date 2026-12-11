@@ -1,0 +1,31 @@
+{'version': '0.40.21'}
+host 1ec4b8c0e5491f198f9106c5bd413a7242890a44fcd361463ea10f7f1cccb44c
+run engine 73.75 0 {"execution":"local-22540-1796636462335214000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"review-case"}
+run reviewer 36.62 0 {"revision":1,"task":"transfer"}
+run reviewer 74.17 0 {"peer":null,"phase":"escalated","reviewed":null,"reviewer":null,"revision":2}
+run supervisor 22.37 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+run peer 10.6 0 {"revision":4,"task":"transfer"}
+run reviewer 9.82 1 
+run peer 15.81 1 
+run reviewer 11.1 0 {"revision":1,"task":"local-22540-1796636462335214000"}
+run reviewer 15.09 0 {"execution":"local-31923-1796636685336849000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-2473cea944f37a4640402614923b3f94bb9bc44eeb5b85db2974557dcaee7055"}
+cancel reviewer 18.24 0 {"execution":"local-31923-1796636685336849000","revision":3,"status":"cancelled"}
+run reviewer 15.95 0 {"execution":"local-33319-1796636719258779000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-ef4a9efe9c15845e4646a4c09e2ae67c568109063fad25d97edea6326e43e06f"}
+resume reviewer 18.48 0 {"execution":"child-ef4a9efe9c15845e4646a4c09e2ae67c568109063fad25d97edea6326e43e06f","failure":null,"output_json":"{\"model\":\"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a\",\"response\":{\"decision\":\"review\",\"finding\":\"short_inspection_period\",\"tool\":\"none\"},\"tokens\":{\"input\":123,\"output\":15}}","revision":2,"status":"completed","subscription":null}
+resume reviewer 16.85 0 {"execution":"local-33319-1796636719258779000","failure":null,"output_json":"{\"peer\":null,\"phase\":\"claimed\",\"reviewed\":null,\"reviewer\":null,\"revision\":2}","revision":5,"status":"completed","subscription":null}
+run editor 13.17 0 {"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b"}
+run reviewer 21.67 0 {"findings":null,"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":2}
+run reviewer 15.78 0 {"findings":null,"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":2}
+run reviewer 15.94 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+run reviewer 13.88 0 {"findings":"Inspection period amended in the synthetic contract.","original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+workspace 145.0.7632.6 draft persisted
+run reviewer 15.49 0 {"peer":null,"phase":"submitted","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b","reviewer":"reviewer","revision":4}
+run peer 13.87 0 {"peer":"peer","phase":"completed","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b","reviewer":"reviewer","revision":5}
+deliver notify 11.88 0 {"execution":"local-22540-1796636462335214000","revision":3,"status":"runnable"}
+deliver notify 13.69 0 {"execution":"local-22540-1796636462335214000","revision":3,"status":"runnable"}
+resume engine 15.75 0 {"execution":"local-22540-1796636462335214000","failure":null,"output_json":"{\"case_id\":\"case\",\"findings\":\"Inspection period amended in the synthetic contract.\",\"original\":\"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9\",\"peer\":\"peer\",\"phase\":\"completed\",\"reviewed\":\"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b\",\"reviewer\":\"reviewer\"}","revision":5,"status":"completed","subscription":null}
+audit local-22540-1796636462335214000 None engine completed
+audit local-31923-1796636685336849000 None reviewer cancelled
+audit child-2473cea944f37a4640402614923b3f94bb9bc44eeb5b85db2974557dcaee7055 local-31923-1796636685336849000 reviewer cancelled
+audit local-33319-1796636719258779000 None reviewer completed
+audit child-ef4a9efe9c15845e4646a4c09e2ae67c568109063fad25d97edea6326e43e06f local-33319-1796636719258779000 reviewer completed

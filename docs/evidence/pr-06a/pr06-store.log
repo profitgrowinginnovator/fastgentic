@@ -1,0 +1,10 @@
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 0.23s
+     Running tests/execution_store.rs (target/debug/build/fastgentic-kernel/38c3decbdfb8eb75/out/execution_store-38c3decbdfb8eb75)
+
+running 2 tests
+test actual_sqlite_execution_store_contract ... ok
+test reopened_store_drives_the_pinned_checkpoint has been running for over 60 seconds
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 88.60s
+

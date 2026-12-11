@@ -1,0 +1,239 @@
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:176:13: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long') and 'int' [-Wsign-compare]
+warning: fastgentic-sqlite-provider@0.1.0:   176 |   if( nWrite!=iAmt ){
+warning: fastgentic-sqlite-provider@0.1.0:       |       ~~~~~~^ ~~~~
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:304:39: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   304 | static int demoTruncate(sqlite3_file *pFile, sqlite_int64 size){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                       ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:304:59: warning: unused parameter 'size' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   304 | static int demoTruncate(sqlite3_file *pFile, sqlite_int64 size){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                           ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:314:46: warning: unused parameter 'flags' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   314 | static int demoSync(sqlite3_file *pFile, int flags){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                              ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:357:35: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   357 | static int demoLock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                   ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:357:46: warning: unused parameter 'eLock' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   357 | static int demoLock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                              ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:360:37: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   360 | static int demoUnlock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                     ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:360:48: warning: unused parameter 'eLock' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   360 | static int demoUnlock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:363:48: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   363 | static int demoCheckReservedLock(sqlite3_file *pFile, int *pResOut){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:371:42: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   371 | static int demoFileControl(sqlite3_file *pFile, int op, void *pArg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                          ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:371:53: warning: unused parameter 'op' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   371 | static int demoFileControl(sqlite3_file *pFile, int op, void *pArg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                     ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:371:63: warning: unused parameter 'pArg' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   371 | static int demoFileControl(sqlite3_file *pFile, int op, void *pArg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                               ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:380:41: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   380 | static int demoSectorSize(sqlite3_file *pFile){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                         ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:383:52: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   383 | static int demoDeviceCharacteristics(sqlite3_file *pFile){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                    ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:411:3: warning: missing field 'xShmMap' initializer [-Wmissing-field-initializers]
+warning: fastgentic-sqlite-provider@0.1.0:   411 |   };
+warning: fastgentic-sqlite-provider@0.1.0:       |   ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:391:16: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   391 |   sqlite3_vfs *pVfs,              /* VFS */
+warning: fastgentic-sqlite-provider@0.1.0:       |                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:453:36: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   453 | static int demoDelete(sqlite3_vfs *pVfs, const char *zPath, int dirSync){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                    ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:497:16: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   497 |   sqlite3_vfs *pVfs,
+warning: fastgentic-sqlite-provider@0.1.0:       |                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:530:16: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   530 |   sqlite3_vfs *pVfs,              /* VFS */
+warning: fastgentic-sqlite-provider@0.1.0:       |                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:553:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   553 | static void *demoDlOpen(sqlite3_vfs *pVfs, const char *zPath){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:553:56: warning: unused parameter 'zPath' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   553 | static void *demoDlOpen(sqlite3_vfs *pVfs, const char *zPath){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                        ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:556:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   556 | static void demoDlError(sqlite3_vfs *pVfs, int nByte, char *zErrMsg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:560:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   560 | static void (*demoDlSym(sqlite3_vfs *pVfs, void *pH, const char *z))(void){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:560:50: warning: unused parameter 'pH' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   560 | static void (*demoDlSym(sqlite3_vfs *pVfs, void *pH, const char *z))(void){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:560:66: warning: unused parameter 'z' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   560 | static void (*demoDlSym(sqlite3_vfs *pVfs, void *pH, const char *z))(void){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:563:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   563 | static void demoDlClose(sqlite3_vfs *pVfs, void *pHandle){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:563:50: warning: unused parameter 'pHandle' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   563 | static void demoDlClose(sqlite3_vfs *pVfs, void *pHandle){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:571:40: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   571 | static int demoRandomness(sqlite3_vfs *pVfs, int nByte, char *zByte){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                        ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:571:50: warning: unused parameter 'nByte' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   571 | static int demoRandomness(sqlite3_vfs *pVfs, int nByte, char *zByte){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:571:63: warning: unused parameter 'zByte' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   571 | static int demoRandomness(sqlite3_vfs *pVfs, int nByte, char *zByte){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                               ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:579:35: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   579 | static int demoSleep(sqlite3_vfs *pVfs, int nMicro){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                   ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:596:41: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   596 | static int demoCurrentTime(sqlite3_vfs *pVfs, double *pTime){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                         ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:627:3: warning: missing field 'xGetLastError' initializer [-Wmissing-field-initializers]
+warning: fastgentic-sqlite-provider@0.1.0:   627 |   };
+warning: fastgentic-sqlite-provider@0.1.0:       |   ^
+warning: fastgentic-sqlite-provider@0.1.0: 33 warnings generated.
+   Compiling fastgentic-sqlite-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/sqlite)
+error[E0609]: no field `code` on type `&std::string::String`
+   --> components/providers/sqlite/src/history.rs:142:75
+    |
+142 |                 "error_code":node.failure.as_ref().map(|failure| &failure.code),
+    |                                                                           ^^^^ unknown field
+
+error[E0609]: no field `retryable` on type `&std::string::String`
+   --> components/providers/sqlite/src/history.rs:143:79
+    |
+143 |                 "error_retryable":node.failure.as_ref().map(|failure| failure.retryable),
+    |                                                                               ^^^^^^^^^ unknown field
+
+For more information about this error, try `rustc --explain E0609`.
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:176:13: warning: comparison of integers of different signs: 'size_t' (aka 'unsigned long') and 'int' [-Wsign-compare]
+warning: fastgentic-sqlite-provider@0.1.0:   176 |   if( nWrite!=iAmt ){
+warning: fastgentic-sqlite-provider@0.1.0:       |       ~~~~~~^ ~~~~
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:304:39: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   304 | static int demoTruncate(sqlite3_file *pFile, sqlite_int64 size){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                       ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:304:59: warning: unused parameter 'size' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   304 | static int demoTruncate(sqlite3_file *pFile, sqlite_int64 size){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                           ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:314:46: warning: unused parameter 'flags' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   314 | static int demoSync(sqlite3_file *pFile, int flags){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                              ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:357:35: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   357 | static int demoLock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                   ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:357:46: warning: unused parameter 'eLock' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   357 | static int demoLock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                              ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:360:37: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   360 | static int demoUnlock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                     ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:360:48: warning: unused parameter 'eLock' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   360 | static int demoUnlock(sqlite3_file *pFile, int eLock){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:363:48: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   363 | static int demoCheckReservedLock(sqlite3_file *pFile, int *pResOut){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:371:42: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   371 | static int demoFileControl(sqlite3_file *pFile, int op, void *pArg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                          ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:371:53: warning: unused parameter 'op' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   371 | static int demoFileControl(sqlite3_file *pFile, int op, void *pArg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                     ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:371:63: warning: unused parameter 'pArg' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   371 | static int demoFileControl(sqlite3_file *pFile, int op, void *pArg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                               ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:380:41: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   380 | static int demoSectorSize(sqlite3_file *pFile){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                         ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:383:52: warning: unused parameter 'pFile' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   383 | static int demoDeviceCharacteristics(sqlite3_file *pFile){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                    ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:411:3: warning: missing field 'xShmMap' initializer [-Wmissing-field-initializers]
+warning: fastgentic-sqlite-provider@0.1.0:   411 |   };
+warning: fastgentic-sqlite-provider@0.1.0:       |   ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:391:16: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   391 |   sqlite3_vfs *pVfs,              /* VFS */
+warning: fastgentic-sqlite-provider@0.1.0:       |                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:453:36: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   453 | static int demoDelete(sqlite3_vfs *pVfs, const char *zPath, int dirSync){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                    ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:497:16: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   497 |   sqlite3_vfs *pVfs,
+warning: fastgentic-sqlite-provider@0.1.0:       |                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:530:16: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   530 |   sqlite3_vfs *pVfs,              /* VFS */
+warning: fastgentic-sqlite-provider@0.1.0:       |                ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:553:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   553 | static void *demoDlOpen(sqlite3_vfs *pVfs, const char *zPath){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:553:56: warning: unused parameter 'zPath' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   553 | static void *demoDlOpen(sqlite3_vfs *pVfs, const char *zPath){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                        ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:556:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   556 | static void demoDlError(sqlite3_vfs *pVfs, int nByte, char *zErrMsg){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:560:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   560 | static void (*demoDlSym(sqlite3_vfs *pVfs, void *pH, const char *z))(void){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:560:50: warning: unused parameter 'pH' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   560 | static void (*demoDlSym(sqlite3_vfs *pVfs, void *pH, const char *z))(void){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:560:66: warning: unused parameter 'z' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   560 | static void (*demoDlSym(sqlite3_vfs *pVfs, void *pH, const char *z))(void){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:563:38: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   563 | static void demoDlClose(sqlite3_vfs *pVfs, void *pHandle){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                      ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:563:50: warning: unused parameter 'pHandle' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   563 | static void demoDlClose(sqlite3_vfs *pVfs, void *pHandle){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:571:40: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   571 | static int demoRandomness(sqlite3_vfs *pVfs, int nByte, char *zByte){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                        ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:571:50: warning: unused parameter 'nByte' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   571 | static int demoRandomness(sqlite3_vfs *pVfs, int nByte, char *zByte){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                  ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:571:63: warning: unused parameter 'zByte' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   571 | static int demoRandomness(sqlite3_vfs *pVfs, int nByte, char *zByte){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                                               ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:579:35: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   579 | static int demoSleep(sqlite3_vfs *pVfs, int nMicro){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                   ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:596:41: warning: unused parameter 'pVfs' [-Wunused-parameter]
+warning: fastgentic-sqlite-provider@0.1.0:   596 | static int demoCurrentTime(sqlite3_vfs *pVfs, double *pTime){
+warning: fastgentic-sqlite-provider@0.1.0:       |                                         ^
+warning: fastgentic-sqlite-provider@0.1.0: vendor/wasm32-wasi-vfs.c:627:3: warning: missing field 'xGetLastError' initializer [-Wmissing-field-initializers]
+warning: fastgentic-sqlite-provider@0.1.0:   627 |   };
+warning: fastgentic-sqlite-provider@0.1.0:       |   ^
+warning: fastgentic-sqlite-provider@0.1.0: 33 warnings generated.
+error: could not compile `fastgentic-sqlite-provider` (bin "sqlite-provider") due to 2 previous errors
+node:internal/errors:985
+  const err = new Error(message);
+              ^
+
+Error: Command failed: cargo +nightly-2026-12-05-aarch64-apple-darwin build --locked --target wasm32-wasip3 -p fastgentic-local-infrastructure -p fastgentic-sqlite-provider --features fastgentic-sqlite-provider/execution-history
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:925:11)
+    at execFileSync (node:child_process:961:15)
+    at run (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/build.mjs:69:3)
+    at cargo (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/build.mjs:76:3)
+    at buildInfra (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/build.mjs:142:3)
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/build.mjs:175:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:439:25)
+    at async node:internal/modules/esm/loader:643:26 {
+  status: 101,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 45876,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.18.0

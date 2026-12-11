@@ -1,0 +1,6 @@
+    Checking serde_core v1.0.229
+   Compiling fastgentic-lowering-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/lowering)
+   Compiling fastgentic-toy-runtime v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/toy)
+    Checking serde_json v1.0.154
+    Checking serde v1.0.229
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1.19s

@@ -1,0 +1,36 @@
+[
+  {
+    "name": "network-regression",
+    "command": [
+      "node",
+      "examples/network/incident.mjs",
+      "target/pr-20/network-regression"
+    ],
+    "exit": 0,
+    "seconds": 88.72
+  },
+  {
+    "name": "travel-regression-initial",
+    "command": [
+      "node",
+      "examples/travel/approval/console.mjs",
+      "test"
+    ],
+    "exit": null,
+    "outcome": "wrapper timed out after 1200 seconds; two completed cases and third retained",
+    "log": "travel-regression.log"
+  },
+  {
+    "name": "travel-regression-resumed",
+    "command": [
+      "node",
+      "examples/travel/approval/console.mjs",
+      "test",
+      "--resume",
+      "/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/travel-KZPL0R"
+    ],
+    "exit": 0,
+    "outcome": "all three case and independent booking/record invariants passed through normal APIs",
+    "log": "travel-resumed-regression.log"
+  }
+]

@@ -1,0 +1,6 @@
+Vault v1.20.2 (824d12909d5b596ddd3f34d9c8f169b4f9701a0c), built 2025-08-05T19:05:39Z
+Valid OIDC session and delegation attenuation passed
+Wrong audience rejected passed
+Foreign signed tenant rejected passed
+Expired token rejected passed
+Revoked session rejected passed

@@ -1,0 +1,16 @@
+pr01 previous exit 0
+pr02 previous exit 0
+pr03 previous exit 0
+pr04 previous exit 0
+pr05 0
+pr06 1
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06a.py", line 60, in <module>
+    main()
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06a.py", line 48, in main
+    run("pr"+number,[PYTHON,f"scripts/verify-pr{number}.py"])
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr06a.py", line 35, in run
+    r.check_returncode()
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 502, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/Library/Frameworks/Python.framework/Versions/3.11/bin/python3', 'scripts/verify-pr06.py']' returned non-zero exit status 1.

@@ -1,9 +1,18 @@
+import { attachAutoplay } from "../../showcase/autoplay.mjs";
 // Exercise independent authenticated browser contexts using the actual signed deployment.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
+import {
+  mkdtempSync,
+  copyFileSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+} from "node:fs";
 const sdk = createRequire(
   new URL("../../../sdk/package.json", import.meta.url),
 );
@@ -14,6 +23,19 @@ export async function withGateway(
   check,
   web = join(work, "web"),
 ) {
+  let temporaryWeb;
+  if (process.env.FASTGENTIC_AUTOPLAY_CONTROL) {
+    temporaryWeb = mkdtempSync(join(tmpdir(), "fg-synthetic-browser-"));
+    copyFileSync(join(web, "app.js"), join(temporaryWeb, "app.js"));
+    writeFileSync(
+      join(temporaryWeb, "index.html"),
+      readFileSync(join(web, "index.html"), "utf8").replace(
+        "</head>",
+        '<meta name="fastgentic-demo-mode" content="synthetic-autoplay"></head>',
+      ),
+    );
+    web = temporaryWeb;
+  }
   const server = spawn(
     "fastgentic",
     [
@@ -43,12 +65,14 @@ export async function withGateway(
       }),
     ]);
     assert.match(url, /^http:\/\/127\.0\.0\.1:\d+$/);
-    browserServer = await chromium.launchServer(
-      process.env.PLAYWRIGHT_CHANNEL
+    browserServer = await chromium.launchServer({
+      ...(process.env.PLAYWRIGHT_CHANNEL
         ? { channel: process.env.PLAYWRIGHT_CHANNEL }
-        : {},
-    );
+        : {}),
+      headless: process.env.FASTGENTIC_SHOWCASE_HEADFUL !== "1",
+    });
     const browser = await chromium.connect(browserServer.wsEndpoint());
+    await attachAutoplay(browser);
     await check(url, browser);
   } finally {
     try {
@@ -64,14 +88,19 @@ export async function withGateway(
         }
       }
     } finally {
-      if (server.exitCode === null && server.signalCode === null) {
-        server.kill("SIGINT");
-        const timer = setTimeout(() => server.kill("SIGKILL"), 5000);
-        try {
-          await exited;
-        } finally {
-          clearTimeout(timer);
+      try {
+        if (server.exitCode === null && server.signalCode === null) {
+          server.kill("SIGINT");
+          const timer = setTimeout(() => server.kill("SIGKILL"), 5000);
+          try {
+            await exited;
+          } finally {
+            clearTimeout(timer);
+          }
         }
+      } finally {
+        if (temporaryWeb)
+          rmSync(temporaryWeb, { recursive: true, force: true });
       }
     }
   }

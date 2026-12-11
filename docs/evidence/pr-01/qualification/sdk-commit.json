@@ -1,0 +1,35 @@
+{
+  "sha": "5a0bf653a1a06e1c18867567c5937006d3394a69",
+  "node_id": "C_kwDOCmIlrdoAKDVhMGJmNjUzYTFhMDZlMWMxODg2NzU2N2M1OTM3MDA2ZDMzOTRhNjk",
+  "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/commits/5a0bf653a1a06e1c18867567c5937006d3394a69",
+  "html_url": "https://github.com/WebAssembly/wasi-sdk/commit/5a0bf653a1a06e1c18867567c5937006d3394a69",
+  "author": {
+    "name": "Alex Crichton",
+    "email": "alex@alexcrichton.com",
+    "date": "2026-08-24T18:52:22Z"
+  },
+  "committer": {
+    "name": "GitHub",
+    "email": "noreply@github.com",
+    "date": "2026-08-24T18:52:22Z"
+  },
+  "tree": {
+    "sha": "f7a82a8dca45bd644de95e2a418c172ec8a05304",
+    "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/trees/f7a82a8dca45bd644de95e2a418c172ec8a05304"
+  },
+  "message": "Update LLVM's release branch commit (#652)\n\nObsoletes the need for a number of patches",
+  "parents": [
+    {
+      "sha": "8bca0f7bf52f16f12c726d88128c5a6a02240e84",
+      "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/commits/8bca0f7bf52f16f12c726d88128c5a6a02240e84",
+      "html_url": "https://github.com/WebAssembly/wasi-sdk/commit/8bca0f7bf52f16f12c726d88128c5a6a02240e84"
+    }
+  ],
+  "verification": {
+    "verified": true,
+    "reason": "valid",
+    "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJqjJLmCRC1aQ7uu5UhlAAAgjkQAFEisbpD/LWqz5RcKVpqLk8q\nVsv7s+chCJS4dXYPXJRzZJiIDNaTPg+Vj+r+cdAHYomZs9Mj7Ac2RKmz11C9xagr\nSoqlRQTf7d/azrn3QwGlfW5IVOqXbCSe3xrcVsxt3zQRwfaTc0rzDzyAg3sSUWe7\nuSkjqzobkBGYLS5AtkWViMX53B7t0OL99e1EYLt/uVGMrbFed+6ugY8v5ZoKBsa4\ns70D9VLYOalmm7AFOfj07Y8yGxXv9atx23HwJ2FbiLhw6PGj0JlA9YuLfNJ9gkQk\nLSPvy0KIxT4GzkUanhPmtR7m752nvdO56fDiqtmFm1z01xZRh2HX3kGkQtMS0mE4\nXvMQDnvsh9+C6BJn4bmNFiq4Y1R+nwvPaqGbuf43MQJuuXiTKwn2/HG1N3/lmNkA\nG4BD4Ufd+L8BCbD439bxJQgCRVt9lFEB/0zxD3LZhC0fLF00wq9uae5z9W1FGVqZ\n77TzeH4C+5/Fxqnqqm6d5WloFmAvQJD1q9cqTeLN606xqACSrd3baoN3Coq+8IFA\niWjWg995aAWOGnO/EDPhOMzykuYUb+bstFBjNeiT8zUSBES50MMf12buRs2jlIv2\n21gUkqXZEmV+dPifXL8qKjloHWPaKeqfYT56E0f6pkiJ9qlHe6pP72gXVISQGruX\nz6vCUyBEKzzbMkb+1sOU\n=umkd\n-----END PGP SIGNATURE-----\n",
+    "payload": "tree f7a82a8dca45bd644de95e2a418c172ec8a05304\nparent 8bca0f7bf52f16f12c726d88128c5a6a02240e84\nauthor Alex Crichton <alex@alexcrichton.com> 1787597542 -0500\ncommitter GitHub <noreply@github.com> 1787597542 +0000\n\nUpdate LLVM's release branch commit (#652)\n\nObsoletes the need for a number of patches",
+    "verified_at": "2026-08-24T18:52:22Z"
+  }
+}

@@ -7,6 +7,9 @@ fn main() {
             .compile("fastgentic_wasi_vfs");
         println!("cargo:rerun-if-changed=vendor/wasm32-wasi-vfs.c");
     }
+    if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() != Ok("wasm32") {
+        return;
+    }
     for name in ["describe", "export-definition"] {
         println!("cargo:rustc-link-arg=-Wl,--export=fastgentic:runtime/application@0.1.0#{name}");
     }

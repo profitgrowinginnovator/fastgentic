@@ -1,0 +1,128 @@
+{
+  "frozen": {
+    "fastgentic-host": "5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15",
+    "fastgentic-compiler": "8de9435ef067db096658ec8c485e9e968458020f573f7631ba1fbdf7cd628d93"
+  },
+  "rows": [
+    {
+      "kinds": 1,
+      "compile_seconds": 4.426444666984025,
+      "bytes": 218296,
+      "sha256": "039ab4adcdb4845c063db9be602e560c96826b97371409e024f16bac5c0b39a1",
+      "entry": "case01",
+      "requirements": {
+        "component_instances": 5,
+        "core_instances": 5,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 17,
+        "largest_initial_table_elements": 118,
+        "memories": 2,
+        "observed_initial": {
+          "linear_bytes": 1179648,
+          "table_elements": 132
+        },
+        "tables": 2
+      }
+    },
+    {
+      "kinds": 2,
+      "compile_seconds": 13.736312167020515,
+      "bytes": 938115,
+      "sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5",
+      "entry": "case02",
+      "requirements": {
+        "component_instances": 12,
+        "core_instances": 14,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 144,
+        "memories": 5,
+        "observed_initial": {
+          "linear_bytes": 3538944,
+          "table_elements": 425
+        },
+        "tables": 6
+      }
+    },
+    {
+      "kinds": 4,
+      "compile_seconds": 19.32637258298928,
+      "bytes": 1375410,
+      "sha256": "07c86fe712c767133931239f0ad0a822c9871853e62a018706e67151d0d0415e",
+      "entry": "case04",
+      "requirements": {
+        "component_instances": 26,
+        "core_instances": 32,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 144,
+        "memories": 11,
+        "observed_initial": {
+          "linear_bytes": 8257536,
+          "table_elements": 1011
+        },
+        "tables": 14
+      }
+    },
+    {
+      "kinds": 8,
+      "compile_seconds": 32.84724524998455,
+      "bytes": 2258196,
+      "sha256": "a6525611b73cf337fa5f559b2fcca4779ef855df43ef00e9531cdbe454b357de",
+      "entry": "case08",
+      "requirements": {
+        "component_instances": 54,
+        "core_instances": 68,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 144,
+        "memories": 23,
+        "observed_initial": {
+          "linear_bytes": 17694720,
+          "table_elements": 2183
+        },
+        "tables": 30
+      }
+    },
+    {
+      "kinds": 16,
+      "compile_seconds": 38.97253341699252,
+      "bytes": 4056440,
+      "sha256": "9a5dc2bd288aa607be69425f77b600ef9c3b2aabd066e78a87d4d40c211751b9",
+      "entry": "case16",
+      "requirements": {
+        "component_instances": 110,
+        "core_instances": 140,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 144,
+        "memories": 47,
+        "observed_initial": {
+          "linear_bytes": 36569088,
+          "table_elements": 4527
+        },
+        "tables": 62
+      }
+    },
+    {
+      "kinds": 32,
+      "compile_seconds": 71.61885050000274,
+      "bytes": 7783464,
+      "sha256": "bbc0307da07d87d9910b42938b6c0d6c96571bc0c4bdb55a594093d36c2ff603",
+      "entry": "case32",
+      "requirements": {
+        "component_instances": 222,
+        "core_instances": 284,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 144,
+        "memories": 95,
+        "observed_initial": {
+          "linear_bytes": 74317824,
+          "table_elements": 9215
+        },
+        "tables": 126
+      }
+    }
+  ]
+}

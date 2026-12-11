@@ -39,6 +39,10 @@ enum Action {
     CancelReview,
     Release,
     Escalate,
+    ExpireClaim,
+    Reassign {
+        actor: String,
+    },
     Submit {
         reviewed: String,
     },
@@ -95,6 +99,13 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         && reviewer.as_deref() != Some(&ctx.actor);
     let supervisor = has(ctx, "workforce:supervise");
     if !(assigned || peer_access || supervisor || peer.as_deref() == Some(&ctx.actor)) {
+        return Err(ErrorCode::Denied);
+    }
+    if assigned
+        && phase == "claimed"
+        && !matches!(req.action, Action::ExpireClaim)
+        && !crate::sla::current(&tx, &ctx.tenant, &req.task, &ctx.actor, now)?
+    {
         return Err(ErrorCode::Denied);
     }
     // Receipt lookup follows current assignment and directory clearance checks.
@@ -189,6 +200,17 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
             holder=None;findings=None;("release","claimed")
         }
         Action::Escalate if assigned && phase=="claimed" => {("escalate","escalated")}
+        Action::ExpireClaim if supervisor && phase=="claimed" && crate::sla::due(&tx,&ctx.tenant,&req.task,now)? => {
+            holder=None; ("expire_claim","escalated")
+        }
+        Action::Reassign{actor} if supervisor && phase=="escalated" => {
+            if actor.is_empty() || actor.len()>128 || holder.as_deref()==Some(actor.as_str()) {return Err(ErrorCode::InvalidInput);}
+            let eligible:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM offer o JOIN worker w ON w.tenant=o.tenant AND w.firm=o.firm AND w.actor=?3 AND w.active=1 JOIN qualification q ON q.tenant=w.tenant AND q.actor=w.actor AND q.jurisdiction=o.jurisdiction AND q.skill=o.skill JOIN clearance c ON c.tenant=w.tenant AND c.actor=w.actor AND c.case_id=o.case_id WHERE o.tenant=?1 AND o.task=?2 AND o.deadline>?4 AND w.capacity>(SELECT count(*) FROM offer held WHERE held.tenant=w.tenant AND held.assignee=w.actor AND held.deadline>?4))",params![ctx.tenant,req.task,actor,now],|r|r.get(0)).map_err(|_|ErrorCode::Unavailable)?;
+            if !eligible {return Err(ErrorCode::Denied);}
+            let lease_ms=crate::sla::profile(ctx)?.ok_or(ErrorCode::Incompatible)?;
+            crate::sla::install(&tx,&ctx.tenant,&req.task,(&actor,revision+1,"reassign"),now,lease_ms)?;
+            holder=Some(actor);findings=None;document=None;author=None;attestor=None;("reassign","claimed")
+        }
         Action::Release if supervisor && phase=="escalated" => {holder=None;findings=None;("release","claimed")}
         Action::Submit{reviewed} if assigned && phase=="claimed" && findings.is_some() => {
             let exists:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM document_version WHERE tenant=? AND task=? AND original=? AND reviewed=? AND original<>reviewed)",
@@ -210,7 +232,7 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         }
         _ => return Err(ErrorCode::Denied),
     };
-    if op == "release" {
+    if matches!(op, "release" | "reassign") {
         tx.execute(
             "DELETE FROM review_enquiry WHERE tenant=? AND task=?",
             params![ctx.tenant, req.task],

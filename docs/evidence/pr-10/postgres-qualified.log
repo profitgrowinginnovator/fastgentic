@@ -1,0 +1,18 @@
+run operator 26.59 0 {"replayed":false,"version":1} 
+run operator 23.4 0 {"replayed":true,"version":1} 
+run operator 27.92 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 24.02 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 29.83 1  {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+run operator 38.0 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 36.46 0 {"rows":[]} 
+run operator 32.05 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+run worker 33.51 0 {"execution":"local-91111-1796641704295737000","failure":null,"output_json":null,"revision":2,"status":"runnable","subscription":null} 
+resume worker 27.43 0 {"execution":"local-91111-1796641704295737000","failure":null,"output_json":null,"revision":4,"status":"runnable","subscription":null} 
+resume worker 28.55 0 {"execution":"local-91111-1796641704295737000","failure":null,"output_json":null,"revision":6,"status":"runnable","subscription":null} 
+resume worker 33.2 0 {"execution":"local-91111-1796641704295737000","failure":null,"output_json":"{\"id\":\"inv-1\",\"total\":21}","revision":8,"status":"completed","subscription":null} 
+persisted invoice inv-1 total 21; host bcd479d5cadd0743f98c3ee14b94a8d13bace325ad66352e2bad628d465f2bb3 invoice 32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860 infrastructure 3fce989ce4328e6ab761cdcc3dd9a1cd89e7dee7b95df7aa8e7064991efd0c81

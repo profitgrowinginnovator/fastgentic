@@ -1,0 +1,30 @@
+[
+  {
+    "model": "gemma3",
+    "tag": "latest",
+    "manifest_sha256": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "upstream_licence_layers": [
+      {
+        "sha256": "dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc",
+        "file": "target/pr-07/embedding-models/blobs/sha256-dd084c7d92a3c1c14cc09ae77153b903fd2024b64a100a0cc8ec9316063d2dbc",
+        "media_type": "application/vnd.ollama.image.license"
+      }
+    ],
+    "redistributed_weights": false,
+    "legal_approval_claimed": false
+  },
+  {
+    "model": "all-minilm",
+    "tag": "22m",
+    "manifest_sha256": "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef",
+    "upstream_licence_layers": [
+      {
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "file": "target/pr-07/embedding-models/blobs/sha256-c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "media_type": "application/vnd.ollama.image.license"
+      }
+    ],
+    "redistributed_weights": false,
+    "legal_approval_claimed": false
+  }
+]

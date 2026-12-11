@@ -1,0 +1,10 @@
+run noc 6.618 0 {"execution":"local-51785-1796683196061392000","failure":null,"output_json":"{\"engineer\":\"field-tech\",\"link\":\"down\",\"node\":\"edge-a\"}","revision":2,"status":"completed","subscription":null}
+noc 1 {"event":"invocation-finished","depth":0}
+{"code":"unavailable","retryable":false}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr14/history-isolation.py", line 25, in <module>
+    assert result.returncode == 0, result.stderr
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {"event":"invocation-finished","depth":0}
+{"code":"unavailable","retryable":false}
+

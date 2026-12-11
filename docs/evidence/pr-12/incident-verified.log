@@ -1,0 +1,18 @@
+run indexer 21.207 0 {"id":"optical-link","version":1}
+run noc 54.278 0 {"execution":"local-48665-1796657430948858000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"field-edge-a"}
+deliver visitor 45.669 1 ['{"event":"invocation-finished","depth":0}', 'event delivery failed Denied']
+deliver field-tech 47.437 0 {"execution":"local-48665-1796657430948858000","revision":3,"status":"runnable"}
+deliver field-tech 15.677 1 ['cannot open operator file']
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr12/executions.py", line 213, in <module>
+    {"incident": incident, "delegate": delegate}[sys.argv[1]](site)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr12/executions.py", line 179, in incident
+    confirm(s, cfg, run)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr12/executions.py", line 192, in confirm
+    assert s.call("deliver", cfg, "field-tech", *event) == delivered
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr12/fixture.py", line 221, in call
+    assert p.returncode == 0, p.stderr
+           ^^^^^^^^^^^^^^^^^
+AssertionError: cannot open operator file
+

@@ -1,3 +1,4 @@
+import { showcaseCatalogue } from "./showcase-catalogue.mjs";
 import { GiftConsent } from "./gift-consent.jsx";
 import { ClientDate } from "./client-date.jsx";
 import { ClientPrice } from "./client-price.jsx";
@@ -38,6 +39,8 @@ const roles = {
   aml_specialist: "Gift review specialist",
   funding_officer: "Buyer funding verifier",
   funds_verifier: "Independent funds verifier",
+  risk_officer: "Payment risk officer",
+  independent_verifier: "Independent payee verifier",
   registrar: "Title registrar",
   buyer: "Buyer",
   seller: "Seller",
@@ -317,7 +320,43 @@ function Case({ session }) {
 function App() {
   const [session, setSession] = useState(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [autoplayState, setAutoplayState] = useState(null);
+  const autoplay =
+    document.querySelector('meta[name="fastgentic-demo-mode"]')?.content ===
+      "synthetic-autoplay" &&
+    typeof window.fastgenticDemoControl === "function";
+  async function control(command) {
+    try {
+      setAutoplayState(await window.fastgenticDemoControl(command));
+    } catch {
+      setError(
+        "Presenter control unavailable. Inspect the local tour before continuing.",
+      );
+    }
+  }
+  useEffect(() => {
+    if (!autoplay) return;
+    let closed = false;
+    const timer = setInterval(() => {
+      window.fastgenticDemoControl("status").then(
+        (value) => {
+          if (!closed) setAutoplayState(value);
+        },
+        () => {
+          clearInterval(timer);
+          if (!closed)
+            setError(
+              "Presenter control expired or unavailable. Inspect the local tour before continuing.",
+            );
+        },
+      );
+    }, 2000);
+    return () => {
+      closed = true;
+      clearInterval(timer);
+    };
+  }, [autoplay]);
   async function signIn(e) {
     e.preventDefault();
     if (busy) return;
@@ -342,6 +381,7 @@ function App() {
   async function signOut() {
     const old = session;
     setSession(null);
+    sessionStorage.removeItem("fastgentic.buyerlegal.waiting.v1");
     setError("");
     setBusy(true);
     try {
@@ -362,7 +402,26 @@ function App() {
       </a>
       <header>
         <strong>Willow Avenue</strong>
-        <span>Fictional case</span>
+        <span>Synthetic demonstration</span>
+        {autoplay && (
+          <nav aria-label="Synthetic autoplay controls">
+            <strong>Autoplay: synthetic participant actions</strong>
+            <button onClick={() => void control("pause")}>
+              Pause autoplay
+            </button>
+            <button onClick={() => void control("resume")}>
+              Resume autoplay
+            </button>
+            <button onClick={() => void control("takeover")}>
+              Take over a role
+            </button>
+            {autoplayState && <p role="status">{autoplayState.message}</p>}
+            <p>
+              To take over, pause and open the workspace in your own browser
+              with the issued role credential.
+            </p>
+          </nav>
+        )}
         {session && <button onClick={() => void signOut()}>Sign out</button>}
       </header>
       <main id="case-content" tabIndex={-1}>
@@ -384,17 +443,53 @@ function App() {
             <Case key={session.actor} session={session} />
           )
         ) : (
-          <form onSubmit={signIn}>
-            <h1>Case workspace</h1>
-            <label htmlFor="credential">Role credential</label>
-            <input
-              autoComplete="off"
-              required
-              id="credential"
-              type="password"
-            />
-            <button disabled={busy}>Open workspace</button>
-          </form>
+          <>
+            <section aria-label="Guided conveyancing showcase">
+              <h1>Buy a house. Experience the future of work.</h1>
+              <p>
+                {showcaseCatalogue.people.length} participant perspectives,{" "}
+                {showcaseCatalogue.organisations.length} organisations,{" "}
+                {showcaseCatalogue.workers.length} model-backed advisory roles,
+                one fictional property transaction.
+              </p>
+              <img
+                src={house}
+                alt="The fictional Willow Avenue property"
+                style={{ width: "100%", borderRadius: 12 }}
+              />
+              <p>
+                Choose a role with its private credential. Start or resume the
+                same durable case in the workspace links below. Buyer and seller
+                decisions remain theirs to make.
+              </p>
+              <p>
+                Demo only: synthetic identities and documents. Money transfers
+                and registration are simulated. Autoplay actions, when run by
+                the local presenter, are synthetic participant decisions.
+              </p>
+            </section>
+            <form onSubmit={signIn}>
+              <h2>Case workspace</h2>
+              <label htmlFor="perspective">Choose a perspective</label>
+              <select id="perspective">
+                {showcaseCatalogue.people.map((role) => (
+                  <option key={role}>{role}</option>
+                ))}
+              </select>
+              <p>
+                Use the credential issued for your chosen perspective. Each
+                workspace verifies its own roles.
+              </p>
+              <label htmlFor="credential">Role credential</label>
+              <input
+                autoComplete="off"
+                required
+                id="credential"
+                type="password"
+              />
+              <button disabled={busy}>Open workspace</button>
+            </form>
+          </>
         )}
         {session &&
           ["buyerfunding", "sellerfirm"].map(

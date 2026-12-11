@@ -1,0 +1,7 @@
+Vault v1.20.2 (824d12909d5b596ddd3f34d9c8f169b4f9701a0c), built 2025-08-05T19:05:39Z
+signed WASM matched independently verified Ed25519 version 1
+signed WASM matched independently verified Ed25519 version 2
+resolve other denied
+resolve invoice denied
+TLS verified; independently verified Ed25519 v1/v2; cross-key signing and rotation denied; revoked identity denied
+host 5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15 signed infrastructure 2a54c34c17039f2e5231e35ae7ff9ec0ba4e636bad9e6becc1bd7022cf0e0ab3

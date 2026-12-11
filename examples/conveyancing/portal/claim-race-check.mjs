@@ -16,7 +16,7 @@ try {
   await withGateway(work, "buyerlegal", async (url, browser) => {
     async function login(file) {
       const page = await (await browser.newContext()).newPage();
-      page.setDefaultTimeout(60000);
+      page.setDefaultTimeout(150000);
       await page.goto(url);
       await page
         .getByLabel("Role credential")
@@ -36,6 +36,16 @@ try {
     await operator
       .getByRole("button", { name: "Open contract review" })
       .click();
+    await operator
+      .locator("code")
+      .or(operator.getByRole("alert"))
+      .first()
+      .waitFor();
+    if (await operator.getByRole("alert").count())
+      throw Error(
+        "Claim race offer failed: " +
+          (await operator.getByRole("alert").allTextContents()),
+      );
     const task = await operator.locator("code").innerText();
     const pages = await Promise.all(
       ["reviewer", "relief"].map((r) => login("credentials/" + r)),

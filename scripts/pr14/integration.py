@@ -127,7 +127,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 flush=True,
             )
             page.get_by_role("button", name="Read topology record").click()
-            output = page.get_by_role("region", name="Read topology record", exact=True)
+            output = page.get_by_role("region", name="Read topology record").locator(
+                "output"
+            )
             from playwright.sync_api import expect
 
             expect(output).to_contain_text("field-tech", timeout=140000)
@@ -150,13 +152,12 @@ with tempfile.TemporaryDirectory() as tmp:
                     flush=True,
                 )
             browser.close()
-        runtime = "target/pr-14/runtime" if os.environ.get("FASTGENTIC_MOBILE_PLATFORM") else "target/pr-11/runtime"
         for path in (
             "target/pr-12/application/application.wasm",
             "target/pr-14/onboarding/application.wasm",
             "target/pr-14/embedded-infrastructure.wasm",
-            runtime + "/fastgentic-host",
-            runtime + "/fastgentic-compiler",
+            "target/pr-11/runtime/fastgentic-host",
+            "target/pr-11/runtime/fastgentic-compiler",
         ):
             print(path, hashlib.sha256((root / path).read_bytes()).hexdigest())
     finally:

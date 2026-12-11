@@ -1,0 +1,21 @@
+{
+  "scope": "actual independent multi-firm qualification; metadata only",
+  "events": 2839,
+  "protocols": {
+    "A2A": 2839
+  },
+  "versions": {
+    "Unavailable": 2799,
+    "1.0": 40
+  },
+  "methods": {
+    "agent-card": 1416,
+    "SendMessage": 1423
+  },
+  "statuses": {
+    "None": 2799,
+    "200": 40
+  },
+  "payloads_recorded": false,
+  "credentials_recorded": false
+}

@@ -1,0 +1,10 @@
+Collecting ziglang==0.15.2
+  Obtaining dependency information for ziglang==0.15.2 from https://files.pythonhosted.org/packages/d7/2e/42c49a5b539a595ff5f2293de0bd339636875e44b4c69f51470bdf1d599d/ziglang-0.15.2-py3-none-macosx_12_0_arm64.whl.metadata
+  Downloading ziglang-0.15.2-py3-none-macosx_12_0_arm64.whl.metadata (3.2 kB)
+Downloading ziglang-0.15.2-py3-none-macosx_12_0_arm64.whl (93.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 93.0/93.0 MB 7.9 MB/s eta 0:00:00
+Installing collected packages: ziglang
+Successfully installed ziglang-0.15.2
+
+[notice] A new release of pip is available: 23.2.1 -> 26.3
+[notice] To update, run: /private/tmp/fg13-cross/bin/python -m pip install --upgrade pip

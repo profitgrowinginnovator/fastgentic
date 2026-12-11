@@ -1,0 +1,3 @@
+{"actor":"alice","tenant":"acme"}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}

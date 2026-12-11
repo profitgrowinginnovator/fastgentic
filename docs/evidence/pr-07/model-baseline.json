@@ -1,0 +1,44 @@
+{
+  "model": "llama3.2:1b",
+  "manifest_sha256": "baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878",
+  "ollama_version": "0.40.21",
+  "correct": 2,
+  "cases": [
+    {
+      "amount": 40,
+      "duplicate": false,
+      "expected": "clear",
+      "actual": "clear",
+      "input_tokens": 58,
+      "output_tokens": 7,
+      "milliseconds": 1351.476834
+    },
+    {
+      "amount": 6400,
+      "duplicate": false,
+      "expected": "review",
+      "actual": "clear",
+      "input_tokens": 59,
+      "output_tokens": 7,
+      "milliseconds": 283.398667
+    },
+    {
+      "amount": 65,
+      "duplicate": true,
+      "expected": "review",
+      "actual": "clear",
+      "input_tokens": 58,
+      "output_tokens": 7,
+      "milliseconds": 142.763917
+    },
+    {
+      "amount": 499,
+      "duplicate": false,
+      "expected": "clear",
+      "actual": "clear",
+      "input_tokens": 58,
+      "output_tokens": 7,
+      "milliseconds": 145.575
+    }
+  ]
+}

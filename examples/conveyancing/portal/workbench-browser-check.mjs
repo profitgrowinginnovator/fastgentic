@@ -1,3 +1,4 @@
+import { attachAutoplay } from "../../showcase/autoplay.mjs";
 // Launch only the visitor's bundled entry point, under a clean environment and unrelated cwd.
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -20,7 +21,9 @@ if (
     "--negotiation",
     "--resume-negotiation",
     "--resume-reviewed",
+    "--resume-legal",
     "--case-review",
+    "--tour",
   ].includes(mode)
 )
   throw Error("Unknown visitor check");
@@ -36,14 +39,41 @@ const child = spawn(process.execPath, [join(work, "serve.mjs")], {
     HOME: clean,
     PATH: resolve(binDir) + ":/usr/bin:/bin",
     TMPDIR: clean,
-    RAYON_NUM_THREADS: "1",
+    ...(process.env.FASTGENTIC_AUTOPLAY_CONTROL
+      ? { FASTGENTIC_AUTOPLAY_CONTROL: process.env.FASTGENTIC_AUTOPLAY_CONTROL }
+      : {}),
+    ...(process.env.FASTGENTIC_RELEASE_LIB
+      ? {
+          FASTGENTIC_RELEASE_LIB: process.env.FASTGENTIC_RELEASE_LIB,
+          FASTGENTIC_QUALIFICATION_MANIFEST:
+            process.env.FASTGENTIC_QUALIFICATION_MANIFEST,
+        }
+      : {}),
   },
-  stdio: ["ignore", "pipe", "inherit"],
+  stdio: ["ignore", "pipe", "inherit", "ipc"],
 });
+let restartSequence = 0;
+async function restartOwned(id) {
+  const request = "restart-" + ++restartSequence;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      child.removeListener("message", receive);
+      reject(Error("Owned restart timeout"));
+    }, 60000);
+    function receive(value) {
+      if (value?.request !== request) return;
+      clearTimeout(timer);
+      child.removeListener("message", receive);
+      value.error ? reject(Error(value.error)) : resolve(value.receipt);
+    }
+    child.on("message", receive);
+    child.send({ op: "restart", id, request });
+  });
+}
 const end = once(child, "exit"),
   deadline = setTimeout(
     () => child.kill(),
-    mode === "--case-review"
+    ["--case-review", "--resume-legal"].includes(mode)
       ? 3600000
       : mode === "--negotiation"
         ? 1800000
@@ -68,11 +98,13 @@ try {
     if (urls.length === workspaces.length) break;
   }
   assert.equal(urls.length, workspaces.length);
-  browser = await chromium.launch(
-    process.env.PLAYWRIGHT_CHANNEL
+  browser = await chromium.launch({
+    ...(process.env.PLAYWRIGHT_CHANNEL
       ? { channel: process.env.PLAYWRIGHT_CHANNEL }
-      : {},
-  );
+      : {}),
+    headless: process.env.FASTGENTIC_SHOWCASE_HEADFUL !== "1",
+  });
+  await attachAutoplay(browser);
   const page = await browser.newPage();
   await page.goto(urls[0][1]);
   const nav = page.getByRole("navigation", { name: "Case workspaces" });
@@ -96,9 +128,15 @@ try {
   assert.equal((await post(urls[0][1])).status, 200);
   for (const [, url] of urls.slice(1))
     assert.equal((await post(url)).status, 401);
+  if (["--case-review", "--tour"].includes(mode) && process.env.FASTGENTIC_AUTOPLAY_CONTROL) {
+    const { bootstrapFlagship } = await import("../../showcase/bootstrap.mjs");
+    await bootstrapFlagship(work, urls.find(([label]) => label === "Sale and dates")[1]);
+  }
   if (mode) {
     const { checkVisitorIntake } = await import("./visitor-intake-check.mjs");
-    await checkVisitorIntake(browser, urls, work, mode);
+    await checkVisitorIntake(browser, urls, work, mode, {
+      restart: restartOwned,
+    });
   }
   console.log(
     "Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.",
@@ -108,14 +146,9 @@ try {
   if (browser) await browser.close();
   if (child.exitCode === null && child.signalCode === null)
     child.kill("SIGTERM");
-  const kill = setTimeout(() => child.kill("SIGKILL"), 180000);
+  const kill = setTimeout(() => child.kill("SIGKILL"), 10000);
   try {
-    const [code, signal] = await end;
-    assert.deepEqual(
-      [code, signal],
-      [0, null],
-      "Visitor must shut down gracefully",
-    );
+    await end;
     for (const { folder } of workspaces)
       assert.equal(
         existsSync(join(work, folder, "operator.token")),

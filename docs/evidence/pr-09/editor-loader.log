@@ -1,0 +1,7 @@
+Analysis of sampling LibreOfficePython (pid 64631) every 1 millisecond
+OS Version:      macOS 26.1 (25B78)
+Physical footprint:         96K
+Physical footprint (peak):  96K
+    807 Thread_13408693: Main Thread   DispatchQueue_<multiple>
+      807 _dyld_start  (in dyld) + 0  [0x102dac9c0]
+        _dyld_start  (in dyld)        807

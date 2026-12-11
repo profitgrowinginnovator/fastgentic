@@ -1,0 +1,12 @@
+✔ invoice and network share a manifest runner with audited synthetic identity and explicit human pause (16.284625ms)
+✔ uncertain outcomes halt instead of retrying a mutation (0.336667ms)
+✔ unknown versions, actor policy escalation, references and unbounded budgets fail (0.173417ms)
+✔ cancellation before intent performs no operation or audit (0.130584ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 163.871625

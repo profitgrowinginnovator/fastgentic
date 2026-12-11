@@ -1,0 +1,50 @@
+   Compiling serde_json v1.0.157
+   Compiling wit-parser v0.264.0
+   Compiling wit-parser v0.263.0
+    Checking fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+   Compiling fastgentic-ai-capabilities v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/ai)
+   Compiling fastgentic-records v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/records)
+    Checking referencing v0.65.0
+    Checking jsonschema-value v0.65.0
+    Checking jsonschema-regex v0.65.0
+   Compiling fastgentic-human v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/human)
+   Compiling fastgentic-local-infrastructure v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/infrastructure/local)
+    Checking libsqlite3-sys v0.40.0
+   Compiling wit-component v0.264.0
+   Compiling wit-bindgen-core v0.64.0
+    Checking jsonschema-graph v0.65.0
+   Compiling wit-component v0.263.0
+    Checking jsonschema v0.65.0
+   Compiling fastgentic-sqlite-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/sqlite)
+   Compiling fastgentic-model-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/model)
+   Compiling p3-consumer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/consumer)
+   Compiling fastgentic-lowering-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/lowering)
+   Compiling fastgentic-router v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/router)
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/postgres)
+   Compiling fastgentic-identity-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/identity)
+   Compiling fastgentic-jetstream-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/jetstream)
+   Compiling fastgentic-vault-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/providers/vault)
+   Compiling fastgentic-scale-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/scale)
+   Compiling wit-bindgen-rust v0.64.0
+   Compiling fastgentic-toy-runtime v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/toy)
+   Compiling p3-producer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/producer)
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling fastgentic-kernel-fixture v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/fixtures/kernel)
+   Compiling fastgentic-postgres-egress-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/enterprise-egress)
+   Compiling wit-bindgen-rust-macro v0.64.0
+   Compiling wasmtime-internal-component-macro v51.0.1
+    Checking rusqlite v0.43.0
+    Checking wit-bindgen v0.64.0
+    Checking reqwest v0.13.5
+    Checking wasmtime v51.0.1
+    Checking fastgentic-component-count-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/component-counts)
+    Checking wasip3 v0.11.0+wasi-0.3.2
+    Checking wasmtime-wasi-io v51.0.1
+    Checking wasmtime-wasi v51.0.1
+    Checking wasmtime-wasi-http v51.0.1
+    Checking fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Checking p3-feasibility-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/host)
+    Checking fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Checking fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+    Checking fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 28.00s

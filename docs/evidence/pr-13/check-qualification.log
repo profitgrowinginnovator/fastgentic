@@ -1,0 +1,29 @@
+   Compiling serde_json v1.0.154
+    Checking utf8parse v0.2.2
+   Compiling wit-parser v0.263.0
+    Checking anstyle-parse v1.0.0
+    Checking anstyle-query v1.1.5
+    Checking colorchoice v1.0.5
+    Checking is_terminal_polyfill v1.70.2
+    Checking anstyle v1.0.14
+    Checking clap_lex v1.1.2
+    Checking strsim v0.11.1
+    Checking fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+    Checking anstream v1.0.0
+    Checking clap_builder v4.6.7
+    Checking clap v4.6.9
+    Checking clap_complete v4.6.11
+   Compiling wit-component v0.263.0
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling wasmtime-internal-component-macro v51.0.1
+    Checking wasmtime v51.0.1
+    Checking wasmtime-wasi-io v51.0.1
+    Checking wasmtime-wasi v51.0.1
+    Checking wasmtime-wasi-http v51.0.1
+    Checking fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Checking fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 14s
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts

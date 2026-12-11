@@ -1,0 +1,7 @@
+package fastgentic:application;
+let definition = new fastgentic:data {};
+let node0 = new fastgentic:runtime0 {
+  "fastgentic:definition/data@0.1.0": definition["fastgentic:definition/data@0.1.0"],
+  ...
+};
+export node0["fastgentic:runtime/application@0.1.0"];

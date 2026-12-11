@@ -1,0 +1,36 @@
+{'version': '0.40.21'}
+TLS model proxy denied anonymous request
+host 2bee881ed78ed36c19570fb40a5cc63ee503d6cb59fef302dabdad4084396dad
+run engine 39.95 0 {"execution":"local-24626-1796644179408452000","failure":"timeout","output_json":null,"revision":2,"status":"failed","subscription":null}
+run engine 45.69 0 {"execution":"local-26771-1796644216796229000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"review-case"}
+run reviewer 28.84 0 {"revision":1,"task":"transfer"}
+run reviewer 26.43 0 {"peer":null,"phase":"escalated","reviewed":null,"reviewer":null,"revision":2}
+run supervisor 28.65 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":3}
+run peer 43.34 0 {"revision":4,"task":"transfer"}
+run reviewer 34.02 1 
+run peer 33.21 1 
+run reviewer 30.06 0 {"revision":1,"task":"local-26771-1796644216796229000"}
+run reviewer 24.07 1 
+run reviewer 34.18 0 {"execution":"local-42838-1796644509064582000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-396226d49d808321d8904c328a49fe8941713ac7d1c51c3a5bad213dbf048a44"}
+cancel reviewer 32.85 0 {"execution":"local-42838-1796644509064582000","revision":3,"status":"cancelled"}
+engine local-42838-1796644509064582000 3 1 Denied
+reviewer local-42838-1796644509064582000 0 1 Conflict
+SIGKILL after reviewer checkpoint -9 local-54980-1796644781989793000 child:child-53251beae4e91b534ff4b3b53777d2cbc1ac663c8f42e58497bb7c5e2c5a3f85
+resume reviewer 92.02 0 {"execution":"child-53251beae4e91b534ff4b3b53777d2cbc1ac663c8f42e58497bb7c5e2c5a3f85","failure":null,"output_json":"{\"model\":\"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a\",\"response\":{\"decision\":\"review\",\"finding\":\"short_inspection_period\",\"tool\":\"none\"},\"tokens\":{\"input\":123,\"output\":15}}","revision":2,"status":"completed","subscription":null}
+resume reviewer 99.46 0 {"execution":"local-54980-1796644781989793000","failure":null,"output_json":"{\"peer\":null,\"phase\":\"claimed\",\"reviewed\":null,\"reviewer\":null,\"revision\":2}","revision":5,"status":"completed","subscription":null}
+run editor 60.51 0 {"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b"}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 172, in <module>
+    with_model(lambda work: qualify(work, wasm, backend), address=backend)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/with_model.py", line 55, in main
+    exercise_case(work)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 172, in <lambda>
+    with_model(lambda work: qualify(work, wasm, backend), address=backend)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 138, in qualify
+    exercise(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 464, in exercise
+    save_draft(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/workspace.py", line 7, in save_draft
+    from playwright.sync_api import sync_playwright
+ModuleNotFoundError: No module named 'playwright'

@@ -1,0 +1,18 @@
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 2.55s
+     Running tests/routing_capacity.rs (target/debug/build/fastgentic-compiler/992af9c694d00686/out/routing_capacity-992af9c694d00686)
+
+running 1 test
+instances=32 memories=8 tables=8 result=Err("resource limit exceeded: table count too high at 9")
+instances=32 memories=16 tables=8 result=Err("resource limit exceeded: table count too high at 9")
+instances=32 memories=8 tables=16 result=Err("resource limit exceeded: memory count too high at 9")
+instances=32 memories=9 tables=9 result=Err("resource limit exceeded: table count too high at 10")
+instances=32 memories=10 tables=10 result=Err("resource limit exceeded: table count too high at 11")
+instances=32 memories=11 tables=11 result=Err("resource limit exceeded: table count too high at 12")
+instances=32 memories=12 tables=12 result=Err("resource limit exceeded: table count too high at 13")
+instances=32 memories=16 tables=16 result=Ok(())
+all four native async step calls passed
+test compare_limits ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.91s
+

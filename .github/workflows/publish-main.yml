@@ -5,20 +5,20 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
-      - '.github/workflows/publish-main.yml'
-      - 'scripts/distribution/**'
-      - 'scripts/pr13/release.py'
-      - 'scripts/pr13/record_template.py'
-      - 'examples/conveyancing/buyerfunding/**'
-      - 'cli/**'
-      - 'src/**'
-      - 'crates/release-installer/**'
-      - 'crates/ingress/**'
-      - 'crates/kernel/src/filesystem*'
-      - 'crates/kernel/src/filesystem/**'
-      - 'crates/distribution/**'
-      - 'deployment/**'
-      - 'Cargo.*'
+      - ".github/workflows/publish-main.yml"
+      - "scripts/distribution/**"
+      - "scripts/pr13/release.py"
+      - "scripts/pr13/record_template.py"
+      - "examples/conveyancing/buyerfunding/**"
+      - "cli/**"
+      - "src/**"
+      - "crates/release-installer/**"
+      - "crates/ingress/**"
+      - "crates/kernel/src/filesystem*"
+      - "crates/kernel/src/filesystem/**"
+      - "crates/distribution/**"
+      - "deployment/**"
+      - "Cargo.*"
 concurrency:
   group: native-release-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -101,12 +101,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15-intel, target: x86_64-apple-darwin}
-          - {runner: macos-15, target: aarch64-apple-darwin}
-          - {runner: windows-2025, target: x86_64-pc-windows-msvc}
-          - {runner: windows-11-arm, target: aarch64-pc-windows-msvc}
-          - {runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
-          - {runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     steps:
@@ -116,7 +116,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
-          python-version: '3.13'
+          python-version: "3.13"
       # The two original seed archives already contain their native tools.
       - name: Restore the signed installer containing native WAC and wasm-tools
         if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-unknown-linux-gnu'
@@ -177,6 +177,38 @@ jobs:
           path: dist/main/fastgentic-*
           if-no-files-found: error
           retention-days: 7
+  preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [version, windows-grants, build]
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: binary-*
+          path: dist/main
+          merge-multiple: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Sign and verify the six native preview assets
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
+      - name: Install the pinned cargo-binstall validator
+        run: |
+          curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
+          echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $RUNNER_TEMP/binstall.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$RUNNER_TEMP" cargo-binstall
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Verify public assets and publish the native preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }} --preview
   production-fixture:
     if: github.event_name == 'push'
     needs: build

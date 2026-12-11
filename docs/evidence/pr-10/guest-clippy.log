@@ -1,0 +1,13 @@
+    Checking wasi v0.11.1+wasi-snapshot-preview1
+    Checking zeroize v1.9.2
+    Checking untrusted v0.9.0
+    Checking once_cell v1.21.4
+   Compiling fastgentic-postgres-egress-probe v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/native-tls)
+    Checking subtle v2.6.1
+    Checking wasip3 v0.11.0+wasi-0.3.2
+    Checking rustls-pki-types v1.16.0
+    Checking getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/native-tls/getrandom-0.2.17)
+    Checking ring v0.17.14
+    Checking rustls-webpki v0.103.17
+    Checking rustls v0.23.48
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 8.51s

@@ -1,0 +1,7 @@
+examples/conveyancing/portal/build.mjs exit 0
+buyer local-48111-1796992577469389000 registered, sequence 13 one handover
+seller local-48909-1796992615809014000 registered, sequence 13 one handover
+buyer_firm local-50352-1796992692107641000 registered, sequence 13 one handover
+seller_firm local-51820-1796992751520057000 registered, sequence 13 one handover
+estate_agent local-53093-1796992789920056000 registered, sequence 13 one handover
+examples/conveyancing/portal/registered-case-check.mjs exit 0

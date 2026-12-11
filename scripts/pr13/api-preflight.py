@@ -2,6 +2,7 @@
 import argparse
 import json
 import subprocess
+from urllib.request import Request, urlopen
 
 REQUIRED = {
     "compute.googleapis.com", "servicenetworking.googleapis.com", "sqladmin.googleapis.com",
@@ -30,12 +31,14 @@ if __name__ == "__main__":
     missing = REQUIRED.difference(enabled)
     policies = {}
     if "compute.googleapis.com" in missing:
+        token = subprocess.check_output(["gcloud", "auth", "print-access-token", "--quiet"],
+                                        timeout=60, text=True).strip()
         for name in ("compute.skipDefaultNetworkCreation", "iam.automaticIamGrantsForDefaultServiceAccounts"):
-            policy = subprocess.check_output([
-                "gcloud", "resource-manager", "org-policies", "describe", "constraints/" + name,
-                "--effective", "--project=" + args.project, "--format=json", "--quiet",
-            ], timeout=60, text=True)
-            policies[name] = json.loads(policy).get("booleanPolicy", {}).get("enforced", False)
+            url = "https://cloudresourcemanager.googleapis.com/v1/projects/" + args.project + ":getEffectiveOrgPolicy"
+            req = Request(url, json.dumps({"constraint": "constraints/" + name}).encode(),
+                          {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+            with urlopen(req, timeout=30) as response:
+                policies[name] = json.load(response).get("booleanPolicy", {}).get("enforced", False)
     alerts = risks(missing, policies)
     print(json.dumps({"project":args.project, "missing":sorted(missing), "activation_risks":alerts}, indent=2))
     if alerts:

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { mkdirSync, copyFileSync } from "node:fs";
+import { mkdirSync, copyFileSync, readFileSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 const sdk = createRequire(
@@ -20,6 +20,15 @@ await sdk("esbuild").build({
   format: "esm",
   outfile: resolve(dest, "app.js"),
   nodePaths: [dirname(dirname(sdk.resolve("react/package.json")))],
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    __SHOWCASE_ADVISORY_ROLES__: JSON.stringify(
+      Object.keys(
+        JSON.parse(
+          readFileSync(join(src, "../knowledge/buyer-firm.json"), "utf8"),
+        ).capabilities,
+      ),
+    ),
+  },
 });
 copyFileSync(join(src, "index.html"), join(dest, "index.html"));

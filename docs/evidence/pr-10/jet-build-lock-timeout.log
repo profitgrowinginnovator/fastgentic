@@ -1,0 +1,20 @@
+    Blocking waiting for file lock on build directory
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/build-native-tls.py", line 135, in <module>
+    cargo(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/build-native-tls.py", line 121, in cargo
+    subprocess.run(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2134, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2038, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['/Library/Frameworks/Python.framework/Versions/3.11/bin/python3', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/cargo-v4.py'), 'build', '--release', '--locked', '--target', 'wasm32-wasip3', '--target-dir', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target'), '-Z', 'unstable-options', '--artifact-dir', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream'), '--manifest-path', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream/Cargo.toml'), '--offline']' timed out after 299.9999242909835 seconds

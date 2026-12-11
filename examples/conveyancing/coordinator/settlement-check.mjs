@@ -22,10 +22,12 @@ import { receive, signProposal } from "./proposal.mjs";
 process.umask(0o077);
 const work = mkdtempSync(join(tmpdir(), "fg-settlement-")),
   dir = join(work, "coordinator");
-const args = process.argv.slice(2),
-  flag = args.findIndex((arg) =>
-    ["--browser-evidence", "--completion-browser"].includes(arg),
-  );
+const args = process.argv.slice(2);
+const smooth = args.includes("--smooth");
+if (smooth) args.splice(args.indexOf("--smooth"), 1);
+const flag = args.findIndex((arg) =>
+  ["--browser-evidence", "--completion-browser"].includes(arg),
+);
 const completionOnly = args[flag] === "--completion-browser";
 let browserDir;
 if (flag !== -1) {
@@ -56,7 +58,7 @@ const receipt = (actor, route) =>
   run(actor, route, { evidence: hash("fixture-report/" + route) });
 const denied = async (promise) => assert.rejects(promise, /conflict|denied/i);
 try {
-  let browserHandover, browserCompletion;
+  let browserHandover, browserCompletion, browserPaymentSafety;
   if (browserDir) {
     const { prepareCaseWorkspace } =
       await import("../portal/case-workspace.mjs");
@@ -72,6 +74,8 @@ try {
       { timeout: 30000 },
     );
     ({ completionAction: browserCompletion } =
+      await import("../portal/completion-browser-check.mjs"));
+    ({ paymentSafetyAction: browserPaymentSafety } =
       await import("../portal/completion-browser-check.mjs"));
     ({ checkHandover: browserHandover } =
       await import("../portal/handover-check.mjs"));
@@ -399,13 +403,29 @@ try {
       browserDir,
     );
   else await receipt("funds_verifier", "confirm_funds");
-  for (const msg of ["changed account", "second changed account"]) {
+  for (const msg of smooth
+    ? []
+    : ["changed account", "second changed account"]) {
     const alert = hash(msg),
       verification = hash("independent callback/" + msg);
-    await run("risk_officer", "report_fraud", { alert });
+    if (browserPaymentSafety)
+      await browserPaymentSafety(work, "risk_officer", msg, null, browserDir);
+    else await run("risk_officer", "report_fraud", { alert });
     await denied(receipt("coordinator", "complete"));
     await denied(run("risk_officer", "verify_payee", { alert, verification }));
-    await run("independent_verifier", "verify_payee", { alert, verification });
+    if (browserPaymentSafety)
+      await browserPaymentSafety(
+        work,
+        "independent_verifier",
+        msg,
+        "independent callback/" + msg,
+        browserDir,
+      );
+    else
+      await run("independent_verifier", "verify_payee", {
+        alert,
+        verification,
+      });
   }
   if (exception) {
     await receipt("coordinator", "escalate");
@@ -499,13 +519,15 @@ try {
             "SELECT count(*) AS n FROM payment_hold WHERE verification IS NOT NULL",
           )
           .get().n,
-        2,
+        smooth ? 0 : 2,
       );
     } finally {
       db.close();
     }
     console.log(
-      "Simulated completion, two independent fraud holds and one key release verified.",
+      smooth
+        ? "Smooth synthetic sale: valid evidence, no fraud escalation, one authorised key release and registration verified."
+        : "Simulated completion, two independent fraud holds and one key release verified.",
     );
   }
 } finally {

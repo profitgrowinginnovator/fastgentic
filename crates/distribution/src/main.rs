@@ -50,6 +50,9 @@ enum Action {
         version: String,
         #[arg(long)]
         prepare_only: bool,
+        /// Publish a GitHub prerelease without stable promotion or Cargo publication.
+        #[arg(long)]
+        preview: bool,
     },
 }
 fn run(cmd: &mut Command) -> Result<()> {
@@ -170,9 +173,10 @@ fn main() -> Result<()> {
         Action::Publish {
             version,
             prepare_only,
+            preview,
         } => {
             supported_version(&version)?;
-            publish::publish(&version, prepare_only)
+            publish::publish(&version, prepare_only, preview)
         }
     }
 }

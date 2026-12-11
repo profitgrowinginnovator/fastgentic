@@ -1,0 +1,43 @@
+   Compiling getrandom v0.3.4
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling ahash v0.8.16
+   Compiling referencing v0.64.1
+   Compiling jsonschema-value v0.64.1
+   Compiling jsonschema v0.64.1
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Finished `release` profile [optimized] target(s) in 1m 56s
+     Running tests/compiler.rs (target/release/deps/compiler-32393811e20996ce)
+
+running 6 tests
+test duplicate_keys_are_never_silently_overwritten ... ok
+test static_dependencies_must_accept_the_entrys_effective_grants ... ok
+test reject_unknown_schema_missing_dependency_digest_and_wit ... ok
+test actual_lowering_and_ambient_authority_denial ... ok
+test real_composition_roundtrip_and_reproducible_build ... ok
+test new_extension_without_host_or_compiler_rebuild ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.96s
+
+     Running tests/local_profile.rs (target/release/deps/local_profile-49b0e8faa3d287b5)
+
+running 4 tests
+test enterprise_profile_definition_round_trip ... ignored, requires the composed PR-10 profiles from scripts/pr10
+test signed_future_and_released_health ... ignored, requires retained PR-09 and signed PR-10 fixtures
+test scoped_sockets_and_concurrent_requests ... FAILED
+test local_profile ... ok
+
+failures:
+
+---- scoped_sockets_and_concurrent_requests stdout ----
+
+thread 'scoped_sockets_and_concurrent_requests' (18625054) panicked at crates/kernel/tests/local_profile.rs:224:49:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    scoped_sockets_and_concurrent_requests
+
+test result: FAILED. 1 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 27.72s
+
+error: test failed, to rerun pass `-p fastgentic-kernel --test local_profile`

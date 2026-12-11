@@ -46,7 +46,7 @@ def check(work, db):
         text=True,
     )
     try:
-        pool.stdin.write(json.dumps(db) + "\n")
+        pool.stdin.write(json.dumps([db, (state / "password").read_text()]) + "\n")
         pool.stdin.flush()
         assert (
             select.select([pool.stdout], [], [], 90)[0]

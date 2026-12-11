@@ -1,0 +1,38 @@
+    Blocking waiting for file lock on build directory
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `release` profile [optimized] target(s) in 36.88s
+     Running tests/execution_store.rs (target/release/build/fastgentic-kernel/274e239bb5ba7349/out/execution_store-274e239bb5ba7349)
+
+running 3 tests
+test actual_sqlite_execution_store_contract ... ok
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 81.40s
+
+     Running tests/invoice.rs (target/release/build/fastgentic-kernel/3f32dfd85784bf0d/out/invoice-3f32dfd85784bf0d)
+
+running 1 test
+test invoice_restart_and_transactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.75s
+
+     Running tests/local_profile.rs (target/release/build/fastgentic-kernel/fd1a69fd011f4765/out/local_profile-fd1a69fd011f4765)
+
+running 3 tests
+test enterprise_profile_definition_round_trip ... ignored, requires both composed PR-10 profiles from scripts/pr10
+test local_profile ... ok
+test scoped_sockets_and_concurrent_requests ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 74.08s
+
+     Running tests/signed_runtime.rs (target/release/build/fastgentic-kernel/eded167a8530193f/out/signed_runtime-eded167a8530193f)
+
+running 4 tests
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signatures_and_tampering_fail_closed ... ok
+test signed_component_identity_and_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.79s
+

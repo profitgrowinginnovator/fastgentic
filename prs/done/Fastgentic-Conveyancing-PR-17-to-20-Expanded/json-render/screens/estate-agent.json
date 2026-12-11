@@ -1,0 +1,42 @@
+{
+  "role": "estate-agent",
+  "title": "Sales progression",
+  "subtitle": "Coordinate the chain and keep everyone moving.",
+  "components": [
+    {
+      "id": "ProcessTimeline",
+      "type": "ProcessTimeline",
+      "binding": "milestones"
+    },
+    {
+      "id": "HumanTaskInbox",
+      "type": "HumanTaskInbox",
+      "binding": "tasks"
+    },
+    {
+      "id": "RecordTable",
+      "type": "RecordTable",
+      "binding": "cases"
+    },
+    {
+      "id": "OfferComparison",
+      "type": "OfferComparison",
+      "binding": "offer"
+    },
+    {
+      "id": "DateNegotiator",
+      "type": "DateNegotiator",
+      "binding": "date"
+    },
+    {
+      "id": "RiskAssessment",
+      "type": "RiskAssessment",
+      "binding": "blockers"
+    },
+    {
+      "id": "AgentChat",
+      "type": "AgentChat",
+      "binding": "messages"
+    }
+  ]
+}

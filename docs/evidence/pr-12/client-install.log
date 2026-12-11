@@ -1,0 +1,158 @@
+Collecting a2a-sdk<2,>=1
+  Obtaining dependency information for a2a-sdk<2,>=1 from https://files.pythonhosted.org/packages/6a/d3/e5b1e3ccd8e1ed8a6ac4be5ae585ce16df4b5a77cccc5955f04539e2f839/a2a_sdk-1.4.0-py3-none-any.whl.metadata
+  Downloading a2a_sdk-1.4.0-py3-none-any.whl.metadata (9.6 kB)
+Collecting ag-ui-protocol
+  Obtaining dependency information for ag-ui-protocol from https://files.pythonhosted.org/packages/82/b0/850be4576e6443dc575daa54188d8136ae2b2eca3f19e098e7a088fc9ebc/ag_ui_protocol-1.0.0-py3-none-any.whl.metadata
+  Downloading ag_ui_protocol-1.0.0-py3-none-any.whl.metadata (3.9 kB)
+Collecting culsans>=0.11.0 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for culsans>=0.11.0 from https://files.pythonhosted.org/packages/e0/5d/9fb19fb38f6d6120422064279ea5532e22b84aa2be8831d49607194feda3/culsans-0.11.0-py3-none-any.whl.metadata
+  Downloading culsans-0.11.0-py3-none-any.whl.metadata (13 kB)
+Collecting google-api-core>=1.26.0 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for google-api-core>=1.26.0 from https://files.pythonhosted.org/packages/17/20/fe58b0aa1fbf79b9f667e4eeb504ae0350e011f20fe07d27933a7137dbfd/google_api_core-2.45.0-py3-none-any.whl.metadata
+  Downloading google_api_core-2.45.0-py3-none-any.whl.metadata (3.2 kB)
+Collecting googleapis-common-protos>=1.70.0 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for googleapis-common-protos>=1.70.0 from https://files.pythonhosted.org/packages/05/6d/78dc67a9e779e594b49bf62604034d3a6aa428a55afc729cafda4b7333e1/googleapis_common_protos-1.76.0-py3-none-any.whl.metadata
+  Downloading googleapis_common_protos-1.76.0-py3-none-any.whl.metadata (8.5 kB)
+Collecting httpx>=0.28.1 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for httpx>=0.28.1 from https://files.pythonhosted.org/packages/82/c6/dddba524648da23345e446e6413530474e19e44122dba752d34ae7c4ae57/httpx-0.29.0-py3-none-any.whl.metadata
+  Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+Collecting json-rpc>=1.15.0 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for json-rpc>=1.15.0 from https://files.pythonhosted.org/packages/e6/c7/4a8ad141f4997ca4a06173a6bafe4a084b5bc52dcf895885b1b83fc1b6bd/json_rpc-1.15.3-py2.py3-none-any.whl.metadata
+  Downloading json_rpc-1.15.3-py2.py3-none-any.whl.metadata (7.3 kB)
+Collecting packaging>=24.0 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for packaging>=24.0 from https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl.metadata
+  Using cached packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+Collecting protobuf>=5.29.5 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for protobuf>=5.29.5 from https://files.pythonhosted.org/packages/32/72/98342feb672507c8f3a69e34b4fa8961f608edba5c1a48a6f47156d92cb5/protobuf-7.36.2-cp310-abi3-macosx_10_9_universal2.whl.metadata
+  Downloading protobuf-7.36.2-cp310-abi3-macosx_10_9_universal2.whl.metadata (595 bytes)
+Collecting pydantic>=2.11.3 (from a2a-sdk<2,>=1)
+  Obtaining dependency information for pydantic>=2.11.3 from https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl.metadata
+  Using cached pydantic-2.14.4-py3-none-any.whl.metadata (143 kB)
+Collecting aiologic<0.18.0,>=0.16.0 (from culsans>=0.11.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for aiologic<0.18.0,>=0.16.0 from https://files.pythonhosted.org/packages/5b/d3/2d310b1b839014034dba0cba685e492df8a5c7ad32c19cab7e979eed6554/aiologic-0.17.1-py3-none-any.whl.metadata
+  Downloading aiologic-0.17.1-py3-none-any.whl.metadata (10 kB)
+Collecting typing-extensions>=4.10.0 (from culsans>=0.11.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for typing-extensions>=4.10.0 from https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl.metadata
+  Using cached typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting proto-plus<2.0.0,>=1.26.1 (from google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for proto-plus<2.0.0,>=1.26.1 from https://files.pythonhosted.org/packages/b1/05/a3ef5b1161498e7b5a2a60288a9cf41b9149e94555423a43ec536737ac1a/proto_plus-1.29.0-py3-none-any.whl.metadata
+  Downloading proto_plus-1.29.0-py3-none-any.whl.metadata (2.2 kB)
+Collecting google-auth<3.0.0,>=2.14.1 (from google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for google-auth<3.0.0,>=2.14.1 from https://files.pythonhosted.org/packages/42/53/2ad8c8c238cd77808b34f49041d96d2ea7f29286eed98e8ddfb98fc9e61f/google_auth-2.63.3-py3-none-any.whl.metadata
+  Downloading google_auth-2.63.3-py3-none-any.whl.metadata (6.0 kB)
+Collecting requests<3.0.0,>=2.33.0 (from google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for requests<3.0.0,>=2.33.0 from https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl.metadata
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting opentelemetry-api<2.0.0,>=1.44.0 (from google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for opentelemetry-api<2.0.0,>=1.44.0 from https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl.metadata
+  Downloading opentelemetry_api-1.46.1-py3-none-any.whl.metadata (1.5 kB)
+Collecting anyio (from httpx>=0.28.1->a2a-sdk<2,>=1)
+  Obtaining dependency information for anyio from https://files.pythonhosted.org/packages/a9/16/7757fb84c819accc7d7e9af5291b261e4abb8627ee040f99e7d35ef2457a/anyio-4.16.0-py3-none-any.whl.metadata
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting certifi (from httpx>=0.28.1->a2a-sdk<2,>=1)
+  Obtaining dependency information for certifi from https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl.metadata
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting httpcore==1.* (from httpx>=0.28.1->a2a-sdk<2,>=1)
+  Obtaining dependency information for httpcore==1.* from https://files.pythonhosted.org/packages/7e/f5/f66802a942d491edb555dd61e3a9961140fd64c90bce1eafd741609d334d/httpcore-1.0.9-py3-none-any.whl.metadata
+  Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+Collecting idna (from httpx>=0.28.1->a2a-sdk<2,>=1)
+  Obtaining dependency information for idna from https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl.metadata
+  Downloading idna-3.21-py3-none-any.whl.metadata (7.2 kB)
+Collecting h11>=0.16 (from httpcore==1.*->httpx>=0.28.1->a2a-sdk<2,>=1)
+  Obtaining dependency information for h11>=0.16 from https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl.metadata
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting annotated-types>=0.6.0 (from pydantic>=2.11.3->a2a-sdk<2,>=1)
+  Obtaining dependency information for annotated-types>=0.6.0 from https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl.metadata
+  Using cached annotated_types-0.8.0-py3-none-any.whl.metadata (15 kB)
+Collecting pydantic-core==2.50.5 (from pydantic>=2.11.3->a2a-sdk<2,>=1)
+  Obtaining dependency information for pydantic-core==2.50.5 from https://files.pythonhosted.org/packages/e6/3b/8b75df5dbcd09d81e536edc17d1d77767a4044fa5b90cf875c4100bb7ce7/pydantic_core-2.50.5-cp311-cp311-macosx_11_0_arm64.whl.metadata
+  Using cached pydantic_core-2.50.5-cp311-cp311-macosx_11_0_arm64.whl.metadata (6.6 kB)
+Collecting typing-inspection>=0.4.4 (from pydantic>=2.11.3->a2a-sdk<2,>=1)
+  Obtaining dependency information for typing-inspection>=0.4.4 from https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl.metadata
+  Using cached typing_inspection-0.4.5-py3-none-any.whl.metadata (2.6 kB)
+Collecting sniffio>=1.3.0 (from aiologic<0.18.0,>=0.16.0->culsans>=0.11.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for sniffio>=1.3.0 from https://files.pythonhosted.org/packages/e9/44/75a9c9421471a6c4805dbf2356f7c181a29c1879239abab1ea2cc8f38b40/sniffio-1.3.1-py3-none-any.whl.metadata
+  Downloading sniffio-1.3.1-py3-none-any.whl.metadata (3.9 kB)
+Collecting wrapt>=1.16.0 (from aiologic<0.18.0,>=0.16.0->culsans>=0.11.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for wrapt>=1.16.0 from https://files.pythonhosted.org/packages/f7/d4/57db9384ffb339f29b6712cc1d7d4ace29d07670756becf9ad336728ca42/wrapt-2.5.2-cp311-cp311-macosx_11_0_arm64.whl.metadata
+  Downloading wrapt-2.5.2-cp311-cp311-macosx_11_0_arm64.whl.metadata (7.6 kB)
+Collecting pyasn1-modules>=0.2.1 (from google-auth<3.0.0,>=2.14.1->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for pyasn1-modules>=0.2.1 from https://files.pythonhosted.org/packages/47/8d/d529b5d697919ba8c11ad626e835d4039be708a35b0d22de83a269a6682c/pyasn1_modules-0.4.2-py3-none-any.whl.metadata
+  Downloading pyasn1_modules-0.4.2-py3-none-any.whl.metadata (3.5 kB)
+Collecting cryptography>=38.0.3 (from google-auth<3.0.0,>=2.14.1->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for cryptography>=38.0.3 from https://files.pythonhosted.org/packages/49/7f/8e4e67c45d820ac683a7c99e0542f2f2a30cc7431f1233bda41669edbd29/cryptography-51.0.1-cp311-abi3-macosx_11_0_arm64.whl.metadata
+  Downloading cryptography-51.0.1-cp311-abi3-macosx_11_0_arm64.whl.metadata (4.5 kB)
+Collecting charset_normalizer<4,>=2 (from requests<3.0.0,>=2.33.0->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for charset_normalizer<4,>=2 from https://files.pythonhosted.org/packages/20/f2/fe2bc8a01ed1f3ede348d8afb8e416e81abe801a4ad789a8c5276d95b370/charset_normalizer-3.5.3-cp311-cp311-macosx_10_9_universal2.whl.metadata
+  Downloading charset_normalizer-3.5.3-cp311-cp311-macosx_10_9_universal2.whl.metadata (43 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 43.3/43.3 kB 2.5 MB/s eta 0:00:00
+Collecting urllib3<3,>=1.26 (from requests<3.0.0,>=2.33.0->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for urllib3<3,>=1.26 from https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl.metadata
+  Using cached urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting cffi>=2.0.0 (from cryptography>=38.0.3->google-auth<3.0.0,>=2.14.1->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for cffi>=2.0.0 from https://files.pythonhosted.org/packages/cd/95/31b535a9f0220ae9f357de4a08d57ce89cb417653c2fd9f075f50822a388/cffi-2.1.1-cp311-cp311-macosx_11_0_arm64.whl.metadata
+  Using cached cffi-2.1.1-cp311-cp311-macosx_11_0_arm64.whl.metadata (2.5 kB)
+Collecting pyasn1<0.7.0,>=0.6.1 (from pyasn1-modules>=0.2.1->google-auth<3.0.0,>=2.14.1->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for pyasn1<0.7.0,>=0.6.1 from https://files.pythonhosted.org/packages/19/1f/3eefd5c84c35cae44549ce1c7f7e58f7945b34f5a6bce07a135438522073/pyasn1-0.6.5-py3-none-any.whl.metadata
+  Downloading pyasn1-0.6.5-py3-none-any.whl.metadata (8.4 kB)
+Collecting pycparser (from cffi>=2.0.0->cryptography>=38.0.3->google-auth<3.0.0,>=2.14.1->google-api-core>=1.26.0->a2a-sdk<2,>=1)
+  Obtaining dependency information for pycparser from https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl.metadata
+  Using cached pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Downloading a2a_sdk-1.4.0-py3-none-any.whl (310 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 310.1/310.1 kB 7.0 MB/s eta 0:00:00
+Downloading ag_ui_protocol-1.0.0-py3-none-any.whl (36 kB)
+Downloading culsans-0.11.0-py3-none-any.whl (21 kB)
+Downloading google_api_core-2.45.0-py3-none-any.whl (235 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 235.6/235.6 kB 3.2 MB/s eta 0:00:00
+Downloading googleapis_common_protos-1.76.0-py3-none-any.whl (307 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 307.7/307.7 kB 16.3 MB/s eta 0:00:00
+Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.5/73.5 kB 4.5 MB/s eta 0:00:00
+Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 78.8/78.8 kB 4.7 MB/s eta 0:00:00
+Downloading json_rpc-1.15.3-py2.py3-none-any.whl (50 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.5/50.5 kB 3.5 MB/s eta 0:00:00
+Using cached packaging-26.4-py3-none-any.whl (140 kB)
+Downloading protobuf-7.36.2-cp310-abi3-macosx_10_9_universal2.whl (456 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 456.0/456.0 kB 17.3 MB/s eta 0:00:00
+Using cached pydantic-2.14.4-py3-none-any.whl (494 kB)
+Using cached pydantic_core-2.50.5-cp311-cp311-macosx_11_0_arm64.whl (2.1 MB)
+Downloading aiologic-0.17.1-py3-none-any.whl (161 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 161.3/161.3 kB 8.6 MB/s eta 0:00:00
+Using cached annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Downloading google_auth-2.63.3-py3-none-any.whl (275 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 275.5/275.5 kB 14.4 MB/s eta 0:00:00
+Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 65.4/65.4 kB 3.3 MB/s eta 0:00:00
+Downloading proto_plus-1.29.0-py3-none-any.whl (50 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.8/50.8 kB 2.4 MB/s eta 0:00:00
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 1.2 MB/s eta 0:00:00
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 876.7 kB/s eta 0:00:00
+Downloading idna-3.21-py3-none-any.whl (69 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 69.8/69.8 kB 6.9 MB/s eta 0:00:00
+Using cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Using cached typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 134.5/134.5 kB 6.7 MB/s eta 0:00:00
+Downloading charset_normalizer-3.5.3-cp311-cp311-macosx_10_9_universal2.whl (409 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 409.5/409.5 kB 13.7 MB/s eta 0:00:00
+Downloading cryptography-51.0.1-cp311-abi3-macosx_11_0_arm64.whl (4.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.0/4.0 MB 11.5 MB/s eta 0:00:00
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading pyasn1_modules-0.4.2-py3-none-any.whl (181 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 181.3/181.3 kB 7.0 MB/s eta 0:00:00
+Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
+Using cached urllib3-2.8.0-py3-none-any.whl (135 kB)
+Downloading wrapt-2.5.2-cp311-cp311-macosx_11_0_arm64.whl (105 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 105.9/105.9 kB 4.2 MB/s eta 0:00:00
+Using cached cffi-2.1.1-cp311-cp311-macosx_11_0_arm64.whl (184 kB)
+Downloading pyasn1-0.6.5-py3-none-any.whl (84 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 84.8/84.8 kB 615.9 kB/s eta 0:00:00
+Using cached pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: wrapt, urllib3, typing-extensions, sniffio, pycparser, pyasn1, protobuf, packaging, json-rpc, idna, h11, charset_normalizer, certifi, annotated-types, typing-inspection, requests, pydantic-core, pyasn1-modules, proto-plus, opentelemetry-api, httpcore, googleapis-common-protos, cffi, anyio, aiologic, pydantic, httpx, culsans, cryptography, google-auth, ag-ui-protocol, google-api-core, a2a-sdk
+Successfully installed a2a-sdk-1.4.0 ag-ui-protocol-1.0.0 aiologic-0.17.1 annotated-types-0.8.0 anyio-4.16.0 certifi-2026.11.20 cffi-2.1.1 charset_normalizer-3.5.3 cryptography-51.0.1 culsans-0.11.0 google-api-core-2.45.0 google-auth-2.63.3 googleapis-common-protos-1.76.0 h11-0.16.0 httpcore-1.0.9 httpx-0.29.0 idna-3.21 json-rpc-1.15.3 opentelemetry-api-1.46.1 packaging-26.4 proto-plus-1.29.0 protobuf-7.36.2 pyasn1-0.6.5 pyasn1-modules-0.4.2 pycparser-3.12 pydantic-2.14.4 pydantic-core-2.50.5 requests-2.34.2 sniffio-1.3.1 typing-extensions-4.16.0 typing-inspection-0.4.5 urllib3-2.8.0 wrapt-2.5.2
+
+[notice] A new release of pip is available: 23.2.1 -> 26.3
+[notice] To update, run: /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-12/client-env/bin/python -m pip install --upgrade pip

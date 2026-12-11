@@ -1,14 +1,17 @@
 import { read, write } from "../../travel/runtime.mjs";
 // Resume the same visitor's browser journey after both firms have verified their evidence.
 import assert from "node:assert/strict";
-import { createPrivateKey } from "node:crypto";
+import { createPrivateKey, createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pinVisitorRequest } from "./firm-dossier.mjs";
 import { signExchange, recordExchange } from "./exchange-browser-check.mjs";
 import { relayAuthority } from "./authority-relay.mjs";
-import { completionAction } from "./completion-browser-check.mjs";
+import {
+  completionAction,
+  paymentSafetyAction,
+} from "./completion-browser-check.mjs";
 import { checkHandover } from "./handover-check.mjs";
 if (!process.argv[2])
   throw Error(
@@ -115,6 +118,49 @@ try {
       "Funds verification",
     );
   if (!event("completed")) {
+    const reference = "Synthetic suspicious account change";
+    const alert = createHash("sha256").update(reference).digest("hex");
+    let hold = row(
+      "SELECT verification FROM payment_hold WHERE case_id=? AND revision=? AND alert=?",
+      alert,
+    );
+    if (!hold) {
+      await paymentSafetyAction(sale, "risk_officer", reference, null, shots);
+      hold = row(
+        "SELECT verification FROM payment_hold WHERE case_id=? AND revision=? AND alert=?",
+        alert,
+      );
+    }
+    assert.ok(hold);
+    if (!hold.verification) {
+      await completionAction(
+        sale,
+        "coordinator",
+        "Completion reference",
+        "Blocked synthetic completion",
+        "Record completion",
+        "Completion",
+        shots,
+        false,
+      );
+      assert.ok(!event("completed"));
+      await paymentSafetyAction(
+        sale,
+        "independent_verifier",
+        reference,
+        "Synthetic independent callback",
+        shots,
+      );
+      assert.ok(
+        row(
+          "SELECT verification FROM payment_hold WHERE case_id=? AND revision=? AND alert=?",
+          alert,
+        ).verification,
+      );
+      console.log(
+        "Browser payment hold blocked completion until independent verification",
+      );
+    }
     await checkHandover(sale, shots, "pending", 2);
     await act(
       "coordinator",

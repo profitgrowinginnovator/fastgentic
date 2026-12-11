@@ -1,0 +1,15 @@
+{
+  "directory": "/private/tmp/fg-example-ye44pdiw/project",
+  "environment": "local"
+}
+{
+  "artifact": "/private/tmp/fg-example-ye44pdiw/project/application.wasm",
+  "sha256": "92aa8b737b577bee6658e96c412bee6fd4e7f3a59e7e658b07c199a2476646cd",
+  "capabilities": [
+    "start"
+  ]
+}
+fastgentic run application.wasm --profile local
+fastgentic invoke onboarding.start --input input.json
+invoke onboarding.start --input input.json 0 6.492
+onboarding {'execution': 'local-85096-1796683778373371000', 'failure': None, 'output_json': '{"reference":"synthetic-42","stage":"awaiting_identity_check"}', 'revision': 2, 'status': 'completed', 'subscription': None}

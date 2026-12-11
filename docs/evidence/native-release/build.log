@@ -1,0 +1,30 @@
+   Compiling cranelift-codegen v0.138.1
+   Compiling object v0.40.0
+   Compiling h2 v0.4.21
+   Compiling rand v0.10.4
+   Compiling google-cloud-wkt v1.11.0
+   Compiling tokio-rustls v0.26.6
+   Compiling zip v9.1.2
+   Compiling fastgentic-release-installer v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/release-installer)
+   Compiling hyper v1.13.0
+   Compiling google-cloud-rpc v1.6.0
+   Compiling google-cloud-gax v1.15.0
+   Compiling hyper-util v0.1.21
+   Compiling fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+   Compiling wasmtime-environ v51.0.1
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.13.5
+   Compiling fastgentic-ingress v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/ingress)
+   Compiling google-cloud-auth v1.19.0
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling wasmtime-internal-unwinder v51.0.1
+   Compiling cranelift-native v0.138.1
+   Compiling cranelift-frontend v0.138.1
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling wasmtime v51.0.1
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+   Compiling fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+    Finished `release` profile [optimized] target(s) in 1m 35s

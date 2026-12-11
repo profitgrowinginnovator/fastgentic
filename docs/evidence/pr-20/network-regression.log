@@ -1,0 +1,12 @@
+{
+  confirmed_by: 'field-tech',
+  diagnosis: 'Inspect optical link and confirm power on site',
+  engineer: 'field-tech',
+  finding: 'link_down',
+  model: 'a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a',
+  node: 'edge-a',
+  playbook: 'optical-link',
+  tokens: { input: 125, output: 14 },
+  version: 1,
+  window: { node: 'edge-a', scheduled: false }
+}

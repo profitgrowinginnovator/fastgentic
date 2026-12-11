@@ -1,3 +1,4 @@
+import { inspectEffects, type EffectInspection } from "./inspection.js";
 // Wire shapes accepted by the signed Fastgentic AG-UI adapter.
 export type AgentEvent =
   | { type: "RUN_STARTED" | "RUN_FINISHED"; threadId: string; runId: string }
@@ -249,6 +250,29 @@ export class FastgenticClient {
       throw new FastgenticError("Incompatible session catalogue");
     return Object.freeze([...value.components]);
   }
+  async inspectEffects(
+    execution: string,
+    signal?: AbortSignal,
+    maxPages = 16,
+  ): Promise<EffectInspection> {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    return inspectEffects(
+      (query, pageSignal) =>
+        this.postJson(
+          "effects",
+          {
+            execution: query.execution,
+            after: query.after ?? null,
+          },
+          pageSignal,
+        ),
+      execution,
+      signal ?? new AbortController().signal,
+      maxPages,
+    );
+  }
+
   async history(
     execution: string,
     after: string | null = null,
@@ -1063,3 +1087,14 @@ export class FastgenticClient {
 }
 export { ComponentCatalogue, type ComponentDefinition } from "./catalogue.js";
 export { watchProjection } from "./projection.js";
+export {
+  inspectEffects,
+  type EffectInspection,
+  type InspectedEffect,
+} from "./inspection.js";
+export {
+  ScenarioSession,
+  parseScenario,
+  type ScenarioManifest,
+  type ScenarioAudit,
+} from "./scenario.js";

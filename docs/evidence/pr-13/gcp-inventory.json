@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-07",
+  "project": "greentic-demos",
+  "region": "europe-west2",
+  "cloud_run_services": 0,
+  "regional_repositories": 0,
+  "project_service_accounts": 5,
+  "fastgentic_named_service_accounts": 0,
+  "scheduler_inventory": {
+    "reason": "SERVICE_DISABLED",
+    "job_count": null
+  },
+  "writes": 0
+}

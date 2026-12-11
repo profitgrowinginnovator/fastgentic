@@ -1,0 +1,2 @@
+run noc 50.338 0 {"execution":"local-12665-1796656720937989000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-066052b6b5fa7f75c6efa43dfa290aca55ea3c1f3d6f5a4dd55d89d5e8a7130e"}
+cancel visitor 118.325 1 ['{"event":"invocation-finished","depth":0}', 'cancel failed Denied']

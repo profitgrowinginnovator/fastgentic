@@ -1,0 +1,58 @@
+OS network denial confirmed
+fastgentic-host 0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25
+fastgentic-compiler a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a
+v1 local signed OCI fe0ffe4c429304b0c947d22684bb20a7f9fc5fd35423b64c2ad1ef459f8d63bb app 3dd74b235eb3323ea03d8df3da97aeafff3059f71708a5afeac50f79a96649aa
+v2 local signed OCI 11ebca1b50dc10095b358c09010915c1ea3575b69af353c25d8d2e747d00e6f5 app e932ef7c85f25a035ff0973afcb7cbcd24619f861a2da2adde6853f3d7e1eb61
+enterprise cloud signed OCI 047ef048b6d71cadf2e083562f5fa00a27f5e93139eb6c127dd337a7f6713298 app 3dd74b235eb3323ea03d8df3da97aeafff3059f71708a5afeac50f79a96649aa
+isolated sovereign signed OCI dd1dc65b09fbb7fdabe82a1d3d56b00b52ba5d3ecf7349e55c61997bb5f704fc app 3dd74b235eb3323ea03d8df3da97aeafff3059f71708a5afeac50f79a96649aa
+Copying d04a4191c6b8 README.md
+Copying 44136fa355b3 application/vnd.fastgentic.release.config.v1+json
+Copying 17b4a06d8216 app.release.json
+Copied  d04a4191c6b8 README.md
+Copying 3dd74b235eb3 application.wasm
+Copied  44136fa355b3 application/vnd.fastgentic.release.config.v1+json
+Copying e4a763b47f11 bundle.py
+Copied  17b4a06d8216 app.release.json
+Copying b0ac3f8ea1c5 components.lock.json
+Copied  b0ac3f8ea1c5 components.lock.json
+Copying 3b7dc3ae5b2b deployment.json
+Copied  e4a763b47f11 bundle.py
+Copying 0d70dcf7ca5b fastgentic-host
+Copied  3b7dc3ae5b2b deployment.json
+Copying 6984e6f700d4 infrastructure.wasm
+Copied  3dd74b235eb3 application.wasm
+Copying 030e1bdb4b0b local.py
+Copied  030e1bdb4b0b local.py
+Copying 11ffff5af53d state.release.json
+Copied  11ffff5af53d state.release.json
+Copied  6984e6f700d4 infrastructure.wasm
+Copied  0d70dcf7ca5b fastgentic-host
+Copying fe0ffe4c4293 application/vnd.oci.image.manifest.v1+json
+Copied  fe0ffe4c4293 application/vnd.oci.image.manifest.v1+json
+Copied [oci-layout] /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpsjglok05/v1/oci:release => [oci-layout] /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpsjglok05/transported:release
+Digest: sha256:fe0ffe4c429304b0c947d22684bb20a7f9fc5fd35423b64c2ad1ef459f8d63bb
+402E870202000000:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:785:ED25519 digest_verify:
+ORAS transfer retained signature; foreign root rejected
+tampered layer rejected before publication
+activate fe0ffe4c429304b0c947d22684bb20a7f9fc5fd35423b64c2ad1ef459f8d63bb exit 0 seconds 1.181 []
+run active exit 0 seconds 14.312 {"execution": "local-19694-1796654993977029000", "failure": null, "output_json": null, "revision": 2, "status": "waiting", "subscription": "child:child-9729a1a8d37f511888def85ef9d5dba43f312bc281e9b14c6c215684022c5340"}
+backup /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpsjglok05/backup exit 0 seconds 1.818 "d5c8f819b0e1502429077a01a5bc7fb9835475947b184eb79272e70acdcdaf3a"
+run 11ebca1b50dc10095b358c09010915c1ea3575b69af353c25d8d2e747d00e6f5 exit 0 seconds 20.92 {"execution": "local-20598-1796655016620227000", "failure": null, "output_json": null, "revision": 2, "status": "runnable", "subscription": null}
+activate 11ebca1b50dc10095b358c09010915c1ea3575b69af353c25d8d2e747d00e6f5 exit 0 seconds 0.19 []
+run active exit 0 seconds 15.324 {"execution": "local-21715-1796655032311285000", "failure": null, "output_json": "{\"actor\":\"engine\",\"tenant\":\"acme\"}", "revision": 2, "status": "completed", "subscription": null}
+wake engine exit 0 seconds 15.071 [{"execution": "child-9729a1a8d37f511888def85ef9d5dba43f312bc281e9b14c6c215684022c5340", "failure": null, "output_json": "[\"invoke:app\",\"read:case\"]", "revision": 2, "status": "completed", "subscription": null}]
+activate fe0ffe4c429304b0c947d22684bb20a7f9fc5fd35423b64c2ad1ef459f8d63bb exit 0 seconds 0.135 []
+wake engine exit 0 seconds 25.992 [{"execution": "local-19694-1796654993977029000", "failure": null, "output_json": "{\"child\":\"child-9729a1a8d37f511888def85ef9d5dba43f312bc281e9b14c6c215684022c5340\",\"output_json\":\"[\\\"invoke:app\\\",\\\"read:case\\\"]\",\"status\":\"completed\",\"type\":\"child-completed\"}", "revision": 5, "status": "completed", "subscription": null}, {"execution": "local-20598-1796655016620227000", "failure": null, "output_json": "42", "revision": 4, "status": "completed", "subscription": null}]
+wake engine exit 0 seconds 0.135 []
+schema-1 additive index survived application rollback
+run active exit 0 seconds 10.047 {"execution": "local-24594-1796655083786281000", "failure": null, "output_json": null, "revision": 2, "status": "runnable", "subscription": null}
+wake engine exit 0 seconds 17.007 [{"execution": "local-24594-1796655083786281000", "failure": null, "output_json": "{\"type\":\"timer\"}", "revision": 7, "status": "completed", "subscription": null}]
+wake engine exit 0 seconds 0.11 []
+durable due timer consumed in a fresh worker
+restore /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpsjglok05/restored exit 1 seconds 0.45 ['ValueError: backup digest mismatch']
+restore /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-11/tmpsjglok05/restored exit 0 seconds 0.355 "d5c8f819b0e1502429077a01a5bc7fb9835475947b184eb79272e70acdcdaf3a"
+wake engine exit 0 seconds 10.298 [{"execution": "child-9729a1a8d37f511888def85ef9d5dba43f312bc281e9b14c6c215684022c5340", "failure": null, "output_json": "[\"invoke:app\",\"read:case\"]", "revision": 2, "status": "completed", "subscription": null}]
+wake engine exit 0 seconds 9.131 [{"execution": "local-19694-1796654993977029000", "failure": null, "output_json": "{\"child\":\"child-9729a1a8d37f511888def85ef9d5dba43f312bc281e9b14c6c215684022c5340\",\"output_json\":\"[\\\"invoke:app\\\",\\\"read:case\\\"]\",\"status\":\"completed\",\"type\":\"child-completed\"}", "revision": 5, "status": "completed", "subscription": null}]
+activate fe0ffe4c429304b0c947d22684bb20a7f9fc5fd35423b64c2ad1ef459f8d63bb exit 1 seconds 0.108 ['ValueError: incompatible execution-store schema']
+max child RSS bytes 243728384
+release, rollback, external wake and restore passed

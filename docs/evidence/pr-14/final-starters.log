@@ -1,0 +1,82 @@
+{
+  "directory": "/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fg-starters-ufwqre_x/react",
+  "target": "react",
+  "install": "npm install"
+}
+
+added 10 packages in 1s
+
+1 package is looking for funding
+  run `npm fund` for details
+npm notice run build
+npm notice run esbuild app.jsx --bundle --jsx=automatic --minify --outfile=app.js
+
+  app.js  739.9kb
+
+⚡ Done in 81ms
+generated consumer passed react
+{
+  "directory": "/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fg-starters-ufwqre_x/react-native",
+  "target": "react-native",
+  "install": "npm install"
+}
+
+added 519 packages in 7s
+
+81 packages are looking for funding
+  run `npm fund` for details
+
+                        ▒▒▓▓▓▓▒▒
+                     ▒▓▓▓▒▒░░▒▒▓▓▓▒
+                  ▒▓▓▓▓░░░▒▒▒▒░░░▓▓▓▓▒
+                 ▓▓▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▓▓
+                 ▓▓░░░░░▒▓▓▓▓▓▓▒░░░░░▓▓
+                 ▓▓░░▓▓▒░░░▒▒░░░▒▓▒░░▓▓
+                 ▓▓░░▓▓▓▓▓▒▒▒▒▓▓▓▓▒░░▓▓
+                 ▓▓░░▓▓▓▓▓▓▓▓▓▓▓▓▓▒░░▓▓
+                 ▓▓▒░░▒▒▓▓▓▓▓▓▓▓▒░░░▒▓▓
+                  ▒▓▓▓▒░░░▒▓▓▒░░░▒▓▓▓▒
+                     ▒▓▓▓▒░░░░▒▓▓▓▒
+                        ▒▒▓▓▓▓▒▒
+
+
+                Welcome to Metro v0.87.3
+              Fast - Scalable - Integrated
+
+
+transform[stderr]: (node:95432) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+transform[stderr]: (Use `node --trace-warnings ...` to show where the warning was created)
+transform[stderr]: (node:95433) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+transform[stderr]: (Use `node --trace-warnings ...` to show where the warning was created)
+LOG:Writing bundle output to: /var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fg-starters-ufwqre_x/react-native/ios.jsbundle
+LOG:Done writing bundle output
+Warning: Assets destination folder is not set, skipping...
+ios 1569722
+
+                        ▒▒▓▓▓▓▒▒
+                     ▒▓▓▓▒▒░░▒▒▓▓▓▒
+                  ▒▓▓▓▓░░░▒▒▒▒░░░▓▓▓▓▒
+                 ▓▓▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓▒▒▒▓▓
+                 ▓▓░░░░░▒▓▓▓▓▓▓▒░░░░░▓▓
+                 ▓▓░░▓▓▒░░░▒▒░░░▒▓▒░░▓▓
+                 ▓▓░░▓▓▓▓▓▒▒▒▒▓▓▓▓▒░░▓▓
+                 ▓▓░░▓▓▓▓▓▓▓▓▓▓▓▓▓▒░░▓▓
+                 ▓▓▒░░▒▒▓▓▓▓▓▓▓▓▒░░░▒▓▓
+                  ▒▓▓▓▒░░░▒▓▓▒░░░▒▓▓▓▒
+                     ▒▓▓▓▒░░░░▒▓▓▓▒
+                        ▒▒▓▓▓▓▒▒
+
+
+                Welcome to Metro v0.87.3
+              Fast - Scalable - Integrated
+
+
+transform[stderr]: (node:96035) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+transform[stderr]: (Use `node --trace-warnings ...` to show where the warning was created)
+transform[stderr]: (node:96036) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+transform[stderr]: (Use `node --trace-warnings ...` to show where the warning was created)
+LOG:Writing bundle output to: /var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fg-starters-ufwqre_x/react-native/android.jsbundle
+LOG:Done writing bundle output
+Warning: Assets destination folder is not set, skipping...
+android 1573695
+generated consumer passed react-native

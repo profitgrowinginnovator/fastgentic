@@ -1,0 +1,35 @@
+cold_compile_instantiate_ms=7196.270
+PASS concurrent_async_calls=16 elapsed_ms=1.138
+PASS native_async_overlap max_in_flight=16
+warm_async_echo_n=100 p50_us=26.667 p95_us=94.500
+PASS slow_consumer_backpressure before=0 sum=496 future_count=32
+PASS stream_disconnect_cleanup sent=1 active=0
+PASS concurrent_reentrant_dispatch depth=3 calls=4 depth_limit=4
+socket_check 0.0.0.0:0 TcpBind grants=true
+socket_check 127.0.0.1:56674 TcpConnect grants=true
+TCP 127.0.0.1:56674: Os { code: 2, kind: PermissionDenied, message: "Permission denied" }
+PASS filesystem_sync_reopen_scopes_traversal TCP_echo_and_denial
+PASS foreign_store_resource_rejected_owner_survives_drop
+memory allocation of 16777216 bytes (aligned to 1 byte) failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+PASS separate_store_memory_state_and_limit_isolation
+PASS P3_HTTP_TLS trusted_CA hostname_mismatch unknown_CA egress_denied
+PASS timeout_store_teardown_cleanup
+       12.20 real         1.87 user         0.13 sys
+            65355776  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                7561  page reclaims
+                   2  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  10  messages sent
+                   6  messages received
+                   0  signals received
+                  15  voluntary context switches
+               10142  involuntary context switches
+          7539207798  instructions retired
+          3832344126  cycles elapsed
+            59195776  peak memory footprint

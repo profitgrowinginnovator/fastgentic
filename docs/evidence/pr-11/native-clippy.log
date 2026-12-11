@@ -1,0 +1,23 @@
+    Checking zeroize v1.9.2
+   Compiling ring v0.17.14
+    Checking rustls-pki-types v1.16.0
+    Checking futures-executor v0.3.34
+    Checking getrandom v0.2.17
+    Checking untrusted v0.9.0
+   Compiling rustls v0.23.48
+    Checking futures v0.3.34
+    Checking webpki-roots v1.0.12
+    Checking wasmtime v51.0.1
+    Checking curve25519-dalek v5.1.0
+    Checking ed25519-dalek v3.0.0
+    Checking hyper-util v0.1.21
+    Checking rustls-webpki v0.103.17
+    Checking tokio-rustls v0.26.6
+    Checking wasmtime-wasi-io v51.0.1
+    Checking wasmtime-wasi v51.0.1
+    Checking wasmtime-wasi-http v51.0.1
+    Checking fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Checking p3-feasibility-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/spikes/p3/host)
+    Checking fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Checking fastgentic-host v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/host)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 58s

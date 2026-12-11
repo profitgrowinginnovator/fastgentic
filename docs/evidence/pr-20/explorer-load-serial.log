@@ -1,0 +1,1 @@
+{"result":"passed","scope":"local signed invoice observer; graph HTTP round trip including native process","samples":12,"concurrency":1,"p50_ms":12523.82,"p95_ms":14325.47,"durable_writes":0,"model_cost":"Unavailable","scale_claim":false}

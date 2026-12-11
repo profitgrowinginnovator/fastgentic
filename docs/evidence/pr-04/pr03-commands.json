@@ -1,0 +1,142 @@
+{
+  "commands": [
+    {
+      "name": "fixtures",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/build-compiler-fixtures.py"
+      ],
+      "exit": 0,
+      "seconds": 1.06
+    },
+    {
+      "name": "format",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit": 0,
+      "seconds": 0.437
+    },
+    {
+      "name": "lint",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "clippy",
+        "-p",
+        "fastgentic-compiler",
+        "--all-targets",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 3.93
+    },
+    {
+      "name": "guest-lint",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "clippy",
+        "-p",
+        "fastgentic-toy-runtime",
+        "-p",
+        "fastgentic-lowering-fixture",
+        "--target",
+        "wasm32-wasip3",
+        "--locked",
+        "--offline",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit": 0,
+      "seconds": 0.448
+    },
+    {
+      "name": "compiler-tests",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "test",
+        "-p",
+        "fastgentic-compiler",
+        "--locked",
+        "--offline",
+        "--",
+        "--nocapture"
+      ],
+      "exit": 0,
+      "seconds": 55.965
+    },
+    {
+      "name": "kernel-regression",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/cargo-v4.py",
+        "test",
+        "-p",
+        "fastgentic-kernel",
+        "--test",
+        "signed_runtime",
+        "--locked",
+        "--offline",
+        "--",
+        "--nocapture"
+      ],
+      "exit": 0,
+      "seconds": 11.677
+    },
+    {
+      "name": "boundary",
+      "command": [
+        "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+        "scripts/check-native-boundary.py"
+      ],
+      "exit": 0,
+      "seconds": 0.702
+    },
+    {
+      "name": "audit",
+      "command": [
+        "cargo",
+        "audit",
+        "--db",
+        "/private/tmp/fastgentic-p3-qualification/advisory-db",
+        "--no-fetch",
+        "--file",
+        "Cargo.lock",
+        "--json"
+      ],
+      "exit": 0,
+      "seconds": 0.554
+    },
+    {
+      "name": "exports",
+      "command": [
+        "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+        "component",
+        "wit",
+        "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-03/roundtrip/first/application.wasm"
+      ],
+      "exit": 0,
+      "seconds": 0.04
+    }
+  ],
+  "frozen": {
+    "compiler_after": "e9443f0830d0684dfde64dd6d5f5ef32884280d0ceb3547dd3817ade1a9c962f",
+    "compiler_before": "e9443f0830d0684dfde64dd6d5f5ef32884280d0ceb3547dd3817ade1a9c962f",
+    "host_after": "4a5d61c9c81229d1c6d3c515e6c15d81120915878dd9ce68c56ad60bae164e7b",
+    "host_before": "4a5d61c9c81229d1c6d3c515e6c15d81120915878dd9ce68c56ad60bae164e7b"
+  },
+  "application_sha256": "2229b624462268237d439ae82b8cee97888e7c97af57bf58b12acbe1c02266c1",
+  "application_bytes": 3828991
+}

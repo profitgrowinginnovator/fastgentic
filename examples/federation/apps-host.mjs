@@ -1,3 +1,4 @@
+import { auditedFetch, protocolRecorder } from "../protocol-audit.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
@@ -10,6 +11,10 @@ const { build } = sdk("esbuild");
 export const mimeType = "text/html;profile=mcp-app";
 export function appsClient(url, token) {
   const deadline = AbortSignal.timeout(90000);
+  const record = protocolRecorder();
+  const transportFetch = record
+    ? auditedFetch({ origin: url.origin, protocol: "MCP", record })
+    : fetch;
   const transport = new StreamableHTTPClientTransport(url, {
     requestInit: {
       headers: { Authorization: "Bearer " + token },
@@ -19,7 +24,7 @@ export function appsClient(url, token) {
       assert.equal(new URL(input).href, url.href);
       while (!deadline.aborted) {
         try {
-          return await fetch(input, {
+          return await transportFetch(input, {
             ...init,
             signal: AbortSignal.any([
               deadline,

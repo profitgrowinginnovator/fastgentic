@@ -1,0 +1,16 @@
+{
+  "source": "https://index.crates.io/wa/sm/wasmtime",
+  "version": "51.0.1",
+  "published": "2026-12-04T20:55:46Z",
+  "checksum": "4fe4d7f7bae504c067d5eaf3c990f706f416d9aba0c86fbd17f69aa1625514c9",
+  "msrv": "1.97.0",
+  "cli": "https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.1/wasmtime-v51.0.1-aarch64-macos.tar.xz",
+  "cli_digest": "sha256:6f6de2edcc20725a531ecd148e33e6ec548eb498d99aaf9040829e2c54738790",
+  "verified_attestation": {
+    "command": "gh attestation verify ARCHIVE --repo bytecodealliance/wasmtime --format json",
+    "exit": 0,
+    "workflow": "bytecodealliance/wasmtime/.github/workflows/publish-artifacts.yml@refs/tags/v51.0.1",
+    "commit": "af889753ac9218cb98eb0ed3ffd5e26ee8650c3e",
+    "invocation": "https://github.com/bytecodealliance/wasmtime/actions/runs/47423139345/attempts/1"
+  }
+}

@@ -20,7 +20,7 @@ export {
 
 const registry = {
   Answer: ({ element }: ComponentRenderProps<{ text: string }>) => (
-    <Text testID="fastgentic-assistant-answer" accessibilityLiveRegion="polite">{element.props.text}</Text>
+    <Text accessibilityLiveRegion="polite">{element.props.text}</Text>
   ),
 };
 export function FastgenticAssistant({

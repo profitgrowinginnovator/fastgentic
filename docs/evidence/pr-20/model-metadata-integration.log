@@ -1,0 +1,9 @@
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/explorer/prepare.mjs:9
+  const store = deployment.routes[deployment.execution_store.route];
+                                                             ^
+
+TypeError: Cannot read properties of undefined (reading 'route')
+    at prepareObserver (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/explorer/prepare.mjs:9:62)
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/explorer/metadata-check.mjs:15:22
+
+Node.js v24.18.0

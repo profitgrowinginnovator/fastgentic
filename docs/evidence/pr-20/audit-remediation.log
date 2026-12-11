@@ -1,0 +1,3 @@
+      Loaded 1640 security advisories (from /Users/maarten/.cargo/advisory-db)
+warning: couldn't open crates.io index: I/O operation failed: failed to obtain lock file '/Users/maarten/.cargo/.package-cache'
+    Scanning Cargo.lock for vulnerabilities (368 crate dependencies)

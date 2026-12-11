@@ -1,0 +1,68 @@
+   Compiling wasmtime-internal-core v51.0.1
+   Compiling cranelift-codegen-shared v0.138.1
+   Compiling crypto-common v0.1.7
+   Compiling wasmparser v0.263.0
+   Compiling cranelift-control v0.138.1
+   Compiling cranelift-assembler-x64 v0.138.1
+   Compiling digest v0.10.7
+   Compiling wasmtime-internal-component-util v51.0.1
+   Compiling object v0.40.0
+   Compiling wasm-encoder v0.263.0
+   Compiling sha2 v0.10.9
+   Compiling cranelift-bitset v0.138.1
+   Compiling pulley-interpreter v51.0.1
+   Compiling cranelift-entity v0.138.1
+   Compiling syn v2.0.119
+   Compiling cranelift-bforest v0.138.1
+   Compiling cranelift-codegen-meta v0.138.1
+   Compiling rustix v1.1.6
+   Compiling cranelift-codegen v0.138.1
+   Compiling wasmprinter v0.263.0
+   Compiling wit-parser v0.263.0
+   Compiling tracing-attributes v0.1.31
+   Compiling wasm-metadata v0.263.0
+   Compiling wasmtime-environ v51.0.1
+   Compiling block-buffer v0.12.2
+   Compiling wasmtime-internal-jit-icache-coherence v51.0.1
+   Compiling const-oid v0.10.3
+   Compiling getrandom v0.4.4
+   Compiling rustix-linux-procfs v0.1.1
+   Compiling digest v0.11.3
+   Compiling tracing v0.1.44
+   Compiling sha2 v0.11.3
+   Compiling rand v0.10.4
+   Compiling curve25519-dalek v5.1.0
+   Compiling h2 v0.4.21
+   Compiling wit-component v0.263.0
+   Compiling ed25519-dalek v3.0.0
+   Compiling hyper v1.13.0
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling wasmtime-internal-unwinder v51.0.1
+   Compiling cranelift-native v0.138.1
+   Compiling cranelift-frontend v0.138.1
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling wasmtime v51.0.1
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 42.54s
+     Running tests/invoice.rs (target/debug/build/fastgentic-kernel/9bef5ea7acc30fb5/out/invoice-9bef5ea7acc30fb5)
+
+running 1 test
+test invoice_restart_and_transactions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 173.55s
+
+     Running tests/signed_runtime.rs (target/debug/build/fastgentic-kernel/9f8ad5f37ec5f3fe/out/signed_runtime-9f8ad5f37ec5f3fe)
+
+running 4 tests
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signatures_and_tampering_fail_closed ... ok
+test signed_component_identity_and_boundaries ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.85s
+

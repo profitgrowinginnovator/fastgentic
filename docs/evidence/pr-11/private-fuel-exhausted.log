@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr11/private_postgres.py", line 77, in <module>
+    main()
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr11/private_postgres.py", line 55, in main
+    result = invoke(
+             ^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/deployment/local.py", line 73, in invoke
+    raise RuntimeError(proc.stderr.strip())
+RuntimeError: {"event":"invocation-finished","depth":0}
+store activation failed Exhausted

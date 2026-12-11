@@ -11,7 +11,9 @@ const [directory, bin, recovery] = process.argv.slice(2);
 if (
   !bin ||
   (recovery &&
-    !["--resume-reviewed", "--resume-negotiation"].includes(recovery))
+    !["--resume-reviewed", "--resume-negotiation", "--resume-legal"].includes(
+      recovery,
+    ))
 )
   throw Error(
     "Supply a newly prepared federated visitor and the public CLI bin directory",
@@ -22,11 +24,21 @@ const firm = join(root, "funding/buyerfunding"),
   estate = join(root, "portfolio"),
   sale = join(root, "sale/coordinator");
 const signal = new AbortController();
+const stop = () => signal.abort();
+for (const name of ["SIGINT", "SIGTERM"]) process.once(name, stop);
 async function run(script, ...args) {
   const p = spawn(
     process.execPath,
     [fileURLToPath(new URL(script, import.meta.url)), ...args],
-    { stdio: "inherit", signal: signal.signal, timeout: 3600000 },
+    {
+      stdio: "inherit",
+      signal: signal.signal,
+      timeout: 3600000,
+      env: {
+        ...process.env,
+        FASTGENTIC_PROTOCOL_AUDIT: join(root, "protocol-events.jsonl"),
+      },
+    },
   );
   await new Promise((ok, fail) => {
     p.on("error", fail);
@@ -119,4 +131,5 @@ try {
   );
 } finally {
   signal.abort();
+  for (const name of ["SIGINT", "SIGTERM"]) process.removeListener(name, stop);
 }

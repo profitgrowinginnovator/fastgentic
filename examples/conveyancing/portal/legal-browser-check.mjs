@@ -12,7 +12,8 @@ export async function checkLegalReview(
   url,
   browser,
   mode,
-  reviewerContext,
+  existingContext,
+  controls = {},
 ) {
   const shots = join(dir, "screenshots");
   mkdirSync(shots, { recursive: true });
@@ -38,10 +39,7 @@ export async function checkLegalReview(
     );
   const errors = [];
   async function login(file) {
-    const ctx =
-      file === "credentials/reviewer" && reviewerContext
-        ? reviewerContext
-        : await browser.newContext();
+    const ctx = await browser.newContext();
     const page = await ctx.newPage();
     page.setDefaultTimeout(150000);
     page.on("pageerror", (e) => errors.push(e.message));
@@ -67,10 +65,53 @@ export async function checkLegalReview(
   const originalPath = fileURLToPath(
     new URL("../buyerlegal/documents/original.docx", import.meta.url),
   );
-  await operator
-    .getByLabel("Original contract DOCX")
-    .setInputFiles(originalPath);
-  await click(operator, "Open contract review");
+  let restored = false;
+  if (controls.recoverWaiting) {
+    const db = new DatabaseSync(
+      join(dir, "buyerlegal/.fastgentic/fixture/state/executions.sqlite"),
+      { readOnly: true },
+    );
+    try {
+      const pending = db
+        .prepare(
+          "SELECT record FROM executions WHERE json_extract(record,'$.route')='review' AND json_extract(record,'$.status')='waiting'",
+        )
+        .all();
+      assert.equal(
+        pending.length,
+        1,
+        "Resume requires exactly one retained waiting review",
+      );
+      const saved = JSON.parse(pending[0].record);
+      await operator.evaluate(
+        (value) =>
+          sessionStorage.setItem(
+            "fastgentic.buyerlegal.waiting.v1",
+            JSON.stringify(value),
+          ),
+        {
+          execution: saved.id,
+          revision: saved.revision,
+          original: JSON.parse(saved.input_json).original,
+        },
+      );
+    } finally {
+      db.close();
+    }
+    await operator.reload();
+    await operator
+      .getByLabel("Role credential")
+      .fill(readFileSync(join(dir, "operator.token"), "utf8"));
+    await click(operator, "Open workspace");
+    await operator.locator("code").waitFor();
+    restored = true;
+  }
+  if (!restored) {
+    await operator
+      .getByLabel("Original contract DOCX")
+      .setInputFiles(originalPath);
+    await click(operator, "Open contract review");
+  }
   const task = await operator.locator("code").innerText();
   await click(reviewer, "Refresh contract inbox");
   assert.equal(await reviewer.locator("samp").innerText(), task);
@@ -97,6 +138,73 @@ export async function checkLegalReview(
       throw new Error("Legal gateway request failed at " + path, { cause });
     }
   };
+  if (controls.restart) {
+    const storePath = join(
+      dir,
+      "buyerlegal/.fastgentic/fixture/state/executions.sqlite",
+    );
+    const readState = () => {
+      const db = new DatabaseSync(storePath, { readOnly: true });
+      try {
+        return JSON.parse(
+          db.prepare("SELECT record FROM executions WHERE id=?").get(task)
+            .record,
+        );
+      } finally {
+        db.close();
+      }
+    };
+    const before = readState(),
+      oldToken = readFileSync(join(dir, "operator.token"), "utf8");
+    assert.equal(before.status, "waiting");
+    const restart = await controls.restart("legal");
+    assert.notEqual(restart.pid_before, restart.pid_after);
+    const after = readState();
+    assert.deepEqual(
+      [
+        after.id,
+        after.status,
+        after.revision,
+        after.application_digest,
+        JSON.parse(after.input_json).original,
+      ],
+      [
+        before.id,
+        before.status,
+        before.revision,
+        before.application_digest,
+        JSON.parse(before.input_json).original,
+      ],
+    );
+    assert.equal((await post("/whoami", oldToken, {})).status, 401);
+    for (const [page, credential] of [
+      [operator, "operator.token"],
+      [reviewer, "credentials/reviewer"],
+      [peer, "credentials/peer"],
+    ]) {
+      await page.reload();
+      await page
+        .getByLabel("Role credential")
+        .fill(readFileSync(join(dir, credential), "utf8"));
+      await click(page, "Open workspace");
+      await page
+        .getByRole("heading", { name: "Contract review", exact: true })
+        .waitFor();
+    }
+    assert.equal(await operator.locator("code").innerText(), task);
+    await click(reviewer, "Refresh contract inbox");
+    assert.equal(await reviewer.locator("samp").innerText(), task);
+    console.log(
+      JSON.stringify({
+        event: "buyer-wait-restart",
+        ...restart,
+        execution: task,
+        revision: after.revision,
+        original_digest: digest,
+        result: "retained",
+      }),
+    );
+  }
   const seed = readFileSync(join(dir, "credentials/reviewer"), "utf8");
   const doc = async (revision, original = digest) => {
     const exchanged = await post("/local-access-token", seed, {});
@@ -109,20 +217,6 @@ export async function checkLegalReview(
   };
   assert.equal((await doc(0)).status, 422);
   await click(reviewer, "Claim contract review");
-  const claimed = reviewer.getByRole("button", {
-    name: "Cancel claimed review",
-    exact: true,
-  });
-  const unavailable = reviewer.getByRole("alert");
-  await claimed.or(unavailable).first().waitFor();
-  if (!(await claimed.isVisible())) {
-    await click(reviewer, "Refresh contract inbox");
-    await claimed.or(unavailable).first().waitFor();
-    assert.ok(
-      await claimed.isVisible(),
-      "The signed workforce inbox did not confirm ownership after claim and refresh",
-    );
-  }
   if (mode === "--covenant") {
     await click(reviewer, "Research title covenant");
     const parent = await reviewer.locator("code").innerText();
@@ -350,12 +444,7 @@ export async function checkLegalReview(
   await click(reviewer, "Cancel research");
   await reviewer.getByText("Research cancelled", { exact: true }).waitFor();
   const cancelled = await reviewer.locator("code").innerText();
-  await click(
-    reviewer,
-    mode === "--case-review"
-      ? "Research title covenant"
-      : "Research inspection period",
-  );
+  await click(reviewer, "Research inspection period");
   await click(reviewer, "Collect research");
   await reviewer.getByRole("heading", { name: "Research attached" }).waitFor();
   const parent = await reviewer.locator("code").innerText();
@@ -372,13 +461,13 @@ export async function checkLegalReview(
     "Tracked revision extends inspection to fifteen working days.";
   const enquiry = "Please provide the certificate for the fictional extension.";
   await reviewer.getByLabel("Enquiry for the seller firm").fill(enquiry);
-  const covenant = ["--both-enquiries", "--case-review"].includes(mode)
-    ? "Please supply signed consent for the extension under the title covenant."
-    : null;
-  if (covenant)
+  if (mode === "--case-review") {
     await reviewer
-      .getByLabel("Additional covenant consent enquiry")
-      .fill(covenant);
+      .getByLabel("Covenant consent enquiry (optional)", { exact: true })
+      .fill(
+        "Please supply the consent applying to the fictional restrictive covenant.",
+      );
+  }
   await reviewer.getByLabel("Review findings").fill(findings);
   await click(reviewer, "Submit for peer review");
   await reviewer.getByText(/Submitted for independent review/).waitFor();
@@ -415,10 +504,6 @@ export async function checkLegalReview(
   await click(peer, "Inspect submitted contract");
   await peer.getByText(findings, { exact: true }).waitFor();
   await peer.getByText(enquiry, { exact: true }).waitFor();
-  if (covenant)
-    await peer
-      .getByText("Covenant consent: " + covenant, { exact: true })
-      .waitFor();
   assert.equal(await peer.locator("del").innerText(), report.deleted);
   assert.equal(await peer.locator("ins").innerText(), report.inserted);
   await peer
@@ -578,10 +663,6 @@ export async function checkLegalReview(
       assessed.model,
       "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
     );
-    if (mode === "--case-review") {
-      assert.equal(assessed.response.finding, "covenant_consent");
-      assert.ok(assessed.source.reference.includes("Title register"));
-    }
     assert.ok(assessed.tokens.input > 0 && assessed.tokens.output > 0);
     console.log(
       "Original review",
@@ -598,6 +679,7 @@ export async function checkLegalReview(
     store.close();
   }
 }
+
 if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)

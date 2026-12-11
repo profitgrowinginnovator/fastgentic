@@ -1,0 +1,28 @@
+run engine 86.23 0 {"execution":"local-79835-1796635525431155000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"review-case"}
+run reviewer 71.46 0 {"revision":1,"task":"local-79835-1796635525431155000"}
+run reviewer 54.02 0 {"peer":null,"phase":"claimed","reviewed":null,"reviewer":null,"revision":2}
+run editor 125.04 0 {"original":"9724c80cb248234a2d04011d17eb2213132d87042364b1e7375eb41cf62401d9","reviewed":"635fce24b66c42acd191d5cf5d9aab8b71a09d58feb94f24c6ed6b32e461370b"}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 253, in <module>
+    "reviewer",
+^^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 221, in exercise
+    assert (
+        ^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 190, in act
+    proc = subprocess.run(
+           ^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 153, in call
+    durable = work / "durable.json"
+               ^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2109, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1253, in _check_timeout
+    raise TimeoutExpired(
+subprocess.TimeoutExpired: Command '[PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-09/candidate-host'), 'run', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-09/tmp_io123jc/direct.json'), 'reviewer', 'workforce', 'workforce.claim@1', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-09/tmp_io123jc/input.json')]' timed out after 240 seconds

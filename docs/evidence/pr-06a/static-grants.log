@@ -1,0 +1,9 @@
+   Compiling fastgentic-compiler v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/compiler)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 5.73s
+     Running tests/compiler.rs (target/debug/build/fastgentic-compiler/f74d5fa3c3ab1209/out/compiler-f74d5fa3c3ab1209)
+
+running 1 test
+test static_dependencies_must_accept_the_entrys_effective_grants ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.05s
+

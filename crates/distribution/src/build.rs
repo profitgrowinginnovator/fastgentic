@@ -344,6 +344,33 @@ fn restore_native_toolchain(work: &Path, target: &str) -> Result<PathBuf> {
     Ok(roots.remove(0))
 }
 
+// The source examples rebuild their optional P3 components. Stock release inputs
+// remain the independently checksum-verified seed; never infer their identity from source alone.
+fn verify_guest_sources() -> Result<()> {
+    let pins = read("scripts/binstall/guest-source.json")?;
+    let files = pins["files"]
+        .as_object()
+        .ok_or("missing guest source inventory")?;
+    let listed = String::from_utf8(capture(Command::new("git").args([
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "HEAD",
+        "components",
+    ]))?)?;
+    let paths: BTreeSet<&str> = listed.lines().collect();
+    if paths != files.keys().map(String::as_str).collect() {
+        return Err("guest source inventory differs; qualify and refresh its explicit pins".into());
+    }
+    for path in paths {
+        let bytes = capture(Command::new("git").args(["show", &format!("HEAD:{path}")]))?;
+        if files[path] != hex::encode(Sha256::digest(bytes)) {
+            return Err(format!("guest source digest mismatch: {path}").into());
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn build(target: &str, version: &str) -> Result<()> {
     if !TARGETS.contains(&target) {
         return Err("unsupported release target".into());
@@ -368,15 +395,7 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         ":(exclude)crates/kernel/src/filesystem.rs",
         ":(exclude)crates/kernel/src/filesystem/windows.rs",
     ]))?;
-    run(Command::new("git").args([
-        "diff",
-        "--quiet",
-        "--exit-code",
-        "2f2627b16eb200b9db6e777a8480a50bd7ba73990e7a4a536077e6c7973eff39",
-        "HEAD",
-        "--",
-        "components",
-    ]))?;
+    verify_guest_sources()?;
     verify_windows_overlay()?;
     let tmp = tempfile::tempdir()?;
     let work = tmp.path();

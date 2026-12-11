@@ -1,0 +1,3 @@
+verified TLS pool, SCRAM and tenant row policies
+pool exhaustion rejected in 2.25 seconds
+rotated credential accepted, old credential denied; unavailable backend rejected in 2.24 seconds

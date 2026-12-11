@@ -1,0 +1,221 @@
+[
+  {
+    "id": "gift-upload",
+    "role": "buyer",
+    "title": "Submit gifted deposit declaration",
+    "kind": "Funding evidence",
+    "requires": []
+  },
+  {
+    "id": "gift-review",
+    "role": "buyer-firm",
+    "title": "Review gifted deposit evidence",
+    "kind": "Human funding decision",
+    "requires": [
+      "gift-upload"
+    ]
+  },
+  {
+    "id": "ai-review",
+    "role": "buyer-firm",
+    "title": "Run legal document analysis",
+    "kind": "Fixture agent + RAG",
+    "requires": []
+  },
+  {
+    "id": "research",
+    "role": "buyer-firm",
+    "title": "Delegate covenant research",
+    "kind": "Reviewer-owned fixture AI",
+    "requires": [
+      "ai-review"
+    ]
+  },
+  {
+    "id": "raise-enquiry",
+    "role": "buyer-firm",
+    "title": "Approve and raise legal enquiries",
+    "kind": "Human approval → A2A",
+    "requires": [
+      "research"
+    ]
+  },
+  {
+    "id": "request-evidence",
+    "role": "seller-firm",
+    "title": "Request extension and covenant evidence",
+    "kind": "Enquiry coordinator",
+    "requires": [
+      "raise-enquiry"
+    ]
+  },
+  {
+    "id": "seller-upload",
+    "role": "seller",
+    "title": "Supply extension certificate and consent",
+    "kind": "Document evidence",
+    "requires": [
+      "request-evidence"
+    ]
+  },
+  {
+    "id": "respond-enquiry",
+    "role": "seller-firm",
+    "title": "Review and send enquiry response",
+    "kind": "Human approval → A2A",
+    "requires": [
+      "seller-upload"
+    ]
+  },
+  {
+    "id": "close-enquiry",
+    "role": "buyer-firm",
+    "title": "Review and accept response",
+    "kind": "Human legal decision",
+    "requires": [
+      "respond-enquiry"
+    ]
+  },
+  {
+    "id": "draft-review",
+    "role": "seller-firm",
+    "title": "Review amended draft contract",
+    "kind": "Human review (text fixture)",
+    "requires": [
+      "close-enquiry"
+    ]
+  },
+  {
+    "id": "propose-offer",
+    "role": "estate-agent",
+    "title": "Propose revised price of £615,000",
+    "kind": "Negotiation fixture",
+    "requires": []
+  },
+  {
+    "id": "buyer-offer",
+    "role": "buyer",
+    "title": "Accept revised offer",
+    "kind": "Buyer consent",
+    "requires": [
+      "propose-offer"
+    ]
+  },
+  {
+    "id": "seller-offer",
+    "role": "seller",
+    "title": "Accept revised offer",
+    "kind": "Seller consent",
+    "requires": [
+      "propose-offer"
+    ]
+  },
+  {
+    "id": "finance-confirm",
+    "role": "buyer-firm",
+    "title": "Confirm revised mortgage and contribution",
+    "kind": "Deterministic funding check",
+    "requires": [
+      "buyer-offer",
+      "seller-offer",
+      "gift-review"
+    ]
+  },
+  {
+    "id": "propose-date",
+    "role": "estate-agent",
+    "title": "Propose 18 December completion",
+    "kind": "Date coordination",
+    "requires": []
+  },
+  {
+    "id": "buyer-date",
+    "role": "buyer",
+    "title": "Accept proposed completion date",
+    "kind": "Buyer consent",
+    "requires": [
+      "propose-date"
+    ]
+  },
+  {
+    "id": "seller-date",
+    "role": "seller",
+    "title": "Accept proposed completion date",
+    "kind": "Seller consent",
+    "requires": [
+      "propose-date"
+    ]
+  },
+  {
+    "id": "buyer-exchange",
+    "role": "buyer-firm",
+    "title": "Authorise simulated exchange",
+    "kind": "Human approval",
+    "requires": [
+      "close-enquiry",
+      "draft-review",
+      "finance-confirm",
+      "buyer-date",
+      "seller-date"
+    ]
+  },
+  {
+    "id": "seller-exchange",
+    "role": "seller-firm",
+    "title": "Authorise simulated exchange",
+    "kind": "Human approval",
+    "requires": [
+      "close-enquiry",
+      "draft-review",
+      "finance-confirm",
+      "buyer-date",
+      "seller-date"
+    ]
+  },
+  {
+    "id": "fraud-check",
+    "role": "seller-firm",
+    "title": "Verify settlement instructions",
+    "kind": "Deterministic fraud gate",
+    "requires": [
+      "buyer-exchange",
+      "seller-exchange"
+    ]
+  },
+  {
+    "id": "buyer-completion",
+    "role": "buyer-firm",
+    "title": "Confirm reconciled simulated funds",
+    "kind": "Human approval",
+    "requires": [
+      "fraud-check"
+    ]
+  },
+  {
+    "id": "seller-completion",
+    "role": "seller-firm",
+    "title": "Confirm simulated completion",
+    "kind": "Human approval",
+    "requires": [
+      "buyer-completion"
+    ]
+  },
+  {
+    "id": "keys",
+    "role": "estate-agent",
+    "title": "Authorise key release",
+    "kind": "Deterministic gate",
+    "requires": [
+      "seller-completion"
+    ]
+  },
+  {
+    "id": "registration",
+    "role": "buyer-firm",
+    "title": "Submit simulated registration",
+    "kind": "Fixture MCP",
+    "requires": [
+      "keys"
+    ]
+  }
+]

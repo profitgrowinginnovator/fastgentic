@@ -1,0 +1,3 @@
+      Loaded 1617 security advisories (from /private/tmp/fastgentic-p3-qualification/advisory-db)
+warning: couldn't open crates.io index: I/O operation failed: failed to obtain lock file '/Users/maarten/.cargo/.package-cache'
+    Scanning Cargo.lock for vulnerabilities (328 crate dependencies)

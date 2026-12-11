@@ -1,0 +1,52 @@
+# Read-only local execution explorer
+
+This source adapter reads a separately signed observer profile through the frozen
+host. It never opens the business SQLite file itself. `prepareObserver` creates a
+new profile with an explicit `execution:inspect-tenant` grant for the local
+operator and read-only filesystem mounts. Ordinary actors retain owner-scoped
+observation. Do not expose this loopback adapter as a public hosted service.
+
+Build the SDK, then `node examples/build.mjs explorer` using the qualified P3
+prerequisites. Import `prepareObserver` from `prepare.mjs` for a disposable signed
+workspace, `buildExplorer` from `build.mjs` for its static frontend, and
+`serveExplorer` from `adapter.mjs` for the operator listener. Its sources are a
+fixed operator-owned list, never caller-selected file paths. Stop by awaiting the
+returned `close()`; it removes only the listener token it created.
+
+The graph exposes persisted route, capability, parent, trace, digest, revision,
+attempt, checkpoint-presence, deadline and wait metadata. Parent IDs are returned
+only when authorised in the same tenant. A page has at most 16 executions; effects
+have 32 rows and events 16. Full effect reads have bounded pagination. The UI
+polls for at most 120 reads and resynchronises from the first page on refresh.
+Selecting a node pauses polling. Changing source or signing out clears its cache.
+Input/output payloads, raw checkpoints and model chain of thought are omitted.
+The signed provider checks authority on every call. Journal receipts do not prove
+business success. Missing timing/token/cost values remain unavailable.
+
+Local controls: Bearer authentication, strict loopback Host/Origin checks, no
+cookies/CORS, fixed read endpoints, CSP, no-store responses, bounded body,
+concurrency, subprocess time and response size. Public deployment additionally
+requires the authenticated isolation/TLS/rate/retention design in PR-20; local
+qualification does not establish public deployment readiness.
+
+The qualified source runtime is explicitly pinned separately from historical
+release binaries; see `docs/evidence/PR-20.md` and the staging instructions in the
+showcase README. Source-profile reads are admitted one at a time (429 for an
+already-active source), with at most two requests overall and a 120-second read
+budget. Short-lived disconnects are visible; refresh resynchronises from the
+authoritative signed projection without repeating a business operation.
+
+Model identity/status/token counts and versioned retrieval reference metadata
+require explicit scalar `observe-field` grants. The operator adapter further
+allowlists their JSON pointers and excludes generated text, citation text,
+prompts and reasoning. Actual input/output token receipts appear as persisted
+metrics when present; unavailable monetary cost and provider versions remain
+unavailable. Protocol telemetry contains methods, versions, peers, opaque IDs,
+status and measured duration only, never headers or bodies. Actual independent
+MCP/A2A clients supply the evidence; transient telemetry is labelled separately
+from persisted business/runtime events.
+
+The signed artifact view verifies the exact canonical download digest and the
+execution-pinned application digest. Restart buttons appear only for injected
+owned disposable handles and require a durable operator audit callback. No
+caller-supplied command, PID, principal or arbitrary invocation is accepted.

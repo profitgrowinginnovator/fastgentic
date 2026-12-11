@@ -4,6 +4,8 @@ mod assignment;
 mod history;
 #[cfg(feature = "workforce")]
 mod review;
+#[cfg(feature = "workforce")]
+mod sla;
 mod sql;
 mod store;
 #[cfg(feature = "workforce")]

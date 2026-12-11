@@ -1,0 +1,36 @@
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+execution local-49342-1796683150786118000
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":2}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+headless {"engineer":"field-tech","link":"down","node":"edge-a"} seconds 6.78
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+Catalogue selected supported current and older controls; missing required control returned upgrade required
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/packages/client/dist/index.js:293
+                throw new FastgenticError("Execution request rejected", response.status);
+                      ^
+
+FastgenticError: Execution request rejected
+    at FastgenticClient.postJson (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/packages/client/dist/index.js:293:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async FastgenticClient.history (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/packages/client/dist/index.js:126:22)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/delegation.mjs:55:24 {
+  status: 503
+}
+
+Node.js v24.18.0
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr14/integration.py", line 60, in <module>
+    subprocess.run(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['node', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/delegation.mjs')]' returned non-zero exit status 1.

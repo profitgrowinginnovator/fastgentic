@@ -1,0 +1,13 @@
+error: failed to resolve document
+
+  × mismatched instantiation argument `fastgentic:probe/echo@0.1.0`
+  ├─▶ mismatched type for export `exchange`
+  ╰─▶ expected async function, found sync function
+   ╭─[spikes/p3/compose.wac:4:5]
+ 3 │ let consumer = new fastgentic:consumer {
+ 4 │     "fastgentic:probe/echo@0.1.0": producer["fastgentic:probe/echo@0.1.0"],
+   ·     ──────────────┬──────────────
+   ·                   ╰── mismatched argument `fastgentic:probe/echo@0.1.0`
+ 5 │     ...
+   ╰────
+

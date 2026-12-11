@@ -1,0 +1,6 @@
+# Preserve captured diagnostic transcripts verbatim, including terminal whitespace.
+docs/evidence/**/*.log -whitespace
+prs/done/Fastgentic-Conveyancing-PR-17-to-20-Expanded/tests/*-results.txt -whitespace
+
+# Retained raw Ed25519 signatures must not be treated as terminal text.
+docs/evidence/**/*.sig binary

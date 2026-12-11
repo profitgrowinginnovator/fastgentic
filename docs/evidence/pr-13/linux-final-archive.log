@@ -1,0 +1,28 @@
+fastgentic-linux-amd64.tar.gz: OK
+{
+  "python": "3.13.5",
+  "openssl": "OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)",
+  "gcloud_available": false,
+  "gcloud_active_account_configured": false,
+  "cloud_profile_configured": false,
+  "wac": "wac-cli 0.12.0",
+  "wasm_tools": "wasm-tools 1.264.0 (9929c14cf 2026-12-02)",
+  "project": false,
+  "tools": {
+    "fastgentic-host": "122ffa6a328859a15e96fcd7fb0f334747f6e3910827c2558a1b2c368d155da4",
+    "fastgentic-compiler": "8397d87a20df6f4b94771f9170b6436ae3b069dfa6d24d43d3a977f060268ba5",
+    "sqlite.wasm": "687c0686d730b3d69e0ad5aefd9f84d6d13df4809dbc464252ba447c6de179a5",
+    "local.wasm": "8436aef3042d917f3b4a5e3bffced9d25d7d78f85025257097580959e4449270"
+  }
+}
+{
+  "directory": "hello",
+  "environment": "local"
+}
+{
+  "artifact": "/tmp/tmp.KNvAkablaf/hello/infrastructure.wasm",
+  "sha256": "c5ce5ad592449d96a440690d65ce1277c378f9db24f67808b3cd4c54b431e902",
+  "capabilities": [
+    "execution-store"
+  ]
+}

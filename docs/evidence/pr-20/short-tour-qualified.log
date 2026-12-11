@@ -1,0 +1,9 @@
+examples/conveyancing/portal/build.mjs exit 0
+Declarative synthetic accepted-offer scene {"source":"recorded-replay","scenario":"willow-accepted-offer","seed":"willow-local-1","receipts":[{"action":"record-offer","execution":"local-8971-1796994174402417000","status":"completed","revision":2}]}
+estate_agent opened the shared sale local-9607-1796994191057534000
+buyer opened the shared sale local-10191-1796994205380903000
+seller opened the shared sale local-10751-1796994220893758000
+buyer_firm opened the shared sale local-11341-1796994236178232000
+seller_firm opened the shared sale local-11893-1796994251917266000
+Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.
+examples/conveyancing/portal/workbench-browser-check.mjs exit 0

@@ -1,0 +1,36 @@
+postgres
+    Checking getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres/getrandom-0.2.17)
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres)
+    Checking fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+    Checking serde_json v1.0.154
+    Checking ring v0.17.14
+    Checking rustls-webpki v0.103.17
+    Checking rustls v0.23.48
+    Finished `release` profile [optimized] target(s) in 5.78s
+vault
+    Checking fastgentic-vault-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/vault)
+    Finished `release` profile [optimized] target(s) in 0.47s
+jetstream
+    Checking typenum v1.20.1
+   Compiling fastgentic-jetstream-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream)
+    Checking wasip3 v0.11.0+wasi-0.3.2
+    Checking getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/jetstream/getrandom-0.2.17)
+    Checking generic-array v0.14.7
+    Checking ring v0.17.14
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.10.4
+    Checking digest v0.10.7
+    Checking rustls-webpki v0.103.17
+    Checking sha2 v0.10.9
+    Checking rustls v0.23.48
+    Finished `release` profile [optimized] target(s) in 5.41s
+model
+   Compiling fastgentic-model-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/model)
+    Finished `release` profile [optimized] target(s) in 1.30s
+identity
+   Compiling fastgentic-identity-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/identity)
+    Finished `release` profile [optimized] target(s) in 1.21s
+fastgentic-kernel: direct allowlist and 177 resolved native packages match
+fastgentic-host: direct allowlist and 178 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts

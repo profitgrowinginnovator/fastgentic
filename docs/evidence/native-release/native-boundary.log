@@ -1,0 +1,4 @@
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts

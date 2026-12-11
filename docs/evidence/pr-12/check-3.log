@@ -1,0 +1,32 @@
+    Checking typenum v1.20.1
+    Checking serde_core v1.0.229
+    Checking const-oid v0.10.3
+    Checking bitflags v2.13.2
+    Checking zmij v1.0.23
+    Checking cfg-if v1.0.5
+    Checking memchr v2.8.4
+    Checking itoa v1.0.19
+   Compiling fastgentic-ai-capabilities v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/capabilities/ai)
+    Checking wit-bindgen v0.64.0
+    Checking signature v3.0.0
+    Checking zeroize v1.9.2
+    Checking subtle v2.6.1
+    Checking ed25519 v3.0.0
+    Checking pin-project-lite v0.2.19
+    Checking futures-task v0.3.34
+   Compiling fastgentic-local-infrastructure v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/components/infrastructure/local)
+    Checking futures-core v0.3.34
+    Checking wasip3 v0.11.0+wasi-0.3.2
+    Checking httparse v1.10.1
+    Checking hex v0.4.3
+    Checking hybrid-array v0.4.15
+    Checking futures-util v0.3.34
+    Checking serde_json v1.0.157
+    Checking serde v1.0.229
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.2
+    Checking digest v0.11.3
+    Checking sha2 v0.11.3
+    Checking curve25519-dalek v5.1.0
+    Checking ed25519-dalek v3.0.0
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 32.65s

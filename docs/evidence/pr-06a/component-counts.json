@@ -1,0 +1,110 @@
+[
+  {
+    "kinds": 1,
+    "sha256": "039ab4adcdb4845c063db9be602e560c96826b97371409e024f16bac5c0b39a1",
+    "component_instances": 5,
+    "core_instances": 5,
+    "maximum": 4,
+    "exit": 1,
+    "stdout": "expanded_component_instances=5 core_instances=5 limit=4"
+  },
+  {
+    "kinds": 1,
+    "sha256": "039ab4adcdb4845c063db9be602e560c96826b97371409e024f16bac5c0b39a1",
+    "component_instances": 5,
+    "core_instances": 5,
+    "maximum": 5,
+    "exit": 0,
+    "stdout": "expanded_component_instances=5 core_instances=5 limit=5"
+  },
+  {
+    "kinds": 2,
+    "sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5",
+    "component_instances": 12,
+    "core_instances": 14,
+    "maximum": 11,
+    "exit": 1,
+    "stdout": "expanded_component_instances=12 core_instances=14 limit=11"
+  },
+  {
+    "kinds": 2,
+    "sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5",
+    "component_instances": 12,
+    "core_instances": 14,
+    "maximum": 12,
+    "exit": 0,
+    "stdout": "expanded_component_instances=12 core_instances=14 limit=12"
+  },
+  {
+    "kinds": 4,
+    "sha256": "07c86fe712c767133931239f0ad0a822c9871853e62a018706e67151d0d0415e",
+    "component_instances": 26,
+    "core_instances": 32,
+    "maximum": 25,
+    "exit": 1,
+    "stdout": "expanded_component_instances=26 core_instances=32 limit=25"
+  },
+  {
+    "kinds": 4,
+    "sha256": "07c86fe712c767133931239f0ad0a822c9871853e62a018706e67151d0d0415e",
+    "component_instances": 26,
+    "core_instances": 32,
+    "maximum": 26,
+    "exit": 0,
+    "stdout": "expanded_component_instances=26 core_instances=32 limit=26"
+  },
+  {
+    "kinds": 8,
+    "sha256": "a6525611b73cf337fa5f559b2fcca4779ef855df43ef00e9531cdbe454b357de",
+    "component_instances": 54,
+    "core_instances": 68,
+    "maximum": 53,
+    "exit": 1,
+    "stdout": "expanded_component_instances=54 core_instances=68 limit=53"
+  },
+  {
+    "kinds": 8,
+    "sha256": "a6525611b73cf337fa5f559b2fcca4779ef855df43ef00e9531cdbe454b357de",
+    "component_instances": 54,
+    "core_instances": 68,
+    "maximum": 54,
+    "exit": 0,
+    "stdout": "expanded_component_instances=54 core_instances=68 limit=54"
+  },
+  {
+    "kinds": 16,
+    "sha256": "9a5dc2bd288aa607be69425f77b600ef9c3b2aabd066e78a87d4d40c211751b9",
+    "component_instances": 110,
+    "core_instances": 140,
+    "maximum": 109,
+    "exit": 1,
+    "stdout": "expanded_component_instances=110 core_instances=140 limit=109"
+  },
+  {
+    "kinds": 16,
+    "sha256": "9a5dc2bd288aa607be69425f77b600ef9c3b2aabd066e78a87d4d40c211751b9",
+    "component_instances": 110,
+    "core_instances": 140,
+    "maximum": 110,
+    "exit": 0,
+    "stdout": "expanded_component_instances=110 core_instances=140 limit=110"
+  },
+  {
+    "kinds": 32,
+    "sha256": "bbc0307da07d87d9910b42938b6c0d6c96571bc0c4bdb55a594093d36c2ff603",
+    "component_instances": 222,
+    "core_instances": 284,
+    "maximum": 221,
+    "exit": 1,
+    "stdout": "expanded_component_instances=222 core_instances=284 limit=221"
+  },
+  {
+    "kinds": 32,
+    "sha256": "bbc0307da07d87d9910b42938b6c0d6c96571bc0c4bdb55a594093d36c2ff603",
+    "component_instances": 222,
+    "core_instances": 284,
+    "maximum": 222,
+    "exit": 0,
+    "stdout": "expanded_component_instances=222 core_instances=284 limit=222"
+  }
+]

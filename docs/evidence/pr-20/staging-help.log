@@ -1,0 +1,10 @@
+usage: pr20-stage-runtime.py [-h] [output]
+
+Stage an explicitly pinned source runtime without editing any installed
+release.
+
+positional arguments:
+  output
+
+options:
+  -h, --help  show this help message and exit

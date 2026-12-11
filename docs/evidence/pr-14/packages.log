@@ -1,0 +1,18 @@
+client 77756f402fc937bd7c49d73f725ad91659df2d859584aaa0800d21db44ef1490 4808
+react b5906641fa291e83c062c23e667f9106009dda38e83309c3d2eb74df6af8b7a4 2451
+react-native ef96385b43f6ca6624d6ee08d68b6cb276f7bc03524a32e9a9f93391706f2480 1462
+
+added 1 package in 311ms
+clean consumer client
+
+added 6 packages in 611ms
+
+1 package is looking for funding
+  run `npm fund` for details
+clean consumer react
+
+added 217 packages in 4s
+
+25 packages are looking for funding
+  run `npm fund` for details
+clean consumer react-native

@@ -1,0 +1,13 @@
+{
+  "directory": "/private/tmp/fg-example-u2yeb8an/project",
+  "environment": "local"
+}
+fastgentic: fastgentic-host: {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+Example preparation failed: Command '['/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-14/cli-sdk/bin/fastgentic', 'invoke', 'seed', '--input', PosixPath('/private/tmp/fg-example-u2yeb8an/project/.fastgentic/fixture/seed.json')]' returned non-zero exit status 1.
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr13/example-runs.py", line 74, in <module>
+    subprocess.run(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['python3', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/prepare.py'), 'invoice-ai', PosixPath('/tmp/fg-example-u2yeb8an/project')]' returned non-zero exit status 1.

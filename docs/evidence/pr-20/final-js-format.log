@@ -1,0 +1,14 @@
+examples/showcase/autoplay-check.mjs 180ms
+examples/showcase/autoplay.mjs 23ms (unchanged)
+examples/showcase/restart-check.mjs 6ms (unchanged)
+examples/showcase/sla-check.mjs 31ms (unchanged)
+examples/showcase/start.mjs 15ms (unchanged)
+examples/explorer/adapter.mjs 40ms
+examples/explorer/build.mjs 4ms (unchanged)
+examples/explorer/check.mjs 32ms (unchanged)
+examples/explorer/fixture.mjs 14ms (unchanged)
+examples/explorer/load-check.mjs 5ms
+examples/explorer/prepare.mjs 17ms
+examples/explorer/app.jsx 43ms
+examples/conveyancing/portal/completion-controls.jsx 26ms
+examples/conveyancing/portal/app.jsx 29ms (unchanged)

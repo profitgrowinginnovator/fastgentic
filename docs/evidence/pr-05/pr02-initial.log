@@ -1,0 +1,14 @@
+fixture-build 0
+component-validate 0
+component-wit 0
+format 0
+lint 0
+guest-lint 0
+tests 101
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr02.py", line 22, in <module>
+    run('tests',cargo+['test','-p','fastgentic-kernel','--test','signed_runtime','--locked','--offline','--','--nocapture'])
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/verify-pr02.py", line 13, in run
+    if result.returncode!=expected:raise RuntimeError((name,(result.stdout+result.stderr).decode()))
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: ('tests', '\nrunning 4 tests\ntest signatures_and_tampering_fail_closed ... ok\ntest create_offline_cli_fixture_and_export_definition ... ok\ntest bounded_reentrancy_fuel_memory_timeout_and_cancel ... FAILED\ntest signed_component_identity_and_boundaries ... ok\n\nfailures:\n\nfailures:\n    bounded_reentrancy_fuel_memory_timeout_and_cancel\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.29s\n\n   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)\n    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 3.66s\n     Running tests/signed_runtime.rs (target/debug/build/fastgentic-kernel/fbf897fc3c91b063/out/signed_runtime-fbf897fc3c91b063)\n{"event":"invocation-finished","depth":0}\n{"event":"invocation-finished","depth":1}\n{"event":"invocation-finished","depth":0}\n{"event":"invocation-finished","depth":0}\n{"event":"invocation-finished","depth":0}\n{"event":"invocation-finished","depth":2}\n{"event":"invocation-finished","depth":1}\n{"event":"invocation-finished","depth":0}\n\nthread \'bounded_reentrancy_fuel_memory_timeout_and_cancel\' (11258458) panicked at crates/kernel/tests/signed_runtime.rs:92:38:\nassertion `left == right` failed\n  left: Timeout\n right: Denied\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n{"event":"invocation-finished","depth":0}\n{"event":"invocation-finished","depth":0}\nerror: test failed, to rerun pass `-p fastgentic-kernel --test signed_runtime`\n')

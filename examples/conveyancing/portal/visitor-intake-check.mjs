@@ -12,6 +12,7 @@ export async function checkVisitorIntake(
   urls,
   work,
   phase = "--intake",
+  controls = {},
 ) {
   const pages = new Map();
   const addresses = new Map(urls);
@@ -38,6 +39,53 @@ export async function checkVisitorIntake(
   ]) {
     contexts.set(role, await browser.newContext());
     pages.set(role, await login(role, "sale", "Sale and dates"));
+  }
+  async function reviewCase() {
+    const { checkLegalReview } = await import("./legal-browser-check.mjs");
+    const legal = join(work, "legal"),
+      seller = join(work, "seller");
+    const existing = new Set(browser.contexts());
+    const { services } = await import("../../services.mjs");
+    const { startLegalModel } = await import("../buyerlegal/model.mjs");
+    const model = services();
+    try {
+      await startLegalModel(model);
+      await checkLegalReview(
+        legal,
+        addresses.get("Contract review"),
+        browser,
+        "--case-review",
+        contexts.get("buyer_firm"),
+        { ...controls, recoverWaiting: phase === "--resume-legal" },
+      );
+    } finally {
+      await model.close();
+      await Promise.all(
+        browser
+          .contexts()
+          .filter((ctx) => !existing.has(ctx))
+          .map((ctx) => ctx.close()),
+      );
+    }
+    await inspectSellerQuestions(
+      seller,
+      addresses,
+      contexts,
+      browser,
+      controls,
+    );
+  }
+  if (phase === "--resume-legal") {
+    await reviewCase();
+    for (const page of pages.values()) await refreshCase(page);
+    const lawyer = await login("buyer_firm", "funding", "Funding and gifts");
+    await checkVisitorNegotiation(
+      work,
+      pages,
+      lawyer,
+      await login("estate_agent", "portfolio", "Estate portfolio"),
+    );
+    return;
   }
   if (phase === "--resume-reviewed") {
     await inspectSellerQuestions(
@@ -87,6 +135,7 @@ export async function checkVisitorIntake(
       await page.locator("main code").innerText(),
     );
   }
+  if (phase === "--tour") return;
   for (const [role, earliest, latest] of [
     ["buyer", 30, 32],
     ["seller", 32, 35],
@@ -181,34 +230,7 @@ export async function checkVisitorIntake(
     task,
     "and seller access was rejected.",
   );
-  if (phase === "--case-review") {
-    const { checkLegalReview } = await import("./legal-browser-check.mjs");
-    const legal = join(work, "legal"),
-      seller = join(work, "seller");
-    const existing = new Set(browser.contexts());
-    const { services } = await import("../../services.mjs");
-    const { startLegalModel } = await import("../buyerlegal/model.mjs");
-    const model = services();
-    try {
-      await startLegalModel(model);
-      await checkLegalReview(
-        legal,
-        addresses.get("Contract review"),
-        browser,
-        "--case-review",
-        contexts.get("buyer_firm"),
-      );
-    } finally {
-      await model.close();
-      await Promise.all(
-        browser
-          .contexts()
-          .filter((ctx) => !existing.has(ctx))
-          .map((ctx) => ctx.close()),
-      );
-    }
-    await inspectSellerQuestions(seller, addresses, contexts, browser);
-  }
+  if (phase === "--case-review") await reviewCase();
   if (["--negotiation", "--case-review"].includes(phase))
     await checkVisitorNegotiation(
       work,
@@ -219,7 +241,13 @@ export async function checkVisitorIntake(
 }
 
 // Observe the real relay before each client acts. Both signatures are made in the original sale sessions.
-async function inspectSellerQuestions(seller, addresses, contexts, browser) {
+async function inspectSellerQuestions(
+  seller,
+  addresses,
+  contexts,
+  browser,
+  controls = {},
+) {
   const { checkSellerEnquiry } = await import("./seller-browser-check.mjs");
   const inbox = new DatabaseSync(
     join(seller, "sellerfirm/sql/business.sqlite"),
@@ -244,6 +272,30 @@ async function inspectSellerQuestions(seller, addresses, contexts, browser) {
       ],
     );
     assert.equal(rows[0].review_task, rows[1].review_task);
+    if (controls.restart) {
+      const before = inbox
+        .prepare("SELECT * FROM question WHERE case_id=? ORDER BY subject")
+        .all("FG-CONV-001");
+      const receipt = await controls.restart("seller");
+      assert.notEqual(receipt.pid_before, receipt.pid_after);
+      assert.deepEqual(
+        inbox
+          .prepare("SELECT * FROM question WHERE case_id=? ORDER BY subject")
+          .all("FG-CONV-001"),
+        before,
+      );
+      console.log(
+        JSON.stringify({
+          event: "seller-evidence-wait-restart",
+          ...receipt,
+          review_task: rows[0].review_task,
+          questions: rows.length,
+          records_unchanged: true,
+          scope:
+            "owned gateway at pending seller evidence; no persisted WASM stack",
+        }),
+      );
+    }
   } finally {
     inbox.close();
   }

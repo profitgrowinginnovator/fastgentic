@@ -1,0 +1,3 @@
+0.1.5
+nats-server: v2.11.7
+duplicate publish stored once; outstanding delivery redelivered and acknowledged after restart; binary object survived restart; second account and bad credential denied

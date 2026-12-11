@@ -228,7 +228,7 @@ fn inspect_source_crate(path: &Path, version: &str) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
+pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Result<()> {
     let dist = Path::new("dist/main");
     // Always start from an empty crate tree; stale generated files must never be uploaded.
     let temp = tempfile::tempdir()?;
@@ -267,19 +267,19 @@ pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
             return Err("release version belongs to another commit".into());
         }
     } else {
+        let title = if preview {
+            format!("Fastgentic {version} native preview")
+        } else {
+            format!("Fastgentic {version}")
+        };
+        let notes = if preview {
+            "Native preview containing all consolidated PR histories. Six signed installers passed hosted platform acceptance. See README.md for the full conveyancing website, role credentials and complete autoplay. CLI and deployment runtime paths contain no Python. Stable promotion still requires the existing isolated PostgreSQL/image and production-packaging qualification. No live cloud deployment is claimed; this preview does not publish a stable Cargo package."
+        } else {
+            "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64."
+        };
         run(Command::new("gh").args([
-            "release",
-            "create",
-            &tag,
-            "--repo",
-            REPO,
-            "--target",
-            &head,
-            "--draft",
-            "--title",
-            &format!("Fastgentic {version}"),
-            "--notes",
-            "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64.",
+            "release", "create", &tag, "--repo", REPO, "--target", &head, "--draft", "--title",
+            &title, "--notes", notes,
         ]))?;
     }
     let names = asset_names();
@@ -291,7 +291,12 @@ pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
                 .arg(dist.join(format!("{name}.sig")));
         }
         run(&mut cmd)?;
-        run(Command::new("gh").args(["release", "edit", &tag, "--repo", REPO, "--draft=false"]))?;
+        let mut publication = Command::new("gh");
+        publication.args(["release", "edit", &tag, "--repo", REPO, "--draft=false"]);
+        if preview {
+            publication.args(["--prerelease", "--latest=false"]);
+        }
+        run(&mut publication)?;
     }
     let actual = String::from_utf8(capture(Command::new("gh").args([
         "api",
@@ -313,6 +318,22 @@ pub(super) fn publish(version: &str, prepare_only: bool) -> Result<()> {
         let signature = temp.path().join("public-signature");
         fetch(&format!("{url}.sig"), &signature, 16384)?;
         verify(&public, &signature)?;
+    }
+    if preview {
+        return Ok(());
+    }
+    // This command is the stable publication path, gated by production qualification.
+    // A prior preview of these exact verified bytes may now be promoted.
+    if existing.is_some_and(|release| release["prerelease"] == true) {
+        run(Command::new("gh").args([
+            "release",
+            "edit",
+            &tag,
+            "--repo",
+            REPO,
+            "--prerelease=false",
+            "--latest",
+        ]))?;
     }
     let info = temp.path().join("registry.json");
     let status = String::from_utf8(capture(

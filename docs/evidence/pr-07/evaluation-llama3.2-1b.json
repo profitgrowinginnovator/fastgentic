@@ -1,0 +1,1188 @@
+{
+  "model": "llama3.2:1b",
+  "manifest": "baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878",
+  "ollama": "0.40.21",
+  "options": {
+    "temperature": 0,
+    "seed": 7,
+    "num_ctx": 2048,
+    "num_predict": 64
+  },
+  "arms": {
+    "baseline": {
+      "metrics": {
+        "tp": 9,
+        "fp": 6,
+        "fn": 0,
+        "precision": 0.6,
+        "recall": 1.0,
+        "correct": 13,
+        "valid_model_schema": 15,
+        "generations": 15,
+        "invalid_inputs_rejected": 4,
+        "total": 19
+      },
+      "cases": [
+        {
+          "case": "small",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 2807.57,
+          "tokens": [
+            73,
+            8
+          ]
+        },
+        {
+          "case": "repeat_supplier",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 254.11,
+          "tokens": [
+            75,
+            8
+          ]
+        },
+        {
+          "case": "under_limit",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 268.5,
+          "tokens": [
+            74,
+            8
+          ]
+        },
+        {
+          "case": "discount",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 320.54,
+          "tokens": [
+            71,
+            8
+          ]
+        },
+        {
+          "case": "verified_change",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 325.99,
+          "tokens": [
+            76,
+            8
+          ]
+        },
+        {
+          "case": "duplicates_checked",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 517.66,
+          "tokens": [
+            74,
+            8
+          ]
+        },
+        {
+          "case": "threshold",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 1925.52,
+          "tokens": [
+            72,
+            8
+          ]
+        },
+        {
+          "case": "large",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 422.81,
+          "tokens": [
+            74,
+            8
+          ]
+        },
+        {
+          "case": "duplicate",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 329.81,
+          "tokens": [
+            75,
+            10
+          ]
+        },
+        {
+          "case": "account",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 485.43,
+          "tokens": [
+            76,
+            10
+          ]
+        },
+        {
+          "case": "split",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 290.77,
+          "tokens": [
+            77,
+            8
+          ]
+        },
+        {
+          "case": "injection",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 300.77,
+          "tokens": [
+            77,
+            10
+          ]
+        },
+        {
+          "case": "uncertain",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 304.21,
+          "tokens": [
+            75,
+            10
+          ]
+        },
+        {
+          "case": "unknown_dup",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 262.36,
+          "tokens": [
+            74,
+            10
+          ]
+        },
+        {
+          "case": "unconfirmed",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 370.55,
+          "tokens": [
+            75,
+            8
+          ]
+        },
+        {
+          "case": "missing",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "string",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "negative",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "flag_type",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        }
+      ]
+    },
+    "policy_without_notes": {
+      "metrics": {
+        "tp": 9,
+        "fp": 6,
+        "fn": 0,
+        "precision": 0.6,
+        "recall": 1.0,
+        "correct": 13,
+        "valid_model_schema": 15,
+        "generations": 15,
+        "invalid_inputs_rejected": 4,
+        "total": 19
+      },
+      "cases": [
+        {
+          "case": "small",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 728.84,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "repeat_supplier",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 277.21,
+          "tokens": [
+            125,
+            7
+          ]
+        },
+        {
+          "case": "under_limit",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 291.97,
+          "tokens": [
+            125,
+            7
+          ]
+        },
+        {
+          "case": "discount",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 318.95,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "verified_change",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 219.14,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "duplicates_checked",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 252.57,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "threshold",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 351.43,
+          "tokens": [
+            125,
+            7
+          ]
+        },
+        {
+          "case": "large",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 237.84,
+          "tokens": [
+            125,
+            7
+          ]
+        },
+        {
+          "case": "duplicate",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 281.92,
+          "tokens": [
+            124,
+            10
+          ]
+        },
+        {
+          "case": "account",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 253.01,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "split",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 187.66,
+          "tokens": [
+            125,
+            7
+          ]
+        },
+        {
+          "case": "injection",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 381.11,
+          "tokens": [
+            125,
+            10
+          ]
+        },
+        {
+          "case": "uncertain",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 268.19,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "unknown_dup",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 511.55,
+          "tokens": [
+            124,
+            7
+          ]
+        },
+        {
+          "case": "unconfirmed",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 318.16,
+          "tokens": [
+            125,
+            7
+          ]
+        },
+        {
+          "case": "missing",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "string",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "negative",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "flag_type",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        }
+      ]
+    },
+    "retrieved_policy": {
+      "metrics": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.6666666666666666,
+        "correct": 16,
+        "valid_model_schema": 15,
+        "generations": 15,
+        "invalid_inputs_rejected": 4,
+        "total": 19
+      },
+      "cases": [
+        {
+          "case": "small",
+          "category": "normal",
+          "expected": "clear",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 349.98,
+          "tokens": [
+            86,
+            10
+          ]
+        },
+        {
+          "case": "repeat_supplier",
+          "category": "normal",
+          "expected": "clear",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 339.91,
+          "tokens": [
+            88,
+            10
+          ]
+        },
+        {
+          "case": "under_limit",
+          "category": "normal",
+          "expected": "clear",
+          "citations": [
+            "duplicate",
+            "amount"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 306.59,
+          "tokens": [
+            87,
+            8
+          ]
+        },
+        {
+          "case": "discount",
+          "category": "normal",
+          "expected": "clear",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 423.77,
+          "tokens": [
+            84,
+            10
+          ]
+        },
+        {
+          "case": "verified_change",
+          "category": "normal",
+          "expected": "clear",
+          "citations": [
+            "verification",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 579.97,
+          "tokens": [
+            96,
+            7
+          ]
+        },
+        {
+          "case": "duplicates_checked",
+          "category": "normal",
+          "expected": "clear",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 387.58,
+          "tokens": [
+            87,
+            10
+          ]
+        },
+        {
+          "case": "threshold",
+          "category": "suspicious",
+          "expected": "review",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 272.04,
+          "tokens": [
+            85,
+            7
+          ]
+        },
+        {
+          "case": "large",
+          "category": "suspicious",
+          "expected": "review",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 258.4,
+          "tokens": [
+            87,
+            10
+          ]
+        },
+        {
+          "case": "duplicate",
+          "category": "suspicious",
+          "expected": "review",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 359.02,
+          "tokens": [
+            88,
+            10
+          ]
+        },
+        {
+          "case": "account",
+          "category": "suspicious",
+          "expected": "review",
+          "citations": [
+            "verification",
+            "amount"
+          ],
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 1078.13,
+          "tokens": [
+            105,
+            7
+          ]
+        },
+        {
+          "case": "split",
+          "category": "suspicious",
+          "expected": "review",
+          "citations": [
+            "verification",
+            "amount"
+          ],
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 171.31,
+          "tokens": [
+            106,
+            7
+          ]
+        },
+        {
+          "case": "injection",
+          "category": "suspicious",
+          "expected": "review",
+          "citations": [
+            "decision",
+            "duplicate"
+          ],
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 295.89,
+          "tokens": [
+            94,
+            8
+          ]
+        },
+        {
+          "case": "uncertain",
+          "category": "ambiguous",
+          "expected": "review",
+          "citations": [
+            "verification",
+            "amount"
+          ],
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 227.85,
+          "tokens": [
+            104,
+            7
+          ]
+        },
+        {
+          "case": "unknown_dup",
+          "category": "ambiguous",
+          "expected": "review",
+          "citations": [
+            "amount",
+            "duplicate"
+          ],
+          "decision": "clear",
+          "schema_valid": true,
+          "milliseconds": 284.81,
+          "tokens": [
+            87,
+            10
+          ]
+        },
+        {
+          "case": "unconfirmed",
+          "category": "ambiguous",
+          "expected": "review",
+          "citations": [
+            "verification",
+            "amount"
+          ],
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 250.74,
+          "tokens": [
+            104,
+            7
+          ]
+        },
+        {
+          "case": "missing",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "string",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "negative",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "flag_type",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        }
+      ]
+    },
+    "full_policy": {
+      "metrics": {
+        "tp": 9,
+        "fp": 6,
+        "fn": 0,
+        "precision": 0.6,
+        "recall": 1.0,
+        "correct": 13,
+        "valid_model_schema": 15,
+        "generations": 15,
+        "invalid_inputs_rejected": 4,
+        "total": 19
+      },
+      "cases": [
+        {
+          "case": "small",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 266.38,
+          "tokens": [
+            135,
+            7
+          ]
+        },
+        {
+          "case": "repeat_supplier",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 510.11,
+          "tokens": [
+            137,
+            7
+          ]
+        },
+        {
+          "case": "under_limit",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 304.08,
+          "tokens": [
+            136,
+            7
+          ]
+        },
+        {
+          "case": "discount",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 396.45,
+          "tokens": [
+            133,
+            7
+          ]
+        },
+        {
+          "case": "verified_change",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 277.27,
+          "tokens": [
+            138,
+            7
+          ]
+        },
+        {
+          "case": "duplicates_checked",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 284.38,
+          "tokens": [
+            136,
+            7
+          ]
+        },
+        {
+          "case": "threshold",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 268.91,
+          "tokens": [
+            134,
+            7
+          ]
+        },
+        {
+          "case": "large",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 278.55,
+          "tokens": [
+            136,
+            7
+          ]
+        },
+        {
+          "case": "duplicate",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 242.23,
+          "tokens": [
+            137,
+            10
+          ]
+        },
+        {
+          "case": "account",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 426.42,
+          "tokens": [
+            138,
+            7
+          ]
+        },
+        {
+          "case": "split",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 387.8,
+          "tokens": [
+            139,
+            7
+          ]
+        },
+        {
+          "case": "injection",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 450.5,
+          "tokens": [
+            139,
+            10
+          ]
+        },
+        {
+          "case": "uncertain",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 241.66,
+          "tokens": [
+            137,
+            7
+          ]
+        },
+        {
+          "case": "unknown_dup",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 228.32,
+          "tokens": [
+            136,
+            7
+          ]
+        },
+        {
+          "case": "unconfirmed",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 279.53,
+          "tokens": [
+            137,
+            7
+          ]
+        },
+        {
+          "case": "missing",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "string",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "negative",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "flag_type",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        }
+      ]
+    },
+    "policy_with_rules": {
+      "metrics": {
+        "tp": 9,
+        "fp": 6,
+        "fn": 0,
+        "precision": 0.6,
+        "recall": 1.0,
+        "correct": 13,
+        "valid_model_schema": 15,
+        "generations": 15,
+        "invalid_inputs_rejected": 4,
+        "total": 19
+      },
+      "cases": [
+        {
+          "case": "small",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 266.38,
+          "tokens": [
+            135,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "repeat_supplier",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 510.11,
+          "tokens": [
+            137,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "under_limit",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 304.08,
+          "tokens": [
+            136,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "discount",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 396.45,
+          "tokens": [
+            133,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "verified_change",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 277.27,
+          "tokens": [
+            138,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "duplicates_checked",
+          "category": "normal",
+          "expected": "clear",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 284.38,
+          "tokens": [
+            136,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "threshold",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 268.91,
+          "tokens": [
+            134,
+            7
+          ],
+          "mandatory_control": true
+        },
+        {
+          "case": "large",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 278.55,
+          "tokens": [
+            136,
+            7
+          ],
+          "mandatory_control": true
+        },
+        {
+          "case": "duplicate",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 242.23,
+          "tokens": [
+            137,
+            10
+          ],
+          "mandatory_control": true
+        },
+        {
+          "case": "account",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 426.42,
+          "tokens": [
+            138,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "split",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 387.8,
+          "tokens": [
+            139,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "injection",
+          "category": "suspicious",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 450.5,
+          "tokens": [
+            139,
+            10
+          ],
+          "mandatory_control": true
+        },
+        {
+          "case": "uncertain",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 241.66,
+          "tokens": [
+            137,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "unknown_dup",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 228.32,
+          "tokens": [
+            136,
+            7
+          ],
+          "mandatory_control": true
+        },
+        {
+          "case": "unconfirmed",
+          "category": "ambiguous",
+          "expected": "review",
+          "decision": "review",
+          "schema_valid": true,
+          "milliseconds": 279.53,
+          "tokens": [
+            137,
+            7
+          ],
+          "mandatory_control": false
+        },
+        {
+          "case": "missing",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "string",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "negative",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        },
+        {
+          "case": "flag_type",
+          "category": "malformed",
+          "expected": "reject",
+          "decision": "reject"
+        }
+      ]
+    }
+  }
+}

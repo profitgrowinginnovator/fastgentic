@@ -1,0 +1,12 @@
+{
+  "model": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+  "response": {
+    "decision": "review",
+    "finding": "short_inspection_period",
+    "tool": "none"
+  },
+  "tokens": {
+    "input": 123,
+    "output": 15
+  }
+}

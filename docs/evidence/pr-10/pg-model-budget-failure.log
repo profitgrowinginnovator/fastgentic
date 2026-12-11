@@ -1,0 +1,23 @@
+{'version': '0.40.21'}
+TLS model proxy denied anonymous request
+host 2bee881ed78ed36c19570fb40a5cc63ee503d6cb59fef302dabdad4084396dad
+run engine 23.12 1 
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 172, in <module>
+    with_model(lambda work: qualify(work, wasm, backend), address=backend)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/with_model.py", line 55, in main
+    exercise_case(work)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 172, in <lambda>
+    with_model(lambda work: qualify(work, wasm, backend), address=backend)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 138, in qualify
+    exercise(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 267, in exercise
+    expired = call(
+              ^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 254, in call
+    assert proc.returncode == 0, proc.stderr
+           ^^^^^^^^^^^^^^^^^^^^
+AssertionError: {"event":"invocation-finished","depth":0}
+store activation failed Exhausted
+

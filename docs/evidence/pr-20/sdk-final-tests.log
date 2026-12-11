@@ -1,0 +1,288 @@
+npm notice run test
+npm notice run npm run build && node --test tests/*.test.mjs
+
+> build
+> tsc -b packages/client packages/react packages/react-native
+
+TAP version 13
+# Subtest: only installed component versions can render and dispatch validated actions
+ok 1 - only installed component versions can render and dispatch validated actions
+  ---
+  duration_ms: 13.185166
+  ...
+# Subtest: incremental UTF-8 decoding, CRLF and run correlation
+not ok 2 - incremental UTF-8 decoding, CRLF and run correlation
+  ---
+  duration_ms: 5.191333
+  location: 'file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/client.test.mjs:35:1'
+  failureType: 'testCodeFailure'
+  error: 'Array.fromAsync is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/client.test.mjs:44:17)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:631:25)
+    Test.start (node:internal/test_runner/test:542:17)
+    startSubtest (node:internal/test_runner/harness:216:17)
+  ...
+# Subtest: reject incomplete, unrelated and malformed streams without repeating a POST
+not ok 3 - reject incomplete, unrelated and malformed streams without repeating a POST
+  ---
+  duration_ms: 0.414459
+  location: 'file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/client.test.mjs:48:1'
+  failureType: 'testCodeFailure'
+  error: 'Array.fromAsync is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/client.test.mjs:56:32)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:631:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:374:18)
+    Test.postRun (node:internal/test_runner/test:715:19)
+    Test.run (node:internal/test_runner/test:673:12)
+    async startSubtest (node:internal/test_runner/harness:216:3)
+  ...
+# Subtest: credential origin restrictions and abort
+not ok 4 - credential origin restrictions and abort
+  ---
+  duration_ms: 2.077667
+  location: 'file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/client.test.mjs:60:1'
+  failureType: 'testCodeFailure'
+  error: 'Array.fromAsync is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/sdk/tests/client.test.mjs:71:11)
+    Test.runInAsyncScope (node:async_hooks:206:9)
+    Test.run (node:internal/test_runner/test:631:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:374:18)
+    Test.postRun (node:internal/test_runner/test:715:19)
+    Test.run (node:internal/test_runner/test:673:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:374:7)
+  ...
+# Subtest: resume validates the returned execution and never retries rejected actions
+ok 5 - resume validates the returned execution and never retries rejected actions
+  ---
+  duration_ms: 207.035875
+  ...
+# Subtest: reject a mismatched execution, unoffered control and invalid event cursor
+ok 6 - reject a mismatched execution, unoffered control and invalid event cursor
+  ---
+  duration_ms: 9.47575
+  ...
+# Subtest: concurrent SDK reads share credential renewal and a later call can refresh
+ok 7 - concurrent SDK reads share credential renewal and a later call can refresh
+  ---
+  duration_ms: 49.721417
+  ...
+# Subtest: opening review notes binds the evidence digest and revision to the response
+ok 8 - opening review notes binds the evidence digest and revision to the response
+  ---
+  duration_ms: 16.670167
+  ...
+# Subtest: attested document import transmits the original and task revision
+ok 9 - attested document import transmits the original and task revision
+  ---
+  duration_ms: 66.856959
+  ...
+# Subtest: event delivery validates the reference and the durable receipt
+ok 10 - event delivery validates the reference and the durable receipt
+  ---
+  duration_ms: 21.3615
+  ...
+# Subtest: invoice and network share authorised graph presentation without fabricated metrics
+ok 11 - invoice and network share authorised graph presentation without fabricated metrics
+  ---
+  duration_ms: 97.601625
+  ...
+# Subtest: duplicate executions, privileged fields and unsupported protocol types fail closed
+ok 12 - duplicate executions, privileged fields and unsupported protocol types fail closed
+  ---
+  duration_ms: 19.134458
+  ...
+# Subtest: invoice and network share bounded redacted inspection
+ok 13 - invoice and network share bounded redacted inspection
+  ---
+  duration_ms: 58.278916
+  ...
+# Subtest: drift, repeated cursors, malformed pages and exhausted budgets fail
+ok 14 - drift, repeated cursors, malformed pages and exhausted budgets fail
+  ---
+  duration_ms: 3.3635
+  ...
+# Subtest: cancellation and denial stop without retries
+ok 15 - cancellation and denial stop without retries
+  ---
+  duration_ms: 2.122875
+  ...
+# Subtest: view rejects privileged fields and escapes labels
+ok 16 - view rejects privileged fields and escapes labels
+  ---
+  duration_ms: 6.229125
+  ...
+# Subtest: authenticated client renews credentials per page and sends fixed read-only requests
+ok 17 - authenticated client renews credentials per page and sends fixed read-only requests
+  ---
+  duration_ms: 85.581958
+  ...
+# Subtest: client inspection preserves HTTP denial and cancels before transport
+ok 18 - client inspection preserves HTTP denial and cancels before transport
+  ---
+  duration_ms: 4.389
+  ...
+# Subtest: snapshot subscription coalesces duplicates, catches up after a transient read and stops on loss of authority
+ok 19 - snapshot subscription coalesces duplicates, catches up after a transient read and stops on loss of authority
+  ---
+  duration_ms: 305.492833
+  ...
+# Subtest: a signed-out or expired subscription performs no further reads
+ok 20 - a signed-out or expired subscription performs no further reads
+  ---
+  duration_ms: 0.546
+  ...
+# Subtest: actual protocol metadata is retained while auth, params and payloads are discarded
+ok 21 - actual protocol metadata is retained while auth, params and payloads are discarded
+  ---
+  duration_ms: 64.648042
+  ...
+# Subtest: unknown response status and protocol version remain unavailable after a transport failure
+ok 22 - unknown response status and protocol version remain unavailable after a transport failure
+  ---
+  duration_ms: 0.885209
+  ...
+# Subtest: the same catalogue renders invoice and network fields without disclosing other record values
+ok 23 - the same catalogue renders invoice and network fields without disclosing other record values
+  ---
+  duration_ms: 67.728208
+  ...
+# Subtest: unsupported types, remote references, duplicate fields and malformed amounts fail closed
+ok 24 - unsupported types, remote references, duplicate fields and malformed amounts fail closed
+  ---
+  duration_ms: 5.371833
+  ...
+# Subtest: invoice and incident tasks share a versioned allowlisted action presentation
+ok 25 - invoice and incident tasks share a versioned allowlisted action presentation
+  ---
+  duration_ms: 24.27125
+  ...
+# Subtest: maintenance scheduling binds only authorised fields and locks an agreed date
+ok 26 - maintenance scheduling binds only authorised fields and locks an agreed date
+  ---
+  duration_ms: 36.646875
+  ...
+# Subtest: published presentation schemas identify their version and reject unknown properties
+ok 27 - published presentation schemas identify their version and reject unknown properties
+  ---
+  duration_ms: 106.830459
+  ...
+# Subtest: invoice progress uses the same process timeline and falls back for a stopped process
+ok 28 - invoice progress uses the same process timeline and falls back for a stopped process
+  ---
+  duration_ms: 27.576375
+  ...
+# Subtest: the generic table renders only bound incident fields and rejects duplicate row identities
+ok 29 - the generic table renders only bound incident fields and rejects duplicate row identities
+  ---
+  duration_ms: 56.170667
+  ...
+# Subtest: document viewers escape supplied text and reject unauthenticated archive references
+ok 30 - document viewers escape supplied text and reject unauthenticated archive references
+  ---
+  duration_ms: 122.4715
+  ...
+# Subtest: invoice breakdown binds only declared minor units and preserves signed amounts
+ok 31 - invoice breakdown binds only declared minor units and preserves signed amounts
+  ---
+  duration_ms: 15.863292
+  ...
+# Subtest: invoice upload controls declare bounded types, an accessible label and a disabled state
+ok 32 - invoice upload controls declare bounded types, an accessible label and a disabled state
+  ---
+  duration_ms: 8.295709
+  ...
+# Subtest: network incident form exposes only configured inputs and actions
+ok 33 - network incident form exposes only configured inputs and actions
+  ---
+  duration_ms: 24.71725
+  ...
+# Subtest: incident milestones count only known reached stages
+ok 34 - incident milestones count only known reached stages
+  ---
+  duration_ms: 13.946167
+  ...
+# Subtest: generic invoice and incident inboxes bind only installed actions and bounded task references
+ok 35 - generic invoice and incident inboxes bind only installed actions and bounded task references
+  ---
+  duration_ms: 32.872292
+  ...
+# Subtest: incident evidence accepts versioned identifiers, rejects resource URLs and renders findings as text
+ok 36 - incident evidence accepts versioned identifiers, rejects resource URLs and renders findings as text
+  ---
+  duration_ms: 41.904666
+  ...
+# Subtest: quote comparisons bind only declared fields across increasing revisions
+ok 37 - quote comparisons bind only declared fields across increasing revisions
+  ---
+  duration_ms: 174.617125
+  ...
+# Subtest: incident notifications reject duplicate cursors and safely render untrusted text
+ok 38 - incident notifications reject duplicate cursors and safely render untrusted text
+  ---
+  duration_ms: 102.09325
+  ...
+# Subtest: invoice approval requires a reason and a locally installed decision
+ok 39 - invoice approval requires a reason and a locally installed decision
+  ---
+  duration_ms: 20.674584
+  ...
+# Subtest: incident chat escapes model text, scopes actions and restricts execution states
+ok 40 - incident chat escapes model text, scopes actions and restricts execution states
+  ---
+  duration_ms: 20.542125
+  ...
+# Subtest: the external editor bridge rejects path and URL filenames and invalid digests
+ok 41 - the external editor bridge rejects path and URL filenames and invalid digests
+  ---
+  duration_ms: 15.344042
+  ...
+# Subtest: network incident audit enforces ordered revisions and status codes
+ok 42 - network incident audit enforces ordered revisions and status codes
+  ---
+  duration_ms: 6.309333
+  ...
+# Subtest: invoice and network share a manifest runner with audited synthetic identity and explicit human pause
+ok 43 - invoice and network share a manifest runner with audited synthetic identity and explicit human pause
+  ---
+  duration_ms: 23.680791
+  ...
+# Subtest: uncertain outcomes halt instead of retrying a mutation
+ok 44 - uncertain outcomes halt instead of retrying a mutation
+  ---
+  duration_ms: 2.522583
+  ...
+# Subtest: unknown versions, actor policy escalation, references and unbounded budgets fail
+ok 45 - unknown versions, actor policy escalation, references and unbounded budgets fail
+  ---
+  duration_ms: 2.325792
+  ...
+# Subtest: cancellation before intent performs no operation or audit
+ok 46 - cancellation before intent performs no operation or audit
+  ---
+  duration_ms: 2.515417
+  ...
+# Subtest: caller mutations cannot change the active scenario policy
+ok 47 - caller mutations cannot change the active scenario policy
+  ---
+  duration_ms: 0.730917
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 44
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3465.338167

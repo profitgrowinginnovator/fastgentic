@@ -1,3 +1,4 @@
+import { auditedFetch, protocolRecorder } from "../protocol-audit.mjs";
 import { SendMessageRequest, Message } from "@a2a-js/sdk";
 import {
   ClientFactory,
@@ -18,6 +19,10 @@ export async function connectPeer(connection) {
   )
     throw Error("Invalid local peer configuration");
 
+  const record = protocolRecorder();
+  const transportFetch = record
+    ? auditedFetch({ origin, protocol: "A2A", record })
+    : fetch;
   async function fetchImpl(url, init) {
     if (new URL(url).origin !== origin) throw Error("Unapproved peer address");
     const headers = new Headers(init?.headers);
@@ -25,7 +30,7 @@ export async function connectPeer(connection) {
     const signal = AbortSignal.timeout(45000);
     while (!signal.aborted) {
       try {
-        return await fetch(url, {
+        return await transportFetch(url, {
           ...init,
           headers,
           redirect: "error",

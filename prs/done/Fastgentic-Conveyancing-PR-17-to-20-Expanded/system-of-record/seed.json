@@ -1,0 +1,43 @@
+{
+  "case_id": "FG-CONV-001",
+  "address": "18 Willow Avenue, fictional Surrey",
+  "tenure": "Freehold",
+  "initial_price_pence": 62500000,
+  "revised_price_pence": 61500000,
+  "mortgage_pence": 50000000,
+  "gift_pence": 2500000,
+  "date": "2026-12-18",
+  "people": {
+    "buyer": "Sarah Thompson",
+    "buyer-firm": "Amelia Reed",
+    "seller-firm": "Oliver Grant",
+    "seller": "James Wilson",
+    "estate-agent": "Priya Shah",
+    "explorer": "Demo operator"
+  },
+  "roles": {
+    "buyer": "Buyer",
+    "buyer-firm": "Buyer's conveyancer",
+    "seller-firm": "Seller's conveyancer",
+    "seller": "Seller",
+    "estate-agent": "Estate agent",
+    "explorer": "Execution Explorer"
+  },
+  "portfolio": [
+    {
+      "id": "FG-CONV-001",
+      "property": "18 Willow Avenue",
+      "status": "Active case"
+    },
+    {
+      "id": "FG-CONV-002",
+      "property": "7 Birch Lane (fictional)",
+      "status": "Sample only"
+    },
+    {
+      "id": "FG-CONV-003",
+      "property": "24 Cedar Close (fictional)",
+      "status": "Sample only"
+    }
+  ]
+}

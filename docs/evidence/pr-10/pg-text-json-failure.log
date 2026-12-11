@@ -1,0 +1,36 @@
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `release` profile [optimized] target(s) in 13.64s
+     Running tests/execution_store.rs (target/release/build/fastgentic-kernel/274e239bb5ba7349/out/execution_store-274e239bb5ba7349)
+
+running 3 tests
+test actual_execution_store_contract ... FAILED
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+
+failures:
+
+---- actual_execution_store_contract stdout ----
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+
+thread 'actual_execution_store_contract' (16881225) panicked at crates/kernel/tests/execution_store.rs:197:89:
+called `Result::unwrap()` on an `Err` value: Conflict
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    actual_execution_store_contract
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.04s
+
+error: test failed, to rerun pass `-p fastgentic-kernel --test execution_store`
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/store-conformance.py", line 66, in <module>
+    subprocess.run(
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['python3', 'scripts/cargo-v4.py', 'test', '--release', '-p', 'fastgentic-kernel', '--test', 'execution_store', '--locked', '--offline', '--', '--test-threads=1']' returned non-zero exit status 101.

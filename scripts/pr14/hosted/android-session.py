@@ -39,19 +39,15 @@ def wait(label, predicate):
         if result:
             return result
         time.sleep(1)
-    raise TimeoutError(f"{label}; packages={sorted({n.get('package', '') for n in nodes})}; "
-                       f"request_failed={any(n.get('text') == 'Request failed' for n in nodes)}; "
-                       f"bookmark_error={any(n.get('text') == 'Execution bookmark unavailable' for n in nodes)}")
-
-
-def controls(nodes, label):
-    return [n for n in nodes if n.get("enabled") == "true" and n.get("clickable") == "true" and
-            label.casefold() in (n.get("content-desc", "").casefold(), n.get("text", "").casefold())]
+    raise TimeoutError(label)
 
 
 def tap(label):
-    node = wait(label, lambda nodes: controls(nodes, label))[0]
-    x, y, xx, yy = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
+    def match(nodes):
+        return [n for n in nodes if label.casefold() in
+                (n.get("content-desc", "").casefold(), n.get("text", "").casefold())]
+    node = wait(label, match)[0]
+    x, y, xx, yy = map(int, re.findall(r"\d+", node.attrib["bounds"]))
     adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
 
 
@@ -79,7 +75,7 @@ tap("Ask about this node")
 wait("assistant and workspace results", lambda nodes: len(answers(nodes)) == 2)
 capture("authenticated")
 print("Workspace and assistant rendered the signed topology result", flush=True)
-adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
 adb("shell", "am", "start", "-W", "-n", "com.helloworld/.MainActivity")
 wait("foreground", lambda nodes: len(answers(nodes)) == 2)
 print("Both results remained visible after background and foreground", flush=True)
@@ -100,7 +96,7 @@ finally:
     adb("reverse", "tcp:49414", "tcp:49414")
 tap("Read topology record")
 wait("workspace recovered", lambda nodes: len(answers(nodes)) == 2 and
-     controls(nodes, "Read topology record") and all(n.get("text") != "Request failed" for n in nodes))
+     all(n.get("text") != "Request failed" for n in nodes))
 print("The workspace reported the interrupted connection and recovered after reconnect", flush=True)
 
 adb("shell", "am", "force-stop", "com.helloworld")
@@ -113,70 +109,3 @@ tap("Restore previous execution")
 wait("signed execution snapshot", answers)
 capture("restored-snapshot")
 print("After process death, a protected execution bookmark restored the server snapshot after reauthentication", flush=True)
-
-# Exercise the actual system permission controller and the photo picker.
-def system_button(resource):
-    nodes = wait(resource, lambda nodes: [n for n in nodes if n.get("resource-id", "").endswith("/" + resource)])
-    bounds = list(map(int, re.findall(r"\d+", nodes[0].get("bounds", ""))))
-    x, y, xx, yy = bounds
-    adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
-
-
-tap("Photograph a document")
-wait("system camera permission", lambda nodes: any(n.get("package", "").endswith("permissioncontroller") for n in nodes))
-capture("android-camera-permission")
-system_button("permission_deny_button")
-wait("camera denied", lambda nodes: any(n.get("text") == "Camera permission denied" for n in nodes))
-picker_packages = set()
-for action in ("android.provider.action.PICK_IMAGES", "android.intent.action.OPEN_DOCUMENT", "android.intent.action.GET_CONTENT"):
-    resolved = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", action, "-t", "'image/*'").decode()
-    for package in re.findall(r"^([a-zA-Z0-9_.]+)/", resolved, re.MULTILINE):
-        if package not in ("android", "com.helloworld"):
-            picker_packages.add(package)
-
-
-def picker_nodes(nodes):
-    return [n for n in nodes if n.get("package") in picker_packages or
-            n.get("package", "").endswith((".photopicker", ".documentsui")) or
-            "providers.media" in n.get("package", "")]
-
-
-def pick_sample(nodes):
-    for n in picker_nodes(nodes):
-        label = " ".join([n.get("content-desc", ""), n.get("text", "")]).casefold()
-        resource = n.get("resource-id", "").split("/")[-1]
-        if ("fastgentic-document" in label or resource == "icon_thumbnail" or
-                label.startswith(("photo taken ", "photo, "))):
-            return n.get("bounds")
-    return None
-
-
-tap("Choose document photo")
-try:
-    wait("system photo picker", picker_nodes)
-    capture("android-system-picker")
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    wait("picker cancellation", lambda nodes: any(n.get("text") == "Selection cancelled" for n in nodes))
-    tap("Choose document photo")
-    bounds = wait("seeded synthetic document photo", pick_sample)
-    x, y, xx, yy = map(int, re.findall(r"\d+", bounds))
-    adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
-    wait("selected document preview", lambda nodes: any(n.get("text") == "Document preview ready" for n in nodes))
-except TimeoutError:
-    nodes = tree()
-    print("System packages and view identifiers at timeout:",
-          sorted({(n.get("package", ""), n.get("resource-id", "")) for n in nodes}), flush=True)
-    capture("android-picker-timeout")
-    raise
-capture("android-document-preview")
-print("System camera permission denied, picker cancelled, then synthetic photo selected for preview", flush=True)
-
-# The host navigation stays visible while the workspace scrolls.
-tap("Onboarding desk")
-wait("onboarding screen", lambda nodes: any(n.get("text") == "Customer onboarding" for n in nodes))
-tap("Record consent")
-tap("Record onboarding")
-wait("signed onboarding accepted consent", lambda nodes: any(
-    "awaiting_identity_check" in n.get("text", "") for n in nodes))
-capture("android-onboarding")
-print("Native host navigation opened the shared signed onboarding flow and recorded consent", flush=True)

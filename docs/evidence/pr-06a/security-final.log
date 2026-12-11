@@ -1,0 +1,36 @@
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `test` profile [unoptimized + partial debuginfo] target(s) in 4.23s
+     Running tests/resource_admission.rs (target/debug/build/fastgentic-kernel/2c5935db0485052c/out/resource_admission-2c5935db0485052c)
+
+running 2 tests
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+round=0 cancel_us=109 cancel_and_reuse_us=15212
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+round=1 cancel_us=60 cancel_and_reuse_us=15830
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+round=2 cancel_us=1016 cancel_and_reuse_us=16401
+{"event":"invocation-finished","depth":0}
+test trusted_resource_partitions_and_cancellation ... ok
+{"event":"invocation-finished","depth":0}
+test failed_preflight_preserves_working_route_and_reservation has been running for over 60 seconds
+{"event":"invocation-finished","depth":0}
+test failed_preflight_preserves_working_route_and_reservation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.44s
+
+     Running tests/resource_growth.rs (target/debug/build/fastgentic-kernel/b864840bac51a2fd/out/resource_growth-b864840bac51a2fd)
+
+running 1 test
+test actual_wasm_growth_is_bounded_per_object_and_per_store ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

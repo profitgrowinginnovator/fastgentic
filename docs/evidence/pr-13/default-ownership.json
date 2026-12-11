@@ -1,0 +1,957 @@
+{
+  "network": {
+    "autoCreateSubnetworks": true,
+    "creationTimestamp": "2026-12-08T01:10:55.184-08:00",
+    "description": "Default network for the project",
+    "firewallPolicy": null,
+    "id": "2906570471522334576",
+    "name": "default",
+    "peerings": null,
+    "routingConfig": {
+      "bgpBestPathSelectionMode": "LEGACY",
+      "routingMode": "REGIONAL"
+    },
+    "selfLink": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default"
+  },
+  "shared_vpc": "UNSPECIFIED_XPN_PROJECT_STATUS",
+  "activation_operation": "acf.p2-537423717011-2e7881a4-4d14-4ea4-97fc-30d7ea8f9695",
+  "start_utc": "2026-12-08T09:10:45.731427Z",
+  "end_utc": "2026-12-08T09:11:35.115415Z",
+  "automatic_resources": {
+    "subnetworks": [
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.582-08:00",
+        "id": "7503279900333864777",
+        "ipCidrRange": "10.128.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-central1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.772-08:00",
+        "id": "6339498875861759817",
+        "ipCidrRange": "10.132.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.714-08:00",
+        "id": "6570865362483181385",
+        "ipCidrRange": "10.138.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-west1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.879-08:00",
+        "id": "3457652489706960713",
+        "ipCidrRange": "10.140.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-east1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.662-08:00",
+        "id": "1001446931772897097",
+        "ipCidrRange": "10.142.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-east1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.896-08:00",
+        "id": "1955051515412117321",
+        "ipCidrRange": "10.146.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-northeast1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.913-08:00",
+        "id": "3608939762066028361",
+        "ipCidrRange": "10.148.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-southeast1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.661-08:00",
+        "id": "1098117553160091465",
+        "ipCidrRange": "10.150.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-east4"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.950-08:00",
+        "id": "2682804079855040329",
+        "ipCidrRange": "10.152.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/australia-southeast1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.799-08:00",
+        "id": "3914223181312456521",
+        "ipCidrRange": "10.154.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.795-08:00",
+        "id": "2610345176957876041",
+        "ipCidrRange": "10.156.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west3"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.980-08:00",
+        "id": "871538417475417929",
+        "ipCidrRange": "10.158.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/southamerica-east1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.926-08:00",
+        "id": "7989009773451966281",
+        "ipCidrRange": "10.160.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-south1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.664-08:00",
+        "id": "2316196679469659977",
+        "ipCidrRange": "10.162.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/northamerica-northeast1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.801-08:00",
+        "id": "5400408777717086025",
+        "ipCidrRange": "10.164.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west4"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.708-08:00",
+        "id": "1378918658091939657",
+        "ipCidrRange": "10.166.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-north1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.599-08:00",
+        "id": "3471345816109217609",
+        "ipCidrRange": "10.168.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-west2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.878-08:00",
+        "id": "4273815749052233545",
+        "ipCidrRange": "10.170.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-east2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.792-08:00",
+        "id": "4204986604621297481",
+        "ipCidrRange": "10.172.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west6"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.892-08:00",
+        "id": "2691019050917197641",
+        "ipCidrRange": "10.174.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-northeast2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.893-08:00",
+        "id": "5529551847238039369",
+        "ipCidrRange": "10.178.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-northeast3"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.624-08:00",
+        "id": "9121023656434759497",
+        "ipCidrRange": "10.180.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-west3"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.793-08:00",
+        "id": "4575236287597541193",
+        "ipCidrRange": "10.182.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-west4"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.900-08:00",
+        "id": "7825587667998504777",
+        "ipCidrRange": "10.184.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-southeast2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.796-08:00",
+        "id": "1333003662401369929",
+        "ipCidrRange": "10.186.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-central2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.650-08:00",
+        "id": "8659464012422608713",
+        "ipCidrRange": "10.188.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/northamerica-northeast2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:03.015-08:00",
+        "id": "8334196269261682504",
+        "ipCidrRange": "10.190.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-south2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.984-08:00",
+        "id": "2770618482972849993",
+        "ipCidrRange": "10.192.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/australia-southeast2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:03.234-08:00",
+        "id": "8126871175612233544",
+        "ipCidrRange": "10.194.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/southamerica-west1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.788-08:00",
+        "id": "1782089956881758025",
+        "ipCidrRange": "10.198.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west8"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.765-08:00",
+        "id": "3687027872439629641",
+        "ipCidrRange": "10.200.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west9"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.708-08:00",
+        "id": "3845066674474219337",
+        "ipCidrRange": "10.202.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-east5"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.786-08:00",
+        "id": "5686890376329852745",
+        "ipCidrRange": "10.204.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-southwest1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.655-08:00",
+        "id": "7074722123599214409",
+        "ipCidrRange": "10.206.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/us-south1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.828-08:00",
+        "id": "8648414010757773129",
+        "ipCidrRange": "10.208.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/me-west1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.782-08:00",
+        "id": "1293540442028799817",
+        "ipCidrRange": "10.210.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west12"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.903-08:00",
+        "id": "466791836350576457",
+        "ipCidrRange": "10.212.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/me-central1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.772-08:00",
+        "id": "442350040757466953",
+        "ipCidrRange": "10.214.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-west10"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.992-08:00",
+        "id": "9182036664761612105",
+        "ipCidrRange": "10.218.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/africa-south1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.743-08:00",
+        "id": "8521823629279393609",
+        "ipCidrRange": "10.224.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/northamerica-south1"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.782-08:00",
+        "id": "5070857315779508041",
+        "ipCidrRange": "10.226.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/europe-north2"
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:02.902-08:00",
+        "id": "8002515710431098697",
+        "ipCidrRange": "10.232.0.0/20",
+        "name": "default",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "purpose": "PRIVATE",
+        "region": "https://www.googleapis.com/compute/v1/projects/greentic-demos/regions/asia-southeast3"
+      }
+    ],
+    "global/routes": [
+      {
+        "creationTimestamp": "2026-12-08T01:11:00.007-08:00",
+        "description": "Default route to the Internet.",
+        "destRange": "0.0.0.0/0",
+        "id": "9211932055208359756",
+        "name": "default-route-f68aba43de6fcbde",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopGateway": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/gateways/default-internet-gateway",
+        "priority": 1000
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.057-08:00",
+        "description": "Default local route to the subnetwork 10.180.0.0/20.",
+        "destRange": "10.180.0.0/20",
+        "id": "3762262299167586119",
+        "name": "default-route-r-19d3324a46136d8a",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.926-08:00",
+        "description": "Default local route to the subnetwork 10.186.0.0/20.",
+        "destRange": "10.186.0.0/20",
+        "id": "1545617827887216454",
+        "name": "default-route-r-2d0b520e42112ca4",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.940-08:00",
+        "description": "Default local route to the subnetwork 10.182.0.0/20.",
+        "destRange": "10.182.0.0/20",
+        "id": "6752915127646451527",
+        "name": "default-route-r-33d6cc540e0ab24f",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.254-08:00",
+        "description": "Default local route to the subnetwork 10.188.0.0/20.",
+        "destRange": "10.188.0.0/20",
+        "id": "8298785397777528647",
+        "name": "default-route-r-3434816c72e13a3f",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:07.656-08:00",
+        "description": "Default local route to the subnetwork 10.160.0.0/20.",
+        "destRange": "10.160.0.0/20",
+        "id": "7394120789655189316",
+        "name": "default-route-r-3616881a402a6ef8",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.030-08:00",
+        "description": "Default local route to the subnetwork 10.214.0.0/20.",
+        "destRange": "10.214.0.0/20",
+        "id": "7408633398249027398",
+        "name": "default-route-r-3a72c55ad6190f15",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.548-08:00",
+        "description": "Default local route to the subnetwork 10.202.0.0/20.",
+        "destRange": "10.202.0.0/20",
+        "id": "3171764781992015687",
+        "name": "default-route-r-3f660c89b57383a2",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.078-08:00",
+        "description": "Default local route to the subnetwork 10.146.0.0/20.",
+        "destRange": "10.146.0.0/20",
+        "id": "6003024777046554437",
+        "name": "default-route-r-50ec75b671fc14a3",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.929-08:00",
+        "description": "Default local route to the subnetwork 10.232.0.0/20.",
+        "destRange": "10.232.0.0/20",
+        "id": "4144152945538791237",
+        "name": "default-route-r-60858dec613ccbfe",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.016-08:00",
+        "description": "Default local route to the subnetwork 10.226.0.0/20.",
+        "destRange": "10.226.0.0/20",
+        "id": "7488031297554249541",
+        "name": "default-route-r-619abac1b43802d9",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.351-08:00",
+        "description": "Default local route to the subnetwork 10.166.0.0/20.",
+        "destRange": "10.166.0.0/20",
+        "id": "5086657254920976197",
+        "name": "default-route-r-669dd662636b3353",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.330-08:00",
+        "description": "Default local route to the subnetwork 10.154.0.0/20.",
+        "destRange": "10.154.0.0/20",
+        "id": "6897336499645871942",
+        "name": "default-route-r-7204aba149831fe9",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.528-08:00",
+        "description": "Default local route to the subnetwork 10.142.0.0/20.",
+        "destRange": "10.142.0.0/20",
+        "id": "7434064247500994375",
+        "name": "default-route-r-855ac28487753b9b",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:07.663-08:00",
+        "description": "Default local route to the subnetwork 10.194.0.0/20.",
+        "destRange": "10.194.0.0/20",
+        "id": "3556271282489816900",
+        "name": "default-route-r-859c01f18523e8f4",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.066-08:00",
+        "description": "Default local route to the subnetwork 10.210.0.0/20.",
+        "destRange": "10.210.0.0/20",
+        "id": "6579323231125796677",
+        "name": "default-route-r-8711db86d0798007",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.813-08:00",
+        "description": "Default local route to the subnetwork 10.198.0.0/20.",
+        "destRange": "10.198.0.0/20",
+        "id": "1300977280981038918",
+        "name": "default-route-r-8adcc7e01165232c",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.568-08:00",
+        "description": "Default local route to the subnetwork 10.138.0.0/20.",
+        "destRange": "10.138.0.0/20",
+        "id": "4998392000496170823",
+        "name": "default-route-r-9502365f44057d87",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.710-08:00",
+        "description": "Default local route to the subnetwork 10.164.0.0/20.",
+        "destRange": "10.164.0.0/20",
+        "id": "8838275853281032006",
+        "name": "default-route-r-970f0b0c9a547b44",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.600-08:00",
+        "description": "Default local route to the subnetwork 10.208.0.0/20.",
+        "destRange": "10.208.0.0/20",
+        "id": "8119086586042939206",
+        "name": "default-route-r-99957b36e0b3d7a2",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.046-08:00",
+        "description": "Default local route to the subnetwork 10.132.0.0/20.",
+        "destRange": "10.132.0.0/20",
+        "id": "8164814849440380741",
+        "name": "default-route-r-9b60e04c7df0bd30",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.675-08:00",
+        "description": "Default local route to the subnetwork 10.224.0.0/20.",
+        "destRange": "10.224.0.0/20",
+        "id": "419857344272955207",
+        "name": "default-route-r-a2c24f135f60671d",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.485-08:00",
+        "description": "Default local route to the subnetwork 10.192.0.0/20.",
+        "destRange": "10.192.0.0/20",
+        "id": "3687723279184459589",
+        "name": "default-route-r-a33b343cc941af3b",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:08.170-08:00",
+        "description": "Default local route to the subnetwork 10.158.0.0/20.",
+        "destRange": "10.158.0.0/20",
+        "id": "1218159458131801923",
+        "name": "default-route-r-a5de40a1d06f7fb0",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:08.469-08:00",
+        "description": "Default local route to the subnetwork 10.190.0.0/20.",
+        "destRange": "10.190.0.0/20",
+        "id": "7834424434361005891",
+        "name": "default-route-r-a6ff3f93fde7a582",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:07.937-08:00",
+        "description": "Default local route to the subnetwork 10.184.0.0/20.",
+        "destRange": "10.184.0.0/20",
+        "id": "3418525294690727748",
+        "name": "default-route-r-a722fe6b38678b16",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.053-08:00",
+        "description": "Default local route to the subnetwork 10.156.0.0/20.",
+        "destRange": "10.156.0.0/20",
+        "id": "763286159076521798",
+        "name": "default-route-r-a9b395f3e0f87b5d",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.449-08:00",
+        "description": "Default local route to the subnetwork 10.168.0.0/20.",
+        "destRange": "10.168.0.0/20",
+        "id": "8067861340032235335",
+        "name": "default-route-r-aea46708279ed2b4",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.491-08:00",
+        "description": "Default local route to the subnetwork 10.162.0.0/20.",
+        "destRange": "10.162.0.0/20",
+        "id": "6648532222464390983",
+        "name": "default-route-r-b23e3629e695079c",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.077-08:00",
+        "description": "Default local route to the subnetwork 10.206.0.0/20.",
+        "destRange": "10.206.0.0/20",
+        "id": "6476328893165500231",
+        "name": "default-route-r-b79e3c877b6ec596",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.659-08:00",
+        "description": "Default local route to the subnetwork 10.152.0.0/20.",
+        "destRange": "10.152.0.0/20",
+        "id": "9162076976779523909",
+        "name": "default-route-r-ccca9f6e02393518",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.554-08:00",
+        "description": "Default local route to the subnetwork 10.212.0.0/20.",
+        "destRange": "10.212.0.0/20",
+        "id": "4951603451407267653",
+        "name": "default-route-r-ce85170bdaf2f7ce",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.479-08:00",
+        "description": "Default local route to the subnetwork 10.174.0.0/20.",
+        "destRange": "10.174.0.0/20",
+        "id": "671789160804808517",
+        "name": "default-route-r-d2ea56b698cfaf25",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.314-08:00",
+        "description": "Default local route to the subnetwork 10.204.0.0/20.",
+        "destRange": "10.204.0.0/20",
+        "id": "5460495035180676934",
+        "name": "default-route-r-d556ac2de43d01b6",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:07.071-08:00",
+        "description": "Default local route to the subnetwork 10.140.0.0/20.",
+        "destRange": "10.140.0.0/20",
+        "id": "8659251364296816452",
+        "name": "default-route-r-da6aab2deabfb22c",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.403-08:00",
+        "description": "Default local route to the subnetwork 10.200.0.0/20.",
+        "destRange": "10.200.0.0/20",
+        "id": "3972646363014526790",
+        "name": "default-route-r-dc1e22abbc8bdf4b",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:07.268-08:00",
+        "description": "Default local route to the subnetwork 10.218.0.0/20.",
+        "destRange": "10.218.0.0/20",
+        "id": "8707927822095251268",
+        "name": "default-route-r-ddbc4dbe1e161671",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.945-08:00",
+        "description": "Default local route to the subnetwork 10.170.0.0/20.",
+        "destRange": "10.170.0.0/20",
+        "id": "8234920037244892997",
+        "name": "default-route-r-e6fd3180e9bbac11",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:04.407-08:00",
+        "description": "Default local route to the subnetwork 10.150.0.0/20.",
+        "destRange": "10.150.0.0/20",
+        "id": "1720925800065824583",
+        "name": "default-route-r-ec7e1580209b5436",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.280-08:00",
+        "description": "Default local route to the subnetwork 10.178.0.0/20.",
+        "destRange": "10.178.0.0/20",
+        "id": "1498972442943190853",
+        "name": "default-route-r-f136bca248ed97bb",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:05.650-08:00",
+        "description": "Default local route to the subnetwork 10.172.0.0/20.",
+        "destRange": "10.172.0.0/20",
+        "id": "3285369389980481350",
+        "name": "default-route-r-f26bf9a38cccc407",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:06.990-08:00",
+        "description": "Default local route to the subnetwork 10.148.0.0/20.",
+        "destRange": "10.148.0.0/20",
+        "id": "2889087162898872133",
+        "name": "default-route-r-f6cffb3ea4763644",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      },
+      {
+        "creationTimestamp": "2026-12-08T01:11:03.866-08:00",
+        "description": "Default local route to the subnetwork 10.128.0.0/20.",
+        "destRange": "10.128.0.0/20",
+        "id": "8765599947161237320",
+        "name": "default-route-r-f93c8fe5aa75d59b",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "nextHopNetwork": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 0
+      }
+    ],
+    "global/firewalls": [
+      {
+        "allowed": [
+          {
+            "IPProtocol": "icmp"
+          }
+        ],
+        "creationTimestamp": "2026-12-08T01:11:20.926-08:00",
+        "description": "Allow ICMP from anywhere",
+        "direction": "INGRESS",
+        "disabled": false,
+        "id": "5455615136288634711",
+        "name": "default-allow-icmp",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 65534,
+        "sourceRanges": [
+          "0.0.0.0/0"
+        ]
+      },
+      {
+        "allowed": [
+          {
+            "IPProtocol": "tcp",
+            "ports": [
+              "0-65535"
+            ]
+          },
+          {
+            "IPProtocol": "udp",
+            "ports": [
+              "0-65535"
+            ]
+          },
+          {
+            "IPProtocol": "icmp"
+          }
+        ],
+        "creationTimestamp": "2026-12-08T01:11:20.904-08:00",
+        "description": "Allow internal traffic on the default network",
+        "direction": "INGRESS",
+        "disabled": false,
+        "id": "6933945847394236247",
+        "name": "default-allow-internal",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 65534,
+        "sourceRanges": [
+          "10.128.0.0/9"
+        ]
+      },
+      {
+        "allowed": [
+          {
+            "IPProtocol": "tcp",
+            "ports": [
+              "3389"
+            ]
+          }
+        ],
+        "creationTimestamp": "2026-12-08T01:11:20.920-08:00",
+        "description": "Allow RDP from anywhere",
+        "direction": "INGRESS",
+        "disabled": false,
+        "id": "5268419523563386711",
+        "name": "default-allow-rdp",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 65534,
+        "sourceRanges": [
+          "0.0.0.0/0"
+        ]
+      },
+      {
+        "allowed": [
+          {
+            "IPProtocol": "tcp",
+            "ports": [
+              "22"
+            ]
+          }
+        ],
+        "creationTimestamp": "2026-12-08T01:11:20.914-08:00",
+        "description": "Allow SSH from anywhere",
+        "direction": "INGRESS",
+        "disabled": false,
+        "id": "7326763448912213847",
+        "name": "default-allow-ssh",
+        "network": "https://www.googleapis.com/compute/v1/projects/greentic-demos/global/networks/default",
+        "priority": 65534,
+        "sourceRanges": [
+          "0.0.0.0/0"
+        ]
+      }
+    ]
+  },
+  "counts": {
+    "addresses": 0,
+    "assets": 196,
+    "backendServices": 0,
+    "cloud-sql": 0,
+    "forwardingRules": 0,
+    "instanceGroupManagers": 0,
+    "instanceGroups": 0,
+    "instances": 0,
+    "interconnectAttachments": 0,
+    "networkAttachments": 0,
+    "networkEndpointGroups": 0,
+    "private-service-access": 0,
+    "routers": 0,
+    "serviceAttachments": 0,
+    "subnetworks": 42,
+    "targetVpnGateways": 0,
+    "vpnGateways": 0,
+    "vpnTunnels": 0
+  },
+  "limitations": {
+    "connectors": "HTTP 403 PERMISSION_DENIED ['SERVICE_DISABLED']",
+    "me-central2/jobs": "HTTP 403 PERMISSION_DENIED ['LOCATION_POLICY_VIOLATED']",
+    "me-central2/services": "HTTP 403 PERMISSION_DENIED ['LOCATION_POLICY_VIOLATED']",
+    "me-central2/workerPools": "HTTP 403 PERMISSION_DENIED ['LOCATION_POLICY_VIOLATED']"
+  },
+  "cloud_run": {
+    "services": 2,
+    "revisions_in_assets": 11,
+    "vpc_settings": 0
+  }
+}

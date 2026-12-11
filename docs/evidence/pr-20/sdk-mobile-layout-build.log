@@ -1,0 +1,2 @@
+npm notice run build
+npm notice run tsc -b packages/client packages/react packages/react-native

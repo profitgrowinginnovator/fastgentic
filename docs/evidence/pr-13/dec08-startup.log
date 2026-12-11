@@ -1,0 +1,8 @@
+verify and extract seconds 2.286
+init hello 0 2.566
+build application.json -o application.wasm 0 22.018
+build infrastructure.json -o infrastructure.wasm 0 1.02
+service socket ready 1 seconds 27.618
+invoke hello.echo --input input.json 0 28.706
+service socket ready 2 seconds 34.086
+invoke hello.echo --input input.json 0 33.657

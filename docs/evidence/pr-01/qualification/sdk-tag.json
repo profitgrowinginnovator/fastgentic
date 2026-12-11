@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/wasi-sdk-34",
+  "node_id": "MDM6UmVmMTc0MjA0MzMzOnJlZnMvdGFncy93YXNpLXNkay0zNA==",
+  "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/refs/tags/wasi-sdk-34",
+  "object": {
+    "sha": "86e11644f8d69d78e4103c6c0abecb5e364c063f",
+    "type": "tag",
+    "url": "https://api.github.com/repos/WebAssembly/wasi-sdk/git/tags/86e11644f8d69d78e4103c6c0abecb5e364c063f"
+  }
+}

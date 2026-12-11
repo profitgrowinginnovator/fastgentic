@@ -1,0 +1,26 @@
+state schema 0 to 1: fault rolled back all DDL; retry installed six tables
+run operator 4.39 0 {"replayed":false,"version":1} 
+run operator 4.32 0 {"replayed":true,"version":1} 
+run operator 4.6 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 4.8 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 5.06 1  {"event":"invocation-finished","depth":0}
+{"code":"conflict","retryable":false}
+run operator 4.4 1  {"event":"invocation-finished","depth":0}
+{"code":"incompatible","retryable":false}
+run operator 4.87 0 {"rows":[]} 
+run operator 4.64 1  {"event":"invocation-finished","depth":0}
+{"code":"denied","retryable":false}
+run worker 7.62 0 {"execution":"local-36603-1796648132688666000","failure":null,"output_json":null,"revision":2,"status":"runnable","subscription":null} 
+incompatible schema rejected before claim; revision remained 2
+checkpoint independently inspected; database outage denied activation; restarted cluster
+resume worker 7.36 0 {"execution":"local-36603-1796648132688666000","failure":null,"output_json":null,"revision":4,"status":"runnable","subscription":null} 
+resume worker 8.28 0 {"execution":"local-36603-1796648132688666000","failure":null,"output_json":null,"revision":6,"status":"runnable","subscription":null} 
+resume worker 9.18 0 {"execution":"local-36603-1796648132688666000","failure":null,"output_json":"{\"id\":\"inv-1\",\"total\":21}","revision":8,"status":"completed","subscription":null} 
+executions completed|1
+outbox claimed|4
+created|1
+transition|4
+effects receipt|3
+persisted invoice inv-1 total 21; host 5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15 invoice 32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860 infrastructure 27ae91c37eb81098d3e6a3dea337ff6d13010f7eff4ee0f36d8a97b48564df0a

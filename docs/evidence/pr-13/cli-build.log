@@ -1,0 +1,35 @@
+     Locking 19 packages to latest Rust 1.97.0 compatible versions
+      Adding anstream v1.0.0
+      Adding anstyle v1.0.14
+      Adding anstyle-parse v1.0.0
+      Adding anstyle-query v1.1.5
+      Adding anstyle-wincon v3.0.11
+      Adding base64 v0.22.1
+ Downgrading byteorder v1.5.1 -> v1.5.0
+      Adding clap v4.6.9
+      Adding clap_builder v4.6.7
+      Adding clap_complete v4.6.11
+      Adding clap_derive v4.6.9
+      Adding clap_lex v1.1.2
+      Adding colorchoice v1.0.5
+ Downgrading ctutils v0.4.9 -> v0.4.8
+      Adding is_terminal_polyfill v1.70.2
+      Adding once_cell_polyfill v1.70.2
+ Downgrading postgres-protocol v0.6.13 -> v0.6.12
+      Adding strsim v0.11.1
+      Adding utf8parse v0.2.2
+   Compiling utf8parse v0.2.2
+   Compiling anstyle v1.0.14
+   Compiling colorchoice v1.0.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.5
+   Compiling strsim v0.11.1
+   Compiling clap_lex v1.1.2
+   Compiling clap_derive v4.6.9
+   Compiling anstyle-parse v1.0.0
+   Compiling anstream v1.0.0
+   Compiling clap_builder v4.6.7
+   Compiling clap v4.6.9
+   Compiling clap_complete v4.6.11
+   Compiling fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+    Finished `release` profile [optimized] target(s) in 38.10s

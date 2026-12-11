@@ -1,0 +1,1 @@
+{"result":"passed","isolated_visitors":2,"same_logical_tenant_and_actor":true,"foreign_seed_denied":true,"foreign_session_denied":true,"foreign_invocation_denied":true,"forged_claims_denied":true,"business_invocations":0}

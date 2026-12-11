@@ -1,0 +1,1 @@
+{"event":"owned-buyer-gateway-restart","label":"Contract review","pid_before":29184,"pid_after":29185,"generation":2,"restarted_at":"2026-12-11T11:46:49.902Z","execution":"local-20596-1796989389949192000","state":"waiting","record_unchanged":true,"old_session_denied":true,"scope":"disposable gateway; no persisted WASM stack","result":"passed"}

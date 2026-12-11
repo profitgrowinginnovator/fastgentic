@@ -1,0 +1,17 @@
+   Compiling serde_json v1.0.157
+   Compiling wasmtime-internal-fiber v51.0.1
+   Compiling percent-encoding v2.3.2
+   Compiling h2 v0.4.21
+   Compiling form_urlencoded v1.2.3
+   Compiling url v2.5.9
+   Compiling wit-parser v0.263.0
+   Compiling hyper v1.13.0
+   Compiling wit-component v0.263.0
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling wasmtime v51.0.1
+   Compiling wasmtime-wasi-io v51.0.1
+   Compiling wasmtime-wasi v51.0.1
+   Compiling wasmtime-wasi-http v51.0.1
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.19s

@@ -91,18 +91,18 @@ Extend the public CLI from PR-13 with `fastgentic sdk init --target react` and `
 - [x] Clean consumer projects install built package tarballs and compile without monorepo-relative imports.
 - [x] Headless SDK has no React dependency; invokes and streams real capabilities.
 - [x] Web assistant and non-chat workspace operate against a real server.
-- [x] iOS and Android builds execute the native workspace; record actual simulator/device evidence separately for each platform.
-- [x] Same signed application WASM digest serves web and mobile; no platform-specific business logic required.
+- [ ] iOS and Android builds execute the native workspace; record actual simulator/device evidence separately for each platform.
+- [ ] Same signed application WASM digest serves web and mobile; no platform-specific business logic required.
 - [x] Custom components register, validate and dispatch typed actions; unknown/invalid components safely rejected.
 - [x] Older catalogue negotiation and secure fallback tested; required controls cannot be bypassed.
-- [x] Disconnect, backgrounding, process termination, token refresh and server restart preserve execution progress; replay/gap tests pass.
+- [ ] Disconnect, backgrounding, process termination, token refresh and server restart preserve execution progress; replay/gap tests pass.
 - [x] Duplicate actions, concurrent submissions and stale revisions cannot duplicate effects or overwrite newer state.
 - [x] Artefact upload/download and human task claim/submission work end-to-end with permissions and version checks.
-- [x] Device permission denial, cancellation and successful authorised action tested; no silent sensor access.
+- [ ] Device permission denial, cancellation and successful authorised action tested; no silent sensor access.
 - [x] Cross-tenant access, expired tokens, privilege escalation, malicious UI and unauthorised actions rejected.
-- [x] Accessibility checks, theming and integration into existing navigation demonstrated.
-- [x] CLI templates and documented quickstarts execute in CI; package contents and licences checked.
-- [x] Existing acceptance/regression suites pass; qualified native host and compiler digests unchanged.
+- [ ] Accessibility checks, theming and integration into existing navigation demonstrated.
+- [ ] CLI templates and documented quickstarts execute in CI; package contents and licences checked.
+- [ ] Existing acceptance/regression suites pass; qualified native host and compiler digests unchanged.
 
 Use unit, contract, integration, browser E2E and native E2E tests. Record actual commands, versions, environment, logs, measurements and failures. Mock tests complement but do not replace live integration. If iOS/Android infrastructure or credentials are unavailable, record the gate as blocked, not passed. Measure bundle sizes, initial render, event latency and reconnect behaviour; report baselines rather than inventing performance targets.
 
@@ -113,8 +113,3 @@ On-device WASI P3 runtime, full offline business execution, new identity provide
 Deliver code, tests, runnable examples, documentation, package artefacts, ADR and `docs/evidence/PR-14.md` with traceability to every acceptance gate. Preserve the five core abstractions and signed WAC infrastructure/application model. Report unresolved blockers and compatibility deviations. Move PR-14 to `prs/done` only when mandatory gates pass and review requirements are satisfied.
 
 **Product principle: Build once. Deploy anywhere. Embed everywhere.**
-
-
-## Qualification evidence
-
-The final device receipts cover Android API 36 and iOS 26.5, including consent, secure restoration and system photo selection. The evidence report maps the remaining gates to the clean-room, browser, signed runtime and SDK tests and identifies hardware limitations. [Acceptance report](../../docs/evidence/PR-14.md)

@@ -1,0 +1,178 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "fmt",
+      "--all",
+      "--",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.39
+  },
+  {
+    "name": "profiles",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/build-infrastructure.py"
+    ],
+    "exit": 0,
+    "seconds": 4.137
+  },
+  {
+    "name": "build",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/build-invoice.py"
+    ],
+    "exit": 0,
+    "seconds": 76.126
+  },
+  {
+    "name": "host",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "build",
+      "-p",
+      "fastgentic-host",
+      "--locked",
+      "--offline"
+    ],
+    "exit": 0,
+    "seconds": 0.855
+  },
+  {
+    "name": "release",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/probe-invoice-release.py"
+    ],
+    "exit": 0,
+    "seconds": 103.716
+  },
+  {
+    "name": "invalid",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/test-invoice-definition.py"
+    ],
+    "exit": 0,
+    "seconds": 64.746
+  },
+  {
+    "name": "invoice",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "test",
+      "-p",
+      "fastgentic-kernel",
+      "--test",
+      "invoice",
+      "--locked",
+      "--offline",
+      "--",
+      "--nocapture"
+    ],
+    "exit": 0,
+    "seconds": 135.134
+  },
+  {
+    "name": "guest-clippy",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "clippy",
+      "-p",
+      "fastgentic-records",
+      "-p",
+      "fastgentic-router",
+      "-p",
+      "fastgentic-sqlite-provider",
+      "--target",
+      "wasm32-wasip3",
+      "--locked",
+      "--offline",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 1.059
+  },
+  {
+    "name": "native-clippy",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "clippy",
+      "-p",
+      "fastgentic-compiler",
+      "-p",
+      "fastgentic-kernel",
+      "--all-targets",
+      "--locked",
+      "--offline",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit": 0,
+    "seconds": 1.205
+  },
+  {
+    "name": "compiler-regression",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/verify-pr03.py"
+    ],
+    "exit": 0,
+    "seconds": 45.015
+  },
+  {
+    "name": "store-regression",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "test",
+      "-p",
+      "fastgentic-kernel",
+      "--test",
+      "execution_store",
+      "--locked",
+      "--offline"
+    ],
+    "exit": 0,
+    "seconds": 88.998
+  },
+  {
+    "name": "profile-regression",
+    "command": [
+      "/Library/Frameworks/Python.framework/Versions/3.11/bin/python3",
+      "scripts/cargo-v4.py",
+      "test",
+      "-p",
+      "fastgentic-kernel",
+      "--test",
+      "local_profile",
+      "--locked",
+      "--offline"
+    ],
+    "exit": 0,
+    "seconds": 137.429
+  },
+  {
+    "name": "wit",
+    "command": [
+      "/private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+      "component",
+      "wit",
+      "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06/application/application.wasm"
+    ],
+    "exit": 0,
+    "seconds": 0.08
+  }
+]

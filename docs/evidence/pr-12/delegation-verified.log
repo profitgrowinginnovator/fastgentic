@@ -1,0 +1,7 @@
+run noc 32.47 0 {"execution":"local-36665-1796657195776605000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-cc3f63b2fe6c97258c6fe0e0e4c15f05c92330fdeacae1115be422902609124a"}
+cancel visitor 38.373 1 ['{"event":"invocation-finished","depth":0}', 'cancel failed Denied']
+cancel noc 41.896 0 {"execution":"local-36665-1796657195776605000","revision":3,"status":"cancelled"}
+run noc 39.594 0 {"execution":"local-42667-1796657315984741000","failure":null,"output_json":null,"revision":2,"status":"waiting","subscription":"child:child-13447678be547093923fba2413ea6ad716d028124a5e216fc6f2e693988cea10"}
+resume noc 28.985 0 {"execution":"child-13447678be547093923fba2413ea6ad716d028124a5e216fc6f2e693988cea10","failure":null,"output_json":"{\"engineer\":\"field-tech\",\"link\":\"down\",\"node\":\"edge-a\"}","revision":2,"status":"completed","subscription":null}
+resume noc 31.889 0 {"execution":"local-42667-1796657315984741000","failure":null,"output_json":"{\"engineer\":\"field-tech\",\"link\":\"down\",\"node\":\"edge-a\"}","revision":5,"status":"completed","subscription":null}
+Cross-app digest, grant attenuation, cancellation cascade and restart verified

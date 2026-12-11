@@ -1,0 +1,93 @@
+{
+  "directory": "/private/tmp/fg-example-jxpj3f94/project",
+  "environment": "local"
+}
+{
+  "artifact": "/private/tmp/fg-example-jxpj3f94/project/application.wasm",
+  "sha256": "2229b624462268237d439ae82b8cee97888e7c97af57bf58b12acbe1c02266c1",
+  "capabilities": [
+    "main"
+  ]
+}
+fastgentic run application.wasm --profile local
+fastgentic invoke toy.main --input input.json
+invoke toy.main --input input.json 0 4.766
+toy {'execution': 'local-82560-1796661731384319000', 'failure': None, 'output_json': '{"text":"Hello Ada"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+{
+  "directory": "/private/tmp/fg-example-jf6v277c/project",
+  "environment": "local"
+}
+{
+  "artifact": "/private/tmp/fg-example-jf6v277c/project/application.wasm",
+  "sha256": "32dd12f35af12ec3d73667d99fd95628722158ebbf16e8daea9f131134fc5860",
+  "capabilities": [
+    "intake",
+    "save",
+    "validate"
+  ]
+}
+fastgentic run application.wasm --profile local
+fastgentic invoke invoice.validate --input input.json
+invoke invoice.validate --input input.json 0 5.699
+invoice {'execution': 'local-83559-1796661750150627000', 'failure': None, 'output_json': '{"approved":true}', 'revision': 2, 'status': 'completed', 'subscription': None}
+{
+  "directory": "/private/tmp/fg-example-1_1xjj22/project",
+  "environment": "local"
+}
+{
+  "artifact": "/private/tmp/fg-example-1_1xjj22/project/application.wasm",
+  "sha256": "2fb31387fd84c82cc36326743d5efe47a94c4de641bc16b885e915c1ae0e4ff5",
+  "capabilities": [
+    "assess",
+    "intake",
+    "policy",
+    "save",
+    "validate"
+  ]
+}
+fastgentic run application.wasm --profile local
+fastgentic invoke invoice.validate --input input.json
+invoke invoice.validate --input input.json 0 6.458
+invoice-mcp {'execution': 'local-84856-1796661773707566000', 'failure': None, 'output_json': '{"approved":true}', 'revision': 2, 'status': 'completed', 'subscription': None}
+{
+  "directory": "/private/tmp/fg-example-v5spj4z3/project",
+  "environment": "local"
+}
+fastgentic run application.wasm --deployment deployment.json --identity noc
+fastgentic invoke network.topology --input input.json
+invoke network.topology --input input.json 0 6.824
+network {'execution': 'local-85494-1796661782930828000', 'failure': None, 'output_json': '{"engineer":"field-tech","link":"down","node":"edge-a"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+{
+  "directory": "/private/tmp/fg-example-q8h76tnr/project",
+  "environment": "local"
+}
+host 0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25
+fastgentic run application.wasm --deployment deployment.json --identity engine
+fastgentic invoke conveyancing.review --input input.json
+invoke conveyancing.review --input input.json 0 12.347
+conveyancing {'execution': 'local-86165-1796661791902615000', 'failure': None, 'output_json': None, 'revision': 2, 'status': 'waiting', 'subscription': 'review-case'}
+{
+  "directory": "/private/tmp/fg-example-kf5vsb_y/project",
+  "environment": "local"
+}
+{
+  "id": "amount",
+  "version": 1
+}
+{
+  "id": "duplicate",
+  "version": 1
+}
+{
+  "id": "verification",
+  "version": 1
+}
+{
+  "id": "decision",
+  "version": 1
+}
+fastgentic run application.wasm --deployment deployment.json --identity user
+fastgentic invoke invoice.assess --input input.json
+invoke invoice.assess --input input.json 0 15.051
+resume local-88318-1796661830186319000 0 15.067
+invoice-ai {'execution': 'local-88318-1796661830186319000', 'failure': None, 'output_json': '{"citations":[{"id":"amount","version":1},{"id":"duplicate","version":1}],"finding":"unverified_bank_change","mandatory_review":true,"model":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a","recommendation":"review","tokens":{"input":248,"output":18},"tool":"none"}', 'revision': 4, 'status': 'completed', 'subscription': None}

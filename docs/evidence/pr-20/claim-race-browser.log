@@ -1,0 +1,23 @@
+Inside /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/claim-race/buyerlegal, run:
+fastgentic run .fastgentic/fixture/app/infrastructure.wasm --deployment deployment.json --identity engine
+In a second terminal in that directory, run: fastgentic invoke buyerlegal.review --input input.json
+Private legal workspace prepared /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-20/claim-race
+legal-prepare.mjs exit 0
+fastgentic: No such file or directory (os error 2)
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:43
+        throw Error("Gateway exited before startup");
+              ^
+
+Error: Gateway exited before startup
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:43:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async withGateway (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:38:17)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/claim-race-check.mjs:16:3
+
+Node.js v24.18.0
+claim-race-check.mjs exit 1
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 502, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/Users/maarten/.nvm/versions/node/v24.18.0/bin/node', 'examples/conveyancing/portal/claim-race-check.mjs', 'target/pr-20/claim-race']' returned non-zero exit status 1.

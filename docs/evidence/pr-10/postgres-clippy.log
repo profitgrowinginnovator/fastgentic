@@ -1,0 +1,6 @@
+    Checking getrandom v0.2.17 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres/getrandom-0.2.17)
+   Compiling fastgentic-postgres-provider v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-10/postgres)
+    Checking ring v0.17.14
+    Checking rustls-webpki v0.103.17
+    Checking rustls v0.23.48
+    Finished `release` profile [optimized] target(s) in 10.20s

@@ -111,11 +111,11 @@ In another terminal in the project, run `fastgentic invoke local.artifacts --inp
 
 Choose one row. From the repository root, run its **prepare** command once. The helper creates a new project with synthetic input and local signing material, then prints the exact `fastgentic run` and `fastgentic invoke` commands. Run those two commands in separate terminals **inside the new project directory**. You can edit input.json and invoke again. Choose a fresh directory to reset a demo.
 
-| Example | Prepare | What the invocation does |
-| --- | --- | --- |
-| AI invoice | `node examples/prepare.mjs invoice-ai demo-assess` | Seeds the policy index and assesses a synthetic invoice for 6400 using retrieval and local inference. Start Ollama first (below). |
-| MCP server | `node examples/invoice/serve-mcp.mjs demo-mcp-server` | Exposes the signed invoice tool to an MCP client on loopback port 49408. |
-| Conveyancing | `node examples/prepare.mjs conveyancing demo-case` | Runs the model and suspends the case at the review-case human task. Start Ollama first. [Reviewer workspace and document workflow](../docs/evidence/PR-09.md) |
+| Example      | Prepare                                               | What the invocation does                                                                                                                                      |
+| ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI invoice   | `node examples/prepare.mjs invoice-ai demo-assess`    | Seeds the policy index and assesses a synthetic invoice for 6400 using retrieval and local inference. Start Ollama first (below).                             |
+| MCP server   | `node examples/invoice/serve-mcp.mjs demo-mcp-server` | Exposes the signed invoice tool to an MCP client on loopback port 49408.                                                                                      |
+| Conveyancing | `node examples/prepare.mjs conveyancing demo-case`    | Runs the model and suspends the case at the review-case human task. Start Ollama first. [Reviewer workspace and document workflow](../docs/evidence/PR-09.md) |
 
 ### Look up a network node and delegate across applications
 
@@ -149,15 +149,15 @@ The client initializes a session, lists the tool and calls it with an approved i
 
 Use a matching CLI with `fastgentic sdk serve --help` and `fastgentic package-profile --help`. The release templates and SDK archive include their compiled resources. For source examples on Apple Silicon macOS, install Node 24 and rustup, run `fastgentic doctor` once to unpack the CLI tools, and run `bash examples/toolchain.sh` from the checkout.
 
-| Source example | Build command |
-| --- | --- |
-| Toy extension | `node examples/build.mjs toy` |
-| Infrastructure | `node examples/build.mjs infrastructure` |
-| AI invoice or invoice with MCP presentation | `node examples/build.mjs invoice-ai` |
-| Invoice MCP protocol server | `node examples/build.mjs mcp-server` |
-| Network incident | `node examples/build.mjs network` |
-| Conveyancing | `node examples/build.mjs conveyancing` |
-| Travel approval and browser centre | `examples/travel/approval/demo.sh prepare` |
+| Source example                              | Build command                              |
+| ------------------------------------------- | ------------------------------------------ |
+| Toy extension                               | `node examples/build.mjs toy`              |
+| Infrastructure                              | `node examples/build.mjs infrastructure`   |
+| AI invoice or invoice with MCP presentation | `node examples/build.mjs invoice-ai`       |
+| Invoice MCP protocol server                 | `node examples/build.mjs mcp-server`       |
+| Network incident                            | `node examples/build.mjs network`          |
+| Conveyancing                                | `node examples/build.mjs conveyancing`     |
+| Travel approval and browser centre          | `examples/travel/approval/demo.sh prepare` |
 
 For the AI invoice and conveyancing, run `node examples/models.mjs both` to verify the local model cache. Start Ollama in another terminal from the checkout before preparing the project:
 
@@ -172,3 +172,7 @@ The setup script installs the development toolchain under `~/.cache/fastgentic/p
 ## Embedded clients
 
 The [SDK release quickstart](../docs/sdk/release-quickstart.md) starts a local development endpoint from the macOS arm64 companion archive. It bundles the signed-profile network and onboarding WASMs and the npm tarballs. The headless example invokes it from Node. The React example invokes it from a browser. The React Native screen currently has iOS and Android JavaScript bundle checks.
+
+## PR-20 local showcase and generic inspection
+
+See [launch, resume and reset instructions](showcase/README.md), [presenter scenes](showcase/presenter.md), and [local/public deployment boundaries](showcase/deployment.md). The [generic explorer](explorer/README.md) and [scenario manifests](scenarios) also run against signed invoice and network applications. Exact qualification and measured limits are recorded in [PR-20](../docs/evidence/PR-20.md).

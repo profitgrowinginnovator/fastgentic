@@ -34,18 +34,6 @@ def sql(query, database="postgres", *, environment=None, timeout=12, success=Tru
     return p
 
 
-def write_pool_users(path, roles):
-    entries = []
-    for role in roles:
-        if not role.isascii() or not role.isidentifier():
-            raise ValueError("invalid fixture role")
-        verifier = sql(f"SELECT rolpassword FROM pg_authid WHERE rolname='{role}'").stdout.strip()
-        if not verifier.startswith("SCRAM-SHA-256$") or any(c in verifier for c in '\r\n"'):
-            raise ValueError("expected the database role's SCRAM verifier")
-        entries.append(f'"{role}" "{verifier}"\n')
-    path.write_text("".join(entries))
-
-
 def start_pool(work, database):
     auth = work / "users"
     config = work / "pool.ini"
@@ -86,7 +74,7 @@ def run(work):
     db_created = False
 
     def credentials():
-        write_pool_users(auth, roles)
+        auth.write_text("".join(f'"{r}" "{pw}"\n' for r, pw in passwords.items()))
 
     def env(role):
         return dict(
@@ -201,9 +189,13 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as directory:
         work = Path(directory)
         if sys.argv[1:] == ["--serve"]:
-            database = json.loads(sys.stdin.readline())
+            # Credential input comes over the private SSH stream.
+            database, password = json.loads(sys.stdin.readline())
             assert database.startswith("fgsuite_") and database.isidentifier()
-            write_pool_users(work / "users", [database])
+            assert len(password) == 64 and all(
+                c in "0123456789abcdef" for c in password
+            )
+            (work / "users").write_text(f'"{database}" "{password}"\n')
             proc = start_pool(work, database)
             try:
                 for _ in range(100):

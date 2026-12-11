@@ -1,0 +1,51 @@
+{
+  "status": "design_contract_not_agent_card",
+  "agents": [
+    {
+      "id": "buyer-firm",
+      "skills": [
+        "raise-enquiry",
+        "accept-response"
+      ]
+    },
+    {
+      "id": "seller-firm",
+      "skills": [
+        "respond-enquiry",
+        "confirm-completion"
+      ]
+    },
+    {
+      "id": "estate-agent",
+      "skills": [
+        "coordinate-offer",
+        "coordinate-date"
+      ]
+    }
+  ],
+  "message_contract": {
+    "case_id": "correlation not authority",
+    "message_id": "unique",
+    "task_id": "remote durable reference",
+    "expected_revision": "integer",
+    "type": [
+      "enquiry",
+      "response",
+      "offer",
+      "date",
+      "completion"
+    ],
+    "payload": "strict schema per type, only authorised disclosure"
+  },
+  "required_qualification": [
+    "discovery",
+    "send",
+    "get task",
+    "cancel",
+    "reconnect",
+    "duplicate delivery",
+    "wrong tenant",
+    "revoked delegation"
+  ],
+  "note": "Actual wire format/version must be pinned and tested with independent SDKs; not a conformant wire message."
+}

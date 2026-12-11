@@ -1,0 +1,2 @@
+Simulated permission denial did not open the picker; explicit cancellation opened it once.
+PASS simulated mobile form: native starter + real SDK + signed topology; touch submission returned field-tech; full reload cleared token. Browser DOM controls only. No iOS/Android runtime or sensors.

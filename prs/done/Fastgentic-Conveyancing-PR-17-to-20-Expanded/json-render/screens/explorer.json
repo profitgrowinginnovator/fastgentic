@@ -1,0 +1,27 @@
+{
+  "role": "explorer",
+  "title": "Execution explorer",
+  "subtitle": "Inspect fixture events, checkpoints and scenario state.",
+  "components": [
+    {
+      "id": "ExecutionStatus",
+      "type": "ExecutionStatus",
+      "binding": "events"
+    },
+    {
+      "id": "ExecutionGraph",
+      "type": "ExecutionGraph",
+      "binding": "events"
+    },
+    {
+      "id": "AuditTimeline",
+      "type": "AuditTimeline",
+      "binding": "events"
+    },
+    {
+      "id": "RiskAssessment",
+      "type": "RiskAssessment",
+      "binding": "blockers"
+    }
+  ]
+}

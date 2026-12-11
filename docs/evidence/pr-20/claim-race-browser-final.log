@@ -1,0 +1,23 @@
+examples/conveyancing/portal/build.mjs exit 0
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.innerText: Timeout 60000ms exceeded.
+Call log:
+[2m  - waiting for locator('code')[22m
+
+    at /Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/claim-race-check.mjs:39:49
+    at async withGateway (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/browser-session.mjs:55:5)
+    at async file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/claim-race-check.mjs:16:3 {
+  log: [ "  - waiting for locator('code')" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.18.0
+examples/conveyancing/portal/claim-race-check.mjs exit 1
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 502, in check_returncode
+    raise CalledProcessError(self.returncode, self.args, self.stdout,
+subprocess.CalledProcessError: Command '['/Users/maarten/.nvm/versions/node/v24.18.0/bin/node', 'examples/conveyancing/portal/claim-race-check.mjs', 'target/pr-20/claim-race']' returned non-zero exit status 1.

@@ -1,0 +1,48 @@
+[
+  {
+    "name": "withdrawal",
+    "command": [
+      "node",
+      "examples/conveyancing/coordinator/withdrawal-check.mjs"
+    ],
+    "exit": 0,
+    "seconds": 141.905
+  },
+  {
+    "name": "post-exchange-exception",
+    "command": [
+      "node",
+      "examples/conveyancing/coordinator/settlement-check.mjs",
+      "--exception"
+    ],
+    "exit": 0,
+    "seconds": 660.908
+  },
+  {
+    "name": "exchange-predicate",
+    "command": [
+      "node",
+      "examples/conveyancing/portal/exchange-predicate-check.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.126
+  },
+  {
+    "name": "readiness-lease",
+    "command": [
+      "node",
+      "examples/federation/readiness-lease-check.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.145
+  },
+  {
+    "name": "estate-decisions",
+    "command": [
+      "node",
+      "examples/federation/estate-consent-check.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.078
+  }
+]

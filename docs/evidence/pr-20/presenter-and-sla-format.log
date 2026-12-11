@@ -1,0 +1,6 @@
+sdk/packages/react/src/inspection.tsx 123ms
+examples/conveyancing/portal/browser-session.mjs 40ms
+examples/conveyancing/coordinator/settlement-check.mjs 54ms
+examples/showcase/sla-check.mjs 41ms (unchanged)
+examples/showcase/scenarios.json 17ms
+examples/conveyancing/portal/app.jsx 73ms (unchanged)

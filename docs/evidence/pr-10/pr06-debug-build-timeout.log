@@ -1,0 +1,21 @@
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 0.76s
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 2.58s
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/build-invoice.py", line 65, in <module>
+    main()
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/build-invoice.py", line 56, in main
+    subprocess.run([compiler, "build",
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 550, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1209, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2134, in _communicate
+    self.wait(timeout=self._remaining_time(endtime))
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 1264, in wait
+    return self._wait(timeout=timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 2038, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '[PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/fastgentic-compiler'), 'build', PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/invoice/application.json'), PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06/registry'), PosixPath('/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-06/application')]' timed out after 179.99984900001436 seconds

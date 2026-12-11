@@ -38,3 +38,45 @@ export async function completionAction(
     }
   });
 }
+
+export async function paymentSafetyAction(
+  work,
+  actor,
+  reference,
+  verification,
+  shots,
+) {
+  await withGateway(work, "coordinator", async (url, browser) => {
+    const page = await (await browser.newContext()).newPage();
+    page.setDefaultTimeout(150000);
+    await page.goto(url);
+    await page
+      .getByLabel("Role credential")
+      .fill(readFileSync(join(work, "credentials", actor), "utf8"));
+    await page.getByRole("button", { name: "Open workspace" }).click();
+    await refreshCase(page);
+    await page
+      .getByLabel("Suspicious change reference", { exact: true })
+      .fill(reference);
+    if (verification)
+      await page
+        .getByLabel("Independent callback reference", { exact: true })
+        .fill(verification);
+    await page
+      .getByRole("button", {
+        name: verification ? "Verify payment change" : "Freeze completion",
+        exact: true,
+      })
+      .click();
+    await page
+      .getByText(
+        new RegExp(
+          "^" +
+            (verification ? "Independent verification" : "Payment hold") +
+            " recorded · local-",
+        ),
+      )
+      .waitFor();
+    await page.screenshot({ path: join(shots, actor + "-payment-safety.png") });
+  });
+}

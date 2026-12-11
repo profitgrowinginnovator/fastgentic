@@ -1,3 +1,11 @@
+import {
+  executionGraphSchema,
+  traceTimelineSchema,
+  artifactInspectorSchema,
+  protocolInspectorSchema,
+  metricsSummarySchema,
+} from "./explorer.js";
+import { executionDetailSchema } from "./inspection.js";
 import { auditTimelineSchema, statusSummarySchema } from "./audit.js";
 import { documentEditorSchema } from "./editor.js";
 import { chatSchema, executionStatusSchema } from "./assistant.js";
@@ -22,6 +30,12 @@ import {
   documentViewerSchema,
 } from "./documents.js";
 export const presentationSchemas = {
+  "ExecutionGraph@1": z.toJSONSchema(executionGraphSchema),
+  "TraceTimeline@1": z.toJSONSchema(traceTimelineSchema),
+  "ArtifactInspector@1": z.toJSONSchema(artifactInspectorSchema),
+  "ProtocolInspector@1": z.toJSONSchema(protocolInspectorSchema),
+  "MetricsSummary@1": z.toJSONSchema(metricsSummarySchema),
+  "ExecutionDetail@1": z.toJSONSchema(executionDetailSchema),
   "AuditTimeline@1": z.toJSONSchema(auditTimelineSchema),
   "StatusSummary@1": z.toJSONSchema(statusSummarySchema),
   "DocumentEditor@1": z.toJSONSchema(documentEditorSchema),

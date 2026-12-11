@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "definition_sha256": "78ce2b2ed6ef39ff948408650496f282a02daa8df8977c74269d517edb463a67",
+  "sources": {
+    "application-ai.json": "3d51260dc32345656d7d96c79df96309c3162c6d97ff774560f6a847edeae033",
+    "application-mcp.json": "dbff3f34ed79a17525ab9531acd7ef09a1b7e67ab5422429fd81e5affcbcae3d",
+    "application.json": "3eee6a100cc0bc2b7be12bf38befb5b0a1930cb5e2a333b138e43e684e4ee367"
+  },
+  "components": {
+    "$router": {
+      "path": "capability-router.wasm",
+      "sha256": "3de12607de850d8cd03f805891732d57ca289787511e412c818a4155f1d91e5c",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.agent@1": {
+      "path": "agent-runtime.wasm",
+      "sha256": "7ddf407c4975a2d879293eb2de12bbe89424d28f827c37199a76897d5f8f6f6a",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.flow@1": {
+      "path": "flow-runtime.wasm",
+      "sha256": "a395ffb92530deda2b14c4037ac367ff3641dda6299d26bedd96b8817b946da3",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.flow@1#lowering": {
+      "path": "validate-records.wasm",
+      "sha256": "72bb87b1f577e2ac8c34336eb6288d7c1df268b9c3fc25537fc5dca0ff45c9c7",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.knowledge@1": {
+      "path": "knowledge-runtime.wasm",
+      "sha256": "3bc3406b596f9047f785227ecf997f0e450776701cf97dc13b2aac629a2ddc7a",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.sor@1": {
+      "path": "sor-runtime.wasm",
+      "sha256": "478cdc83b6354e0ddfb48694f9834cef5ea723effa0a9f398acfac4815e3b0a7",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.sor@1#lowering": {
+      "path": "validate-records.wasm",
+      "sha256": "72bb87b1f577e2ac8c34336eb6288d7c1df268b9c3fc25537fc5dca0ff45c9c7",
+      "world": "fastgentic:runtime/application@0.1.0"
+    }
+  },
+  "manifests": {
+    "fastgentic.agent@1": "0e6686a8f7d9684df196e1993a9560bd796bebd97c347ce28335e5627eb87ba1",
+    "fastgentic.flow@1": "b4dc6606e5c828dc7c857ca423a7af873c272d5d5d946fe3c4197eb26ae2d73e",
+    "fastgentic.knowledge@1": "28adfa5a5e8a7fd50eaa7f34f1f076b98ec2ecea42f93d43099c4bc556a4d3c7",
+    "fastgentic.sor@1": "e964ba650aa1caa930ce80155860a04a56b9604b6ec2943d542e6de6628d09b1"
+  },
+  "graph": {
+    "fastgentic.agent@1": [],
+    "fastgentic.flow@1": [],
+    "fastgentic.knowledge@1": [],
+    "fastgentic.sor@1": []
+  }
+}

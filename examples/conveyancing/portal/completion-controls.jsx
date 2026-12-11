@@ -130,6 +130,125 @@ export function CompletionControls({ session, record, refresh }) {
             }}
           />
         ))}
+      <PaymentSafety session={session} record={record} refresh={refresh} />
+      {message && <p role="status">{message}</p>}
+      {error && <p role="alert">{error}</p>}
+    </>
+  );
+}
+
+function PaymentSafety({ session, record, refresh }) {
+  const [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(""),
+    [error, setError] = useState("");
+  const active = useRef(null);
+  useEffect(() => () => active.current?.abort(), []);
+  async function apply(route, values) {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      const digest = async (value) =>
+        Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(value),
+            ),
+          ),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+      const input = {
+        case_id: record.case_id,
+        revision: record.revision,
+        alert: await digest(values.alert.trim()),
+      };
+      if (route === "verify_payee")
+        input.verification = await digest(values.verification.trim());
+      const receipt = await session.client.invoke(
+        { application: "coordinator", capability: route, input },
+        controller.signal,
+      );
+      if (receipt.status !== "completed") throw Error();
+      const result = JSON.parse(receipt.output_json);
+      if (
+        result.case_id !== input.case_id ||
+        result.revision !== input.revision ||
+        result.alert !== input.alert ||
+        (route === "verify_payee" && result.verification !== input.verification)
+      )
+        throw Error();
+      if (!controller.signal.aborted) {
+        setMessage(
+          (route === "report_fraud"
+            ? "Payment hold"
+            : "Independent verification") +
+            " recorded · " +
+            receipt.execution,
+        );
+        await refresh();
+      }
+    } catch {
+      if (!controller.signal.aborted)
+        setError(
+          "The signed coordinator could not confirm payment safety. Completion remains subject to its persisted checks.",
+        );
+    } finally {
+      if (!controller.signal.aborted) {
+        active.current = null;
+        setBusy(false);
+      }
+    }
+  }
+  return (
+    <>
+      {["report_fraud", "verify_payee"]
+        .filter(
+          (route) =>
+            record.stage === "exchanged" &&
+            session.routes.includes("coordinator." + route),
+        )
+        .map((route) => (
+          <FastgenticDynamicForm
+            key={route + record.revision}
+            spec={{
+              component: "DynamicForm@1",
+              title:
+                route === "report_fraud"
+                  ? "Suspicious payment change"
+                  : "Independent payee verification",
+              action: route,
+              submitLabel:
+                route === "report_fraud"
+                  ? "Freeze completion"
+                  : "Verify payment change",
+              fields: [
+                {
+                  id: "alert",
+                  type: "text",
+                  label: "Suspicious change reference",
+                  maxLength: 120,
+                },
+                ...(route === "verify_payee"
+                  ? [
+                      {
+                        id: "verification",
+                        type: "text",
+                        label: "Independent callback reference",
+                        maxLength: 120,
+                      },
+                    ]
+                  : []),
+              ],
+            }}
+            initial={{}}
+            busy={busy}
+            commands={{ [route]: (values) => apply(route, values) }}
+          />
+        ))}
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}
     </>

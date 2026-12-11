@@ -1,6 +1,5 @@
 // One visitor per directory. Every firm keeps its own signed deployment and credential audience.
 import { once } from "node:events";
-import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { createRequire } from "node:module";
@@ -21,10 +20,18 @@ const scripts = {
   advice: "../knowledge/advice-check.mjs",
 };
 async function run(args, timeout = 300000) {
-  const child = spawn(process.execPath, args, { stdio: "inherit", timeout });
-  const [code, signal] = await once(child, "exit");
-  if (code !== 0)
-    throw Error("Workspace preparation failed (" + (signal ?? code) + ")");
+  const owned = services();
+  try {
+    const child = await owned.launch(process.execPath, args, {
+      stdio: "inherit",
+      timeout,
+    });
+    const [code, signal] = await once(child, "exit");
+    if (code !== 0)
+      throw Error("Workspace preparation failed (" + (signal ?? code) + ")");
+  } finally {
+    await owned.close();
+  }
 }
 export async function bundleVisitor(root) {
   await run([join(here, "build.mjs"), join(root, "web")]);
@@ -45,7 +52,7 @@ export async function bundleVisitor(root) {
     target: "node24",
   });
 }
-async function prepare(root, federated) {
+export async function prepareVisitor(root, federated = true) {
   mkdirSync(root, { mode: 0o700 });
   writeFileSync(join(root, ".gitignore"), "*\n", { flag: "wx", mode: 0o600 });
   for (const { folder: name, label } of workspaces) {
@@ -108,7 +115,7 @@ if (
       "Usage: node workbench.mjs prepare NEW_DIR [--federated] | serve PRIVATE_DIR [--models]",
     );
   const root = resolve(path);
-  if (action === "prepare") await prepare(root, flag === "--federated");
+  if (action === "prepare") await prepareVisitor(root, flag === "--federated");
   else {
     if (!existsSync(join(root, "web", "app.js")))
       throw Error("Prepare the visitor directory before serving");

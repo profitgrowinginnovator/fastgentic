@@ -1,0 +1,113 @@
+{
+  "status": "design_graph_not_compiler_input",
+  "id": "transaction-orchestrator",
+  "nodes": [
+    {
+      "id": "accepted",
+      "kind": "flow",
+      "next": [
+        "buyer-onboarding",
+        "seller-onboarding",
+        "search",
+        "draft"
+      ]
+    },
+    {
+      "id": "buyer-onboarding",
+      "kind": "flow",
+      "next": [
+        "review"
+      ]
+    },
+    {
+      "id": "seller-onboarding",
+      "kind": "flow",
+      "next": [
+        "review"
+      ]
+    },
+    {
+      "id": "search",
+      "kind": "flow",
+      "next": [
+        "review"
+      ]
+    },
+    {
+      "id": "draft",
+      "kind": "agent",
+      "next": [
+        "review"
+      ]
+    },
+    {
+      "id": "review",
+      "kind": "agent",
+      "join": "all",
+      "next": [
+        "human-review"
+      ]
+    },
+    {
+      "id": "human-review",
+      "kind": "human",
+      "next": [
+        "enquiries"
+      ]
+    },
+    {
+      "id": "enquiries",
+      "kind": "hybrid",
+      "wait": "response",
+      "next": [
+        "enquiries",
+        "readiness"
+      ],
+      "loop_limit": 10
+    },
+    {
+      "id": "readiness",
+      "kind": "flow",
+      "guard": "all blockers resolved, current offer/date and approval revisions",
+      "next": [
+        "exchange"
+      ]
+    },
+    {
+      "id": "exchange",
+      "kind": "human",
+      "wait": "both_firms",
+      "next": [
+        "settlement"
+      ]
+    },
+    {
+      "id": "settlement",
+      "kind": "flow",
+      "guard": "verified instructions and balanced funds",
+      "next": [
+        "completion"
+      ]
+    },
+    {
+      "id": "completion",
+      "kind": "human",
+      "next": [
+        "keys"
+      ]
+    },
+    {
+      "id": "keys",
+      "kind": "flow",
+      "next": [
+        "registration"
+      ]
+    },
+    {
+      "id": "registration",
+      "kind": "flow",
+      "next": []
+    }
+  ],
+  "cancellation": "Before exchange only in fixture; cancel children, retain audit, compensate simulated external requests"
+}

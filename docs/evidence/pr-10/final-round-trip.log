@@ -1,0 +1,15 @@
+    Finished `release` profile [optimized] target(s) in 2.59s
+     Running tests/local_profile.rs (target/release/build/fastgentic-kernel/25ba85a7b900d100/out/local_profile-25ba85a7b900d100)
+
+running 1 test
+postgres 206 definition bytes, component "3fce989ce4328e6ab761cdcc3dd9a1cd89e7dee7b95df7aa8e7064991efd0c81"
+postgres-vault 211 definition bytes, component "f821aac3c54bc6aa208b1372f92825ccfb1e42721cf50d8d7d7b7c665d57ddfe"
+test enterprise_profile_definition_round_trip has been running for over 60 seconds
+postgres-durable 212 definition bytes, component "27ae91c37eb81098d3e6a3dea337ff6d13010f7eff4ee0f36d8a97b48564df0a"
+enterprise-broker 222 definition bytes, component "5e96b833bcc5b3a92bca0bcf32ada75f766d58b3507e0a8f278dcf1d4af409ef"
+enterprise-identity 241 definition bytes, component "fa66d002544e40504f08302082179357b4a65a00d7c387a15c30b26f24a5b903"
+enterprise-review 314 definition bytes, component "2a54c34c17039f2e5231e35ae7ff9ec0ba4e636bad9e6becc1bd7022cf0e0ab3"
+test enterprise_profile_definition_round_trip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 146.25s
+

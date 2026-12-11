@@ -1,0 +1,38 @@
+[
+  {
+    "command": [
+      "/private/tmp/fastgentic-p3-qualification/wasmtime-v48.0.11-aarch64-macos/wasmtime",
+      "run",
+      "-W",
+      "component-model-async=y",
+      "-S",
+      "p3=y",
+      "--dir",
+      "target/pr-04/tmp1hke29e1::/data",
+      "target/wasm32-wasip3/debug/sqlite-provider.wasm"
+    ],
+    "seconds": 0.737,
+    "exit": 0,
+    "stdout": "{\"sqlite\":\"3.54.1\",\"value\":1}\n",
+    "stderr": "",
+    "cumulative_child_peak_rss_bytes": 182042624
+  },
+  {
+    "command": [
+      "/private/tmp/fastgentic-p3-qualification/wasmtime-v48.0.11-aarch64-macos/wasmtime",
+      "run",
+      "-W",
+      "component-model-async=y",
+      "-S",
+      "p3=y",
+      "--dir",
+      "target/pr-04/tmp1hke29e1::/data",
+      "target/wasm32-wasip3/debug/sqlite-provider.wasm"
+    ],
+    "seconds": 0.619,
+    "exit": 0,
+    "stdout": "{\"sqlite\":\"3.54.1\",\"value\":2}\n",
+    "stderr": "",
+    "cumulative_child_peak_rss_bytes": 189071360
+  }
+]

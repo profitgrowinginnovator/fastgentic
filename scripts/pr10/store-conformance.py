@@ -28,7 +28,7 @@ def fixture(folder):
                 db,
             )
             folder.mkdir()
-            pg["write_binding_password"](folder, password)
+            (folder / "password").write_text(password)
             (folder / "ca.der").write_bytes(
                 guest(
                     "openssl",

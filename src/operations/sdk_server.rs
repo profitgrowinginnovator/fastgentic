@@ -30,6 +30,54 @@ fn body(status: u16, mime: &str, bytes: Vec<u8>) -> Response<Body> {
 fn reply(status: u16, value: Value) -> Response<Body> {
     body(status, "application/json", value.to_string().into_bytes())
 }
+// Keep observer operations fixed; caller input cannot select a provider operation.
+fn observation_query(path: &str, data: &Value, execution: &str) -> Option<Value> {
+    let fields = data.as_object()?;
+    let paged = matches!(path, "/history" | "/effects");
+    if fields.len() != if paged { 2 } else { 1 }
+        || (paged
+            && data
+                .get("after")
+                .is_none_or(|a| !a.is_null() && a.as_str().is_none_or(|s| s.len() > 256)))
+    {
+        return None;
+    }
+    Some(json!({"op":match path {
+        "/effects" => "inspect_effects",
+        "/share-reference" => "share_reference",
+        "/history" | "/snapshot" => "observe",
+        _ => return None,
+    },"execution":execution,"after":data["after"]}))
+}
+
+// The local UI receives metadata even when the signed observer has richer grants.
+fn redacted_effect_page(data: &Value) -> Option<Value> {
+    let revision = data["revision"]
+        .as_u64()
+        .filter(|r| *r <= 9007199254740991)?;
+    let more = data["more"].as_bool()?;
+    let rows = data["effects"].as_array()?;
+    if rows.len() > 32 || (more && rows.is_empty()) {
+        return None;
+    }
+    let mut effects = Vec::with_capacity(rows.len());
+    let mut previous = "";
+    for row in rows {
+        let text = |key: &str| {
+            row[key]
+                .as_str()
+                .filter(|s| !s.is_empty() && s.len() <= 1024)
+        };
+        let id = text("id")?;
+        if id <= previous {
+            return None;
+        }
+        effects.push(json!({"id":id,"target":text("target")?,"state":text("state")?}));
+        previous = id;
+    }
+    Some(json!({"revision":revision,"more":more,"effects":effects}))
+}
+
 fn relative(root: &Path, name: &str) -> Result<PathBuf> {
     let p = Path::new(name);
     if p.as_os_str().is_empty()
@@ -400,6 +448,7 @@ impl Server {
             "/agent",
             "/local-access-token",
             "/history",
+            "/effects",
             "/snapshot",
             "/share-reference",
             "/cancel",
@@ -457,7 +506,7 @@ impl Server {
         if self.profile.get("workspace_deployment").is_some()
             && matches!(
                 path.as_str(),
-                "/agent" | "/history" | "/snapshot" | "/share-reference"
+                "/agent" | "/history" | "/effects" | "/snapshot" | "/share-reference"
             )
         {
             return Ok(reply(404, json!({})));
@@ -466,7 +515,10 @@ impl Server {
             return Ok(reply(403, json!({})));
         }
         if actor != default_actor
-            && matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference")
+            && matches!(
+                path.as_str(),
+                "/history" | "/effects" | "/snapshot" | "/share-reference"
+            )
         {
             return Ok(reply(403, json!({})));
         }
@@ -591,7 +643,10 @@ impl Server {
             return Ok(reply(426, json!({"error":"upgrade required"})));
         }
         let file = tempfile::NamedTempFile::new_in(self.work.path())?;
-        let observe = matches!(path.as_str(), "/history" | "/snapshot" | "/share-reference");
+        let observe = matches!(
+            path.as_str(),
+            "/history" | "/effects" | "/snapshot" | "/share-reference"
+        );
         let mut cmd = if matches!(
             path.as_str(),
             "/workforce/review" | "/workforce/document" | "/workforce/import"
@@ -650,19 +705,10 @@ impl Server {
             };
             let fields = data.as_object().map(|m| m.len()).unwrap_or(0);
             if observe {
-                if (path == "/history"
-                    && (fields != 2
-                        || data.get("after").is_none_or(|a| {
-                            !a.is_null() && a.as_str().is_none_or(|s| s.len() > 256)
-                        })))
-                    || (path != "/history" && fields != 1)
-                {
+                let Some(query) = observation_query(&path, &data, execution) else {
                     return Ok(reply(400, json!({})));
-                }
-                write(
-                    file.path(),
-                    &json!({"op":if path=="/share-reference"{"share_reference"}else{"observe"},"execution":execution,"after":data["after"]}),
-                )?;
+                };
+                write(file.path(), &query)?;
                 let mut c = self.host("run", "observation", actor);
                 c.arg(string(&self.profile, "history_route")?)
                     .arg(string(&self.profile, "history_contract")?)
@@ -740,6 +786,9 @@ impl Server {
             return Ok(reply(status, json!({"error":"request rejected"})));
         }
         let mut data: Value = serde_json::from_slice(&result.stdout)?;
+        if path == "/effects" {
+            data = redacted_effect_page(&data).ok_or("invalid effect page")?;
+        }
         if path == "/snapshot" {
             data = data["snapshot"].clone();
         }
@@ -820,4 +869,46 @@ pub(crate) async fn serve(
             Ok(())
         })
         .await
+}
+
+#[cfg(test)]
+mod inspection_tests {
+    use super::*;
+
+    #[test]
+    fn observer_query_cannot_select_privileged_operations() {
+        let input = json!({"execution":"owned","after":null});
+        assert_eq!(
+            observation_query("/effects", &input, "owned").unwrap()["op"],
+            "inspect_effects"
+        );
+        for input in [
+            json!({"execution":"owned"}),
+            json!({"execution":"owned","after":0}),
+            json!({"execution":"owned","after":null,"op":"cancel"}),
+            json!({"execution":"owned","after":"x".repeat(257)}),
+        ] {
+            assert!(observation_query("/effects", &input, "owned").is_none());
+        }
+        assert!(observation_query("/cancel", &json!({"execution":"owned"}), "owned").is_none());
+    }
+
+    #[test]
+    fn effect_response_discards_privileged_fields_and_rejects_bad_pages() {
+        let row = json!({"id":"a","target":"sql","state":"receipt", "fields":{"secret":"private"},"input_digest":"private"});
+        let result =
+            redacted_effect_page(&json!({"revision":1,"more":false,"effects":[row.clone()]}))
+                .unwrap();
+        assert_eq!(
+            result["effects"][0],
+            json!({"id":"a","target":"sql","state":"receipt"})
+        );
+        for page in [
+            json!({"revision":1,"more":true,"effects":[]}),
+            json!({"revision":1,"more":false,"effects":[row.clone(),row]}),
+            json!({"revision":-1,"more":false,"effects":[]}),
+        ] {
+            assert!(redacted_effect_page(&page).is_none());
+        }
+    }
 }

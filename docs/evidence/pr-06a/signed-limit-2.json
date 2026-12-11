@@ -1,0 +1,40 @@
+{
+  "sha256": "7116e418cdb2a1884352421bf40575700a64392c63af83e8e505155a6e96f8f5",
+  "metadata": {
+    "component_instances": 12,
+    "core_instances": 14,
+    "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+    "largest_initial_memory_pages": 18,
+    "largest_initial_table_elements": 144,
+    "memories": 5,
+    "observed_initial": {
+      "linear_bytes": 3538944,
+      "table_elements": 425
+    },
+    "tables": 6
+  },
+  "host": [
+    {
+      "component_limit": 11,
+      "core_limit": 14,
+      "exit": 1,
+      "stdout": "",
+      "stderr": "exclusive resource unavailable"
+    },
+    {
+      "component_limit": 12,
+      "core_limit": 13,
+      "exit": 1,
+      "stdout": "",
+      "stderr": "exclusive resource unavailable"
+    },
+    {
+      "component_limit": 12,
+      "core_limit": 14,
+      "exit": 0,
+      "stdout": "{\"implementation\":\"case02\"}",
+      "stderr": "{\"event\":\"invocation-finished\",\"depth\":0}"
+    }
+  ],
+  "compiler_rejection": "incompatible component ABI"
+}

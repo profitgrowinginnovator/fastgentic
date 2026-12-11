@@ -11,9 +11,6 @@ pub struct FileGrant {
     pub guest_path: String,
     pub read_only: bool,
 }
-#[cfg(windows)]
-mod windows;
-
 pub(crate) struct OwnedFiles {
     pub grants: Vec<FileGrant>,
     _locks: Vec<File>,
@@ -48,13 +45,9 @@ pub(crate) fn acquire(
         }
         // Hierarchical shared-ancestor/exclusive-leaf locks also exclude nested
         // preopens owned by another host. Nonblocking acquisition cannot deadlock.
-        #[cfg(windows)]
-        {
-            grant.path =
-                windows::acquire(&grant.path, &mut locks).map_err(|_| LoadError::Resource)?;
-        }
-        #[cfg(not(windows))]
         for ancestor in grant.path.ancestors().collect::<Vec<_>>().into_iter().rev() {
+            // Lock the directory itself so hosts with different temporary
+            // directories still contend for the same filesystem object.
             let file = File::open(ancestor).map_err(|_| LoadError::Resource)?;
             if ancestor == grant.path {
                 file.try_lock().map_err(|_| LoadError::Resource)?;

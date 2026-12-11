@@ -86,6 +86,8 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       "confirm_funds",
       "complete",
       "register",
+      "report_fraud",
+      "verify_payee",
       "date_proposals",
       "buyer_suggest_date",
       "seller_suggest_date",
@@ -95,7 +97,9 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
         r + "_offer_receipt",
       ]),
     ];
-    for (const route of routes) app.exports[route] = { protocols: [] };
+    // Browser-only exports need no protocol advertisement. Keep the canonical definition
+    // within the existing 64 KiB compiler contract rather than raising a native limit.
+    for (const route of routes) app.exports[route] = {};
     write(join(stage, "application.json"), app);
     const participants = [
       "buyer",
@@ -109,6 +113,8 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
       "settlement_clerk",
       "clock",
       "funds_verifier",
+      "risk_officer",
+      "independent_verifier",
       "registrar",
     ];
     await prepare(dir, {

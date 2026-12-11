@@ -1,0 +1,88 @@
+{
+  "status": "design_contract_not_server",
+  "transport_target": "Authenticated Streamable HTTP, negotiate actual supported version",
+  "tools": [
+    {
+      "name": "get_case_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Scoped demonstration operation: get_case_status"
+    },
+    {
+      "name": "get_next_actions",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Scoped demonstration operation: get_next_actions"
+    },
+    {
+      "name": "order_property_search",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Scoped demonstration operation: order_property_search"
+    },
+    {
+      "name": "get_search_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Scoped demonstration operation: get_search_status"
+    },
+    {
+      "name": "get_registration_status",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Scoped demonstration operation: get_registration_status"
+    }
+  ],
+  "write_tools_require": "typed action, explicit consent, idempotency, expected revision and server authorisation",
+  "fallback": "browser or text JSON; no assumed Muse MCP support"
+}

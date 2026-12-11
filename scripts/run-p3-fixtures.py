@@ -36,7 +36,6 @@ openssl('x509', '-in', 'ca.pem', '-outform', 'DER', '-out', 'ca.der')
 for key in TLS.glob('*.key'):
     key.chmod(0o600)
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-context.minimum_version = ssl.TLSVersion.TLSv1_2
 context.load_cert_chain(TLS / 'server.pem', TLS / 'server.key')
 
 

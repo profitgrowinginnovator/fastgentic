@@ -1,0 +1,57 @@
+{
+  "commands": [
+    {
+      "name": "rust",
+      "command": [
+        "rustc",
+        "+nightly-aarch64-apple-darwin",
+        "-vV"
+      ],
+      "exit": 0,
+      "seconds": 0.135
+    },
+    {
+      "name": "wac",
+      "command": [
+        "/private/tmp/fastgentic-p3-tools/bin/wac",
+        "--version"
+      ],
+      "exit": 0,
+      "seconds": 0.03
+    },
+    {
+      "name": "build",
+      "command": [
+        "cargo",
+        "+nightly-aarch64-apple-darwin",
+        "build",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "spikes/p3/Cargo.toml",
+        "--target",
+        "wasm32-wasip3",
+        "-Z",
+        "build-std=std,panic_abort"
+      ],
+      "exit": 101,
+      "seconds": 0.991
+    },
+    {
+      "name": "compose",
+      "status": "blocked by component build"
+    }
+  ],
+  "gate": "NOT VERIFIED: runtime suites required",
+  "source_sha256": {
+    "spikes/p3/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "spikes/p3/Cargo.lock": "15b72de4f222f9c12a3405138a2dfef6c3f4c9f8e1df95d3840623e45957e4e8",
+    "spikes/p3/Cargo.toml": "ef826cdf3e3b6e59dbf40ea74f2c56c8375ee24655a1319d844db194c0f69d93",
+    "spikes/p3/compose.wac": "26dffafd93dab207810c3332ebe4758de9311329cbb85e20d7a40d32caf051a4",
+    "spikes/p3/consumer/Cargo.toml": "acc015f09b27c85df4608b531df5e6524c0e23ef8e8fec6fdc4a70d07a44afc4",
+    "spikes/p3/consumer/src/lib.rs": "aa06aebfbd04a996765180132115b755ff4f0d14682af514fe53953dbdca11d4",
+    "spikes/p3/producer/Cargo.toml": "54e664fe4cb24b556c85492db0014fc4d274d8986028b1829357e7d464d3b7c4",
+    "spikes/p3/producer/src/lib.rs": "0a7d938008bb2e7d5c75da3dfb2295c4fe91f968abaff152fc42707a64a3e23b",
+    "spikes/p3/wit/probe.wit": "41e4b74f8177c77ac7491c628c10151de9bbcb95b9bd188bc5fb88fe67933769"
+  }
+}

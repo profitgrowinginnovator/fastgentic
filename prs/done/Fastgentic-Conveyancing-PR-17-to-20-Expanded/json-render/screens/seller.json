@@ -1,0 +1,37 @@
+{
+  "role": "seller",
+  "title": "My sale",
+  "subtitle": "Everything you need to move your sale forward.",
+  "components": [
+    {
+      "id": "ProcessTimeline",
+      "type": "ProcessTimeline",
+      "binding": "milestones"
+    },
+    {
+      "id": "HumanTaskInbox",
+      "type": "HumanTaskInbox",
+      "binding": "tasks"
+    },
+    {
+      "id": "OfferComparison",
+      "type": "OfferComparison",
+      "binding": "offer"
+    },
+    {
+      "id": "DateNegotiator",
+      "type": "DateNegotiator",
+      "binding": "date"
+    },
+    {
+      "id": "DocumentViewer",
+      "type": "DocumentViewer",
+      "binding": "documents"
+    },
+    {
+      "id": "AgentChat",
+      "type": "AgentChat",
+      "binding": "messages"
+    }
+  ]
+}

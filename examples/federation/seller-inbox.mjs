@@ -1,3 +1,4 @@
+import { demoExpiry } from "../demo-budget.mjs";
 // Create a short-lived loopback inbox for the assigned buyer firm's enquiries.
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -39,7 +40,7 @@ export function firmInbox({
       scopes: ["invoke:" + route, ...grants],
     },
     infrastructure: {
-      expiryMs: Date.now() + 3600000,
+      expiryMs: demoExpiry(),
       source: join(assets, "pr-19", folder),
       routes: {
         [route]: {

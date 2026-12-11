@@ -1,8 +1,6 @@
 """Compose the SQL profile and exercise the retained invoice and PostgreSQL on the frozen host."""
 import json
 import os
-import plistlib
-import sys
 import runpy
 import secrets
 import subprocess
@@ -17,35 +15,6 @@ root, out, dev, sha, write, package = (
 host = out / "binding-host"
 endpoint = "127.0.0.1:49370"
 lima = os.environ.get("LIMACTL", "/opt/homebrew/bin/limactl")
-
-
-def write_binding_password(folder, value):
-    """Project the test provider's file credential on an encrypted or memory volume."""
-    status = folder.stat()
-    if status.st_uid != os.getuid() or status.st_mode & 0o077:
-        raise ValueError("provider fixture bindings require an owner-only directory")
-    if sys.platform == "darwin":
-        device = subprocess.check_output(["df", "-P", folder], text=True, timeout=10).splitlines()[-1].split()[0]
-        info = plistlib.loads(subprocess.check_output(["diskutil", "info", "-plist", device], timeout=10))
-        protected = info.get("EncryptionThisVolumeProper") is True
-    elif sys.platform.startswith("linux"):
-        filesystem = subprocess.check_output(
-            ["findmnt", "--noheadings", "--output", "FSTYPE", "--target", folder],
-            text=True, timeout=10,
-        ).strip()
-        protected = filesystem in {"tmpfs", "ramfs"}
-    else:
-        protected = False
-    if not protected:
-        raise ValueError("run the provider fixture on an encrypted macOS volume or Linux tmpfs")
-    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as projected:
-        try:
-            projected.write(value.encode())
-            projected.flush()
-            os.replace(projected.name, folder / "password")
-        finally:
-            Path(projected.name).unlink(missing_ok=True)
-
 
 
 def candidate_host():
@@ -200,7 +169,7 @@ def check(work, wasm, db, pw, state_role=None, state_pw=None):
             "DER",
         )
     )
-    write_binding_password(binding, pw)
+    (binding / "password").write_text(pw)
     statements = {}
     for name in [
         "create_supplier",
@@ -286,7 +255,7 @@ def check(work, wasm, db, pw, state_role=None, state_pw=None):
     if state_role:
         assert "sqlite" not in json.loads((wasm.parent / "lock.json").read_bytes())
         (state / "ca.der").write_bytes((binding / "ca.der").read_bytes())
-        write_binding_password(state, state_pw)
+        (state / "password").write_text(state_pw)
         write(state / "config.json", {**config, "user": state_role, "statements": {}})
         state_route.update(
             max_grants=manage + ["tcp:connect:" + endpoint],
@@ -398,7 +367,7 @@ def check(work, wasm, db, pw, state_role=None, state_pw=None):
     rotated = secrets.token_hex(24)
     admin(f"ALTER ROLE {db} PASSWORD '{rotated}';")
     sql(dict(statement="find_invoice", parameters=["inv-1"]), "denied")
-    write_binding_password(binding, rotated)
+    (binding / "password").write_text(rotated)
     write(
         work / "request",
         dict(id="inv-1", supplier="synthetic", lines=[7, 9, 5], approved=True),

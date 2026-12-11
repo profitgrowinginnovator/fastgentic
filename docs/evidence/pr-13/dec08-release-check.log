@@ -1,0 +1,3 @@
+fastgentic-host 0d70dcf7ca5bf03b3ed8b235427c35d4537ba9701019bd4afce9e1e4cb1b8c25
+fastgentic-compiler a83dc076634d161121d5bc7d77522cd29bba3c78740335dd690bb0581235d16a
+Missing package: fastgentic: missing fastgentic-client-0.1.0.tgz; extract the matching SDK archive and pass --packages fastgentic-sdk/packages

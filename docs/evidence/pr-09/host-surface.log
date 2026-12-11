@@ -1,0 +1,9 @@
+fastgentic-host run DEPLOYMENT.json IDENTITY ROUTE CONTRACT INPUT.json
+fastgentic-host resume DEPLOYMENT.json IDENTITY EXECUTION_ID
+Offline deployment configuration is trusted operator input. Authenticate identities before handing requests to this local CLI.
+child 1 invalid command; use --help
+deliver 1 invalid command; use --help
+9614509a5b58c558db4c803d70c7d88f445762045203c9bbad726e3b7446c9be  target/pr-06a-production/fastgentic-host
+8de9435ef067db096658ec8c485e9e968458020f573f7631ba1fbdf7cd628d93  target/pr-06a-production/fastgentic-compiler
+2fb31387fd84c82cc36326743d5efe47a94c4de641bc16b885e915c1ae0e4ff5  target/pr-08/application/application.wasm
+6e8dd6d1335cf067345ed3b032cd644acd82d97527c7405dbcd922cf8a835db7  target/pr-08/profile/local-mcp.wasm

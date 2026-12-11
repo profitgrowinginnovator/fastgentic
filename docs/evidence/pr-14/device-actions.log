@@ -1,0 +1,5 @@
+Simulated native onboarding used the same signed capability as Chromium.
+Authorised native share reference contained only the execution ID; simulated sheet dismissal passed.
+Simulated permission denial did not open the picker; explicit cancellation opened it once.
+Simulated process reload retained only the execution ID; reauthentication retrieved the same signed snapshot.
+PASS simulated mobile form: native starter + real SDK + signed topology; touch submission returned field-tech; full reload cleared token. Browser DOM controls only. No iOS/Android runtime or sensors.

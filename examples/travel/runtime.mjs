@@ -1,3 +1,4 @@
+import historicRuntimePins from "../../scripts/binstall/v0.1.0.json" with { type: "json" };
 import { services as localServices } from "../services.mjs";
 // The showcase owns its synthetic identities and fixtures. All state transitions run in signed WASM.
 import { execFile, execFileSync } from "node:child_process";
@@ -14,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, resolve, dirname, delimiter } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -35,14 +36,32 @@ export function write(path, value) {
 export const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 export function release() {
   const cache = join(homedir(), ".cache/fastgentic");
-  const pins = read(join(root, "scripts/binstall/v0.1.0.json")).platforms[
-    "macos-arm64"
-  ];
+  let pins = historicRuntimePins.platforms["macos-arm64"];
+  if (process.env.FASTGENTIC_QUALIFICATION_MANIFEST) {
+    const qualification = read(process.env.FASTGENTIC_QUALIFICATION_MANIFEST);
+    if (
+      !process.env.FASTGENTIC_RELEASE_LIB ||
+      qualification.schema_version !== 1 ||
+      qualification.kind !== "local-source-qualification" ||
+      qualification.platform !== "macos-arm64" ||
+      !["fastgentic-host", "fastgentic-compiler"].every((n) =>
+        /^[a-f0-9]{64}$/.test(qualification.binaries?.[n] ?? ""),
+      )
+    )
+      throw new Error("Invalid explicit local qualification manifest");
+    pins = qualification.binaries;
+  }
   const paths = process.env.FASTGENTIC_RELEASE_LIB
     ? [process.env.FASTGENTIC_RELEASE_LIB]
     : existsSync(cache)
       ? readdirSync(cache).map((p) => join(cache, p, "libexec/fastgentic"))
       : [];
+  if (!process.env.FASTGENTIC_RELEASE_LIB) {
+    for (const folder of (process.env.PATH ?? "").split(delimiter)) {
+      if (existsSync(join(folder, "fastgentic")))
+        paths.push(resolve(folder, "../libexec/fastgentic"));
+    }
+  }
   for (const lib of paths)
     if (
       ["fastgentic-host", "fastgentic-compiler"].every(

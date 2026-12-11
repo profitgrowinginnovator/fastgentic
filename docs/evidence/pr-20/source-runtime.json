@@ -1,0 +1,1 @@
+{"schema_version": 1, "kind": "local-source-qualification", "platform": "macos-arm64", "binaries": {"fastgentic-host": "96841c9d297e748fec1af5afc7dc53c9ab0ab72e4cfccf4f21d9ad5029a57627", "fastgentic-compiler": "2e907676f3956f68fc4baf68b66a800087552449f47364e272b91fbc5823d162"}, "cargo_lock": "fda342352b33f6fe6cddc27b848dc4977a1be05bdc315e67353388a54aeff09a"}

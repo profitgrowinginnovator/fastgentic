@@ -1,0 +1,184 @@
+{
+  "status": "logical_schema_reference",
+  "money": "integer GBP pence",
+  "entities": {
+    "Party": {
+      "fields": {
+        "id": "string",
+        "role": "string",
+        "organisation_id": "string"
+      }
+    },
+    "Organisation": {
+      "fields": {
+        "id": "string",
+        "name": "string"
+      }
+    },
+    "CaseParticipant": {
+      "fields": {
+        "case_id": "string",
+        "party_id": "string",
+        "scopes": "string"
+      }
+    },
+    "Property": {
+      "fields": {
+        "id": "string",
+        "address": "string",
+        "tenure": "string",
+        "title_ref": "string"
+      }
+    },
+    "Transaction": {
+      "fields": {
+        "id": "string",
+        "price_pence": "integer",
+        "revision": "integer",
+        "stage": "string",
+        "property_id": "string"
+      }
+    },
+    "Milestone": {
+      "fields": {
+        "case_id": "string",
+        "name": "string",
+        "status": "string"
+      }
+    },
+    "OfferRevision": {
+      "fields": {
+        "case_id": "string",
+        "price_pence": "integer",
+        "revision": "integer",
+        "buyer_acceptance": "string",
+        "seller_acceptance": "string"
+      }
+    },
+    "Instruction": {
+      "fields": {
+        "case_id": "string",
+        "party_id": "string",
+        "status": "string"
+      }
+    },
+    "IdentityCheck": {
+      "fields": {
+        "case_id": "string",
+        "party_id": "string",
+        "status": "string"
+      }
+    },
+    "FundingEvidence": {
+      "fields": {
+        "case_id": "string",
+        "amount_pence": "integer",
+        "document_id": "string",
+        "status": "string"
+      }
+    },
+    "MortgageOffer": {
+      "fields": {
+        "case_id": "string",
+        "amount_pence": "integer",
+        "version": "integer",
+        "status": "string"
+      }
+    },
+    "Document": {
+      "fields": {
+        "id": "string",
+        "case_id": "string",
+        "owner": "string",
+        "acl": "string"
+      }
+    },
+    "DocumentVersion": {
+      "fields": {
+        "document_id": "string",
+        "version": "integer",
+        "digest": "string",
+        "source_path": "string"
+      }
+    },
+    "PropertySearch": {
+      "fields": {
+        "id": "string",
+        "case_id": "string",
+        "status": "string"
+      }
+    },
+    "Finding": {
+      "fields": {
+        "id": "string",
+        "case_id": "string",
+        "severity": "string",
+        "document_version": "string",
+        "citation": "string",
+        "status": "string"
+      }
+    },
+    "Enquiry": {
+      "fields": {
+        "id": "string",
+        "case_id": "string",
+        "origin": "string",
+        "destination": "string",
+        "status": "string",
+        "revision": "integer"
+      }
+    },
+    "EnquiryResponse": {
+      "fields": {
+        "enquiry_id": "string",
+        "revision": "integer",
+        "document_version": "string"
+      }
+    },
+    "Approval": {
+      "fields": {
+        "id": "string",
+        "case_id": "string",
+        "actor": "string",
+        "decision": "string",
+        "subject_revision": "integer",
+        "digest": "string"
+      }
+    },
+    "CompletionProposal": {
+      "fields": {
+        "case_id": "string",
+        "date": "string",
+        "buyer_acceptance": "string",
+        "seller_acceptance": "string"
+      }
+    },
+    "Settlement": {
+      "fields": {
+        "case_id": "string",
+        "price_pence": "integer",
+        "mortgage_pence": "integer",
+        "buyer_pence": "integer",
+        "status": "string"
+      }
+    },
+    "CaseEvent": {
+      "fields": {
+        "id": "string",
+        "case_id": "string",
+        "revision": "integer",
+        "actor": "string",
+        "action": "string"
+      }
+    },
+    "Outbox": {
+      "fields": {
+        "id": "string",
+        "event_id": "string",
+        "destination": "string",
+        "status": "string"
+      }
+    }
+  },
+  "relations": "Resolve foreign keys and tenant ownership in native SoRLa authoring. Workforce tasks reference authoritative execution/task IDs, not duplicate lifecycle tables."
+}

@@ -17,6 +17,11 @@ pub fn claim(context: &Context, bytes: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     {
         return Err(ErrorCode::Denied);
     }
+    let lease_ms = crate::sla::profile(context)?;
+    #[cfg(not(feature = "audited-workforce"))]
+    if lease_ms.is_some() {
+        return Err(ErrorCode::Incompatible);
+    }
     let claim: Claim = serde_json::from_slice(bytes).map_err(|_| ErrorCode::InvalidInput)?;
     if claim.task.is_empty() || claim.task.len() > 128 {
         return Err(ErrorCode::InvalidInput);
@@ -45,6 +50,16 @@ pub fn claim(context: &Context, bytes: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     {
         tx.execute("INSERT INTO review_history(tenant,task,revision,actor,action,artifact) VALUES(?,?,?,?,'claim',NULL)",
             rusqlite::params![context.tenant,claim.task,revision,context.actor]).map_err(|_|ErrorCode::Unavailable)?;
+        if let Some(lease_ms) = lease_ms {
+            crate::sla::install(
+                &tx,
+                &context.tenant,
+                &claim.task,
+                (&context.actor, revision, "claim"),
+                now,
+                lease_ms,
+            )?;
+        }
         tx.commit().map_err(|_| ErrorCode::Unavailable)?;
     }
     Ok(serde_json::json!({"task":claim.task, "revision":revision})

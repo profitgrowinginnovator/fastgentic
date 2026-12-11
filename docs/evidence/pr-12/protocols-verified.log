@@ -1,0 +1,15 @@
+ui ['RUN_STARTED', 'TEXT_MESSAGE_START', 'TEXT_MESSAGE_CONTENT', 'TEXT_MESSAGE_END', 'RUN_FINISHED'] first-to-last seconds 0.6545
+ui 36.826 {'execution': 'local-37955-1796657219923909000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+ui ['RUN_STARTED', 'TEXT_MESSAGE_START', 'TEXT_MESSAGE_CONTENT', 'TEXT_MESSAGE_END', 'RUN_FINISHED'] first-to-last seconds 0.7945
+ui 37.073 {'execution': 'local-37954-1796657220139910000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+send 37.558 {'execution': 'local-37953-1796657220478528000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+batch ['send', 'ui', 'ui'] seconds 37.599
+tenant 44.553 {'execution': 'local-39863-1796657265425037000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+bad-key 44.544 {'execution': 'local-39864-1796657265424007000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+grant 44.516 {'execution': 'local-39865-1796657265423945000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+batch ['tenant', 'bad-key', 'grant'] seconds 44.613
+ui-error ['RUN_STARTED', 'RUN_ERROR'] first-to-last seconds 0.0056
+ui-error 33.126 {'execution': 'local-42176-1796657298707042000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+resume api 35.01 0 {"execution":"child-807f982e5b7a858ac37a490841d3f8e0b2a7d83ad04f3a9a00e1b5a73297ee3f","failure":null,"output_json":"{\"engineer\":\"field-tech\",\"link\":\"down\",\"node\":\"edge-a\"}","revision":2,"status":"completed","subscription":null}
+task 67.987 {'execution': 'local-42175-1796657298458044000', 'failure': None, 'output_json': 'null', 'revision': 2, 'status': 'completed', 'subscription': None}
+batch ['task', 'ui-error'] seconds 68.032

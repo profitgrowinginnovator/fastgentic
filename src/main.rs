@@ -67,6 +67,10 @@ enum Action {
         artifact: PathBuf,
         #[arg(short = 'o', long)]
         output: PathBuf,
+        #[arg(long)]
+        release: Option<PathBuf>,
+        #[arg(long)]
+        trust: Option<PathBuf>,
     },
     /// Start local service. Example: fastgentic run application.wasm --profile local
     Run {
@@ -343,7 +347,9 @@ async fn execute(cli: Cli) -> Result<(), Failure> {
         .join("libexec/fastgentic");
     if let Action::Inspect { artifact, .. } | Action::Export { artifact, .. } = &cli.command {
         let (release, trust) = match &cli.command {
-            Action::Inspect { release, trust, .. } => (release.as_deref(), trust.as_deref()),
+            Action::Inspect { release, trust, .. } | Action::Export { release, trust, .. } => {
+                (release.as_deref(), trust.as_deref())
+            }
             _ => (None, None),
         };
         let (data, m, counts) = definition(

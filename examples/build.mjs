@@ -22,6 +22,7 @@ import { join, resolve, dirname } from "node:path";
 import { root, assets, release, read, write, sha } from "./travel/runtime.mjs";
 const variant = process.argv[2];
 const allowed = [
+  "explorer",
   "advisory",
   "federation",
   "parallel",
@@ -168,7 +169,15 @@ function invoiceRegistry() {
     extension(reg7, spec, name + "-runtime");
   }
 }
-if (variant === "federation") {
+if (variant === "explorer") {
+  const dir = join(assets, "pr-20/observer");
+  mkdirSync(dir, { recursive: true });
+  buildInfra([], ["execution-history"]);
+  write(
+    join(dir, "lock.json"),
+    compose(join(infraDir, "local.json"), join(dir, "infrastructure.wasm")),
+  );
+} else if (variant === "federation") {
   const dir = join(assets, "pr-19"),
     reg = registry(join(dir, "registry"));
   const source = example("federation/application.json"),

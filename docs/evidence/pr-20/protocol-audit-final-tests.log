@@ -1,0 +1,10 @@
+✔ actual protocol metadata is retained while auth, params and payloads are discarded (12.118875ms)
+✔ unknown response status and protocol version remain unavailable after a transport failure (0.140666ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63.064708

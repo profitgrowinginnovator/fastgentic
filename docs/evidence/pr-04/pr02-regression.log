@@ -1,0 +1,12 @@
+fixture-build 0
+component-validate 0
+component-wit 0
+format 0
+lint 0
+guest-lint 0
+tests 0
+host-build 0
+host-run 0
+unknown-identity 1
+dependency-boundary 0
+audit 0

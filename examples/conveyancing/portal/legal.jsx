@@ -1,4 +1,4 @@
-import {EvidenceDecision} from "./evidence-decision.jsx";
+import { EvidenceDecision } from "./evidence-decision.jsx";
 import { FastgenticFileUpload } from "@fastgentic/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -45,7 +45,7 @@ export function Legal({ session }) {
     [attached, setAttached] = useState(null),
     [download, setDownload] = useState(null),
     [enquiry, setEnquiry] = useState(""),
-    [covenant, setCovenant] = useState(""),
+    [covenantEnquiry, setCovenantEnquiry] = useState(""),
     [findings, setFindings] = useState(""),
     [returned, setReturned] = useState(null),
     [cancelledReview, setCancelledReview] = useState(null),
@@ -162,7 +162,9 @@ export function Legal({ session }) {
           crypto.randomUUID(),
           [
             enquiry.trim(),
-            covenant.trim() ? "Covenant consent: " + covenant.trim() : "",
+            covenantEnquiry.trim()
+              ? "Covenant consent: " + covenantEnquiry.trim()
+              : "",
           ].filter(Boolean),
         );
         commit(
@@ -369,7 +371,9 @@ export function Legal({ session }) {
   return (
     <section aria-busy={busy}>
       <h1>Contract review</h1>
-      {session.routes.includes("buyerlegal.pending_evidence") && <EvidenceDecision session={session} />}
+      {session.routes.includes("buyerlegal.pending_evidence") && (
+        <EvidenceDecision session={session} />
+      )}
       {session.actor === "notify" ? (
         <form
           onSubmit={(e) => {
@@ -558,19 +562,15 @@ export function Legal({ session }) {
                           />
                         </label>
                         <label>
-                          Additional covenant consent enquiry
+                          Covenant consent enquiry (optional)
                           <textarea
                             maxLength={480}
-                            value={covenant}
-                            onChange={(e) => setCovenant(e.target.value)}
+                            value={covenantEnquiry}
+                            onChange={(e) => setCovenantEnquiry(e.target.value)}
                           />
                         </label>
                         <button
-                          disabled={
-                            busy ||
-                            !findings.trim() ||
-                            (Boolean(covenant.trim()) && !enquiry.trim())
-                          }
+                          disabled={busy || !findings.trim()}
                           onClick={() => void action("submit", t)}
                         >
                           Submit for peer review

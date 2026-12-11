@@ -1,0 +1,9 @@
+    Updating jsonschema v0.64.1 -> v0.65.0
+      Adding jsonschema-graph v0.65.0
+    Updating jsonschema-macros v0.64.1 -> v0.65.0
+    Updating jsonschema-macros-core v0.64.1 -> v0.65.0
+    Updating jsonschema-regex v0.64.1 -> v0.65.0
+    Updating jsonschema-value v0.64.1 -> v0.65.0
+    Removing num-cmp v0.1.0
+    Updating referencing v0.64.1 -> v0.65.0
+note: pass `--verbose` to see 2 unchanged dependencies behind latest

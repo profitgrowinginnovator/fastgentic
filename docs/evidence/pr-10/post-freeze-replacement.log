@@ -1,0 +1,10 @@
+5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15  target/pr-10/release-candidate/fastgentic-host
+8de9435ef067db096658ec8c485e9e968458020f573f7631ba1fbdf7cd628d93  target/pr-10/release-candidate/fastgentic-compiler
+{"profile": "local", "component_sha256": "6984e6f700d4ecf453f762239681fd9e031cc967b9993f9b9567f0c9f2f4b76c", "host_sha256": "5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15", "artifact_digest": "03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52"}
+{"profile": "sharded", "component_sha256": "2abc81bc36e9d19f77a73380799f11a7d84a052246ab7b3e47fe0a9abdd9680c", "host_sha256": "5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15", "artifact_digest": "03346f0e7990de2423a3bca5335bf92cdc0bd14bef2206b87c63f18a1e996c52"}
+reviewer 0 accepted
+widen 1 invalid identity grant
+cross 1 invalid identity grant
+expired 1 identity grant expired
+5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15  target/pr-10/release-candidate/fastgentic-host
+8de9435ef067db096658ec8c485e9e968458020f573f7631ba1fbdf7cd628d93  target/pr-10/release-candidate/fastgentic-compiler

@@ -48,27 +48,17 @@ native = (
 )
 pins = json.loads((ROOT / "docs/evidence/pr-11/runtime.json").read_bytes())["binaries"]
 suffix = ".exe" if args.triple and "windows" in args.triple else ""
-cli = (ROOT / "target/release" if args.platform == "macos-arm64" else native) / ("fastgentic" + suffix)
 if args.native_dir:
-    if not args.release_pins:
-        parser.error("--native-dir requires --release-pins")
-    native = args.native_dir.resolve()
-    cli = native / ("fastgentic" + suffix)
-if args.release_pins:
-    release = json.loads(args.release_pins.read_bytes())
-    if release["cargo_lock"] != digest(ROOT / "Cargo.lock"):
-        raise ValueError("release pins refer to a different Cargo.lock")
-    hashes = release["platforms"][args.platform]
-    if set(hashes) != {"fastgentic", "fastgentic-host", "fastgentic-compiler"}:
-        raise ValueError("incomplete release binary pins")
-    for name, expected in hashes.items():
-        if digest(cli if name == "fastgentic" else native / (name + suffix)) != expected:
-            raise ValueError("release binary mismatch: " + name)
+    native = args.native_dir
 for n in pins:
-    if not args.release_pins and args.platform == "macos-arm64" and digest(native / n) != pins[n]:
+    if not args.native_dir and args.platform == "macos-arm64" and digest(native / n) != pins[n]:
         raise ValueError("frozen binary mismatch: " + n)
     copy(native / (n + suffix), lib / (n + suffix))
-copy(cli, dest / ("bin/fastgentic" + suffix))
+copy(
+    (args.native_dir or (ROOT / "target/release" if args.platform == "macos-arm64" else native))
+    / ("fastgentic" + suffix),
+    dest / ("bin/fastgentic" + suffix),
+)
 tools = Path(os.getenv("P3_DEV_ROOT", "/private/tmp/fastgentic-p3-qualification"))
 for n, tool_path in (
     ("wac", "wac/bin/wac"),

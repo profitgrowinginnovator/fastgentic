@@ -1,0 +1,31 @@
+    Blocking waiting for file lock on build directory
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling memchr v2.8.4
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling syn v3.0.10
+   Compiling serde_json v1.0.157
+   Compiling serde_derive v1.0.229
+   Compiling fastgentic-contracts v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/contracts)
+    Finished `release` profile [optimized] target(s) in 5m 52s
+     Running unittests src/lib.rs (target/release/build/fastgentic-contracts/e359101dfd9a2f50/out/fastgentic_contracts-e359101dfd9a2f50)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/health.rs (target/release/build/fastgentic-contracts/9ba5825aa704629f/out/health-9ba5825aa704629f)
+
+running 2 tests
+test normalize_both_prior_shapes_and_keep_opaque_versions ... ok
+test versioned_health_readiness_and_strict_shape ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests fastgentic_contracts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

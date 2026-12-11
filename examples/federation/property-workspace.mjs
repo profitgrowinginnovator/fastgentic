@@ -1,3 +1,4 @@
+import { demoExpiry } from "../demo-budget.mjs";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -86,7 +87,7 @@ export async function preparePropertyServices(work) {
         files: [],
       };
   }
-  const expiryMs = String(Date.now() + 60 * 60 * 1000);
+  const expiryMs = String(demoExpiry());
   let trust;
   for (const [name, component, bindings] of [
     ["app", join(built, "propertyservices/application.wasm"), appBindings],

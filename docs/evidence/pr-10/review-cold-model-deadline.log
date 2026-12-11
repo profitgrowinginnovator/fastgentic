@@ -1,0 +1,19 @@
+{'version': '0.40.21'}
+TLS model proxy denied anonymous request
+host 5bd66d74f210399a65b6628e7025c51e97ca3247dd9aa0d7b3f48db13932eb15
+run engine 79.54 0 {"execution":"local-31746-1796646188540975000","failure":"timeout","output_json":null,"revision":2,"status":"failed","subscription":null}
+run engine 138.74 0 {"execution":"local-35950-1796646265407121000","failure":"unknown-effect","output_json":null,"revision":2,"status":"waiting","subscription":"effects"}
+Traceback (most recent call last):
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 180, in <module>
+    with_model(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/with_model.py", line 56, in main
+    exercise_case(work)
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 181, in <lambda>
+    lambda work: qualify(work, wasm, backend), address=backend, startup_seconds=120
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr10/review-profile.py", line 139, in qualify
+    exercise(
+  File "/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/pr09/durable_review.py", line 280, in exercise
+    waiting["status"] == "waiting" and waiting["subscription"] == "review-case"
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'execution': 'local-35950-1796646265407121000', 'failure': 'unknown-effect', 'output_json': None, 'revision': 2, 'status': 'waiting', 'subscription': 'effects'}

@@ -1,0 +1,28 @@
+   Compiling fastgentic-kernel v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/kernel)
+    Finished `release` profile [optimized] target(s) in 21.71s
+     Running tests/local_profile.rs (target/release/deps/local_profile-304b874c37aa2b9a)
+
+running 4 tests
+test enterprise_profile_definition_round_trip ... ignored, requires the composed PR-10 profiles from scripts/pr10
+test local_profile ... ok
+test scoped_sockets_and_concurrent_requests ... ok
+test signed_future_and_released_health ... ignored, requires retained PR-09 and signed PR-10 fixtures
+
+test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 42.36s
+
+     Running tests/resource_admission.rs (target/release/deps/resource_admission-0dfe02fa3ed91626)
+
+running 3 tests
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+test trusted_resource_partitions_and_cancellation ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.14s
+
+     Running tests/scoped_files.rs (target/release/deps/scoped_files-9f6a5e0cb931bea3)
+
+running 1 test
+test real_sqlite_serializes_and_resource_owner_survives_process_kill ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.23s
+
