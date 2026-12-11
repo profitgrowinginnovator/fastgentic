@@ -42,6 +42,9 @@ const child = spawn(process.execPath, [join(work, "serve.mjs")], {
     ...(process.env.FASTGENTIC_AUTOPLAY_CONTROL
       ? { FASTGENTIC_AUTOPLAY_CONTROL: process.env.FASTGENTIC_AUTOPLAY_CONTROL }
       : {}),
+    ...(process.env.FASTGENTIC_DEMO_PORTS
+      ? { FASTGENTIC_DEMO_PORTS: process.env.FASTGENTIC_DEMO_PORTS }
+      : {}),
     ...(process.env.FASTGENTIC_RELEASE_LIB
       ? {
           FASTGENTIC_RELEASE_LIB: process.env.FASTGENTIC_RELEASE_LIB,
