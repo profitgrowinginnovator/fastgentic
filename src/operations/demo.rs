@@ -2518,14 +2518,20 @@ mod snapshot_protocol_tests {
             "/repos/o/r/commits?sha=main&per_page=1".into(),
             serde_json::to_vec(&json!([{"sha":missing}])).unwrap(),
         );
-        state.lock().unwrap().files.insert(
-            format!("/o/r/{missing}/demo.json"),
-            include_bytes!("../../examples/network/demo.json").to_vec(),
-        );
+        let protocol_manifest =
+            state.lock().unwrap().files[&format!("/o/r/{second}/demo.json")].clone();
+        state
+            .lock()
+            .unwrap()
+            .files
+            .insert(format!("/o/r/{missing}/demo.json"), protocol_manifest);
         let error = prepare_with(&root, input, true, LIMIT, &transport)
             .await
             .unwrap_err();
-        assert!(error.to_string().contains("artifacts not yet available"));
+        assert!(
+            error.to_string().contains("artifacts not yet available"),
+            "{error}"
+        );
         assert_eq!(active, fs::read(&pointer).unwrap());
         state
             .lock()
