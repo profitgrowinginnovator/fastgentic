@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import socket
 import sqlite3
-import sys
 import tempfile
 import time
 from urllib.request import urlopen
@@ -156,15 +155,15 @@ def dependencies(site):
         },
     ) as model, process(
         [
-            sys.executable,
-            root / "scripts/reference-examples/travel/mcp/peer.py",
+            "node",
+            root / "examples/travel/mcp/peer.mjs",
             work / "research.json",
         ],
         work / "research.log",
     ) as research, process(
         [
-            sys.executable,
-            root / "scripts/reference-examples/travel/mcp/peer.py",
+            "node",
+            root / "examples/travel/mcp/peer.mjs",
             work / "booking.json",
         ],
         work / "booking.log",

@@ -8,7 +8,6 @@ import secrets
 import socket
 import sqlite3
 import subprocess
-import sys
 import tempfile
 import time
 
@@ -19,7 +18,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 @contextmanager
 def peer(config, port):
-    with subprocess.Popen([sys.executable, Path(__file__).with_name("peer.py"), config]) as proc:
+    with subprocess.Popen(["node", Path(__file__).resolve().parents[4] / "examples/travel/mcp/peer.mjs", config]) as proc:
         try:
             for _ in range(100):
                 if proc.poll() is not None:
