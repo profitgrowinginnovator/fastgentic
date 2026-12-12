@@ -1,0 +1,62 @@
+deterministic plan {
+  "application_sha256": "70732d15054afa71db01847448e72406b2b2677243c29008483165d409700885",
+  "image": "europe-west1-docker.pkg.dev/example-project/qualification/fastgentic-test:75c61c33686ebb5ee8fc5f80f29e3ed743688c4245d626f70a1d737a760d2b83",
+  "ingress": "internal",
+  "initial_traffic": 0,
+  "network": null,
+  "placement_flags": [
+    "--min",
+    "0",
+    "--max",
+    "1"
+  ],
+  "project": "example-project",
+  "region": "europe-west1",
+  "release": "75c61c33686ebb5ee8fc5f80f29e3ed743688c4245d626f70a1d737a760d2b83",
+  "scheduler_job": "execution-tick",
+  "scheduler_target": "https://dispatcher.example.test/tick",
+  "schema": 1,
+  "secret_files": [
+    "/secrets/store/ca.der",
+    "/secrets/store/config.json",
+    "/secrets/store/password"
+  ],
+  "secret_versions": {
+    "/secrets/store/ca.der": "ref-2:1",
+    "/secrets/store/config.json": "ref-1:1",
+    "/secrets/store/password": "ref-0:1"
+  },
+  "service": "fastgentic-test",
+  "service_account": "runtime@example-project.iam.gserviceaccount.com",
+  "subnet": null
+}
+
+build f47bd80b8d3918c2bd6eaa0f949f88d682f440c3e067a633348d6fbbd9408270
+
+Copying blob sha256:a840dc2895e4fad2818f1924cbc18b764eedb5ef8e014ac085b9f70532578c48
+Copying blob sha256:621c35e751a51a9a9dc3e80aa0b7fe8be2a93402ea6ccd307d30852cd7776cda
+Copying blob sha256:b64fe4bb89ff075efc03878811052cbaf4f9dd891aed968e9ed6993fedf1f4a7
+Copying blob sha256:b5764396d8d3f88c6c91b8e97022f147ec721afcf85710d96775922e0df881af
+Copying blob sha256:275a30dd8ce958b21daa9ad962c6fbc09f98306ee2f486b65c9075dc257b1412
+Copying blob sha256:4d049f83d9cf21d1f5cc0e11deaf36df02790d0e60c1a3829538fb4b61685368
+Copying blob sha256:af5aa97ebe6ce1604747ec1e21af7136ded391bcabe4acef882e718a87c86bcc
+Copying blob sha256:6f1cdceb6a3146f0ccb986521156bef8a422cdbb0863396f7f751f575ba308f4
+Copying blob sha256:bd3cdfae1d3fdd83a2231d608969b38b82349777c2fff9a7c12d54f8ac5c9b38
+Copying blob sha256:4cde6b0bb6f50a5f255eef7b2a42162c661cf776b803225dcac9a659e396bb6b
+Copying blob sha256:ad51d0769d16ba578106a177987dfe3d2e02c1668c852b795b2f6b024068242a
+Copying blob sha256:f0e42608573850bddc6e1dcabb8a6ea34676a336964b3dbf006a4451f448be9f
+Copying blob sha256:0762a1f6557d1e88a761ab05aa7f65a10dc0e559913ea13befb873d907e1a396
+Copying blob sha256:eb7b5a19da3099c4f80908ddbf7078de1af8539077af1101c19e1eb587795ca4
+Copying blob sha256:31eacdff65db45cfe115d22046039c7ba3de4c356b5616fd6e2bd68b3ff7bf25
+Copying blob sha256:64a4236ce5c6e24ef4f2f81303dd695ba7e0e0906e27a9c52e99bebe4745abe4
+Copying blob sha256:2e7e048c8b43ab2a1f69ee041025502f890b3faaee2053015a3c3e7256d9ec25
+Copying blob sha256:2586688f2027b5d023a394eab6fc9fae5f5c1fe9cd4cf4da8c2b1eace1fd996f
+Copying blob sha256:4d0ef75c618bc6025391109ba91ef5059febeee6a69e64220afd22d2dad0cb8a
+Copying config sha256:f47bd80b8d3918c2bd6eaa0f949f88d682f440c3e067a633348d6fbbd9408270
+Writing manifest to image destination
+WARNING: image platform (linux/amd64) does not match the expected platform (linux/arm64)
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+Linux image ready; authenticated-store smoke {'execution': 'local-7-1797068878653536577', 'failure': None, 'output_json': '{"message":"hello"}', 'revision': 2, 'status': 'completed', 'subscription': None}
+WARNING: image platform (linux/amd64) does not match the expected platform (linux/arm64)
+curl: (7) Failed to connect to 127.0.0.1 port 49513 after 0 ms: Could not connect to server
+PostgreSQL checkpoint survived replacement; ready view returned 1 then 0 across resume; independently verified effects and receipts b'1|1'

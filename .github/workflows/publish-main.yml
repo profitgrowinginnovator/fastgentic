@@ -275,6 +275,9 @@ jobs:
   preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
     needs: [version, windows-grants, build, demo-publications]
+    concurrency:
+      group: cli-publication-${{ needs.version.outputs.version }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 15
@@ -367,8 +370,11 @@ jobs:
           test -x "$cli"
           scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [version, windows-grants, build, production-packaging]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
+    needs: [version, windows-grants, build, production-packaging, demo-publications]
+    concurrency:
+      group: cli-publication-${{ needs.version.outputs.version }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 25

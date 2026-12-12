@@ -1,0 +1,51 @@
+{
+  "platform": "macOS ARM64 with isolated Debian13 ARM64 VM and amd64 QEMU/podman",
+  "postgres": "17.12 TLS",
+  "tests": [
+    {
+      "command": "umask 077; LIMA_HOME=OWNED_VM python3 scripts/pr10/store-conformance.py",
+      "exit": 0,
+      "passed": 3
+    },
+    {
+      "command": "python3 scripts/pr13/image-test.py CANDIDATE_CLI",
+      "exit": 0,
+      "scope": "isolated candidate library metadata; full real PostgreSQL/image/restart/receipt test, not yet hosted release gate"
+    },
+    {
+      "command": "python3 scripts/pr10/build-native-tls.py --postgres",
+      "exit": 0,
+      "p3_only_wasi_imports": 19
+    },
+    {
+      "command": "python3 scripts/cargo-v4.py clippy --release --locked --target wasm32-wasip3 --manifest-path target/pr-10/postgres/Cargo.toml --offline -- -D warnings",
+      "exit": 0
+    },
+    {
+      "command": "cargo fmt --all -- --check",
+      "exit": 0
+    },
+    {
+      "command": "cargo audit --file scripts/pr10/postgres.lock --no-fetch --json",
+      "exit": 0,
+      "known_vulnerabilities": 0,
+      "advisories_in_local_snapshot": 1641
+    }
+  ],
+  "digests": {
+    "data": "96dce097e812a48ec189d471ca88e61d8d2e5927d97be7168fe365e885dbb133",
+    "local": "3204c13e73595df6721644820a89791c8d5f3cdb386ab576f19889b6111f9672",
+    "postgres": "a3593b677b676e2fd9f1d8a25edbd8c56e8fb91c037f8a8a303364f2539631ca",
+    "composed": "ab611cc85c019eec24f5a5a1a449daa0ff13319aaae8c2aaac95d1c13fbb0ce3"
+  },
+  "old_cloud_pin": "27ae91c37eb81098d3e6a3dea337ff6d13010f7eff4ee0f36d8a97b48564df0a",
+  "release_gate": "retained; source pin updated only after candidate conformance and image qualification",
+  "skipped": [
+    "hosted production-fixture and production-packaging pending",
+    "live cloud deployment not requested or performed"
+  ],
+  "notes": [
+    "cargo-audit does not accept --offline; corrected invocation uses --no-fetch and the existing local advisory snapshot.",
+    "Manifest licence inheritance and lock requirements repaired; locked rebuild reproduced the exact tested provider digest."
+  ]
+}
