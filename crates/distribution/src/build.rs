@@ -229,7 +229,7 @@ fn assemble(
     }
     for source in [
         Path::new("examples/travel"),
-        Path::new("examples/conveyancing/buyerfunding"),
+        Path::new("examples/house-buying/buyerfunding"),
     ] {
         let out = lib
             .join("examples")
@@ -280,17 +280,6 @@ fn assemble(
     tar.append_dir_all(".", release)?;
     tar.into_inner()?.finish()?;
     Ok(path)
-}
-
-struct WorkspaceVersions(Vec<(&'static str, Vec<u8>)>);
-impl Drop for WorkspaceVersions {
-    fn drop(&mut self) {
-        for (path, original) in self.0.drain(..) {
-            if let Err(err) = fs::write(path, original) {
-                eprintln!("Could not restore {path}: {err}");
-            }
-        }
-    }
 }
 
 // Only this approved Windows ownership overlay may differ from the frozen engine.
@@ -381,6 +370,27 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     if !TARGETS.contains(&target) {
         return Err("unsupported release target".into());
     }
+    // Publish the checked-in CLI version; never rewrite manifests while packaging.
+    let metadata: Value = serde_json::from_slice(&capture(Command::new("cargo").args([
+        "metadata",
+        "--locked",
+        "--no-deps",
+        "--format-version",
+        "1",
+    ]))?)?;
+    let package = metadata["packages"]
+        .as_array()
+        .and_then(|packages| {
+            packages
+                .iter()
+                .find(|package| package["name"] == "fastgentic")
+        })
+        .ok_or("CLI package absent from Cargo metadata")?;
+    if package["version"] != version {
+        return Err(
+            "release version must match the checked-in CLI Cargo.toml and Cargo.lock".into(),
+        );
+    }
     let host = String::from_utf8(capture(Command::new("rustc").arg("-vV"))?)?;
     if !host.lines().any(|s| s == format!("host: {target}")) {
         return Err("release build must run on its native target".into());
@@ -412,25 +422,6 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     };
     let linux = seed(LINUX, work)?;
     let base = mac.as_deref().unwrap_or(&linux);
-    // Build the operator CLI at the public version in a disposable CI checkout.
-    let mut originals = WorkspaceVersions(Vec::new());
-    for path in ["Cargo.toml", "Cargo.lock"] {
-        let bytes = fs::read(path)?;
-        let s = std::str::from_utf8(&bytes)?;
-        let old = "name = \"fastgentic\"\nversion = \"0.1.0\"";
-        let s = s.replace("\r\n", "\n");
-        if s.matches(old).count() != 1 {
-            return Err("expected a disposable checkout at workspace version 0.1.0".into());
-        }
-        originals.0.push((path, bytes));
-        fs::write(
-            path,
-            s.replace(
-                old,
-                &format!("name = \"fastgentic\"\nversion = \"{version}\""),
-            ),
-        )?;
-    }
     run(Command::new("cargo").args(["build", "--locked", "--release", "-p", "fastgentic"]))?;
     let native = Path::new("target/release");
     let suffix = std::env::consts::EXE_SUFFIX;

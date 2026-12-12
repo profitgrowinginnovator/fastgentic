@@ -58,21 +58,21 @@ mkdirSync(work, { mode: 0o700 });
 const willow = example === "buyerlegal";
 const caseId = willow ? "FG-CONV-001" : "case";
 const evidence = willow
-  ? join(root, "examples/conveyancing/buyerlegal/documents")
+  ? join(root, "examples/house-buying/buyerlegal/documents")
   : join(root, "docs/evidence/pr-09/editor");
 const firm = willow ? "willow-buyer-firm" : "firm";
 if (willow) {
-  const authored = read(join(root, "examples/conveyancing/application.json"));
+  const authored = read(join(root, "examples/house-buying/application.json"));
   authored.application_id = "buyerlegal";
   authored.version = "0.3.0";
   const original = sha(readFileSync(join(evidence, "original.docx")));
   if (original !== read(join(evidence, "editor.json")).original)
     throw Error("Original DOCX digest mismatch");
   const title = readFileSync(
-    join(root, "examples/conveyancing/knowledge/documents/title-register.md"),
+    join(root, "examples/house-buying/knowledge/documents/title-register.md"),
   );
   const source = read(
-    join(root, "examples/conveyancing/knowledge/documents/index.json"),
+    join(root, "examples/house-buying/knowledge/documents/index.json"),
   ).find((doc) => doc.id === "title-register");
   if (!source || sha(title) !== source.sha256)
     throw Error("Title register differs from its approved version");

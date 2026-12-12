@@ -1,7 +1,7 @@
 // Resume the ordinary audited gift-review flow from a committed assistant disclosure.
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { query } from "./price-delivery.mjs";
 export async function recoverGift(firm, case_id, revision) {
   const row = query(

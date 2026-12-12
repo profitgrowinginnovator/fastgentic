@@ -1,0 +1,15 @@
+{
+  "target_version": "0.3.0",
+  "manifest_lock_and_locked_metadata_match": true,
+  "formatting": "cargo fmt --all --check: exit0",
+  "distribution_tests": "cargo test --locked -p fastgentic-distribution:1passed",
+  "cli_tests": "cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo:21+2passed",
+  "clippy": "cargo clippy --locked -p fastgentic -p fastgentic-distribution --all-targets -- -D warnings:exit0",
+  "workflow_yaml": "Ruby YAML parse passed",
+  "signing_preflight": "real matching synthetic identity accepted; foreign root rejected; 3malformedlegacysecretinputs rejected",
+  "existing_release_identity": "localKeychain identity verified against unchangedrelease.pub; GitHubreleaseenvsecretrestored withoutprinting key",
+  "mismatched_version": "requested0.3.1 rejectedbefore downloads; Cargo.toml+lockhashes unchanged",
+  "readme": "Friendly product and demo guide;5nativecommandpairs,0.3.0/platform prerequisites,standardcargo binstallprimary;local linksverified;hello markersretained;sourcebuildinstructionspreservedin separate guide",
+  "remaining": "hostedcurrenthead checks +signedpublicdemoqualification +finalREADME/archiveclosure +actualv0.3.0previewpublication; stablegateintact",
+  "binstall": "Rootmetadata uses unchangedprovisionedkey andbinary-only pkg; CIpublication nowrequires signedBinstallinstallationofall6targetsusingbothrootandgeneratedmanifests (notyetexecutedonhostedrelease)."
+}

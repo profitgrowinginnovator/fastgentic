@@ -1,10 +1,21 @@
 [package]
 license.workspace = true
 name = "fastgentic"
-version = "0.1.0"
+version = "0.3.0"
 default-run = "fastgentic"
 edition = "2024"
 publish = false
+repository = "https://github.com/profitgrowinginnovator/fastgentic"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }{ binary-ext }"
+pkg-fmt = "bin"
+disabled-strategies = ["quick-install", "compile"]
+
+[package.metadata.binstall.signing]
+algorithm = "minisign"
+pubkey = "RWSxi+Bp0Zbwv+dZu3TQlP2yIb8z9NqXXQoAAiO9/arfwuYv+hucOTH/"
+file = "{ url }.sig"
 
 [dependencies]
 bytes.workspace = true

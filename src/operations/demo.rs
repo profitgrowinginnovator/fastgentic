@@ -2053,7 +2053,7 @@ mod recovery_tests {
         let unknown = valid.replace("native-worker", "shell");
         assert!(serde_json::from_str::<Manifest>(&unknown).is_err());
         for real in [
-            include_str!("../../examples/showcase/demo.json"),
+            include_str!("../../examples/house-buying/demo.json"),
             include_str!("../../examples/travel/demo.json"),
             include_str!("../../examples/explorer/demo.json"),
             include_str!("../../examples/invoice/demo.json"),

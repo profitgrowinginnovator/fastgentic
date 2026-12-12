@@ -1,7 +1,7 @@
 // Restart the listener and sender for each phase; duplicate delivery must converge.
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { sendMilestone } from "./send-milestone.mjs";
 import { milestonePeer } from "./milestone-receipt.mjs";
 import { query } from "./price-delivery.mjs";

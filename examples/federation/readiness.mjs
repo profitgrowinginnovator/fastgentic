@@ -4,9 +4,9 @@ import { generateKeyPairSync, createPublicKey } from "node:crypto";
 import { join } from "node:path";
 import { read } from "../travel/runtime.mjs";
 import { firmInbox, provisionConnection } from "./seller-inbox.mjs";
-import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
+import { recordInstaller } from "../house-buying/portal/record-installer.mjs";
 const address = { buyer: "127.0.0.1:49555", seller: "127.0.0.1:49556" };
-import { readinessSchema } from "../conveyancing/coordinator/readiness-message.mjs";
+import { readinessSchema } from "../house-buying/coordinator/readiness-message.mjs";
 export function readinessBinding(role, application) {
   const peer = role === "buyer" ? "seller" : "buyer";
   return {

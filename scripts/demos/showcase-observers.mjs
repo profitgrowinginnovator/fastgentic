@@ -1,7 +1,7 @@
 // Publisher build tooling. Generate the existing bounded signed read-only profiles.
 import {mkdirSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
-import {workspaces} from "../../examples/conveyancing/portal/visitor.mjs";
+import {workspaces} from "../../examples/house-buying/portal/visitor.mjs";
 import {prepareObserver,inspectionDeployment} from "../../examples/explorer/prepare.mjs";
 import {buildExplorer} from "../../examples/explorer/build.mjs";
 import {assets} from "../../examples/travel/runtime.mjs";

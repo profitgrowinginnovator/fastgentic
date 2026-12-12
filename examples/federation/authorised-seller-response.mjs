@@ -1,4 +1,4 @@
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 // Run at the seller firm. Only the countersigned case reference and authorised response leave its store.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";

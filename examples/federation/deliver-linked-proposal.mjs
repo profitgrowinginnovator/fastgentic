@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { host } from "../conveyancing/coordinator/session.mjs";
-import { transfer } from "../conveyancing/portal/proposal-delivery.mjs";
+import { host } from "../house-buying/coordinator/session.mjs";
+import { transfer } from "../house-buying/portal/proposal-delivery.mjs";
 
 import { read } from "../travel/runtime.mjs";
 import { linkedProposalRoute, proposalRoute } from "./linked-proposal.mjs";

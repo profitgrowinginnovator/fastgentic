@@ -1,6 +1,6 @@
 # Send a countersigned enquiry to another firm
 
-Use a completed [buyer-legal browser review](../conveyancing/portal/README.md). The buyer and independent reviewer must have approved at least one enquiry. Keep the original review execution ID. The sender checks the buyer's local execution record before contacting the seller.
+Use a completed [buyer-legal browser review](../house-buying/portal/README.md). The buyer and independent reviewer must have approved at least one enquiry. Keep the original review execution ID. The sender checks the buyer's local execution record before contacting the seller.
 
 From the repository root, prepare a fresh local seller workspace using the qualified example development toolchain.
 
@@ -9,8 +9,8 @@ npm ci --ignore-scripts --prefix examples/federation
 node examples/build.mjs travel
 node examples/build.mjs parallel
 node examples/build.mjs federation
-node examples/conveyancing/portal/seller-prepare.mjs willow-seller --federated-inbox
-node examples/conveyancing/portal/build.mjs willow-seller/web
+node examples/house-buying/portal/seller-prepare.mjs willow-seller --federated-inbox
+node examples/house-buying/portal/build.mjs willow-seller/web
 ```
 
 The setup creates a private, one-hour development profile. Provision the generated `willow-seller/buyer-peer.json` to the buyer worker as a private file. It authorises enquiries for one fictional case. The sender only needs its own review workspace and this file.
@@ -30,7 +30,7 @@ node examples/federation/buyer-enquiry.mjs willow-legal/buyerlegal REVIEW_EXECUT
 After the listener exits, exercise the seller and conveyancer roles in Chromium. The seller uploads the synthetic certificate and the conveyancer inspects it before authorising revision 3. The test writes a screenshot under `willow-seller/screenshots`.
 
 ```sh
-node examples/conveyancing/portal/seller-browser-check.mjs willow-seller --authorise-only
+node examples/house-buying/portal/seller-browser-check.mjs willow-seller --authorise-only
 ```
 
 These commands qualify local loopback delivery and the seller's human review. The bounded listener releases the private execution store before the browser gateway opens it.
@@ -47,8 +47,8 @@ node examples/federation/response-reader-check.mjs willow-seller authorised
 Use a completed buyer-funding proposal that is still proposed. The estate profile only records proposed prices on this route. It checks the next revision and stores a receipt keyed by the message ID.
 
 ```sh
-node examples/conveyancing/portal/portfolio-prepare.mjs willow-estate --federated-inbox
-node examples/conveyancing/portal/build.mjs willow-estate/web
+node examples/house-buying/portal/portfolio-prepare.mjs willow-estate --federated-inbox
+node examples/house-buying/portal/build.mjs willow-estate/web
 node examples/federation/receive-enquiries.mjs willow-estate 2 estatefirm
 ```
 
@@ -70,10 +70,10 @@ Start with an existing countersigned PR-18 buyer review. Prepare two fresh porta
 
 ```sh
 node examples/build.mjs federation
-node examples/conveyancing/portal/legal-prepare.mjs willow-buyer-review --federated-review
-node examples/conveyancing/portal/build.mjs willow-buyer-review/web
-node examples/conveyancing/portal/seller-prepare.mjs willow-seller-review --federated-inbox
-node examples/conveyancing/portal/build.mjs willow-seller-review/web
+node examples/house-buying/portal/legal-prepare.mjs willow-buyer-review --federated-review
+node examples/house-buying/portal/build.mjs willow-buyer-review/web
+node examples/house-buying/portal/seller-prepare.mjs willow-seller-review --federated-inbox
+node examples/house-buying/portal/build.mjs willow-seller-review/web
 node examples/federation/enquiry-roundtrip-check.mjs willow-legal/buyerlegal REVIEW_EXECUTION willow-buyer-review willow-seller-review reopen
 ```
 
@@ -96,8 +96,8 @@ Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome. For the signe
 Use the buyer legal workspace and its completed countersigned review from the conveyancing example. Select a review that requested the extension certificate. Prepare a fresh private seller directory for each journey. Run the following from the repository root with the federation assets built.
 
 ```sh
-node examples/conveyancing/portal/seller-prepare.mjs "$SELLER_PORTAL" --federated-inbox
-node examples/conveyancing/portal/build.mjs "$SELLER_PORTAL/web"
+node examples/house-buying/portal/seller-prepare.mjs "$SELLER_PORTAL" --federated-inbox
+node examples/house-buying/portal/build.mjs "$SELLER_PORTAL/web"
 node examples/federation/seller-task-check.mjs "$BUYER_LEGAL" "$REVIEW_EXECUTION" "$SELLER_PORTAL" complete
 ```
 
@@ -110,10 +110,10 @@ To exercise the estate decision receiver, run `node examples/federation/estate-c
 Start with a fresh federated estate portfolio in which the agent has circulated the buyer firm's £615,000 proposal using the estate browser check above. Build the audited workforce and federation assets. Prepare each client in its own private workspace and build the portal assets there.
 
 ```sh
-node examples/conveyancing/portal/funding-prepare.mjs willow-price-buyer --federated-inbox
-node examples/conveyancing/portal/seller-prepare.mjs willow-price-seller --federated-inbox
-node examples/conveyancing/portal/build.mjs willow-price-buyer/web
-node examples/conveyancing/portal/build.mjs willow-price-seller/web
+node examples/house-buying/portal/funding-prepare.mjs willow-price-buyer --federated-inbox
+node examples/house-buying/portal/seller-prepare.mjs willow-price-seller --federated-inbox
+node examples/house-buying/portal/build.mjs willow-price-buyer/web
+node examples/house-buying/portal/build.mjs willow-price-seller/web
 node examples/federation/human-price-check.mjs "$ESTATE_PORTAL" willow-price-buyer willow-price-seller
 ```
 
@@ -134,8 +134,8 @@ The buyer shares case day 30, the seller shares day 32, and the estate firm wait
 Prepare a fresh buyer workspace and run the signed gift-review form in the official MCP Apps host. Then use a buyer session to grant, revoke and renew consent before submitting the document and recovering the workforce review.
 
 ```sh
-node examples/conveyancing/portal/funding-prepare.mjs willow-gift --federated-inbox
-node examples/conveyancing/portal/build.mjs willow-gift/web
+node examples/house-buying/portal/funding-prepare.mjs willow-gift --federated-inbox
+node examples/house-buying/portal/build.mjs willow-gift/web
 node examples/federation/invoice-apps-check.mjs willow-gift gift
 node examples/federation/gift-assistant-check.mjs willow-gift --after-review-request
 ```
@@ -196,7 +196,7 @@ A federated visitor has a separate Ed25519 receipt key at each receiving firm. T
 With the conveyancing, advisory and federation example assets built and the local demo models installed, run the qualification from the checkout. Use a new private directory. The second argument to the check is the directory containing the installed public CLI.
 
 ```sh
-node examples/conveyancing/portal/workbench.mjs prepare willow-federated --federated
+node examples/house-buying/portal/workbench.mjs prepare willow-federated --federated
 node examples/federation/visitor-check.mjs willow-federated "$(dirname "$(command -v fastgentic)")"
 ```
 

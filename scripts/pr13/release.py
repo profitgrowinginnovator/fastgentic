@@ -104,7 +104,7 @@ for example in ("onboarding", "invoice"):
             copy(source, lib / "examples" / example / name)
 from record_template import package
 
-for source in (ROOT / "examples/travel", ROOT / "examples/conveyancing/buyerfunding"):
+for source in (ROOT / "examples/travel", ROOT / "examples/house-buying/buyerfunding"):
     package(source, lib / "examples" / source.name, lib / "registry")
 copy(ROOT / "LICENSE", dest / "LICENSE")
 from notices import collect

@@ -1,0 +1,73 @@
+2026-12-12T05:09:32.3205100Z {"passed":true,"phase":"completed","traveller_cannot_approve":true,"manager_approval":true,"model":"real pinned all-minilm embeddings","supplier":"simulated MCP; persisted native SQLite booking","screenshot":"/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-travel-qualification-rqs36soy/travel-native-completed.png"}
+2026-12-12T05:09:32.5180860Z {"demo": "travel", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-travel-qualification-rqs36soy", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T05:09:46.8435100Z {"passed":true,"backend":"real signed WASM/native host","topology":"edge-a / field-tech","unauthorized":401,"screenshot":"/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-network-qualification-_mvsl3e1/network-desk.png"}
+2026-12-12T05:09:46.8914350Z {"demo": "network", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-network-qualification-_mvsl3e1", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T05:10:59.3005660Z {"passed":true,"read_only":true,"unauthorized":401,"invoice":"real signed validation fixture","network":"real persisted delegated lookup","mocked_wasm":false}
+2026-12-12T05:10:59.4121730Z {"demo": "explorer", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-explorer-qualification-gz86cp9_", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T05:11:17.5312960Z {"passed":true,"signed_wasm":true,"missing_flag":"failed","provided_flag":"completed","unauthorized":401,"scope":"boolean validator; not independent human workforce approval"}
+2026-12-12T05:11:17.5892450Z {"demo": "invoice", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-invoice-qualification-4jlfgvey", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T05:11:55.0890600Z {"passed":true,"estate_agent":"real authenticated offer record","buyer":"separate browser principal; cannot record offer","backend":"native gateway / fresh native factory / signed WASM","screenshot":"/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-conveyancing-qualification-n5rxalbm/sale-authenticated.png"}
+2026-12-12T05:12:09.8635360Z estate_agent opened the shared sale local-70488-1797052329063443000
+2026-12-12T05:12:19.8566130Z buyer opened the shared sale local-70756-1797052339342032000
+2026-12-12T05:12:29.8259310Z seller opened the shared sale local-71022-1797052349327869000
+2026-12-12T05:12:41.3391940Z buyer_firm opened the shared sale local-71287-1797052360665217000
+2026-12-12T05:12:52.3442380Z seller_firm opened the shared sale local-71644-1797052371922154000
+2026-12-12T05:14:21.9367660Z Both independently downloaded client instructions delivered by the visitor launcher.
+2026-12-12T05:14:21.9369160Z Private gift execution local-72488-1797052405959447000 produced the claimed task local-72488-1797052405959447000 and seller access was rejected.
+2026-12-12T05:14:21.9370760Z {"passed":true,"participants":5,"client_signatures":"two independent browser-signed instructions delivered by the real bounded handoff carrier","gift":"real upload and qualified firm claim; cross-firm seller denied"}
+2026-12-12T05:15:22.1156480Z {"event":"contract-review-offered","http_status":200,"status":"waiting","failure":null,"duration_ms":51872}
+2026-12-12T05:15:39.6565490Z {"event":"buyer-wait-restart","label":"Contract review","pid_before":69598,"pid_after":75942,"generation":2,"restarted_at":"2026-12-12T05:15:31.205Z","execution":"local-74468-1797052478132568000","revision":2,"original_digest":"c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646","result":"retained"}
+2026-12-12T05:16:24.3687520Z Verified original DOCX 5007 bytes c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646
+2026-12-12T05:22:16.6854280Z Submitted version reopened [{"actor":"reviewer","action":"withdraw_submission","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"},{"actor":"peer","action":"request_revision","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}]
+2026-12-12T05:22:16.6857920Z Independent countersignature {"phase":"completed","reviewer":"reviewer","peer":"peer","reviewed":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}
+2026-12-12T05:22:16.6860190Z Original review local-74468-1797052478132568000 cancelled reviewer execution local-77701-1797052606705583000 completed reviewer execution local-78257-1797052629579926000 child child-62cf79570c3920f61ae4766ad20f873954a3d4b1c70c86b804dc2b0b9324f447
+2026-12-12T05:23:57.3197690Z {"passed":true,"inspector":{"sources":6,"controls":6,"unauthorized":401,"real_execution_graph":true},"legal":"real tracked DOCX, independent approval, signed model research, waiting task preserved across actual gateway restart","advice":"real Gemma and pinned embedding retrieval with cited source"}
+2026-12-12T05:24:31.9443560Z {"case_id":"FG-CONV-001","subject":"extension-certificate","review_task":"local-74468-1797052478132568000","revision":1}
+2026-12-12T05:24:43.1788780Z {"case_id":"FG-CONV-001","subject":"covenant-consent","review_task":"local-74468-1797052478132568000","revision":1}
+2026-12-12T05:27:35.5023660Z Three authenticated roles closed the covenant enquiry, rejected an unrelated attachment and preserved the open extension enquiry.
+2026-12-12T05:33:25.3669460Z Buyer firm closed the authorised enquiry local-1237-1797053604998483000
+2026-12-12T05:33:36.5122640Z Seller firm retrieved six signed enquiry revisions. Direct foreign history request denied.
+2026-12-12T05:35:33.0873380Z Delivered buyer-firm price proposal to the coordinator.
+2026-12-12T05:35:39.5998880Z Estate acknowledged the originating buyer proposal.
+2026-12-12T05:39:28.9753930Z The five-role visitor negotiated revision 2 at £615,000 with two signatures on local-4397-1797053772400300000
+2026-12-12T05:39:28.9760460Z Six public CLI gateways served the same navigation and distinct credential audiences from an unrelated working directory.
+2026-12-12T05:39:39.1485310Z Delivered the accepted revision to buyer funding.
+2026-12-12T05:41:14.5726680Z buyer shared price instruction from signed execution local-9672-1797054036973880000 ; estate status proposed
+2026-12-12T05:42:48.8214100Z seller shared price instruction from signed execution local-11172-1797054133748802000 ; estate status accepted
+2026-12-12T05:42:48.8217190Z Two human browser instructions. Three private deployments. One accepted revision and two distinct estate receipts after replay.
+2026-12-12T05:43:27.2134380Z buyer day 30 source local-12309-1797054189947779000 estate receipt 2745ad23c491ce6eb8f8516a4468ae4cf78217801caaaa6c2090b13272429c34 matched day null
+2026-12-12T05:44:25.0702540Z seller day 32 source local-13276-1797054246432998000 estate receipt d148384ad4e317a8638197a013c1919cfc8a8353e0d8332efbb631033ad7bf4f matched day null
+2026-12-12T05:45:26.1234010Z buyer day 32 source local-14248-1797054304502011000 estate receipt 45e946409ec6c88f683130e1c86cc50a8f37341cd9d00f69fc06f11f7a3a302e matched day 32
+2026-12-12T05:45:43.2919950Z Three authenticated client instructions, three estate receipts after duplicate delivery. Conflicting days remained pending; the buyer's amendment matched day 32.
+2026-12-12T05:47:24.7362290Z Funding officer confirmed three document digests for revision 2. Wrong revision rejected, buyer denied and three human reviews still outstanding.
+2026-12-12T05:50:59.4543950Z buyer local-17509-1797054498436794000 mortgage c1ad88897fc0e4328e51ace522ca6a69e8492e3fc68fb82e3bcf50fc246fcc0c generated tokens 73
+2026-12-12T05:50:59.4588020Z buyer_firm local-19783-1797054621953139000 gift 079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555 generated tokens 46
+2026-12-12T05:51:14.9755440Z Evidence ready for human review covenant_consent a8cfabfb9f126219e6e37be0ec20353e7db623d94b4d000ec244e8893fdc094f
+2026-12-12T05:51:29.5428730Z Evidence ready for human review missing_certificate f180660f882d33ffe4b881d17d2cc64aa17aef81a3996f4699f77a071424b30a
+2026-12-12T05:51:40.9394310Z Evidence ready for human review gifted_deposit 08fe8f2e72f2832e7a5320ba7fde5106ea5463f23ed0fd0259dda88fff2551d2
+2026-12-12T05:52:30.4363800Z buyer_firm missing_certificate Decision recorded · local-21660-1797054750076405000
+2026-12-12T05:52:49.3394540Z buyer_firm covenant_consent Decision recorded · local-21908-1797054768799034000
+2026-12-12T05:53:30.3428040Z aml_specialist gifted_deposit Decision recorded · local-22504-1797054809930733000
+2026-12-12T05:56:57.4148040Z Buyer and seller date proposals reconciled independently to case day 32 2
+2026-12-12T05:57:56.2030770Z Clerk reconciled revision 2 in the browser local-25710-1797055053589506000 ; duplicate and conflicting requests left one statement; buyer request denied.
+2026-12-12T05:59:13.3005730Z Verified legal authority buyer 4046d6819d49f63f7c75459b429e6feaf1da0e544fa7329fb1569f6216cb203d
+2026-12-12T06:00:15.9195520Z Verified legal authority seller c01e517aaa49f4f05faac37351d85c05adb1612b1f900f3a404deda28bec9b3a
+2026-12-12T06:00:59.2855590Z Demo completion clock recorded · local-28241-1797055258949935000
+2026-12-12T06:01:20.8911800Z Funds verification recorded · local-28492-1797055280257950000
+2026-12-12T06:02:26.4503810Z Browser payment hold blocked completion until independent verification
+2026-12-12T06:02:46.9938400Z Browser key handover pending revision 2 receipts 0
+2026-12-12T06:03:07.4674000Z Completion recorded · local-29908-1797055386983352000
+2026-12-12T06:03:28.2201120Z Browser key handover completed revision 2 receipts 1
+2026-12-12T06:03:38.6612190Z Browser key handover recovered revision 2 receipts 1
+2026-12-12T06:04:00.1270330Z Title registration recorded · local-30617-1797055439519819000
+2026-12-12T06:04:00.2520930Z exchanged 51d88b5b616c5ecc472d6acea544a9ff38f900c480f3ad918fe4095cbaafd990
+2026-12-12T06:04:00.2606320Z completed af7e361fa135d1542e0ddcf912348471689cce11c996535c609cd5f8c62fe2e2
+2026-12-12T06:04:00.2608000Z keys_released 65409e31eec4fca2c40d7fe52d9f4afb89156fe54f758c977418b7b60b5d2cbe
+2026-12-12T06:04:00.2617200Z registered 55b44335692193f1b72efcfab7b597bda3ae587ea1deccee8d7944b0bf915fe9
+2026-12-12T06:04:46.6065820Z {"case_id":"FG-CONV-001","day":32,"milestone_id":"a066f0fe9c55bdfddbd1b27275d50c4f1d602f873bd62dbccaa84d145e4232a4","phase":"exchanged","price_pence":61500000,"proposal_id":"local-3419-1797053717442189000","revision":2,"status":"accepted"}
+2026-12-12T06:05:18.7059490Z {"case_id":"FG-CONV-001","day":32,"milestone_id":"0de4cd6a6bfa18220c7557b27646b9910e562d2f9335ca004d033aeb42156823","phase":"completed","price_pence":61500000,"proposal_id":"local-3419-1797053717442189000","revision":2,"status":"accepted"}
+2026-12-12T06:05:18.7061440Z Replacement listeners acknowledged the two authorised milestones once each. Early completion was refused.
+2026-12-12T06:05:18.7670620Z {"independent_client_decisions":2,"verified_lawyer_signatures":2,"matched_remote_acknowledgements":2,"estate_milestones":2,"local_completion_events":4}
+2026-12-12T06:05:18.7673860Z The same visitor transaction completed bilateral readiness, exchange and estate acknowledgement.
+2026-12-12T06:05:18.8472370Z {"passed":true,"qualification":"complete original browser scenario continued from native-factory review","same_prepared_frontend_sha256":"eff20edd4f0105cb80673f3f5e65f2734de642b8f62287b2d63f2a9b65135418","source_automation":true,"manual_runtime_requires_node":false}
+2026-12-12T06:05:19.4650130Z {"demo": "conveyancing", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-conveyancing-qualification-n5rxalbm", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}

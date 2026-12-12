@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepare } from "../conveyancing/coordinator/session.mjs";
-import { pair } from "../conveyancing/portal/proposal-delivery.mjs";
+import { prepare } from "../house-buying/coordinator/session.mjs";
+import { pair } from "../house-buying/portal/proposal-delivery.mjs";
 import {
   linkedProposalRoute as route,
   installLinkedProposal,
@@ -23,7 +23,7 @@ const work = resolve(out),
 mkdirSync(work, { mode: 0o700 });
 const stage = mkdtempSync(join(work, "profile-"));
 const source = fileURLToPath(
-  new URL("../conveyancing/coordinator/", import.meta.url),
+  new URL("../house-buying/coordinator/", import.meta.url),
 );
 for (const file of [
   "schema.sql",

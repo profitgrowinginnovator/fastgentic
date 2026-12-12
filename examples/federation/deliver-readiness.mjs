@@ -5,7 +5,7 @@ import { read } from "../travel/runtime.mjs";
 import {
   recipient,
   readinessSchema,
-} from "../conveyancing/coordinator/readiness-message.mjs";
+} from "../house-buying/coordinator/readiness-message.mjs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 export async function deliverReadiness(proof, connection) {

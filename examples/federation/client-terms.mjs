@@ -2,7 +2,7 @@ import { preparedAddress } from "../demo-endpoint.mjs";
 import { installClientDates } from "./date-consent.mjs";
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
+import { recordInstaller } from "../house-buying/portal/record-installer.mjs";
 import { firmInbox, provisionConnection } from "./seller-inbox.mjs";
 
 export const clientRoles = {

@@ -13,7 +13,7 @@ execFileSync(process.execPath,[join(root,"scripts/demos/export-factory.mjs"),res
 mkdirSync(join(out,"bin"));mkdirSync(join(out,"services"));
 copyFileSync(resolve(cli),join(out,"bin/fastgentic"));
 const flags=["--compile","--trim","--no-compile-autoload-dotenv","--no-compile-autoload-bunfig","--no-compile-autoload-tsconfig","--no-compile-autoload-package-json","--disallow-code-generation-from-strings"];
-execFileSync(resolve(bun),["build",...flags,join(root,"examples/showcase/prepared/worker.mjs"),"--outfile",join(out,"bin/conveyancing-worker")],{stdio:"inherit",timeout:180000});
+execFileSync(resolve(bun),["build",...flags,join(root,"examples/house-buying/prepared/worker.mjs"),"--outfile",join(out,"bin/conveyancing-worker")],{stdio:"inherit",timeout:180000});
 const sha=path=>createHash("sha256").update(readFileSync(path)).digest("hex");
 writeFileSync(join(out,"runtime.json"),JSON.stringify({schema_version:1,kind:"prepared-demo-runtime",platform:"macos-arm64",binaries:Object.fromEntries(["fastgentic-host","fastgentic-compiler"].map(n=>[n,sha(join(out,"libexec/fastgentic",n))]))}));
 writeFileSync(join(out,"services/factory.json"),JSON.stringify({kind:"workspace-factory",recipe:"factory.json"}));
@@ -21,11 +21,11 @@ writeFileSync(join(out,"services/models.json"),JSON.stringify({kind:"ollama",mod
 writeFileSync(join(out,"services/website.json"),JSON.stringify({kind:"conveyancing-website",endpoint_aliases:{p49328:"p49273"}}));
 const runtime=resolve(release(),"../..");cpSync(join(runtime,"notices"),join(out,"notices"),{recursive:true});
 mkdirSync(join(out,"notices/bun"),{recursive:true});copyFileSync(resolve(notices),join(out,"notices/bun/LICENSE.md"));
-execFileSync(resolve(bun),["build",join(root,"examples/showcase/prepared/worker.mjs"),"--target=bun","--outfile",join(out,"notices/bun/worker.bundle.mjs")],{stdio:"inherit",timeout:180000});
+execFileSync(resolve(bun),["build",join(root,"examples/house-buying/prepared/worker.mjs"),"--target=bun","--outfile",join(out,"notices/bun/worker.bundle.mjs")],{stdio:"inherit",timeout:180000});
 writeFileSync(join(out,"notices/bun/RELINK.md"),`The worker embeds Bun 1.4.5 and JavaScriptCore. See LICENSE.md for all upstream notices and LGPL relinking requirements.\n\nApplication source is bundled in worker.bundle.mjs and in this Fastgentic source snapshot. Bun source: https://github.com/oven-sh/bun/tree/bun-v1.4.5 . Follow the upstream LICENSE.md instructions to rebuild Bun with modified JavaScriptCore, then run the rebuilt Bun with:\n\nbun build ${flags.join(" ")} worker.bundle.mjs --outfile conveyancing-worker\n\nThis permits replacement/relinking of the runtime; it is not an MIT-only binary.\n`);
 copyFileSync(join(root,"scripts/demos/toolchain.json"),join(out,"notices/demo-toolchain.json"));copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));
-cpSync(join(root,"examples/conveyancing/buyerlegal/documents"),join(out,"samples/contract"),{recursive:true});
-cpSync(join(root,"examples/conveyancing/knowledge/documents"),join(out,"samples/case"),{recursive:true});
-modelMetadata(out,"examples/showcase/demo.json");
+cpSync(join(root,"examples/house-buying/buyerlegal/documents"),join(out,"samples/contract"),{recursive:true});
+cpSync(join(root,"examples/house-buying/knowledge/documents"),join(out,"samples/case"),{recursive:true});
+modelMetadata(out,"examples/house-buying/demo.json");
 npmNotices(out);
 console.log(JSON.stringify({output:out,manual_requires_node:false,manual_requires_python:false,embedded_javascript_runtime:"Bun 1.4.5; signed worker artifact",generic_platform:"Rust"}));

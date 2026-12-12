@@ -82,7 +82,7 @@ save("sbom.cdx.json", {"bomFormat": "CycloneDX", "specVersion": "1.5", "version"
 subjects = [root / "Cargo.lock", *(root / folder / "package-lock.json" for folder in locks),
             (args.runtime / "runtime.json" if (args.runtime / "runtime.json").exists() else root / "target/pr-20/source-runtime.json"), args.runtime / "bin/fastgentic",
             *(args.runtime / "libexec/fastgentic" / name for name in ["fastgentic-host", "fastgentic-compiler"]),
-            *(root / "examples/showcase" / name for name in ["flagship.json", "scenarios.json"])]
+            *(root / "examples/house-buying" / name for name in ["flagship.json", "scenarios.json"])]
 save("source-provenance.json", {"kind": "local-source-qualification", "signed_attestation": False,
                                "platform": "aarch64-apple-darwin", "files": {str(path.relative_to(root)): digest(path) for path in subjects},
                                "notes": "Unborn local repository; no commit or published-build provenance claimed. Registry checksums and npm tarball integrity come from the locks."})

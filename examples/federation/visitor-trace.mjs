@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { read } from "../travel/runtime.mjs";
-import { verifyAcknowledgement } from "../conveyancing/coordinator/readiness-authority.mjs";
+import { verifyAcknowledgement } from "../house-buying/coordinator/readiness-authority.mjs";
 import { query } from "./price-delivery.mjs";
 export function verifyVisitorTrace(root) {
   const coordinator = join(root, "sale/coordinator"),

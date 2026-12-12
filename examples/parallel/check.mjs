@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { write } from "../travel/runtime.mjs";
-import { deployFirm, host } from "../conveyancing/deploy.mjs";
+import { deployFirm, host } from "../house-buying/deploy.mjs";
 process.umask(0o077);
 const temp = mkdtempSync(join(tmpdir(), "fg-join-")),
   source = join(temp, "spec"),

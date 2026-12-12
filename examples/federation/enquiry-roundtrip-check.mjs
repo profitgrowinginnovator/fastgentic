@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 const [source, task, buyerRoot, sellerRoot, choice = "reopen"] =
   process.argv.slice(2);
 if (!sellerRoot || !["accept", "reopen"].includes(choice))
@@ -41,7 +41,7 @@ const sellerState = join(seller, "state/executions.sqlite"),
 const buyerState = join(buyer, ".fastgentic/fixture/state/executions.sqlite"),
   buyerBusiness = join(buyer, ".fastgentic/fixture/sql/business.sqlite");
 const { approvedReviewEnquiries } =
-  await import("../conveyancing/portal/enquiry-delivery.mjs");
+  await import("../house-buying/portal/enquiry-delivery.mjs");
 const request = approvedReviewEnquiries(source, task);
 await Promise.all([
   listen("a2a_peer", "a2a", "127.0.0.1:49539", 1 + request.enquiries.length),
@@ -50,7 +50,7 @@ await Promise.all([
 console.log(
   (
     await run(
-      "../conveyancing/portal/seller-browser-check.mjs",
+      "../house-buying/portal/seller-browser-check.mjs",
       sellerRoot,
       "--authorise-only",
     )

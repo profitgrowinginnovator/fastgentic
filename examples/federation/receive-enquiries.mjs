@@ -1,6 +1,6 @@
 // Run one fresh, signed A2A listener per HTTP request for the local qualification.
 import { join, resolve } from "node:path";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 const [root, requests, firmName = "sellerfirm"] = process.argv.slice(2);
 const count = Number(requests);

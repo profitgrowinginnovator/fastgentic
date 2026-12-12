@@ -1,0 +1,14 @@
+{
+  "source_commit": "24adba43ef5a161567f07a5a91661b1cd36a2d8cf0688e23a1be2992bab572df",
+  "run_id": 48926933410,
+  "job_id": 150492015151,
+  "platform": "macos-15-arm64",
+  "all_five_real_websites_passed": true,
+  "complete_conveyancing_passed": true,
+  "service_path": "/usr/bin:/bin; no separately installed Node/Python/Bun",
+  "source_automation": "Node/Playwright CI only",
+  "codeql_rust": "success, analysis2380980720",
+  "publication": "FAILED before signing: existing GitHub release secret rejected encoding; public GitHub prepare/run NOT YET qualified",
+  "same_frontend_sha256": "eff20edd4f0105cb80673f3f5e65f2734de642b8f62287b2d63f2a9b65135418",
+  "qualification_finished_utc": "2026-12-12T06:05:19Z"
+}

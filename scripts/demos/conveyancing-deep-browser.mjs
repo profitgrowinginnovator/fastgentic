@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync,writeFileSync} from "node:fs";
 import {join,resolve} from "node:path";
 import {createRequire} from "node:module";
-import {checkLegalReview} from "../../examples/conveyancing/portal/legal-browser-check.mjs";
+import {checkLegalReview} from "../../examples/house-buying/portal/legal-browser-check.mjs";
 const sdk=createRequire(new URL("../../sdk/package.json",import.meta.url));
 const session=resolve(process.argv[2]),launch=JSON.parse(readFileSync(join(session,"website-launch.json")));
 const root=join(session,"workspace"),operator=readFileSync(join(session,"credentials/explorer/operator"),"utf8");

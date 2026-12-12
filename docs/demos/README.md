@@ -16,6 +16,8 @@ Publish model metadata as exact Ollama manifest SHA-256, total manifest/config/l
 
 ## Publication and trust
 
+The public CLI release version comes from the root `Cargo.toml` package version and its matching `Cargo.lock` entry. Bump those together for a new release; commits do not automatically increment the public patch number. Packaging refuses a requested version that differs from the checked-in CLI, and existing version tags cannot be moved to a different commit. Demo publication sequences remain independent of CLI semantic versions.
+
 Sources are `github:OWNER/REPOSITORY@REF:PATH` or `https://github.com/OWNER/REPOSITORY/blob/REF/PATH`. Use `github:` for slash-containing refs. A branch/tag resolves once through GitHub's bounded commits API. All subsequent source reads use that immutable 40- or 64-digit SHA. Run, doctor, versions and sessions do not fetch GitHub. Offline operation means selecting an already prepared installation, not claiming that an offline prepare checked a branch.
 
 The separate `demo-publications` transport branch contains `COMMIT/DEMO/PLATFORM.json` and `objects/SHA256`. It is not a trust root. Legacy Ed25519 Minisign metadata (`minisign -Sl`) binds repository, commit, manifest path/hash, tracked source/build/dependency input digest, platform, monotonic sequence, expiry and every artifact size/hash. The CLI provisions `scripts/binstall/release.pub`; arbitrary manifest keys, HTTPS alone and unauthenticated hashes cannot authorize execution. Key replacement/revocation requires an authenticated CLI update. This version has one provisioned root and no independent online revocation feed.
@@ -47,17 +49,19 @@ Repeat prepare rehashes cached artifacts/models and repairs corrupt model object
 
 Use `--no-open` to print the URL without launching a browser. Manual use requires no Playwright/Chromium. Native prepared autoplay is not implemented; the separately qualified source autoplay uses Node/Playwright and remains linked from each source README. A brief tour is not the complete approximately 50-minute conveyancing journey.
 
-For conveyancing, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials conveyancing SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication.
+For conveyancing, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication. Operator/gateway bearer tokens are ephemeral and are reissued after restart; retrieve the current operator credential again while the session is running. Durable participant signing identities, role grants, case state and artifact pins are retained.
 
 `doctor` reports the verified installation path. Synthetic upload documents are under `files/samples/contract` and `files/samples/case` in the conveyancing installation. Client signing keys remain in the private session's `workspace/sale/credentials/ROLE.pk8`, never in published artifacts. Use the original signing form, then import its downloaded JSON through the declared action:
 
 ```sh
-fastgentic demo actions conveyancing
-fastgentic demo action conveyancing SESSION_ID import-instruction --input buyer-instruction.json
-fastgentic demo action conveyancing SESSION_ID lawyer-request --input request.json --output pinned-request.json
-fastgentic demo action conveyancing SESSION_ID import-legal-authority --input buyer-exchange-authority.json
+fastgentic demo actions house-buying
+fastgentic demo action house-buying SESSION_ID import-instruction --input buyer-instruction.json
+fastgentic demo action house-buying SESSION_ID lawyer-request --input request.json --output pinned-request.json
+fastgentic demo action house-buying SESSION_ID import-legal-authority --input buyer-exchange-authority.json
 ```
 
 `request.json` names a role and accepted revision, for example `{"role":"buyer","revision":1}`. A pinned request is unsigned: the client must inspect and sign it in the original portal with their own key. Importing a file never creates approval. The existing carrier delivers only verified completed human operations and records receipts in the private session.
+
+A corrupt or incomplete existing version is refused rather than overwritten. Restore that original version directory from a known-good backup; `doctor` reports its location. Repeating `prepare` does not repair an existing corrupt immutable tree. If the entire directory is missing, preparing its pinned source commit restores the same installation only while the original signed publication is still available. A refreshed publication can have a different installation ID even when its artifact bytes are unchanged; retain the original installation/metadata with resumable cases instead of substituting that newer ID.
 
 There is no automatic removal/GC command. Stop a session, back up its private directory, and retain the original referenced installation and shared model objects if it must remain resumable. Explicitly deleting a demo directory destroys that demo's cases. Do not delete shared objects while any retained demo/version/session may reference them.

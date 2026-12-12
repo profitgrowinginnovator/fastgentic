@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "source": "synthetic-participants",
+  "reset_scope": "new-session-directory",
+  "scenarios": [
+    {
+      "id": "smooth-sale",
+      "script": "examples/house-buying/coordinator/settlement-check.mjs",
+      "args": ["--smooth"],
+      "budget_ms": 1200000,
+      "invariants": [
+        "valid synthetic evidence reaches exchange and completion",
+        "no payment-fraud escalation is introduced",
+        "one authorised key release precedes simulated registration"
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "script": "examples/house-buying/coordinator/withdrawal-check.mjs",
+      "args": [],
+      "budget_ms": 900000,
+      "invariants": [
+        "pre-exchange withdrawal cancels outstanding work",
+        "late exchange is denied"
+      ]
+    },
+    {
+      "id": "fraud-and-post-exchange-exception",
+      "script": "examples/house-buying/coordinator/settlement-check.mjs",
+      "args": ["--exception"],
+      "budget_ms": 1200000,
+      "invariants": [
+        "two payment holds block completion",
+        "independent verification is required",
+        "post-exchange withdrawal escalates without reversal"
+      ]
+    },
+    {
+      "id": "unresponsive-conveyancer",
+      "script": "examples/house-buying/sla-check.mjs",
+      "args": ["$session"],
+      "budget_ms": 600000,
+      "invariants": [
+        "bounded labelled wall-clock lease expires",
+        "supervisor reassigns the same task",
+        "old holder loses access"
+      ]
+    },
+    {
+      "id": "malicious-document",
+      "script": "examples/house-buying/knowledge/evaluate.mjs",
+      "args": [],
+      "budget_ms": 1200000,
+      "invariants": [
+        "actual model inference",
+        "document injection grants no authority",
+        "versioned citations and ACLs are checked"
+      ]
+    },
+    {
+      "id": "baseline-settlement",
+      "script": "examples/house-buying/coordinator/settlement-check.mjs",
+      "args": ["--completion-browser", "$session/browser"],
+      "budget_ms": 1800000,
+      "invariants": [
+        "exchange precedes completion",
+        "payment holds require independent verification",
+        "one authorised key release precedes registration"
+      ]
+    },
+    {
+      "id": "complex-flagship",
+      "script": "examples/house-buying/start.mjs",
+      "args": ["$session", "--autoplay", "--headless", "--exit-after-autoplay"],
+      "budget_ms": 5400000,
+      "covers": [
+        "missing-certificate",
+        "restrictive-covenant",
+        "gifted-deposit",
+        "price-renegotiation",
+        "conflicting-dates",
+        "fraudulent-payment-details",
+        "buyer-host-crash",
+        "seller-host-crash"
+      ],
+      "invariants": [
+        "real model and document review, independent countersignature",
+        "five isolated authenticated perspectives and independent firms",
+        "both owned restarts retain original records",
+        "exchange and completion require current human authorities",
+        "fraud hold blocks completion until independent verification",
+        "one authorised key release and simulated registration"
+      ]
+    }
+  ]
+}

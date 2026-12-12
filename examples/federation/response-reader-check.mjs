@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 const [path, phase] = process.argv.slice(2);
 if (!path || !["pending", "authorised"].includes(phase))

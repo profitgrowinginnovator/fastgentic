@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
+import { recordInstaller } from "../house-buying/portal/record-installer.mjs";
 export const linkedProposalRoute = "receive_linked_proposal";
 export function proposalRoute(routes) {
   return ["record_buyer_offer", linkedProposalRoute, "receive_proposal"].find(

@@ -6,7 +6,7 @@ from pathlib import Path
 def save_draft(root, definition, view, commit):
     from playwright.sync_api import sync_playwright
 
-    files = root / "examples/conveyancing/workspace"
+    files = root / "examples/house-buying/workspace"
     catalogue = definition["ui"]["review"]
     assets = {n: (files / n).read_text() for n in catalogue["resources"]}
     chrome = next((root / "target/pr-08/browsers").rglob("chrome-headless-shell"))
