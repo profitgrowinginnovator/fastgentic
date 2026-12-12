@@ -102,7 +102,7 @@ async fn invoke(
     }
     panic!("unexpected SQL execution status {:?}", row.status)
 }
-pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
+pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, plaintexts: &[&str]) {
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
     let key = SigningKey::from_bytes(&[42; 32]);
@@ -279,8 +279,48 @@ pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
     let restored: Envelope =
         serde_json::from_str(stored["results"][0]["rows"][0][3].as_str().unwrap()).unwrap();
     assert_eq!(restored.ciphertext_base64, first.ciphertext_base64);
+    let rewrap_grant = fastgentic_value_secrets::Grant {
+        actor: actor.into(),
+        scope: first.metadata.scope.clone(),
+        names: [name.clone()].into(),
+        operations: [fastgentic_value_secrets::Operation::Rewrap].into(),
+    };
+    let stored_rewrap = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.rewrap(&rewrap_grant, actor, 1, rewrapped).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(
+        stored_rewrap["results"][0]["rows"],
+        json!([[2, 1, "present"]])
+    );
+    let mut tampered = rewrapped.clone();
+    tampered.nonce_hex.replace_range(
+        ..2,
+        if &rewrapped.nonce_hex[..2] == "00" {
+            "01"
+        } else {
+            "00"
+        },
+    );
+    let denied = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.rewrap(&rewrap_grant, actor, 2, &tampered).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(denied["results"][0]["rows"], json!([]));
     let request = binding
-        .change(&admin, actor, 1, 1, &next.metadata, Some(next))
+        .change(&admin, actor, 2, 1, &next.metadata, Some(next))
         .unwrap();
     let (a, b) = tokio::join!(
         invoke(&kernel, &store, tenant, scopes.clone(), request.clone()),
@@ -290,7 +330,7 @@ pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
     assert_eq!(
         results
             .iter()
-            .filter(|v| v["results"][0]["rows"] == json!([[2, 2, "present"]]))
+            .filter(|v| v["results"][0]["rows"] == json!([[3, 2, "present"]]))
             .count(),
         1
     );
@@ -310,11 +350,11 @@ pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
             &store,
             tenant,
             scopes.clone(),
-            binding.change(&admin, actor, 2, 2, &removed, None).unwrap(),
+            binding.change(&admin, actor, 3, 2, &removed, None).unwrap(),
         )
         .await,
     );
-    assert_eq!(removal["results"][0]["rows"], json!([[3, 3, "removed"]]));
+    assert_eq!(removal["results"][0]["rows"], json!([[4, 3, "removed"]]));
     let tombstone = value(
         invoke(
             &kernel,
@@ -327,7 +367,7 @@ pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
     );
     assert_eq!(
         tombstone["results"][0]["rows"],
-        json!([[3, 3, "removed", ""]])
+        json!([[4, 3, "removed", ""]])
     );
     let events = value(
         invoke(
@@ -343,8 +383,9 @@ pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
         events["results"][0]["rows"],
         json!([
             [1, 1, 1, "present", "add"],
-            [2, 2, 2, "present", "update"],
-            [3, 3, 3, "removed", "remove"]
+            [2, 2, 1, "present", "rewrap"],
+            [3, 3, 2, "present", "update"],
+            [4, 4, 3, "removed", "remove"]
         ])
     );
     let mut denied = runtime;
@@ -356,7 +397,7 @@ pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
             row.get(0)
         })
         .unwrap();
-    assert_eq!(count, 3);
+    assert_eq!(count, 4);
     drop(database);
     for directory in [business.path(), journal.path()] {
         for entry in std::fs::read_dir(directory).unwrap() {

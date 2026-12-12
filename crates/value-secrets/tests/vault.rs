@@ -127,7 +127,7 @@ async fn exercise(sql: bool) {
     )
     .await;
     admin(&client,&base,&root,"sys/policies/acl/fixture-envelope",json!({"policy":"path \"transit/keys/envelope\" { capabilities = [\"read\"] }\npath \"transit/encrypt/envelope\" { capabilities = [\"update\"] }\npath \"transit/decrypt/envelope\" { capabilities = [\"update\"] }\npath \"transit/rewrap/envelope\" { capabilities = [\"update\"] }"})).await;
-    let issued=admin(&client,&base,&root,"auth/token/create",json!({"policies":["fixture-envelope"],"no_default_policy":true,"ttl":"120s","renewable":false})).await;
+    let issued=admin(&client,&base,&root,"auth/token/create",json!({"policies":["fixture-envelope"],"no_default_policy":true,"ttl":"300s","renewable":false})).await;
     let token = Zeroizing::new(issued["auth"]["client_token"].as_str().unwrap().to_owned());
     let metadata = Metadata {
         schema_version: 1,
@@ -272,7 +272,13 @@ async fn exercise(sql: bool) {
         b"new fictional value"
     );
     if sql {
-        signed_sql::qualify(&sealed, &changed, &[secret, "new fictional value"]).await;
+        signed_sql::qualify(
+            &sealed,
+            &rewrapped,
+            &changed,
+            &[secret, "new fictional value"],
+        )
+        .await;
     }
     let untrusted = VaultTransit::new(&base, "envelope", 2, None, false).unwrap();
     assert!(matches!(

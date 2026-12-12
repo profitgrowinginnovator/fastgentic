@@ -7,13 +7,14 @@ use fastgentic_provider_contracts::{
 };
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-const STATEMENTS: [&str; 8] = [
+const STATEMENTS: [&str; 9] = [
     "values_create",
     "values_audit",
     "values_added",
     "values_changed",
     "values_add",
     "values_change",
+    "values_rewrap",
     "values_get",
     "values_events",
 ];
@@ -45,7 +46,8 @@ impl StoreBinding {
         [
             ("values_create",create),("values_audit",audit.into()),("values_added",trigger("INSERT")),("values_changed",trigger("UPDATE")),
             ("values_add",format!("INSERT INTO scoped_values(project,environment,application,tenant,name,record_revision,value_version,state,envelope,actor,operation) VALUES('{}','{}','{}','{}',?1,1,1,'present',?2,?3,'add') ON CONFLICT(name) DO NOTHING RETURNING record_revision,value_version,state",s.project,s.environment,s.application,s.tenant)),
-            ("values_change","UPDATE scoped_values SET record_revision=?2,value_version=?3,state=?4,envelope=?5,actor=?6,operation=?7 WHERE name=?1 AND record_revision=?8 AND value_version=?9 AND ?2=?8+1 AND ((?7='rewrap' AND state='present' AND ?4='present' AND ?3=?9) OR (?7='update' AND ?4='present' AND ?3=?9+1) OR (?7='remove' AND state='present' AND ?4='removed' AND ?3=?9+1)) RETURNING record_revision,value_version,state".into()),
+            ("values_change","UPDATE scoped_values SET record_revision=?2,value_version=?3,state=?4,envelope=?5,actor=?6,operation=?7 WHERE name=?1 AND record_revision=?8 AND value_version=?9 AND ?2=?8+1 AND ((?7='update' AND ?4='present' AND ?3=?9+1) OR (?7='remove' AND state='present' AND ?4='removed' AND ?3=?9+1)) RETURNING record_revision,value_version,state".into()),
+            ("values_rewrap","UPDATE scoped_values SET record_revision=?2,envelope=?3,actor=?4,operation='rewrap' WHERE name=?1 AND record_revision=?5 AND value_version=?6 AND state='present' AND ?2=?5+1 AND json_extract(envelope,'$.ciphertext_base64')=json_extract(?3,'$.ciphertext_base64') AND json_extract(envelope,'$.nonce_hex')=json_extract(?3,'$.nonce_hex') AND json_extract(envelope,'$.algorithm')=json_extract(?3,'$.algorithm') AND json_extract(envelope,'$.metadata')=json_extract(?3,'$.metadata') RETURNING record_revision,value_version,state".into()),
             ("values_get","SELECT record_revision,value_version,state,COALESCE(envelope,'') AS envelope FROM scoped_values WHERE name=?1".into()),
             ("values_events","SELECT sequence,record_revision,value_version,state,operation FROM scoped_value_events WHERE name=?1 AND sequence>?2 ORDER BY sequence LIMIT 64".into()),
         ].into_iter().map(|(name,sql)|(name.into(),sql)).collect()
@@ -158,6 +160,40 @@ impl StoreBinding {
                 "update"
             },
         )
+    }
+    /// Separate SQL capability: rewrap cannot alter ciphertext, nonce, metadata
+    /// or value version, even if a caller bypasses this native request builder.
+    pub fn rewrap(
+        &self,
+        grant: &crate::Grant,
+        actor: &str,
+        expected_revision: u64,
+        envelope: &Envelope,
+    ) -> Result<Value, Error> {
+        grant.authorize(actor, &envelope.metadata, crate::Operation::Rewrap)?;
+        self.metadata(&envelope.metadata)?;
+        identifier(actor).map_err(|_| Error::InvalidInput)?;
+        if expected_revision == 0 || expected_revision >= i64::MAX as u64 {
+            return Err(Error::Exhausted);
+        }
+        let value = self.envelope(envelope)?;
+        Ok(current(query(
+            "values_rewrap",
+            vec![
+                json!(envelope.metadata.name),
+                json!(expected_revision + 1),
+                json!(value),
+                json!(actor),
+                json!(expected_revision),
+                json!(envelope.metadata.version),
+            ],
+            false,
+            &[
+                ("record_revision", "integer"),
+                ("value_version", "integer"),
+                ("state", "text"),
+            ],
+        )))
     }
     fn change_query(
         &self,
