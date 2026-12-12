@@ -1,0 +1,17 @@
+{
+  "status": "qualification retry pending; not a publication pass",
+  "main_commit": "ab8c6b352b02b34447dcf88762be62e8c626bdb4296a312a977d0166786da8e8",
+  "run": 48898237193,
+  "job": 150393921580,
+  "passed": [
+    "all six native installers",
+    "all five fresh demo package assemblies",
+    "exact model verification",
+    "authenticated sale/browser principal separation",
+    "five participant intake and independent signed handoffs"
+  ],
+  "failure": "legal-browser-check.mjs locator(code) timed out after 150000ms; backend result unavailable in this log",
+  "repair": "Wait for the actual initial review HTTP response, assert HTTP200/waiting/exact subscription, report status/failure/duration, and permit bounded gateway180s/SDK190s to finish before browser210s timeout. No production timeout or approval assertion changed.",
+  "local_fresh_case": "Fresh same-platform packaged case opened review and retained exact waiting execution/revision/digest across an actual gateway restart; full run continuing.",
+  "remaining": "Hosted complete browser/model qualification and signed public GitHub prepare/run remain required before README acceptance/archive/release."
+}
