@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
       - id: compute
         run: |
-          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # Publish the preview only after the new public workflow is verified,
@@ -258,10 +258,12 @@ jobs:
           test -n "$ollama"
           echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
           brew install minisign
+      - name: Compile the native signing command without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Verify the existing release signing identity before building
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: python3 scripts/distribution/check_signing.py
+        run: ./target/debug/fastgentic-distribution check-signing
       - name: Build the pinned source runtime and native domain worker
         run: |
           python3 scripts/pr20-bootstrap-source.py target/demo-source-runtime
@@ -328,10 +330,12 @@ jobs:
           path: dist/main
           merge-multiple: true
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Compile the native signing command without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Sign and verify the six native preview assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
+        run: ./target/debug/fastgentic-distribution sign dist/main ${{ needs.version.outputs.version }}
       - name: Install the pinned cargo-binstall validator
         run: |
           curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
@@ -426,10 +430,12 @@ jobs:
           path: dist/main
           merge-multiple: true
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Compile the native signing command without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Sign and verify the qualified release assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
+        run: ./target/debug/fastgentic-distribution sign dist/main ${{ needs.version.outputs.version }}
       - name: Install the pinned cargo-binstall validator
         run: |
           curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"

@@ -14,6 +14,7 @@ mod build;
 mod publish;
 mod sdk;
 mod service_check;
+mod signing;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPO: &str = "profitgrowinginnovator/fastgentic";
 const BASE: &str = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb";
@@ -39,6 +40,13 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Verify the existing release identity before expensive qualification.
+    CheckSigning,
+    /// Sign and verify the complete native asset set with the existing identity.
+    Sign {
+        directory: PathBuf,
+        version: String,
+    },
     /// Qualify the installed local service without any tools on PATH.
     CheckService {
         asset: PathBuf,
@@ -170,6 +178,11 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::CheckSigning => signing::preflight(),
+        Action::Sign { directory, version } => {
+            supported_version(&version)?;
+            signing::sign(&directory, &version)
+        }
         Action::CheckService { asset } => service_check::check(&asset),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
