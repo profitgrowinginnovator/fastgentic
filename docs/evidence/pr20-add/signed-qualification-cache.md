@@ -53,3 +53,10 @@ Node/Chromium/full Ollama inventory remains stable across two measurements
 (explicit test passed, 9.20 seconds). The default maintainer suite now has 27
 passing tests with the same five unit/tool and two external integration ignores;
 Clippy with warnings denied passes. Hosted reuse is still pending.
+
+Production-image assertions and isolated-runner admission are also separate from
+website inputs. Repairs to those two maintainer modules change full source
+identity and must pass their own production gate, but do not change website build
+or journey identity. A real Git regression checks this separation. Fingerprint
+policy changes themselves still invalidate identities conservatively; none of
+these exclusions permits skipping the separate final-main production checks.

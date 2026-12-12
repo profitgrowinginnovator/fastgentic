@@ -33,3 +33,10 @@ The read-only `--check-only` path was also exercised against branch run
 49003022717 and its full `982e650…` head. The three real qualified asset digests
 and GitHub API reads completed; admission rejected the non-main run with exit 1.
 No runner registration was requested.
+
+Production admission now uses the dedicated `fastgentic-release` label, together
+with `self-hosted`, `macOS` and `ARM64`. The native launcher registers only that
+custom label. The historical public CLI acceptance job retains `fastgentic-p3`
+and cannot consume this ephemeral production runner. Generic queued jobs whose
+labels would match still block admission. Tests cover this separation. No
+PostgreSQL, image, digest, current-main or one-job qualification check is removed.

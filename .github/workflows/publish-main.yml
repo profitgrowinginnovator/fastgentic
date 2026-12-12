@@ -383,7 +383,7 @@ jobs:
   production-fixture:
     if: github.event_name == 'push'
     needs: build
-    runs-on: [self-hosted, macOS, ARM64, fastgentic-p3]
+    runs-on: [self-hosted, macOS, ARM64, fastgentic-release]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -33,6 +33,8 @@ const PUBLISHER_ONLY: &[&str] = &[
     "crates/distribution/src/receipt_signing.rs",
     "crates/distribution/src/signing.rs",
     "crates/distribution/src/codeql.rs",
+    "crates/distribution/src/isolated_runner.rs",
+    "crates/distribution/src/production_image.rs",
 ];
 
 #[derive(Clone, Copy)]
@@ -257,6 +259,14 @@ mod tests {
             (".github/workflows/demo-build.yml", "build recipe"),
             (".github/workflows/demo-qualify.yml", "test recipe"),
             (".github/workflows/publish-main.yml", "publication recipe"),
+            (
+                "crates/distribution/src/isolated_runner.rs",
+                "production runner admission",
+            ),
+            (
+                "crates/distribution/src/production_image.rs",
+                "separate production gate",
+            ),
         ] {
             write_input(root, path, value);
         }
@@ -283,6 +293,16 @@ mod tests {
             root,
             ".github/workflows/publish-main.yml",
             "publication repair",
+        );
+        write_input(
+            root,
+            "crates/distribution/src/isolated_runner.rs",
+            "production admission repair",
+        );
+        write_input(
+            root,
+            "crates/distribution/src/production_image.rs",
+            "production assertion repair",
         );
         commit(root);
         assert_ne!(fingerprint(root, Group::Source).unwrap(), source);

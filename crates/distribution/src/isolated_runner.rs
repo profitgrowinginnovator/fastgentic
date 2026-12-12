@@ -43,7 +43,8 @@ fn eligible(job: &Value) -> bool {
             labels.is_some_and(|labels| {
                 labels.contains("self-hosted")
                     && labels.iter().all(|label| {
-                        ["self-hosted", "macos", "arm64", "fastgentic-p3"].contains(&label.as_str())
+                        ["self-hosted", "macos", "arm64", "fastgentic-release"]
+                            .contains(&label.as_str())
                     })
             })
         })
@@ -279,7 +280,7 @@ pub(super) fn run(
                 "--name",
                 &format!("fastgentic-release-{run_id}"),
                 "--labels",
-                "fastgentic-p3",
+                "fastgentic-release",
                 "--work",
                 "_work",
             ])
@@ -316,7 +317,12 @@ mod tests {
         let head = "a".repeat(64);
         let run = json!({"head_sha":head,"head_branch":"main","event":"push","path":".github/workflows/publish-main.yml"});
         let main = json!({"sha":head});
-        let job = json!({"name":"production-fixture","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-p3"]});
+        let job = json!({"name":"production-fixture","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-release"]});
+        let legacy = json!({"name":"quickstart","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-p3"]});
+        assert!(
+            !eligible(&legacy),
+            "legacy acceptance must not consume the isolated production runner"
+        );
         assert!(admit(&run, &main, std::slice::from_ref(&job), &head).is_ok());
         assert!(admit(&run, &main, &[job.clone(), job.clone()], &head).is_err());
         assert!(
