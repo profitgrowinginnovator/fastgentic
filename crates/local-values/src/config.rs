@@ -15,6 +15,8 @@ pub struct LocalConfiguration {
     ignored: bool,
     #[cfg(unix)]
     layers: Vec<(ConfigScope, Directory)>,
+    #[cfg(unix)]
+    cache: std::sync::Mutex<ConfigurationCache>,
 }
 impl LocalConfiguration {
     pub fn open_development(project: &Path, scope: Scope) -> Result<Self, Error> {
@@ -73,6 +75,7 @@ impl LocalConfiguration {
                 scope,
                 ignored,
                 layers,
+                cache: std::sync::Mutex::new(ConfigurationCache::default()),
             })
         }
         #[cfg(not(unix))]
@@ -127,6 +130,7 @@ impl LocalConfiguration {
                 .find(|(scope, _)| *scope == mutation.scope)
                 .ok_or(Error::Denied)?;
             let _lock = directory.lock()?;
+            self.cache.lock().map_err(|_| Error::Io)?.clear();
             let mut records = self.records(scope, directory)?;
             let record = next_record(
                 grant,
@@ -160,11 +164,23 @@ impl LocalConfiguration {
                 .iter()
                 .map(|(_, directory)| directory.lock())
                 .collect::<Result<Vec<_>, _>>()?;
+            let stamps = self
+                .layers
+                .iter()
+                .map(|(_, directory)| directory.stamp("config.env"))
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut cache = self.cache.lock().map_err(|_| Error::Io)?;
+            cache.observe(stamps);
+            if let Some(value) = cache.get(key) {
+                return Ok(value);
+            }
             let mut records = Vec::new();
             for (scope, directory) in &self.layers {
                 records.extend(self.records(scope, directory)?.into_values());
             }
-            Ok(resolve_config(grant, &self.scope, key, &records)?)
+            let resolution = resolve_config(grant, &self.scope, key, &records)?;
+            cache.insert(key, &resolution);
+            Ok(resolution)
         }
         #[cfg(not(unix))]
         {
@@ -188,5 +204,51 @@ impl LocalConfiguration {
             let _ = selected;
             Err(Error::UnsupportedPlatform)
         }
+    }
+}
+
+#[cfg(unix)]
+#[derive(Default)]
+struct ConfigurationCache {
+    stamps: Vec<Option<[u64; 7]>>,
+    entries: BTreeMap<String, (std::time::Instant, Resolution)>,
+}
+#[cfg(unix)]
+impl ConfigurationCache {
+    fn clear(&mut self) {
+        self.entries.clear();
+        self.stamps.clear();
+    }
+    fn observe(&mut self, stamps: Vec<Option<[u64; 7]>>) {
+        if self.stamps != stamps {
+            self.clear();
+        }
+        self.stamps = stamps;
+        self.entries
+            .retain(|_, (at, _)| at.elapsed() < std::time::Duration::from_secs(1));
+    }
+    fn get(&self, key: &str) -> Option<Resolution> {
+        self.entries
+            .get(key)
+            .filter(|(at, _)| at.elapsed() < std::time::Duration::from_secs(1))
+            .map(|(_, resolution)| resolution.clone())
+    }
+    fn insert(&mut self, key: &str, resolution: &Resolution) {
+        // Never retain oversized externally edited values: at most 32 x 64 KiB.
+        if serde_json::to_vec(resolution).map_or(true, |bytes| bytes.len() > 65536) {
+            return;
+        }
+        if self.entries.len() >= 32
+            && !self.entries.contains_key(key)
+            && let Some(oldest) = self
+                .entries
+                .iter()
+                .min_by_key(|(_, (at, _))| *at)
+                .map(|(key, _)| key.clone())
+        {
+            self.entries.remove(&oldest);
+        }
+        self.entries
+            .insert(key.into(), (std::time::Instant::now(), resolution.clone()));
     }
 }

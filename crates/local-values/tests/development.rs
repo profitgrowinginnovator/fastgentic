@@ -221,3 +221,75 @@ fn symlinks_shared_permissions_and_production_fail_closed() {
         Err(Error::ProductionForbidden)
     ));
 }
+
+#[test]
+fn warm_runtime_cache_rechecks_authority_file_changes_removal_and_outage() {
+    let project = tempfile::tempdir().unwrap();
+    let reader = LocalSecrets::open_development(project.path(), scope()).unwrap();
+    let writer = LocalSecrets::open_development(project.path(), scope()).unwrap();
+    writer
+        .mutate(
+            &admin(),
+            "operator",
+            "model-key",
+            AdminOperation::Add,
+            None,
+            Some("first fixture".into()),
+        )
+        .unwrap();
+    let read = || {
+        reader
+            .resolve(&runtime(), "signed-worker", "model-key")
+            .map(|v| v.into_inner())
+    };
+    assert_eq!(read().unwrap(), "first fixture");
+    assert_eq!(read().unwrap(), "first fixture");
+    let mut revoked = runtime();
+    revoked.handles.clear();
+    assert!(
+        reader
+            .resolve(&revoked, "signed-worker", "model-key")
+            .is_err()
+    );
+    writer
+        .mutate(
+            &admin(),
+            "operator",
+            "model-key",
+            AdminOperation::Update,
+            Some(1),
+            Some("second fixture".into()),
+        )
+        .unwrap();
+    // No notification reaches reader: actual atomic file identity invalidates it.
+    assert_eq!(read().unwrap(), "second fixture");
+    writer
+        .mutate(
+            &admin(),
+            "operator",
+            "model-key",
+            AdminOperation::Remove,
+            Some(2),
+            None,
+        )
+        .unwrap();
+    assert!(matches!(read(), Err(Error::Secret(SecretError::Missing))));
+    writer
+        .mutate(
+            &admin(),
+            "operator",
+            "model-key",
+            AdminOperation::Update,
+            Some(3),
+            Some("restored fixture".into()),
+        )
+        .unwrap();
+    assert_eq!(read().unwrap(), "restored fixture");
+    let path = folder(project.path()).join("secrets.env");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert!(matches!(read(), Err(Error::Denied)));
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(read().unwrap(), "restored fixture");
+    std::fs::remove_file(&path).unwrap();
+    assert!(matches!(read(), Err(Error::Secret(SecretError::Missing))));
+}

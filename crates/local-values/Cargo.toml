@@ -10,6 +10,7 @@ fastgentic-provider-contracts = { path = "../provider-contracts" }
 serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true
+zeroize = "=1.9.2"
 
 [target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["fs", "process"] }

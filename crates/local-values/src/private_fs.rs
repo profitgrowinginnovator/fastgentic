@@ -107,6 +107,34 @@ impl Directory {
             }
         }
     }
+    /// Checked identity for the atomic development file. Called under values.lock
+    /// before every cache lookup; permissions and link ownership are never cached.
+    pub fn stamp(&self, name: &str) -> Result<Option<[u64; 7]>, Error> {
+        let fd = match rustix::fs::openat(
+            &self.0,
+            name,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            Mode::empty(),
+        ) {
+            Ok(fd) => fd,
+            Err(rustix::io::Errno::NOENT) => return Ok(None),
+            Err(_) => return Err(Error::Denied),
+        };
+        let file = checked(File::from(fd), false, true)?;
+        let m = file.metadata()?;
+        if m.len() > 1024 * 1024 {
+            return Err(Error::Corrupt);
+        }
+        Ok(Some([
+            m.dev(),
+            m.ino(),
+            m.len(),
+            m.ctime() as u64,
+            m.ctime_nsec() as u64,
+            m.mtime() as u64,
+            m.mtime_nsec() as u64,
+        ]))
+    }
     pub fn read(&self, name: &str, limit: usize) -> Result<Option<Vec<u8>>, Error> {
         let fd = match rustix::fs::openat(
             &self.0,

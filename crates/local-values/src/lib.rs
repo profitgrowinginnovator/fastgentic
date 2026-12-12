@@ -11,6 +11,8 @@ use std::{collections::BTreeMap, path::Path};
 pub mod config;
 #[cfg(unix)]
 mod private_fs;
+#[cfg(unix)]
+mod runtime_cache;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
@@ -74,6 +76,8 @@ pub struct LocalSecrets {
     ignored: bool,
     #[cfg(unix)]
     directory: private_fs::Directory,
+    #[cfg(unix)]
+    cache: std::sync::Mutex<runtime_cache::Cache>,
 }
 impl LocalSecrets {
     /// An explicit development choice. No production/default fallback exists.
@@ -100,6 +104,7 @@ impl LocalSecrets {
                 scope,
                 ignored,
                 directory,
+                cache: std::sync::Mutex::new(runtime_cache::Cache::default()),
             })
         }
         #[cfg(not(unix))]
@@ -155,6 +160,8 @@ impl LocalSecrets {
         #[cfg(unix)]
         {
             let _lock = self.directory.lock()?;
+            // Clear before a write, including an uncertain post-rename failure.
+            self.cache.lock().map_err(|_| Error::Io)?.clear();
             let mut records = self.records()?;
             let metadata = next_metadata(
                 grant,
@@ -234,11 +241,18 @@ impl LocalSecrets {
         #[cfg(unix)]
         {
             let _lock = self.directory.lock()?;
+            let stamp = self.directory.stamp("secrets.env")?;
+            let mut cache = self.cache.lock().map_err(|_| Error::Io)?;
+            cache.observe(stamp);
+            if let Some(value) = cache.get(name) {
+                return Ok(SecretValue(value));
+            }
             let value = self
                 .records()?
                 .remove(name)
                 .and_then(|record| record.value)
                 .ok_or(SecretError::Missing)?;
+            cache.insert(name, &value);
             Ok(SecretValue(value))
         }
         #[cfg(not(unix))]

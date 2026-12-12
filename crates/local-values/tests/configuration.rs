@@ -180,3 +180,48 @@ fn configuration_cannot_store_credentials_or_cross_admin_authority() {
         Err(Error::ConfigAdmin(AdminError::Denied))
     ));
 }
+
+#[test]
+fn warmed_configuration_observes_another_store_and_rechecks_revoked_grants() {
+    let project = tempfile::tempdir().unwrap();
+    let reader = LocalConfiguration::open_development(project.path(), scope()).unwrap();
+    let writer = LocalConfiguration::open_development(project.path(), scope()).unwrap();
+    let layer = layers(&scope()).remove(3);
+    let mut mutation = Mutation {
+        schema_version: 1,
+        scope: layer.clone(),
+        key: "model.profile".into(),
+        expected_version: None,
+        change: Change::Add {
+            value: json!("first"),
+        },
+    };
+    writer
+        .mutate(&grant(layer.clone()), "operator", &mutation)
+        .unwrap();
+    let read = || reader.resolve(&runtime(scope()), "model.profile");
+    assert_eq!(read().unwrap(), read().unwrap());
+    let mut denied = runtime(scope());
+    denied.allowed_keys.clear();
+    assert!(matches!(
+        reader.resolve(&denied, "model.profile"),
+        Err(Error::Denied)
+    ));
+    mutation.expected_version = Some(1);
+    mutation.change = Change::Update {
+        value: json!("second"),
+    };
+    writer
+        .mutate(&grant(layer.clone()), "operator", &mutation)
+        .unwrap();
+    let updated = serde_json::to_value(read().unwrap()).unwrap();
+    assert_eq!(updated["value"], "second");
+    assert_eq!(updated["source"]["version"], 2);
+    mutation.expected_version = Some(2);
+    mutation.change = Change::Remove;
+    writer.mutate(&grant(layer), "operator", &mutation).unwrap();
+    assert_eq!(
+        serde_json::to_value(read().unwrap()).unwrap()["status"],
+        "removed"
+    );
+}
