@@ -5,6 +5,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 pub mod model;
+pub mod value_secrets;
 
 pub const SCHEMA_VERSION: u32 = 1;
 

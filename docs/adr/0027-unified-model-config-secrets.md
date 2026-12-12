@@ -121,6 +121,12 @@ resolution is limited to named allowed handles in the authenticated scope. Lists
 return metadata only. Add requires absence, update/remove require an existing
 version and atomic compare-and-swap; get must distinguish absent from tombstoned.
 
+`crates/provider-contracts/src/value_secrets.rs` implements separate admin/runtime
+grant checks, metadata-only projection, version/tombstone transitions and canonical
+per-record authenticated data. The transition must run inside the eventual backend
+transaction; it does not establish durable CAS or encrypted storage. Eight contract
+tests and the rebuilt actual signed P3 configuration/SQLite regression pass.
+
 Envelope key wrap/unwrap is a separate key-provider capability. Vault Transit
 encryption keys wrap per-record data keys; the existing Ed25519 Transit keys keep
 their resolve/sign behavior. Canonical scope/schema AAD, authenticated ciphertext,
