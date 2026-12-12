@@ -115,6 +115,7 @@
     "components/router/wit/deps/runtime/runtime.wit": "082a7e2bd0451c9d3caa1880be837292daf24879787fa22f3d789e899140b7ce",
     "components/router/wit/world.wit": "558d1493376d112a2bdf7eacbdf241554daa452d8b14be3cbefbe8d2f01da511",
     "crates/provider-contracts/Cargo.toml": "a66f7f793de95e819888cc64962ed8ce14921bbf6537df01186d3b5384aec877",
-    "crates/provider-contracts/src/lib.rs": "d79820cef7d81139937d41cf755385a9c30d65a1a585308d8bd6c1d6583e0556"
+    "crates/provider-contracts/src/lib.rs": "9fda02caf956afaf30e5fe96c468212efb65b378a6478aaee1c7a2396ecda7e4",
+    "crates/provider-contracts/src/model.rs": "5b1814e123f4b65a377c2749bf2fd97832e1aec53d2d069f2a718a4aa6ddad67"
   }
 }

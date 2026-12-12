@@ -78,6 +78,19 @@ cancellation and partial streams require typed bounded outcomes; never turn an
 uncertain tool effect into an automatic retry.
 
 This decision is not a claim that the adapter is implemented or deployable yet.
+
+The neutral `model` module now defines named deployment-bound profiles, scoped
+secret references, explicit capability sets, bounded chat requests and typed
+results/errors. Profiles use a named endpoint binding; workers cannot inject a
+URL or credential field. Every request checks actor, full scope, profile,
+capability and secret-handle authority before resolution or cache access. The
+caller must still validate authenticated identity expiry and revocation.
+`secret_reference` is metadata and remains valid non-secret configuration; a raw
+`api_key` field is rejected. Five neutral contract tests and the real signed P3
+config/SQLite regression pass. The native genuine Rig fixture consumes these
+contracts and verifies its authorized `max_tokens` budget on the wire. This is
+still a deterministic native protocol fixture, not the complete signed model
+adapter route, a live external model, streaming, tools or secret resolution.
 Process ownership, packaging, deployment, real signed-worker routing and failure
 tests remain acceptance requirements for addendum 2. A blocked native Rig build
 would leave that addendum incomplete, not justify an ad-hoc vendor replacement.

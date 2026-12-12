@@ -16,4 +16,5 @@ rig-core = { version = "=0.44.0", default-features = false }
 wit-bindgen = "=0.64.0"
 
 [dev-dependencies]
+fastgentic-provider-contracts = { path = "../../crates/provider-contracts" }
 tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time"] }

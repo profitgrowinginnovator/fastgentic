@@ -1,0 +1,13 @@
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.45s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_provider_contracts-fe3c02207e0a6f65)
+
+running 5 tests
+test tests::authorization_and_tenant_isolation_apply_before_resolution ... ok
+test model::tests::named_profile_authority_never_crosses_actor_scope_or_handle ... ok
+test tests::scoped_override_tombstone_and_absence_have_distinct_meanings ... ok
+test tests::ambiguity_and_secret_designated_values_fail_safely ... ok
+test model::tests::unsupported_features_and_worker_endpoint_injection_fail_closed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
