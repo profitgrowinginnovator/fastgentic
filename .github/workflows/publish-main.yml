@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
       - id: compute
         run: |
-          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
           [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # Publish the preview only after the new public workflow is verified,
@@ -146,17 +146,53 @@ jobs:
           path: target/cloud-tools
       - name: Validate the artifact inspection test fixtures
         run: python scripts/distribution/test_inspect_payload.py
+      # These are compilation caches, never qualification receipts. Every restored
+      # installer still executes the native checks below against its current inputs.
+      - name: Restore native Rust compilation outputs
+        id: native-rust-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+          key: native-rust-v1-${{ matrix.target }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            native-rust-v1-${{ matrix.target }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
+            native-rust-v1-${{ matrix.target }}-
       - name: Install Linux execution tracer
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: sudo apt-get update -qq && sudo apt-get install -y strace
       - name: Build and run the signed travel application with the packaged CLI
+        id: native-build
         run: cargo run --locked -p fastgentic-distribution -- build ${{ matrix.target }} ${{ needs.version.outputs.version }}
+      - name: Preserve compilation work before later qualification steps
+        if: always() && steps.native-rust-cache.outcome == 'success' && (steps.native-build.outcome == 'success' || steps.native-build.outcome == 'failure') && steps.native-rust-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+          key: ${{ steps.native-rust-cache.outputs.cache-primary-key }}
       - name: Exercise the installed local server and authenticated client
         shell: bash
         run: |
           asset=(dist/main/fastgentic-*)
           test "${#asset[@]}" = 1
-          python scripts/distribution/test_packaged_service.py "${asset[0]}"
+          cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: engines-${{ matrix.target }}
@@ -223,10 +259,12 @@ jobs:
           test -n "$ollama"
           echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
           brew install minisign
+      - name: Compile the native signing command without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Verify the existing release signing identity before building
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: python3 scripts/distribution/check_signing.py
+        run: ./target/debug/fastgentic-distribution check-signing
       - name: Build the pinned source runtime and native domain worker
         run: |
           python3 scripts/pr20-bootstrap-source.py target/demo-source-runtime
@@ -260,7 +298,7 @@ jobs:
       - name: Wait for the complete Rust CodeQL configuration
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/demos/wait-codeql.py
+        run: ./target/debug/fastgentic-distribution wait-codeql
       - name: Sign and append only public immutable demo artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -293,10 +331,12 @@ jobs:
           path: dist/main
           merge-multiple: true
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Compile the native signing command without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Sign and verify the six native preview assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
+        run: ./target/debug/fastgentic-distribution sign dist/main ${{ needs.version.outputs.version }}
       - name: Install the pinned cargo-binstall validator
         run: |
           curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
@@ -391,10 +431,12 @@ jobs:
           path: dist/main
           merge-multiple: true
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Compile the native signing command without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Sign and verify the qualified release assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: python3 scripts/distribution/sign.py dist/main ${{ needs.version.outputs.version }}
+        run: ./target/debug/fastgentic-distribution sign dist/main ${{ needs.version.outputs.version }}
       - name: Install the pinned cargo-binstall validator
         run: |
           curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"

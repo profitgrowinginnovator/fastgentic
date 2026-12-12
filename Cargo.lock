@@ -914,6 +914,7 @@ dependencies = [
 name = "fastgentic-distribution"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "clap",
  "flate2",
  "hex",
@@ -922,6 +923,7 @@ dependencies = [
  "sha2 0.11.3",
  "tar",
  "tempfile",
+ "tokio",
  "zip",
 ]
 
