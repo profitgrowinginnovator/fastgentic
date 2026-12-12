@@ -1,6 +1,11 @@
 name: Publish Fastgentic
 on:
   workflow_dispatch:
+    inputs:
+      qualify_websites:
+        description: Build and qualify real website packages on this branch without publishing
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -213,13 +218,23 @@ jobs:
           path: dist/main/fastgentic-*
           if-no-files-found: error
           retention-days: 7
+  demo-build:
+    if: ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.qualify_websites)
+    uses: ./.github/workflows/demo-build.yml
+  demo-qualification:
+    needs: demo-build
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/demo-qualify.yml
   demo-publications:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, demo-build, demo-qualification]
     runs-on: macos-15
     environment: release
-    timeout-minutes: 180
+    timeout-minutes: 35
     permissions:
+      actions: read
       contents: write
       checks: read
       security-events: read
@@ -230,69 +245,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        id: demo-toolchain
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          path: /private/tmp/fastgentic-p3-qualification
-          key: demos-p3-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'scripts/install-p3-toolchain.py', 'spikes/p3/toolchain/artifacts.json') }}
-      - if: steps.demo-toolchain.outputs.cache-hit != 'true'
-        run: python3 scripts/install-p3-toolchain.py
-      - name: Install checksum-pinned publisher tools and Ollama
+          name: prepared-website-packages
+          path: ${{ runner.temp }}/prepared
+      - name: Restore and verify the qualified packages from this run
         run: |
-          set -eu
-          mkdir -p "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip -o "$RUNNER_TEMP/bun.zip"
-          echo "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10  $RUNNER_TEMP/bun.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md -o "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
-          echo "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd  $RUNNER_TEMP/demo-tools/BUN-LICENSE.md" | shasum -a 256 -c -
-          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
-          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
-          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
-          test -n "$ollama"
-          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+          mkdir -p target
+          tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
+          cargo build --locked -p fastgentic-distribution
+          ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
+          cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
           brew install minisign
-      - name: Compile the native signing command without release credentials
-        run: cargo build --locked -p fastgentic-distribution
-      - name: Verify the existing release signing identity before building
-        env:
-          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution check-signing
-      - name: Build the pinned source runtime and native domain worker
-        run: |
-          python3 scripts/pr20-bootstrap-source.py target/demo-source-runtime
-          echo "$GITHUB_WORKSPACE/target/demo-source-runtime/bin" >> "$GITHUB_PATH"
-          echo "FASTGENTIC_RELEASE_LIB=$GITHUB_WORKSPACE/target/demo-source-runtime/libexec/fastgentic" >> "$GITHUB_ENV"
-          echo "FASTGENTIC_QUALIFICATION_MANIFEST=$GITHUB_WORKSPACE/target/demo-source-runtime/runtime.json" >> "$GITHUB_ENV"
-          echo "P3_DEV_ROOT=/private/tmp/fastgentic-p3-qualification" >> "$GITHUB_ENV"
-          cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
-          npm ci --prefix sdk
-          npm run build --prefix sdk
-          npm ci --prefix examples/federation
-          npm ci --prefix examples/travel/mcp
-          npm exec --prefix sdk -- playwright install chromium
-      - id: demo-inputs
-        name: Identify all tracked artifact source and dependency inputs
-        run: node --input-type=module -e 'import {sourceInputs} from "./scripts/demos/provenance.mjs"; console.log("digest="+sourceInputs())' >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        id: public-demo-cache
-        with:
-          path: target/demo-packages
-          key: public-demo-v1-${{ runner.arch }}-${{ steps.demo-inputs.outputs.digest }}
-      - name: Build fresh synthetic demo artifacts without cases or credentials
-        if: steps.public-demo-cache.outputs.cache-hit != 'true'
-        run: node scripts/demos/build.mjs target/demo-packages target/release/fastgentic target/release/fastgentic-travel-demo "$RUNNER_TEMP/demo-tools/bun-darwin-aarch64/bun" "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
-      - name: Restore or verify the exact qualified model contents
-        if: steps.public-demo-cache.outputs.cache-hit != 'true'
-        run: node examples/models.mjs both
-      - name: Exercise real websites, native backends, role denial and local models
-        if: steps.public-demo-cache.outputs.cache-hit != 'true'
-        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages
       - name: Wait for the complete Rust CodeQL configuration
         env:
           GH_TOKEN: ${{ github.token }}

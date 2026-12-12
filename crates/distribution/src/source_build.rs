@@ -665,6 +665,12 @@ pub(super) fn bootstrap(out: &Path, offline: bool) -> Result<()> {
         120,
         &cancel,
     )?;
+    if fingerprints::current_commit(&root)? != commit
+        || fingerprints::fingerprint_at(&root, fingerprints::Group::Source, &commit)?
+            != source_inputs
+    {
+        return Err("source checkout changed during construction; bundle is not qualified".into());
+    }
     println!(
         "{}",
         json!({"stage":"source-bootstrap","passed":true,"output":out,"historical_release_required":false})
