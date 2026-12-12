@@ -56,6 +56,15 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Admit one adequate-memory native website job with a run-specific label.
+    RunIsolatedWebsiteGate {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        runner: PathBuf,
+        #[arg(long)]
+        check_only: bool,
+    },
     /// Exercise the real isolated PostgreSQL image and replacement/resume path.
     QualifyProductionImage {
         cli: PathBuf,
@@ -292,6 +301,12 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 fn main() -> Result<()> {
     match Cli::parse().action {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        Action::RunIsolatedWebsiteGate {
+            run_id,
+            head,
+            runner,
+            check_only,
+        } => isolated_runner::run_website(run_id, &head, &runner, check_only),
         Action::QualifyProductionImage {
             cli,
             packaging_fixture,

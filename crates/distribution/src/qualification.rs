@@ -349,6 +349,18 @@ pub(super) fn qualify(
     entries.sort_by_key(|entry| entry.get("full_qualification").is_some());
     for entry in entries {
         cancellation.check("demo startup")?;
+        if let Some(required) = entry.get("qualification_min_memory_bytes") {
+            let required = required
+                .as_u64()
+                .filter(|value| *value > 0 && *value <= 128 * 1024 * 1024 * 1024)
+                .ok_or("invalid qualification memory requirement")?;
+            let actual = host_memory(&cancellation)?;
+            println!(
+                "{}",
+                json!({"stage":"qualification-host-capacity","installed_memory_bytes":actual,"required_memory_bytes":required})
+            );
+            require_memory(actual, required)?;
+        }
         let demo = text(entry, "id")?;
         let manifest = read(root.join(text(entry, "manifest")?))?;
         let services = list(&manifest, "services")?;
@@ -540,9 +552,46 @@ pub(super) fn qualify(
     Ok(())
 }
 
+pub(super) fn require_memory(actual: u64, required: u64) -> Result<()> {
+    if actual < required {
+        return Err(format!("website qualification needs {required} bytes of physical memory; this host has {actual}").into());
+    }
+    Ok(())
+}
+pub(super) fn host_memory(cancel: &Cancellation) -> Result<u64> {
+    if !cfg!(target_os = "macos") {
+        return Err(
+            "physical-memory qualification is not implemented for this publisher platform".into(),
+        );
+    }
+    let output = tempfile::NamedTempFile::new()?;
+    source_build::execute(
+        Command::new("/usr/sbin/sysctl")
+            .args(["-n", "hw.memsize"])
+            .stdout(output.reopen()?)
+            .stderr(Stdio::null()),
+        "identify-native-host-memory",
+        5,
+        cancel,
+    )?;
+    if output.as_file().metadata()?.len() > 128 {
+        return Err("invalid physical memory response".into());
+    }
+    Ok(std::str::from_utf8(&fs::read(output.path())?)?
+        .trim()
+        .parse::<u64>()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn full_website_memory_floor_rejects_the_standard_hosted_arm_mac() {
+        let gib = 1024 * 1024 * 1024;
+        assert!(require_memory(7 * gib, 16 * gib).is_err());
+        assert!(require_memory(15 * gib, 16 * gib).is_err());
+        assert!(require_memory(16 * gib, 16 * gib).is_ok());
+    }
 
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     #[test]

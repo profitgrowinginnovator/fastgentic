@@ -6,7 +6,9 @@ permissions:
   actions: read
 jobs:
   qualify:
-    runs-on: macos-15
+    # The full legal/model journey requires 16 GB; standard hosted ARM Macs have
+    # only 7 GB. The adequate native runner has only this run-specific label.
+    runs-on: ${{ matrix.demo == 'house-buying' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
     timeout-minutes: 100
     strategy:
       fail-fast: false

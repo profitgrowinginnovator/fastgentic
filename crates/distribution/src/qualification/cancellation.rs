@@ -16,7 +16,6 @@ impl Cancellation {
         Self::for_cleanup()
     }
     /// Bounded teardown must finish after the owning operation is cancelled.
-    #[cfg(any(test, all(target_os = "macos", target_arch = "aarch64")))]
     pub(crate) fn for_cleanup() -> Self {
         Self {
             requested: Arc::new(AtomicBool::new(false)),

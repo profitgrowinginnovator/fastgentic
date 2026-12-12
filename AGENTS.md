@@ -1,4 +1,11 @@
 # Codex engineering instructions
+
+Full House Buying qualification needs at least 16 GiB physical RAM. Standard
+GitHub-hosted ARM macOS has 7 GB and must not run that full journey. Use the
+native one-job website controller with only `fastgentic-house-RUN_ID` and
+`--no-default-labels`, exact trusted branch/head/job admission, and a fresh
+private runner/home. Never give it `fastgentic-release` or `fastgentic-p3` labels;
+the production gate remains separate. Inspect the actual GitHub job conclusion.
 Read ARCHITECTURE.md, CONTRACTS.md, HUMAN_WORK.md and IMPLEMENTATION.md before editing. This pack supersedes earlier architecture proposals, not existing code or user data. Inventory repository, branches, tests and existing design; preserve working functionality and unrelated changes. Do not delete legacy code or migrate production data without approval. If existing implementation conflicts, write migration ADR and propose incremental replacement.
 
 Implement one milestone at a time. Start with PR-00 and PR-01. Do not scaffold the entire platform with empty interfaces. Each milestone must deliver executable vertical slice, tests and evidence. Use real WASM components; mocks permitted for isolated tests but never substitute for required integration tests. No fabricated results, no silent P2 fallback, no fake document redlining, no placeholder provider advertised as production ready. Report blockers precisely. No production credentials or paid services required for core tests. Do not commit secrets. Do not deploy externally or merge without approval.
