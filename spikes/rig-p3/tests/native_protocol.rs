@@ -211,21 +211,89 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         fastgentic_provider_contracts::model::ModelError::Denied
     );
     assert!(!looked_up.get());
-    let response = chat(
-        &profile,
-        &grant,
-        "signed-worker",
-        &scope,
-        &request,
-        &endpoint,
-        |reference| {
-            assert_eq!(reference.name, "fixture-token");
-            assert_eq!(reference.scope, scope);
-            Ok("fixture-only-credential".into())
-        },
-    )
-    .await
-    .unwrap();
+    // Exercise the authenticated neutral service boundary for the real Rig
+    // success. Invalid tokens/profile/extra endpoint fields never reach Rig.
+    use fastgentic_provider_contracts::model::ChatReply;
+    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let service = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let service_address = service.local_addr().unwrap();
+    let binding = Binding {
+        profile: profile.clone(),
+        grant: grant.clone(),
+        endpoint: endpoint.clone(),
+        token: [b'a'; 64],
+    };
+    let credential_lookups = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let lookups = credential_lookups.clone();
+    let service_task = tokio::spawn(async move {
+        for _ in 0..9 {
+            let (stream, _) = tokio::time::timeout(Duration::from_secs(5), service.accept())
+                .await
+                .unwrap()
+                .unwrap();
+            serve_one(stream, &binding, |reference| {
+                assert_eq!(reference.name, "fixture-token");
+                assert_eq!(reference.scope, binding.profile.scope);
+                lookups.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok("fixture-only-credential".into())
+            })
+            .await
+            .unwrap();
+        }
+    });
+    let mut response = None;
+    for scenario in 0..9 {
+        let mut stream = tokio::net::TcpStream::connect(service_address)
+            .await
+            .unwrap();
+        let mut value = rig_core::serde_json::to_value(&request).unwrap();
+        if scenario == 1 {
+            value["endpoint"] = "http://169.254.169.254/".into();
+        }
+        if scenario == 2 {
+            value["profile"] = "foreign-profile".into();
+        }
+        let mut envelope = rig_core::serde_json::json!({"schema_version":1,"actor":"signed-worker","scope":scope,"request":value});
+        if (3..=6).contains(&scenario) {
+            envelope["scope"][["project", "environment", "application", "tenant"][scenario - 3]] =
+                "foreign".into();
+        }
+        if scenario == 7 {
+            envelope["actor"] = "foreign-worker".into();
+        }
+        let bytes = rig_core::serde_json::to_vec(&envelope).unwrap();
+        stream
+            .write_all(&[if scenario == 0 { b'b' } else { b'a' }; 64])
+            .await
+            .unwrap();
+        stream.write_u32(bytes.len() as u32).await.unwrap();
+        stream.write_all(&bytes).await.unwrap();
+        let size = stream.read_u32().await.unwrap() as usize;
+        assert!(size < 65536);
+        let mut bytes = vec![0; size];
+        stream.read_exact(&mut bytes).await.unwrap();
+        assert!(!String::from_utf8_lossy(&bytes).contains("fixture-only-credential"));
+        let reply = rig_core::serde_json::from_slice::<ChatReply>(&bytes).unwrap();
+        if scenario == 8 {
+            match reply {
+                ChatReply::Completed { result } => response = Some(result),
+                other => panic!("expected completed model result: {other:?}"),
+            }
+        } else {
+            assert!(matches!(reply, ChatReply::Rejected { .. }));
+            assert_eq!(
+                credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
+                0
+            );
+        }
+    }
+    service_task.await.unwrap();
+    assert_eq!(
+        credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
+        1
+    );
+    let response = response.unwrap();
     assert_eq!(response.text, "fixture reply");
     assert_eq!(response.response_id.as_deref(), Some("fixture-response"));
     assert_eq!(response.usage.input_tokens, Some(3));

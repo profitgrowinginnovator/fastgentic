@@ -1,0 +1,464 @@
+//! Real signed P3 worker -> host dispatch -> signed scoped model carrier and native Rig process.
+use ed25519_dalek::{Signer, SigningKey};
+use fastgentic_kernel::{
+    ExecutionStoreBinding, FileGrant, Kernel, Limits, Principal,
+    artifact::{self, Manifest, SignedRelease, TrustRoot},
+    contracts::{ABI, ErrorCode, StepResult},
+};
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+const EXP: u64 = 4102444800000;
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+fn scopes(port: u16) -> BTreeSet<String> {
+    [
+        "invoke:worker",
+        "invoke:model",
+        "fs:model",
+        "model:chat",
+        "model:profile:review",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .chain([format!("tcp:connect:127.0.0.1:{port}")])
+    .collect()
+}
+async fn register(
+    kernel: &Kernel,
+    key: &SigningKey,
+    route: &str,
+    contract: &str,
+    bytes: Vec<u8>,
+    files: Vec<FileGrant>,
+    allowed: BTreeSet<String>,
+) {
+    let manifest = serde_json::to_string(&Manifest {
+        schema: 1,
+        abi: ABI.into(),
+        sha256: artifact::digest(&bytes),
+        tenant: "acme".into(),
+        capability: route.into(),
+        contract: contract.into(),
+        max_grants: allowed,
+        valid_until_unix_ms: EXP,
+    })
+    .unwrap();
+    let envelope = SignedRelease {
+        key_id: "fixture".into(),
+        signature: hex::encode(key.sign(manifest.as_bytes()).to_bytes()),
+        manifest,
+    };
+    kernel
+        .register_scoped(
+            route.into(),
+            bytes,
+            serde_json::to_vec(&envelope).unwrap(),
+            files,
+        )
+        .await
+        .unwrap();
+}
+async fn invoke(
+    kernel: &Kernel,
+    store: &ExecutionStoreBinding,
+    actor: &str,
+    tenant: &str,
+    allowed: BTreeSet<String>,
+    request: Value,
+) -> StepResult {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let id = format!(
+        "model-integration-{}",
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    );
+    let principal = Principal {
+        actor: actor.into(),
+        tenant: tenant.into(),
+        scopes: allowed,
+    };
+    if let Err(code) = kernel
+        .start_execution(
+            store,
+            &principal,
+            id.clone(),
+            "worker".into(),
+            "fixture.worker@1".into(),
+            json!({"test":"provider-contract","route":"model","request":request}).to_string(),
+            "fixture-policy@1".into(),
+        )
+        .await
+    {
+        return StepResult::failed(code);
+    }
+    let row = match kernel
+        .drive_step(
+            store,
+            principal,
+            id,
+            "fixture-driver".into(),
+            Default::default(),
+        )
+        .await
+    {
+        Ok(row) => row,
+        Err(code) => return StepResult::failed(code),
+    };
+    if let Some(output) = row.output_json {
+        return StepResult::Completed(output.into_bytes());
+    }
+    if let Some(code) = row.failure {
+        return StepResult::failed(serde_json::from_value(json!(code)).unwrap());
+    }
+    panic!("unexpected durable model execution status {:?}", row.status)
+}
+fn value(result: StepResult) -> Value {
+    match result {
+        StepResult::Completed(bytes) => serde_json::from_slice(&bytes).unwrap(),
+        other => panic!("unexpected signed result: {other:?}"),
+    }
+}
+
+struct OwnedAdapter(std::process::Child);
+impl Drop for OwnedAdapter {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[tokio::test]
+#[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
+async fn signed_worker_uses_authenticated_native_rig_without_model_credentials() {
+    use std::io::{BufRead, Read, Write};
+    use std::os::unix::fs::PermissionsExt;
+    let guests = std::env::var_os("FASTGENTIC_MODEL_GUESTS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root().join("target/wasm32-wasip3/debug"));
+    let provider = std::fs::read(guests.join("fastgentic-model-adapter-provider.wasm")).unwrap();
+    let worker = std::fs::read(guests.join("kernel-fixture.wasm")).unwrap();
+    let adapter = PathBuf::from(
+        std::env::var_os("FASTGENTIC_RIG_ADAPTER").expect("compile actual native Rig adapter"),
+    );
+    let private = tempfile::tempdir().unwrap();
+    std::fs::set_permissions(private.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let write_private = |name: &str, bytes: &[u8]| {
+        let path = private.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        path
+    };
+    let credential = b"fixture-only-native-model-credential";
+    let credential_file = write_private("model.key", credential);
+    let token_file = write_private("service.token", &[b'a'; 64]);
+    let fixture = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let model_address = fixture.local_addr().unwrap();
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let actual_calls = calls.clone();
+    let model = std::thread::spawn(move || {
+        fixture.set_nonblocking(true).unwrap();
+        for scenario in 0..2 {
+            let start = std::time::Instant::now();
+            let mut socket = loop {
+                match fixture.accept() {
+                    Ok((stream, _)) => break stream,
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        assert!(start.elapsed() < Duration::from_secs(180));
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    Err(error) => panic!("model fixture accept: {error}"),
+                }
+            };
+            socket.set_nonblocking(false).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            socket
+                .set_write_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut bytes = Vec::new();
+            let end = loop {
+                let mut chunk = [0; 4096];
+                let count = socket.read(&mut chunk).unwrap();
+                assert!(count > 0);
+                bytes.extend_from_slice(&chunk[..count]);
+                assert!(bytes.len() < 65536);
+                if let Some(end) = bytes.windows(4).position(|value| value == b"\r\n\r\n") {
+                    break end + 4;
+                }
+            };
+            let headers = std::str::from_utf8(&bytes[..end])
+                .unwrap()
+                .to_ascii_lowercase();
+            assert!(headers.starts_with("post /v1/chat/completions http/1.1"));
+            assert!(
+                headers.contains("authorization: bearer fixture-only-native-model-credential\r\n")
+            );
+            let length: usize = headers
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(length < 65536);
+            while bytes.len() < end + length {
+                let mut chunk = [0; 4096];
+                let count = socket.read(&mut chunk).unwrap();
+                assert!(count > 0);
+                bytes.extend_from_slice(&chunk[..count]);
+            }
+            let request: Value = serde_json::from_slice(&bytes[end..end + length]).unwrap();
+            assert_eq!(request["model"], "fixture-model");
+            assert_eq!(request["max_tokens"], 64);
+            actual_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let body = if scenario == 0 {
+                json!({"id":"signed-fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":"signed fixture reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
+            } else {
+                "provider fixture failed: fixture-only-native-model-credential".into()
+            };
+            write!(socket,"HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",if scenario==0{"200 OK"}else{"500 Internal Server Error"},body.len()).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(
+            matches!(fixture.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock),
+            "uncertain model effect must not be retried"
+        );
+    });
+    let scope = json!({"project":"project","environment":"local","application":"house-buying","tenant":"acme"});
+    let deployment=write_private("adapter.json",&serde_json::to_vec(&json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"credential_file":credential_file,"listen":"127.0.0.1:0"})).unwrap());
+    let child = std::process::Command::new(adapter)
+        .arg(deployment)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut adapter = OwnedAdapter(child);
+    let mut ready = String::new();
+    std::io::BufReader::new(adapter.0.stdout.take().unwrap())
+        .read_line(&mut ready)
+        .unwrap();
+    let ready: Value = serde_json::from_str(&ready).expect("native adapter must report readiness");
+    let endpoint: std::net::SocketAddr = ready["address"].as_str().unwrap().parse().unwrap();
+    let allowed = scopes(endpoint.port());
+    let binding = tempfile::tempdir().unwrap();
+    std::fs::write(binding.path().join("config.json"),serde_json::to_vec(&json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["review"],"endpoint":endpoint})).unwrap()).unwrap();
+    std::fs::write(binding.path().join("token"), [b'a'; 64]).unwrap();
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let kernel = Kernel::new(
+        [(
+            "fixture".into(),
+            TrustRoot {
+                key: key.verifying_key(),
+                valid_until_unix_ms: EXP,
+                revoked: false,
+            },
+        )]
+        .into(),
+        Limits {
+            timeout: Duration::from_secs(40),
+            memory: 32 << 20,
+            fuel: 200_000_000,
+            ..Limits::default()
+        },
+    )
+    .unwrap();
+    assert!(
+        !provider
+            .windows(credential.len())
+            .any(|bytes| bytes == credential)
+    );
+    assert!(
+        !worker
+            .windows(credential.len())
+            .any(|bytes| bytes == credential)
+    );
+    register(
+        &kernel,
+        &key,
+        "model",
+        "local.model@1",
+        provider,
+        vec![FileGrant {
+            scope: "fs:model".into(),
+            path: binding.path().into(),
+            guest_path: "/binding".into(),
+            read_only: true,
+        }],
+        allowed.clone(),
+    )
+    .await;
+    register(
+        &kernel,
+        &key,
+        "worker",
+        "fixture.worker@1",
+        worker,
+        vec![],
+        allowed.clone(),
+    )
+    .await;
+    let state = tempfile::tempdir().unwrap();
+    let store_scopes: BTreeSet<String> = [
+        "invoke:execution-store",
+        "fs:execution-store",
+        "execution-store.manage",
+        "execution.reconcile",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    let store_wasm = PathBuf::from(
+        std::env::var_os("FASTGENTIC_CONFIG_STORE_WASM")
+            .expect("actual qualified SQLite infrastructure required"),
+    );
+    register(
+        &kernel,
+        &key,
+        "execution-store",
+        "local.execution-store@1",
+        std::fs::read(store_wasm).unwrap(),
+        vec![FileGrant {
+            scope: "fs:execution-store".into(),
+            path: state.path().into(),
+            guest_path: "/data".into(),
+            read_only: false,
+        }],
+        store_scopes.clone(),
+    )
+    .await;
+    let store = ExecutionStoreBinding {
+        route: "execution-store".into(),
+        contract: "local.execution-store@1".into(),
+        principal: Principal {
+            actor: "runtime-service".into(),
+            tenant: "acme".into(),
+            scopes: store_scopes,
+        },
+    };
+    let request = json!({"schema_version":1,"profile":"review","prompt":"hello signed fixture","max_output_tokens":64});
+    let reply = value(
+        invoke(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed.clone(),
+            request.clone(),
+        )
+        .await,
+    );
+    assert_eq!(reply["kind"], "completed");
+    assert_eq!(reply["result"]["text"], "signed fixture reply");
+    assert_eq!(reply["result"]["usage"]["input_tokens"], 3);
+    for (actor, tenant, grants) in [
+        ("mallory", "acme", allowed.clone()),
+        ("alice", "foreign-firm", allowed.clone()),
+        (
+            "alice",
+            "acme",
+            allowed
+                .iter()
+                .filter(|scope| scope.as_str() != "model:profile:review")
+                .cloned()
+                .collect(),
+        ),
+    ] {
+        match invoke(&kernel, &store, actor, tenant, grants, request.clone()).await {
+            StepResult::Completed(bytes) => assert_eq!(
+                serde_json::from_slice::<Value>(&bytes).unwrap()["kind"],
+                "rejected"
+            ),
+            StepResult::Failed(failure) => assert_eq!(failure.code, ErrorCode::Denied),
+            other => panic!("unexpected denial: {other:?}"),
+        }
+    }
+    let mut injected = request.clone();
+    injected["endpoint"] = "http://169.254.169.254/".into();
+    assert_eq!(
+        value(invoke(&kernel, &store, "alice", "acme", allowed.clone(), injected).await)["kind"],
+        "rejected"
+    );
+    let original_binding = std::fs::read(binding.path().join("config.json")).unwrap();
+    let mut foreign_binding: Value = serde_json::from_slice(&original_binding).unwrap();
+    foreign_binding["scope"]["application"] = "another-application".into();
+    std::fs::write(
+        binding.path().join("config.json"),
+        serde_json::to_vec(&foreign_binding).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        value(
+            invoke(
+                &kernel,
+                &store,
+                "alice",
+                "acme",
+                allowed.clone(),
+                request.clone()
+            )
+            .await
+        )["code"],
+        "denied"
+    );
+    std::fs::write(binding.path().join("config.json"), original_binding).unwrap();
+    std::fs::write(binding.path().join("token"), [b'b'; 64]).unwrap();
+    assert_eq!(
+        value(
+            invoke(
+                &kernel,
+                &store,
+                "alice",
+                "acme",
+                allowed.clone(),
+                request.clone()
+            )
+            .await
+        )["code"],
+        "denied"
+    );
+    std::fs::write(binding.path().join("token"), [b'a'; 64]).unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert!(
+        matches!(invoke(&kernel,&store,"alice","acme",allowed,request).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
+    );
+    model.join().unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+    for file in std::fs::read_dir(state.path()).unwrap() {
+        let path = file.unwrap().path();
+        if path.is_file() {
+            assert!(
+                !std::fs::read(path)
+                    .unwrap()
+                    .windows(credential.len())
+                    .any(|bytes| bytes == credential)
+            );
+        }
+    }
+    assert!(
+        !ready
+            .to_string()
+            .contains(std::str::from_utf8(credential).unwrap())
+    );
+    adapter.0.kill().unwrap();
+    adapter.0.wait().unwrap();
+    let mut diagnostics = Vec::new();
+    adapter
+        .0
+        .stderr
+        .take()
+        .unwrap()
+        .read_to_end(&mut diagnostics)
+        .unwrap();
+    assert!(
+        !diagnostics
+            .windows(credential.len())
+            .any(|bytes| bytes == credential)
+    );
+    println!(
+        "signed worker -> P3 carrier -> authenticated native Rig -> actual HTTP fixture -> SQLite journal passed; credential denial and unknown-effect/no-retry verified"
+    );
+}

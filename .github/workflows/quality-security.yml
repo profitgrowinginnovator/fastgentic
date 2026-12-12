@@ -21,7 +21,7 @@ jobs:
       - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
       - name: Check scoped model and value-secret provider contracts
         run: |
-          cargo clippy --locked -p fastgentic-provider-contracts --all-targets -- -D warnings
+          cargo clippy --locked -p fastgentic-provider-contracts -p fastgentic-model-adapter-provider --all-targets -- -D warnings
           cargo test --locked -p fastgentic-provider-contracts --lib
       - name: Check the genuine native Rig boundary against local protocol fixtures
         run: |

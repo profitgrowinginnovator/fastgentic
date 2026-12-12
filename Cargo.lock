@@ -1053,6 +1053,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastgentic-model-adapter-provider"
+version = "0.1.0"
+dependencies = [
+ "fastgentic-provider-contracts",
+ "serde",
+ "serde_json",
+ "wit-bindgen 0.64.0",
+]
+
+[[package]]
 name = "fastgentic-model-provider"
 version = "0.1.0"
 dependencies = [

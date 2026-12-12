@@ -83,6 +83,8 @@
     "components/providers/jetstream/Cargo.toml": "83b6cf363d1708bc92eceb43278935f277d29f0c786ed4e58535b6051c27f4fc",
     "components/providers/jetstream/src/client.rs": "cb8606b0dfe5fcc74148425ee9d642bd470dd15a9182b1b710fa75da559fee6b",
     "components/providers/jetstream/src/main.rs": "b9b55dfa69a392fbe61d990acaa4124fbe3ec97127027940b9ffae006dfe429b",
+    "components/providers/model-adapter/Cargo.toml": "4c4037f328254dbf014bcc9859d376e5a648bfe39d0568fa3eb0924ea2e825eb",
+    "components/providers/model-adapter/src/main.rs": "8d715a4045e6951fb290f4079211db85bfbc524d8993eb8c99b3835c1524b35d",
     "components/providers/model-assessment.rs": "f37f8c0dd443b1b1d9f103b4ace4b61fe86590b4ed4f96eb9141c9127df973df",
     "components/providers/model/Cargo.toml": "7f3388b3f1d132b69955a0e6053771326ff83846d32e1809fc30bcff35d50398",
     "components/providers/model/src/main.rs": "7493e259b5db1a2564bf475fcfbeabf49f02fd8aaa9eb13182097a8ef821aa8d",
@@ -116,7 +118,7 @@
     "components/router/wit/world.wit": "558d1493376d112a2bdf7eacbdf241554daa452d8b14be3cbefbe8d2f01da511",
     "crates/provider-contracts/Cargo.toml": "a66f7f793de95e819888cc64962ed8ce14921bbf6537df01186d3b5384aec877",
     "crates/provider-contracts/src/lib.rs": "1723a8d9c3dc4727df30aeeb7e83e26807a9744480b8aa355df1f8899d93f929",
-    "crates/provider-contracts/src/model.rs": "5b1814e123f4b65a377c2749bf2fd97832e1aec53d2d069f2a718a4aa6ddad67",
+    "crates/provider-contracts/src/model.rs": "55ff8a1a91a41e025786b7fa74a28a4374b27db91efb419073e9e6e515569cc9",
     "crates/provider-contracts/src/value_secrets.rs": "ea4126413d528df0f53d1f6e2ad642a7f76a96556592ea8900fb1afefa99256c"
   }
 }

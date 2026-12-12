@@ -53,6 +53,17 @@ pub struct ChatRequest {
     pub max_output_tokens: u32,
 }
 
+/// Signed carrier envelope. Workers cannot set these identity fields: the
+/// carrier copies verified context and its private deployment scope binding.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdapterChatRequest {
+    pub schema_version: u32,
+    pub actor: String,
+    pub scope: Scope,
+    pub request: ChatRequest,
+}
+
 /// Constructed from verified caller context and deployment bindings, not JSON.
 #[derive(Clone, Debug)]
 pub struct Grant {
@@ -171,6 +182,16 @@ pub struct ChatResult {
     pub text: String,
     pub response_id: Option<String>,
     pub usage: Usage,
+}
+
+/// An adapter must distinguish a known pre-dispatch rejection from an uncertain
+/// model effect. Neither outcome authorizes a blind replay of an attempted call.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum ChatReply {
+    Completed { result: ChatResult },
+    Rejected { code: ModelError },
+    UnknownEffect { code: ModelError },
 }
 
 #[cfg(test)]

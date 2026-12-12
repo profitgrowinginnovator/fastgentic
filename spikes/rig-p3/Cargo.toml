@@ -8,6 +8,11 @@ build = "../../components/fixtures/kernel/build.rs"
 
 [workspace]
 
+[[bin]]
+name = "rig-adapter"
+path = "src/bin/rig-adapter.rs"
+required-features = ["http-tls"]
+
 [features]
 http-tls = ["rig-core/reqwest", "rig-core/rustls", "dep:rig-reqwest", "dep:bytes"]
 
@@ -19,4 +24,4 @@ rig-reqwest = { version = "=0.44.0", default-features = false, features = ["rust
 bytes = { version = "=1.12.2", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time"] }
+tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time", "net", "io-util"] }
