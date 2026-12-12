@@ -74,6 +74,8 @@
     "components/infrastructure/local/wit/deps/execution/execution.wit": "f270f8ce8fd371291c82f26f678e678245eb72e70ce813fcf41c681f673df833",
     "components/infrastructure/local/wit/deps/runtime/runtime.wit": "082a7e2bd0451c9d3caa1880be837292daf24879787fa22f3d789e899140b7ce",
     "components/infrastructure/local/wit/world.wit": "a6d852254f7f5233dd2b735ba440db3a93fc99a851c2bf131f7fbb66fc5d1c7b",
+    "components/providers/config/Cargo.toml": "3bee6201dfd7acf8d1d4a7f95a451c7a78f4aaacf89b089b74b476baafd7f640",
+    "components/providers/config/src/main.rs": "54d73f8fba6e20bad95a8ce7006f9826771bd41403e40ce31dcedac6fdbd12c4",
     "components/providers/execution-store.rs": "a7137ab0726f6665d2e5f70e228915e9787724e6dd43cf4166390277d6c8b8fb",
     "components/providers/https-json.rs": "42a357dc269cfa2458ef2d1bb27a1f2d65a21c4c3a5a0c2b23456b7251687b5b",
     "components/providers/identity/Cargo.toml": "d107e5ed492c714d21b5c3e115b52fea70208bb5e8d35401f506c7cbec7fdd09",
@@ -111,6 +113,8 @@
     "components/router/src/main.rs": "bf416d4f81fcd18679b0b362014f35adfd28d943d4f7f8372e1ff6505799fa9f",
     "components/router/wit/deps/definition/definition.wit": "31902639db3b8d3ac64a1615e227cb97390980fbafccab5d72df15faeebdfb03",
     "components/router/wit/deps/runtime/runtime.wit": "082a7e2bd0451c9d3caa1880be837292daf24879787fa22f3d789e899140b7ce",
-    "components/router/wit/world.wit": "558d1493376d112a2bdf7eacbdf241554daa452d8b14be3cbefbe8d2f01da511"
+    "components/router/wit/world.wit": "558d1493376d112a2bdf7eacbdf241554daa452d8b14be3cbefbe8d2f01da511",
+    "crates/provider-contracts/Cargo.toml": "a66f7f793de95e819888cc64962ed8ce14921bbf6537df01186d3b5384aec877",
+    "crates/provider-contracts/src/lib.rs": "d79820cef7d81139937d41cf755385a9c30d65a1a585308d8bd6c1d6583e0556"
   }
 }

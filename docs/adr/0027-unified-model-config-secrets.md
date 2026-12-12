@@ -1,0 +1,138 @@
+# ADR 0027: scoped model profiles, configuration and value secrets
+
+Status: implementation in progress for PR-20-add-2 through PR-20-add-5. The Rig
+target probe and signed configuration-read slice are qualified locally. The Rig
+adapter, administration APIs and value-secret backends are not yet qualified.
+
+## Current paths and compatibility
+
+`src/main.rs` exposes `--environment` / `FASTGENTIC_ENV`. Local operations in
+`src/operations.rs` choose that explicit value before `fastgentic.json`'s
+`environment`, then default to `local`; unsupported local environments fail.
+Cloud commands separately read the project's `gcp` settings. Explicit cloud
+operator flags also have process-environment defaults. These operator settings
+do not change a signed worker's grants.
+
+`components/providers/model/src/main.rs` is a signed application-component using
+the existing generic runtime step ABI. It requires capability `model`, scope
+`model:assess`, the binding's exact tenant and a pinned model digest. Its current
+Ollama `/api/tags` and `/api/generate` calls use the TLS helper in
+`components/providers/https-json.rs` and a separately mounted `/binding/token`.
+This working pinned assessment path must remain available during migration.
+
+`components/providers/vault/src/main.rs` implements Ed25519 public-key `resolve`
+and `sign` using a tenant-bound Transit mapping, `fs:secrets` and `secret:NAME`
+scopes. These are signing keys, not arbitrary value secrets or encryption keys.
+The existing infrastructure router in `components/infrastructure/local/src/main.rs`
+dispatches those operations through signed providers. Its local signing behavior
+and enterprise/remote-secrets feature combinations remain compatible.
+
+The generic host receives authenticated context and bounded grants from the
+existing signed execution path. New model behavior belongs in providers. No Rig
+types or vendor SDK dependencies belong in the kernel, compiler or generic host.
+The frozen source/digest gate in `crates/distribution/src/build.rs` remains intact.
+
+The implemented neutral configuration records live in `crates/provider-contracts`,
+outside the frozen runtime ABI. `components/providers/config` reads bounded,
+read-only deployment bindings and records. Its authenticated context must match
+the bound actor and tenant and carry `config:runtime:get`, `fs:config` and the
+specific `config:key:NAME` grant; worker JSON cannot select a different scope.
+Project/environment/application come from the trusted deployment binding because
+the current runtime Context contains tenant/actor, not a separate application ID.
+Deployment must isolate bindings by application, rather than treating a caller's
+arbitrary application string as authenticated identity.
+
+A real signed P3 worker dispatches to that signed provider through the unchanged
+kernel and an actual SQLite-backed execution journal. The integration checks
+resolution, actor/key/tenant denial, unsupported operations, injected scope fields
+and versioned tombstones. Its initial direct nested call correctly failed the
+existing resource/journal guard; the fixture now uses durable execution instead.
+The tested source inventory also pins the neutral contract crate's Cargo manifest
+and source, retaining every existing component digest check.
+
+The read-only config protocol returns `resolved` or an explicit typed `rejected`
+outcome. A rejection carries no value and must never be treated as resolution
+success. Known read-only validation/authorization rejections can therefore be
+durably receipted without misrepresenting them as uncertain external mutations.
+Unexpected WASM/runtime failures still follow the unchanged kernel's uncertain
+effect rules. No failed production effect is retried or reclassified by this work.
+The first fixture encoded records with the wrong enum layout and failed; the
+correct nested wire representation is covered by the passing real-component test.
+
+## Demonstrated Rig boundary
+
+The isolated [probe](../../spikes/rig-p3/README.md) pins stable Rig 0.44.0 and the
+actual application world. Both P3 builds failed before link: HTTP/TLS enables
+unsupported Tokio wasm features, and transport-neutral rig-http fails a WASI
+`Send` bound. Native compilation/execution and a real Rig localhost HTTP protocol
+test passed. No browser build, crypto patch or P1 shim was used as P3 proof.
+
+Implement the addendum's permitted native Rust Rig adapter, reached only through a
+signed infrastructure provider. Its proposed binding contains a tenant, application,
+environment, authenticated caller/service identity, scoped credential handles and
+an exact allowed endpoint set. Use authenticated loopback for a supervised local
+process, or mTLS for a separately deployed service. Reject tenant/handle/endpoint
+mismatches before any credential lookup or model request. The adapter must not
+accept arbitrary egress URLs or raw credentials from worker input. Provider errors,
+cancellation and partial streams require typed bounded outcomes; never turn an
+uncertain tool effect into an automatic retry.
+
+This decision is not a claim that the adapter is implemented or deployable yet.
+Process ownership, packaging, deployment, real signed-worker routing and failure
+tests remain acceptance requirements for addendum 2. A blocked native Rig build
+would leave that addendum incomplete, not justify an ad-hoc vendor replacement.
+
+## Resolution and separate authorities
+
+Define versioned provider-neutral records outside the frozen ABI crates. A model
+profile identifies provider, model, allowed endpoint, supported settings and a
+scoped secret reference. Discover chat, streaming, tool and embedding capabilities;
+unsupported requests fail with a typed error. Preserve tool-call IDs and bounded
+opaque provider continuation data. Fastgentic retains approval, grants and durable
+tool-effect ownership. Raw Rig structures are internal to the adapter.
+
+Resolution precedence will be: explicit operator flags for operator operations;
+then application-and-tenant overrides, application defaults, environment defaults
+and platform defaults. Project configuration and explicitly enabled process
+environment overlays form operator inputs, not implicit worker grants. Preserve
+the current explicit-environment/project/default order at that boundary. Never
+fall back to another tenant, application or environment. An explicit tombstone
+stops fallback; absence may fall back only within authorized layers. Return source
+layer/version metadata, never secret material. A stale version cannot satisfy a
+write precondition.
+
+Keep configuration admin, configuration runtime, value-secret admin,
+value-secret runtime and signing-key operations separately authorized and
+namespaced. Admin access does not imply runtime read or signing rights. Runtime
+resolution is limited to named allowed handles in the authenticated scope. Lists
+return metadata only. Add requires absence, update/remove require an existing
+version and atomic compare-and-swap; get must distinguish absent from tombstoned.
+
+Envelope key wrap/unwrap is a separate key-provider capability. Vault Transit
+encryption keys wrap per-record data keys; the existing Ed25519 Transit keys keep
+their resolve/sign behavior. Canonical scope/schema AAD, authenticated ciphertext,
+key versions, retained recovery keys and transactional value versions are required
+by addendum 4. Rewrapping a data key is distinct from rotating a secret value.
+
+## Incremental acceptance and migration
+
+1. Addendum 2: implement neutral contracts, authorized routing and a real signed
+   worker fixture through the native adapter. Test tenant denial, unsupported
+   features and absence of plaintext credentials in exports/WASM/logs.
+2. Addendum 3: integrate Rust config/secret CLI commands, explicit private local
+   development backend, atomic/symlink-safe storage and real named-profile usage.
+   Reject development plaintext storage for production use.
+3. Addendum 4: qualify Vault Transit envelope encryption, SQLite/PostgreSQL records,
+   CAS/audit and two-process invalidation/revocation. Authorization runs on every
+   cache hit. Cache TTL and allowed revocation staleness must be explicit, bounded
+   and tested against lost/out-of-order events; they are not implemented yet.
+4. Addendum 5: qualify real Ollama plus a deterministic external-protocol fixture,
+   streaming/cancellation/tools/continuations/usage and explicit embedding/index
+   version compatibility. No paid provider is needed for core tests.
+
+Existing demo bindings and token files continue to work. Introduce explicit import
+and rotation steps for scoped handles, verify the new path, then let an operator
+retire old credentials. Do not automatically delete or silently rewrite them.
+Do not archive the addenda or advertise unified production support until their
+actual acceptance paths pass. Live vendors and cloud deployments require their
+own results; the local Rig protocol fixture establishes neither.

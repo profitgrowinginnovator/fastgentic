@@ -393,7 +393,9 @@ for (const [name, component, bindings] of [
 }
 const limits = {
   fuel: 200000000,
-  deadline_ms: ai ? 40000 : 60000,
+  // Cold signed human/workforce composition can exceed one minute on hosted
+  // machines. Keep this below the native gateway's 180-second operation bound.
+  deadline_ms: ai ? 40000 : 120000,
   dispatch_depth: 8,
 };
 if (ai) {

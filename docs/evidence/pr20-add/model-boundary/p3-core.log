@@ -1,0 +1,112 @@
+   Compiling anyhow v1.0.105
+   Compiling zmij v1.0.23
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling serde_derive v1.0.230
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling generic-array v0.14.7
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling serde v1.0.230
+   Compiling typenum v1.20.1
+   Compiling id-arena v2.3.0
+   Compiling futures-sink v0.3.34
+   Compiling smallvec v1.16.6
+   Compiling zerofrom v0.1.8
+   Compiling prettyplease v0.3.0
+   Compiling leb128fmt v0.1.0
+   Compiling log v0.4.35
+   Compiling futures-channel v0.3.34
+   Compiling wasm-encoder v0.264.0
+   Compiling serde_core v1.0.230
+   Compiling futures-macro v0.3.34
+   Compiling yoke v0.8.4
+   Compiling autocfg v1.5.1
+   Compiling slab v0.4.12
+   Compiling wit-bindgen-rust v0.64.1
+   Compiling cfg-if v1.0.5
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling futures-util v0.3.34
+   Compiling num-traits v0.2.19
+   Compiling wit-parser v0.264.0
+   Compiling ref-cast v1.0.27
+   Compiling wasm-metadata v0.264.0
+   Compiling percent-encoding v2.3.2
+   Compiling unicase v2.10.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling getrandom v0.4.4
+   Compiling thiserror v2.0.21
+   Compiling heck v0.5.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling indexmap v2.15.0
+   Compiling mime_guess v2.0.5
+   Compiling form_urlencoded v1.2.3
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling futures-executor v0.3.34
+   Compiling idna_adapter v1.2.2
+   Compiling block-buffer v0.10.4
+   Compiling idna v1.1.0
+   Compiling crypto-common v0.1.7
+   Compiling serde_derive_internals v0.30.0
+   Compiling wit-component v0.264.0
+   Compiling wit-bindgen-core v0.64.1
+   Compiling ref-cast-impl v1.0.27
+   Compiling thiserror-impl v2.0.21
+   Compiling syn v2.0.119
+   Compiling mime v0.3.18
+   Compiling foldhash v0.2.0
+   Compiling schemars_derive v1.2.3
+   Compiling url v2.5.9
+   Compiling digest v0.10.7
+   Compiling futures v0.3.34
+   Compiling tracing-attributes v0.1.32
+   Compiling macro-string v0.3.0
+   Compiling futures-timer v3.0.4
+   Compiling dyn-clone v1.0.20
+   Compiling wit-bindgen v0.64.0
+   Compiling uuid v1.29.3
+   Compiling schemars v1.2.3
+   Compiling rig-http v0.44.0
+error[E0277]: `(dyn std::error::Error + 'static)` cannot be sent between threads safely
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rig-http-0.44.0/src/wasm_compat.rs:69:22
+    |
+ 69 |     type InnerItem = Result<Bytes, crate::http_client::Error>;
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ `(dyn std::error::Error + 'static)` cannot be sent between threads safely
+    |
+    = help: the trait `std::marker::Send` is not implemented for `(dyn std::error::Error + 'static)`
+    = note: required for `boxed::BoxRaw<(dyn std::error::Error + 'static)>` to implement `std::marker::Send`
+note: required because it appears within the type `Box<(dyn std::error::Error + 'static)>`
+   --> /private/tmp/fastgentic-p3-qualification/rustup/toolchains/nightly-2026-12-05-aarch64-apple-darwin/lib/rustlib/src/rust/library/alloc/src/boxed.rs:308:12
+    |
+308 | pub struct Box<
+    |            ^^^
+note: required because it appears within the type `http_client::Error`
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rig-http-0.44.0/src/http_client/mod.rs:55:22
+    |
+ 26 | pub enum Error {
+...
+ 55 |     Instance(#[from] Box<dyn std::error::Error + 'static>),
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ required by this field
+note: required because it appears within the type `std::result::Result<bytes::Bytes, http_client::Error>`
+   --> /private/tmp/fastgentic-p3-qualification/rustup/toolchains/nightly-2026-12-05-aarch64-apple-darwin/lib/rustlib/src/rust/library/core/src/result.rs:558:10
+    |
+558 | pub enum Result<T, E> {
+    |          ^^^^^^
+note: required by a bound in `wasm_compat::WasmCompatSendStream::InnerItem`
+   --> /Users/maarten/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rig-http-0.44.0/src/wasm_compat.rs:55:21
+    |
+ 52 | pub trait WasmCompatSendStream:
+...
+ 55 |     type InnerItem: Send;
+    |                     ^^^^ required by this bound in `WasmCompatSendStream::InnerItem`
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `rig-http` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

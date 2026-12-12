@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running tests/native_protocol.rs (spikes/rig-p3/target/debug/deps/native_protocol-2e8bb70be4fba6fe)
+
+running 1 test
+test real_rig_transport_maps_openai_request_and_response ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

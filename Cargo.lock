@@ -903,6 +903,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastgentic-config-provider"
+version = "0.1.0"
+dependencies = [
+ "fastgentic-provider-contracts",
+ "serde",
+ "serde_json",
+ "wit-bindgen 0.64.0",
+]
+
+[[package]]
 name = "fastgentic-contracts"
 version = "0.1.0"
 dependencies = [
@@ -1075,6 +1085,19 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "wit-bindgen 0.64.0",
+]
+
+[[package]]
+name = "fastgentic-provider-contracts"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "fastgentic-kernel",
+ "hex",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
 ]
 
 [[package]]

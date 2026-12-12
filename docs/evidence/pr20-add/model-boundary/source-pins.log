@@ -1,0 +1,4 @@
+   Compiling fastgentic-distribution v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/distribution)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.64s
+     Running `/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/debug/fastgentic-distribution check-sources`
+{"passed":true,"stage":"qualified-source-pins"}
