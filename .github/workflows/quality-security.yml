@@ -64,6 +64,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --log-opts="HEAD" --redact=100 .
       - run: cargo install cargo-audit --locked --version 0.22.2
       - run: cargo audit --file Cargo.lock
+      - run: cargo audit --file spikes/rig-p3/Cargo.lock
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
