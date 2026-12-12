@@ -1,0 +1,105 @@
+{
+  "outcomes": {
+    "new": {
+      "deadline_ms": 120000,
+      "effects": [
+        [
+          "model",
+          "receipt"
+        ],
+        [
+          "workforce",
+          "receipt"
+        ]
+      ],
+      "elapsed_seconds": 76.593739,
+      "expected": "review",
+      "offers": 1,
+      "result": {
+        "execution": "local-50149-1797078482269099000",
+        "failure": null,
+        "output_json": null,
+        "revision": 2,
+        "status": "waiting",
+        "subscription": "review-FG-CONV-001"
+      },
+      "retried_effect": false
+    },
+    "old": {
+      "deadline_ms": 60000,
+      "effects": [
+        [
+          "model",
+          "unknown"
+        ]
+      ],
+      "elapsed_seconds": 66.590868125,
+      "expected": "reconciliation",
+      "offers": 0,
+      "result": {
+        "execution": "local-54175-1797078558439194000",
+        "failure": "unknown-effect",
+        "output_json": null,
+        "revision": 2,
+        "status": "waiting",
+        "subscription": "effects"
+      },
+      "retried_effect": false
+    }
+  },
+  "passed": true,
+  "real_model": true,
+  "relay": [
+    {
+      "delay_seconds": 0,
+      "delivered": true,
+      "generation": false,
+      "unmodified_response_sha256": "d7840fa571bbbc8ffd029192c7c84c9737feb6119ebb90288c7f03b554dd3101"
+    },
+    {
+      "delay_seconds": 65,
+      "delivered": true,
+      "generation": true,
+      "unmodified_response_sha256": "f66587b80adb0e840622476f70d39c370a1eeb77a49069b27d13006af7b02468"
+    },
+    {
+      "delay_seconds": 0,
+      "delivered": true,
+      "generation": false,
+      "unmodified_response_sha256": "328d29112b6a920aea728bbdf2b656737599251cb8d699f3252f516e6f0767a9"
+    },
+    {
+      "delay_seconds": 65,
+      "delivered": true,
+      "generation": true,
+      "unmodified_response_sha256": "3eb860d27bfaffea66fb1ad06ecbde42b49fbb06fafb5db2786b47ae44ec3427"
+    }
+  ],
+  "response_payloads_unmodified": true,
+  "transport_delay_seconds": 65,
+  "hosted_failure": {
+    "run": 48963740519,
+    "job": 150606941630,
+    "commit": "04620662bcd86514a594c7c0b0dbceaa9b116a8de873a8765e39c6921564c0cc",
+    "duration_ms": 69300,
+    "subscription": "effects",
+    "failure": "unknown-effect"
+  },
+  "validation": {
+    "rust_test": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "explicit_real_integration": true
+    },
+    "clippy": "passed -D warnings",
+    "format": "passed",
+    "node_syntax": "passed",
+    "new_hosted_public_qualification": "pending"
+  },
+  "notes": [
+    "The relay delayed genuine pinned Ollama response bytes; no fake model or WASM was used.",
+    "A process-pause experiment was rejected because it disrupted the model transport; it is not passing evidence.",
+    "The new budget applies only to newly generated human-work profiles. Existing uncertain executions and sessions are not retried or migrated."
+  ]
+}

@@ -1,0 +1,84 @@
+2026-12-12T11:34:10.1807660Z {"output":"/Users/runner/work/fastgentic/fastgentic/target/demo-packages/invoice","scenario":"existing signed invoice validator checks caller-supplied boolean approval","workforce_or_payment_approval":false,"manual_requires_node":false}
+2026-12-12T11:34:10.3215000Z {"packages":["house-buying","travel","network","explorer","invoice"],"output":"/Users/runner/work/fastgentic/fastgentic/target/demo-packages","private_source_directories":"/Users/runner/work/fastgentic/fastgentic/target/demo-private-sources"}
+2026-12-12T11:34:10.4963290Z ##[group]Run node examples/models.mjs both
+2026-12-12T11:34:10.4964210Z [36;1mnode examples/models.mjs both[0m
+2026-12-12T11:34:10.5398490Z shell: /bin/bash -e {0}
+2026-12-12T11:34:10.5404750Z env:
+2026-12-12T11:34:10.5408650Z   FASTGENTIC_RELEASE_LIB: /Users/runner/work/fastgentic/fastgentic/target/demo-source-runtime/libexec/fastgentic
+2026-12-12T11:34:10.5409520Z   FASTGENTIC_QUALIFICATION_MANIFEST: /Users/runner/work/fastgentic/fastgentic/target/demo-source-runtime/runtime.json
+2026-12-12T11:34:10.5410940Z   P3_DEV_ROOT: /private/tmp/fastgentic-p3-qualification
+2026-12-12T11:34:10.5411470Z ##[endgroup]
+2026-12-12T11:34:22.2390380Z Verified Ollama cache: /Users/runner/work/fastgentic/fastgentic/target/pr-07/embedding-models
+2026-12-12T11:34:22.3478970Z ##[group]Run python3 scripts/demos/qualify.py target/demo-packages
+2026-12-12T11:34:22.3481410Z [36;1mpython3 scripts/demos/qualify.py target/demo-packages[0m
+2026-12-12T11:34:22.3810680Z shell: /bin/bash -e {0}
+2026-12-12T11:34:22.3880250Z env:
+2026-12-12T11:34:22.3881080Z   FASTGENTIC_RELEASE_LIB: /Users/runner/work/fastgentic/fastgentic/target/demo-source-runtime/libexec/fastgentic
+2026-12-12T11:34:22.3882020Z   FASTGENTIC_QUALIFICATION_MANIFEST: /Users/runner/work/fastgentic/fastgentic/target/demo-source-runtime/runtime.json
+2026-12-12T11:34:22.3882760Z   P3_DEV_ROOT: /private/tmp/fastgentic-p3-qualification
+2026-12-12T11:34:22.3883090Z ##[endgroup]
+2026-12-12T11:41:11.8930280Z {"passed":true,"phase":"completed","traveller_cannot_approve":true,"manager_approval":true,"model":"real pinned all-minilm embeddings","supplier":"simulated MCP; persisted native SQLite booking","screenshot":"/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-travel-qualification-6bdr6b_6/travel-native-completed.png"}
+2026-12-12T11:41:12.0268490Z {"demo": "travel", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-travel-qualification-6bdr6b_6", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T11:41:25.3160020Z {"passed":true,"backend":"real signed WASM/native host","topology":"edge-a / field-tech","unauthorized":401,"screenshot":"/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-network-qualification-qgxkwgoe/network-desk.png"}
+2026-12-12T11:41:25.3985560Z {"demo": "network", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-network-qualification-qgxkwgoe", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T11:42:34.9867770Z {"passed":true,"read_only":true,"unauthorized":401,"invoice":"real signed validation fixture","network":"real persisted delegated lookup","mocked_wasm":false}
+2026-12-12T11:42:35.0491530Z {"demo": "explorer", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-explorer-qualification-i92lpau8", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T11:42:52.4884070Z {"passed":true,"signed_wasm":true,"missing_flag":"failed","provided_flag":"completed","unauthorized":401,"scope":"boolean validator; not independent human workforce approval"}
+2026-12-12T11:42:52.5549140Z {"demo": "invoice", "passed": true, "private_evidence": "/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-invoice-qualification-aahx9kgg", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}
+2026-12-12T11:43:21.0495250Z {"passed":true,"estate_agent":"real authenticated offer record","buyer":"separate browser principal; cannot record offer","backend":"native gateway / fresh native factory / signed WASM","screenshot":"/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-house-buying-qualification-k4cpobzf/sale-authenticated.png"}
+2026-12-12T11:43:33.7680310Z estate_agent opened the shared sale local-56425-1797075813046734000
+2026-12-12T11:43:43.2840380Z buyer opened the shared sale local-56751-1797075822676217000
+2026-12-12T11:43:52.7631940Z seller opened the shared sale local-56786-1797075832417612000
+2026-12-12T11:44:02.2245070Z buyer_firm opened the shared sale local-57035-1797075841841809000
+2026-12-12T11:44:12.6694020Z seller_firm opened the shared sale local-57283-1797075852205544000
+2026-12-12T11:45:34.4715190Z Both independently downloaded client instructions delivered by the visitor launcher.
+2026-12-12T11:45:34.4718710Z Private gift execution local-58098-1797075886534007000 produced the claimed task local-58098-1797075886534007000 and seller access was rejected.
+2026-12-12T11:45:34.4720770Z {"passed":true,"participants":5,"client_signatures":"two independent browser-signed instructions delivered by the real bounded handoff carrier","gift":"real upload and qualified firm claim; cross-firm seller denied"}
+2026-12-12T11:46:53.1950540Z {"event":"contract-review-offered","http_status":200,"status":"waiting","failure":"unknown-effect","duration_ms":69300}
+2026-12-12T11:46:53.4786330Z node:internal/modules/run_main:107
+2026-12-12T11:46:53.4802500Z     triggerUncaughtException(
+2026-12-12T11:46:53.4837690Z     ^
+2026-12-12T11:46:53.4838080Z 
+2026-12-12T11:46:53.4839530Z AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+2026-12-12T11:46:53.4841200Z + actual - expected
+2026-12-12T11:46:53.4841800Z 
+2026-12-12T11:46:53.4842380Z + 'effects'
+2026-12-12T11:46:53.4861010Z - 'review-FG-CONV-001'
+2026-12-12T11:46:53.4861460Z 
+2026-12-12T11:46:53.4862280Z     at checkLegalReview (file:///Users/runner/work/fastgentic/fastgentic/examples/house-buying/portal/legal-browser-check.mjs:128:12)
+2026-12-12T11:46:53.4863630Z     at async file:///Users/runner/work/fastgentic/fastgentic/scripts/demos/conveyancing-deep-browser.mjs:17:2 {
+2026-12-12T11:46:53.4864920Z   generatedMessage: true,
+2026-12-12T11:46:53.4865410Z   code: 'ERR_ASSERTION',
+2026-12-12T11:46:53.4868870Z   actual: 'effects',
+2026-12-12T11:46:53.4869680Z   expected: 'review-FG-CONV-001',
+2026-12-12T11:46:53.4870140Z   operator: 'strictEqual',
+2026-12-12T11:46:53.4871030Z   diff: 'simple'
+2026-12-12T11:46:53.4871840Z }
+2026-12-12T11:46:53.4872100Z 
+2026-12-12T11:46:53.4872460Z Node.js v24.23.0
+2026-12-12T11:46:53.6923530Z Traceback (most recent call last):
+2026-12-12T11:46:53.6965700Z   File "/Users/runner/work/fastgentic/fastgentic/scripts/demos/qualify.py", line 93, in <module>
+2026-12-12T11:46:53.6975160Z     subprocess.run(["node", str(root / "scripts/demos" / extra), str(session)], check=True, timeout=3600)
+2026-12-12T11:46:53.6976330Z     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-12T11:46:53.6986620Z   File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+2026-12-12T11:46:53.7023190Z     raise CalledProcessError(retcode, process.args,
+2026-12-12T11:46:53.7023840Z                              output=stdout, stderr=stderr)
+2026-12-12T11:46:53.7041570Z subprocess.CalledProcessError: Command ['node', '/Users/runner/work/fastgentic/fastgentic/scripts/demos/conveyancing-deep-browser.mjs', '/var/folders/h1/3fttc54x7z3g2knkcdc1ckch0000gn/T/fastgentic-house-buying-qualification-k4cpobzf'] returned non-zero exit status 1.
+2026-12-12T11:46:53.7892500Z ##[error]Process completed with exit code 1.
+2026-12-12T11:46:53.9362660Z Post job cleanup.
+2026-12-12T11:46:55.1829950Z [command]/opt/homebrew/bin/git version
+2026-12-12T11:46:55.2269640Z git version 2.56.1
+2026-12-12T11:46:55.2329470Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/16730fda-0126-4b72-8904-451e6e10de5c/.gitconfig'
+2026-12-12T11:46:55.2345370Z Temporarily overriding HOME='/Users/runner/work/_temp/16730fda-0126-4b72-8904-451e6e10de5c' before making global git config changes
+2026-12-12T11:46:55.2347350Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-12T11:46:55.2348220Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/fastgentic/fastgentic
+2026-12-12T11:46:55.2522620Z Removing SSH command configuration
+2026-12-12T11:46:55.2527250Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-12T11:46:55.2630280Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-12T11:46:55.4962700Z Removing HTTP extra header
+2026-12-12T11:46:55.4965200Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-12T11:46:55.5067350Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-12T11:46:55.6997230Z Removing includeIf entries pointing to credentials config files
+2026-12-12T11:46:55.7004780Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-12T11:46:55.7118540Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-12T11:46:55.9482140Z Cleaning up orphan processes

@@ -149,3 +149,25 @@ Then adapt an [example](examples/README.md), [embed a signed application in your
 ## Licence
 
 Fastgentic is available under the [MIT License](LICENSE). Third-party notices accompany each release.
+
+## From local to cloud
+
+Start with the local application above, then take the same `application.wasm` to a private Google Cloud Run environment. Give it a production infrastructure profile with trusted signing keys, TLS PostgreSQL, scoped secret references and a dedicated service account. Keep your local demo credentials and cases on your machine.
+
+Follow the [Cloud Run setup guide](docs/deploy/gcp-cloud-run.md) to configure the `gcp` section in `fastgentic.json`, including the existing private service, registry, network and scheduler. Then build the image context and inspect the deployment plan:
+
+```sh
+fastgentic build application.json -o application.wasm
+fastgentic package application.wasm --target cloud-run -o cloud-image
+fastgentic deploy application.wasm --target gcp --dry-run
+```
+
+When the plan is ready, use Google Application Default Credentials and Docker Buildx from an environment with access to the private service:
+
+```sh
+fastgentic deploy application.wasm --target gcp --yes
+fastgentic status --target gcp
+fastgentic logs --target gcp
+```
+
+Deployment creates a candidate with zero traffic and checks its smoke response. Traffic promotion is a separate operator action; the guide also covers rollback and retained execution state. Cloud resources may incur charges. Packaging and isolated service recovery have been tested; live Google rollout qualification is still pending.

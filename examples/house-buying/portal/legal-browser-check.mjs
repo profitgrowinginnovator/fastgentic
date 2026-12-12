@@ -125,6 +125,7 @@ export async function checkLegalReview(
     assert.equal(offered.status(), 200, "Contract review gateway rejected the operation");
     assert.equal(receipt.status, "waiting", "Contract review did not wait: " +
       JSON.stringify({status: receipt.status, failure: receipt.failure}));
+    assert.equal(receipt.failure, null, "An uncertain effect must not become a review task");
     assert.equal(receipt.subscription, "review-FG-CONV-001");
   }
   const task = await operator.locator("code").innerText();
