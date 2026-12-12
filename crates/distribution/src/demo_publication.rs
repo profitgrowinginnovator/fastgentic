@@ -22,10 +22,10 @@ fn safe(path: &str) -> Result<()> {
 }
 fn credential_material(bytes: &[u8]) -> bool {
     for marker in [
-        b"-----BEGIN PRIVATE KEY-----".as_slice(),
-        b"-----BEGIN RSA PRIVATE KEY-----",
-        b"-----BEGIN EC PRIVATE KEY-----",
-        b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
+        concat!("-----BEGIN ", "PRIVATE KEY-----").as_bytes(),
+        concat!("-----BEGIN ", "RSA PRIVATE KEY-----").as_bytes(),
+        concat!("-----BEGIN ", "EC PRIVATE KEY-----").as_bytes(),
+        concat!("-----BEGIN ", "ENCRYPTED PRIVATE KEY-----").as_bytes(),
         b"MINISIGN_SECRET_KEY=",
     ] {
         for start in memchr::memmem::find_iter(bytes, marker) {
@@ -619,13 +619,21 @@ mod tests {
         }
         assert!(safe("web/assets/app-123.js").is_ok());
         assert!(credential_material(
-            b"-----BEGIN PRIVATE KEY-----\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"
+            concat!(
+                "-----BEGIN ",
+                "PRIVATE KEY-----\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"
+            )
+            .as_bytes()
         ));
         assert!(credential_material(
             b"MINISIGN_SECRET_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         ));
         assert!(!credential_material(
-            b"Template: -----BEGIN PRIVATE KEY----- followed by a placeholder"
+            concat!(
+                "Template: -----BEGIN ",
+                "PRIVATE KEY----- followed by a placeholder"
+            )
+            .as_bytes()
         ));
     }
     #[test]

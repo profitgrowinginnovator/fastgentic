@@ -45,3 +45,13 @@ This does not claim a live public branch append or new release. The actual
 GitHub publication/public smoke acceptance remains a release gate. The old
 helpers remain historical references; public smoke, production image tests and
 isolated runner orchestration still have active Python paths to replace.
+
+The first hosted credential-history scan at `6cf52c6` flagged the adjacent PEM
+detection-header constants as one `private-key` finding at lines 25–27. These
+are scanner marker strings, without a key body. The same constants now use
+compile-time concatenation. `.gitleaksignore` names only that exact historical
+commit/path/rule/line fingerprint; it does not exclude a path, rule or future
+commit. Gitleaks 8.30.1 then scanned all 230 commits with no findings. A separately
+generated new private-key detection canary was still reported by the same tool
+with the exact history exception present. No Git history was rewritten and no
+production credential was used in these checks.
