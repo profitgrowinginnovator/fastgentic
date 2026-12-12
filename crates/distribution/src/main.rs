@@ -300,13 +300,13 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
-        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,
             runner,
             check_only,
         } => isolated_runner::run_website(run_id, &head, &runner, check_only),
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         Action::QualifyProductionImage {
             cli,
             packaging_fixture,
