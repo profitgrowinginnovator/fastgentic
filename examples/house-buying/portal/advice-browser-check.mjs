@@ -12,8 +12,8 @@ const dir = resolve(process.argv[2]),
   shots = join(dir, "screenshots");
 mkdirSync(shots, { recursive: true });
 try {
-  const prepared = Boolean(process.env.FASTGENTIC_DEMO_PORTS);
-  const model = await startAdviceModels(prepared ? {launch(){throw Error("Prepared advice must reuse its Rust-owned model service");}} : procs);
+  const prepared = Boolean(process.argv[3])||Boolean(process.env.FASTGENTIC_DEMO_PORTS);
+  const model = await startAdviceModels(prepared ? {launch(){throw Error("Prepared advice must reuse its Rust-owned model service");}} : procs,process.argv[3]);
   console.log(JSON.stringify({event:"advice-model-ready",...model}));
   await withGateway(dir, "buyer-firm", async (url, browser) => {
     const app = "buyerfirmadvice",

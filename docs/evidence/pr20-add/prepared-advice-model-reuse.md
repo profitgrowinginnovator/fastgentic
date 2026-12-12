@@ -40,3 +40,17 @@ stopped before a case request; the corrected setup copies the packaged shared
 frontend rather than rebuilding it. This focused pass does not establish a new
 full House Buying or public GitHub pass. The complete hosted journey remains
 required, and no qualification receipt was created by this partial test.
+
+Run 49005930462 exposed the same missing readiness observation in the earlier
+deep browser's advice step after a long DOCX review. That driver now warms and
+verifies its existing model through the private launch descriptor immediately
+before advice, and checks the one HTTP result explicitly. It still exercises
+the original cold contract review first; its 120-second model policy is unchanged.
+
+The actual focused regression now exercises both endpoint forms: the prepared
+mapping and the explicit descriptor address, with no model launch permitted in
+either mode. The real two-role journey passed twice against one fresh signed
+case and one owned model process: four completed model requests, correct citations,
+reported tokens and SQLite/role checks. The descriptor-mode responses completed
+in 10,932/7,548 ms; the combined regression passed in 83.94 seconds. This also
+remains a focused result, not a full hosted House Buying pass.

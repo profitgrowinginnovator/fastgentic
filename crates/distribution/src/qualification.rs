@@ -620,26 +620,31 @@ mod tests {
             std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
         ))
         .unwrap();
-        source_build::execute(
-            Command::new("node")
+        for mapped_environment in [true, false] {
+            let mut command = Command::new("node");
+            command
                 .arg(root.join("examples/house-buying/portal/advice-browser-check.mjs"))
                 .arg(session.join("workspace/advice"))
                 .current_dir(&root)
-                .env(
-                    "FASTGENTIC_DEMO_PORTS",
-                    serde_json::to_string(&bindings).unwrap(),
-                )
                 .env("FASTGENTIC_RELEASE_LIB", package.join("libexec/fastgentic"))
                 .env(
                     "FASTGENTIC_QUALIFICATION_MANIFEST",
                     package.join("runtime.json"),
                 )
-                .env("PATH", path),
-            "actual-prepared-advice-browser",
-            900,
-            &cancel,
-        )
-        .unwrap();
+                .env("PATH", &path);
+            if mapped_environment {
+                command.env(
+                    "FASTGENTIC_DEMO_PORTS",
+                    serde_json::to_string(&bindings).unwrap(),
+                );
+            } else {
+                command
+                    .env_remove("FASTGENTIC_DEMO_PORTS")
+                    .arg(format!("127.0.0.1:{}", ports["p49273"].as_u64().unwrap()));
+            }
+            source_build::execute(&mut command, "actual-prepared-advice-browser", 900, &cancel)
+                .unwrap();
+        }
         assert!(
             workers
                 .iter_mut()
