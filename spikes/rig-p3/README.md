@@ -57,3 +57,10 @@ The native graph includes Rig's HTTP client, Tokio, rustls and AWS-LC. The final
 adapter packaging must generate dependency notices and qualify its TLS/root-store
 behavior; `rig-core`'s MIT license alone does not cover its entire dependency graph.
 See [the boundary ADR](../../docs/adr/0027-unified-model-config-secrets.md).
+
+The follow-up [native call boundary experiment](../../docs/evidence/pr20-add/model-boundary/native-call-boundary.md)
+uses neutral profile/grant/result contracts with actual Rig HTTP calls. It adds
+endpoint policy, authorization before credential lookup, deadlines and explicit
+response rejection. Its local protocol fixture is not a packaged service or a
+signed-worker model route; transport body bounds and service integration remain
+required before production use.

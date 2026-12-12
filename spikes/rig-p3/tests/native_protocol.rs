@@ -4,7 +4,8 @@ use fastgentic_provider_contracts::{
     Scope,
     model::{Capability, ChatRequest, Grant, Profile, Provider, SecretReference},
 };
-use rig_core::{completion::CompletionRequest, providers::openai::OpenAIConfig};
+use fastgentic_rig_p3_probe::native::{Endpoint, chat};
+use rig_core::providers::openai::OpenAIConfig;
 use std::{
     io::{Read, Write},
     net::TcpListener,
@@ -59,83 +60,195 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     let endpoint = listener.local_addr().unwrap();
     let server = std::thread::spawn(move || {
         listener.set_nonblocking(true).unwrap();
-        let started = std::time::Instant::now();
-        let mut socket = loop {
-            match listener.accept() {
-                Ok((socket, _)) => break socket,
-                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                    assert!(
-                        started.elapsed() < Duration::from_secs(10),
-                        "no Rig request"
-                    );
-                    std::thread::sleep(Duration::from_millis(10));
+        for scenario in 0..5 {
+            let started = std::time::Instant::now();
+            let mut socket = loop {
+                match listener.accept() {
+                    Ok((socket, _)) => break socket,
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        assert!(
+                            started.elapsed() < Duration::from_secs(10),
+                            "no Rig request"
+                        );
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    Err(error) => panic!("fixture accept: {error}"),
                 }
-                Err(error) => panic!("fixture accept: {error}"),
+            };
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            socket
+                .set_write_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut request = Vec::new();
+            let header_end = loop {
+                let mut bytes = [0; 4096];
+                let count = socket.read(&mut bytes).unwrap();
+                assert!(count > 0);
+                request.extend_from_slice(&bytes[..count]);
+                assert!(request.len() < 65536);
+                if let Some(end) = request.windows(4).position(|part| part == b"\r\n\r\n") {
+                    break end + 4;
+                }
+            };
+            let headers = std::str::from_utf8(&request[..header_end])
+                .unwrap()
+                .to_ascii_lowercase();
+            assert!(headers.starts_with("post /v1/chat/completions http/1.1\r\n"));
+            assert!(headers.contains("authorization: bearer fixture-only-credential\r\n"));
+            let size: usize = headers
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .unwrap()
+                .parse()
+                .unwrap();
+            assert!(size < 65536);
+            while request.len() < header_end + size {
+                let mut bytes = [0; 4096];
+                let count = socket.read(&mut bytes).unwrap();
+                assert!(count > 0);
+                request.extend_from_slice(&bytes[..count]);
             }
-        };
-        socket
-            .set_read_timeout(Some(Duration::from_secs(5)))
-            .unwrap();
-        socket
-            .set_write_timeout(Some(Duration::from_secs(5)))
-            .unwrap();
-        let mut request = Vec::new();
-        let header_end = loop {
-            let mut bytes = [0; 4096];
-            let count = socket.read(&mut bytes).unwrap();
-            assert!(count > 0);
-            request.extend_from_slice(&bytes[..count]);
-            assert!(request.len() < 65536);
-            if let Some(end) = request.windows(4).position(|part| part == b"\r\n\r\n") {
-                break end + 4;
+            let body: rig_core::serde_json::Value =
+                rig_core::serde_json::from_slice(&request[header_end..header_end + size]).unwrap();
+            assert_eq!(body["model"], "fixture-model");
+            assert_eq!(body["max_tokens"], 64);
+            assert_eq!(body["messages"][0]["role"], "user");
+            let reply = br#"{"id":"fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":"fixture reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}"#;
+            if scenario == 4 {
+                write!(socket,"HTTP/1.1 302 Found\r\nLocation: http://{endpoint}/redirect-trap\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+                continue;
             }
-        };
-        let headers = std::str::from_utf8(&request[..header_end])
-            .unwrap()
-            .to_ascii_lowercase();
-        assert!(headers.starts_with("post /v1/chat/completions http/1.1\r\n"));
-        assert!(headers.contains("authorization: bearer fixture-only-credential\r\n"));
-        let size: usize = headers
-            .lines()
-            .find_map(|line| line.strip_prefix("content-length: "))
-            .unwrap()
-            .parse()
-            .unwrap();
-        assert!(size < 65536);
-        while request.len() < header_end + size {
-            let mut bytes = [0; 4096];
-            let count = socket.read(&mut bytes).unwrap();
-            assert!(count > 0);
-            request.extend_from_slice(&bytes[..count]);
+            let mut reply: rig_core::serde_json::Value =
+                rig_core::serde_json::from_slice(reply).unwrap();
+            if scenario == 1 {
+                reply["choices"][0]["message"]["content"] = "fixture-only-credential".into();
+            }
+            if scenario == 2 {
+                reply["choices"][0]["message"]["content"] = rig_core::serde_json::Value::Null;
+                reply["choices"][0]["message"]["tool_calls"] = rig_core::serde_json::json!([{"id":"fixture-tool-call","type":"function","function":{"name":"unapproved","arguments":"{}"}}]);
+                reply["choices"][0]["finish_reason"] = "tool_calls".into();
+            }
+            if scenario == 3 {
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            let reply = rig_core::serde_json::to_vec(&reply).unwrap();
+            let write = (|| -> std::io::Result<()> {
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    reply.len()
+                )?;
+                socket.write_all(&reply)
+            })();
+            if scenario != 3 {
+                write.unwrap();
+            }
         }
-        let body: rig_core::serde_json::Value =
-            rig_core::serde_json::from_slice(&request[header_end..header_end + size]).unwrap();
-        assert_eq!(body["model"], "fixture-model");
-        assert_eq!(body["max_tokens"], 64);
-        assert_eq!(body["messages"][0]["role"], "user");
-        let reply = br#"{"id":"fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":"fixture reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}"#;
-        write!(socket, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", reply.len()).unwrap();
-        socket.write_all(reply).unwrap();
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(
+            matches!(listener.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock),
+            "redirect or failure must not cause an extra request"
+        );
     });
     let mut config = OpenAIConfig::new("fixture-only-credential");
     config.base_url = format!("http://{endpoint}/v1");
     let exported = rig_core::serde_json::to_string(&config).unwrap();
     assert!(!exported.contains("fixture-only-credential"));
     assert!(!format!("{config:?}").contains("fixture-only-credential"));
-    let response = tokio::time::timeout(
-        Duration::from_secs(10),
-        config.client().chat(&profile.model).call(
-            CompletionRequest::new(&request.prompt)
-                .max_tokens(u64::from(request.max_output_tokens)),
-        ),
+    let endpoint = Endpoint::new(
+        "local-fixture",
+        &format!("http://{endpoint}/v1"),
+        &[format!("http://{endpoint}")].into(),
+        true,
+    )
+    .unwrap();
+    let mut denied = grant.clone();
+    denied.secret_handles.clear();
+    let looked_up = std::cell::Cell::new(false);
+    let rejected = chat(
+        &profile,
+        &denied,
+        "signed-worker",
+        &scope,
+        &request,
+        &endpoint,
+        |_| {
+            looked_up.set(true);
+            Ok("must-not-resolve".into())
+        },
+    )
+    .await;
+    assert_eq!(
+        rejected.unwrap_err(),
+        fastgentic_provider_contracts::model::ModelError::Denied
+    );
+    assert!(!looked_up.get());
+    let response = chat(
+        &profile,
+        &grant,
+        "signed-worker",
+        &scope,
+        &request,
+        &endpoint,
+        |reference| {
+            assert_eq!(reference.name, "fixture-token");
+            assert_eq!(reference.scope, scope);
+            Ok("fixture-only-credential".into())
+        },
     )
     .await
-    .unwrap()
     .unwrap();
-    assert_eq!(response.text(), "fixture reply");
+    assert_eq!(response.text, "fixture reply");
+    assert_eq!(response.response_id.as_deref(), Some("fixture-response"));
+    assert_eq!(response.usage.input_tokens, Some(3));
+    assert_eq!(response.usage.output_tokens, Some(2));
+    use fastgentic_provider_contracts::model::ModelError;
+    for expected in [ModelError::Unavailable, ModelError::UnsupportedCapability] {
+        let error = chat(
+            &profile,
+            &grant,
+            "signed-worker",
+            &scope,
+            &request,
+            &endpoint,
+            |_| Ok("fixture-only-credential".into()),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error, expected);
+        assert!(!format!("{error:?}").contains("fixture-only-credential"));
+    }
+    let mut short = profile.clone();
+    short.timeout_ms = 100;
     assert_eq!(
-        response.origin.response_id.as_deref(),
-        Some("fixture-response")
+        chat(
+            &short,
+            &grant,
+            "signed-worker",
+            &scope,
+            &request,
+            &endpoint,
+            |_| Ok("fixture-only-credential".into())
+        )
+        .await
+        .unwrap_err(),
+        ModelError::Timeout
+    );
+    assert_eq!(
+        chat(
+            &profile,
+            &grant,
+            "signed-worker",
+            &scope,
+            &request,
+            &endpoint,
+            |_| Ok("fixture-only-credential".into())
+        )
+        .await
+        .unwrap_err(),
+        ModelError::Unavailable
     );
     server.join().unwrap();
 }

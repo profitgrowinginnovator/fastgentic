@@ -1,0 +1,190 @@
+//! Real Rig calls with neutral authority/results and a deployment-owned endpoint.
+//! Service authentication, bounded transport bodies and packaging remain pending.
+use fastgentic_provider_contracts::{
+    Scope,
+    model::{
+        ChatRequest, ChatResult, Grant, ModelError, Profile, Provider, SecretReference, Usage,
+    },
+};
+use rig_core::{
+    completion::{AssistantContent, CompletionRequest, message::StopReason},
+    providers::openai::OpenAIConfig,
+};
+use rig_reqwest::{
+    ReqwestClient,
+    reqwest::{Client, Url, redirect, retry},
+};
+use std::{collections::BTreeSet, net::IpAddr, time::Duration};
+
+/// Constructed only from trusted deployment settings, never worker request JSON.
+#[derive(Clone, Debug)]
+pub struct Endpoint {
+    name: String,
+    url: Url,
+}
+impl Endpoint {
+    pub fn new(
+        name: &str,
+        url: &str,
+        allowed: &BTreeSet<String>,
+        local_http: bool,
+    ) -> Result<Self, ModelError> {
+        if url.len() > 4096 {
+            return Err(ModelError::InvalidProfile);
+        }
+        let parsed = Url::parse(url).map_err(|_| ModelError::InvalidProfile)?;
+        let host = parsed.host_str().ok_or(ModelError::InvalidProfile)?;
+        let authority = format!(
+            "{}://{}:{}",
+            parsed.scheme(),
+            host,
+            parsed
+                .port_or_known_default()
+                .ok_or(ModelError::InvalidProfile)?
+        );
+        let loopback = host
+            .trim_matches(['[', ']'])
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback());
+        if fastgentic_provider_contracts::identifier(name).is_err()
+            || !parsed.username().is_empty()
+            || parsed.password().is_some()
+            || parsed.query().is_some()
+            || parsed.fragment().is_some()
+            || !allowed.contains(&authority)
+            || !(parsed.scheme() == "https" || parsed.scheme() == "http" && local_http && loopback)
+        {
+            return Err(ModelError::InvalidProfile);
+        }
+        Ok(Self {
+            name: name.into(),
+            url: parsed,
+        })
+    }
+}
+
+/// The resolver is native/internal. Raw credentials never enter a worker DTO.
+pub async fn chat(
+    profile: &Profile,
+    grant: &Grant,
+    actor: &str,
+    scope: &Scope,
+    request: &ChatRequest,
+    endpoint: &Endpoint,
+    resolve: impl FnOnce(&SecretReference) -> Result<String, ModelError>,
+) -> Result<ChatResult, ModelError> {
+    profile.authorize_chat(grant, actor, scope, request)?;
+    if endpoint.name != profile.endpoint_binding {
+        return Err(ModelError::InvalidProfile);
+    }
+    if profile.provider != Provider::OpenaiCompatible {
+        return Err(ModelError::UnsupportedCapability);
+    }
+    let secret = profile
+        .secret_reference
+        .as_ref()
+        .map(resolve)
+        .transpose()?
+        .unwrap_or_default();
+    if secret.len() > 4096 || secret.chars().any(char::is_control) {
+        return Err(ModelError::InvalidProfile);
+    }
+    let duration = Duration::from_millis(u64::from(profile.timeout_ms));
+    let http = Client::builder()
+        .no_proxy()
+        .redirect(redirect::Policy::none())
+        .retry(retry::never())
+        .connect_timeout(duration.min(Duration::from_secs(10)))
+        .build()
+        .map_err(|_| ModelError::Unavailable)?;
+    let mut config = OpenAIConfig::new(secret.clone());
+    config.base_url = endpoint.url.to_string();
+    let model = config
+        .connect(ReqwestClient::from(http))
+        .chat(&profile.model);
+    let response = tokio::time::timeout(
+        duration,
+        model.call(
+            CompletionRequest::new(&request.prompt)
+                .max_tokens(u64::from(request.max_output_tokens)),
+        ),
+    )
+    .await
+    .map_err(|_| ModelError::Timeout)?
+    .map_err(|_| ModelError::Unavailable)?;
+    match response.stop() {
+        StopReason::Stop => {}
+        StopReason::Length => return Err(ModelError::Exhausted),
+        StopReason::ToolUse => return Err(ModelError::UnsupportedCapability),
+        _ => return Err(ModelError::Unavailable),
+    }
+    if response.choice.iter().any(|content| {
+        matches!(
+            content,
+            AssistantContent::Image(_) | AssistantContent::Opaque(_)
+        )
+    }) {
+        return Err(ModelError::UnsupportedCapability);
+    }
+    let text = response.text();
+    if text.len() > 65536
+        || response
+            .origin
+            .response_id
+            .as_ref()
+            .is_some_and(|id| id.len() > 256)
+    {
+        return Err(ModelError::Exhausted);
+    }
+    if !secret.is_empty()
+        && (text.contains(&secret)
+            || response
+                .origin
+                .response_id
+                .as_ref()
+                .is_some_and(|id| id.contains(&secret)))
+    {
+        return Err(ModelError::Unavailable);
+    }
+    Ok(ChatResult {
+        schema_version: 1,
+        profile: profile.name.clone(),
+        provider: profile.provider,
+        model: profile.model.clone(),
+        text,
+        response_id: response.origin.response_id.clone(),
+        usage: Usage {
+            input_tokens: response.usage.input_tokens,
+            output_tokens: response.usage.output_tokens,
+        },
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn endpoint_policy_rejects_injection_and_unapproved_plaintext_routes() {
+        let allowed = BTreeSet::from([
+            "https://model.example.test:443".into(),
+            "http://127.0.0.1:8123".into(),
+            "http://evil.test:80".into(),
+        ]);
+        assert!(Endpoint::new("fixture", "https://model.example.test/v1", &allowed, false).is_ok());
+        assert!(Endpoint::new("fixture", "http://127.0.0.1:8123/v1", &allowed, true).is_ok());
+        for url in [
+            "https://user@model.example.test/v1",
+            "https://model.example.test/v1?key=secret",
+            "https://model.example.test/v1#secret",
+            "https://model.example.test.evil/v1",
+            "http://evil.test/v1",
+            "http://127.0.0.1:8123/v1",
+        ] {
+            assert!(
+                Endpoint::new("fixture", url, &allowed, false).is_err(),
+                "{url}"
+            );
+        }
+        assert!(Endpoint::new("fixture", "http://evil.test/v1", &allowed, true).is_err());
+    }
+}

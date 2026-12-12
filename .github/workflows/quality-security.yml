@@ -23,6 +23,10 @@ jobs:
         run: |
           cargo clippy --locked -p fastgentic-provider-contracts --all-targets -- -D warnings
           cargo test --locked -p fastgentic-provider-contracts --lib
+      - name: Check the genuine native Rig boundary against local protocol fixtures
+        run: |
+          cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
+          cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls
       - run: cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
       - run: cargo test --locked -p fastgentic-records --lib

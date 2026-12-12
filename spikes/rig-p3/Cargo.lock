@@ -280,6 +280,7 @@ version = "0.1.0"
 dependencies = [
  "fastgentic-provider-contracts",
  "rig-core",
+ "rig-reqwest",
  "tokio",
  "wit-bindgen 0.64.0",
 ]
