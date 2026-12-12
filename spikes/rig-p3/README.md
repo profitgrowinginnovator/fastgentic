@@ -1,0 +1,59 @@
+# Rig P3 boundary probe
+
+This is a compatibility experiment, not a production provider. It is an isolated
+Cargo workspace so its dependency selection cannot change the frozen kernel,
+compiler, host or existing provider locks. `Cargo.lock` pins the tested graph.
+
+Pinned `rig-core = 0.44.0` (MIT), without default features, was tested both with no
+additional features and with `http-tls` (`rig-core/reqwest` and `rig-core/rustls`).
+The component uses the real `wit/runtime` `application-component` world and the
+existing application export build script. No WIT, crypto or dependency patches
+were applied. No preview-1 adapter or browser target substitutes for P3.
+
+With the qualified nightly and WASI SDK already installed:
+
+```sh
+export RUSTUP_HOME=/private/tmp/fastgentic-p3-qualification/rustup
+export WASI_SDK_PATH=/private/tmp/fastgentic-p3-qualification/wasi-sdk-34.0-arm64-macos
+export CARGO_TARGET_WASM32_WASIP3_LINKER="$WASI_SDK_PATH/bin/wasm32-wasip3-clang"
+export CC_wasm32_wasip3="$CARGO_TARGET_WASM32_WASIP3_LINKER"
+export AR_wasm32_wasip3="$WASI_SDK_PATH/bin/llvm-ar"
+export RUSTFLAGS=-Clink-self-contained=n
+cargo +nightly-2026-12-05-aarch64-apple-darwin build --locked --manifest-path spikes/rig-p3/Cargo.toml --target wasm32-wasip3 --features http-tls
+cargo +nightly-2026-12-05-aarch64-apple-darwin build --locked --manifest-path spikes/rig-p3/Cargo.toml --target wasm32-wasip3
+```
+
+Actual results on 2026-12-12:
+
+- HTTP/TLS: exit 101, Tokio 1.54.2 rejects the enabled wasm features.
+- Transport-neutral: exit 101, `rig-http` 0.44.0 fails E0277 because its error
+  variant contains `Box<dyn Error>` while the WASI stream bound requires `Send`.
+- Neither produced a linked P3 component. Consequently no candidate component
+  imports, byte size, runtime memory use or granted-host execution were qualified.
+  The intended world imports `fastgentic:runtime/host`; that is not a measurement
+  of an emitted Rig component. There was no successful link to inspect.
+
+The native control passed with the same HTTP/TLS features:
+
+```sh
+# In a fresh shell, without the P3 environment overrides above:
+PKG_CONFIG=/opt/homebrew/bin/pkg-config cargo run --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls
+PKG_CONFIG=/opt/homebrew/bin/pkg-config cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --test native_protocol
+```
+
+The local protocol test uses Rig's actual HTTP client and OpenAI request/response
+conversion against a deterministic localhost fixture. It checks model routing,
+credential headers, response identity/text and credential redaction in serialized
+configuration and Debug output. This is not live inference or a signed worker
+integration test. A first sandboxed attempt was denied permission to bind a local
+socket; the authorized local-socket run passed (1 test, exit 0).
+
+The native debug control executable was 20,840,968 bytes. This is not the final
+adapter's production size or a WASM size. Runtime resource limits remain to be
+measured. The first native build stalled in the environment's MacPorts pkg-config;
+only that owned build was stopped, and the native Homebrew pkg-config run passed.
+
+The native graph includes Rig's HTTP client, Tokio, rustls and AWS-LC. The final
+adapter packaging must generate dependency notices and qualify its TLS/root-store
+behavior; `rig-core`'s MIT license alone does not cover its entire dependency graph.
+See [the boundary ADR](../../docs/adr/0027-unified-model-config-secrets.md).
