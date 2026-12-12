@@ -16,6 +16,25 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: rust-compilation
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+            target/wasm32-wasip3/debug/.fingerprint
+            target/wasm32-wasip3/debug/build
+            target/wasm32-wasip3/debug/deps
+          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
       - name: Compile native source builder without release credentials
         run: cargo build --locked -p fastgentic-distribution
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
@@ -40,6 +59,12 @@ jobs:
           unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/demo-tools"
           curl -fL --retry 3 https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md -o "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
           echo "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd  $RUNNER_TEMP/demo-tools/BUN-LICENSE.md" | shasum -a 256 -c -
+          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
+          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
+          test -n "$ollama"
+          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
       - name: Build the real pinned source runtime
         run: |
           ./target/debug/fastgentic-distribution bootstrap-source target/demo-source-runtime
@@ -57,6 +82,7 @@ jobs:
       - name: Build fresh public artifacts and record explicit inputs
         run: |
           node scripts/demos/build.mjs target/demo-packages target/release/fastgentic target/release/fastgentic-travel-demo "$RUNNER_TEMP/demo-tools/bun-darwin-aarch64/bun" "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+          ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
           ./target/debug/fastgentic-distribution input-fingerprints > target/demo-inputs.json
           tar -czf "$RUNNER_TEMP/demo-packages.tar.gz" -C target demo-packages demo-inputs.json
       - name: Preserve public build output before website qualification
@@ -66,3 +92,21 @@ jobs:
           path: ${{ runner.temp }}/demo-packages.tar.gz
           if-no-files-found: error
           retention-days: 7
+      - name: Preserve compilation work after success or failure, without private cases
+        if: always() && !cancelled() && steps.rust-compilation.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+            target/wasm32-wasip3/debug/.fingerprint
+            target/wasm32-wasip3/debug/build
+            target/wasm32-wasip3/debug/deps
+          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}

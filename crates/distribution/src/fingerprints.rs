@@ -27,6 +27,8 @@ const PUBLISHER_ONLY: &[&str] = &[
     "scripts/demos/wait-codeql.py",
     "crates/distribution/src/publish.rs",
     "crates/distribution/src/publication.rs",
+    "crates/distribution/src/demo_publication.rs",
+    "crates/distribution/src/public_smoke.rs",
     "crates/distribution/src/codeql.rs",
 ];
 
@@ -241,6 +243,14 @@ mod tests {
             ("src/main.rs", "runtime"),
             ("crates/distribution/src/qualification.rs", "journey"),
             ("crates/distribution/src/publication.rs", "publisher"),
+            (
+                "crates/distribution/src/demo_publication.rs",
+                "native publisher",
+            ),
+            (
+                "crates/distribution/src/public_smoke.rs",
+                "fresh public acceptance",
+            ),
             (".github/workflows/demo-build.yml", "build recipe"),
             (".github/workflows/demo-qualify.yml", "test recipe"),
             (".github/workflows/publish-main.yml", "publication recipe"),
@@ -255,6 +265,16 @@ mod tests {
             root,
             "crates/distribution/src/publication.rs",
             "publisher repair",
+        );
+        write_input(
+            root,
+            "crates/distribution/src/demo_publication.rs",
+            "native publisher repair",
+        );
+        write_input(
+            root,
+            "crates/distribution/src/public_smoke.rs",
+            "new mandatory fresh public assertion",
         );
         write_input(
             root,

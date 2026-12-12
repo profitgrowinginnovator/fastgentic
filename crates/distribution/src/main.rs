@@ -16,6 +16,8 @@ mod demo_publication;
 mod fingerprints;
 mod inspect;
 mod installation_check;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod public_smoke;
 mod publish;
 mod qualification;
 mod sdk;
@@ -47,6 +49,16 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Check public demo packages for private material before any artifact upload.
+    InspectDemoPackages {
+        packages: PathBuf,
+    },
+    /// Exercise actual public GitHub demos in an isolated native-only home.
+    PublicSmoke {
+        cli: PathBuf,
+        #[arg(long)]
+        disable_checkout: bool,
+    },
     /// Sign immutable public demo objects and append them without Python or Node.
     PublishDemos {
         packages: PathBuf,
@@ -230,6 +242,17 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::InspectDemoPackages { packages } => demo_publication::inspect_packages(&packages),
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        Action::PublicSmoke {
+            cli,
+            disable_checkout,
+        } => public_smoke::qualify(&cli, disable_checkout),
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        Action::PublicSmoke { .. } => Err(
+            "public website acceptance is currently qualified only on native Apple Silicon macOS"
+                .into(),
+        ),
         Action::PublishDemos { packages } => demo_publication::publish(&packages),
         Action::InstallP3 { directory } => source_build::install(&directory),
         Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),

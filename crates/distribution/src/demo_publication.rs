@@ -101,12 +101,12 @@ fn collect(
     inventory: &mut Vec<Value>,
     cancel: &Cancellation,
 ) -> Result<()> {
-    walk(root, dir, objects, inventory, cancel, &mut 0)
+    walk(root, dir, Some(objects), inventory, cancel, &mut 0)
 }
 fn walk(
     root: &Path,
     dir: &Path,
-    objects: &Path,
+    objects: Option<&Path>,
     inventory: &mut Vec<Value>,
     cancel: &Cancellation,
     visited: &mut usize,
@@ -147,6 +147,22 @@ fn walk(
         if inventory.len() >= 4096 {
             return Err("public artifact inventory exceeds 4096 files".into());
         }
+        let Some(objects) = objects else {
+            let (digest, size, executable) = transfer(&file, &mut io::sink(), 1 << 30, cancel)?;
+            if size != metadata.len() {
+                return Err("public artifact changed during inspection".into());
+            }
+            inventory
+                .push(json!({"path":path,"sha256":digest,"bytes":size,"executable":executable}));
+            let total = inventory.iter().try_fold(0u64, |sum, item| {
+                sum.checked_add(item["bytes"].as_u64().ok_or("invalid inspected size")?)
+                    .ok_or("inspection size overflow")
+            })?;
+            if total > 8 << 30 {
+                return Err("public upload exceeds 8 GiB".into());
+            }
+            continue;
+        };
         let mut output = tempfile::NamedTempFile::new_in(objects)?;
         let (digest, size, executable, transport) = if metadata.len() > 16 << 20 {
             let mut encoder = GzEncoder::new(output.as_file_mut(), Compression::best());
@@ -218,7 +234,12 @@ fn snapshot(
 ) -> Result<(String, Vec<String>)> {
     let commit = fingerprints::current_commit(root)?;
     let source = fingerprints::fingerprint_at(root, fingerprints::Group::Source, &commit)?;
-    let stamp = read(packages.join("SOURCE-INPUTS.json"))?;
+    let stamp_path = packages.join("SOURCE-INPUTS.json");
+    let metadata = stamp_path.symlink_metadata()?;
+    if !metadata.is_file() || metadata.len() > 1 << 20 {
+        return Err("unsafe public source stamp object".into());
+    }
+    let stamp = read(stamp_path)?;
     if stamp["schema_version"] != 1 || stamp["source_inputs_sha256"] != source {
         return Err("public packages differ from this source snapshot; rebuild rather than restamp old bytes".into());
     }
@@ -427,6 +448,76 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn inspect_packages(packages: &Path) -> Result<()> {
+    let catalog = read("scripts/demos/catalog.json")?;
+    inspect_catalog(packages, &catalog)
+}
+fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
+    let cancel = Cancellation::install()?;
+    let packages = packages.canonicalize()?;
+    let entries = catalog["demos"]
+        .as_array()
+        .ok_or("missing public demo catalog")?;
+    if catalog["schema_version"] != 1 || entries.is_empty() || entries.len() > 64 {
+        return Err("invalid public demo catalog".into());
+    }
+    let mut allowed = BTreeSet::from(["SOURCE-INPUTS.json".to_owned()]);
+    for entry in entries {
+        let name = entry["id"].as_str().ok_or("missing demo identity")?;
+        safe(name)?;
+        if name.contains('/') || !allowed.insert(name.to_owned()) {
+            return Err("invalid or duplicate public demo root".into());
+        }
+    }
+    for entry in fs::read_dir(&packages)?.take(66) {
+        let entry = entry?;
+        if !allowed.remove(
+            entry
+                .file_name()
+                .to_str()
+                .ok_or("invalid public package name")?,
+        ) {
+            return Err("undeclared file or private directory in public upload root".into());
+        }
+    }
+    if !allowed.is_empty() {
+        return Err("public package upload is incomplete".into());
+    }
+    let stamp_path = packages.join("SOURCE-INPUTS.json");
+    let metadata = stamp_path.symlink_metadata()?;
+    if !metadata.is_file() || metadata.len() > 1 << 20 {
+        return Err("unsafe public source stamp object".into());
+    }
+    let stamp = read(stamp_path)?;
+    if stamp["schema_version"] != 1
+        || stamp.as_object().is_none_or(|fields| fields.len() != 2)
+        || stamp["source_inputs_sha256"].as_str().is_none_or(|value| {
+            value.len() != 64
+                || !value
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
+    {
+        return Err("unsupported or unsafe public source stamp".into());
+    }
+    for entry in entries {
+        let package = packages.join(entry["id"].as_str().ok_or("missing demo identity")?);
+        if !package.symlink_metadata()?.is_dir() {
+            return Err("public demo root must be a real directory".into());
+        }
+        let mut inventory = Vec::new();
+        walk(&package, &package, None, &mut inventory, &cancel, &mut 0)?;
+        if inventory.is_empty() {
+            return Err("empty public demo upload".into());
+        }
+    }
+    println!(
+        "{}",
+        json!({"stage":"public-upload-inspection","passed":true,"demos":entries.len()})
+    );
+    Ok(())
+}
+
 fn validate_checkout(root: &Path, directory: &Path, count: &mut usize) -> Result<()> {
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
@@ -450,6 +541,34 @@ fn validate_checkout(root: &Path, directory: &Path, count: &mut usize) -> Result
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn public_upload_root_cannot_include_an_undeclared_private_factory() {
+        let temporary = tempfile::tempdir().unwrap();
+        let catalog =
+            read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/demos/catalog.json"))
+                .unwrap();
+        for entry in catalog["demos"].as_array().unwrap() {
+            let dir = temporary.path().join(entry["id"].as_str().unwrap());
+            fs::create_dir(&dir).unwrap();
+            fs::write(dir.join("app.js"), b"console.log('public fixture');").unwrap();
+        }
+        write(
+            temporary.path().join("SOURCE-INPUTS.json"),
+            &json!({"schema_version":1,"source_inputs_sha256":"a".repeat(64)}),
+        )
+        .unwrap();
+        inspect_catalog(temporary.path(), &catalog).unwrap();
+        fs::create_dir(temporary.path().join("private-factory")).unwrap();
+        assert!(inspect_catalog(temporary.path(), &catalog).is_err());
+        fs::remove_dir(temporary.path().join("private-factory")).unwrap();
+        let first = catalog["demos"][0]["id"].as_str().unwrap();
+        fs::write(
+            temporary.path().join(first).join("app.js"),
+            b"MINISIGN_SECRET_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        )
+        .unwrap();
+        assert!(inspect_catalog(temporary.path(), &catalog).is_err());
+    }
     #[test]
     #[cfg(unix)]
     fn publication_inputs_and_branch_cannot_follow_symlinks() {

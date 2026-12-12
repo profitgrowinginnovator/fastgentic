@@ -288,9 +288,10 @@ jobs:
       - name: Free only disposable build outputs before clean-cache qualification
         run: |
           test "$GITHUB_ACTIONS" = true
+          cp target/debug/fastgentic-distribution "$RUNNER_TEMP/fastgentic-distribution"
           rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
       - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
-        run: python3 scripts/demos/public-smoke.py target/demo-packages/travel/bin/fastgentic
+        run: '"$RUNNER_TEMP/fastgentic-distribution" public-smoke target/demo-packages/travel/bin/fastgentic --disable-checkout'
   preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
     needs: [version, windows-grants, build, demo-publications]
