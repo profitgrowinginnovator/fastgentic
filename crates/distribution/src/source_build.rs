@@ -191,7 +191,9 @@ pub(super) fn install(tools: &Path) -> Result<()> {
         &cancel,
     )?;
     execute(
-        p3(tools)
+        Command::new("cargo")
+            .arg(NIGHTLY)
+            .env("RUSTUP_HOME", tools.join("rustup"))
             .args([
                 "install",
                 "wac-cli",

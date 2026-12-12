@@ -18,12 +18,19 @@ jobs:
           package-manager-cache: false
       - name: Compile native source builder without release credentials
         run: cargo build --locked -p fastgentic-distribution
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: p3-tools
         with:
           path: /private/tmp/fastgentic-p3-qualification
           key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
       - name: Verify pinned tools even after cache restoration
         run: ./target/debug/fastgentic-distribution install-p3 /private/tmp/fastgentic-p3-qualification
+      - name: Save verified tools before unrelated build or journey failures
+        if: steps.p3-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: /private/tmp/fastgentic-p3-qualification
+          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
       - name: Install checksum-pinned frontend packaging runtime
         run: |
           set -eu

@@ -44,6 +44,18 @@ same immutable workflow run may be reused through GitHub's failed-job rerun;
 cross-commit signed receipt reuse is still pending. No cache hit grants a pass.
 Private cases, homes, source factories and credentials are not uploaded.
 
+The first hosted split run, `48993024380` at `1443b43`, exposed a cold-install
+error: native WAC inherited a WASM-only `-Clink-self-contained=n` flag. The earlier
+local check reused its already installed WAC and did not exercise that compilation.
+The installer now uses a separate native Cargo command. A fresh owned tool root
+with no Rust installation or WAC passed the complete command: isolated Rust
+installation took 126.720 seconds, actual locked WAC compilation/installation
+took 79.449 seconds, and locked dependency fetching passed. See
+`rust-cold-toolchain-install.log`. The superseded failed hosted run was cancelled
+before starting its replacement; it is not counted as a qualification pass.
+Verified toolchain cache files are saved immediately after verification rather
+than only when every later build and journey succeeds.
+
 The native CLI accepts complete version-2 signed provenance while preserving
 version-1 installations. All 21 CLI tests pass with loopback access, including
 download resume/corruption, atomic snapshot upgrades and protocol port leases.
