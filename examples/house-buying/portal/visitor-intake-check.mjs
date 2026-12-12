@@ -159,7 +159,41 @@ export async function checkVisitorIntake(
   }
   const buyer = await login("buyer", "funding", "Funding and gifts");
   const lawyer = await login("buyer_firm", "funding", "Funding and gifts");
-  await button(buyer, "Read accepted offer").click();
+  // The lawyer login changes the foreground page. Keep the active participant's
+  // read foregrounded, as refreshCase does for the five sale participants.
+  await buyer.bringToFront();
+  const fundingReadStarted = Date.now();
+  const observeFundingRead = async (response) => {
+    const path = new URL(response.url()).pathname;
+    if (!path.startsWith("/invoke/buyerfunding.") && !path.startsWith("/resume/"))
+      return;
+    const execution = await response.json().catch(() => null);
+    console.log(JSON.stringify({
+      event: "intake-funding-read-returned",
+      http_status: response.status(),
+      duration_ms: Date.now() - fundingReadStarted,
+      status: typeof execution?.status === "string" && /^[a-z-]{1,40}$/.test(execution.status) ? execution.status : null,
+      failure: typeof execution?.failure === "string" && /^[a-z-]{1,40}$/.test(execution.failure) ? execution.failure : null,
+    }));
+  };
+  buyer.on("response", observeFundingRead);
+  try {
+    const firstRead = buyer.waitForResponse(response =>
+      response.request().method() === "POST" &&
+      ["/invoke/buyerfunding.current_funding_offer", "/invoke/buyerfunding.settlement_calculate"].includes(new URL(response.url()).pathname),
+    );
+    await button(buyer, "Read accepted offer").click();
+    const firstResponse = await firstRead;
+    assert.equal(firstResponse.status(), 200, "The accepted funding offer request was rejected");
+    await buyer.waitForFunction(() => {
+      const button = [...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Read accepted offer");
+      return button && !button.disabled;
+    });
+    assert.equal(await buyer.getByRole("alert").count(), 0, "The accepted funding offer read failed before gift upload");
+    await buyer.getByLabel("Fictional gift declaration").waitFor();
+  } finally {
+    buyer.off("response", observeFundingRead);
+  }
   await buyer
     .getByLabel("Fictional gift declaration")
     .setInputFiles(
