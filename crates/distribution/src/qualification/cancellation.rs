@@ -12,7 +12,7 @@ pub(crate) struct Cancellation {
 }
 impl Cancellation {
     #[cfg(test)]
-    pub(super) fn fixture() -> Self {
+    pub(crate) fn fixture() -> Self {
         Self {
             requested: Arc::new(AtomicBool::new(false)),
             stop: None,

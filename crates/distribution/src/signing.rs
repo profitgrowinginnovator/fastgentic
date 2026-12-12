@@ -86,18 +86,39 @@ fn minisign(args: &[&std::ffi::OsStr], key: Option<&[u8]>) -> Result<()> {
 }
 
 fn sign_verify(asset: &Path, signature: &Path, key: &[u8], public: &Path) -> Result<()> {
-    minisign(
-        &[
-            "-S".as_ref(),
-            "-s".as_ref(),
-            "/dev/stdin".as_ref(),
-            "-m".as_ref(),
-            asset.as_os_str(),
-            "-x".as_ref(),
-            signature.as_os_str(),
-        ],
-        Some(key),
-    )?;
+    sign_verify_mode(asset, signature, key, public, false)
+}
+
+pub(super) fn metadata(message: &Path, signature: &Path) -> Result<()> {
+    sign_verify_mode(
+        message,
+        signature,
+        &environment_key()?,
+        Path::new(PUBLIC),
+        true,
+    )
+}
+
+pub(super) fn sign_verify_mode(
+    asset: &Path,
+    signature: &Path,
+    key: &[u8],
+    public: &Path,
+    raw: bool,
+) -> Result<()> {
+    let mut arguments = vec![
+        "-S".as_ref(),
+        "-s".as_ref(),
+        "/dev/stdin".as_ref(),
+        "-m".as_ref(),
+        asset.as_os_str(),
+        "-x".as_ref(),
+        signature.as_os_str(),
+    ];
+    if raw {
+        arguments.push("-l".as_ref());
+    }
+    minisign(&arguments, Some(key))?;
     minisign(
         &[
             "-V".as_ref(),

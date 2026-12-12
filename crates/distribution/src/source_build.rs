@@ -25,7 +25,12 @@ impl Drop for Process {
         let _ = self.0.wait();
     }
 }
-fn execute(command: &mut Command, stage: &str, seconds: u64, cancel: &Cancellation) -> Result<()> {
+pub(super) fn execute(
+    command: &mut Command,
+    stage: &str,
+    seconds: u64,
+    cancel: &Cancellation,
+) -> Result<()> {
     cancel.check(stage)?;
     command
         .env_remove("MINISIGN_SECRET_KEY")

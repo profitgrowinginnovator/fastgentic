@@ -12,6 +12,7 @@ use std::{
 };
 mod build;
 mod codeql;
+mod demo_publication;
 mod fingerprints;
 mod inspect;
 mod installation_check;
@@ -46,6 +47,10 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Sign immutable public demo objects and append them without Python or Node.
+    PublishDemos {
+        packages: PathBuf,
+    },
     /// Verify/install the pinned publisher-only P3 tools without Python.
     InstallP3 {
         directory: PathBuf,
@@ -225,6 +230,7 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::PublishDemos { packages } => demo_publication::publish(&packages),
         Action::InstallP3 { directory } => source_build::install(&directory),
         Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),
         Action::InputFingerprints { repository } => fingerprints::report(&repository),
