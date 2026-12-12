@@ -367,3 +367,116 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     }
     server.join().unwrap();
 }
+
+#[tokio::test]
+async fn real_rig_ollama_dialect_uses_scoped_profile_without_a_credential() {
+    let scope = Scope {
+        project: "fixture".into(),
+        environment: "test".into(),
+        application: "review".into(),
+        tenant: "acme".into(),
+    };
+    let profile = Profile {
+        schema_version: 1,
+        name: "local-model".into(),
+        scope: scope.clone(),
+        provider: Provider::Ollama,
+        model: "fixture-ollama".into(),
+        endpoint_binding: "daemon".into(),
+        secret_reference: None,
+        capabilities: [Capability::Chat].into(),
+        max_output_tokens: 64,
+        timeout_ms: 5000,
+    };
+    let grant = Grant {
+        actor: "worker".into(),
+        scope: scope.clone(),
+        profiles: [profile.name.clone()].into(),
+        capabilities: [Capability::Chat].into(),
+        secret_handles: Default::default(),
+    };
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let server = std::thread::spawn(move || {
+        let start = std::time::Instant::now();
+        let mut socket = loop {
+            match listener.accept() {
+                Ok((socket, _)) => break socket,
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                    assert!(start.elapsed() < Duration::from_secs(10));
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("{error}"),
+            }
+        };
+        socket.set_nonblocking(false).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        socket
+            .set_write_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let mut request = Vec::new();
+        let end = loop {
+            let mut bytes = [0; 4096];
+            let n = socket.read(&mut bytes).unwrap();
+            assert!(n > 0);
+            request.extend_from_slice(&bytes[..n]);
+            assert!(request.len() < 65536);
+            if let Some(end) = request.windows(4).position(|w| w == b"\r\n\r\n") {
+                break end + 4;
+            }
+        };
+        let headers = std::str::from_utf8(&request[..end])
+            .unwrap()
+            .to_ascii_lowercase();
+        assert!(headers.starts_with("post /v1/chat/completions http/1.1"));
+        assert!(!headers.contains("authorization:"));
+        let length: usize = headers
+            .lines()
+            .find_map(|line| line.strip_prefix("content-length: "))
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!(length < 65536);
+        while request.len() < end + length {
+            let mut bytes = [0; 4096];
+            let n = socket.read(&mut bytes).unwrap();
+            assert!(n > 0);
+            request.extend_from_slice(&bytes[..n]);
+        }
+        let body: rig_core::serde_json::Value =
+            rig_core::serde_json::from_slice(&request[end..end + length]).unwrap();
+        assert_eq!(body["model"], "fixture-ollama");
+        let body = r#"{"id":"ollama-fixture","object":"chat.completion","created":1,"model":"fixture-ollama","choices":[{"index":0,"message":{"role":"assistant","content":"local fixture answer"},"finish_reason":"stop"}],"usage":{"prompt_tokens":4,"completion_tokens":3,"total_tokens":7}}"#;
+        write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+    });
+    let endpoint = Endpoint::new(
+        "daemon",
+        &format!("http://{address}"),
+        &[format!("http://{address}")].into(),
+        true,
+    )
+    .unwrap();
+    let result = chat(
+        &profile,
+        &grant,
+        "worker",
+        &scope,
+        &ChatRequest {
+            schema_version: 1,
+            profile: profile.name.clone(),
+            prompt: "fixture request".into(),
+            max_output_tokens: 32,
+        },
+        &endpoint,
+        |_| panic!("an unauthenticated local profile must not resolve a credential"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(result.provider, Provider::Ollama);
+    assert_eq!(result.text, "local fixture answer");
+    assert_eq!(result.usage.output_tokens, Some(3));
+    server.join().unwrap();
+}

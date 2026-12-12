@@ -9,7 +9,7 @@ use fastgentic_provider_contracts::{
 };
 use rig_core::{
     completion::{AssistantContent, CompletionRequest, message::StopReason},
-    providers::openai::OpenAIConfig,
+    providers::{ollama::OllamaConfig, openai::OpenAIConfig},
 };
 use rig_reqwest::reqwest::{Client, Url, redirect, retry};
 use std::sync::{
@@ -79,9 +79,6 @@ pub async fn chat(
     if endpoint.name != profile.endpoint_binding {
         return Err(ModelError::InvalidProfile);
     }
-    if profile.provider != Provider::OpenaiCompatible {
-        return Err(ModelError::UnsupportedCapability);
-    }
     let secret = profile
         .secret_reference
         .as_ref()
@@ -99,15 +96,23 @@ pub async fn chat(
         .connect_timeout(duration.min(Duration::from_secs(10)))
         .build()
         .map_err(|_| ModelError::Unavailable)?;
-    let mut config = OpenAIConfig::new(secret.clone());
-    config.base_url = endpoint.url.to_string();
     let exceeded = Arc::new(AtomicBool::new(false));
-    let model = config
-        .connect(BoundedTransport {
-            client: http,
-            exceeded: exceeded.clone(),
-        })
-        .chat(&profile.model);
+    let transport = BoundedTransport {
+        client: http,
+        exceeded: exceeded.clone(),
+    };
+    let model = match profile.provider {
+        Provider::OpenaiCompatible => {
+            let mut config = OpenAIConfig::new(secret.clone());
+            config.base_url = endpoint.url.to_string();
+            config.connect(transport).chat(&profile.model)
+        }
+        Provider::Ollama => OllamaConfig::new()
+            .with_base_url(endpoint.url.as_str())
+            .with_api_key(secret.clone())
+            .connect(transport)
+            .completion(&profile.model),
+    };
     let response = tokio::time::timeout(
         duration,
         model.call(

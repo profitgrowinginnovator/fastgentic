@@ -175,6 +175,16 @@ fn administer_secret(
 #[tokio::test]
 #[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
 async fn signed_worker_uses_authenticated_native_rig_without_model_credentials() {
+    exercise_model(false).await;
+}
+
+#[tokio::test]
+#[ignore = "requires actual Rust CLI, signed P3 model carrier, SQLite component and native Rig adapter"]
+async fn signed_worker_uses_cli_managed_profile_and_separate_secret_reference() {
+    exercise_model(true).await;
+}
+
+async fn exercise_model(configured: bool) {
     use std::io::{BufRead, Read, Write};
     use std::os::unix::fs::PermissionsExt;
     let guests = std::env::var_os("FASTGENTIC_MODEL_GUESTS")
@@ -182,7 +192,7 @@ async fn signed_worker_uses_authenticated_native_rig_without_model_credentials()
         .unwrap_or_else(|| root().join("target/wasm32-wasip3/debug"));
     let provider = std::fs::read(guests.join("fastgentic-model-adapter-provider.wasm")).unwrap();
     let worker = std::fs::read(guests.join("kernel-fixture.wasm")).unwrap();
-    let adapter = PathBuf::from(
+    let adapter_executable = PathBuf::from(
         std::env::var_os("FASTGENTIC_RIG_ADAPTER").expect("compile actual native Rig adapter"),
     );
     let private = tempfile::tempdir().unwrap();
@@ -291,9 +301,52 @@ async fn signed_worker_uses_authenticated_native_rig_without_model_credentials()
         );
     });
     let scope = json!({"project":"project","environment":"local","application":"house-buying","tenant":"acme"});
-    let deployment=write_private("adapter.json",&serde_json::to_vec(&json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"})).unwrap());
-    let child = std::process::Command::new(adapter)
-        .arg(deployment)
+    let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"});
+    if configured {
+        let profile = deployment
+            .as_object_mut()
+            .unwrap()
+            .remove("profile")
+            .unwrap();
+        let output = std::process::Command::new(std::env::var_os("FASTGENTIC_TEST_CLI").unwrap())
+            .args([
+                "--json",
+                "--environment",
+                "local",
+                "config",
+                "--project-root",
+            ])
+            .arg(private.path())
+            .args([
+                "--project",
+                "project",
+                "--application",
+                "house-buying",
+                "--tenant",
+                "acme",
+                "--local-development",
+                "add",
+                "model.review",
+                "--value-json",
+                &profile.to_string(),
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            !String::from_utf8_lossy(&output.stdout)
+                .contains(std::str::from_utf8(credential).unwrap())
+        );
+        deployment["profile_config"] =
+            json!({"project_root":private.path(), "scope":scope, "key":"model.review"});
+    }
+    let deployment = write_private("adapter.json", &serde_json::to_vec(&deployment).unwrap());
+    let child = std::process::Command::new(&adapter_executable)
+        .arg(&deployment)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
@@ -540,6 +593,46 @@ async fn signed_worker_uses_authenticated_native_rig_without_model_credentials()
             .windows(credential.len())
             .any(|bytes| bytes == credential)
     );
+    if configured {
+        let removed = std::process::Command::new(std::env::var_os("FASTGENTIC_TEST_CLI").unwrap())
+            .args([
+                "--json",
+                "--environment",
+                "local",
+                "config",
+                "--project-root",
+            ])
+            .arg(private.path())
+            .args([
+                "--project",
+                "project",
+                "--application",
+                "house-buying",
+                "--tenant",
+                "acme",
+                "--local-development",
+                "remove",
+                "model.review",
+                "--expected-version",
+                "1",
+            ])
+            .output()
+            .unwrap();
+        assert!(removed.status.success());
+        let rejected = std::process::Command::new(&adapter_executable)
+            .arg(&deployment)
+            .output()
+            .unwrap();
+        assert!(!rejected.status.success());
+        assert!(!String::from_utf8_lossy(&rejected.stdout).contains("ready"));
+        assert!(String::from_utf8_lossy(&rejected.stderr).contains("missing or removed"));
+        assert!(
+            !rejected
+                .stderr
+                .windows(credential.len())
+                .any(|bytes| bytes == credential)
+        );
+    }
     println!(
         "signed worker -> P3 carrier -> authenticated native Rig -> actual HTTP fixture -> SQLite journal passed; credential denial and unknown-effect/no-retry verified"
     );

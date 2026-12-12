@@ -1,7 +1,8 @@
 //! Local qualification process. Not a packaged production secret backend.
-use fastgentic_local_values::LocalSecrets;
+use fastgentic_local_values::{LocalSecrets, config::LocalConfiguration};
 use fastgentic_provider_contracts::model::{Capability, Grant, Profile};
 use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
+use fastgentic_provider_contracts::{Resolution, RuntimeConfigGrant, Scope};
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
     native_service::{Binding, serve_one},
@@ -20,7 +21,8 @@ use std::{
 struct Deployment {
     schema_version: u32,
     local_development: bool,
-    profile: Profile,
+    profile: Option<Profile>,
+    profile_config: Option<ProfileConfiguration>,
     actor: String,
     capabilities: BTreeSet<Capability>,
     secret_handles: BTreeSet<String>,
@@ -30,6 +32,35 @@ struct Deployment {
     credential_file: Option<PathBuf>,
     local_secret_project: Option<PathBuf>,
     listen: std::net::SocketAddr,
+}
+#[derive(Deserialize)]
+#[serde(crate = "rig_core::serde", deny_unknown_fields)]
+struct ProfileConfiguration {
+    project_root: PathBuf,
+    scope: Scope,
+    key: String,
+}
+fn configured_profile(deployment: &mut Deployment) -> Result<Profile, Box<dyn std::error::Error>> {
+    match (deployment.profile.take(), deployment.profile_config.take()) {
+        (Some(profile), None) => Ok(profile),
+        (None, Some(binding)) => {
+            let store =
+                LocalConfiguration::open_development(&binding.project_root, binding.scope.clone())?;
+            let grant = RuntimeConfigGrant {
+                scope: binding.scope.clone(),
+                allowed_keys: [binding.key.clone()].into(),
+            };
+            let Resolution::Value { value, .. } = store.resolve(&grant, &binding.key)? else {
+                return Err("configured model profile is missing or removed".into());
+            };
+            let profile: Profile = rig_core::serde_json::from_value(value)?;
+            if profile.scope != binding.scope {
+                return Err("configured profile scope does not match deployment".into());
+            }
+            Ok(profile)
+        }
+        _ => Err("select exactly one inline profile or scoped profile_config".into()),
+    }
 }
 fn private_file(path: &Path, bound: usize) -> std::io::Result<Vec<u8>> {
     let before = std::fs::symlink_metadata(path)?;
@@ -75,7 +106,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if arguments.next().is_some() {
         return Err("supply exactly one private deployment JSON".into());
     }
-    let deployment: Deployment =
+    let mut deployment: Deployment =
         rig_core::serde_json::from_slice(&private_file(Path::new(&config), 65536)?)?;
     if deployment.schema_version != 1
         || !deployment.local_development
@@ -83,7 +114,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("adapter prototype requires explicit local development on loopback".into());
     }
-    deployment.profile.validate()?;
+    let profile = configured_profile(&mut deployment)?;
+    profile.validate()?;
     fastgentic_provider_contracts::identifier(&deployment.actor)?;
     let token: [u8; 64] = private_file(&deployment.token_file, 64)?
         .try_into()
@@ -92,7 +124,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("invalid service token encoding".into());
     }
     let endpoint = Endpoint::new(
-        &deployment.profile.endpoint_binding,
+        &profile.endpoint_binding,
         &deployment.endpoint_url,
         &deployment.allowed_authorities,
         true,
@@ -104,18 +136,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let local_secrets = deployment
         .local_secret_project
         .as_ref()
-        .map(|path| LocalSecrets::open_development(path, deployment.profile.scope.clone()))
+        .map(|path| LocalSecrets::open_development(path, profile.scope.clone()))
         .transpose()?
         .map(Arc::new);
     let binding = Arc::new(Binding {
         grant: Grant {
             actor: deployment.actor,
-            scope: deployment.profile.scope.clone(),
-            profiles: [deployment.profile.name.clone()].into(),
+            scope: profile.scope.clone(),
+            profiles: [profile.name.clone()].into(),
             capabilities: deployment.capabilities,
             secret_handles: deployment.secret_handles,
         },
-        profile: deployment.profile,
+        profile,
         endpoint,
         token,
     });
