@@ -544,6 +544,114 @@ pub(super) fn qualify(
 mod tests {
     use super::*;
 
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    #[test]
+    #[ignore = "requires an actual prepared House Buying package, Node/browser tools and pinned Ollama/model cache"]
+    fn prepared_advice_reuses_the_actual_rust_owned_model_service() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .unwrap();
+        let package = PathBuf::from(
+            std::env::var_os("FASTGENTIC_HOUSE_PACKAGE")
+                .expect("actual House Buying package required"),
+        )
+        .canonicalize()
+        .unwrap();
+        let ollama = PathBuf::from(
+            std::env::var_os("FASTGENTIC_TEST_OLLAMA").expect("pinned actual Ollama required"),
+        )
+        .canonicalize()
+        .unwrap();
+        let cli = package.join("bin/fastgentic").canonicalize().unwrap();
+        let manifest = read(root.join("examples/house-buying/demo.json")).unwrap();
+        let services = list(&manifest, "services").unwrap();
+        let session = tempfile::Builder::new()
+            .prefix("fastgentic-owned-advice-regression-")
+            .tempdir()
+            .unwrap()
+            .keep();
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&session, fs::Permissions::from_mode(0o700)).unwrap();
+        let cancel = Cancellation::install().unwrap();
+        let mut ports = serde_json::Map::new();
+        let mut reservations = Vec::new();
+        let mut names = services
+            .iter()
+            .map(|service| text(service, "id").unwrap())
+            .collect::<Vec<_>>();
+        names.extend(
+            manifest["private_ports"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|name| name.as_str().unwrap()),
+        );
+        for name in names {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            assert!(
+                ports
+                    .insert(name.into(), json!(listener.local_addr().unwrap().port()))
+                    .is_none()
+            );
+            reservations.push(listener);
+        }
+        drop(reservations);
+        let mut workers = Workers::default();
+        for service in services.iter().take(2) {
+            let id = text(service, "id").unwrap();
+            let launch = session.join(format!("{id}-launch.json"));
+            private_json(&launch,&json!({"schema_version":1,"session":session,"assets":package,"config":package.join(text(service,"config").unwrap()),"runtime":cli,"ports":ports,"service":id,"ready_file":session.join(format!("{id}.ready.json")),"models":manifest["models"],"ollama":ollama,"model_cache":root.join("target/pr-07/embedding-models")})).unwrap();
+            private_file(&session.join(format!("{id}.log"))).unwrap();
+            workers.push(start(service, &package, &session, &launch).unwrap());
+            ready(service, &session, &ports[id], &mut workers, &cancel).unwrap();
+        }
+        assert_eq!(workers.len(), 2);
+        // Fresh prepared cases share the packaged visitor frontend. The full
+        // clearance driver normally builds this optional standalone web folder.
+        copy(
+            session.join("workspace/web"),
+            session.join("workspace/advice/web"),
+        )
+        .unwrap();
+        let mut bindings = ports.clone();
+        bindings.insert("p49328".into(), ports["p49273"].clone());
+        let path = std::env::join_paths(std::iter::once(package.join("bin")).chain(
+            std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
+        ))
+        .unwrap();
+        source_build::execute(
+            Command::new("node")
+                .arg(root.join("examples/house-buying/portal/advice-browser-check.mjs"))
+                .arg(session.join("workspace/advice"))
+                .current_dir(&root)
+                .env(
+                    "FASTGENTIC_DEMO_PORTS",
+                    serde_json::to_string(&bindings).unwrap(),
+                )
+                .env("FASTGENTIC_RELEASE_LIB", package.join("libexec/fastgentic"))
+                .env(
+                    "FASTGENTIC_QUALIFICATION_MANIFEST",
+                    package.join("runtime.json"),
+                )
+                .env("PATH", path),
+            "actual-prepared-advice-browser",
+            900,
+            &cancel,
+        )
+        .unwrap();
+        assert!(
+            workers
+                .iter_mut()
+                .all(|worker| worker.child.try_wait().unwrap().is_none())
+        );
+        drop(workers);
+        println!(
+            "{}",
+            json!({"focused_regression":"prepared-advice-model-reuse","passed":true,"private_case":session,"whole_house_journey":false})
+        );
+    }
+
     #[test]
     fn readiness_must_match_the_allocated_port() {
         let session = tempfile::tempdir().unwrap();
