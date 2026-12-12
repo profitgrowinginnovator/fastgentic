@@ -11,6 +11,7 @@ use std::{
     process::Command,
 };
 mod build;
+mod codeql;
 mod publish;
 mod sdk;
 mod service_check;
@@ -40,6 +41,8 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Require this exact main commit's successful /language:rust upload.
+    WaitCodeql,
     /// Verify the existing release identity before expensive qualification.
     CheckSigning,
     /// Sign and verify the complete native asset set with the existing identity.
@@ -178,6 +181,7 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::WaitCodeql => codeql::wait(),
         Action::CheckSigning => signing::preflight(),
         Action::Sign { directory, version } => {
             supported_version(&version)?;
