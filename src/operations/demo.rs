@@ -238,7 +238,7 @@ fn safe_path(s: &str) -> Result<&str> {
     }
     if !s
         .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b"/-_.".contains(&b))
+        .all(|b| b.is_ascii_alphanumeric() || b"/-_.+".contains(&b))
     {
         return Err("invalid artifact path".into());
     }
@@ -1524,6 +1524,7 @@ mod tests {
             assert!(safe_path(bad).is_err());
         }
         assert!(safe_path("web/assets/app-123.js").is_ok());
+        assert!(safe_path("notices/toml_edit-0.25.21+spec-1.1.0/LICENSE-MIT").is_ok());
     }
 }
 

@@ -9,11 +9,11 @@ use std::{
 
 fn safe(path: &str) -> Result<()> {
     if path.is_empty()
-        || path.len() > 2048
+        || path.len() > 240
         || path.split('/').count() > 64
         || !path
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_./-".contains(&b))
+            .all(|b| b.is_ascii_alphanumeric() || b"_./-+".contains(&b))
         || path.split('/').any(|p| p.is_empty() || p.starts_with('.'))
     {
         return Err("unsafe public artifact path".into());
@@ -542,6 +542,29 @@ fn validate_checkout(root: &Path, directory: &Path, count: &mut usize) -> Result
 mod tests {
     use super::*;
     #[test]
+    #[ignore = "requires an actual prepared public demo package; checks bytes without publishing"]
+    fn actual_prepared_package_passes_streaming_public_inspection() {
+        let package = PathBuf::from(
+            std::env::var_os("FASTGENTIC_PUBLIC_PACKAGE").expect("set actual prepared package"),
+        );
+        let mut inventory = Vec::new();
+        walk(
+            &package,
+            &package,
+            None,
+            &mut inventory,
+            &Cancellation::fixture(),
+            &mut 0,
+        )
+        .unwrap();
+        assert!(!inventory.is_empty());
+        assert!(inventory.iter().any(|item| {
+            item["path"]
+                .as_str()
+                .is_some_and(|path| path.contains("toml_edit-0.25.21+spec-1.1.0"))
+        }));
+    }
+    #[test]
     fn public_upload_root_cannot_include_an_undeclared_private_factory() {
         let temporary = tempfile::tempdir().unwrap();
         let catalog =
@@ -737,6 +760,7 @@ mod tests {
             assert!(safe(path).is_err());
         }
         assert!(safe("web/assets/app-123.js").is_ok());
+        assert!(safe("notices/toml_edit-0.25.21+spec-1.1.0/LICENSE-MIT").is_ok());
         assert!(credential_material(
             concat!(
                 "-----BEGIN ",
