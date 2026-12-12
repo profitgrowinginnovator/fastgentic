@@ -1200,6 +1200,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastgentic-value-secrets"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "fastgentic-provider-contracts",
+ "hex",
+ "reqwest",
+ "ring",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "zeroize",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
