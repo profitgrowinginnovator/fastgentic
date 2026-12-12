@@ -25,6 +25,25 @@ jobs:
         with:
           name: prepared-website-packages
           path: ${{ runner.temp }}/prepared
+      - name: Restore compilation work from the completed builder
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+            target/wasm32-wasip3/debug/.fingerprint
+            target/wasm32-wasip3/debug/build
+            target/wasm32-wasip3/debug/deps
+          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
       - name: Restore the successful build from this exact workflow run
         run: |
           mkdir -p target
@@ -42,13 +61,30 @@ jobs:
           ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
           test -n "$ollama"
           echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
-      - name: Prepare actual browser dependencies and model contents
+      - name: Prepare actual browser dependencies
         run: |
           npm ci --prefix sdk
           npm run build --prefix sdk
           npm ci --prefix examples/federation
           npm ci --prefix examples/travel/mcp
           npm exec --prefix sdk -- playwright install chromium
-          node examples/models.mjs both
+      - name: Verify an existing signed journey against actual source, tools and bytes
+        id: prior
+        run: |
+          ./target/debug/fastgentic-distribution check-demo-qualification target/demo-packages ${{ matrix.demo }} target/demo-qualification-records > "$RUNNER_TEMP/receipt-check.jsonl"
+          qualified=$(jq -r 'select(has("qualified")) | .qualified' "$RUNNER_TEMP/receipt-check.jsonl")
+          case "$qualified" in true|false) ;; *) exit 1 ;; esac
+          echo "qualified=$qualified" >> "$GITHUB_OUTPUT"
+      - name: Fetch and verify actual qualified model contents for a fresh journey
+        if: steps.prior.outputs.qualified != 'true'
+        run: node examples/models.mjs both
       - name: Run the real journey and owned native process cleanup
-        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }}
+        if: steps.prior.outputs.qualified != 'true'
+        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
+      - name: Preserve only public qualification metadata, never private cases
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: demo-receipt-${{ matrix.demo }}
+          path: target/demo-qualification-records/${{ matrix.demo }}.json
+          if-no-files-found: error
+          retention-days: 7

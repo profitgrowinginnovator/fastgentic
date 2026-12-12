@@ -310,10 +310,26 @@ fn browser(
         thread::sleep(Duration::from_millis(100));
     }
 }
-pub(super) fn qualify(packages: &Path, selected: Option<&str>, cli: Option<&Path>) -> Result<()> {
+pub(super) fn qualify(
+    packages: &Path,
+    selected: Option<&str>,
+    cli: Option<&Path>,
+    receipt_directory: Option<&Path>,
+) -> Result<()> {
     let cancellation = Cancellation::install()?;
     let root = std::env::current_dir()?.canonicalize()?;
     let packages = packages.canonicalize()?;
+    let receipt_inputs = if receipt_directory.is_some() {
+        if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            return Err(
+                "website qualification receipts are not yet qualified on this native platform"
+                    .into(),
+            );
+        }
+        Some(receipts::inputs(&root, &packages, &cancellation)?)
+    } else {
+        None
+    };
     let cli = cli
         .unwrap_or(&packages.join("travel/bin/fastgentic"))
         .canonicalize()?;
@@ -492,14 +508,34 @@ pub(super) fn qualify(packages: &Path, selected: Option<&str>, cli: Option<&Path
             )
             .into());
         }
+        while let Some(worker) = workers.pop() {
+            #[cfg(unix)]
+            let pid = worker.child.id();
+            drop(worker);
+            #[cfg(unix)]
+            if receipt_directory.is_some() {
+                let started = Instant::now();
+                while Command::new("/bin/kill")
+                    .args(["-0", "--", &format!("-{pid}")])
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .status()?
+                    .success()
+                {
+                    if started.elapsed() >= Duration::from_secs(2) {
+                        return Err("owned qualification descendants survived cleanup".into());
+                    }
+                    thread::sleep(Duration::from_millis(50));
+                }
+            }
+        }
+        if let (Some(directory), Some(inputs)) = (receipt_directory, receipt_inputs.as_ref()) {
+            receipts::record(&root, &packages, demo, directory, &cancellation, inputs)?;
+        }
         println!(
             "{}",
-            json!({"demo":demo,"passed":true,"private_evidence":session,
-            "orchestrator":"rust","service_path":"native system tools only; no Node/Python/Bun installation used"})
+            json!({"demo":demo,"passed":true,"private_evidence":session,"orchestrator":"rust","service_path":"native system tools only; no Node/Python/Bun installation used"})
         );
-        while let Some(worker) = workers.pop() {
-            drop(worker);
-        }
     }
     Ok(())
 }

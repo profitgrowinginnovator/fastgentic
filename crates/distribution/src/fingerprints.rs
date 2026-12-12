@@ -29,6 +29,9 @@ const PUBLISHER_ONLY: &[&str] = &[
     "crates/distribution/src/publication.rs",
     "crates/distribution/src/demo_publication.rs",
     "crates/distribution/src/public_smoke.rs",
+    "crates/distribution/src/receipt_verification.rs",
+    "crates/distribution/src/receipt_signing.rs",
+    "crates/distribution/src/signing.rs",
     "crates/distribution/src/codeql.rs",
 ];
 
@@ -184,6 +187,10 @@ pub(super) fn fingerprint_at(repository: &Path, group: Group, commit: &str) -> R
 }
 
 pub(super) fn report(repository: &Path) -> Result<()> {
+    println!("{}", identities(repository)?);
+    Ok(())
+}
+pub(super) fn identities(repository: &Path) -> Result<Value> {
     let commit = current_commit(repository)?;
     let source = fingerprint_at(repository, Group::Source, &commit)?;
     let build = fingerprint_at(repository, Group::Build, &commit)?;
@@ -191,14 +198,10 @@ pub(super) fn report(repository: &Path) -> Result<()> {
     if current_commit(repository)? != commit {
         return Err("release checkout changed during input hashing".into());
     }
-    println!(
-        "{}",
-        json!({"schema_version":2,"commit":commit,
+    Ok(json!({"schema_version":2,"commit":commit,
         "source_inputs_sha256":source,
         "build_inputs_sha256":build,
-        "qualification_inputs_sha256":qualification})
-    );
-    Ok(())
+        "qualification_inputs_sha256":qualification}))
 }
 
 #[cfg(test)]

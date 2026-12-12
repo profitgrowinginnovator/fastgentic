@@ -240,9 +240,16 @@ fn snapshot(
         return Err("unsafe public source stamp object".into());
     }
     let stamp = read(stamp_path)?;
-    if stamp["schema_version"] != 1 || stamp["source_inputs_sha256"] != source {
-        return Err("public packages differ from this source snapshot; rebuild rather than restamp old bytes".into());
-    }
+    let provenance=match stamp["schema_version"].as_u64() {
+        Some(1) if stamp["source_inputs_sha256"]==source=>None,
+        Some(2)=>{
+            let current=fingerprints::identities(root)?;
+            let build=receipt_verification::verify_build(root,packages,&current,cancel)?;
+            let receipts:receipts::Sealed=build_provenance::json_file(&packages.join("QUALIFIED.json"))?;
+            Some((build,current,receipts))
+        }
+        _=>return Err("public packages differ from this source snapshot; rebuild rather than restamp old bytes".into()),
+    };
     let catalog = read(root.join("scripts/demos/catalog.json"))?;
     if catalog["schema_version"] != 1 {
         return Err("unsupported public demo catalog".into());
@@ -301,11 +308,29 @@ fn snapshot(
         if inventory.is_empty() {
             return Err("empty public snapshot".into());
         }
-        let metadata = serde_json::to_vec(
-            &json!({"schema_version":1,"repository":REPO,"commit":commit,"source_inputs_sha256":source,
+        let mut publication = json!({"schema_version":1,"repository":REPO,"commit":commit,"source_inputs_sha256":source,
             "manifest_path":manifest,"manifest_sha256":hex::encode(Sha256::digest(bytes)),"platform":platform,
-            "sequence":sequence,"expires_unix":sequence.checked_add(14*86400).ok_or("publication expiry overflow")?,"artifacts":inventory}),
-        )?;
+            "sequence":sequence,"expires_unix":sequence.checked_add(14*86400).ok_or("publication expiry overflow")?,"artifacts":inventory});
+        if let Some((build, current, sealed)) = &provenance {
+            let envelope = sealed
+                .receipts
+                .get(name)
+                .ok_or("missing signed journey receipt")?;
+            let record = receipts::authenticate(envelope)?;
+            record.live(receipts::now()?)?;
+            record.bind(root, build, current)?;
+            let receipt = serde_json::to_vec(envelope)?;
+            let receipt_sha = hex::encode(Sha256::digest(&receipt));
+            let object = stage.join("objects").join(&receipt_sha);
+            if object.try_exists()? && hash(&object)? != receipt_sha {
+                return Err("qualification receipt object collision".into());
+            }
+            fs::write(object, receipt)?;
+            publication["schema_version"] = json!(2);
+            publication["provenance"] = json!({"build_commit":build.build_commit,"build_source_inputs_sha256":build.source_inputs_sha256,
+                "build_inputs_sha256":build.build_inputs_sha256,"qualification_inputs_sha256":record.qualification_inputs_sha256,"qualification_receipt_sha256":receipt_sha});
+        }
+        let metadata = serde_json::to_vec(&publication)?;
         if metadata.len() > 1 << 20 {
             return Err("public metadata exceeds 1 MiB".into());
         }
@@ -452,6 +477,18 @@ pub(super) fn inspect_packages(packages: &Path) -> Result<()> {
     let catalog = read("scripts/demos/catalog.json")?;
     inspect_catalog(packages, &catalog)
 }
+
+pub(super) fn artifact_identity(package: &Path, cancel: &Cancellation) -> Result<String> {
+    if !package.symlink_metadata()?.is_dir() {
+        return Err("artifact identity requires a real package directory".into());
+    }
+    let mut inventory = Vec::new();
+    walk(package, package, None, &mut inventory, cancel, &mut 0)?;
+    if inventory.is_empty() {
+        return Err("empty artifact identity".into());
+    }
+    Ok(hex::encode(Sha256::digest(serde_json::to_vec(&inventory)?)))
+}
 fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
     let cancel = Cancellation::install()?;
     let packages = packages.canonicalize()?;
@@ -462,6 +499,9 @@ fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
         return Err("invalid public demo catalog".into());
     }
     let mut allowed = BTreeSet::from(["SOURCE-INPUTS.json".to_owned()]);
+    if packages.join("QUALIFIED.json").try_exists()? {
+        allowed.insert("QUALIFIED.json".to_owned());
+    }
     for entry in entries {
         let name = entry["id"].as_str().ok_or("missing demo identity")?;
         safe(name)?;
@@ -469,7 +509,7 @@ fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
             return Err("invalid or duplicate public demo root".into());
         }
     }
-    for entry in fs::read_dir(&packages)?.take(66) {
+    for entry in fs::read_dir(&packages)?.take(67) {
         let entry = entry?;
         if !allowed.remove(
             entry
@@ -489,16 +529,52 @@ fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
         return Err("unsafe public source stamp object".into());
     }
     let stamp = read(stamp_path)?;
-    if stamp["schema_version"] != 1
-        || stamp.as_object().is_none_or(|fields| fields.len() != 2)
-        || stamp["source_inputs_sha256"].as_str().is_none_or(|value| {
-            value.len() != 64
-                || !value
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        })
-    {
-        return Err("unsupported or unsafe public source stamp".into());
+    match stamp["schema_version"].as_u64() {
+        Some(1)
+            if stamp.as_object().is_some_and(|fields| fields.len() == 2)
+                && stamp["source_inputs_sha256"]
+                    .as_str()
+                    .is_some_and(build_provenance::digest) => {}
+        Some(2) => {
+            let stamp = build_provenance::BuildStamp::load(&packages)?;
+            let names: BTreeSet<_> = entries
+                .iter()
+                .filter_map(|entry| entry["id"].as_str())
+                .collect();
+            if stamp
+                .artifacts
+                .keys()
+                .map(String::as_str)
+                .collect::<BTreeSet<_>>()
+                != names
+            {
+                return Err("build stamp contains undeclared artifact names".into());
+            }
+        }
+        _ => return Err("unsupported or unsafe public source stamp".into()),
+    }
+    if packages.join("QUALIFIED.json").try_exists()? {
+        let sealed: receipts::Sealed =
+            build_provenance::json_file(&packages.join("QUALIFIED.json"))?;
+        let names: BTreeSet<_> = entries
+            .iter()
+            .filter_map(|entry| entry["id"].as_str())
+            .collect();
+        if sealed.schema_version != 1
+            || sealed
+                .receipts
+                .keys()
+                .map(String::as_str)
+                .collect::<BTreeSet<_>>()
+                != names
+        {
+            return Err("invalid public qualification receipt collection".into());
+        }
+        for (name, envelope) in &sealed.receipts {
+            if receipts::authenticate(envelope)?.demo != *name {
+                return Err("qualification receipt names another public package".into());
+            }
+        }
     }
     for entry in entries {
         let package = packages.join(entry["id"].as_str().ok_or("missing demo identity")?);

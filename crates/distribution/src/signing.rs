@@ -10,6 +10,40 @@ use std::{
 
 const PUBLIC: &str = "scripts/binstall/release.pub";
 
+pub(super) fn verify_metadata(message: &[u8], signature: &str) -> Result<()> {
+    verify_with_public(message, signature, &fs::read_to_string(PUBLIC)?)
+}
+pub(super) fn verify_with_public(message: &[u8], signature: &str, public: &str) -> Result<()> {
+    use ed25519_dalek::{Signature, VerifyingKey};
+    if message.len() > 1 << 20 || signature.len() > 4096 || public.len() > 4096 {
+        return Err("oversized signed release metadata".into());
+    }
+    let packet = |text: &str| -> Result<Vec<u8>> {
+        let line = text.lines().nth(1).ok_or("missing signature packet")?;
+        Ok(STANDARD
+            .decode(line)
+            .map_err(|_| "invalid signature packet")?)
+    };
+    let public = packet(public)?;
+    let signature = packet(signature)?;
+    if public.len() != 42
+        || signature.len() != 74
+        || &public[..2] != b"Ed"
+        || &signature[..2] != b"Ed"
+        || public[2..10] != signature[2..10]
+    {
+        return Err("untrusted metadata signature identity or mode".into());
+    }
+    VerifyingKey::from_bytes(public[10..].try_into()?)
+        .map_err(|_| "invalid release public key")?
+        .verify_strict(
+            message,
+            &Signature::from_slice(&signature[10..]).map_err(|_| "invalid metadata signature")?,
+        )
+        .map_err(|_| "release metadata signature verification failed")?;
+    Ok(())
+}
+
 fn key_bytes(raw: &[u8]) -> Result<Vec<u8>> {
     let text = std::str::from_utf8(raw)
         .map_err(|_| "invalid release key encoding")?
@@ -257,6 +291,10 @@ mod tests {
         );
         let secret = key_bytes(&fs::read(&key).unwrap()).unwrap();
         let assets = stage.path().join("assets");
+        let production_public = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(PUBLIC);
+        assert!(production_public.is_file());
         fs::create_dir(&assets).unwrap();
         for target in TARGETS {
             let suffix = if target.contains("windows") {
@@ -270,7 +308,7 @@ mod tests {
             )
             .unwrap();
         }
-        assert!(sign_assets(&assets, "0.3.0", &secret, Path::new(PUBLIC)).is_err());
+        assert!(sign_assets(&assets, "0.3.0", &secret, &production_public).is_err());
         assert_eq!(fs::read_dir(&assets).unwrap().count(), 6);
         sign_assets(&assets, "0.3.0", &secret, &public).unwrap();
         assert_eq!(fs::read_dir(&assets).unwrap().count(), 12);
@@ -278,7 +316,31 @@ mod tests {
         let signature = stage.path().join("signature");
         fs::write(&message, b"qualified fixture").unwrap();
         sign_verify(&message, &signature, &secret, &public).unwrap();
-        assert!(sign_verify(&message, &signature, &secret, Path::new(PUBLIC)).is_err());
+        assert!(
+            verify_with_public(
+                b"qualified fixture",
+                &fs::read_to_string(&signature).unwrap(),
+                &fs::read_to_string(&public).unwrap()
+            )
+            .is_err(),
+            "prehashed asset signatures cannot attest raw metadata"
+        );
+        sign_verify_mode(&message, &signature, &secret, &public, true).unwrap();
+        verify_with_public(
+            b"qualified fixture",
+            &fs::read_to_string(&signature).unwrap(),
+            &fs::read_to_string(&public).unwrap(),
+        )
+        .unwrap();
+        assert!(
+            verify_with_public(
+                b"changed qualification",
+                &fs::read_to_string(&signature).unwrap(),
+                &fs::read_to_string(&public).unwrap()
+            )
+            .is_err()
+        );
+        assert!(sign_verify(&message, &signature, &secret, &production_public).is_err());
         fs::write(&message, b"tampered fixture").unwrap();
         assert!(
             minisign(

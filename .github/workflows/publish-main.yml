@@ -233,9 +233,56 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
+  demo-receipts:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: [demo-build, demo-qualification]
+    runs-on: macos-15
+    environment: release
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: prepared-website-packages
+          path: ${{ runner.temp }}/prepared
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: demo-receipt-*
+          path: target/demo-qualification-records
+          merge-multiple: true
+      - name: Restore public products and compile the signer without credentials
+        run: |
+          tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
+          cargo build --locked -p fastgentic-distribution
+          brew install minisign
+      - name: Seal actual complete journeys while preserving reused proof timestamps
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: ./target/debug/fastgentic-distribution sign-demo-receipts target/demo-packages target/demo-qualification-records
+      - name: Verify only public metadata and package bytes enter the reusable cache
+        run: ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
+      - name: Preserve signed runtime and qualification products before publishing
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/demo-packages
+          key: ${{ needs.demo-build.outputs.cache_key }}
+      - name: Archive the signed qualification bundle for this workflow run
+        run: tar -czf "$RUNNER_TEMP/qualified-demo-packages.tar.gz" -C target demo-packages demo-inputs.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qualified-website-packages
+          path: ${{ runner.temp }}/qualified-demo-packages.tar.gz
+          if-no-files-found: error
+          retention-days: 7
   demo-publications:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
-    needs: [build, demo-build, demo-qualification]
+    needs: [build, demo-build, demo-qualification, demo-receipts]
     runs-on: macos-15
     environment: release
     timeout-minutes: 100
@@ -258,12 +305,12 @@ jobs:
           package-manager-cache: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: prepared-website-packages
+          name: qualified-website-packages
           path: ${{ runner.temp }}/prepared
       - name: Restore and verify the qualified packages from this run
         run: |
           mkdir -p target
-          tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
+          tar -xzf "$RUNNER_TEMP/prepared/qualified-demo-packages.tar.gz" -C target
           cargo build --locked -p fastgentic-distribution
           ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
           cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"

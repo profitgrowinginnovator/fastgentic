@@ -11,6 +11,7 @@ use std::{
     process::Command,
 };
 mod build;
+mod build_provenance;
 mod codeql;
 mod demo_publication;
 mod fingerprints;
@@ -20,6 +21,9 @@ mod installation_check;
 mod public_smoke;
 mod publish;
 mod qualification;
+mod receipt_signing;
+mod receipt_verification;
+mod receipts;
 mod sdk;
 mod service_check;
 mod signing;
@@ -49,6 +53,27 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Verify a cached build without treating a cache hit as a journey pass.
+    CheckDemoCache {
+        packages: PathBuf,
+    },
+    /// Reuse a signed journey only when runtime, assertions, tools and expiry match.
+    CheckDemoQualification {
+        packages: PathBuf,
+        demo: String,
+        records: PathBuf,
+    },
+    /// Sign only complete real qualification records using the existing release root.
+    SignDemoReceipts {
+        packages: PathBuf,
+        records: PathBuf,
+    },
+    /// Record fresh build origin and runtime byte identities without overwriting stamps.
+    RecordDemoBuild {
+        packages: PathBuf,
+        #[arg(long)]
+        expected_inputs: Option<PathBuf>,
+    },
     /// Check public demo packages for private material before any artifact upload.
     InspectDemoPackages {
         packages: PathBuf,
@@ -103,6 +128,8 @@ enum Action {
         demo: Option<String>,
         #[arg(long)]
         cli: Option<PathBuf>,
+        #[arg(long)]
+        receipt_directory: Option<PathBuf>,
     },
     /// Verify the existing release identity before expensive qualification.
     CheckSigning,
@@ -242,6 +269,19 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::CheckDemoCache { packages } => receipt_verification::report_build(&packages),
+        Action::CheckDemoQualification {
+            packages,
+            demo,
+            records,
+        } => receipt_verification::report_qualification(&packages, &demo, &records),
+        Action::SignDemoReceipts { packages, records } => {
+            receipt_signing::sign(&packages, &records)
+        }
+        Action::RecordDemoBuild {
+            packages,
+            expected_inputs,
+        } => build_provenance::record(&packages, expected_inputs.as_deref()),
         Action::InspectDemoPackages { packages } => demo_publication::inspect_packages(&packages),
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         Action::PublicSmoke {
@@ -269,7 +309,13 @@ fn main() -> Result<()> {
             packages,
             demo,
             cli,
-        } => qualification::qualify(&packages, demo.as_deref(), cli.as_deref()),
+            receipt_directory,
+        } => qualification::qualify(
+            &packages,
+            demo.as_deref(),
+            cli.as_deref(),
+            receipt_directory.as_deref(),
+        ),
         Action::CheckSigning => signing::preflight(),
         Action::Sign { directory, version } => {
             supported_version(&version)?;
