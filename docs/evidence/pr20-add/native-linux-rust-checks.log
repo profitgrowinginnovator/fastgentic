@@ -1,0 +1,21 @@
+2026-12-12T15:02:52.2205977Z {"expanded_bytes":189383784,"mode":"archive","passed":true,"stage":"payload-inspection"}
+2026-12-12T15:03:00.7499208Z {"expanded_bytes":64841944,"mode":"image","passed":true,"stage":"payload-inspection"}
+2026-12-12T15:03:02.6228815Z Traced doctor: 4 process execution calls
+2026-12-12T15:03:02.7250361Z Traced init: 2 process execution calls
+2026-12-12T15:03:06.2348864Z Traced validate: 6 process execution calls
+2026-12-12T15:03:09.7731996Z Traced build: 6 process execution calls
+2026-12-12T15:03:27.2803687Z Traced test: 11 process execution calls
+2026-12-12T15:03:41.5343959Z Traced invoke: 2 process execution calls
+2026-12-12T15:03:41.5799486Z Traced run: 3 process execution calls
+2026-12-12T15:03:42.7733504Z Traced inspect: 2 process execution calls
+2026-12-12T15:03:43.9582444Z Traced export: 2 process execution calls
+2026-12-12T15:03:47.5017695Z Traced build: 6 process execution calls
+2026-12-12T15:04:01.2445572Z Traced package: 2 process execution calls
+2026-12-12T15:04:01.4239206Z Traced install: 2 process execution calls
+2026-12-12T15:04:01.5292469Z Traced site: 2 process execution calls
+2026-12-12T15:04:08.6442944Z Traced site: 3 process execution calls
+2026-12-12T15:04:08.8365069Z Traced site: 2 process execution calls
+2026-12-12T15:04:09.0125012Z Traced site: 2 process execution calls
+2026-12-12T15:04:16.1233901Z Traced site: 3 process execution calls
+2026-12-12T15:04:16.1262003Z {"count":1,"passed":true,"site":"site","stage":"independent-execution-count"}
+2026-12-12T15:04:16.1262719Z {"count":2,"passed":true,"site":"restored","stage":"independent-execution-count"}

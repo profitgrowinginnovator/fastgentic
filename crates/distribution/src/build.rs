@@ -44,7 +44,7 @@ fn seed(target: &str, temp: &Path) -> Result<PathBuf> {
     }
     root.ok_or_else(|| "seed missing host".into())
 }
-fn notices(dest: &Path, triple: &str) -> Result<()> {
+pub(super) fn notices(dest: &Path, triple: &str) -> Result<()> {
     let meta: Value = serde_json::from_slice(&capture(Command::new("cargo").args([
         "metadata",
         "--offline",
@@ -121,7 +121,11 @@ fn notices(dest: &Path, triple: &str) -> Result<()> {
     }
     write(dest.join("packages.json"), &json!(list))
 }
-fn inventory(root: &Path, dir: &Path, files: &mut BTreeMap<String, String>) -> Result<()> {
+pub(super) fn inventory(
+    root: &Path,
+    dir: &Path,
+    files: &mut BTreeMap<String, String>,
+) -> Result<()> {
     for e in fs::read_dir(dir)? {
         let p = e?.path();
         if p.is_dir() {
@@ -366,6 +370,28 @@ fn verify_guest_sources() -> Result<()> {
     Ok(())
 }
 
+pub(super) fn check_sources() -> Result<()> {
+    run(Command::new("git").args([
+        "diff",
+        "--quiet",
+        "--exit-code",
+        BASE,
+        "HEAD",
+        "--",
+        "wit",
+        "crates/kernel",
+        "crates/compiler",
+        "crates/host",
+        "crates/contracts",
+        "scripts/build-invoice.py",
+        ":(exclude)crates/kernel/src/filesystem.rs",
+        ":(exclude)crates/kernel/src/filesystem/windows.rs",
+    ]))?;
+    verify_guest_sources()?;
+    verify_windows_overlay()?;
+    Ok(())
+}
+
 pub(super) fn build(target: &str, version: &str) -> Result<()> {
     if !TARGETS.contains(&target) {
         return Err("unsupported release target".into());
@@ -395,24 +421,7 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     if !host.lines().any(|s| s == format!("host: {target}")) {
         return Err("release build must run on its native target".into());
     }
-    run(Command::new("git").args([
-        "diff",
-        "--quiet",
-        "--exit-code",
-        BASE,
-        "HEAD",
-        "--",
-        "wit",
-        "crates/kernel",
-        "crates/compiler",
-        "crates/host",
-        "crates/contracts",
-        "scripts/build-invoice.py",
-        ":(exclude)crates/kernel/src/filesystem.rs",
-        ":(exclude)crates/kernel/src/filesystem/windows.rs",
-    ]))?;
-    verify_guest_sources()?;
-    verify_windows_overlay()?;
+    check_sources()?;
     let tmp = tempfile::tempdir()?;
     let work = tmp.path();
     let mac = if target == LINUX {

@@ -12,6 +12,7 @@ use std::{
 };
 mod build;
 mod codeql;
+mod fingerprints;
 mod inspect;
 mod installation_check;
 mod publish;
@@ -19,6 +20,7 @@ mod qualification;
 mod sdk;
 mod service_check;
 mod signing;
+mod source_build;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPO: &str = "profitgrowinginnovator/fastgentic";
 const BASE: &str = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb";
@@ -44,6 +46,21 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Verify/install the pinned publisher-only P3 tools without Python.
+    InstallP3 {
+        directory: PathBuf,
+    },
+    /// Build a real source qualification bundle without a historical installation.
+    BootstrapSource {
+        output: PathBuf,
+        #[arg(long)]
+        offline: bool,
+    },
+    /// Print explicit source/build/qualification input identities.
+    InputFingerprints {
+        #[arg(default_value = ".")]
+        repository: PathBuf,
+    },
     /// Read the exact SHA-256 release identity from an OCI layout.
     OciReleaseId {
         layout: PathBuf,
@@ -208,6 +225,9 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::InstallP3 { directory } => source_build::install(&directory),
+        Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),
+        Action::InputFingerprints { repository } => fingerprints::report(&repository),
         Action::OciReleaseId { layout } => installation_check::oci_release_id(&layout),
         Action::CheckInstallState { directory } => installation_check::state(&directory),
         Action::InspectPayload {

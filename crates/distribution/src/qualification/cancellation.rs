@@ -5,7 +5,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-pub(super) struct Cancellation {
+pub(crate) struct Cancellation {
     requested: Arc<AtomicBool>,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -19,7 +19,7 @@ impl Cancellation {
             thread: None,
         }
     }
-    pub(super) fn install() -> Result<Self> {
+    pub(crate) fn install() -> Result<Self> {
         let requested = Arc::new(AtomicBool::new(false));
         let shared = Arc::clone(&requested);
         let (stop, mut stopped) = tokio::sync::oneshot::channel();
@@ -77,7 +77,7 @@ impl Cancellation {
             thread: Some(thread),
         })
     }
-    pub(super) fn check(&self, stage: &str) -> Result<()> {
+    pub(crate) fn check(&self, stage: &str) -> Result<()> {
         if self.requested.load(Ordering::SeqCst) {
             Err(super::StageError::Cancelled(stage.to_owned()).into())
         } else {

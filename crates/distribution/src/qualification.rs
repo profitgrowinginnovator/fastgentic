@@ -1,6 +1,6 @@
 //! Publisher qualification of real packages. Browser code remains browser tooling.
 use super::*;
-mod cancellation;
+pub(crate) mod cancellation;
 use cancellation::Cancellation;
 use std::{
     io::{Seek, SeekFrom},
