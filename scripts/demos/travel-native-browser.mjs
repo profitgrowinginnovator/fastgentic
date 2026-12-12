@@ -10,7 +10,16 @@ const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();page.setDefaultTimeout(180000);await page.goto(`http://127.0.0.1:${launch.ports.website}`);
  if(phase!=="resume"){
+  // Opening executes multiple signed host operations. Observe their one real
+  // response instead of spending a locator timeout hiding an earlier rejection.
+  const started=Date.now();
+  const opened=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/open"&&r.request().method()==="POST",{timeout:300000});
   await page.getByRole("button",{name:"Open a disruption case",exact:true}).click();
+  const response=await opened,data=await response.json();
+  console.log(JSON.stringify({event:"travel-case-opened",http_status:response.status(),duration_ms:Date.now()-started,status:data.execution?.status??null,subscription:data.execution?.subscription??null,decision:data.case?.status??null,effect_states:(data.effects??[]).slice(0,32).map(e=>({target:e.target,state:e.state}))}));
+  assert.equal(response.status(),200,"the one case-opening instruction was rejected; do not retry an uncertain effect");
+  assert.equal(data.execution?.status,"waiting","case opening did not reach a participant decision");
+  assert.equal(data.execution?.subscription,"traveller_decision","normal travel fixture must offer the traveller a choice");
   await page.getByRole("button",{name:"flight-1930",exact:true}).click();
   await page.getByText("manager_decision",{exact:true}).waitFor();
   if(phase==="pause"){

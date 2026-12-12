@@ -10,11 +10,42 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
     let packages = packages.canonicalize()?;
     let current = fingerprints::identities(&repository)?;
     let cancel = Cancellation::install()?;
-    let stamp = BuildStamp::load(&packages)?;
-    stamp.verify_origin(&repository, &current)?;
-    stamp.verify_bytes(&repository, &packages, &cancel)?;
+    seal_at(
+        &repository,
+        &packages,
+        records,
+        &current,
+        &cancel,
+        |metadata| {
+            let temporary = tempfile::tempdir()?;
+            let message = temporary.path().join("metadata");
+            let signature = temporary.path().join("signature");
+            fs::write(&message, metadata)?;
+            signing::metadata(&message, &signature)?;
+            Ok(fs::read_to_string(signature)?)
+        },
+        authenticate,
+    )?;
+    println!(
+        "{}",
+        json!({"stage":"qualification-receipts-signed","passed":true})
+    );
+    Ok(())
+}
+pub(super) fn seal_at(
+    repository: &Path,
+    packages: &Path,
+    records: &Path,
+    current: &Value,
+    cancel: &Cancellation,
+    sign: impl Fn(&str) -> Result<String>,
+    authenticate: impl Fn(&Envelope) -> Result<crate::receipts::Record>,
+) -> Result<()> {
+    let stamp = BuildStamp::load(packages)?;
+    stamp.verify_origin(repository, current)?;
+    stamp.verify_bytes(repository, packages, cancel)?;
     let mut sealed = BTreeMap::new();
-    for name in build_provenance::demos(&repository)?.keys() {
+    for name in build_provenance::demos(repository)?.keys() {
         let candidate: Candidate =
             build_provenance::json_file(&records.join(format!("{name}.json")))?;
         let envelope = match candidate {
@@ -23,16 +54,12 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
                     return Err("fresh qualification is not from this exact workflow source".into());
                 }
                 record.live(now()?)?;
-                record.bind(&repository, &stamp, &current)?;
+                record.bind(repository, &stamp, current)?;
                 let metadata = serde_json::to_string(&record)?;
-                let temporary = tempfile::tempdir()?;
-                let message = temporary.path().join("metadata");
-                let signature = temporary.path().join("signature");
-                fs::write(&message, &metadata)?;
-                signing::metadata(&message, &signature)?;
+                let signature = sign(&metadata)?;
                 Envelope {
                     metadata,
-                    signature: fs::read_to_string(signature)?,
+                    signature,
                 }
             }
             Candidate::Reused { envelope } => {
@@ -41,7 +68,7 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
                     return Err("reused qualification names another demo".into());
                 }
                 record.live(now()?)?;
-                record.bind(&repository, &stamp, &current)?;
+                record.bind(repository, &stamp, current)?;
                 envelope
             }
         };
@@ -49,10 +76,10 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
         authenticate(&envelope)?;
         sealed.insert(name.clone(), envelope);
     }
-    if fingerprints::identities(&repository)? != current {
+    if fingerprints::identities(repository)? != *current {
         return Err("source changed while sealing qualification receipts".into());
     }
-    stamp.verify_bytes(&repository, &packages, &cancel)?;
+    stamp.verify_bytes(repository, packages, cancel)?;
     build_provenance::replace_json(
         &packages.join("QUALIFIED.json"),
         &Sealed {
@@ -60,9 +87,5 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
             receipts: sealed,
         },
     )?;
-    println!(
-        "{}",
-        json!({"stage":"qualification-receipts-signed","passed":true})
-    );
     Ok(())
 }

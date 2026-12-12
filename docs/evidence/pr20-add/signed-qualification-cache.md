@@ -36,6 +36,9 @@ Local validation on 2026-12-12, all exit status 0:
 - Real Git/Ed25519 isolated metadata regression: publisher-only commit reuse keeps
   the original build; changed tools, expiry, assertion recipes, signatures,
   runtime bytes and runtime source cannot inherit a qualification pass.
+- The same real Git/Ed25519 fixture exercises fresh receipt sealing, exact
+  signature/timestamp preservation on reuse and failure before signing a failed
+  journey. A rejected candidate preserves the previous complete signed collection.
 
 The metadata regression is an isolated fixture, not a model journey. Actual
 hosted version-2 signing, repair/reuse and fresh receipt-mode browser acceptance

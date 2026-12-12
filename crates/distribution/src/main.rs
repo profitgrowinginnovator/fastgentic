@@ -17,6 +17,7 @@ mod demo_publication;
 mod fingerprints;
 mod inspect;
 mod installation_check;
+mod isolated_runner;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod public_smoke;
 mod publish;
@@ -53,6 +54,19 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Admit exactly one final-main production fixture to the isolated native runner.
+    RunIsolatedReleaseGate {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        assets: PathBuf,
+        #[arg(long)]
+        runner: PathBuf,
+        #[arg(long)]
+        lima_home: PathBuf,
+        #[arg(long)]
+        check_only: bool,
+    },
     /// Verify a cached build without treating a cache hit as a journey pass.
     CheckDemoCache {
         packages: PathBuf,
@@ -269,6 +283,14 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::RunIsolatedReleaseGate {
+            run_id,
+            head,
+            assets,
+            runner,
+            lima_home,
+            check_only,
+        } => isolated_runner::run(run_id, &head, &assets, &runner, &lima_home, check_only),
         Action::CheckDemoCache { packages } => receipt_verification::report_build(&packages),
         Action::CheckDemoQualification {
             packages,

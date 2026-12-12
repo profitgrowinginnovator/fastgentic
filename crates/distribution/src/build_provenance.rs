@@ -335,14 +335,6 @@ mod tests {
             metadata,
             signature: format!("untrusted comment: fixture\n{}", STANDARD.encode(signature)),
         };
-        create_json(
-            &packages.join("QUALIFIED.json"),
-            &Sealed {
-                schema_version: 1,
-                receipts: BTreeMap::from([("fixture".into(), envelope.clone())]),
-            },
-        )
-        .unwrap();
         let authenticate = |envelope: &Envelope| -> Result<Record> {
             signing::verify_with_public(
                 envelope.metadata.as_bytes(),
@@ -353,6 +345,80 @@ mod tests {
             record.shape()?;
             Ok(record)
         };
+        let records = temporary.path().join("records");
+        fs::create_dir(&records).unwrap();
+        let candidate = records.join("fixture.json");
+        create_json(
+            &candidate,
+            &receipts::Candidate::Fresh {
+                record: Box::new(record.clone()),
+            },
+        )
+        .unwrap();
+        let sign = |metadata: &str| -> Result<String> {
+            let mut packet = b"Ed12345678".to_vec();
+            packet.extend(key.sign(metadata.as_bytes()).to_bytes());
+            Ok(format!(
+                "untrusted comment: fixture\n{}",
+                STANDARD.encode(packet)
+            ))
+        };
+        receipt_signing::seal_at(
+            &repository,
+            &packages,
+            &records,
+            &inputs,
+            &cancel,
+            sign,
+            authenticate,
+        )
+        .unwrap();
+        let first: Sealed = json_file(&packages.join("QUALIFIED.json")).unwrap();
+        assert_eq!(first.receipts["fixture"].metadata, envelope.metadata);
+        assert_eq!(first.receipts["fixture"].signature, envelope.signature);
+        replace_json(
+            &candidate,
+            &receipts::Candidate::Reused {
+                envelope: envelope.clone(),
+            },
+        )
+        .unwrap();
+        receipt_signing::seal_at(
+            &repository,
+            &packages,
+            &records,
+            &inputs,
+            &cancel,
+            |_| Err("reused receipts must never be signed again".into()),
+            authenticate,
+        )
+        .unwrap();
+        let reused: Sealed = json_file(&packages.join("QUALIFIED.json")).unwrap();
+        assert_eq!(reused.receipts["fixture"].metadata, envelope.metadata);
+        assert_eq!(reused.receipts["fixture"].signature, envelope.signature);
+        let mut failed = record.clone();
+        failed.passed = false;
+        replace_json(
+            &candidate,
+            &receipts::Candidate::Fresh {
+                record: Box::new(failed),
+            },
+        )
+        .unwrap();
+        assert!(
+            receipt_signing::seal_at(
+                &repository,
+                &packages,
+                &records,
+                &inputs,
+                &cancel,
+                |_| Err("failed journey must not reach signer".into()),
+                authenticate
+            )
+            .is_err()
+        );
+        let preserved: Sealed = json_file(&packages.join("QUALIFIED.json")).unwrap();
+        assert_eq!(preserved.receipts["fixture"].signature, envelope.signature);
         fs::write(
             repository.join("crates/distribution/src/demo_publication.rs"),
             b"publisher repair",
