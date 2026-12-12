@@ -156,7 +156,7 @@ jobs:
         run: |
           asset=(dist/main/fastgentic-*)
           test "${#asset[@]}" = 1
-          python scripts/distribution/test_packaged_service.py "${asset[0]}"
+          cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: engines-${{ matrix.target }}
