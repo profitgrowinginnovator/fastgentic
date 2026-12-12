@@ -1,0 +1,380 @@
+use ed25519_dalek::{Signer, SigningKey};
+use fastgentic_kernel::{
+    ExecutionStoreBinding, FileGrant, Kernel, Limits, Principal,
+    artifact::{self, Manifest, SignedRelease, TrustRoot},
+    contracts::{ABI, StepResult},
+};
+use fastgentic_provider_contracts::value_secrets::{
+    AdminGrant, AdminOperation, RuntimeGrant, State,
+};
+use fastgentic_value_secrets::{Envelope, records::StoreBinding};
+use serde_json::{Value, json};
+use std::{collections::BTreeSet, path::PathBuf, time::Duration};
+const EXP: u64 = 4102444800000;
+async fn register(
+    kernel: &Kernel,
+    key: &SigningKey,
+    tenant: &str,
+    route: (&str, &str),
+    bytes: Vec<u8>,
+    files: Vec<FileGrant>,
+    scopes: BTreeSet<String>,
+) {
+    let (route, contract) = route;
+    let manifest = serde_json::to_string(&Manifest {
+        schema: 1,
+        abi: ABI.into(),
+        sha256: artifact::digest(&bytes),
+        tenant: tenant.into(),
+        capability: route.into(),
+        contract: contract.into(),
+        max_grants: scopes,
+        valid_until_unix_ms: EXP,
+    })
+    .unwrap();
+    let envelope = SignedRelease {
+        key_id: "fixture".into(),
+        signature: hex::encode(key.sign(manifest.as_bytes()).to_bytes()),
+        manifest,
+    };
+    kernel
+        .register_scoped(
+            route.into(),
+            bytes,
+            serde_json::to_vec(&envelope).unwrap(),
+            files,
+        )
+        .await
+        .unwrap();
+}
+fn value(result: StepResult) -> Value {
+    match result {
+        StepResult::Completed(bytes) => serde_json::from_slice(&bytes).unwrap(),
+        other => panic!("signed SQL result: {other:?}"),
+    }
+}
+async fn invoke(
+    kernel: &Kernel,
+    store: &ExecutionStoreBinding,
+    tenant: &str,
+    scopes: BTreeSet<String>,
+    request: Value,
+) -> StepResult {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let id = format!(
+        "encrypted-record-{}",
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    );
+    let principal = Principal {
+        actor: "native-secret-service".into(),
+        tenant: tenant.into(),
+        scopes,
+    };
+    if let Err(code) = kernel
+        .start_execution(
+            store,
+            &principal,
+            id.clone(),
+            "worker".into(),
+            "fixture.worker@1".into(),
+            json!({"test":"provider-contract","route":"sql","request":request}).to_string(),
+            "fixture-policy@1".into(),
+        )
+        .await
+    {
+        return StepResult::failed(code);
+    }
+    let row = kernel
+        .drive_step(
+            store,
+            principal,
+            id,
+            "fixture-driver".into(),
+            Default::default(),
+        )
+        .await
+        .unwrap();
+    if let Some(output) = row.output_json {
+        return StepResult::Completed(output.into_bytes());
+    }
+    if let Some(code) = row.failure {
+        return StepResult::failed(serde_json::from_value(json!(code)).unwrap());
+    }
+    panic!("unexpected SQL execution status {:?}", row.status)
+}
+pub async fn qualify(first: &Envelope, next: &Envelope, plaintexts: &[&str]) {
+    let tenant = &first.metadata.scope.tenant;
+    let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let kernel = Kernel::new(
+        [(
+            "fixture".into(),
+            TrustRoot {
+                key: key.verifying_key(),
+                valid_until_unix_ms: EXP,
+                revoked: false,
+            },
+        )]
+        .into(),
+        Limits {
+            timeout: Duration::from_secs(40),
+            memory: 32 << 20,
+            fuel: 200_000_000,
+            ..Limits::default()
+        },
+    )
+    .unwrap();
+    let statements = tempfile::tempdir().unwrap();
+    let business = tempfile::tempdir().unwrap();
+    let journal = tempfile::tempdir().unwrap();
+    for (name, sql) in binding.sqlite_statements() {
+        std::fs::write(statements.path().join(format!("{name}.sql")), sql).unwrap();
+    }
+    let mut scopes: BTreeSet<String> = ["invoke:worker", "invoke:sql", "fs:sql", "sql:migrate:1"]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    scopes.extend(
+        StoreBinding::statement_names()
+            .iter()
+            .map(|name| format!("sql:{name}")),
+    );
+    let sql = PathBuf::from(
+        std::env::var_os("FASTGENTIC_SQL_STORE_WASM")
+            .expect("actual signed SQLite SQL provider required"),
+    );
+    register(
+        &kernel,
+        &key,
+        tenant,
+        ("sql", "local.sql@1"),
+        std::fs::read(sql).unwrap(),
+        vec![
+            FileGrant {
+                scope: "fs:sql".into(),
+                path: business.path().into(),
+                guest_path: "/data".into(),
+                read_only: false,
+            },
+            FileGrant {
+                scope: "fs:sql".into(),
+                path: statements.path().into(),
+                guest_path: "/statements".into(),
+                read_only: true,
+            },
+        ],
+        scopes.clone(),
+    )
+    .await;
+    let guests = PathBuf::from(
+        std::env::var_os("FASTGENTIC_MODEL_GUESTS").expect("actual P3 fixture directory required"),
+    );
+    register(
+        &kernel,
+        &key,
+        tenant,
+        ("worker", "fixture.worker@1"),
+        std::fs::read(guests.join("kernel-fixture.wasm")).unwrap(),
+        vec![],
+        scopes.clone(),
+    )
+    .await;
+    let store_scopes: BTreeSet<String> = [
+        "invoke:execution-store",
+        "fs:execution-store",
+        "execution-store.manage",
+        "execution.reconcile",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    let infrastructure = std::env::var_os("FASTGENTIC_CONFIG_STORE_WASM")
+        .expect("actual SQLite execution journal required");
+    register(
+        &kernel,
+        &key,
+        tenant,
+        ("execution-store", "local.execution-store@1"),
+        std::fs::read(infrastructure).unwrap(),
+        vec![FileGrant {
+            scope: "fs:execution-store".into(),
+            path: journal.path().into(),
+            guest_path: "/data".into(),
+            read_only: false,
+        }],
+        store_scopes.clone(),
+    )
+    .await;
+    let store = ExecutionStoreBinding {
+        route: "execution-store".into(),
+        contract: "local.execution-store@1".into(),
+        principal: Principal {
+            actor: "runtime-service".into(),
+            tenant: tenant.into(),
+            scopes: store_scopes,
+        },
+    };
+    let actor = "native-secret-service";
+    let name = &first.metadata.name;
+    let admin = AdminGrant {
+        actor: actor.into(),
+        scope: first.metadata.scope.clone(),
+        names: [name.clone()].into(),
+        operations: [
+            AdminOperation::Add,
+            AdminOperation::Update,
+            AdminOperation::Remove,
+            AdminOperation::List,
+        ]
+        .into(),
+    };
+    let runtime = RuntimeGrant {
+        actor: actor.into(),
+        scope: first.metadata.scope.clone(),
+        handles: [name.clone()].into(),
+    };
+    let result = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            StoreBinding::migration(),
+        )
+        .await,
+    );
+    assert_eq!(result["version"], 1);
+    let added = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.add(&admin, actor, first).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(added["results"][0]["rows"], json!([[1, 1, "present"]]));
+    let duplicate = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.add(&admin, actor, first).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(duplicate["results"][0]["rows"], json!([]));
+    let stored = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.get(&runtime, actor, name).unwrap(),
+        )
+        .await,
+    );
+    let restored: Envelope =
+        serde_json::from_str(stored["results"][0]["rows"][0][3].as_str().unwrap()).unwrap();
+    assert_eq!(restored.ciphertext_base64, first.ciphertext_base64);
+    let request = binding
+        .change(&admin, actor, 1, 1, &next.metadata, Some(next))
+        .unwrap();
+    let (a, b) = tokio::join!(
+        invoke(&kernel, &store, tenant, scopes.clone(), request.clone()),
+        invoke(&kernel, &store, tenant, scopes.clone(), request)
+    );
+    let results = [value(a), value(b)];
+    assert_eq!(
+        results
+            .iter()
+            .filter(|v| v["results"][0]["rows"] == json!([[2, 2, "present"]]))
+            .count(),
+        1
+    );
+    assert_eq!(
+        results
+            .iter()
+            .filter(|v| v["results"][0]["rows"] == json!([]))
+            .count(),
+        1
+    );
+    let mut removed = next.metadata.clone();
+    removed.version = 3;
+    removed.state = State::Removed;
+    let removal = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.change(&admin, actor, 2, 2, &removed, None).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(removal["results"][0]["rows"], json!([[3, 3, "removed"]]));
+    let tombstone = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.get(&runtime, actor, name).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(
+        tombstone["results"][0]["rows"],
+        json!([[3, 3, "removed", ""]])
+    );
+    let events = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            binding.events(&runtime, actor, name, 0).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(
+        events["results"][0]["rows"],
+        json!([
+            [1, 1, 1, "present", "add"],
+            [2, 2, 2, "present", "update"],
+            [3, 3, 3, "removed", "remove"]
+        ])
+    );
+    let mut denied = runtime;
+    denied.handles.clear();
+    assert!(binding.get(&denied, actor, name).is_err());
+    let database = rusqlite::Connection::open(business.path().join("business.sqlite")).unwrap();
+    let count: i64 = database
+        .query_row("SELECT COUNT(*) FROM scoped_value_events", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(count, 3);
+    drop(database);
+    for directory in [business.path(), journal.path()] {
+        for entry in std::fs::read_dir(directory).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_file() {
+                let bytes = std::fs::read(path).unwrap();
+                for plaintext in plaintexts {
+                    assert!(
+                        !bytes
+                            .windows(plaintext.len())
+                            .any(|part| part == plaintext.as_bytes()),
+                        "plaintext entered database/journal/WAL"
+                    );
+                }
+            }
+        }
+    }
+    println!(
+        "real signed SQLite SQL + execution journal: encrypted-only migration/add/CAS concurrency/tombstone/audit passed; persisted files contain no fixture plaintext"
+    );
+}

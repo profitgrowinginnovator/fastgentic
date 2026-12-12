@@ -12,6 +12,8 @@ use std::{
     time::{Duration, Instant},
 };
 use zeroize::Zeroizing;
+#[path = "support/sql.rs"]
+mod signed_sql;
 struct Vault(Child);
 impl Drop for Vault {
     fn drop(&mut self) {
@@ -48,6 +50,15 @@ async fn admin(
 #[tokio::test]
 #[ignore = "requires real local Vault binary; starts disposable TLS dev service"]
 async fn real_vault_envelope_tamper_rewrap_retention_and_revocation() {
+    exercise(false).await;
+}
+#[tokio::test]
+#[ignore = "requires real Vault and actual signed P3 SQL/worker/SQLite journal components"]
+async fn vault_envelopes_persist_only_ciphertext_through_real_signed_sql() {
+    exercise(true).await;
+}
+
+async fn exercise(sql: bool) {
     let directory = tempfile::tempdir().unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
@@ -260,6 +271,9 @@ async fn real_vault_envelope_tamper_rewrap_retention_and_revocation() {
             .as_slice(),
         b"new fictional value"
     );
+    if sql {
+        signed_sql::qualify(&sealed, &changed, &[secret, "new fictional value"]).await;
+    }
     let untrusted = VaultTransit::new(&base, "envelope", 2, None, false).unwrap();
     assert!(matches!(
         untrusted

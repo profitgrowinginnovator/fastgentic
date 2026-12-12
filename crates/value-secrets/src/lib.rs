@@ -1,5 +1,6 @@
 //! Native envelope encryption slice. This does not implement a database backend
 //! or change existing Vault Ed25519 signing contracts.
+pub mod records;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use fastgentic_provider_contracts::{
     identifier,

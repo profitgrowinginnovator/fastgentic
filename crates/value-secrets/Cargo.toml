@@ -17,5 +17,8 @@ ring = "=0.17.14"
 zeroize = "=1.9.2"
 
 [dev-dependencies]
+ed25519-dalek.workspace = true
+fastgentic-kernel.workspace = true
+rusqlite.workspace = true
 tempfile.workspace = true
 tokio.workspace = true

@@ -1204,10 +1204,13 @@ name = "fastgentic-value-secrets"
 version = "0.1.0"
 dependencies = [
  "base64",
+ "ed25519-dalek",
+ "fastgentic-kernel",
  "fastgentic-provider-contracts",
  "hex",
  "reqwest",
  "ring",
+ "rusqlite",
  "rustls",
  "serde",
  "serde_json",
