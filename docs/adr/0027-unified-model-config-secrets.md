@@ -1,7 +1,8 @@
 # ADR 0027: scoped model profiles, configuration and value secrets
 
 Status: implementation in progress for PR-20-add-2 through PR-20-add-5. The Rig
-target probe is complete; the signed adapter and unified APIs are not yet qualified.
+target probe and signed configuration-read slice are qualified locally. The Rig
+adapter, administration APIs and value-secret backends are not yet qualified.
 
 ## Current paths and compatibility
 
@@ -30,6 +31,33 @@ The generic host receives authenticated context and bounded grants from the
 existing signed execution path. New model behavior belongs in providers. No Rig
 types or vendor SDK dependencies belong in the kernel, compiler or generic host.
 The frozen source/digest gate in `crates/distribution/src/build.rs` remains intact.
+
+The implemented neutral configuration records live in `crates/provider-contracts`,
+outside the frozen runtime ABI. `components/providers/config` reads bounded,
+read-only deployment bindings and records. Its authenticated context must match
+the bound actor and tenant and carry `config:runtime:get`, `fs:config` and the
+specific `config:key:NAME` grant; worker JSON cannot select a different scope.
+Project/environment/application come from the trusted deployment binding because
+the current runtime Context contains tenant/actor, not a separate application ID.
+Deployment must isolate bindings by application, rather than treating a caller's
+arbitrary application string as authenticated identity.
+
+A real signed P3 worker dispatches to that signed provider through the unchanged
+kernel and an actual SQLite-backed execution journal. The integration checks
+resolution, actor/key/tenant denial, unsupported operations, injected scope fields
+and versioned tombstones. Its initial direct nested call correctly failed the
+existing resource/journal guard; the fixture now uses durable execution instead.
+The tested source inventory also pins the neutral contract crate's Cargo manifest
+and source, retaining every existing component digest check.
+
+The read-only config protocol returns `resolved` or an explicit typed `rejected`
+outcome. A rejection carries no value and must never be treated as resolution
+success. Known read-only validation/authorization rejections can therefore be
+durably receipted without misrepresenting them as uncertain external mutations.
+Unexpected WASM/runtime failures still follow the unchanged kernel's uncertain
+effect rules. No failed production effect is retried or reclassified by this work.
+The first fixture encoded records with the wrong enum layout and failed; the
+correct nested wire representation is covered by the passing real-component test.
 
 ## Demonstrated Rig boundary
 

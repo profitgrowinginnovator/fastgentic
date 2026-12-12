@@ -38,6 +38,8 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Verify frozen engines and all qualified guest source inputs before building.
+    CheckSources,
     Sdk {
         manifest: PathBuf,
         archive: PathBuf,
@@ -165,6 +167,7 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::CheckSources => build::check_sources(),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
             supported_version(&version)?;

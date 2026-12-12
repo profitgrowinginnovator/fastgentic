@@ -352,6 +352,8 @@ fn verify_guest_sources() -> Result<()> {
         "--name-only",
         "HEAD",
         "components",
+        "crates/provider-contracts/Cargo.toml",
+        "crates/provider-contracts/src",
     ]))?)?;
     let paths: BTreeSet<&str> = listed.lines().collect();
     if paths != files.keys().map(String::as_str).collect() {
@@ -363,6 +365,29 @@ fn verify_guest_sources() -> Result<()> {
             return Err(format!("guest source digest mismatch: {path}").into());
         }
     }
+    Ok(())
+}
+
+pub(super) fn check_sources() -> Result<()> {
+    run(Command::new("git").args([
+        "diff",
+        "--quiet",
+        "--exit-code",
+        BASE,
+        "HEAD",
+        "--",
+        "wit",
+        "crates/kernel",
+        "crates/compiler",
+        "crates/host",
+        "crates/contracts",
+        "scripts/build-invoice.py",
+        ":(exclude)crates/kernel/src/filesystem.rs",
+        ":(exclude)crates/kernel/src/filesystem/windows.rs",
+    ]))?;
+    verify_guest_sources()?;
+    verify_windows_overlay()?;
+    println!("{}", json!({"stage":"qualified-source-pins","passed":true}));
     Ok(())
 }
 
@@ -395,24 +420,7 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     if !host.lines().any(|s| s == format!("host: {target}")) {
         return Err("release build must run on its native target".into());
     }
-    run(Command::new("git").args([
-        "diff",
-        "--quiet",
-        "--exit-code",
-        BASE,
-        "HEAD",
-        "--",
-        "wit",
-        "crates/kernel",
-        "crates/compiler",
-        "crates/host",
-        "crates/contracts",
-        "scripts/build-invoice.py",
-        ":(exclude)crates/kernel/src/filesystem.rs",
-        ":(exclude)crates/kernel/src/filesystem/windows.rs",
-    ]))?;
-    verify_guest_sources()?;
-    verify_windows_overlay()?;
+    check_sources()?;
     let tmp = tempfile::tempdir()?;
     let work = tmp.path();
     let mac = if target == LINUX {
