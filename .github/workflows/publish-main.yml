@@ -6,6 +6,10 @@ on:
         description: Build and qualify real website packages on this branch without publishing
         type: boolean
         default: false
+      website_only:
+        description: Development branches only; qualify websites without rerunning installer jobs
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -52,7 +56,7 @@ jobs:
           if test -f prs/PR-20-add-GitHub-Two-Command-Demos.md; then preview_ready=false; fi
           echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
   windows-grants:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +82,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -101,7 +105,7 @@ jobs:
           path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
           if-no-files-found: error
   build:
-    if: github.event_name == 'push' || !github.event.pull_request.draft
+    if: (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     permissions:
       actions: read
       contents: read
@@ -221,7 +225,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   demo-build:
-    if: ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.qualify_websites)
+    if: ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))
     uses: ./.github/workflows/demo-build.yml
   demo-qualification:
     needs: demo-build
