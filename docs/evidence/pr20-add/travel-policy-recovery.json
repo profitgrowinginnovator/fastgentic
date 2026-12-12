@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "actual_native_centre_restart": true,
+  "interrupted_marker_recovery": true,
+  "committed_index_sha256_unchanged": "c8545d0cb4df070c5d57248bdfa48c648a745643a53d5baf3a84f198f5b63565",
+  "original_task_case_revision_retained": true,
+  "independent_supplier_ledger": "one flight-1930 booking after manager approval"
+}

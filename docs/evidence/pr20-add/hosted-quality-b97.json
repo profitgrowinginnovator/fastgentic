@@ -1,0 +1,82 @@
+{
+  "commit": "b97e65b44b80be2a10d45425a93ec5815606ec51aaa25b9cb5d1c56f7657d1bd",
+  "platform": "GitHub ubuntu-26.04 image20261129.15.1; Ubuntu26.04.1 LTS",
+  "toolchain": "Rust1.97.0 pinned by repository toolchain file",
+  "source_inputs_sha256": "75403a2dd39e2f0740f4910883987cb36646fc3dc64b7f890301b3b29f65777b",
+  "quality": {
+    "run": 48909247305,
+    "job": 150420057807,
+    "conclusion": "success",
+    "commands": [
+      "cargo fmt --all --check",
+      "cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings",
+      "cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer",
+      "cargo test --locked -p fastgentic --bin fastgentic",
+      "cargo test --locked -p fastgentic-ingress --features cloud-jobs",
+      "cargo test --locked -p fastgentic-records --lib",
+      "cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments",
+      "rustc --test examples/travel/approval/preferences.rs -o \"$RUNNER_TEMP/travel-preferences\"",
+      "python3 scripts/binstall/test_cache.py -v",
+      "python3 scripts/pr13/test_security_boundaries.py"
+    ],
+    "command_exit_status": 0,
+    "rust_test_summaries": [
+      "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s",
+      "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+      "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+      "ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ],
+    "cli_tests": {
+      "passed": 21,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 0
+    },
+    "binstall_cache_tests": 2,
+    "pr13_security_boundary_tests": 4,
+    "mcp_result": "Passed research, role restrictions, booking, restart, replay, conflict and independent SQLite inspection"
+  },
+  "security": {
+    "job": 150420058251,
+    "conclusion": "success",
+    "commands": [
+      "gitleaks8.30.1 git --log-opts=HEAD --redact=100 .",
+      "cargo audit --file Cargo.lock (cargo-audit0.22.2)",
+      "npm audit --prefix sdk --audit-level=high",
+      "npm audit --prefix examples/travel/mcp --audit-level=high",
+      "npm audit --prefix examples/federation --audit-level=high"
+    ],
+    "command_exit_status": 0,
+    "gitleaks": {
+      "commits_scanned": 209,
+      "result": "no leaks found"
+    },
+    "rustsec": {
+      "dependencies_scanned": 442,
+      "allowed_warnings": [
+        "chrono0.4.45 unmaintained RUSTSEC-2026-0543",
+        "serde1.0.229 yanked",
+        "serde_core1.0.229 yanked",
+        "serde_derive1.0.229 yanked"
+      ],
+      "vulnerability_findings_printed": 0
+    },
+    "npm_audit_scope": "three listed lockfiles; each reported0vulnerabilities; not a claim about every GitHub Dependabot alert"
+  },
+  "log_sha256": {
+    "quality": "ce376bdc5376879c1edba9aa1efeb0a739877e481ce3252b930d2971eb461b38",
+    "security": "3fe708c2e0e3abaddfdf66889aa53b227da32443ce62e3a8ecb72873683b09bc"
+  },
+  "skips_and_limits": [
+    "This is the actual selected quality/security job scope, not an assertion that every repository test suite ran.",
+    "Stable isolated PostgreSQL/image and self-hosted public CLI acceptance remain unavailable pending registered runner. Native preview was explicitly selected by the user.",
+    "Prepared website publication/browser/model qualification is recorded separately; still running when this evidence was captured."
+  ]
+}

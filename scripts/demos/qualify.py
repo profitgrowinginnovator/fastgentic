@@ -1,6 +1,7 @@
 """Build-time browser qualification of actual public packages; never an end-user launcher."""
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -16,7 +17,32 @@ ollama = shutil.which("ollama")
 if not ollama:
     raise SystemExit("Install pinned Ollama before publisher qualification")
 catalog = json.loads((root / "scripts/demos/catalog.json").read_text())
-for entry in catalog["demos"]:
+
+def startup_diagnostics(services, children, logs):
+    """Publish only fixed classifications/codes, never raw private worker logs."""
+    allowed = "invalid-input|denied|unavailable|conflict|timeout|unknown-effect|incompatible|internal|cancelled|exhausted"
+    labels = {
+        "pinned policy indexing did not complete": "policy-index-receipt",
+        "pinned policy index write returned an unexpected receipt": "policy-index-receipt",
+        "retained policy index does not match": "policy-index-pins",
+        "signed travel definition export failed": "signed-definition-export",
+        "address already in use": "port-in-use",
+    }
+    results = []
+    for service, child, log in zip(services, children, logs):
+        log.flush()
+        with Path(log.name).open("rb") as private:
+            private.seek(max(0, private.seek(0, 2) - 8192))
+            tail = private.read(8192).decode("utf8", errors="replace")
+        results.append(dict(service=service["id"], exit_code=child.poll(),
+                            error_codes=sorted(set(re.findall(r'"code"\s*:\s*"(' + allowed + r')"', tail))),
+                            categories=sorted({label for needle, label in labels.items() if needle in tail.lower()})))
+    return results
+
+# Exercise short complete journeys before the exhaustive conveyancing driver.
+# Every consumer and assertion still runs; a startup regression is discovered
+# without first spending an hour on an unrelated successful journey.
+for entry in sorted(catalog["demos"], key=lambda entry: bool(entry.get("full_qualification"))):
     demo, browser = entry["id"], entry["browser"]
     manifest = json.loads((root / entry["manifest"]).read_text())
     session = Path(tempfile.mkdtemp(prefix=f"fastgentic-{demo}-qualification-"))
@@ -55,6 +81,8 @@ for entry in catalog["demos"]:
             deadline = time.monotonic() + service["readiness_seconds"]
             while not ready.exists():
                 if any(p.poll() is not None for p in children) or time.monotonic() > deadline:
+                    print(json.dumps(dict(event="service-start-failed", demo=demo,
+                                          workers=startup_diagnostics(manifest["services"], children, logs))), flush=True)
                     raise RuntimeError(f"{demo}/{service['id']} readiness failed; private evidence: {session}")
                 time.sleep(0.2)
             actual = json.loads(ready.read_text())

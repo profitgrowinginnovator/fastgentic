@@ -1,0 +1,4 @@
+{"passed":true,"phase":"awaiting-manager-before-restart","task":"child-1a8ffa3743a6a2699d7a23b5f726d332a8504d66bb66975aa3e48ee8ad5b4a3c","case_id":"TR7e8f65c40f0f"}
+{"passed":true,"phase":"resumed-and-completed","same_task":"child-1a8ffa3743a6a2699d7a23b5f726d332a8504d66bb66975aa3e48ee8ad5b4a3c","same_case":"TR7e8f65c40f0f"}
+{"passed": true, "actual_native_centre_restart": true, "interrupted_marker_recovery": true, "committed_index_sha256_unchanged": "c8545d0cb4df070c5d57248bdfa48c648a745643a53d5baf3a84f198f5b63565", "original_task_case_revision_retained": true, "independent_supplier_ledger": "one flight-1930 booking after manager approval"}
+{"demo": "travel", "passed": true, "private_evidence": "/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-travel-qualification-wr3ww33u", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}

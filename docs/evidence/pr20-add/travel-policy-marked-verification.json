@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "latest_worker_sha256": "1b55496b37bb039a07beb978d8592fe33e4d79c57b290a659f1e456a1f83fa96",
+  "marked_original_index_verified": true,
+  "marked_missing_index_refused_without_rewrite": true,
+  "original_index_restored_from_test_backup": true,
+  "index_sha256": "c8545d0cb4df070c5d57248bdfa48c648a745643a53d5baf3a84f198f5b63565",
+  "owned_services_stopped": true
+}

@@ -1,0 +1,36 @@
+{
+  "commit": "b97e65b44b80be2a10d45425a93ec5815606ec51aaa25b9cb5d1c56f7657d1bd",
+  "run": 48909247359,
+  "job": 150431484389,
+  "platform": "macOS15.8.3 24H241; macos-15-arm64 image20261207.0585.1",
+  "conveyancing": "passed complete fresh native-factory browser/model/source-autoplay continuation and ordinary native website readiness resume",
+  "qualification_interval_utc": [
+    "2026-12-12T01:58:41.772945Z",
+    "2026-12-12T02:54:17.554371Z"
+  ],
+  "initial_review": {
+    "http_status": 200,
+    "status": "waiting",
+    "failure": null,
+    "duration_ms": 57649
+  },
+  "frontend_sha256": "eff20edd4f0105cb80673f3f5e65f2734de642b8f62287b2d63f2a9b65135418",
+  "passed": [
+    "independent5roleintake",
+    "bothclientbrowserkeys",
+    "actualDOCXpeerreview",
+    "actualGemmaandembeddingRAG",
+    "waitingtaskgatewayrestart",
+    "signedapprovedenquirycarrierreceipt",
+    "twofirmprice615000revision2",
+    "twoindependentclientdecisions",
+    "threeindependentriskreviews",
+    "day32conflict/replaycontrols",
+    "twoverifiedlawyersignatures",
+    "paymentholdbeforeindependentverification",
+    "keyhandoverrestart/recovery",
+    "title-registrationrecord",
+    "twoestateacksand4localevents"
+  ],
+  "remaining_failure": "Nextconsumer travel website readiness failed; no publication/signing/publicprepare-run qualification occurred. PR20-add remains open."
+}
