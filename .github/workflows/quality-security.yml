@@ -19,7 +19,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings
       - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
-      - run: cargo test --locked -p fastgentic --bin fastgentic
+      - run: cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
       - run: cargo test --locked -p fastgentic-records --lib
       - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments

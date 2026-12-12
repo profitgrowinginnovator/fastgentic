@@ -1,0 +1,2 @@
+{"passed":true,"phase":"completed","traveller_cannot_approve":true,"manager_approval":true,"model":"real pinned all-minilm embeddings","supplier":"simulated MCP; persisted native SQLite booking","screenshot":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-travel-qualification-cshr0af5/travel-native-completed.png"}
+{"demo": "travel", "passed": true, "private_evidence": "/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-travel-qualification-cshr0af5", "service_path": "/usr/bin:/bin; no Node/Python/Bun installation used"}

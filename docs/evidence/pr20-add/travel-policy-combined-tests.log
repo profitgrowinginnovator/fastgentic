@@ -1,0 +1,36 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.99s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-7a43b07cce3cd0f7)
+
+running 21 tests
+test operations::cloud::tests::vpc_placement_requires_an_explicit_valid_binding ... ok
+test operations::cloud::tests::mismatched_scheduler_or_disabled_invoker_iam_prevents_traffic_changes ... ok
+test operations::cloud::tests::registry_must_confirm_the_exact_pushed_image ... ok
+test operations::demo::recovery_tests::private_storage_rejects_symlinks_and_shared_directories ... ok
+test operations::demo::recovery_tests::snapshot_binding_rejects_commit_and_manifest_mismatch ... ok
+test operations::cloud::tests::credentialed_requests_require_an_approved_https_authority ... ok
+test operations::cloud::tests::rollback_checks_all_schemas_then_confirms_actual_traffic ... ok
+test operations::demo::recovery_tests::manifests_reject_unknown_execution_and_cyclic_services ... ok
+test operations::demo::tests::source_refs_are_immutable_and_safe ... ok
+test operations::demo::tests::traversal_and_symlink_artifacts_are_rejected ... ok
+test operations::demo::tests::signature_authenticates_exact_commit_and_inventory ... ok
+test operations::demo::snapshot_protocol_tests::dormant_protocol_ports_remain_leased_until_the_owning_session_stops ... ok
+test operations::demo_factory::tests::factory_rejects_path_aliases_and_escape ... ok
+test operations::sdk_server::inspection_tests::effect_response_discards_privileged_fields_and_rejects_bad_pages ... ok
+test operations::sdk_server::inspection_tests::observer_query_cannot_select_privileged_operations ... ok
+test operations::demo::tests::unknown_resume_does_not_create_a_broken_case_record ... ok
+test operations::demo::recovery_tests::interrupted_download_resumes_and_corruption_never_activates ... ok
+test operations::demo_factory::tests::fresh_sessions_generate_distinct_secrets_and_resume_never_resets_state ... ok
+test operations::demo::snapshot_protocol_tests::authenticated_model_metadata_and_replaced_shared_objects_repair_stale_hardlinks ... ok
+test operations::demo::snapshot_protocol_tests::gzip_bombs_corruption_and_native_shell_substitution_preserve_previous_bytes ... ok
+test operations::demo::snapshot_protocol_tests::github_snapshot_cache_real_source_update_and_failed_upgrade_are_atomic ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running unittests src/bin/fastgentic-travel-demo.rs (target/debug/deps/fastgentic_travel_demo-89fcb3e8cc1a07cd)
+
+running 2 tests
+test tests::policy_index_uses_the_direct_infrastructure_receipt ... ok
+test tests::recovered_index_requires_the_original_document_and_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

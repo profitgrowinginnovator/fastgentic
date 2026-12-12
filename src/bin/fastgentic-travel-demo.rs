@@ -53,6 +53,21 @@ fn write(path: impl AsRef<Path>, value: &Value) -> Result<()> {
 fn sha(bytes: &[u8]) -> String {
     hex::encode(Sha256::digest(bytes))
 }
+const EMBEDDING_DIGEST: &str = "1b226e2802dbb772b5fc32a58f103ca1804ef7501331012de126ab22f67475ef";
+
+fn policy_citation_matches(value: &Value, policy: &str) -> bool {
+    let citation = &value["citation"];
+    citation["id"] == "travel-fares"
+        && citation["version"] == 1
+        && citation["embedding"] == EMBEDDING_DIGEST
+        && citation["text"] == policy
+}
+
+fn policy_write_completed(value: &Value) -> bool {
+    // Infrastructure-only host calls return their contract output directly.
+    // They do not return the durable application execution envelope.
+    *value == json!({"id":"travel-fares","version":1})
+}
 fn relative(s: &str) -> Result<&Path> {
     if s.is_empty()
         || s.split('/').any(|p| p.is_empty() || p == "." || p == "..")
@@ -710,14 +725,52 @@ async fn run() -> Result<()> {
             }
             let definition = read(&output)?["capabilities"]["itinerary"]["config"].clone();
             fs::remove_file(output)?;
-            if !work.join("policy.ready").try_exists()? {
-                let receipt = host.call("run","indexer","indexer",&["policy-index","local.policy-index@1"],Some(&json!({"op":"upsert","id":"travel-fares","expected":0,"access":"travel","text":fs::read_to_string(launch.assets.join("travel-fares.txt"))?.trim()}))).await?;
-                if receipt["status"] != "completed" {
-                    return Err(
-                        "pinned policy indexing did not complete; website is not ready".into(),
-                    );
+            {
+                let had_marker = work.join("policy.ready").try_exists()?;
+                let policy = fs::read_to_string(launch.assets.join("travel-fares.txt"))?;
+                let read_policy = json!({"op":"read","id":"travel-fares","version":1});
+                // A prior startup can finish the atomic index write before it
+                // writes this readiness marker. Verify that existing document;
+                // never overwrite it, reset its version, or invent readiness.
+                let existing = host
+                    .call(
+                        "run",
+                        "indexer",
+                        "indexer",
+                        &["policy-index", "local.policy-index@1"],
+                        Some(&read_policy),
+                    )
+                    .await;
+                let citation = match existing {
+                    Ok(citation) => citation,
+                    Err(error) if had_marker => {
+                        return Err(format!("retained policy index could not be verified: {error}; restore the original case index from backup").into());
+                    }
+                    Err(_) => {
+                        let receipt = host.call("run", "indexer", "indexer",
+                            &["policy-index", "local.policy-index@1"],
+                            Some(&json!({"op":"upsert","id":"travel-fares","expected":0,"access":"travel","text":policy.trim()}))).await?;
+                        if !policy_write_completed(&receipt) {
+                            return Err(
+                                "pinned policy index write returned an unexpected receipt".into()
+                            );
+                        }
+                        host.call(
+                            "run",
+                            "indexer",
+                            "indexer",
+                            &["policy-index", "local.policy-index@1"],
+                            Some(&read_policy),
+                        )
+                        .await?
+                    }
+                };
+                if !policy_citation_matches(&citation, policy.trim()) {
+                    return Err("retained policy index does not match the pinned document, version and embedding model".into());
                 }
-                write(work.join("policy.ready"), &json!(true))?;
+                if !had_marker {
+                    write(work.join("policy.ready"), &json!(true))?;
+                }
             }
             Site::Centre(Centre {
                 host,
@@ -779,5 +832,40 @@ async fn main() {
     if let Err(error) = run().await {
         eprintln!("travel demo: {error}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn policy_index_uses_the_direct_infrastructure_receipt() {
+        assert!(policy_write_completed(
+            &json!({"id":"travel-fares","version":1})
+        ));
+        assert!(!policy_write_completed(&json!({"status":"completed"})));
+        assert!(!policy_write_completed(&json!({"id":"other","version":1})));
+        assert!(!policy_write_completed(
+            &json!({"id":"travel-fares","version":2})
+        ));
+    }
+
+    #[test]
+    fn recovered_index_requires_the_original_document_and_model() {
+        let good = json!({"citation":{"id":"travel-fares","version":1,
+            "embedding":EMBEDDING_DIGEST,"text":"pinned policy"}});
+        assert!(policy_citation_matches(&good, "pinned policy"));
+        for (field, wrong) in [
+            ("id", json!("other")),
+            ("version", json!(2)),
+            ("embedding", json!("a".repeat(64))),
+            ("text", json!("changed policy")),
+        ] {
+            let mut altered = good.clone();
+            altered["citation"][field] = wrong;
+            assert!(!policy_citation_matches(&altered, "pinned policy"));
+        }
+        assert!(!policy_citation_matches(&json!({}), "pinned policy"));
     }
 }

@@ -1,0 +1,10 @@
+   Compiling fastgentic v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.74s
+     Running unittests src/bin/fastgentic-travel-demo.rs (target/debug/deps/fastgentic_travel_demo-89fcb3e8cc1a07cd)
+
+running 2 tests
+test tests::policy_index_uses_the_direct_infrastructure_receipt ... ok
+test tests::recovered_index_requires_the_original_document_and_model ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

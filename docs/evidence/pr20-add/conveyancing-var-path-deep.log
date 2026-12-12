@@ -1,0 +1,74 @@
+{"passed":true,"estate_agent":"real authenticated offer record","buyer":"separate browser principal; cannot record offer","backend":"native gateway / fresh native factory / signed WASM","screenshot":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-conveyancing-qualification-8nmxlig2/sale-authenticated.png"}
+estate_agent opened the shared sale local-61693-1797035679595280000
+buyer opened the shared sale local-62131-1797035686312857000
+seller opened the shared sale local-62456-1797035693234801000
+buyer_firm opened the shared sale local-62894-1797035700000707000
+seller_firm opened the shared sale local-63230-1797035706883424000
+Both independently downloaded client instructions delivered by the visitor launcher.
+Private gift execution local-64342-1797035726851580000 produced the claimed task local-64342-1797035726851580000 and seller access was rejected.
+{"passed":true,"participants":5,"client_signatures":"two independent browser-signed instructions delivered by the real bounded handoff carrier","gift":"real upload and qualified firm claim; cross-firm seller denied"}
+{"event":"buyer-wait-restart","label":"Contract review","pid_before":60784,"pid_after":67543,"generation":2,"restarted_at":"2026-12-12T00:36:19.520Z","execution":"local-66768-1797035769492981000","revision":2,"original_digest":"c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646","result":"retained"}
+Verified original DOCX 5007 bytes c3160519f4ae273f2cc0aeeeb297de7e8579c18f42963cd36d056402929c3646
+Submitted version reopened [{"actor":"reviewer","action":"withdraw_submission","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"},{"actor":"peer","action":"request_revision","artifact":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}]
+Independent countersignature {"phase":"completed","reviewer":"reviewer","peer":"peer","reviewed":"884bdc19de48665cad7126b18ec0a12d85477d63e76921747e3351eab37f2555"}
+Original review local-66768-1797035769492981000 cancelled reviewer execution local-70067-1797035831506258000 completed reviewer execution local-70948-1797035847095693000 child child-db121732e93cfabb205dc7fc0e49065efc46adc98519ed78a8ba8c899a0b3218
+{"passed":true,"inspector":{"sources":6,"controls":6,"unauthorized":401,"real_execution_graph":true},"legal":"real tracked DOCX, independent approval, signed model research, waiting task preserved across actual gateway restart","advice":"real Gemma and pinned embedding retrieval with cited source"}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+0 !== 6
+
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/conveyancing/portal/workbench-browser-check.mjs:103:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: 6,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.18.0
+file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:46
+      code === 0 ? ok() : fail(Error(script + " stopped: " + (sig ?? code))),
+                               ^
+
+Error: ../conveyancing/portal/workbench-browser-check.mjs stopped: 1
+    at ChildProcess.<anonymous> (file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs:46:32)
+    at ChildProcess.emit (node:events:521:24)
+    at ChildProcess._handle.onexit (node:internal/child_process:295:12)
+
+Node.js v24.18.0
+node:internal/errors:985
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /Users/maarten/.nvm/versions/node/v24.18.0/bin/node /Users/maarten/Documents/GitHub/fastgentic/fastgentic/examples/federation/visitor-check.mjs /var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-conveyancing-qualification-8nmxlig2/workspace /private/tmp/fastgentic-local-recheck-packages/conveyancing/bin --resume-reviewed
+    at genericNodeError (node:internal/errors:985:15)
+    at wrappedFn (node:internal/errors:539:14)
+    at checkExecSyncError (node:child_process:925:11)
+    at execFileSync (node:child_process:961:15)
+    at file:///Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/demos/conveyancing-full-check.mjs:23:1
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  status: 1,
+  signal: null,
+  output: [ null, null, null ],
+  pid: 82950,
+  stdout: null,
+  stderr: null
+}
+
+Node.js v24.18.0
+Traceback (most recent call last):
+  File "/private/tmp/fastgentic-local-recheck.py", line 87, in <module>
+    subprocess.run(["node", str(root / "scripts/demos" / entry["full_qualification"]),
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    str(session / "website-launch.json")], check=True, timeout=3900)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['node', '/Users/maarten/Documents/GitHub/fastgentic/fastgentic/scripts/demos/conveyancing-full-check.mjs', '/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-conveyancing-qualification-8nmxlig2/website-launch.json']' returned non-zero exit status 1.

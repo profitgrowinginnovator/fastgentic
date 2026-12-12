@@ -1,0 +1,45 @@
+{
+  "status": "Local repair validated; new hosted/public qualification still required before release",
+  "hosted_failure": {
+    "source_commit": "b97e65b44b80be2a10d45425a93ec5815606ec51aaa25b9cb5d1c56f7657d1bd",
+    "run": 48909247359,
+    "job": 150431484389,
+    "conveyancing": "complete fresh journey passed; seehosted-conveyancing-b97.json",
+    "travel": "website startup rejected successful direct policy-index output before readiness; no signing or publication"
+  },
+  "root_cause": "Infrastructure-only host.invoke returns completed contract bytes directly ({id,version}), not a durable application execution envelope with status. Fresh source provisioning first exercises this native indexing path. Real embedding index was already committed when readiness was falsely refused.",
+  "repair": [
+    "validate exact direct write receipt",
+    "read back original policy text/version/pinned embedding digest before readiness",
+    "recover committed index with missing marker without upsert or overwrite",
+    "verify already-marked index on restart; missing/corrupt marked index fails closed with backup guidance",
+    "short full journeys before exhaustive conveyancing; every original assertion remains",
+    "bounded startup diagnostics publish only static classifications and known error codes; never raw private logs",
+    "CI runs both CLI and ordinary Travel binary regression suites"
+  ],
+  "local_checks": {
+    "rustfmt_exit": 0,
+    "travel_contract_tests": {
+      "passed": 2,
+      "failed": 0
+    },
+    "clippy_all_targets_exit": 0,
+    "release_build_exit": 0,
+    "fresh_browser": "real native factory/suppliers/embedding model; traveller denied, manager approved, completed SQLite booking",
+    "marker_fault_recovery": "same task/case/revision and index SHA retained; one independently inspected supplier booking",
+    "marked_index": "latest worker verified original index; missing marked index refused with no rewrite; test backup restored",
+    "diagnostic_privacy": "fake secret and unknown-code text excluded; only fixed category/known denied code emitted",
+    "owned_services": "stopped; cases retained; user Ollama untouched",
+    "combined_ci_command": {
+      "command": "cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo",
+      "cli_passed": 21,
+      "travel_passed": 2,
+      "failed": 0,
+      "exit": 0
+    }
+  },
+  "platform": "Apple Silicon macOS26.1 16GB; Node24.18.0/Chromium external qualification tools; Ollama0.40.21",
+  "latest_worker_sha256": "1b55496b37bb039a07beb978d8592fe33e4d79c57b290a659f1e456a1f83fa96",
+  "first_fixed_fresh_browser_worker_sha256": "c185f340882cd29176a99f53721442e924b7389828a171c0474aa8b480d4db80",
+  "limits": "Local candidate artifact proof, not a published GitHub snapshot or completed PR20-add. Source runtime/metadata and browser qualification remain mandatory on the next main publication."
+}
