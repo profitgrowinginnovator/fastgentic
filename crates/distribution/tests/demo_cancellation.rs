@@ -11,6 +11,12 @@ use std::{
 #[test]
 #[ignore = "requires actual prepared Travel package and pinned Ollama on PATH"]
 fn interrupt_stops_owned_native_demo_groups() {
+    for signal in ["-INT", "-TERM"] {
+        check_signal(signal);
+    }
+}
+
+fn check_signal(signal: &str) {
     let packages =
         std::env::var_os("FASTGENTIC_QUALIFY_PACKAGES").expect("set FASTGENTIC_QUALIFY_PACKAGES");
     let log = tempfile::NamedTempFile::new().unwrap();
@@ -38,7 +44,7 @@ fn interrupt_stops_owned_native_demo_groups() {
         thread::sleep(Duration::from_millis(50));
     }
     let signalled = Command::new("/bin/kill")
-        .args(["-INT", &child.id().to_string()])
+        .args([signal, &child.id().to_string()])
         .status()
         .unwrap()
         .success();
