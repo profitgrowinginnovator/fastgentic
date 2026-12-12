@@ -17,7 +17,7 @@ fastgentic --version
 
 Binstall selects the binary for your machine and handles signature verification. The CLI supports macOS, Windows and Ubuntu/GNU Linux on x86-64 and ARM64. You can pin a signed version with `cargo binstall --only-signed fastgentic@0.3.0`.
 
-The prepared website demos below require **Fastgentic 0.3.0 and Apple Silicon macOS**. Once the CLI is installed, manual demos need no source checkout, Node, Python, Bun installation or Rust/WASI build toolchain. [Setup and troubleshooting](docs/demos/README.md).
+The prepared website demos below require **Fastgentic 0.3.0 and Apple Silicon macOS**, with a Chromium-based browser for signing. Once the CLI is installed, manual demos need no source checkout, Node, Python, Bun installation or Rust/WASI build toolchain. [Setup, preview installation and troubleshooting](docs/demos/getting-started.md).
 
 ## Try a demo
 

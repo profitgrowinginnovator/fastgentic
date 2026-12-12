@@ -349,7 +349,7 @@ if (variant === "demo-runtime") {
   const reg = registry(join(dir, "registry"));
   extension(
     reg,
-    read(example("conveyancing/knowledge/advisory.json")),
+    read(example("house-buying/knowledge/advisory.json")),
     "advisory",
     "advisory-runtime",
   );
@@ -357,7 +357,7 @@ if (variant === "demo-runtime") {
   write(
     join(dir, "lock.json"),
     compose(
-      example("conveyancing/knowledge/profile.json"),
+      example("house-buying/knowledge/profile.json"),
       join(dir, "infrastructure.wasm"),
     ),
   );
@@ -456,12 +456,12 @@ if (variant === "demo-runtime") {
     cargo("-p", "fastgentic-human");
     extension(
       reg,
-      read(example("conveyancing/human.json")),
+      read(example("house-buying/human.json")),
       "human",
       "fastgentic-human",
     );
     product(
-      example("conveyancing/application.json"),
+      example("house-buying/application.json"),
       reg,
       join(out, "application"),
     );

@@ -42,11 +42,11 @@ for (const [profile, workspace] of [
   ["seller", seller],
 ]) {
   run(
-    `conveyancing/portal/${profile}-prepare.mjs`,
+    `house-buying/portal/${profile}-prepare.mjs`,
     workspace,
     "--federated-inbox",
   );
-  run("conveyancing/portal/build.mjs", join(workspace, "web"));
+  run("house-buying/portal/build.mjs", join(workspace, "web"));
 }
 run("federation/estate-proposal-check.mjs", buyerSource, execution, estate);
 run("federation/estate-circulation-check.mjs", estate);

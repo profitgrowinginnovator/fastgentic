@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "demo": "house-buying",
+  "scope": "focused native-factory/website browser; public CLI and full journey remain CI gates",
+  "service_path": "/usr/bin:/bin",
+  "external_browser_tooling": "Node/Playwright/Chromium",
+  "ollama": "0.40.21 pinned runtime",
+  "private_case": "/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-house-buying-rename-oako03_0",
+  "cli_sha256": "cc4c4a0a95cff8a034b39bea78896735cc2350ed9834d19f02209cb66d440d56",
+  "worker_sha256": "5d84af88375337f37874c775ab859da665335d093965df8c2b59f8d5d5742982",
+  "seconds": 25.02,
+  "source_head": "38c64f74efdc9df82cf74b997b147e2861ef0221cd8dab9f9c0c2f739a9fa7af",
+  "source_generation": "Allsixfreshworkspaces+realpinnedOllamaadvicepreparedinsource4; initiallocalassemblyfailedbecausebuildernoticesabsent; generatedcurrentCargonoticesandreranonlyconsumerassemblytonewpackage5successfully; sourcecasesnotreset.",
+  "not_public_qualification": true
+}
