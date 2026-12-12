@@ -166,23 +166,32 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
         }
         Ok(())
     });
-    let result = run(Command::new("cargo-binstall")
-        .args([
-            "--no-confirm",
-            "--no-track",
-            "--disable-telemetry",
-            "--only-signed",
-            "--targets",
-            native,
-            "--allow-insecure-http",
-            "--strategies",
-            "crate-meta-data",
-            "--manifest-path",
-        ])
-        .arg(manifest)
-        .arg("--install-path")
-        .arg(temp.path())
-        .args(["--pkg-url", &url, "fastgentic"]));
+    let result = (|| -> Result<()> {
+        for target in TARGETS {
+            let install = temp.path().join(target);
+            fs::create_dir(&install)?;
+            run(Command::new("cargo-binstall")
+                .args([
+                    "--no-confirm",
+                    "--no-track",
+                    "--disable-telemetry",
+                    "--only-signed",
+                    "--bin",
+                    "fastgentic",
+                    "--targets",
+                    target,
+                    "--allow-insecure-http",
+                    "--strategies",
+                    "crate-meta-data",
+                    "--manifest-path",
+                ])
+                .arg(manifest)
+                .arg("--install-path")
+                .arg(install)
+                .args(["--pkg-url", &url, "fastgentic"]))?;
+        }
+        Ok(())
+    })();
     stop.store(true, Ordering::Release);
     server
         .join()
@@ -190,6 +199,7 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
     result?;
     run(Command::new(
         temp.path()
+            .join(native)
             .join(format!("fastgentic{}", std::env::consts::EXE_SUFFIX)),
     )
     .arg("doctor"))
@@ -242,6 +252,7 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
     let source_crate = dir.join(format!("target/package/fastgentic-{version}.crate"));
     inspect_source_crate(&source_crate, version)?;
     binstall_test(dist, &manifest)?;
+    binstall_test(dist, Path::new("Cargo.toml"))?;
     if prepare_only {
         return Ok(());
     }
