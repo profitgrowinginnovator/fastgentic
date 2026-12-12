@@ -278,6 +278,7 @@ dependencies = [
 name = "fastgentic-rig-p3-probe"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "fastgentic-provider-contracts",
  "rig-core",
  "rig-reqwest",

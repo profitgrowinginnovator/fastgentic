@@ -60,7 +60,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     let endpoint = listener.local_addr().unwrap();
     let server = std::thread::spawn(move || {
         listener.set_nonblocking(true).unwrap();
-        for scenario in 0..5 {
+        for scenario in 0..8 {
             let started = std::time::Instant::now();
             let mut socket = loop {
                 match listener.accept() {
@@ -75,6 +75,9 @@ async fn real_rig_transport_maps_openai_request_and_response() {
                     Err(error) => panic!("fixture accept: {error}"),
                 }
             };
+            // Accepted sockets inherit nonblocking mode on macOS. The fixture's
+            // bounded read/write timeouts require a blocking accepted stream.
+            socket.set_nonblocking(false).unwrap();
             socket
                 .set_read_timeout(Some(Duration::from_secs(5)))
                 .unwrap();
@@ -120,6 +123,26 @@ async fn real_rig_transport_maps_openai_request_and_response() {
                 write!(socket,"HTTP/1.1 302 Found\r\nLocation: http://{endpoint}/redirect-trap\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
                 continue;
             }
+            if scenario == 5 {
+                write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1048577\r\nConnection: close\r\n\r\n").unwrap();
+                continue;
+            }
+            if scenario == 6 {
+                write!(
+                    socket,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
+                )
+                .unwrap();
+                for _ in 0..16 {
+                    socket.write_all(b"10000\r\n").unwrap();
+                    socket.write_all(&vec![b'x'; 65536]).unwrap();
+                    socket.write_all(b"\r\n").unwrap();
+                }
+                let _ = socket.write_all(b"1\r\nx\r\n0\r\n\r\n");
+                let _ = socket.shutdown(std::net::Shutdown::Write);
+                let _ = socket.read(&mut [0; 1]);
+                continue;
+            }
             let mut reply: rig_core::serde_json::Value =
                 rig_core::serde_json::from_slice(reply).unwrap();
             if scenario == 1 {
@@ -132,6 +155,9 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             }
             if scenario == 3 {
                 std::thread::sleep(Duration::from_millis(300));
+            }
+            if scenario == 7 {
+                reply["choices"][0]["finish_reason"] = "length".into();
             }
             let reply = rig_core::serde_json::to_vec(&reply).unwrap();
             let write = (|| -> std::io::Result<()> {
@@ -250,5 +276,26 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         .unwrap_err(),
         ModelError::Unavailable
     );
+    for scenario in [
+        "declared body budget",
+        "actual body budget",
+        "truncated completion",
+    ] {
+        assert_eq!(
+            chat(
+                &profile,
+                &grant,
+                "signed-worker",
+                &scope,
+                &request,
+                &endpoint,
+                |_| Ok("fixture-only-credential".into())
+            )
+            .await
+            .unwrap_err(),
+            ModelError::Exhausted,
+            "{scenario}"
+        );
+    }
     server.join().unwrap();
 }

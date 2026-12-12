@@ -9,13 +9,14 @@ build = "../../components/fixtures/kernel/build.rs"
 [workspace]
 
 [features]
-http-tls = ["rig-core/reqwest", "rig-core/rustls", "dep:rig-reqwest"]
+http-tls = ["rig-core/reqwest", "rig-core/rustls", "dep:rig-reqwest", "dep:bytes"]
 
 [dependencies]
 rig-core = { version = "=0.44.0", default-features = false }
 wit-bindgen = "=0.64.0"
 fastgentic-provider-contracts = { path = "../../crates/provider-contracts" }
 rig-reqwest = { version = "=0.44.0", default-features = false, features = ["rustls"], optional = true }
+bytes = { version = "=1.12.2", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time"] }

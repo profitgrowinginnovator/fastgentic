@@ -1,5 +1,6 @@
 //! Real Rig calls with neutral authority/results and a deployment-owned endpoint.
-//! Service authentication, bounded transport bodies and packaging remain pending.
+//! Service authentication, signed-worker routing and packaging remain pending.
+use crate::native_transport::BoundedTransport;
 use fastgentic_provider_contracts::{
     Scope,
     model::{
@@ -10,9 +11,10 @@ use rig_core::{
     completion::{AssistantContent, CompletionRequest, message::StopReason},
     providers::openai::OpenAIConfig,
 };
-use rig_reqwest::{
-    ReqwestClient,
-    reqwest::{Client, Url, redirect, retry},
+use rig_reqwest::reqwest::{Client, Url, redirect, retry};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
 };
 use std::{collections::BTreeSet, net::IpAddr, time::Duration};
 
@@ -99,8 +101,12 @@ pub async fn chat(
         .map_err(|_| ModelError::Unavailable)?;
     let mut config = OpenAIConfig::new(secret.clone());
     config.base_url = endpoint.url.to_string();
+    let exceeded = Arc::new(AtomicBool::new(false));
     let model = config
-        .connect(ReqwestClient::from(http))
+        .connect(BoundedTransport {
+            client: http,
+            exceeded: exceeded.clone(),
+        })
         .chat(&profile.model);
     let response = tokio::time::timeout(
         duration,
@@ -111,7 +117,13 @@ pub async fn chat(
     )
     .await
     .map_err(|_| ModelError::Timeout)?
-    .map_err(|_| ModelError::Unavailable)?;
+    .map_err(|_| {
+        if exceeded.load(Ordering::SeqCst) {
+            ModelError::Exhausted
+        } else {
+            ModelError::Unavailable
+        }
+    })?;
     match response.stop() {
         StopReason::Stop => {}
         StopReason::Length => return Err(ModelError::Exhausted),
