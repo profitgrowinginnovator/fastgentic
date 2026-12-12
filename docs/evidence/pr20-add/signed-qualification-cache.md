@@ -44,3 +44,12 @@ The metadata regression is an isolated fixture, not a model journey. Actual
 hosted version-2 signing, repair/reuse and fresh receipt-mode browser acceptance
 are still pending. Six-platform native installer success does not qualify the
 six prepared website targets. ADR 0029 remains in progress.
+
+The follow-up tool identity includes the complete isolated Ollama installation,
+including its delegated `llama-server` and dynamic inference libraries. A fixture
+changes a library while leaving the front binary unchanged and confirms the
+identity changes; an escaping runtime symlink is rejected. The actual installed
+Node/Chromium/full Ollama inventory remains stable across two measurements
+(explicit test passed, 9.20 seconds). The default maintainer suite now has 27
+passing tests with the same five unit/tool and two external integration ignores;
+Clippy with warnings denied passes. Hosted reuse is still pending.

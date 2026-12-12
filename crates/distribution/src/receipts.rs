@@ -200,7 +200,9 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
             if !path.symlink_metadata()?.is_dir() {
                 return Err("browser tools must be real directories".into());
             }
-            tree(cache, &path, &mut files, &mut count, &mut bytes, cancel)?;
+            tree(
+                cache, &path, &mut files, &mut count, &mut bytes, cancel, &path,
+            )?;
         }
     }
     if files.is_empty() {
@@ -216,8 +218,26 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
     {
         return Err("current browser executable was not covered by its identity".into());
     }
+    // Ollama delegates inference to adjacent runners and dynamic libraries.
+    // Hash the complete isolated pinned installation, not only its front binary.
+    let model_root = ollama.parent().ok_or("missing isolated model tool root")?;
+    if !model_root.join("llama-server").is_file() {
+        return Err(
+            "qualification requires the complete isolated pinned Ollama installation".into(),
+        );
+    }
+    let mut model_files = BTreeMap::new();
+    tree(
+        model_root,
+        model_root,
+        &mut model_files,
+        &mut count,
+        &mut bytes,
+        cancel,
+        model_root,
+    )?;
     Ok(hex::encode(Sha256::digest(serde_json::to_vec(
-        &json!({"node":hash(&node)?,"ollama":hash(&ollama)?,"browser_files":files}),
+        &json!({"node":hash(&node)?,"ollama_files":model_files,"browser_files":files}),
     )?)))
 }
 fn tree(
@@ -227,6 +247,7 @@ fn tree(
     count: &mut usize,
     bytes: &mut u64,
     cancel: &Cancellation,
+    installation: &Path,
 ) -> Result<()> {
     cancel.check("qualification tool identity")?;
     for entry in fs::read_dir(directory)? {
@@ -245,12 +266,7 @@ fn tree(
             return Err("browser tool path exceeds its bound".into());
         }
         if metadata.file_type().is_symlink() {
-            if !path.canonicalize()?.starts_with(
-                directory
-                    .ancestors()
-                    .find(|p| p.parent() == Some(root))
-                    .ok_or("invalid browser identity root")?,
-            ) {
+            if !path.canonicalize()?.starts_with(installation) {
                 return Err("browser tool link escapes its installation".into());
             }
             files.insert(
@@ -258,7 +274,7 @@ fn tree(
                 format!("link:{}", fs::read_link(path)?.to_string_lossy()),
             );
         } else if metadata.is_dir() {
-            tree(root, &path, files, count, bytes, cancel)?;
+            tree(root, &path, files, count, bytes, cancel, installation)?;
         } else if metadata.is_file() {
             *bytes = bytes
                 .checked_add(metadata.len())
@@ -350,6 +366,43 @@ pub(super) fn inputs(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn delegated_model_runners_and_libraries_are_part_of_tool_identity() {
+        let temporary = tempfile::tempdir().unwrap();
+        let root = temporary.path().join("tools");
+        fs::create_dir(&root).unwrap();
+        for name in ["ollama", "llama-server", "libllama.dylib"] {
+            fs::write(root.join(name), name).unwrap();
+        }
+        let inventory = || -> Result<BTreeMap<String, String>> {
+            let mut files = BTreeMap::new();
+            tree(
+                &root,
+                &root,
+                &mut files,
+                &mut 0,
+                &mut 0,
+                &Cancellation::fixture(),
+                &root,
+            )?;
+            Ok(files)
+        };
+        let original = inventory().unwrap();
+        fs::write(root.join("libllama.dylib"), b"changed inference code").unwrap();
+        let changed = inventory().unwrap();
+        assert_eq!(original["ollama"], changed["ollama"]);
+        assert_ne!(original, changed);
+        #[cfg(unix)]
+        {
+            fs::write(temporary.path().join("outside"), b"unscoped runtime").unwrap();
+            std::os::unix::fs::symlink(
+                temporary.path().join("outside"),
+                root.join("escaped-library"),
+            )
+            .unwrap();
+            assert!(inventory().is_err());
+        }
+    }
     #[test]
     #[ignore = "requires actual installed Playwright Chromium resources and pinned Ollama on PATH"]
     fn actual_browser_and_model_tool_bytes_have_a_stable_identity() {
