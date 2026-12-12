@@ -12,6 +12,12 @@
   ],
   "failure": "legal-browser-check.mjs locator(code) timed out after 150000ms; backend result unavailable in this log",
   "repair": "Wait for the actual initial review HTTP response, assert HTTP200/waiting/exact subscription, report status/failure/duration, and permit bounded gateway180s/SDK190s to finish before browser210s timeout. No production timeout or approval assertion changed.",
-  "local_fresh_case": "Fresh same-platform packaged case opened review and retained exact waiting execution/revision/digest across an actual gateway restart; full run continuing.",
-  "remaining": "Hosted complete browser/model qualification and signed public GitHub prepare/run remain required before README acceptance/archive/release."
+  "local_fresh_case": "Fresh packaged sale and five-party intake passed; real legal review, exact waiting-state restart, independently countersigned tracked DOCX, Gemma research and cited advice all passed. Full continuation then exposed the bundled-entry symlink bug.",
+  "remaining": "Hosted complete browser/model qualification and signed public GitHub prepare/run remain required before README acceptance/archive/release.",
+  "bundled_entry_repair": "visitor, exchange-authority and collect-review-support compare the real path of an existing argv entry with import.meta.url. macOS /var -> /private/var aliases previously prevented bundled main from running. Nonexistent embedded-worker library sentinel remains inactive.",
+  "symlink_validation": [
+    "all three module imports complete without invoking main",
+    "review-support invoked through a symlink reaches its expected missing-arguments validation (exit1); previously it silently returned0",
+    "retained /var temporary native-factory case full driver now starts all six gateways and proceeds to signed cross-firm enquiries; full continuation still running"
+  ]
 }

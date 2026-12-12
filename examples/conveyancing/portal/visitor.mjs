@@ -9,8 +9,9 @@ import {
   rmSync,
   lstatSync,
   existsSync,
+  realpathSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { watchHandoffs } from "./enquiry-relay.mjs";
@@ -328,8 +329,8 @@ export async function serveVisitor(root, procs = services(), options = {}) {
 }
 
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  process.argv[1] && existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   process.umask(0o077);
   await serveVisitor(fileURLToPath(new URL(".", import.meta.url)));
