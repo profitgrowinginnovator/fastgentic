@@ -146,11 +146,46 @@ jobs:
           path: target/cloud-tools
       - name: Validate the artifact inspection test fixtures
         run: python scripts/distribution/test_inspect_payload.py
+      # These are compilation caches, never qualification receipts. Every restored
+      # installer still executes the native checks below against its current inputs.
+      - name: Restore native Rust compilation outputs
+        id: native-rust-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+          key: native-rust-v1-${{ matrix.target }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            native-rust-v1-${{ matrix.target }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
       - name: Install Linux execution tracer
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: sudo apt-get update -qq && sudo apt-get install -y strace
       - name: Build and run the signed travel application with the packaged CLI
+        id: native-build
         run: cargo run --locked -p fastgentic-distribution -- build ${{ matrix.target }} ${{ needs.version.outputs.version }}
+      - name: Preserve compilation work before later qualification steps
+        if: always() && steps.native-rust-cache.outcome == 'success' && (steps.native-build.outcome == 'success' || steps.native-build.outcome == 'failure') && steps.native-rust-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+          key: ${{ steps.native-rust-cache.outputs.cache-primary-key }}
       - name: Exercise the installed local server and authenticated client
         shell: bash
         run: |
