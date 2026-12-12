@@ -34,6 +34,13 @@ struct Cli {
 #[derive(Subcommand, Serialize)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 enum Action {
+    /// Administer private plaintext values for an explicit local development scope.
+    Secret {
+        #[command(flatten)]
+        scope: operations::values::ScopeOptions,
+        #[command(subcommand)]
+        action: operations::values::SecretAction,
+    },
     #[command(hide = true)]
     DemoService { descriptor: PathBuf },
     /// Prepare and supervise immutable, publisher-authenticated local demos.

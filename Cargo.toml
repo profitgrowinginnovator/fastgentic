@@ -39,6 +39,8 @@ ed25519-dalek = { workspace = true, features = ["pem"] }
 clap.workspace = true
 clap_complete.workspace = true
 fastgentic-kernel.workspace = true
+fastgentic-provider-contracts = { path = "crates/provider-contracts" }
+fastgentic-local-values = { path = "crates/local-values" }
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["process", "io-util", "net", "signal"] }
@@ -71,6 +73,7 @@ members = [
     "crates/compiler",
     "crates/contracts",
     "crates/provider-contracts",
+    "crates/local-values",
     "crates/host",
     "crates/kernel",
     "crates/release-installer",

@@ -23,6 +23,10 @@ jobs:
         run: |
           cargo clippy --locked -p fastgentic-provider-contracts -p fastgentic-model-adapter-provider --all-targets -- -D warnings
           cargo test --locked -p fastgentic-provider-contracts --lib
+      - name: Check real scoped development secret storage and CLI processes
+        run: |
+          cargo clippy --locked -p fastgentic-local-values --all-targets -- -D warnings
+          cargo test --locked -p fastgentic-local-values -p fastgentic --test development --test local_values_cli
       - name: Check the genuine native Rig boundary against local protocol fixtures
         run: |
           cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
