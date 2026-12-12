@@ -43,7 +43,8 @@ versions. Frozen kernel/host/compiler/contracts/WIT sources remain untouched.
 This is a concrete SQL request/profile slice, not an externally deployed secret
 service or production CLI backend. The execution journal uses the existing
 required DELETE mode; this result does not establish WAL/replica/backup coverage.
-Still open: PostgreSQL/WAL qualification, protected runtime transport and native
+[Real signed PostgreSQL/WAL qualification](postgres-envelopes.md) now passes.
+Still open: protected runtime transport and native
 resolver integration, metadata enumeration, two-process event
 loss/reordering/cache reconciliation, restore and workload-token bootstrap/expiry.
 All addendum briefs remain open until their own acceptance passes.

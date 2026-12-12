@@ -1,3 +1,5 @@
+#[path = "postgres.rs"]
+mod postgres;
 use ed25519_dalek::{Signer, SigningKey};
 use fastgentic_kernel::{
     ExecutionStoreBinding, FileGrant, Kernel, Limits, Principal,
@@ -60,6 +62,15 @@ async fn invoke(
     scopes: BTreeSet<String>,
     request: Value,
 ) -> StepResult {
+    let stage = if request["migrate_to"].is_u64() {
+        "migration"
+    } else {
+        request["statements"][0]["statement"]
+            .as_str()
+            .filter(|name| StoreBinding::statement_names().contains(name))
+            .unwrap_or("invalid")
+    };
+    println!("encrypted SQL stage: {stage}");
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let id = format!(
         "encrypted-record-{}",
@@ -102,7 +113,13 @@ async fn invoke(
     }
     panic!("unexpected SQL execution status {:?}", row.status)
 }
-pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, plaintexts: &[&str]) {
+pub async fn qualify(
+    first: &Envelope,
+    rewrapped: &Envelope,
+    next: &Envelope,
+    plaintexts: &[&str],
+    postgres: bool,
+) {
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
     let key = SigningKey::from_bytes(&[42; 32]);
@@ -117,9 +134,9 @@ pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, pl
         )]
         .into(),
         Limits {
-            timeout: Duration::from_secs(40),
+            timeout: Duration::from_secs(if postgres { 60 } else { 40 }),
             memory: 32 << 20,
-            fuel: 200_000_000,
+            fuel: if postgres { 600_000_000 } else { 200_000_000 },
             ..Limits::default()
         },
     )
@@ -139,9 +156,17 @@ pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, pl
             .iter()
             .map(|name| format!("sql:{name}")),
     );
+    if postgres {
+        scopes.insert("tcp:connect:127.0.0.1:49370".into());
+    }
+    let pg = postgres.then(|| postgres::Postgres::new(&binding, tenant));
     let sql = PathBuf::from(
-        std::env::var_os("FASTGENTIC_SQL_STORE_WASM")
-            .expect("actual signed SQLite SQL provider required"),
+        std::env::var_os(if postgres {
+            "FASTGENTIC_SQL_POSTGRES_WASM"
+        } else {
+            "FASTGENTIC_SQL_STORE_WASM"
+        })
+        .expect("actual signed SQLite SQL provider required"),
     );
     register(
         &kernel,
@@ -149,20 +174,29 @@ pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, pl
         tenant,
         ("sql", "local.sql@1"),
         std::fs::read(sql).unwrap(),
-        vec![
-            FileGrant {
+        if let Some(pg) = pg.as_ref() {
+            vec![FileGrant {
                 scope: "fs:sql".into(),
-                path: business.path().into(),
-                guest_path: "/data".into(),
-                read_only: false,
-            },
-            FileGrant {
-                scope: "fs:sql".into(),
-                path: statements.path().into(),
-                guest_path: "/statements".into(),
+                path: pg.path().into(),
+                guest_path: "/binding".into(),
                 read_only: true,
-            },
-        ],
+            }]
+        } else {
+            vec![
+                FileGrant {
+                    scope: "fs:sql".into(),
+                    path: business.path().into(),
+                    guest_path: "/data".into(),
+                    read_only: false,
+                },
+                FileGrant {
+                    scope: "fs:sql".into(),
+                    path: statements.path().into(),
+                    guest_path: "/statements".into(),
+                    read_only: true,
+                },
+            ]
+        },
         scopes.clone(),
     )
     .await;
@@ -391,14 +425,18 @@ pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, pl
     let mut denied = runtime;
     denied.handles.clear();
     assert!(binding.get(&denied, actor, name).is_err());
-    let database = rusqlite::Connection::open(business.path().join("business.sqlite")).unwrap();
-    let count: i64 = database
-        .query_row("SELECT COUNT(*) FROM scoped_value_events", [], |row| {
-            row.get(0)
-        })
-        .unwrap();
-    assert_eq!(count, 4);
-    drop(database);
+    if let Some(pg) = pg.as_ref() {
+        pg.verify(4, plaintexts);
+    } else {
+        let database = rusqlite::Connection::open(business.path().join("business.sqlite")).unwrap();
+        let count: i64 = database
+            .query_row("SELECT COUNT(*) FROM scoped_value_events", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(count, 4);
+        drop(database);
+    }
     for directory in [business.path(), journal.path()] {
         for entry in std::fs::read_dir(directory).unwrap() {
             let path = entry.unwrap().path();
@@ -416,6 +454,83 @@ pub async fn qualify(first: &Envelope, rewrapped: &Envelope, next: &Envelope, pl
         }
     }
     println!(
-        "real signed SQLite SQL + execution journal: encrypted-only migration/add/CAS concurrency/tombstone/audit passed; persisted files contain no fixture plaintext"
+        "real signed SQL + SQLite execution journal: encrypted-only migration/add/rewrap/CAS concurrency/tombstone/audit passed; persisted files contain no fixture plaintext"
     );
+}
+
+pub fn check_postgres_schema() {
+    let scope = fastgentic_provider_contracts::Scope {
+        project: "fixture".into(),
+        environment: "local".into(),
+        application: "review".into(),
+        tenant: "firm-a".into(),
+    };
+    let binding = StoreBinding::new(scope.clone()).unwrap();
+    let postgres = postgres::Postgres::new(&binding, &scope.tenant);
+    postgres.verify_schema(&binding);
+}
+
+pub async fn check_postgres_transport() {
+    let scope = fastgentic_provider_contracts::Scope {
+        project: "fixture".into(),
+        environment: "local".into(),
+        application: "review".into(),
+        tenant: "firm-a".into(),
+    };
+    let binding = StoreBinding::new(scope.clone()).unwrap();
+    let pg = postgres::Postgres::new(&binding, &scope.tenant);
+    pg.allow_read_probe();
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let kernel = Kernel::new(
+        [(
+            "fixture".into(),
+            TrustRoot {
+                key: key.verifying_key(),
+                valid_until_unix_ms: EXP,
+                revoked: false,
+            },
+        )]
+        .into(),
+        Limits {
+            timeout: Duration::from_secs(60),
+            memory: 32 << 20,
+            fuel: 600_000_000,
+            ..Limits::default()
+        },
+    )
+    .unwrap();
+    let scopes: BTreeSet<String> = [
+        "invoke:sql",
+        "fs:sql",
+        "sql:values_probe",
+        "tcp:connect:127.0.0.1:49370",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    let wasm = std::env::var_os("FASTGENTIC_SQL_POSTGRES_WASM")
+        .expect("actual PostgreSQL provider required");
+    register(
+        &kernel,
+        &key,
+        &scope.tenant,
+        ("sql", "local.sql@1"),
+        std::fs::read(wasm).unwrap(),
+        vec![FileGrant {
+            scope: "fs:sql".into(),
+            path: pg.path().into(),
+            guest_path: "/binding".into(),
+            read_only: true,
+        }],
+        scopes.clone(),
+    )
+    .await;
+    let result=kernel.invoke(Principal {actor:"native-secret-service".into(),tenant:scope.tenant,scopes},"sql".into(),"local.sql@1".into(),"read-only-pg-probe".into(),serde_json::to_vec(&json!({"schema_version":0,"statements":[{"statement":"values_probe","parameters":[],"read_only":true,"columns":[["probe","integer"]]}]})).unwrap(),Default::default()).await;
+    match result {
+        StepResult::Completed(bytes) => {
+            let result: Value = serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(result["results"][0]["rows"], json!([[1]]));
+        }
+        other => panic!("actual PostgreSQL read-only transport probe: {other:?}"),
+    }
 }

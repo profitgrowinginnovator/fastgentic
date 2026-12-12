@@ -52,6 +52,62 @@ impl StoreBinding {
             ("values_events","SELECT sequence,record_revision,value_version,state,operation FROM scoped_value_events WHERE name=?1 AND sequence>?2 ORDER BY sequence LIMIT 64".into()),
         ].into_iter().map(|(name,sql)|(name.into(),sql)).collect()
     }
+    /// Same versioned operations on the existing PostgreSQL SQL capability.
+    /// The operator supplies these statements in its trusted private binding.
+    pub fn postgres_statements(&self) -> Value {
+        let mut scripts = self.sqlite_statements();
+        scripts.insert(
+            "values_create".into(),
+            scripts["values_create"]
+                .replace("record_revision INTEGER", "record_revision BIGINT")
+                .replace("value_version INTEGER", "value_version BIGINT"),
+        );
+        scripts.insert("values_audit".into(),"CREATE TABLE scoped_value_events(sequence BIGSERIAL PRIMARY KEY,name TEXT NOT NULL,record_revision BIGINT NOT NULL,value_version BIGINT NOT NULL,state TEXT NOT NULL,actor TEXT NOT NULL,operation TEXT NOT NULL)".into());
+        scripts.insert("values_added".into(),"CREATE FUNCTION scoped_values_audit() RETURNS trigger LANGUAGE plpgsql AS $fg_values$ BEGIN INSERT INTO scoped_value_events(name,record_revision,value_version,state,actor,operation) VALUES(NEW.name,NEW.record_revision,NEW.value_version,NEW.state,NEW.actor,NEW.operation); RETURN NEW; END; $fg_values$".into());
+        scripts.insert("values_changed".into(),"CREATE TRIGGER scoped_values_changed AFTER INSERT OR UPDATE ON scoped_values FOR EACH ROW EXECUTE FUNCTION scoped_values_audit()".into());
+        let mut result = serde_json::Map::new();
+        for (name, mut sql) in scripts {
+            for index in (1..=9).rev() {
+                sql = sql.replace(&format!("?{index}"), &format!("${index}"));
+            }
+            for field in ["ciphertext_base64", "nonce_hex", "algorithm", "metadata"] {
+                let operator = if field == "metadata" { "->" } else { "->>" };
+                for source in ["envelope", "$3"] {
+                    sql = sql.replace(
+                        &format!("json_extract({source},'$.{field}')"),
+                        &format!("({source}::jsonb{operator}'{field}')"),
+                    );
+                }
+            }
+            let columns: Vec<(&str, &str)> = match name.as_str() {
+                "values_add" | "values_change" | "values_rewrap" => vec![
+                    ("record_revision", "integer"),
+                    ("value_version", "integer"),
+                    ("state", "text"),
+                ],
+                "values_get" => vec![
+                    ("record_revision", "integer"),
+                    ("value_version", "integer"),
+                    ("state", "text"),
+                    ("envelope", "text"),
+                ],
+                "values_events" => vec![
+                    ("sequence", "integer"),
+                    ("record_revision", "integer"),
+                    ("value_version", "integer"),
+                    ("state", "text"),
+                    ("operation", "text"),
+                ],
+                _ => vec![],
+            };
+            let read_only = matches!(name.as_str(), "values_get" | "values_events");
+            result.insert(
+                name,
+                json!({"sql":sql,"read_only":read_only,"columns":columns}),
+            );
+        }
+        Value::Object(result)
+    }
     pub fn statement_names() -> &'static [&'static str] {
         &STATEMENTS
     }

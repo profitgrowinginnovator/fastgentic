@@ -50,15 +50,21 @@ async fn admin(
 #[tokio::test]
 #[ignore = "requires real local Vault binary; starts disposable TLS dev service"]
 async fn real_vault_envelope_tamper_rewrap_retention_and_revocation() {
-    exercise(false).await;
+    exercise(None).await;
 }
 #[tokio::test]
 #[ignore = "requires real Vault and actual signed P3 SQL/worker/SQLite journal components"]
 async fn vault_envelopes_persist_only_ciphertext_through_real_signed_sql() {
-    exercise(true).await;
+    exercise(Some(false)).await;
 }
 
-async fn exercise(sql: bool) {
+#[tokio::test]
+#[ignore = "requires real Vault, task-owned PostgreSQL TLS VM and actual signed P3 components"]
+async fn vault_envelopes_use_real_signed_postgresql_and_wal() {
+    exercise(Some(true)).await;
+}
+
+async fn exercise(sql: Option<bool>) {
     let directory = tempfile::tempdir().unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
@@ -271,12 +277,13 @@ async fn exercise(sql: bool) {
             .as_slice(),
         b"new fictional value"
     );
-    if sql {
+    if let Some(postgres) = sql {
         signed_sql::qualify(
             &sealed,
             &rewrapped,
             &changed,
             &[secret, "new fictional value"],
+            postgres,
         )
         .await;
     }
@@ -340,4 +347,16 @@ async fn exercise(sql: bool) {
     println!(
         "real TLS Vault: AEAD roundtrip, swapped-name/version and nonce tampering, DEK rewrap, retained old-key restore, signing separation and revocation passed"
     );
+}
+
+#[test]
+#[ignore = "requires explicitly selected task-owned PostgreSQL TLS VM"]
+fn actual_postgres_schema_compiles_independently_of_signed_wasm() {
+    signed_sql::check_postgres_schema();
+}
+
+#[tokio::test]
+#[ignore = "requires task-owned PostgreSQL TLS VM and actual signed P3 PostgreSQL component"]
+async fn actual_signed_postgres_read_only_transport_probe() {
+    signed_sql::check_postgres_transport().await;
 }
