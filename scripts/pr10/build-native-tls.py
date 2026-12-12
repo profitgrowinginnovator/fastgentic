@@ -100,6 +100,7 @@ if args.postgres:
         store.read_text().replace("../../execution-store.rs", "execution-store.rs")
     )
 manifest = source.joinpath("Cargo.toml").read_text()
+manifest = manifest.replace("license.workspace = true", 'license = "MIT"')
 manifest = manifest.replace("../../fixtures/kernel/build.rs", "build.rs").replace(
     "../../components/fixtures/kernel/build.rs", "build.rs"
 )
