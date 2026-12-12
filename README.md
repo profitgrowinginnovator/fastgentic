@@ -8,7 +8,66 @@ The [local conveyancing showcase](examples/showcase/README.md) combines five aut
 
 ## Try the demos
 
-The full [conveyancing website](#buy-a-house-run-the-full-conveyancing-website) and [Travel Operations Centre](examples/travel/centre/README.md) currently use the qualified source-development paths below. The GitHub-backed native `demo prepare` / `demo run` workflow is being implemented in [PR-20-add](prs/PR-20-add-GitHub-Two-Command-Demos.md); it is not yet a published, qualified replacement. See the [demo inventory and remaining work](docs/demos/status.md) and [native manifest guide](docs/demos/README.md). Installing the older stable CLI does not provide these new subcommands.
+**v0.3.0 native preview — public publication pending.** The native candidate websites have passed on **Apple Silicon macOS**, including the complete conveyancing journey with real local inference. The signed GitHub artifact publication and fresh-terminal public `prepare` / `run` tests remain pending; the commands below describe that release path and require its published artifacts. The older stable v0.2.0 CLI does not contain these commands. Follow the [publication status and actual evidence](docs/evidence/pr20-add/README.md), or use the [qualified source-development website](#buy-a-house-run-the-full-conveyancing-website) below in the meantime.
+
+Normal manual use of prepared websites needs no source checkout, Node, npm, Python, Bun installation or Rust/WASI toolchain. The generic CLI and deployment runtime are Rust; the conveyancing standalone worker embeds JavaScriptCore. The six installer targets do not establish six-platform website support. Browser signing was qualified in Chromium; exact browser/OS versions and the remaining publication gate are recorded in the evidence.
+
+Install [Ollama **0.40.21**](https://github.com/ollama/ollama/releases/tag/v0.40.21) on PATH for conveyancing and travel. The launcher owns a separate local model server and leaves your existing Ollama server alone. Allow **16 GB RAM and at least 8 GB free disk** for conveyancing. Preparation reports artifact sizes, pinned models and licences, then asks for consent; use `--yes` only after reviewing those terms. Gemma plus embeddings contain **3,384,764,363 bytes**; travel needs **45,961,703 bytes** of embeddings, shared by verified digest when already present. Website and native runtime artifacts are additional downloads.
+
+### Install the native preview on Apple Silicon macOS
+
+After [v0.3.0](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.3.0) is published, download its Apple Silicon executable and signature. These URLs remain unavailable until publication. Verify it before running it (Minisign is an installation tool, not a demo runtime dependency):
+
+```sh
+brew install minisign
+curl -fLO https://github.com/profitgrowinginnovator/fastgentic/releases/download/v0.3.0/fastgentic-aarch64-apple-darwin
+curl -fLO https://github.com/profitgrowinginnovator/fastgentic/releases/download/v0.3.0/fastgentic-aarch64-apple-darwin.sig
+minisign -Vm fastgentic-aarch64-apple-darwin \
+  -x fastgentic-aarch64-apple-darwin.sig \
+  -P 'RWSxi+Bp0Zbwv+dZu3TQlP2yIb8z9NqXXQoAAiO9/arfwuYv+hucOTH/'
+chmod +x fastgentic-aarch64-apple-darwin
+./fastgentic-aarch64-apple-darwin --version
+```
+
+Install that verified executable as `fastgentic` in a directory on your normal shell PATH. Confirm `fastgentic --version` reports 0.3.0 before using the commands below. Its first invocation extracts its verified native tools into a private cache. The demo commands themselves require no environment-variable setup.
+
+**Buy a house.** Five authenticated perspectives, independent firms, actual local inference and tracked DOCX review lead to simulated completion and registration. Run these commands from any directory:
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/showcase/demo.json
+fastgentic demo run conveyancing
+```
+
+Open the printed loopback website and use independent browser profiles. Read a role credential privately with `fastgentic demo credentials conveyancing SESSION_ID --role sale/buyer --show`; find `SESSION_ID` using `fastgentic demo sessions conveyancing`. [Roles, document samples and signed handoffs](examples/showcase/README.md). The complete manual journey remains available; the exhaustive qualification takes substantially longer than a brief presenter tour. Optional full source autoplay uses Node/Playwright separately.
+
+**Get home after a cancellation.** Choose a replacement, obtain the manager decision and inspect a persisted booking in the existing Travel Operations Centre. Suppliers and browser identity selection are explicitly simulated; ranking is local and policy retrieval uses real embeddings.
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/travel/demo.json
+fastgentic demo run travel
+```
+
+The command opens the local Centre. [Travel prerequisites and walkthrough](examples/travel/centre/README.md).
+
+These existing websites need no model service:
+
+```sh
+# Network Desk: signed topology lookup and owner-scoped history
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/network/demo.json
+fastgentic demo run network
+
+# Invoice: signed validation of a supplied approval flag
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/invoice/demo.json
+fastgentic demo run invoice
+
+# Execution Explorer: read-only inspection of actual signed executions
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/explorer/demo.json
+fastgentic demo run explorer
+```
+
+[Network credentials](examples/network/README.md) · [Invoice scope and credentials](examples/invoice/README.md) · [Explorer access](examples/explorer/README.md). Invoice validation does not independently authorize a workforce action or payment. [Inventory of CLI-only and incomplete variants](docs/demos/status.md).
+
+Repeat `prepare` to check for a newly published snapshot. Every `run` creates a fresh private case; Ctrl-C stops its owned services and retains its data. Resume with `fastgentic demo run DEMO --resume SESSION_ID`, using its original version and ports. Factory certificates last four hours and are never silently renewed. Sessions and credentials remain separate across demos; verified downloads can be shared. New code without matching signed artifacts fails preparation while preserving the previous install. [Versions, pinned commits, offline use, cleanup and manifest authoring](docs/demos/README.md).
 
 ## What you can build
 

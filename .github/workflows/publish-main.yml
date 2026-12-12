@@ -38,14 +38,9 @@ jobs:
           persist-credentials: false
       - id: compute
         run: |
-          floor=$(cat scripts/distribution/release-series)
-          [[ "$floor" =~ ^([0-9]+\.[0-9]+)\.(0|[1-9][0-9]*)$ ]]
-          series=${BASH_REMATCH[1]}
-          patch=${BASH_REMATCH[2]}
-          start=$(git log --first-parent -1 --format=%H -- scripts/distribution/release-series)
-          test -n "$start"
-          distance=$(git rev-list --first-parent --count "$start..HEAD")
-          echo "version=$series.$((patch + distance))" >> "$GITHUB_OUTPUT"
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           # Publish the preview only after the new public workflow is verified,
           # its instruction is archived, and README uses those tested commands.
           preview_ready=true
@@ -228,6 +223,10 @@ jobs:
           test -n "$ollama"
           echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
           brew install minisign
+      - name: Verify the existing release signing identity before building
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: python3 scripts/distribution/check_signing.py
       - name: Build the pinned source runtime and native domain worker
         run: |
           python3 scripts/pr20-bootstrap-source.py target/demo-source-runtime
