@@ -28,6 +28,6 @@ Run the signed-model command in [signed-model.md](signed-model.md) with
 `FASTGENTIC_TEST_CLI` pointing to the freshly built Rust CLI. The fixture uses only
 local synthetic credentials, signatures, actual WASM and deterministic HTTP.
 
-Configuration administration, hidden terminal input, bounded runtime cache,
+Configuration administration, bounded runtime cache,
 Windows ACL qualification and cloud storage remain pending. This establishes
 the local secret-to-model path, not completed addendum 3 or production support.

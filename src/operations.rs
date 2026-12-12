@@ -401,11 +401,9 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
 }
 pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
     if let Action::Secret { scope, action } = &cli.command {
-        return Ok(Some(values::secret(
-            scope,
-            action,
-            cli.environment.as_deref(),
-        )?));
+        return Ok(Some(
+            values::secret(scope, action, cli.environment.as_deref()).await?,
+        ));
     }
     if let Action::DemoService { descriptor } = &cli.command {
         demo::service(descriptor).await?;

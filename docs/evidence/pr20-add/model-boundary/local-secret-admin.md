@@ -29,6 +29,13 @@ existing ignore files are preserved and insufficient rules produce a warning.
 Ignore rules cannot protect files already tracked or deliberately force-added.
 Existing project configuration, signing keys and token bindings are untouched.
 
+In an interactive terminal, omit `--stdin` for hidden entry. The native CLI
+uses a separate nonblocking terminal descriptor with echo disabled and restores
+the original mode on completion or cancellation. Ctrl-C cancels without writing
+a record; pending pasted input is discarded before echo is restored. Ordinary
+automation still requires explicit `--stdin`. No values are accepted as command
+arguments. Windows terminal/backend qualification remains pending.
+
 The concrete `crates/local-values` backend checks current ownership and 0700/0600
 modes, uses descriptor-relative no-follow operations, rejects symlinks/hard links,
 bounds files/records/values, and serializes read-modify-write with a separate
@@ -54,9 +61,14 @@ Actual tests on 2026-12-12, exit 0:
   same-version updates produced exactly one winner. An already-open store saw
   removal/restoration by another process; output contained no fixture credential.
 - Clippy for the store and public CLI with all targets and `-D warnings` passed.
+- Subsequent actual OS PTY and concurrent CLI tests both passed in 2.59 seconds.
+  The PTY checks success and Ctrl-C, verifies echo after the child returns,
+  excludes the fictional value from the transcript, and verifies no cancelled
+  record. They use the OS `script` utility only as test tooling; the installed
+  CLI has no terminal-tool dependency. Manual native PTY checks also passed.
 
-This is plaintext Unix development storage. Hidden terminal input, Windows ACL
-qualification, configuration administration and runtime cache policy remain
+This is plaintext Unix development storage. Windows ACL qualification,
+configuration administration and runtime cache policy remain
 pending. The [signed model integration](local-secret-model.md) now resolves this
 backend and verifies changes from other CLI processes. This is not a cloud/encrypted backend or
 completed addendum 3. No real credentials or paid service are used by the tests.

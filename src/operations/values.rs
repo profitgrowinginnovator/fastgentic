@@ -25,7 +25,7 @@ pub(crate) struct ScopeOptions {
 }
 #[derive(Subcommand, Serialize)]
 pub(crate) enum SecretAction {
-    /// Add an absent secret, reading its value from stdin with --stdin.
+    /// Add an absent secret using a hidden terminal prompt or --stdin.
     Add {
         name: String,
         #[arg(long)]
@@ -48,14 +48,14 @@ pub(crate) enum SecretAction {
     /// List names, versions and state; never values.
     List,
 }
-fn input(stdin: bool) -> Result<String> {
-    if !stdin {
-        return Err(
-            "read the value with --stdin; secret values are never accepted as arguments".into(),
-        );
-    }
-    let mut bytes = Vec::new();
-    std::io::stdin().take(4097).read_to_end(&mut bytes)?;
+async fn input(stdin: bool) -> Result<String> {
+    let mut bytes = if stdin {
+        let mut bytes = Vec::new();
+        std::io::stdin().take(4097).read_to_end(&mut bytes)?;
+        bytes
+    } else {
+        terminal_input().await?
+    };
     if bytes.len() > 4096 {
         return Err("secret exceeds its byte budget".into());
     }
@@ -70,7 +70,7 @@ fn input(stdin: bool) -> Result<String> {
     }
     String::from_utf8(bytes).map_err(|_| "secret must be UTF-8".into())
 }
-pub(super) fn secret(
+pub(super) async fn secret(
     options: &ScopeOptions,
     action: &SecretAction,
     environment: Option<&str>,
@@ -104,7 +104,7 @@ pub(super) fn secret(
     }
     let (name, operation, expected, value) = match action {
         SecretAction::Add { name, stdin } => {
-            (name, AdminOperation::Add, None, Some(input(*stdin)?))
+            (name, AdminOperation::Add, None, Some(input(*stdin).await?))
         }
         SecretAction::Update {
             name,
@@ -114,7 +114,7 @@ pub(super) fn secret(
             name,
             AdminOperation::Update,
             Some(*expected_version),
-            Some(input(*stdin)?),
+            Some(input(*stdin).await?),
         ),
         SecretAction::Remove {
             name,
@@ -130,4 +130,86 @@ pub(super) fn secret(
     };
     let metadata = store.mutate(&grant, "local-operator", name, operation, expected, value)?;
     Ok(json!({"schema_version":1,"secret":metadata}))
+}
+
+#[cfg(unix)]
+async fn terminal_input() -> Result<Vec<u8>> {
+    use rustix::termios::{
+        LocalModes, OptionalActions, QueueSelector, Termios, tcflush, tcgetattr, tcsetattr,
+    };
+    use std::{fs::File, io::IsTerminal, time::Duration};
+    use tokio::signal::unix::{SignalKind, signal};
+    if !std::io::stdin().is_terminal() {
+        return Err("use --stdin for non-interactive secret input".into());
+    }
+    struct Terminal {
+        file: File,
+        original: Termios,
+    }
+    impl Drop for Terminal {
+        fn drop(&mut self) {
+            // Discard unread pasted input, including on cancellation, before
+            // restoring echo. Never leave a value for the invoking shell.
+            let _ = tcflush(&self.file, QueueSelector::IFlush);
+            let _ = tcsetattr(&self.file, OptionalActions::Now, &self.original);
+            let _ = (&self.file).write_all(b"\n");
+        }
+    }
+    let mut interrupt = signal(SignalKind::interrupt())?;
+    let mut terminate = signal(SignalKind::terminate())?;
+    let mut quit = signal(SignalKind::quit())?;
+    let mut hangup = signal(SignalKind::hangup())?;
+    let fd = rustix::fs::open(
+        "/dev/tty",
+        rustix::fs::OFlags::RDWR
+            | rustix::fs::OFlags::NONBLOCK
+            | rustix::fs::OFlags::NOCTTY
+            | rustix::fs::OFlags::CLOEXEC,
+        rustix::fs::Mode::empty(),
+    )?;
+    let file = File::from(fd);
+    let original = tcgetattr(&file)?;
+    let mut hidden = original.clone();
+    hidden
+        .local_modes
+        .remove(LocalModes::ECHO | LocalModes::ECHONL);
+    let guard = Terminal { file, original };
+    tcsetattr(&guard.file, OptionalActions::Now, &hidden)?;
+    let terminal = guard;
+    (&terminal.file).write_all(b"Secret value: ")?;
+    // The pinned Tokio AsyncFd registration requires unsafe I/O invariants.
+    // A bounded nonblocking read on a 20 ms tick keeps this human input path
+    // cancellable using only safe Rust, without a stranded blocking thread.
+    let mut ticks = tokio::time::interval(Duration::from_millis(20));
+    ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let mut bytes = Vec::new();
+    loop {
+        tokio::select! {
+            _=interrupt.recv()=>return Err("secret input cancelled".into()),
+            _=terminate.recv()=>return Err("secret input cancelled".into()),
+            _=quit.recv()=>return Err("secret input cancelled".into()),
+            _=hangup.recv()=>return Err("secret input cancelled".into()),
+            _=ticks.tick()=>{},
+        };
+        let mut chunk = [0; 4097];
+        match (&terminal.file).read(&mut chunk) {
+            Ok(0) => return Ok(bytes),
+            Ok(count) => {
+                bytes.extend_from_slice(&chunk[..count]);
+                if bytes.len() > 4096 {
+                    return Err("secret exceeds its byte budget".into());
+                }
+                if let Some(end) = bytes.iter().position(|byte| *byte == b'\n') {
+                    bytes.truncate(end + 1);
+                    return Ok(bytes);
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {}
+            Err(error) => return Err(error.into()),
+        }
+    }
+}
+#[cfg(not(unix))]
+async fn terminal_input() -> Result<Vec<u8>> {
+    Err("hidden terminal input is not qualified on this platform; use --stdin with a supported backend".into())
 }
