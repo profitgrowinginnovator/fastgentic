@@ -409,7 +409,8 @@ jobs:
           export FASTGENTIC_PACKAGING_FIXTURE="$GITHUB_WORKSPACE/dist/cloud-project"
           cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
           test -x "$cli"
-          python3 scripts/pr13/image-test.py "$cli"
+          cargo build --locked -p fastgentic-distribution
+          ./target/debug/fastgentic-distribution qualify-production-image "$cli" --packaging-fixture "$FASTGENTIC_PACKAGING_FIXTURE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: signed-packaging-fixture

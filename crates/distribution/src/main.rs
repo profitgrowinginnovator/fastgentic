@@ -19,6 +19,8 @@ mod inspect;
 mod installation_check;
 mod isolated_runner;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod production_image;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod public_smoke;
 mod publish;
 mod qualification;
@@ -54,6 +56,12 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Exercise the real isolated PostgreSQL image and replacement/resume path.
+    QualifyProductionImage {
+        cli: PathBuf,
+        #[arg(long)]
+        packaging_fixture: Option<PathBuf>,
+    },
     /// Admit exactly one final-main production fixture to the isolated native runner.
     RunIsolatedReleaseGate {
         run_id: u64,
@@ -283,6 +291,15 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        Action::QualifyProductionImage {
+            cli,
+            packaging_fixture,
+        } => production_image::qualify(&cli, packaging_fixture.as_deref()),
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        Action::QualifyProductionImage { .. } => Err(
+            "isolated production image qualification requires native Apple Silicon macOS".into(),
+        ),
         Action::RunIsolatedReleaseGate {
             run_id,
             head,

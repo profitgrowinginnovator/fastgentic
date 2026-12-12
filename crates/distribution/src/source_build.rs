@@ -31,10 +31,17 @@ pub(super) fn execute(
     seconds: u64,
     cancel: &Cancellation,
 ) -> Result<()> {
+    execute_with_input(command, stage, seconds, cancel, Stdio::null())
+}
+pub(super) fn execute_with_input(
+    command: &mut Command,
+    stage: &str,
+    seconds: u64,
+    cancel: &Cancellation,
+    input: Stdio,
+) -> Result<()> {
     cancel.check(stage)?;
-    command
-        .env_remove("MINISIGN_SECRET_KEY")
-        .stdin(Stdio::null());
+    command.env_remove("MINISIGN_SECRET_KEY").stdin(input);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
