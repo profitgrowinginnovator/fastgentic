@@ -11,8 +11,26 @@ use std::{
     process::Command,
 };
 mod build;
+mod build_provenance;
+mod codeql;
+mod demo_publication;
+mod fingerprints;
+mod inspect;
+mod installation_check;
+mod isolated_runner;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod production_image;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod public_smoke;
 mod publish;
+mod qualification;
+mod receipt_signing;
+mod receipt_verification;
+mod receipts;
 mod sdk;
+mod service_check;
+mod signing;
+mod source_build;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPO: &str = "profitgrowinginnovator/fastgentic";
 const BASE: &str = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb";
@@ -40,6 +58,123 @@ struct Cli {
 enum Action {
     /// Verify frozen engines and all qualified guest source inputs before building.
     CheckSources,
+    /// Admit one adequate-memory native website job with a run-specific label.
+    RunIsolatedWebsiteGate {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        runner: PathBuf,
+        #[arg(long)]
+        check_only: bool,
+    },
+    /// Exercise the real isolated PostgreSQL image and replacement/resume path.
+    QualifyProductionImage {
+        cli: PathBuf,
+        #[arg(long)]
+        packaging_fixture: Option<PathBuf>,
+    },
+    /// Admit exactly one final-main production fixture to the isolated native runner.
+    RunIsolatedReleaseGate {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        assets: PathBuf,
+        #[arg(long)]
+        runner: PathBuf,
+        #[arg(long)]
+        lima_home: PathBuf,
+        #[arg(long)]
+        check_only: bool,
+    },
+    /// Verify a cached build without treating a cache hit as a journey pass.
+    CheckDemoCache {
+        packages: PathBuf,
+    },
+    /// Reuse a signed journey only when runtime, assertions, tools and expiry match.
+    CheckDemoQualification {
+        packages: PathBuf,
+        demo: String,
+        records: PathBuf,
+    },
+    /// Sign only complete real qualification records using the existing release root.
+    SignDemoReceipts {
+        packages: PathBuf,
+        records: PathBuf,
+    },
+    /// Record fresh build origin and runtime byte identities without overwriting stamps.
+    RecordDemoBuild {
+        packages: PathBuf,
+        #[arg(long)]
+        expected_inputs: Option<PathBuf>,
+    },
+    /// Check public demo packages for private material before any artifact upload.
+    InspectDemoPackages {
+        packages: PathBuf,
+    },
+    /// Exercise actual public GitHub demos in an isolated native-only home.
+    PublicSmoke {
+        cli: PathBuf,
+        #[arg(long)]
+        disable_checkout: bool,
+    },
+    /// Sign immutable public demo objects and append them without Python or Node.
+    PublishDemos {
+        packages: PathBuf,
+    },
+    /// Verify/install the pinned publisher-only P3 tools without Python.
+    InstallP3 {
+        directory: PathBuf,
+    },
+    /// Build a real source qualification bundle without a historical installation.
+    BootstrapSource {
+        output: PathBuf,
+        #[arg(long)]
+        offline: bool,
+    },
+    /// Print explicit source/build/qualification input identities.
+    InputFingerprints {
+        #[arg(default_value = ".")]
+        repository: PathBuf,
+    },
+    /// Read the exact SHA-256 release identity from an OCI layout.
+    OciReleaseId {
+        layout: PathBuf,
+    },
+    /// Verify independent original/restored execution counts read-only.
+    CheckInstallState {
+        directory: PathBuf,
+    },
+    /// Reject Python payloads, including renamed content and nested archives.
+    InspectPayload {
+        #[arg(value_parser = ["archive", "image"])]
+        mode: String,
+        file: PathBuf,
+        #[arg(long)]
+        embedded_in: Option<PathBuf>,
+    },
+    /// Require this exact main commit's successful /language:rust upload.
+    WaitCodeql,
+    /// Run the real prepared website journeys with owned native workers.
+    QualifyDemos {
+        packages: PathBuf,
+        #[arg(long)]
+        demo: Option<String>,
+        #[arg(long)]
+        cli: Option<PathBuf>,
+        #[arg(long)]
+        receipt_directory: Option<PathBuf>,
+    },
+    /// Verify the existing release identity before expensive qualification.
+    CheckSigning,
+    /// Sign and verify the complete native asset set with the existing identity.
+    Sign {
+        directory: PathBuf,
+        version: String,
+    },
+    /// Qualify the installed local service without any tools on PATH.
+    CheckService {
+        asset: PathBuf,
+    },
     Sdk {
         manifest: PathBuf,
         archive: PathBuf,
@@ -168,6 +303,82 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 fn main() -> Result<()> {
     match Cli::parse().action {
         Action::CheckSources => build::check_sources(),
+        Action::RunIsolatedWebsiteGate {
+            run_id,
+            head,
+            runner,
+            check_only,
+        } => isolated_runner::run_website(run_id, &head, &runner, check_only),
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        Action::QualifyProductionImage {
+            cli,
+            packaging_fixture,
+        } => production_image::qualify(&cli, packaging_fixture.as_deref()),
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        Action::QualifyProductionImage { .. } => Err(
+            "isolated production image qualification requires native Apple Silicon macOS".into(),
+        ),
+        Action::RunIsolatedReleaseGate {
+            run_id,
+            head,
+            assets,
+            runner,
+            lima_home,
+            check_only,
+        } => isolated_runner::run(run_id, &head, &assets, &runner, &lima_home, check_only),
+        Action::CheckDemoCache { packages } => receipt_verification::report_build(&packages),
+        Action::CheckDemoQualification {
+            packages,
+            demo,
+            records,
+        } => receipt_verification::report_qualification(&packages, &demo, &records),
+        Action::SignDemoReceipts { packages, records } => {
+            receipt_signing::sign(&packages, &records)
+        }
+        Action::RecordDemoBuild {
+            packages,
+            expected_inputs,
+        } => build_provenance::record(&packages, expected_inputs.as_deref()),
+        Action::InspectDemoPackages { packages } => demo_publication::inspect_packages(&packages),
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        Action::PublicSmoke {
+            cli,
+            disable_checkout,
+        } => public_smoke::qualify(&cli, disable_checkout),
+        #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+        Action::PublicSmoke { .. } => Err(
+            "public website acceptance is currently qualified only on native Apple Silicon macOS"
+                .into(),
+        ),
+        Action::PublishDemos { packages } => demo_publication::publish(&packages),
+        Action::InstallP3 { directory } => source_build::install(&directory),
+        Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),
+        Action::InputFingerprints { repository } => fingerprints::report(&repository),
+        Action::OciReleaseId { layout } => installation_check::oci_release_id(&layout),
+        Action::CheckInstallState { directory } => installation_check::state(&directory),
+        Action::InspectPayload {
+            mode,
+            file,
+            embedded_in,
+        } => inspect::inspect(&mode, &file, embedded_in.as_deref()),
+        Action::WaitCodeql => codeql::wait(),
+        Action::QualifyDemos {
+            packages,
+            demo,
+            cli,
+            receipt_directory,
+        } => qualification::qualify(
+            &packages,
+            demo.as_deref(),
+            cli.as_deref(),
+            receipt_directory.as_deref(),
+        ),
+        Action::CheckSigning => signing::preflight(),
+        Action::Sign { directory, version } => {
+            supported_version(&version)?;
+            signing::sign(&directory, &version)
+        }
+        Action::CheckService { asset } => service_check::check(&asset),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
             supported_version(&version)?;

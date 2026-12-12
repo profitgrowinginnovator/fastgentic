@@ -1,0 +1,29 @@
+   Compiling fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.10s
+     Running unittests src/main.rs (target/debug/deps/fastgentic_distribution-583de7e0ee274660)
+
+running 1 test
+{"event":"started","stage":"actual-prepared-advice-browser","timeout_seconds":900}
+{"event":"advice-model-ready","prepared":true,"reused":true,"address":"127.0.0.1:49696"}
+{"event":"case-advice-returned","role":"buyer","http_status":200,"duration_ms":11871,"status":"completed","failure":null}
+{"event":"case-advice-returned","role":"buyer_firm","http_status":200,"duration_ms":7589,"status":"completed","failure":null}
+buyer local-73474-1797101343438842000 mortgage c1ad88897fc0e4328e51ace522ca6a69e8492e3fc68fb82e3bcf50fc246fcc0c generated tokens 73
+buyer_firm local-74468-1797101361245732000 gift 079e228dc95d9a62826eae7702e80f3562db3257bc766a001f34dc95ada15555 generated tokens 49
+{"duration_ms":43267,"event":"passed","stage":"actual-prepared-advice-browser"}
+{"focused_regression":"prepared-advice-model-reuse","passed":true,"private_case":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-owned-advice-regression-Yo3TEa","whole_house_journey":false}
+test qualification::tests::prepared_advice_reuses_the_actual_rust_owned_model_service ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 48.43s
+
+     Running tests/demo_cancellation.rs (target/debug/deps/demo_cancellation-cef0d48f0f14e7ea)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/review_deadline.rs (target/debug/deps/review_deadline-b89d61aa8cf9852f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

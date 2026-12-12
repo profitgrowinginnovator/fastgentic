@@ -1,0 +1,15 @@
+name: Qualify website packages
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: website-development-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    uses: ./.github/workflows/demo-build.yml
+  qualify:
+    needs: build
+    uses: ./.github/workflows/demo-qualify.yml

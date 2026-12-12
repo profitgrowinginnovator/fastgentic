@@ -1,0 +1,40 @@
+   Compiling fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s
+     Running unittests src/main.rs (target/debug/deps/fastgentic_distribution-3ceb3e445a5d9a38)
+
+running 4 tests
+test demo_publication::tests::private_material_and_unsafe_paths_are_rejected ... ok
+test demo_publication::tests::publication_inputs_and_branch_cannot_follow_symlinks ... ok
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint: 
+hint: 	git config --global init.defaultBranch <name>
+hint: 
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint: 
+hint: 	git branch -m <name>
+Initialized empty Git repository in /private/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/.tmpMpU7Ha/repository/.git/
+[master (root-commit) c38520a] fixture inputs
+ 3 files changed, 17 insertions(+)
+ create mode 100644 Cargo.toml
+ create mode 100644 examples/demo.json
+ create mode 100644 scripts/demos/catalog.json
+test demo_publication::tests::streaming_collection_binds_raw_and_compressed_bytes_and_cross_chunk_secrets ... ok
+test demo_publication::tests::actual_signed_snapshot_preserves_legacy_metadata_and_raw_signature_contract ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 1.42s
+
+     Running tests/demo_cancellation.rs (target/debug/deps/demo_cancellation-f5cd871bb5fbbac3)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/review_deadline.rs (target/debug/deps/review_deadline-e189ebb138c4854a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

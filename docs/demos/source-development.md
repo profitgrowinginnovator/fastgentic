@@ -6,7 +6,7 @@ This contributor path includes the source toolchain and optional browser autopla
 
 **Buy a house. Experience the future of work.** Play the buyer, seller, either conveyancer or estate agent in a fictional £625,000 transaction. Independent workspaces run real signed WebAssembly applications, local model inference, document review and A2A deliveries. Negotiate £615,000, agree a date, resolve evidence and payment-safety holds, then reach simulated completion, keys and registration. No money moves and no property is registered.
 
-The complete source-checkout website is qualified on **Apple Silicon macOS**, with **Node 24.18.0+, Rust 1.97.0, OpenSSL 3, Ollama and the Xcode command-line tools** installed. Put their executables on PATH. Python 3.11+ is used by the source-build and toolchain preparation scripts below; the CLI and deployment runtime are native Rust. Other targets' CLI qualification does not establish qualification of this full website. The launcher downloads checksum-pinned public model assets (about 4 GB); no cloud account or paid API is needed.
+The complete source-checkout website is qualified on **Apple Silicon macOS**, with **Node 24.18.0+, Rust 1.97.0, OpenSSL 3, Ollama and the Xcode command-line tools** installed. Put their executables on PATH. The source-build and pinned-toolchain commands below use compiled Rust. Other targets' CLI qualification does not establish qualification of this full website. The launcher downloads checksum-pinned public model assets (about 4 GB); no cloud account or paid API is needed.
 
 From this repository's root, prepare the locked dependencies, browser and source runtime once:
 
@@ -19,8 +19,9 @@ npm ci --prefix examples/travel/mcp
 (cd sdk && npx playwright install chromium)
 
 export P3_DEV_ROOT="$PWD/target/p3-toolchain"
-python3 scripts/install-p3-toolchain.py
-python3 scripts/pr20-bootstrap-source.py target/house-buying-runtime
+cargo build --locked -p fastgentic-distribution
+./target/debug/fastgentic-distribution install-p3 "$P3_DEV_ROOT"
+./target/debug/fastgentic-distribution bootstrap-source target/house-buying-runtime
 export FASTGENTIC_RELEASE_LIB="$PWD/target/house-buying-runtime/libexec/fastgentic"
 export FASTGENTIC_QUALIFICATION_MANIFEST="$PWD/target/house-buying-runtime/runtime.json"
 export PATH="$PWD/target/house-buying-runtime/bin:$PATH"

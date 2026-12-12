@@ -44,7 +44,7 @@ fn seed(target: &str, temp: &Path) -> Result<PathBuf> {
     }
     root.ok_or_else(|| "seed missing host".into())
 }
-fn notices(dest: &Path, triple: &str) -> Result<()> {
+pub(super) fn notices(dest: &Path, triple: &str) -> Result<()> {
     let meta: Value = serde_json::from_slice(&capture(Command::new("cargo").args([
         "metadata",
         "--offline",
@@ -121,7 +121,11 @@ fn notices(dest: &Path, triple: &str) -> Result<()> {
     }
     write(dest.join("packages.json"), &json!(list))
 }
-fn inventory(root: &Path, dir: &Path, files: &mut BTreeMap<String, String>) -> Result<()> {
+pub(super) fn inventory(
+    root: &Path,
+    dir: &Path,
+    files: &mut BTreeMap<String, String>,
+) -> Result<()> {
     for e in fs::read_dir(dir)? {
         let p = e?.path();
         if p.is_dir() {
@@ -484,18 +488,13 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         native.join(format!("fastgentic-release-installer{suffix}")),
         &output,
     )?;
-    let python = if cfg!(windows) { "python" } else { "python3" };
-    // This invocation is the build-side artifact inspector and never joins the payload.
-    run(Command::new(python)
-        .args(["scripts/distribution/inspect_payload.py", "archive"])
-        .arg(&payload)
-        .arg("--embedded-in")
-        .arg(&output))?;
+    inspect::inspect("archive", &payload, Some(&output))?;
     if target == LINUX {
         run(Command::new("bash")
             .arg("scripts/distribution/clean-linux.sh")
             .arg(&output)
-            .arg(&release))?;
+            .arg(&release)
+            .env("FASTGENTIC_DISTRIBUTION", std::env::current_exe()?))?;
     }
     run(Command::new(&output).arg("--version"))?;
     run(Command::new(&output).arg("doctor"))?;

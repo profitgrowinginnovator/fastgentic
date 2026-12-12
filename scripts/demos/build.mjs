@@ -1,8 +1,7 @@
 // Publisher-only orchestration. Consumers are declared in catalog.json.
 import {execFileSync} from "node:child_process";
-import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
+import {mkdirSync,readFileSync} from "node:fs";
 import {resolve,join,dirname} from "node:path";
-import {sourceInputs} from "./provenance.mjs";
 import {root} from "../../examples/travel/runtime.mjs";
 const [destination,cli,worker,bun,notices]=process.argv.slice(2);
 if(!notices)throw Error("Usage: node scripts/demos/build.mjs NEW_OUTPUT CLI TRAVEL_WORKER PINNED_BUN BUN_LICENSE");
@@ -20,5 +19,4 @@ for(const demo of catalog.demos){
  const values={"$output":join(out,demo.id),"$source":join(privateSources,demo.id),"$cli":resolve(cli),"$worker":resolve(worker),"$bun":resolve(bun),"$bun_license":resolve(notices)};
  run(demo.builder.script,...demo.builder.arguments.map(value=>{if(!(value in values))throw Error("Unknown publisher placeholder");return values[value];}));
 }
-writeFileSync(join(out,"SOURCE-INPUTS.json"),JSON.stringify({schema_version:1,source_inputs_sha256:sourceInputs()}));
 console.log(JSON.stringify({packages:[...ids],output:out,private_source_directories:privateSources}));

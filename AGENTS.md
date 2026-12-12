@@ -1,4 +1,11 @@
 # Codex engineering instructions
+
+Full House Buying qualification needs at least 16 GiB physical RAM. Standard
+GitHub-hosted ARM macOS has 7 GB and must not run that full journey. Use the
+native one-job website controller with only `fastgentic-house-RUN_ID` and
+`--no-default-labels`, exact trusted branch/head/job admission, and a fresh
+private runner/home. Never give it `fastgentic-release` or `fastgentic-p3` labels;
+the production gate remains separate. Inspect the actual GitHub job conclusion.
 Read ARCHITECTURE.md, CONTRACTS.md, HUMAN_WORK.md and IMPLEMENTATION.md before editing. This pack supersedes earlier architecture proposals, not existing code or user data. Inventory repository, branches, tests and existing design; preserve working functionality and unrelated changes. Do not delete legacy code or migrate production data without approval. If existing implementation conflicts, write migration ADR and propose incremental replacement.
 
 Implement one milestone at a time. Start with PR-00 and PR-01. Do not scaffold the entire platform with empty interfaces. Each milestone must deliver executable vertical slice, tests and evidence. Use real WASM components; mocks permitted for isolated tests but never substitute for required integration tests. No fabricated results, no silent P2 fallback, no fake document redlining, no placeholder provider advertised as production ready. Report blockers precisely. No production credentials or paid services required for core tests. Do not commit secrets. Do not deploy externally or merge without approval.
@@ -16,6 +23,8 @@ Group related milestone instructions into a substantial, coherent functionality 
 Push concrete, reviewable bundle changes and start CI while continuing the next independent bundle in a separate branch/worktree. Do not spend an hour idle waiting for workflows when authorized implementation, tests or review remain. Monitor running checks asynchronously, incorporate failures into their owning branch, and preserve unrelated work. Keep release-pipeline repairs separate from the next model/configuration/secrets functionality bundle.
 
 Make release stages independently resumable. Persist public build artifacts and explicit source/build/test fingerprints so a small validation or publication fix can rerun the affected stage. Reuse a passed result only when its relevant inputs match; rebuild or requalify changed inputs. A cache hit is not a test pass. Keep signature verification, provenance, native dependency/digest checks, real model/WASM tests and production qualification gates intact.
+
+Use the dedicated `fastgentic-release` custom label for the isolated ephemeral production runner, alongside its native OS/architecture labels. Do not also give it the legacy `fastgentic-p3` label: older CLI acceptance jobs must not consume the release runner. Admit only the exact current-main production fixture with its verified assets and no competing eligible job; check the actual GitHub result after the one-job runner exits.
 
 ## Demo platform support
 

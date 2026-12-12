@@ -1,0 +1,6 @@
+   Compiling fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.97s
+     Running `target/debug/fastgentic-distribution qualify-demos /private/tmp/fastgentic-rust-demo-qualify-set --demo travel`
+{"demo":"travel","event":"qualification-started","private_evidence":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-travel-qualification-GqheEw"}
+{"passed":true,"phase":"completed","traveller_cannot_approve":true,"manager_approval":true,"model":"real pinned all-minilm embeddings","supplier":"simulated MCP; persisted native SQLite booking","screenshot":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-travel-qualification-GqheEw/travel-native-completed.png"}
+{"demo":"travel","orchestrator":"rust","passed":true,"private_evidence":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-travel-qualification-GqheEw","service_path":"native system tools only; no Node/Python/Bun installation used"}

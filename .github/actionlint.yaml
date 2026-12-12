@@ -1,2 +1,4 @@
 self-hosted-runner:
-  labels: [fastgentic-p3]
+  # Native hosted labels qualified by run 48988554767; actionlint 1.7.7
+  # predates their hosted-runner catalogue entries.
+  labels: [fastgentic-p3, fastgentic-release, windows-11-arm, macos-15-intel]
