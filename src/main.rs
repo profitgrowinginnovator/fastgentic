@@ -34,6 +34,15 @@ struct Cli {
 #[derive(Subcommand, Serialize)]
 #[serde(tag = "op", rename_all = "kebab-case")]
 enum Action {
+    /// Manage non-secret scoped development configuration and inspect its source.
+    Config {
+        #[command(flatten)]
+        scope: operations::values::ScopeOptions,
+        #[arg(long, value_enum, default_value = "tenant-application")]
+        layer: operations::values::ConfigLayer,
+        #[command(subcommand)]
+        action: operations::values::ConfigAction,
+    },
     /// Administer private plaintext values for an explicit local development scope.
     Secret {
         #[command(flatten)]

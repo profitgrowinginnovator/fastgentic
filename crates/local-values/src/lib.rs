@@ -8,6 +8,7 @@ use fastgentic_provider_contracts::{
 };
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
+pub mod config;
 #[cfg(unix)]
 mod private_fs;
 
@@ -21,6 +22,9 @@ pub enum Error {
     Io,
     CommitUncertain,
     Secret(SecretError),
+    Configuration(fastgentic_provider_contracts::ConfigError),
+    ConfigAdmin(fastgentic_provider_contracts::config_admin::Error),
+    Exhausted,
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -31,6 +35,16 @@ impl std::error::Error for Error {}
 impl From<SecretError> for Error {
     fn from(value: SecretError) -> Self {
         Self::Secret(value)
+    }
+}
+impl From<fastgentic_provider_contracts::ConfigError> for Error {
+    fn from(value: fastgentic_provider_contracts::ConfigError) -> Self {
+        Self::Configuration(value)
+    }
+}
+impl From<fastgentic_provider_contracts::config_admin::Error> for Error {
+    fn from(value: fastgentic_provider_contracts::config_admin::Error) -> Self {
+        Self::ConfigAdmin(value)
     }
 }
 impl From<std::io::Error> for Error {
@@ -73,21 +87,7 @@ impl LocalSecrets {
         }
         #[cfg(unix)]
         {
-            let mut directory = private_fs::Directory::project(project)?;
-            for name in [".fastgentic", "local-values"] {
-                directory = directory.child(name)?;
-            }
-            let ignored = {
-                let _lock = directory.lock()?;
-                match directory.read(".gitignore", 8192)? {
-                    Some(bytes) => std::str::from_utf8(&bytes)
-                        .is_ok_and(|text| text.lines().any(|line| line == "*")),
-                    None => {
-                        directory.replace(".gitignore", b"*\n!.gitignore\n")?;
-                        true
-                    }
-                }
-            };
+            let (mut directory, ignored) = private_fs::Directory::development(project)?;
             for name in [
                 &scope.project,
                 &scope.environment,
@@ -114,31 +114,16 @@ impl LocalSecrets {
     }
     #[cfg(unix)]
     fn records(&self) -> Result<BTreeMap<String, Record>, Error> {
-        let Some(bytes) = self.directory.read("secrets.env", 1024 * 1024)? else {
-            return Ok(BTreeMap::new());
-        };
-        let text = std::str::from_utf8(&bytes).map_err(|_| Error::Corrupt)?;
-        let mut records = BTreeMap::new();
-        for line in text.lines() {
-            if line.is_empty() || line.starts_with('#') {
-                continue;
-            }
-            let (key, quoted) = line.split_once('=').ok_or(Error::Corrupt)?;
-            let key = key.strip_prefix("FG_").ok_or(Error::Corrupt)?;
-            let name = String::from_utf8(hex::decode(key).map_err(|_| Error::Corrupt)?)
-                .map_err(|_| Error::Corrupt)?;
-            let json: String = serde_json::from_str(quoted).map_err(|_| Error::Corrupt)?;
-            let record: Record = serde_json::from_str(&json).map_err(|_| Error::Corrupt)?;
+        let records: BTreeMap<String, Record> = self.directory.read_env("secrets.env")?;
+        for (name, record) in &records {
             record.metadata.validate()?;
             if record.metadata.scope != self.scope
-                || record.metadata.name != name
-                || records.len() >= 256
+                || record.metadata.name != *name
                 || record
                     .value
                     .as_ref()
                     .is_some_and(|value| value.len() > 4096)
                 || (record.metadata.state == State::Present) != record.value.is_some()
-                || records.insert(name, record).is_some()
             {
                 return Err(Error::Corrupt);
             }
@@ -147,18 +132,7 @@ impl LocalSecrets {
     }
     #[cfg(unix)]
     fn save(&self, records: &BTreeMap<String, Record>) -> Result<(), Error> {
-        let mut bytes =
-            b"# Fastgentic private development values; never source or commit this file.\n"
-                .to_vec();
-        for (name, record) in records {
-            let json = serde_json::to_string(record).map_err(|_| Error::Corrupt)?;
-            let quoted = serde_json::to_string(&json).map_err(|_| Error::Corrupt)?;
-            bytes.extend_from_slice(format!("FG_{}={quoted}\n", hex::encode(name)).as_bytes());
-        }
-        if bytes.len() > 1024 * 1024 {
-            return Err(Error::Secret(SecretError::Exhausted));
-        }
-        self.directory.replace("secrets.env", &bytes)
+        self.directory.write_env("secrets.env", records)
     }
     pub fn mutate(
         &self,

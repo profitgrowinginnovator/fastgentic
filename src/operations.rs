@@ -400,6 +400,19 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
     )
 }
 pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
+    if let Action::Config {
+        scope,
+        layer,
+        action,
+    } = &cli.command
+    {
+        return Ok(Some(values::configuration(
+            scope,
+            *layer,
+            action,
+            cli.environment.as_deref(),
+        )?));
+    }
     if let Action::Secret { scope, action } = &cli.command {
         return Ok(Some(
             values::secret(scope, action, cli.environment.as_deref()).await?,

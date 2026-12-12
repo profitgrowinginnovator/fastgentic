@@ -68,7 +68,7 @@ Actual tests on 2026-12-12, exit 0:
   CLI has no terminal-tool dependency. Manual native PTY checks also passed.
 
 This is plaintext Unix development storage. Windows ACL qualification,
-configuration administration and runtime cache policy remain
-pending. The [signed model integration](local-secret-model.md) now resolves this
+runtime cache policy remains pending.
+[Configuration administration](local-configuration.md) is now locally qualified. The [signed model integration](local-secret-model.md) now resolves this
 backend and verifies changes from other CLI processes. This is not a cloud/encrypted backend or
 completed addendum 3. No real credentials or paid service are used by the tests.

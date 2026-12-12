@@ -23,6 +23,41 @@ fn checked(file: File, directory: bool, private: bool) -> Result<File, Error> {
     Ok(file)
 }
 impl Directory {
+    pub fn development(project: &Path) -> Result<(Self, bool), Error> {
+        let directory = Self::project(project)?
+            .child(".fastgentic")?
+            .child("local-values")?;
+        let ignored = {
+            let _lock = directory.lock()?;
+            match directory.read(".gitignore", 8192)? {
+                Some(bytes) => std::str::from_utf8(&bytes)
+                    .is_ok_and(|text| text.lines().any(|line| line == "*")),
+                None => {
+                    directory.replace(".gitignore", b"*\n!.gitignore\n")?;
+                    true
+                }
+            }
+        };
+        Ok((directory, ignored))
+    }
+    pub fn read_env<T: serde::de::DeserializeOwned>(
+        &self,
+        name: &str,
+    ) -> Result<std::collections::BTreeMap<String, T>, Error> {
+        let Some(bytes) = self.read(name, 1024 * 1024)? else {
+            return Ok(std::collections::BTreeMap::new());
+        };
+        fastgentic_provider_contracts::env_codec::decode(&bytes).map_err(codec_error)
+    }
+    pub fn write_env<T: serde::Serialize>(
+        &self,
+        name: &str,
+        records: &std::collections::BTreeMap<String, T>,
+    ) -> Result<(), Error> {
+        let bytes =
+            fastgentic_provider_contracts::env_codec::encode(records).map_err(codec_error)?;
+        self.replace(name, &bytes)
+    }
     pub fn project(path: &Path) -> Result<Self, Error> {
         let path = path.canonicalize()?;
         let fd = rustix::fs::open(
@@ -120,5 +155,12 @@ impl Directory {
             let _ = rustix::fs::unlinkat(&self.0, &temp, rustix::fs::AtFlags::empty());
         }
         outcome
+    }
+}
+
+fn codec_error(error: fastgentic_provider_contracts::env_codec::Error) -> Error {
+    match error {
+        fastgentic_provider_contracts::env_codec::Error::InvalidData => Error::Corrupt,
+        fastgentic_provider_contracts::env_codec::Error::Exhausted => Error::Exhausted,
     }
 }

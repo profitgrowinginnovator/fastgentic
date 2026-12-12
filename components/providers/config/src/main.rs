@@ -2,7 +2,8 @@
 wit_bindgen::generate!({path:"../../../wit/runtime",world:"application-component"});
 use fastgentic::runtime::types::{Context, ErrorCode, Failure, StepResult};
 use fastgentic_provider_contracts::{
-    ConfigError, ConfigRecord, ConfigReply, Resolution, RuntimeConfigGrant, Scope, resolve_config,
+    ConfigError, ConfigRecord, ConfigReply, ConfigScope, Resolution, RuntimeConfigGrant, Scope,
+    resolve_config,
 };
 use serde::Deserialize;
 use std::{collections::BTreeSet, io::Read};
@@ -14,6 +15,15 @@ struct Binding {
     scope: Scope,
     actor: String,
     allowed_keys: BTreeSet<String>,
+    #[serde(default)]
+    backend: Backend,
+}
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum Backend {
+    #[default]
+    Records,
+    LocalEnv,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +41,106 @@ fn file(path: &str, bound: usize) -> Result<Vec<u8>, ConfigError> {
         return Err(ConfigError::Exhausted);
     }
     Ok(bytes)
+}
+
+fn local_records(scope: &Scope) -> Result<Vec<ConfigRecord>, ConfigError> {
+    scope.validate()?;
+    let sources = [
+        (
+            "platform/config.env".to_owned(),
+            ConfigScope::Platform {
+                project: scope.project.clone(),
+            },
+        ),
+        (
+            format!("environments/{}/config.env", scope.environment),
+            ConfigScope::Environment {
+                project: scope.project.clone(),
+                environment: scope.environment.clone(),
+            },
+        ),
+        (
+            format!(
+                "environments/{}/applications/{}/config.env",
+                scope.environment, scope.application
+            ),
+            ConfigScope::Application {
+                project: scope.project.clone(),
+                environment: scope.environment.clone(),
+                application: scope.application.clone(),
+            },
+        ),
+        (
+            format!(
+                "environments/{}/applications/{}/tenants/{}/config.env",
+                scope.environment, scope.application, scope.tenant
+            ),
+            ConfigScope::TenantApplication {
+                project: scope.project.clone(),
+                environment: scope.environment.clone(),
+                application: scope.application.clone(),
+                tenant: scope.tenant.clone(),
+            },
+        ),
+    ];
+    let collect = || -> Result<Vec<Option<Vec<u8>>>, ConfigError> {
+        sources
+            .iter()
+            .map(|(path, _)| {
+                let file = match std::fs::File::open(format!("/values/{path}")) {
+                    Ok(file) => file,
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                    Err(_) => return Err(ConfigError::Unavailable),
+                };
+                let mut bytes = Vec::new();
+                file.take(1024 * 1024 + 1)
+                    .read_to_end(&mut bytes)
+                    .map_err(|_| ConfigError::Unavailable)?;
+                if bytes.len() > 1024 * 1024 {
+                    return Err(ConfigError::Exhausted);
+                }
+                Ok(Some(bytes))
+            })
+            .collect()
+    };
+    // Two identical collections establish a coherent snapshot across atomic,
+    // monotonically versioned files without requiring a non-WASI locking API.
+    let mut previous = collect()?;
+    for _ in 0..3 {
+        let current = collect()?;
+        if previous == current {
+            let mut records = Vec::new();
+            for ((_, expected), bytes) in sources.iter().zip(current) {
+                let Some(bytes) = bytes else {
+                    continue;
+                };
+                let decoded: std::collections::BTreeMap<String, ConfigRecord> =
+                    fastgentic_provider_contracts::env_codec::decode(&bytes).map_err(|error| {
+                        match error {
+                            fastgentic_provider_contracts::env_codec::Error::InvalidData => {
+                                ConfigError::InvalidRecord
+                            }
+                            fastgentic_provider_contracts::env_codec::Error::Exhausted => {
+                                ConfigError::Exhausted
+                            }
+                        }
+                    })?;
+                for (name, record) in decoded {
+                    if record.key != name
+                        || record.scope != *expected
+                        || record.schema_version != 1
+                        || record.version == 0
+                    {
+                        return Err(ConfigError::InvalidRecord);
+                    }
+                    records.push(record);
+                }
+            }
+            return Ok(records);
+        }
+        previous = current;
+    }
+    Err(ConfigError::Unavailable)
 }
 fn execute(ctx: &Context, input: &[u8]) -> Result<Resolution, ConfigError> {
     if ctx.capability != "config"
@@ -65,11 +175,23 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Resolution, ConfigError> {
     {
         return Err(ConfigError::Denied);
     }
-    let records: Vec<ConfigRecord> = serde_json::from_slice(&file("/binding/records.json", 65536)?)
-        .map_err(|_| ConfigError::InvalidRecord)?;
-    if records.len() > 128 {
-        return Err(ConfigError::Exhausted);
-    }
+    let records = match binding.backend {
+        Backend::Records => {
+            let records: Vec<ConfigRecord> =
+                serde_json::from_slice(&file("/binding/records.json", 65536)?)
+                    .map_err(|_| ConfigError::InvalidRecord)?;
+            if records.len() > 128 {
+                return Err(ConfigError::Exhausted);
+            }
+            records
+        }
+        Backend::LocalEnv => {
+            if !ctx.scopes.iter().any(|scope| scope == "fs:config-values") {
+                return Err(ConfigError::Denied);
+            }
+            local_records(&binding.scope)?
+        }
+    };
     let grant = RuntimeConfigGrant {
         scope: binding.scope.clone(),
         allowed_keys: binding.allowed_keys,

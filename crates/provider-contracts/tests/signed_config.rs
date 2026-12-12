@@ -128,6 +128,62 @@ fn value(result: StepResult) -> Value {
 #[tokio::test]
 #[ignore = "requires freshly built actual wasm32-wasip3 config provider and kernel fixture"]
 async fn signed_worker_resolves_only_authorized_scoped_configuration() {
+    exercise(false).await;
+}
+
+#[tokio::test]
+#[ignore = "requires actual Rust CLI, signed P3 guests and SQLite infrastructure"]
+async fn signed_worker_reads_live_rust_cli_configuration_without_secrets_mount() {
+    exercise(true).await;
+}
+
+async fn exercise(local: bool) {
+    let project = tempfile::tempdir().unwrap();
+    let cli = |arguments: &[&str]| {
+        let result = std::process::Command::new(
+            std::env::var_os("FASTGENTIC_TEST_CLI").expect("set actual Rust CLI"),
+        )
+        .args(["--json", "config", "--project-root"])
+        .arg(project.path())
+        .args([
+            "--project",
+            "project",
+            "--application",
+            "house-buying",
+            "--tenant",
+            "acme",
+            "--local-development",
+        ])
+        .args(arguments)
+        .env_remove("FASTGENTIC_ENV")
+        .output()
+        .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    };
+    if local {
+        cli(&[
+            "--layer",
+            "application",
+            "add",
+            "model.profile",
+            "--value-json",
+            "\"application-default\"",
+        ]);
+        cli(&[
+            "add",
+            "model.profile",
+            "--value-json",
+            "\"configured-model\"",
+        ]);
+    }
+    let mut allowed_scopes = scopes();
+    if local {
+        allowed_scopes.insert("fs:config-values".into());
+    }
     let guests = std::env::var_os("FASTGENTIC_CONFIG_GUESTS")
         .map(PathBuf::from)
         .unwrap_or_else(|| root().join("target/wasm32-wasip3/debug"));
@@ -157,7 +213,7 @@ async fn signed_worker_resolves_only_authorized_scoped_configuration() {
     let binding = tempfile::tempdir().unwrap();
     std::fs::write(binding.path().join("config.json"), serde_json::to_vec(&json!({
         "schema_version":1,"scope":{"project":"project","environment":"local","application":"house-buying","tenant":"acme"},
-        "actor":"alice","allowed_keys":["model.profile"]})).unwrap()).unwrap();
+        "actor":"alice","allowed_keys":["model.profile"],"backend":if local {"local-env"} else {"records"}})).unwrap()).unwrap();
     let record = |tenant: &str, state: Value, version: u64| {
         let mut record = json!({"schema_version":1,"key":"model.profile","scope":{"layer":"tenant-application","project":"project","environment":"local","application":"house-buying","tenant":tenant},"version":version});
         record["state"] = state;
@@ -181,19 +237,30 @@ async fn signed_worker_resolves_only_authorized_scoped_configuration() {
         .unwrap(),
     )
     .unwrap();
+    let mut files = vec![FileGrant {
+        scope: "fs:config".into(),
+        path: binding.path().into(),
+        guest_path: "/binding".into(),
+        read_only: true,
+    }];
+    if local {
+        files.push(FileGrant {
+            scope: "fs:config-values".into(),
+            path: project
+                .path()
+                .join(".fastgentic/local-values/project/configuration"),
+            guest_path: "/values".into(),
+            read_only: true,
+        });
+    }
     register(
         &kernel,
         &key,
         "config",
         "local.config@1",
         provider,
-        vec![FileGrant {
-            scope: "fs:config".into(),
-            path: binding.path().into(),
-            guest_path: "/binding".into(),
-            read_only: true,
-        }],
-        scopes(),
+        files,
+        allowed_scopes.clone(),
     )
     .await;
     register(
@@ -203,7 +270,7 @@ async fn signed_worker_resolves_only_authorized_scoped_configuration() {
         "fixture.worker@1",
         worker,
         vec![],
-        scopes(),
+        allowed_scopes.clone(),
     )
     .await;
     let state = tempfile::tempdir().unwrap();
@@ -243,13 +310,23 @@ async fn signed_worker_resolves_only_authorized_scoped_configuration() {
         },
     };
     let request = json!({"schema_version":1,"op":"get","key":"model.profile"});
-    let resolved = value(invoke(&kernel, &store, "alice", "acme", scopes(), request.clone()).await);
+    let resolved = value(
+        invoke(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed_scopes.clone(),
+            request.clone(),
+        )
+        .await,
+    );
     assert_eq!(resolved["status"], "resolved");
     assert_eq!(resolved["resolution"]["value"], "configured-model");
     assert_eq!(resolved["resolution"]["source"]["version"], 1);
     assert!(!resolved.to_string().contains("other-firm-only"));
     for (actor, tenant, allowed) in [
-        ("mallory", "acme", scopes()),
+        ("mallory", "acme", allowed_scopes.clone()),
         (
             "alice",
             "acme",
@@ -274,7 +351,7 @@ async fn signed_worker_resolves_only_authorized_scoped_configuration() {
             &store,
             "alice",
             "acme",
-            scopes(),
+            allowed_scopes.clone(),
             json!({"schema_version":1,"op":"get","key":"model.profile","tenant":"other-firm"}),
         )
         .await,
@@ -287,19 +364,33 @@ async fn signed_worker_resolves_only_authorized_scoped_configuration() {
             &store,
             "alice",
             "acme",
-            scopes(),
+            allowed_scopes.clone(),
             json!({"schema_version":1,"op":"sign","key":"model.profile"}),
         )
         .await,
     );
     assert_eq!(unsupported["status"], "rejected");
     assert_eq!(unsupported["code"], "unsupported-operation");
-    std::fs::write(
-        &records,
-        serde_json::to_vec(&json!([record("acme", json!({"state":"removed"}), 2)])).unwrap(),
-    )
-    .unwrap();
-    let removed = value(invoke(&kernel, &store, "alice", "acme", scopes(), request).await);
+    if local {
+        cli(&["remove", "model.profile", "--expected-version", "1"]);
+    } else {
+        std::fs::write(
+            &records,
+            serde_json::to_vec(&json!([record("acme", json!({"state":"removed"}), 2)])).unwrap(),
+        )
+        .unwrap();
+    }
+    let removed = value(
+        invoke(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed_scopes.clone(),
+            request,
+        )
+        .await,
+    );
     assert_eq!(removed["status"], "resolved");
     assert_eq!(removed["resolution"]["status"], "removed");
     assert_eq!(removed["resolution"]["source"]["version"], 2);

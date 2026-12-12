@@ -48,6 +48,166 @@ pub(crate) enum SecretAction {
     /// List names, versions and state; never values.
     List,
 }
+
+#[derive(Clone, Copy, clap::ValueEnum, Serialize)]
+pub(crate) enum ConfigLayer {
+    Platform,
+    Environment,
+    Application,
+    TenantApplication,
+}
+#[derive(Subcommand, Serialize)]
+pub(crate) enum ConfigAction {
+    Add {
+        key: String,
+        #[arg(long)]
+        value_json: String,
+    },
+    Update {
+        key: String,
+        #[arg(long)]
+        value_json: String,
+        #[arg(long)]
+        expected_version: u64,
+    },
+    Remove {
+        key: String,
+        #[arg(long)]
+        expected_version: u64,
+    },
+    /// Resolve precedence and show the selected source/version.
+    Get { key: String },
+    /// List records only in the explicitly selected layer.
+    List,
+}
+
+fn selected_scope(options: &ScopeOptions, environment: Option<&str>) -> Result<Scope> {
+    if !options.local_development {
+        return Err("local value storage requires --local-development".into());
+    }
+    let project_config = options.project_root.join("fastgentic.json");
+    let config = if project_config.try_exists()? {
+        read(project_config)?
+    } else {
+        json!({})
+    };
+    Ok(Scope {
+        project: options.project.clone(),
+        environment: environment
+            .or(config["environment"].as_str())
+            .unwrap_or("local")
+            .into(),
+        application: options.application.clone(),
+        tenant: options.tenant.clone(),
+    })
+}
+
+fn configuration_value(value: &str) -> Result<Value> {
+    if value.len() > 65536 {
+        return Err("configuration value exceeds its byte budget".into());
+    }
+    Ok(serde_json::from_str(value)?)
+}
+
+pub(super) fn configuration(
+    options: &ScopeOptions,
+    layer: ConfigLayer,
+    action: &ConfigAction,
+    environment: Option<&str>,
+) -> Result<Value> {
+    use fastgentic_local_values::config::LocalConfiguration;
+    use fastgentic_provider_contracts::{
+        ConfigScope, RuntimeConfigGrant,
+        config_admin::{Change, Grant, Mutation, Operation},
+    };
+    let scope = selected_scope(options, environment)?;
+    let selected = match layer {
+        ConfigLayer::Platform => ConfigScope::Platform {
+            project: scope.project.clone(),
+        },
+        ConfigLayer::Environment => ConfigScope::Environment {
+            project: scope.project.clone(),
+            environment: scope.environment.clone(),
+        },
+        ConfigLayer::Application => ConfigScope::Application {
+            project: scope.project.clone(),
+            environment: scope.environment.clone(),
+            application: scope.application.clone(),
+        },
+        ConfigLayer::TenantApplication => ConfigScope::TenantApplication {
+            project: scope.project.clone(),
+            environment: scope.environment.clone(),
+            application: scope.application.clone(),
+            tenant: scope.tenant.clone(),
+        },
+    };
+    let store = LocalConfiguration::open_development(&options.project_root, scope.clone())?;
+    if !store.ignored_by_local_rule() {
+        eprintln!(
+            "Existing .gitignore rules do not protect the local value directory; exclude it before committing project files."
+        );
+    }
+    if let ConfigAction::Get { key } = action {
+        let grant = RuntimeConfigGrant {
+            scope: scope.clone(),
+            allowed_keys: [key.clone()].into(),
+        };
+        return Ok(
+            json!({"schema_version":1,"scope":scope,"resolution":store.resolve(&grant,key)?}),
+        );
+    }
+    if matches!(action, ConfigAction::List) {
+        return Ok(
+            json!({"schema_version":1,"scope":selected,"records":store.operator_list(&selected)?}),
+        );
+    }
+    let (key, expected, change, operation) = match action {
+        ConfigAction::Add { key, value_json } => (
+            key,
+            None,
+            Change::Add {
+                value: configuration_value(value_json)?,
+            },
+            Operation::Add,
+        ),
+        ConfigAction::Update {
+            key,
+            value_json,
+            expected_version,
+        } => (
+            key,
+            Some(*expected_version),
+            Change::Update {
+                value: configuration_value(value_json)?,
+            },
+            Operation::Update,
+        ),
+        ConfigAction::Remove {
+            key,
+            expected_version,
+        } => (
+            key,
+            Some(*expected_version),
+            Change::Remove,
+            Operation::Remove,
+        ),
+        ConfigAction::Get { .. } | ConfigAction::List => unreachable!(),
+    };
+    let grant = Grant {
+        actor: "local-operator".into(),
+        scope: selected.clone(),
+        keys: [key.clone()].into(),
+        operations: [operation].into(),
+    };
+    let mutation = Mutation {
+        schema_version: 1,
+        scope: selected,
+        key: key.clone(),
+        expected_version: expected,
+        change,
+    };
+    Ok(json!({"schema_version":1,"record":store.mutate(&grant,"local-operator",&mutation)?}))
+}
 async fn input(stdin: bool) -> Result<String> {
     let mut bytes = if stdin {
         let mut bytes = Vec::new();
@@ -75,24 +235,7 @@ pub(super) async fn secret(
     action: &SecretAction,
     environment: Option<&str>,
 ) -> Result<Value> {
-    if !options.local_development {
-        return Err("plaintext local secrets require --local-development".into());
-    }
-    let project_config = options.project_root.join("fastgentic.json");
-    let config = if project_config.try_exists()? {
-        read(project_config)?
-    } else {
-        json!({})
-    };
-    let scope = Scope {
-        project: options.project.clone(),
-        environment: environment
-            .or(config["environment"].as_str())
-            .unwrap_or("local")
-            .into(),
-        application: options.application.clone(),
-        tenant: options.tenant.clone(),
-    };
+    let scope = selected_scope(options, environment)?;
     let store = LocalSecrets::open_development(&options.project_root, scope.clone())?;
     if !store.ignored_by_local_rule() {
         eprintln!(
