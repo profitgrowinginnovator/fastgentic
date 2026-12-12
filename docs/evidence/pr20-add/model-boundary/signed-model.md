@@ -69,6 +69,7 @@ CARGO_BUILD_JOBS=2 \
 CARGO_TARGET_DIR=/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target \
 FASTGENTIC_MODEL_GUESTS=/private/tmp/fastgentic-model-config-bundle/target/wasm32-wasip3/debug \
 FASTGENTIC_RIG_ADAPTER=/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3/target/debug/rig-adapter \
+FASTGENTIC_TEST_CLI=/private/tmp/fastgentic-model-config-bundle/target/debug/fastgentic \
 FASTGENTIC_CONFIG_STORE_WASM=/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/pr-05/local.wasm \
 cargo test --locked --offline -p fastgentic-provider-contracts \
   --test signed_model -- --ignored --nocapture

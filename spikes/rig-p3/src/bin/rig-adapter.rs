@@ -1,5 +1,7 @@
 //! Local qualification process. Not a packaged production secret backend.
+use fastgentic_local_values::LocalSecrets;
 use fastgentic_provider_contracts::model::{Capability, Grant, Profile};
+use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
     native_service::{Binding, serve_one},
@@ -26,6 +28,7 @@ struct Deployment {
     allowed_authorities: BTreeSet<String>,
     token_file: PathBuf,
     credential_file: Option<PathBuf>,
+    local_secret_project: Option<PathBuf>,
     listen: std::net::SocketAddr,
 }
 fn private_file(path: &Path, bound: usize) -> std::io::Result<Vec<u8>> {
@@ -95,6 +98,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         true,
     )?;
     let credential_file = deployment.credential_file;
+    if credential_file.is_some() && deployment.local_secret_project.is_some() {
+        return Err("select exactly one native credential binding".into());
+    }
+    let local_secrets = deployment
+        .local_secret_project
+        .as_ref()
+        .map(|path| LocalSecrets::open_development(path, deployment.profile.scope.clone()))
+        .transpose()?
+        .map(Arc::new);
     let binding = Arc::new(Binding {
         grant: Grant {
             actor: deployment.actor,
@@ -123,6 +135,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tokio::time::timeout(Duration::from_secs(3600), listener.accept()).await??;
         let binding = binding.clone();
         let credential_file = credential_file.clone();
+        let local_secrets = local_secrets.clone();
         tasks.spawn(async move {
             // The service owns scoped identity. The model key is opened only
             // after native authorization, never copied into WASM bindings.
@@ -130,6 +143,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 use fastgentic_provider_contracts::model::ModelError;
                 if reference.scope != binding.profile.scope {
                     return Err(ModelError::Denied);
+                }
+                if let Some(store) = local_secrets.as_ref() {
+                    let grant = RuntimeGrant {
+                        actor: binding.grant.actor.clone(),
+                        scope: binding.grant.scope.clone(),
+                        handles: binding.grant.secret_handles.clone(),
+                    };
+                    return store
+                        .resolve(&grant, &binding.grant.actor, &reference.name)
+                        .map(|value| value.into_inner())
+                        .map_err(|_| ModelError::Unavailable);
                 }
                 let path = credential_file.as_ref().ok_or(ModelError::Unavailable)?;
                 String::from_utf8(private_file(path, 4096).map_err(|_| ModelError::Unavailable)?)

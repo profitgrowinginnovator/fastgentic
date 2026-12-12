@@ -131,6 +131,47 @@ impl Drop for OwnedAdapter {
     }
 }
 
+fn administer_secret(
+    project: &Path,
+    arguments: &[&str],
+    value: Option<&[u8]>,
+) -> std::process::Output {
+    use std::io::Write;
+    let cli = std::env::var_os("FASTGENTIC_TEST_CLI").expect("compile the actual Rust secret CLI");
+    let mut child = std::process::Command::new(cli)
+        .args([
+            "--json",
+            "--environment",
+            "local",
+            "secret",
+            "--project-root",
+        ])
+        .arg(project)
+        .args([
+            "--project",
+            "project",
+            "--application",
+            "house-buying",
+            "--tenant",
+            "acme",
+            "--local-development",
+        ])
+        .args(arguments)
+        .stdin(if value.is_some() {
+            std::process::Stdio::piped()
+        } else {
+            std::process::Stdio::null()
+        })
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    if let Some(bytes) = value {
+        child.stdin.take().unwrap().write_all(bytes).unwrap();
+    }
+    child.wait_with_output().unwrap()
+}
+
 #[tokio::test]
 #[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
 async fn signed_worker_uses_authenticated_native_rig_without_model_credentials() {
@@ -153,7 +194,28 @@ async fn signed_worker_uses_authenticated_native_rig_without_model_credentials()
         path
     };
     let credential = b"fixture-only-native-model-credential";
-    let credential_file = write_private("model.key", credential);
+    let administered = administer_secret(
+        private.path(),
+        &["add", "model-key", "--stdin"],
+        Some(credential),
+    );
+    assert!(
+        administered.status.success(),
+        "secret administration failed: {}",
+        String::from_utf8_lossy(&administered.stderr)
+    );
+    assert!(
+        !administered
+            .stdout
+            .windows(credential.len())
+            .any(|bytes| bytes == credential)
+    );
+    assert!(
+        !administered
+            .stderr
+            .windows(credential.len())
+            .any(|bytes| bytes == credential)
+    );
     let token_file = write_private("service.token", &[b'a'; 64]);
     let fixture = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let model_address = fixture.local_addr().unwrap();
@@ -229,7 +291,7 @@ async fn signed_worker_uses_authenticated_native_rig_without_model_credentials()
         );
     });
     let scope = json!({"project":"project","environment":"local","application":"house-buying","tenant":"acme"});
-    let deployment=write_private("adapter.json",&serde_json::to_vec(&json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"credential_file":credential_file,"listen":"127.0.0.1:0"})).unwrap());
+    let deployment=write_private("adapter.json",&serde_json::to_vec(&json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"})).unwrap());
     let child = std::process::Command::new(adapter)
         .arg(deployment)
         .stdout(std::process::Stdio::piped())
@@ -422,6 +484,26 @@ async fn signed_worker_uses_authenticated_native_rig_without_model_credentials()
     );
     std::fs::write(binding.path().join("token"), [b'a'; 64]).unwrap();
     assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    let removed = administer_secret(
+        private.path(),
+        &["remove", "model-key", "--expected-version", "1"],
+        None,
+    );
+    assert!(removed.status.success());
+    assert!(
+        matches!(invoke(&kernel,&store,"alice","acme",allowed.clone(),request.clone()).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
+    );
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "a removed credential must not be served by an already-running adapter"
+    );
+    let restored = administer_secret(
+        private.path(),
+        &["update", "model-key", "--expected-version", "2", "--stdin"],
+        Some(credential),
+    );
+    assert!(restored.status.success());
     assert!(
         matches!(invoke(&kernel,&store,"alice","acme",allowed,request).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
     );

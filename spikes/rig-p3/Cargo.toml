@@ -24,4 +24,5 @@ rig-reqwest = { version = "=0.44.0", default-features = false, features = ["rust
 bytes = { version = "=1.12.2", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+fastgentic-local-values = { path = "../../crates/local-values" }
 tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time", "net", "io-util"] }

@@ -56,6 +56,7 @@ Actual tests on 2026-12-12, exit 0:
 - Clippy for the store and public CLI with all targets and `-D warnings` passed.
 
 This is plaintext Unix development storage. Hidden terminal input, Windows ACL
-qualification, configuration administration, runtime cache policy and model
-service integration remain pending. This is not a cloud/encrypted backend or
+qualification, configuration administration and runtime cache policy remain
+pending. The [signed model integration](local-secret-model.md) now resolves this
+backend and verifies changes from other CLI processes. This is not a cloud/encrypted backend or
 completed addendum 3. No real credentials or paid service are used by the tests.
