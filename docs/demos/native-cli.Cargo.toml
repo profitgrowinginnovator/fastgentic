@@ -1,0 +1,24 @@
+# Cargo Binstall metadata for the signed native preview; no sources are compiled.
+[package]
+name = "fastgentic"
+version = "0.3.0"
+repository = "https://github.com/profitgrowinginnovator/fastgentic"
+license = "MIT"
+publish = false
+
+# Binstall requires a declared binary; this source path is never used.
+[[bin]]
+name = "fastgentic"
+path = "main.rs"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }{ binary-ext }"
+pkg-fmt = "bin"
+disabled-strategies = ["quick-install", "compile"]
+
+[package.metadata.binstall.signing]
+algorithm = "minisign"
+pubkey = "RWSxi+Bp0Zbwv+dZu3TQlP2yIb8z9NqXXQoAAiO9/arfwuYv+hucOTH/"
+file = "{ url }.sig"
+
+[workspace]

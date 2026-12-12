@@ -1,0 +1,9 @@
+{"excluded_seed_executions":4,"store":"portfolio/estatefirm/state/executions.sqlite","routes":["record_listing"]}
+{"output":"/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/house-buying-rename-package-5","public_templates":543,"generated_keys":14,"generated_secrets":45,"signatures":174,"private_ports":20,"bytes":41455388}
+  [43ms]  bundle  102 modules
+ [431ms] compile  /Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/house-buying-rename-package-5/bin/conveyancing-worker
+Bundled 102 modules in 12ms
+
+  worker.bundle.mjs  0.39 MB  (entry point)
+
+{"output":"/Users/maarten/Documents/GitHub/fastgentic/fastgentic/target/house-buying-rename-package-5","manual_requires_node":false,"manual_requires_python":false,"embedded_javascript_runtime":"Bun 1.4.5; signed worker artifact","generic_platform":"Rust"}

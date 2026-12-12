@@ -20,10 +20,10 @@ npm ci --prefix examples/travel/mcp
 
 export P3_DEV_ROOT="$PWD/target/p3-toolchain"
 python3 scripts/install-p3-toolchain.py
-python3 scripts/pr20-bootstrap-source.py target/showcase-runtime
-export FASTGENTIC_RELEASE_LIB="$PWD/target/showcase-runtime/libexec/fastgentic"
-export FASTGENTIC_QUALIFICATION_MANIFEST="$PWD/target/showcase-runtime/runtime.json"
-export PATH="$PWD/target/showcase-runtime/bin:$PATH"
+python3 scripts/pr20-bootstrap-source.py target/house-buying-runtime
+export FASTGENTIC_RELEASE_LIB="$PWD/target/house-buying-runtime/libexec/fastgentic"
+export FASTGENTIC_QUALIFICATION_MANIFEST="$PWD/target/house-buying-runtime/runtime.json"
+export PATH="$PWD/target/house-buying-runtime/bin:$PATH"
 ```
 
 Start the **full website in manual mode**:

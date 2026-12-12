@@ -1,0 +1,27 @@
+{
+  "failure_run": 48952765585,
+  "failure_job": 150570820127,
+  "source_commit": "42def8b83072565b55dcedd69b63cafdcce8f5c84849d87475a887a72c7815e2",
+  "failure": "cold example builder used shorthand conveyancing/human.json path after folder consolidation",
+  "repair": "four example-builder and two three-firm helper source paths now use house-buying; application and capability identifiers unchanged",
+  "commands": [
+    {
+      "command": "node examples/build.mjs conveyancing",
+      "exit": 0
+    },
+    {
+      "command": "node examples/build.mjs advisory",
+      "exit": 0
+    }
+  ],
+  "toolchain": "nightly-2026-12-05-aarch64-apple-darwin; wasm32-wasip3; WASI SDK34; native pinned compiler/WAC",
+  "artifact_sha256": {
+    "target/pr-09/application/application.wasm": "376b6765d0daaf017893a9469928fcbd9d6f6272a0d39272b77f60090cc61855",
+    "target/pr-09/human-profile/infrastructure.wasm": "af4185d04914e21c0c70e3ede956cb3447a6acdc9e1b8286df2ebd1167ff74a2",
+    "target/pr-17/advisory/infrastructure.wasm": "44697a70ab49499692b793e3ebc405f59d5e6ba14b9b410d436cf66a1fba3bac"
+  },
+  "static_source_inputs": "all17 literal example-builder inputs exist; two Node syntax checks exit0",
+  "existing_warnings": "33 vendored SQLite C warnings remain visible; not suppressed",
+  "signing": "current-main GitHub signing preflight passed before cold-build failure",
+  "public_release": "not yet published or qualified"
+}
