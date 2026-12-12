@@ -1,0 +1,699 @@
+//! One-job release runner admission. Registration tokens stay in child environment.
+use super::*;
+use crate::qualification::cancellation::Cancellation;
+use std::io::Write;
+
+fn api(path: &str, post: bool, cancel: &Cancellation) -> Result<Value> {
+    let output = tempfile::NamedTempFile::new()?;
+    let errors = tempfile::NamedTempFile::new()?;
+    let mut command = Command::new("gh");
+    command.args(["api", path]);
+    if post {
+        command.args(["--method", "POST"]);
+    }
+    command.stdout(output.reopen()?).stderr(errors.reopen()?);
+    source_build::execute(&mut command, "release-runner-api", 45, cancel)?;
+    if output.as_file().metadata()?.len() > 8 << 20 {
+        return Err("oversized release runner API response".into());
+    }
+    serde_json::from_slice(&fs::read(output.path())?)
+        .map_err(|_| "invalid release runner API response".into())
+}
+fn pages(path: &str, field: &str, cancel: &Cancellation) -> Result<Vec<Value>> {
+    let mut result = Vec::new();
+    for page in 1..=100 {
+        let value = api(&format!("{path}&per_page=100&page={page}"), false, cancel)?;
+        let entries = value[field]
+            .as_array()
+            .ok_or("missing paginated runner API field")?;
+        result.extend(entries.iter().cloned());
+        if entries.len() < 100 {
+            return Ok(result);
+        }
+    }
+    Err("release runner admission exceeds API pagination bound".into())
+}
+fn eligible(job: &Value) -> bool {
+    job["status"] == "queued"
+        && job["labels"].as_array().is_some_and(|labels| {
+            let labels: Option<BTreeSet<String>> = labels
+                .iter()
+                .map(|value| value.as_str().map(str::to_ascii_lowercase))
+                .collect();
+            labels.is_some_and(|labels| {
+                labels.contains("self-hosted")
+                    && labels.iter().all(|label| {
+                        ["self-hosted", "macos", "arm64", "fastgentic-release"]
+                            .contains(&label.as_str())
+                    })
+            })
+        })
+}
+fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<()> {
+    if !build_provenance::commit(head)
+        || run["head_sha"] != head
+        || main["sha"] != head
+        || run["head_branch"] != "main"
+        || run["event"] != "push"
+        || run["path"] != ".github/workflows/publish-main.yml"
+        || jobs.iter().filter(|job| eligible(job)).count() != 1
+        || !jobs
+            .iter()
+            .any(|job| eligible(job) && job["name"] == "production-fixture")
+    {
+        return Err(
+            "runner requires the unique queued production fixture on the exact current main push"
+                .into(),
+        );
+    }
+    Ok(())
+}
+fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<()> {
+    let prefix = format!("repos/{REPO}/actions");
+    let run = api(&format!("{prefix}/runs/{run_id}"), false, cancel)?;
+    let main = api(&format!("repos/{REPO}/commits/main"), false, cancel)?;
+    let jobs = pages(
+        &format!("{prefix}/runs/{run_id}/jobs?filter=latest"),
+        "jobs",
+        cancel,
+    )?;
+    admit(&run, &main, &jobs, head)?;
+    if !pages(&format!("{prefix}/runners?"), "runners", cancel)?.is_empty() {
+        return Err("an existing self-hosted runner prevents isolated admission".into());
+    }
+    // Ask GitHub for every queued run, rather than inspecting only its first page.
+    for status in ["queued", "in_progress", "waiting", "requested", "pending"] {
+        for other in pages(
+            &format!("{prefix}/runs?status={status}"),
+            "workflow_runs",
+            cancel,
+        )? {
+            let id = other["id"]
+                .as_u64()
+                .ok_or("missing workflow run identity")?;
+            if id != run_id
+                && pages(
+                    &format!("{prefix}/runs/{id}/jobs?filter=latest"),
+                    "jobs",
+                    cancel,
+                )?
+                .iter()
+                .any(eligible)
+            {
+                return Err("another queued job can consume this ephemeral runner".into());
+            }
+        }
+    }
+    // An open two-command brief deliberately holds final stable publication.
+    // Read its Git object without confusing network/API errors with absence.
+    let tree = api(
+        &format!("repos/{REPO}/git/trees/{head}?recursive=1"),
+        false,
+        cancel,
+    )?;
+    if tree["truncated"] != false
+        || tree["tree"]
+            .as_array()
+            .ok_or("missing main tree")?
+            .iter()
+            .any(|entry| entry["path"] == "prs/PR-20-add-GitHub-Two-Command-Demos.md")
+    {
+        return Err(
+            "stable release acceptance brief remains open or its complete tree is unavailable"
+                .into(),
+        );
+    }
+    Ok(())
+}
+fn private_directory(path: &Path) -> Result<PathBuf> {
+    if !path.is_absolute() || !path.symlink_metadata()?.is_dir() {
+        return Err("runner paths must be absolute real directories".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let metadata = path.metadata()?;
+        if metadata.mode() & 0o077 != 0
+            || metadata.uid()
+                != fs::metadata(std::env::var_os("HOME").ok_or("missing user home")?)?.uid()
+        {
+            return Err(
+                "runner directory requires current-user ownership and private permissions".into(),
+            );
+        }
+    }
+    Ok(path.canonicalize()?)
+}
+
+fn website_job(job: &Value, label: &str) -> bool {
+    job["status"] == "queued"
+        && job["labels"]
+            .as_array()
+            .is_some_and(|labels| labels.len() == 1 && labels[0].as_str() == Some(label))
+}
+fn remove_website_runner(id: u64, cancel: &Cancellation) -> Result<()> {
+    let errors = tempfile::NamedTempFile::new()?;
+    source_build::execute(
+        Command::new("gh")
+            .args([
+                "api",
+                "--method",
+                "DELETE",
+                &format!("repos/{REPO}/actions/runners/{id}"),
+            ])
+            .stdout(std::process::Stdio::null())
+            .stderr(errors.reopen()?),
+        "remove-owned-website-runner",
+        45,
+        cancel,
+    )
+}
+fn admit_website(
+    run: &Value,
+    branch: &Value,
+    jobs: &[Value],
+    run_id: u64,
+    head: &str,
+) -> Result<u64> {
+    let label = format!("fastgentic-house-{run_id}");
+    let event = run["event"].as_str().unwrap_or("");
+    let name = run["head_branch"].as_str().unwrap_or("");
+    let allowed = (event == "push" && name == "main")
+        || (event == "workflow_dispatch"
+            && ["main", "release/v0.3.0-pipeline-recovery"].contains(&name));
+    let eligible = jobs
+        .iter()
+        .filter(|job| website_job(job, &label))
+        .collect::<Vec<_>>();
+    if !allowed
+        || !build_provenance::commit(head)
+        || run["head_sha"] != head
+        || branch["sha"] != head
+        || run["path"] != ".github/workflows/publish-main.yml"
+        || run["head_repository"]["full_name"] != REPO
+        || eligible.len() != 1
+        || eligible[0]["name"] != "demo-qualification / qualify (house-buying)"
+    {
+        return Err("website runner requires exactly one queued House Buying job on the current trusted branch/head with its run-specific label".into());
+    }
+    eligible[0]["id"]
+        .as_u64()
+        .ok_or_else(|| "missing website job identity".into())
+}
+
+/// An independent role from the production runner. It registers without default
+/// labels, so neither generic self-hosted nor production/legacy jobs can use it.
+pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bool) -> Result<()> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Err("the website runner needs native Apple Silicon macOS".into());
+    }
+    let cancel = Cancellation::install()?;
+    let memory = qualification::host_memory(&cancel)?;
+    qualification::require_memory(memory, 16 * 1024 * 1024 * 1024)?;
+    let runner = private_directory(runner)?;
+    let entries = fs::read_dir(&runner)?
+        .map(|entry| entry.map(|entry| entry.file_name()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    if entries.len() != 1
+        || entries[0] != "runner.tar.gz"
+        || !runner.join("runner.tar.gz").symlink_metadata()?.is_file()
+        || hash(&runner.join("runner.tar.gz"))?
+            != "663c02b9a236af59c56083952e19e0e8a92db6118f6dd6bb57f65bb40085d1a0"
+    {
+        return Err("use a fresh private website-runner directory containing only the verified official 2.339.0 archive".into());
+    }
+    let prefix = format!("repos/{REPO}/actions");
+    let run = api(&format!("{prefix}/runs/{run_id}"), false, &cancel)?;
+    let branch = run["head_branch"]
+        .as_str()
+        .ok_or("missing website run branch")?;
+    if !["main", "release/v0.3.0-pipeline-recovery"].contains(&branch) {
+        return Err("untrusted website runner branch".into());
+    }
+    let current = api(
+        &format!("repos/{REPO}/commits/{}", branch.replace('/', "%2F")),
+        false,
+        &cancel,
+    )?;
+    let jobs = pages(
+        &format!("{prefix}/runs/{run_id}/jobs?filter=latest"),
+        "jobs",
+        &cancel,
+    )?;
+    let job_id = admit_website(&run, &current, &jobs, run_id, head)?;
+    let label = format!("fastgentic-house-{run_id}");
+    if !pages(&format!("{prefix}/runners?"), "runners", &cancel)?.is_empty() {
+        return Err("another registered runner prevents isolated website admission".into());
+    }
+    for status in ["queued", "in_progress", "waiting", "requested", "pending"] {
+        for other in pages(
+            &format!("{prefix}/runs?status={status}"),
+            "workflow_runs",
+            &cancel,
+        )? {
+            let id = other["id"]
+                .as_u64()
+                .ok_or("missing competing run identity")?;
+            if id != run_id
+                && pages(
+                    &format!("{prefix}/runs/{id}/jobs?filter=latest"),
+                    "jobs",
+                    &cancel,
+                )?
+                .iter()
+                .any(|job| website_job(job, &label))
+            {
+                return Err("another job can consume the website runner label".into());
+            }
+        }
+    }
+    if check_only {
+        println!(
+            "{}",
+            json!({"stage":"website-runner-admission","passed":true,"run_id":run_id,"job_id":job_id,"head":head,"installed_memory_bytes":memory,"registered":false})
+        );
+        return Ok(());
+    }
+    source_build::execute(
+        Command::new("/usr/bin/tar")
+            .args(["-xzf", "runner.tar.gz"])
+            .current_dir(&runner),
+        "extract-verified-website-runner",
+        120,
+        &cancel,
+    )?;
+    let home = runner.join("private-home");
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().mode(0o700).create(&home)?;
+    }
+    let user_home = PathBuf::from(std::env::var_os("HOME").ok_or("missing user home")?);
+    let rustup = std::env::var_os("RUSTUP_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| user_home.join(".rustup"))
+        .canonicalize()?;
+    for path in [&runner, &home, &rustup] {
+        if path.to_string_lossy().contains(['\n', '\r']) {
+            return Err("invalid website runner environment path".into());
+        }
+    }
+    let allowed = [
+        "USER",
+        "LOGNAME",
+        "SHELL",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "no_proxy",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "CURL_CA_BUNDLE",
+        "GIT_SSL_CAINFO",
+    ];
+    let environment: BTreeMap<_, _> = std::env::vars_os()
+        .filter(|(key, _)| allowed.iter().any(|allowed| key == allowed))
+        .collect();
+    let path = std::env::join_paths([
+        PathBuf::from("/opt/homebrew/bin"),
+        user_home.join(".cargo/bin"),
+        PathBuf::from("/usr/bin"),
+        PathBuf::from("/bin"),
+        PathBuf::from("/usr/sbin"),
+        PathBuf::from("/sbin"),
+    ])?;
+    let command = |program: &str| {
+        let mut command = Command::new(program);
+        command
+            .current_dir(&runner)
+            .env_clear()
+            .envs(&environment)
+            .env("HOME", &home)
+            .env("RUSTUP_HOME", &rustup)
+            .env("PATH", &path);
+        command
+    };
+    let mut env = private_file(&runner.join(".env"), false)?;
+    writeln!(
+        env,
+        "HOME={}\nRUSTUP_HOME={}",
+        home.display(),
+        rustup.display()
+    )?;
+    env.sync_all()?;
+    let registration = api(
+        &format!("{prefix}/runners/registration-token"),
+        true,
+        &cancel,
+    )?;
+    let token = registration["token"]
+        .as_str()
+        .filter(|value| !value.is_empty())
+        .ok_or("missing website registration token")?;
+    let name = format!("fastgentic-house-{run_id}");
+    let configuration = private_file(&runner.join("configuration.log"), false)?;
+    let configured = source_build::execute(
+        command("./config.sh")
+            .args([
+                "--unattended",
+                "--ephemeral",
+                "--disableupdate",
+                "--no-default-labels",
+                "--url",
+                &format!("https://github.com/{REPO}"),
+                "--name",
+                &name,
+                "--labels",
+                &label,
+                "--work",
+                "_work",
+            ])
+            .env("ACTIONS_RUNNER_INPUT_TOKEN", token)
+            .stdout(configuration.try_clone()?)
+            .stderr(configuration),
+        "register-isolated-website-runner",
+        120,
+        &cancel,
+    );
+    if let Err(error) = configured {
+        let cleanup = Cancellation::for_cleanup();
+        if let Ok(runners) = pages(&format!("{prefix}/runners?"), "runners", &cleanup) {
+            for runner in runners.iter().filter(|runner| runner["name"] == name) {
+                if let Some(id) = runner["id"].as_u64() {
+                    let _ = remove_website_runner(id, &cleanup);
+                }
+            }
+        }
+        return Err(error);
+    }
+    drop(registration);
+    let registered = pages(&format!("{prefix}/runners?"), "runners", &cancel)?;
+    let own = registered
+        .iter()
+        .find(|runner| runner["name"] == name)
+        .ok_or("website runner registration was not found")?;
+    let id = own["id"]
+        .as_u64()
+        .ok_or("missing registered website runner identity")?;
+    let only_label = own["labels"]
+        .as_array()
+        .is_some_and(|labels| labels.len() == 1 && labels[0]["name"] == label);
+    let cleanup = Cancellation::for_cleanup();
+    if registered.len() != 1 || !only_label {
+        remove_website_runner(id, &cleanup)?;
+        return Err(
+            "website runner unexpectedly has default or competing labels; it was not started"
+                .into(),
+        );
+    }
+    let log = private_file(&runner.join("execution.log"), false)?;
+    let result = source_build::execute(
+        command("./run.sh")
+            .arg("--once")
+            .stdout(log.try_clone()?)
+            .stderr(log),
+        "isolated-house-buying-qualification",
+        7200,
+        &cancel,
+    );
+    if result.is_err() {
+        let _ = api(&format!("{prefix}/runs/{run_id}/cancel"), true, &cleanup);
+        let removed = remove_website_runner(id, &cleanup).is_ok();
+        println!(
+            "{}",
+            json!({"stage":"website-runner-cleanup","run_id":run_id,"removed":removed})
+        );
+    }
+    result?;
+    let mut outcome = Value::Null;
+    for _ in 0..30 {
+        outcome = api(&format!("{prefix}/jobs/{job_id}"), false, &cleanup)?;
+        if outcome["status"] == "completed" {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    println!(
+        "{}",
+        json!({"stage":"website-runner-exited","run_id":run_id,"job_id":job_id,"head":head,"github_status":outcome["status"],"github_conclusion":outcome["conclusion"],"installed_memory_bytes":memory})
+    );
+    if outcome["status"] != "completed" || outcome["conclusion"] != "success" {
+        return Err("the actual GitHub website job did not succeed".into());
+    }
+    Ok(())
+}
+fn private_file(path: &Path, replace: bool) -> Result<fs::File> {
+    let mut options = fs::OpenOptions::new();
+    options.write(true);
+    if replace {
+        if path.try_exists()? && !path.symlink_metadata()?.is_file() {
+            return Err("unsafe existing runner environment file".into());
+        }
+        options.create(true).truncate(true);
+    } else {
+        options.create_new(true);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    Ok(options.open(path)?)
+}
+pub(super) fn run(
+    run_id: u64,
+    head: &str,
+    assets: &Path,
+    runner: &Path,
+    lima_home: &Path,
+    check_only: bool,
+) -> Result<()> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Err(
+            "isolated release runner is qualified only on native Apple Silicon macOS".into(),
+        );
+    }
+    let cancel = Cancellation::install()?;
+    let runner = private_directory(runner)?;
+    let assets = assets.canonicalize()?;
+    let lima_home = lima_home.canonicalize()?;
+    for path in [&runner, &assets, &lima_home] {
+        if path.to_string_lossy().contains(['\n', '\r']) {
+            return Err("invalid runner path".into());
+        }
+    }
+    let pins = read(assets.join("qualification.json"))?;
+    let pins = pins["pins"]
+        .as_object()
+        .ok_or("missing qualified asset inventory")?;
+    let expected = [
+        "pr-10/durable-profile/infrastructure.wasm",
+        "x86_64-unknown-linux-gnu/release/fastgentic-host",
+        "x86_64-unknown-linux-musl/release/fastgentic-ingress",
+    ];
+    if pins.len() != expected.len() {
+        return Err("incomplete qualified asset inventory".into());
+    }
+    for name in expected {
+        let path = assets.join(name);
+        if !path.symlink_metadata()?.is_file()
+            || !path.canonicalize()?.starts_with(&assets)
+            || pins.get(name).and_then(Value::as_str) != Some(hash(&path)?.as_str())
+        {
+            return Err("isolated production asset differs from its qualification digest".into());
+        }
+    }
+    readiness(run_id, head, &cancel)?;
+    if check_only {
+        println!(
+            "{}",
+            json!({"stage":"isolated-runner-admission","passed":true,"run_id":run_id,"head":head,"registered":false})
+        );
+        return Ok(());
+    }
+    let allowed = [
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "PATH",
+        "SHELL",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "all_proxy",
+        "no_proxy",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "REQUESTS_CA_BUNDLE",
+        "CURL_CA_BUNDLE",
+        "GIT_SSL_CAINFO",
+    ];
+    let environment: BTreeMap<_, _> = std::env::vars_os()
+        .filter(|(key, _)| allowed.iter().any(|allowed| key == allowed))
+        .collect();
+    let command = |program: &str| {
+        let mut command = Command::new(program);
+        command
+            .current_dir(&runner)
+            .env_clear()
+            .envs(&environment)
+            .env("FASTGENTIC_QUALIFIED_ASSETS", &assets)
+            .env("LIMA_HOME", &lima_home);
+        command
+    };
+    let mut environment_file = private_file(&runner.join(".env"), true)?;
+    writeln!(
+        environment_file,
+        "FASTGENTIC_QUALIFIED_ASSETS={}\nLIMA_HOME={}",
+        assets.display(),
+        lima_home.display()
+    )?;
+    environment_file.sync_all()?;
+    let registration = api(
+        &format!("repos/{REPO}/actions/runners/registration-token"),
+        true,
+        &cancel,
+    )?;
+    let token = registration["token"]
+        .as_str()
+        .filter(|value| !value.is_empty())
+        .ok_or("missing runner registration token")?;
+    let configuration_log =
+        private_file(&runner.join(format!("configuration-{run_id}.log")), false)?;
+    source_build::execute(
+        command("./config.sh")
+            .args([
+                "--unattended",
+                "--ephemeral",
+                "--disableupdate",
+                "--url",
+                &format!("https://github.com/{REPO}"),
+                "--name",
+                &format!("fastgentic-release-{run_id}"),
+                "--labels",
+                "fastgentic-release",
+                "--work",
+                "_work",
+            ])
+            .env("ACTIONS_RUNNER_INPUT_TOKEN", token)
+            .stdout(configuration_log.try_clone()?)
+            .stderr(configuration_log),
+        "register-one-job-runner",
+        120,
+        &cancel,
+    )?;
+    drop(registration);
+    let execution_log = private_file(&runner.join(format!("execution-{run_id}.log")), false)?;
+    source_build::execute(
+        command("./run.sh")
+            .arg("--once")
+            .stdout(execution_log.try_clone()?)
+            .stderr(execution_log),
+        "isolated-production-fixture",
+        3600,
+        &cancel,
+    )?;
+    println!(
+        "{}",
+        json!({"stage":"ephemeral-runner-exited","run_id":run_id,"head":head,"github_result_required":true})
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn website_admission_is_exact_head_job_and_unique_label_without_production_labels() {
+        let head = "a".repeat(64);
+        let run_id = 921;
+        let run = json!({"head_sha":head,"head_branch":"release/v0.3.0-pipeline-recovery","event":"workflow_dispatch","path":".github/workflows/publish-main.yml","head_repository":{"full_name":REPO}});
+        let branch = json!({"sha":head});
+        let job = json!({"id":123,"name":"demo-qualification / qualify (house-buying)","status":"queued","labels":["fastgentic-house-921"]});
+        assert_eq!(
+            admit_website(&run, &branch, std::slice::from_ref(&job), run_id, &head).unwrap(),
+            123
+        );
+        assert!(
+            !eligible(&job),
+            "website jobs cannot consume the production runner"
+        );
+        for labels in [
+            json!(["self-hosted", "macOS", "ARM64", "fastgentic-release"]),
+            json!(["self-hosted", "fastgentic-p3"]),
+            json!(["fastgentic-house-922"]),
+            json!(["self-hosted", "fastgentic-house-921"]),
+        ] {
+            let mut other = job.clone();
+            other["labels"] = labels;
+            assert!(!website_job(&other, "fastgentic-house-921"));
+        }
+        let mut other = run.clone();
+        other["event"] = json!("pull_request");
+        assert!(admit_website(&other, &branch, std::slice::from_ref(&job), run_id, &head).is_err());
+        other = run.clone();
+        other["head_repository"]["full_name"] = json!("another/repository");
+        assert!(admit_website(&other, &branch, std::slice::from_ref(&job), run_id, &head).is_err());
+        assert!(
+            admit_website(
+                &run,
+                &json!({"sha":"b".repeat(64)}),
+                std::slice::from_ref(&job),
+                run_id,
+                &head
+            )
+            .is_err()
+        );
+        assert!(admit_website(&run, &branch, &[job.clone(), job.clone()], run_id, &head).is_err());
+        let mut wrong = job;
+        wrong["name"] = json!("other-job");
+        assert!(admit_website(&run, &branch, &[wrong], run_id, &head).is_err());
+    }
+    #[test]
+    fn runner_admission_requires_unique_exact_main_production_job() {
+        let head = "a".repeat(64);
+        let run = json!({"head_sha":head,"head_branch":"main","event":"push","path":".github/workflows/publish-main.yml"});
+        let main = json!({"sha":head});
+        let job = json!({"name":"production-fixture","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-release"]});
+        let legacy = json!({"name":"quickstart","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-p3"]});
+        assert!(
+            !eligible(&legacy),
+            "legacy acceptance must not consume the isolated production runner"
+        );
+        assert!(admit(&run, &main, std::slice::from_ref(&job), &head).is_ok());
+        assert!(admit(&run, &main, &[job.clone(), job.clone()], &head).is_err());
+        assert!(
+            admit(
+                &run,
+                &json!({"sha":"b".repeat(64)}),
+                std::slice::from_ref(&job),
+                &head
+            )
+            .is_err()
+        );
+        let mut other = run.clone();
+        other["event"] = json!("pull_request");
+        assert!(admit(&other, &main, std::slice::from_ref(&job), &head).is_err());
+        let mut labels = job.clone();
+        labels["labels"] = json!(["self-hosted", "other"]);
+        assert!(!eligible(&labels));
+        let mut missing = job;
+        missing["name"] = json!("another-job");
+        assert!(admit(&run, &main, &[missing], &head).is_err());
+    }
+}

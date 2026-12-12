@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
+: "${FASTGENTIC_DISTRIBUTION:?supply the compiled Rust artifact inspector}"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 cp "${1:?supply a compiled Linux fastgentic-cloud-job}" "$stage/"
@@ -9,7 +10,7 @@ for job in dispatcher smoke; do
   image="fastgentic-$job:qualification"
   docker build --build-arg "RUNTIME_BASE=$base" -f "$root/deployment/$job/Dockerfile" -t "$image" "$stage"
   docker save -o "$stage/image.tar" "$image"
-  python3 "$root/scripts/distribution/inspect_payload.py" image "$stage/image.tar"
+  "$FASTGENTIC_DISTRIBUTION" inspect-payload image "$stage/image.tar"
   if [[ $job == dispatcher ]]; then
     id=$(docker run -d -p 127.0.0.1::8080 -e FASTGENTIC_SERVICE_URL=https://qualification.run.app "$image")
     trap 'docker rm -f "$id" >/dev/null; rm -rf "$stage"' EXIT

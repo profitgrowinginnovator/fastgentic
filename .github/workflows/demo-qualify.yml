@@ -1,0 +1,92 @@
+name: Qualify prepared website artifacts
+on:
+  workflow_call:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    # The full legal/model journey requires 16 GB; standard hosted ARM Macs have
+    # only 7 GB. The adequate native runner has only this run-specific label.
+    runs-on: ${{ matrix.demo == 'house-buying' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [travel, network, explorer, invoice, house-buying]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: prepared-website-packages
+          path: ${{ runner.temp }}/prepared
+      - name: Restore compilation work from the completed builder
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+            target/wasm32-wasip3/debug/.fingerprint
+            target/wasm32-wasip3/debug/build
+            target/wasm32-wasip3/debug/deps
+          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+      - name: Restore the successful build from this exact workflow run
+        run: |
+          mkdir -p target
+          tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
+          cargo build --locked -p fastgentic-distribution
+          ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
+          cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
+      - name: Install checksum-pinned model server
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/demo-tools"
+          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
+          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
+          test -n "$ollama"
+          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+      - name: Prepare actual browser dependencies
+        run: |
+          npm ci --prefix sdk
+          npm run build --prefix sdk
+          npm ci --prefix examples/federation
+          npm ci --prefix examples/travel/mcp
+          npm exec --prefix sdk -- playwright install chromium
+      - name: Verify an existing signed journey against actual source, tools and bytes
+        id: prior
+        run: |
+          ./target/debug/fastgentic-distribution check-demo-qualification target/demo-packages ${{ matrix.demo }} target/demo-qualification-records > "$RUNNER_TEMP/receipt-check.jsonl"
+          qualified=$(jq -r 'select(has("qualified")) | .qualified' "$RUNNER_TEMP/receipt-check.jsonl")
+          case "$qualified" in true|false) ;; *) exit 1 ;; esac
+          echo "qualified=$qualified" >> "$GITHUB_OUTPUT"
+      - name: Fetch and verify actual qualified model contents for a fresh journey
+        if: steps.prior.outputs.qualified != 'true'
+        run: node examples/models.mjs both
+      - name: Run the real journey and owned native process cleanup
+        if: steps.prior.outputs.qualified != 'true'
+        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
+      - name: Preserve only public qualification metadata, never private cases
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: demo-receipt-${{ matrix.demo }}
+          path: target/demo-qualification-records/${{ matrix.demo }}.json
+          if-no-files-found: error
+          retention-days: 7

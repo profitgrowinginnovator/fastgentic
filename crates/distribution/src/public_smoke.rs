@@ -1,0 +1,787 @@
+//! Actual public preparation and native supervision, with owned checkout isolation.
+use super::*;
+use crate::qualification::cancellation::Cancellation;
+use std::{
+    collections::BTreeSet,
+    process::{Child, Stdio},
+    thread,
+    time::{Duration, Instant, SystemTime},
+};
+
+struct Checkout {
+    root: PathBuf,
+    original: fs::Permissions,
+    disabled: bool,
+}
+impl Checkout {
+    fn isolate(root: &Path, enabled: bool) -> Result<Self> {
+        let mut guard = Self {
+            root: root.to_owned(),
+            original: fs::metadata(root)?.permissions(),
+            disabled: false,
+        };
+        if enabled {
+            if std::env::var("GITHUB_ACTIONS").as_deref() != Ok("true")
+                || std::env::var("GITHUB_RUN_ID")
+                    .ok()
+                    .filter(|v| !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()))
+                    .is_none()
+                || std::env::var_os("GITHUB_WORKSPACE")
+                    .map(PathBuf::from)
+                    .and_then(|p| p.canonicalize().ok())
+                    .as_deref()
+                    != Some(root)
+            {
+                return Err(
+                    "checkout isolation requires this disposable GitHub Actions workspace".into(),
+                );
+            }
+            #[cfg(unix)]
+            {
+                guard.deny()?;
+            }
+            #[cfg(not(unix))]
+            {
+                return Err("checkout denial is not qualified on this native platform".into());
+            }
+        }
+        Ok(guard)
+    }
+    fn deny(&mut self) -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&self.root, fs::Permissions::from_mode(0o000))?;
+        self.disabled = true;
+        if fs::read_dir(&self.root).is_ok() {
+            return Err("filesystem did not deny checkout access".into());
+        }
+        Ok(())
+    }
+    fn restore(&mut self) -> Result<()> {
+        if self.disabled {
+            fs::set_permissions(&self.root, self.original.clone())?;
+            self.disabled = false;
+        }
+        Ok(())
+    }
+}
+impl Drop for Checkout {
+    fn drop(&mut self) {
+        let _ = self.restore();
+    }
+}
+
+struct Supervisor {
+    child: Child,
+    stopped: bool,
+}
+impl Supervisor {
+    fn stop(&mut self) -> Result<()> {
+        if self.stopped {
+            return Ok(());
+        }
+        if self.child.try_wait()?.is_some() {
+            return Err("public supervisor exited unexpectedly".into());
+        }
+        #[cfg(unix)]
+        if !Command::new("/bin/kill")
+            .args(["-INT", &self.child.id().to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()?
+            .success()
+        {
+            return Err("failed to signal owned public supervisor".into());
+        }
+        #[cfg(not(unix))]
+        {
+            return Err("public supervisor cancellation is not qualified on this platform".into());
+        }
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(45) {
+            if let Some(status) = self.child.try_wait()? {
+                if !status.success() {
+                    return Err("public supervisor did not stop cleanly".into());
+                }
+                #[cfg(unix)]
+                {
+                    let _ = Command::new("/bin/kill")
+                        .args(["-KILL", "--", &format!("-{}", self.child.id())])
+                        .stdout(Stdio::null())
+                        .stderr(Stdio::null())
+                        .status();
+                    let cleanup = Instant::now();
+                    loop {
+                        if !Command::new("/bin/kill")
+                            .args(["-0", "--", &format!("-{}", self.child.id())])
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null())
+                            .status()?
+                            .success()
+                        {
+                            break;
+                        }
+                        if cleanup.elapsed() >= Duration::from_secs(2) {
+                            return Err("owned public descendants survived cleanup".into());
+                        }
+                        thread::sleep(Duration::from_millis(50));
+                    }
+                }
+                self.stopped = true;
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        Err("owned public supervisor exceeded its graceful shutdown deadline".into())
+    }
+}
+impl Drop for Supervisor {
+    fn drop(&mut self) {
+        if self.stopped {
+            return;
+        }
+        if !self.stopped {
+            let _ = self.stop();
+        }
+        #[cfg(unix)]
+        {
+            let _ = Command::new("/bin/kill")
+                .args(["-KILL", "--", &format!("-{}", self.child.id())])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn executable(name: &str) -> Result<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .map(|p| p.join(name))
+        .find(|p| p.is_file())
+        .ok_or_else(|| format!("install the qualified publisher prerequisite {name}").into())
+        .and_then(|p| Ok(p.canonicalize()?))
+}
+fn limited(path: &Path, limit: u64) -> Result<Vec<u8>> {
+    let mut data = Vec::new();
+    fs::File::open(path)?
+        .take(limit + 1)
+        .read_to_end(&mut data)?;
+    if data.len() as u64 > limit {
+        return Err("public qualification input exceeds its byte bound".into());
+    }
+    Ok(data)
+}
+fn document(path: &Path) -> Result<Value> {
+    Ok(serde_json::from_slice(&limited(path, 1 << 20)?)?)
+}
+fn field<'a>(value: &'a Value, name: &str) -> Result<&'a str> {
+    value[name]
+        .as_str()
+        .ok_or_else(|| format!("missing public session field {name}").into())
+}
+fn identity(value: &str) -> Result<()> {
+    if value.is_empty()
+        || value.len() > 128
+        || value == "."
+        || value == ".."
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
+    {
+        return Err("unsafe public session identity".into());
+    }
+    Ok(())
+}
+
+struct Context {
+    home: PathBuf,
+    cwd: PathBuf,
+    binary: PathBuf,
+    tooling: PathBuf,
+    node: PathBuf,
+    native_path: std::ffi::OsString,
+    children: Vec<Supervisor>,
+    cancel: Cancellation,
+}
+impl Context {
+    fn command(&self) -> Command {
+        let mut command = Command::new(self.binary.join("fastgentic"));
+        command
+            .env_clear()
+            .env("HOME", &self.home)
+            .env("PATH", &self.native_path)
+            .env("TMPDIR", &self.home)
+            .current_dir(&self.cwd);
+        command
+    }
+    fn cli(&self, arguments: &[&str]) -> Result<Value> {
+        let (stdout, stdout_path) = tempfile::Builder::new()
+            .prefix("public-cli-stdout-")
+            .tempfile_in(&self.home)?
+            .keep()?;
+        let (stderr, stderr_path) = tempfile::Builder::new()
+            .prefix("public-cli-stderr-")
+            .tempfile_in(&self.home)?
+            .keep()?;
+        let mut command = self.command();
+        command
+            .args(["--json", "demo"])
+            .args(arguments)
+            .stdout(stdout)
+            .stderr(stderr);
+        if source_build::execute(&mut command, "public-cli-command", 1200, &self.cancel).is_err() {
+            self.cancel.check("public CLI command")?;
+            let bytes = limited(&stderr_path, 1 << 20)?;
+            if bytes
+                .windows(b"artifacts not yet available".len())
+                .any(|w| w == b"artifacts not yet available")
+            {
+                return Err("artifacts not yet available".into());
+            }
+            return Err(format!(
+                "public CLI failed; private diagnostics: {}",
+                stderr_path.display()
+            )
+            .into());
+        }
+        document(&stdout_path)
+    }
+    fn stop(&mut self, index: usize) -> Result<()> {
+        self.children
+            .get_mut(index)
+            .ok_or("missing owned supervisor")?
+            .stop()
+    }
+    fn alive(&mut self, index: usize) -> Result<bool> {
+        Ok(self
+            .children
+            .get_mut(index)
+            .ok_or("missing owned supervisor")?
+            .child
+            .try_wait()?
+            .is_none())
+    }
+    fn start(&mut self, entry: &Value, resume: Option<&Path>) -> Result<(usize, PathBuf, Value)> {
+        let demo = field(entry, "id")?;
+        identity(demo)?;
+        let sessions = self
+            .home
+            .join(".fastgentic/demos")
+            .join(demo)
+            .join("sessions");
+        let existing = directories(&sessions)?;
+        let output = fs::OpenOptions::new().create_new(true).write(true).open(
+            self.home
+                .join(format!("{demo}-{}.log", self.children.len())),
+        )?;
+        let mut command = self.command();
+        command.args(["demo", "run", demo, "--no-open"]);
+        if let Some(path) = resume {
+            command.arg("--resume").arg(
+                path.file_name()
+                    .ok_or("missing retained session identity")?,
+            );
+        }
+        command
+            .stdin(Stdio::null())
+            .stdout(output.try_clone()?)
+            .stderr(output);
+        #[cfg(unix)]
+        {
+            use std::os::unix::process::CommandExt;
+            command.process_group(0);
+        }
+        let launched = SystemTime::now();
+        let child = command.spawn()?;
+        let index = self.children.len();
+        self.children.push(Supervisor {
+            child,
+            stopped: false,
+        });
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(900) {
+            self.cancel.check("public supervisor readiness")?;
+            if !self.alive(index)? {
+                return Err("public supervisor exited before readiness".into());
+            }
+            let selected = if let Some(path) = resume {
+                vec![path.to_owned()]
+            } else {
+                directories(&sessions)?
+                    .difference(&existing)
+                    .cloned()
+                    .collect()
+            };
+            if selected.len() == 1 {
+                let session = &selected[0];
+                if session.join("session.json").try_exists()? {
+                    let record = document(&session.join("session.json"))?;
+                    let installation = field(&record, "installation")?;
+                    identity(installation)?;
+                    let lock = document(
+                        &self
+                            .home
+                            .join(".fastgentic/demos")
+                            .join(demo)
+                            .join("versions")
+                            .join(installation)
+                            .join("installation.json"),
+                    )?;
+                    let services = lock["manifest"]["services"]
+                        .as_array()
+                        .ok_or("missing installed services")?;
+                    if ready(session, services, launched)? {
+                        for service in services {
+                            let id = field(service, "id")?;
+                            identity(id)?;
+                            fs::copy(
+                                session.join(format!("{id}.launch.json")),
+                                session.join(format!("{id}-launch.json")),
+                            )?;
+                        }
+                        if demo == "network" {
+                            fs::copy(
+                                session.join("website.launch.json"),
+                                session.join("launch.json"),
+                            )?;
+                        }
+                        return Ok((index, session.clone(), record));
+                    }
+                }
+            }
+            thread::sleep(Duration::from_millis(200));
+        }
+        Err("public supervisor readiness exceeded 900 seconds".into())
+    }
+    fn browser(&self, entry: &Value, session: &Path) -> Result<()> {
+        let driver = field(entry, "browser")?;
+        if !driver.ends_with(".mjs") || driver.contains(['/', '\\']) {
+            return Err("unsafe public browser driver".into());
+        }
+        source_build::execute(
+            Command::new(&self.node)
+                .arg(self.tooling.join("scripts/demos").join(driver))
+                .arg(session)
+                .current_dir(&self.tooling),
+            "public-browser-journey",
+            900,
+            &self.cancel,
+        )
+    }
+}
+fn directories(path: &Path) -> Result<BTreeSet<PathBuf>> {
+    if !path.try_exists()? {
+        return Ok(BTreeSet::new());
+    }
+    let mut paths = BTreeSet::new();
+    for entry in fs::read_dir(path)?.take(1025) {
+        let entry = entry?;
+        if !entry.path().symlink_metadata()?.is_dir() {
+            return Err("unexpected object in private session collection".into());
+        }
+        paths.insert(entry.path());
+    }
+    if paths.len() > 1024 {
+        return Err("private session collection exceeds its bound".into());
+    }
+    Ok(paths)
+}
+fn ready(session: &Path, services: &[Value], launched: SystemTime) -> Result<bool> {
+    if services.is_empty() || services.len() > 64 {
+        return Err("invalid public service inventory".into());
+    }
+    for service in services {
+        let id = field(service, "id")?;
+        identity(id)?;
+        let path = session.join(format!("{id}.ready.json"));
+        if !path.try_exists()? || fs::metadata(path)?.modified()? < launched {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+fn separate(a: &Value, b: &Value) -> Result<bool> {
+    let ports = |value: &Value| -> Result<BTreeSet<u64>> {
+        let ports = value["ports"]
+            .as_object()
+            .ok_or("missing public session ports")?;
+        if ports.is_empty() || ports.len() > 64 {
+            return Err("invalid public port count".into());
+        }
+        let mut selected = BTreeSet::new();
+        for value in ports.values() {
+            let port = value.as_u64().ok_or("invalid public session port")?;
+            if !(1..=65535).contains(&port) || !selected.insert(port) {
+                return Err("invalid or duplicate public session port".into());
+            }
+        }
+        Ok(selected)
+    };
+    Ok(ports(a)?.is_disjoint(&ports(b)?))
+}
+
+pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Err(
+            "public website acceptance is currently qualified only on native Apple Silicon macOS"
+                .into(),
+        );
+    }
+    let root = std::env::current_dir()?.canonicalize()?;
+    let expected = std::env::var("GITHUB_SHA")
+        .map_err(|_| "public acceptance requires an exact GITHUB_SHA")?;
+    if ![40, 64].contains(&expected.len())
+        || !expected
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err("public acceptance requires a full immutable source commit".into());
+    }
+    let candidate = candidate.canonicalize()?;
+    let catalog = document(&root.join("scripts/demos/catalog.json"))?;
+    let entries = catalog["demos"]
+        .as_array()
+        .ok_or("missing public catalog")?;
+    if catalog["schema_version"] != 1 || entries.len() != 5 {
+        return Err("unexpected public demo catalog".into());
+    }
+    let home = tempfile::Builder::new()
+        .prefix("fastgentic-public-native-home-")
+        .tempdir()?
+        .keep();
+    let tooling = tempfile::Builder::new()
+        .prefix("fastgentic-public-browser-tools-")
+        .tempdir()?
+        .keep();
+    let binary = home.join("bin");
+    fs::create_dir(&binary)?;
+    let cwd = home.join("unrelated-working-directory");
+    fs::create_dir(&cwd)?;
+    copy(candidate, binary.join("fastgentic"))?;
+    let node = executable("node")?;
+    let ollama = executable("ollama")?;
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(ollama, binary.join("ollama"))?;
+    for package in ["playwright", "playwright-core"] {
+        copy(
+            root.join("sdk/node_modules").join(package),
+            tooling.join("sdk/node_modules").join(package),
+        )?;
+    }
+    fs::write(tooling.join("sdk/package.json"), b"{}")?;
+    for entry in entries {
+        let driver = field(entry, "browser")?;
+        if driver.contains(['/', '\\']) {
+            return Err("unsafe browser tooling path".into());
+        }
+        copy(
+            root.join("scripts/demos").join(driver),
+            tooling.join("scripts/demos").join(driver),
+        )?;
+    }
+    let native_path =
+        std::env::join_paths([binary.as_path(), Path::new("/usr/bin"), Path::new("/bin")])?;
+    let mut context = Context {
+        home: home.clone(),
+        cwd,
+        binary,
+        tooling,
+        node,
+        native_path,
+        children: Vec::new(),
+        cancel: Cancellation::install()?,
+    };
+    let mut checkout = Checkout::isolate(&root, disable_checkout)?;
+    let result = (|| -> Result<()> {
+        let mut first_network = None;
+        let mut house = None;
+        for entry in entries {
+            context.cancel.check("public snapshot prepare")?;
+            let demo = field(entry, "id")?;
+            let manifest = field(entry, "manifest")?;
+            let source = format!("github:{REPO}@main:{manifest}");
+            let mut prepared = None;
+            for attempt in 0..4 {
+                match context.cli(&["prepare", &source, "--yes"]) {
+                    Ok(value) => {
+                        prepared = Some(value);
+                        break;
+                    }
+                    Err(error)
+                        if error.to_string() == "artifacts not yet available" && attempt < 3 =>
+                    {
+                        let delay = Instant::now();
+                        while delay.elapsed() < Duration::from_secs(15) {
+                            context.cancel.check("public index propagation")?;
+                            thread::sleep(Duration::from_millis(100));
+                        }
+                    }
+                    Err(error) => return Err(error),
+                }
+            }
+            let prepared = prepared.ok_or("public snapshot was never prepared")?;
+            if prepared["commit"] != expected {
+                return Err(
+                    "main advanced during public qualification; publish the newer snapshot".into(),
+                );
+            }
+            let repeated = context.cli(&["prepare", &source, "--yes"])?;
+            if repeated["cache"] != "verified" || repeated["version"] != prepared["version"] {
+                return Err(
+                    "repeat public prepare did not verify the original installation".into(),
+                );
+            }
+            let (child, session, record) = context.start(entry, None)?;
+            context.browser(entry, &session)?;
+            if demo == "network" {
+                let (other, second, other_record) = context.start(entry, None)?;
+                if session == second
+                    || !separate(&record, &other_record)?
+                    || hash(&session.join("credentials/website/operator"))?
+                        == hash(&second.join("credentials/website/operator"))?
+                {
+                    return Err("concurrent public sessions reused ports or credentials".into());
+                }
+                context.stop(other)?;
+                first_network = Some((entry, session.clone(), record.clone()));
+            }
+            if demo == "house-buying" {
+                house = Some((child, entry, session, record));
+                continue;
+            }
+            if demo == "travel" {
+                let (peer, peer_entry, peer_session, peer_record) = house
+                    .take()
+                    .ok_or("House Buying must be active before Travel")?;
+                if !context.alive(peer)? || !separate(&peer_record, &record)? {
+                    return Err("concurrent House Buying/Travel lost native isolation".into());
+                }
+                context.stop(peer)?;
+                let (restarted, retained, restored) =
+                    context.start(peer_entry, Some(&peer_session))?;
+                if restored != peer_record || retained != peer_session {
+                    return Err("House Buying resume changed its original immutable pins".into());
+                }
+                context.stop(restarted)?;
+                println!(
+                    "{}",
+                    json!({"demo":"house-buying","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
+                );
+            }
+            context.stop(child)?;
+            let (resumed, retained, after) = context.start(entry, Some(&session))?;
+            if retained != session || after != record {
+                return Err("public resume changed original pins or ports".into());
+            }
+            if context.cli(&["doctor", demo])?["verified"] != true {
+                return Err("public snapshot failed authenticated doctor verification".into());
+            }
+            context.stop(resumed)?;
+            println!(
+                "{}",
+                json!({"demo":demo,"passed":true,"commit":record["commit"],"repeat_prepare":"verified-cache","original_pin_resume":true})
+            );
+        }
+        let (entry, session, record) = first_network.ok_or("missing retained Network session")?;
+        let (resumed, retained, after) = context.start(entry, Some(&session))?;
+        if after != record || retained != session {
+            return Err("preparing other demos changed the retained Network session".into());
+        }
+        context.stop(resumed)?;
+        if context.children.iter().any(|child| !child.stopped) {
+            return Err("public acceptance left an unstopped supervisor".into());
+        }
+        Ok(())
+    })();
+    // Restore the disposable checkout before any potentially slow child cleanup.
+    let restore = checkout.restore();
+    while let Some(child) = context.children.pop() {
+        drop(child);
+    }
+    restore?;
+    result?;
+    println!(
+        "{}",
+        json!({"public_github_smoke":"passed","demos":entries.len(),"source_checkout_access_disabled":disable_checkout,"orchestrator":"rust","private_evidence":home})
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    #[ignore = "requires a qualified actual native CLI and an existing signed SDK profile fixture"]
+    fn real_native_service_stops_cleanly_under_public_supervision() {
+        use std::{
+            io::Write,
+            net::{SocketAddr, TcpStream},
+            os::unix::process::CommandExt,
+        };
+        let cli =
+            PathBuf::from(std::env::var_os("FASTGENTIC_PUBLIC_CLI").expect("set qualified CLI"));
+        let source = PathBuf::from(
+            std::env::var_os("FASTGENTIC_PUBLIC_PROFILE").expect("set real signed profile"),
+        )
+        .canonicalize()
+        .unwrap();
+        let temporary = tempfile::tempdir().unwrap();
+        let profile = temporary.path().join("profile");
+        copy(&source, &profile).unwrap();
+        let profile = profile.canonicalize().unwrap();
+        // Relocate only copied deployment file bindings. Signed component bytes,
+        // releases, trust roots and the original fixture remain unchanged.
+        let definition = read(profile.join("profile.json")).unwrap();
+        let deployment = profile.join(definition["workspace_deployment"].as_str().unwrap());
+        let mut workspace = read(&deployment).unwrap();
+        for route in workspace["routes"].as_object_mut().unwrap().values_mut() {
+            for key in ["component", "release"] {
+                let old = PathBuf::from(route[key].as_str().unwrap());
+                route[key] = json!(profile.join(old.strip_prefix(&source).unwrap()));
+            }
+            if let Some(files) = route.get_mut("files").and_then(Value::as_array_mut) {
+                for file in files {
+                    let old = PathBuf::from(file["path"].as_str().unwrap());
+                    file["path"] = json!(profile.join(old.strip_prefix(&source).unwrap()));
+                }
+            }
+        }
+        write(&deployment, &workspace).unwrap();
+        let token = temporary.path().join("native-token");
+        let log = temporary.path().join("native-server.log");
+        let output = fs::File::create(&log).unwrap();
+        let child = Command::new(cli)
+            .args(["sdk", "serve"])
+            .arg(&profile)
+            .args(["--port", "0", "--token-file"])
+            .arg(&token)
+            .env_remove("FASTGENTIC_RELEASE_LIB")
+            .env_remove("FASTGENTIC_QUALIFICATION_MANIFEST")
+            .env_remove("MINISIGN_SECRET_KEY")
+            .stdin(Stdio::null())
+            .stdout(output.try_clone().unwrap())
+            .stderr(output)
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let mut supervisor = Supervisor {
+            child,
+            stopped: false,
+        };
+        let started = Instant::now();
+        let endpoint = loop {
+            let text = fs::read_to_string(&log).unwrap();
+            if let Some(address) = text.lines().find_map(|line| {
+                line.strip_prefix("http://")
+                    .and_then(|address| address.parse::<SocketAddr>().ok())
+            }) && token.metadata().is_ok_and(|m| m.len() == 64)
+            {
+                break address;
+            }
+            assert!(
+                supervisor.child.try_wait().unwrap().is_none(),
+                "native SDK server exited; private fixture {temporary:?}"
+            );
+            assert!(
+                started.elapsed() < Duration::from_secs(30),
+                "native SDK readiness exceeded30s"
+            );
+            thread::sleep(Duration::from_millis(50));
+        };
+        assert!(endpoint.ip().is_loopback());
+        let bearer = fs::read_to_string(&token).unwrap();
+        let mut socket = TcpStream::connect_timeout(&endpoint, Duration::from_secs(3)).unwrap();
+        socket
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        write!(socket,"POST /discover HTTP/1.1\r\nHost: {endpoint}\r\nAuthorization: Bearer {bearer}\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}").unwrap();
+        let mut response = String::new();
+        socket.read_to_string(&mut response).unwrap();
+        assert!(response.starts_with("HTTP/1.1 200"));
+        assert!(response.contains("invoice.validate"));
+        supervisor.stop().unwrap();
+        assert!(supervisor.stopped);
+        drop(supervisor);
+        assert!(
+            !token.exists(),
+            "native SDK shutdown retained its token file"
+        );
+        assert!(
+            !Command::new("/bin/kill")
+                .args(["-0", "--", &format!("-{pid}")])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+    #[test]
+    fn owned_checkout_denial_is_real_and_drop_restores_access() {
+        use std::os::unix::fs::PermissionsExt;
+        let workspace = tempfile::tempdir().unwrap();
+        let source = workspace.path().join("source");
+        fs::write(&source, b"owned disposable fixture").unwrap();
+        let original = fs::metadata(workspace.path()).unwrap().permissions();
+        {
+            let mut guard = Checkout {
+                root: workspace.path().to_owned(),
+                original: original.clone(),
+                disabled: false,
+            };
+            guard.deny().unwrap();
+            assert!(fs::read(&source).is_err());
+        }
+        assert_eq!(fs::read(source).unwrap(), b"owned disposable fixture");
+        assert_eq!(
+            fs::metadata(workspace.path()).unwrap().permissions().mode(),
+            original.mode()
+        );
+    }
+    #[test]
+    fn resumed_readiness_requires_fresh_owned_service_files() {
+        let session = tempfile::tempdir().unwrap();
+        let services = vec![json!({"id":"website"})];
+        let launched = SystemTime::now();
+        assert!(!ready(session.path(), &services, launched).unwrap());
+        fs::write(session.path().join("website.ready.json"), b"{}").unwrap();
+        assert!(ready(session.path(), &services, launched).unwrap());
+        assert!(
+            !ready(
+                session.path(),
+                &services,
+                SystemTime::now() + Duration::from_secs(1)
+            )
+            .unwrap()
+        );
+        assert!(ready(session.path(), &[json!({"id":"../outside"})], launched).is_err());
+    }
+    #[test]
+    fn concurrent_port_and_session_inputs_fail_closed() {
+        assert!(
+            separate(
+                &json!({"ports":{"website":1234}}),
+                &json!({"ports":{"website":1235}})
+            )
+            .unwrap()
+        );
+        assert!(
+            !separate(
+                &json!({"ports":{"website":1234}}),
+                &json!({"ports":{"website":1234}})
+            )
+            .unwrap()
+        );
+        assert!(
+            separate(
+                &json!({"ports":{"a":1234,"b":1234}}),
+                &json!({"ports":{"website":1235}})
+            )
+            .is_err()
+        );
+        assert!(identity("../session").is_err());
+        assert!(identity("session-with-pins").is_ok());
+    }
+}

@@ -1,0 +1,128 @@
+{
+  "run_id": 48988554767,
+  "url": "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/48988554767",
+  "source_commit": "605c13ba49cb0f664effcbfee07c57370d278cbc2db854cd8816b825b548cf33",
+  "scope": "Native installers and native Linux container/backup qualification; not the prepared website platform matrix",
+  "jobs": [
+    {
+      "id": 150678157034,
+      "name": "build (windows-11-arm, aarch64-pc-windows-msvc)",
+      "status": "completed",
+      "conclusion": "success",
+      "checks": [
+        {
+          "name": "Validate native release orchestration and artifact inspection fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and run the signed travel application with the packaged CLI",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exercise the installed local server and authenticated client",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150678157042,
+      "name": "build (ubuntu-24.04-arm, aarch64-unknown-linux-gnu)",
+      "status": "completed",
+      "conclusion": "success",
+      "checks": [
+        {
+          "name": "Validate native release orchestration and artifact inspection fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and run the signed travel application with the packaged CLI",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exercise the installed local server and authenticated client",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150678157061,
+      "name": "build (windows-2025, x86_64-pc-windows-msvc)",
+      "status": "completed",
+      "conclusion": "success",
+      "checks": [
+        {
+          "name": "Validate native release orchestration and artifact inspection fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and run the signed travel application with the packaged CLI",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exercise the installed local server and authenticated client",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150678157063,
+      "name": "build (macos-15, aarch64-apple-darwin)",
+      "status": "completed",
+      "conclusion": "success",
+      "checks": [
+        {
+          "name": "Validate native release orchestration and artifact inspection fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and run the signed travel application with the packaged CLI",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exercise the installed local server and authenticated client",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150678157075,
+      "name": "build (macos-15-intel, x86_64-apple-darwin)",
+      "status": "completed",
+      "conclusion": "success",
+      "checks": [
+        {
+          "name": "Validate native release orchestration and artifact inspection fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and run the signed travel application with the packaged CLI",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exercise the installed local server and authenticated client",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 150678157079,
+      "name": "build (ubuntu-24.04, x86_64-unknown-linux-gnu)",
+      "status": "completed",
+      "conclusion": "success",
+      "checks": [
+        {
+          "name": "Validate native release orchestration and artifact inspection fixtures",
+          "conclusion": "success"
+        },
+        {
+          "name": "Build and run the signed travel application with the packaged CLI",
+          "conclusion": "success"
+        },
+        {
+          "name": "Exercise the installed local server and authenticated client",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

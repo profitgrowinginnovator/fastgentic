@@ -1,0 +1,157 @@
+name: Build prepared website artifacts
+on:
+  workflow_call:
+    outputs:
+      cache_key:
+        value: ${{ jobs.build.outputs.cache_key }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 100
+    outputs:
+      cache_key: ${{ steps.inputs.outputs.cache_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: rust-compilation
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+            target/wasm32-wasip3/debug/.fingerprint
+            target/wasm32-wasip3/debug/build
+            target/wasm32-wasip3/debug/deps
+          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          restore-keys: |
+            demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+            demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Compile native source builder without release credentials
+        run: cargo build --locked -p fastgentic-distribution
+      - name: Identify this workflow's build and assertion inputs
+        id: inputs
+        run: |
+          mkdir -p target
+          ./target/debug/fastgentic-distribution input-fingerprints > target/demo-inputs.json
+          build=$(jq -er .build_inputs_sha256 target/demo-inputs.json)
+          qualification=$(jq -er .qualification_inputs_sha256 target/demo-inputs.json)
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "qualification=$qualification" >> "$GITHUB_OUTPUT"
+          echo "cache_key=public-demos-v2-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/demo-packages
+          key: ${{ steps.inputs.outputs.cache_key }}
+          restore-keys: |
+            public-demos-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
+            public-demos-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
+      - name: Verify signed build origin and all actual cached runtime bytes
+        id: cached-build
+        run: |
+          valid=false
+          if test -d target/demo-packages; then
+            ./target/debug/fastgentic-distribution check-demo-cache target/demo-packages > "$RUNNER_TEMP/cache-build.json"
+            valid=$(jq -r .build_valid "$RUNNER_TEMP/cache-build.json")
+          fi
+          case "$valid" in true|false) ;; *) exit 1 ;; esac
+          if test "$valid" != true && test -e target/demo-packages; then
+            mv target/demo-packages "$RUNNER_TEMP/rejected-public-demo-cache"
+          fi
+          echo "valid=$valid" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: p3-tools
+        if: steps.cached-build.outputs.valid != 'true'
+        with:
+          path: /private/tmp/fastgentic-p3-qualification
+          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
+      - name: Verify pinned tools even after cache restoration
+        if: steps.cached-build.outputs.valid != 'true'
+        run: ./target/debug/fastgentic-distribution install-p3 /private/tmp/fastgentic-p3-qualification
+      - name: Save verified tools before unrelated build or journey failures
+        if: steps.cached-build.outputs.valid != 'true' && steps.p3-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: /private/tmp/fastgentic-p3-qualification
+          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
+      - name: Install checksum-pinned frontend packaging runtime
+        if: steps.cached-build.outputs.valid != 'true'
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/demo-tools"
+          curl -fL --retry 3 https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip -o "$RUNNER_TEMP/bun.zip"
+          echo "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10  $RUNNER_TEMP/bun.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/demo-tools"
+          curl -fL --retry 3 https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md -o "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+          echo "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd  $RUNNER_TEMP/demo-tools/BUN-LICENSE.md" | shasum -a 256 -c -
+          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
+          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
+          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
+          test -n "$ollama"
+          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+      - name: Build the real pinned source runtime
+        if: steps.cached-build.outputs.valid != 'true'
+        run: |
+          ./target/debug/fastgentic-distribution bootstrap-source target/demo-source-runtime
+          echo "$GITHUB_WORKSPACE/target/demo-source-runtime/bin" >> "$GITHUB_PATH"
+          echo "FASTGENTIC_RELEASE_LIB=$GITHUB_WORKSPACE/target/demo-source-runtime/libexec/fastgentic" >> "$GITHUB_ENV"
+          echo "FASTGENTIC_QUALIFICATION_MANIFEST=$GITHUB_WORKSPACE/target/demo-source-runtime/runtime.json" >> "$GITHUB_ENV"
+          echo "P3_DEV_ROOT=/private/tmp/fastgentic-p3-qualification" >> "$GITHUB_ENV"
+      - name: Build native worker and frontend tooling
+        if: steps.cached-build.outputs.valid != 'true'
+        run: |
+          cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
+          npm ci --prefix sdk
+          npm run build --prefix sdk
+          npm ci --prefix examples/federation
+          npm ci --prefix examples/travel/mcp
+      - name: Build fresh public artifacts and record explicit inputs
+        if: steps.cached-build.outputs.valid != 'true'
+        run: |
+          node scripts/demos/build.mjs target/demo-packages target/release/fastgentic target/release/fastgentic-travel-demo "$RUNNER_TEMP/demo-tools/bun-darwin-aarch64/bun" "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
+          ./target/debug/fastgentic-distribution record-demo-build target/demo-packages --expected-inputs target/demo-inputs.json
+      - name: Inspect public upload and preserve current workflow input identities
+        run: |
+          ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
+          ./target/debug/fastgentic-distribution input-fingerprints > target/demo-inputs.json
+          tar -czf "$RUNNER_TEMP/demo-packages.tar.gz" -C target demo-packages demo-inputs.json
+      - name: Preserve public build output before website qualification
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: prepared-website-packages
+          path: ${{ runner.temp }}/demo-packages.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve compilation work after success or failure, without private cases
+        if: always() && !cancelled() && steps.rust-compilation.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+            target/release/.fingerprint
+            target/release/build
+            target/release/deps
+            target/wasm32-wasip3/debug/.fingerprint
+            target/wasm32-wasip3/debug/build
+            target/wasm32-wasip3/debug/deps
+          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}

@@ -152,6 +152,44 @@ struct Publication {
     sequence: u64,
     expires_unix: u64,
     artifacts: Vec<Artifact>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    provenance: Option<BuildProvenance>,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BuildProvenance {
+    build_commit: String,
+    build_source_inputs_sha256: String,
+    build_inputs_sha256: String,
+    qualification_inputs_sha256: String,
+    qualification_receipt_sha256: String,
+}
+
+impl Publication {
+    fn validate_provenance(&self) -> Result<()> {
+        match (self.schema_version, &self.provenance) {
+            (1, None) => Ok(()),
+            (2, Some(provenance)) => {
+                if ![40, 64].contains(&provenance.build_commit.len())
+                    || !pin(&provenance.build_commit)
+                    || [
+                        &provenance.build_source_inputs_sha256,
+                        &provenance.build_inputs_sha256,
+                        &provenance.qualification_inputs_sha256,
+                        &provenance.qualification_receipt_sha256,
+                    ]
+                    .iter()
+                    .any(|digest| digest.len() != 64 || !pin(digest))
+                {
+                    return Err(
+                        "incomplete authenticated build and qualification provenance".into(),
+                    );
+                }
+                Ok(())
+            }
+            _ => Err("unsupported publication provenance".into()),
+        }
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -200,7 +238,7 @@ fn safe_path(s: &str) -> Result<&str> {
     }
     if !s
         .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b"/-_.".contains(&b))
+        .all(|b| b.is_ascii_alphanumeric() || b"/-_.+".contains(&b))
     {
         return Err("invalid artifact path".into());
     }
@@ -382,7 +420,8 @@ fn authenticate(envelope: &Envelope, key: &str) -> Result<Publication> {
         &Signature::from_slice(&signature[10..])?,
     )?;
     let publication: Publication = serde_json::from_str(&envelope.metadata)?;
-    if publication.schema_version != 1 || publication.sequence == 0 {
+    publication.validate_provenance()?;
+    if publication.sequence == 0 {
         return Err("unsupported publication".into());
     }
     Ok(publication)
@@ -1428,6 +1467,7 @@ mod tests {
             sequence: 1,
             expires_unix: now().unwrap() + 3600,
             artifacts: vec![],
+            provenance: None,
         })
         .unwrap();
         let mut sig = b"Ed12345678".to_vec();
@@ -1437,6 +1477,42 @@ mod tests {
             signature: format!("untrusted comment: test\n{}", STANDARD.encode(sig)),
         };
         assert!(verify(&envelope, &root).is_ok());
+        let legacy = envelope.clone();
+        let mut publication: Publication = serde_json::from_str(&legacy.metadata).unwrap();
+        assert!(!legacy.metadata.contains("provenance"));
+        publication.schema_version = 2;
+        publication.provenance = Some(BuildProvenance {
+            build_commit: "c".repeat(40),
+            build_source_inputs_sha256: "d".repeat(64),
+            build_inputs_sha256: "e".repeat(64),
+            qualification_inputs_sha256: "f".repeat(64),
+            qualification_receipt_sha256: "2".repeat(64),
+        });
+        let signed = |publication: &Publication| {
+            let metadata = serde_json::to_string(publication).unwrap();
+            let mut signature = b"Ed12345678".to_vec();
+            signature.extend(key.sign(metadata.as_bytes()).to_bytes());
+            Envelope {
+                metadata,
+                signature: format!("untrusted comment: test\n{}", STANDARD.encode(signature)),
+            }
+        };
+        let mut modern = signed(&publication);
+        assert!(verify(&modern, &root).is_ok());
+        modern.metadata = modern.metadata.replace(&"c".repeat(40), &"a".repeat(40));
+        assert!(verify(&modern, &root).is_err());
+        publication
+            .provenance
+            .as_mut()
+            .unwrap()
+            .qualification_receipt_sha256
+            .clear();
+        assert!(verify(&signed(&publication), &root).is_err());
+        publication.provenance = None;
+        assert!(verify(&signed(&publication), &root).is_err());
+        publication.schema_version = 3;
+        assert!(verify(&signed(&publication), &root).is_err());
+        assert!(verify(&legacy, &root).is_ok());
         envelope.metadata = envelope.metadata.replace("o/r", "evil/repo");
         assert!(verify(&envelope, &root).is_err());
     }
@@ -1448,6 +1524,7 @@ mod tests {
             assert!(safe_path(bad).is_err());
         }
         assert!(safe_path("web/assets/app-123.js").is_ok());
+        assert!(safe_path("notices/toml_edit-0.25.21+spec-1.1.0/LICENSE-MIT").is_ok());
     }
 }
 
@@ -2031,6 +2108,7 @@ mod recovery_tests {
                 executable: false,
                 transport: None,
             }],
+            provenance: None,
         };
         assert!(bind(&publication, &source, &"a".repeat(64), before).is_ok());
         assert!(bind(&publication, &source, &"b".repeat(64), before).is_err());
@@ -2388,6 +2466,7 @@ mod snapshot_protocol_tests {
                 sequence,
                 expires_unix: now().unwrap() + 3600,
                 artifacts,
+                provenance: None,
             })
             .unwrap();
             let mut signature = b"Ed12345678".to_vec();

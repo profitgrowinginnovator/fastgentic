@@ -1,0 +1,5 @@
+# Exact historical false positive: adjacent PEM detection-header literals in
+# the Rust credential scanner, not a private key or key body. Current source
+# constructs those same constant markers with concat! to avoid that ambiguity.
+# Keep all other commits, paths and actual credential material under scanning.
+6cf52c60d1f152785a97e15e9713df7927120e81bcc0199665273877a9fa559d:crates/distribution/src/demo_publication.rs:private-key:25

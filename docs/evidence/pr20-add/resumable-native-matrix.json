@@ -1,0 +1,46 @@
+{
+  "run_id": 48993713441,
+  "url": "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/48993713441",
+  "source_commit": "e0864d0127e902e093d40f87b0ebf4b9701680daca4a83fceeaa0034d36629a7",
+  "scope": "All six native installers passed; website packaging later failed missing pinned Ollama, so website qualification and publication did not pass.",
+  "jobs": [
+    {
+      "id": 150694504423,
+      "name": "build (macos-15-intel, x86_64-apple-darwin)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150694504468,
+      "name": "build (windows-2025, x86_64-pc-windows-msvc)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150694504473,
+      "name": "build (windows-11-arm, aarch64-pc-windows-msvc)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150694504485,
+      "name": "build (ubuntu-24.04, x86_64-unknown-linux-gnu)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150694504486,
+      "name": "build (macos-15, aarch64-apple-darwin)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 150694504562,
+      "name": "build (ubuntu-24.04-arm, aarch64-unknown-linux-gnu)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "website_publication": "not qualified or published",
+  "production_fixture": "skipped on this release-repair branch"
+}

@@ -12,7 +12,9 @@ const dir = resolve(process.argv[2]),
   shots = join(dir, "screenshots");
 mkdirSync(shots, { recursive: true });
 try {
-  await startAdviceModels(procs);
+  const prepared = Boolean(process.argv[3])||Boolean(process.env.FASTGENTIC_DEMO_PORTS);
+  const model = await startAdviceModels(prepared ? {launch(){throw Error("Prepared advice must reuse its Rust-owned model service");}} : procs,process.argv[3]);
+  console.log(JSON.stringify({event:"advice-model-ready",...model}));
   await withGateway(dir, "buyer-firm", async (url, browser) => {
     const app = "buyerfirmadvice",
       base = new URL("../knowledge/documents/", import.meta.url);
@@ -62,7 +64,13 @@ try {
         );
       }
       await page.getByLabel("Question about the case").fill(question);
+      const started=Date.now();
+      const pending=page.waitForResponse(response=>new URL(response.url()).pathname==="/invoke/"+app+"."+(role==="buyer_firm"?"aml":"customer") && response.request().method()==="POST",{timeout:180000});
       await page.getByRole("button", { name: "Ask case assistant" }).click();
+      const response=await pending, execution=await response.json();
+      console.log(JSON.stringify({event:"case-advice-returned",role,http_status:response.status(),duration_ms:Date.now()-started,status:execution.status??null,failure:typeof execution.failure==="string"&&/^[a-z-]{1,40}$/.test(execution.failure)?execution.failure:null}));
+      assert.equal(response.status(),200,"The one advice request was rejected; do not retry an uncertain model effect");
+      assert.equal(execution.status,"completed","The advice request did not complete");
       await page.getByRole("heading", { name: "Draft response" }).waitFor();
       const log = page.getByRole("log", { name: "Case conversation" });
       assert.ok((await log.textContent()).includes(question));

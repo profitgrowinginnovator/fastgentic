@@ -31,7 +31,8 @@
         "conveyancing-intake-browser.mjs",
         "conveyancing-deep-browser.mjs"
       ],
-      "full_qualification": "conveyancing-full-check.mjs"
+      "full_qualification": "conveyancing-full-check.mjs",
+      "qualification_min_memory_bytes": 17179869184
     },
     {
       "id": "travel",

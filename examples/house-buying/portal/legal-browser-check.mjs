@@ -56,8 +56,10 @@ export async function checkLegalReview(
   const operator = await login("operator.token"),
     reviewer = await login("credentials/reviewer"),
     peer = await login("credentials/peer");
-  const click = (page, name) =>
-    page.getByRole("button", { name, exact: true }).click();
+  const click = async (page, name) => {
+    await page.bringToFront();
+    await page.getByRole("button", { name, exact: true }).click();
+  };
   assert.equal(
     await reviewer
       .getByRole("button", { name: "Open contract review" })
@@ -109,6 +111,7 @@ export async function checkLegalReview(
     restored = true;
   }
   if (!restored) {
+    await operator.bringToFront();
     await operator
       .getByLabel("Original contract DOCX")
       .setInputFiles(originalPath);
@@ -117,14 +120,40 @@ export async function checkLegalReview(
       { timeout: 195000 },
     );
     const started = Date.now();
-    await click(operator, "Open contract review");
-    const offered = await response;
+    let dispatched = false;
+    const observeRequest = (request) => {
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/invoke/buyerlegal.review") {
+        dispatched = true;
+        console.log(JSON.stringify({event:"contract-review-request-started",duration_ms:Date.now()-started}));
+      }
+    };
+    operator.on("request", observeRequest);
+    let offered;
+    try {
+      [offered] = await Promise.all([response, click(operator, "Open contract review")]);
+    } catch (cause) {
+      // Inspect only safe execution enums. Never print input/output documents,
+      // credentials or raw gateway logs, and never retry an uncertain review.
+      let states = null;
+      try {
+        const db = new DatabaseSync(join(dir,"buyerlegal/.fastgentic/fixture/state/executions.sqlite"),{readOnly:true});
+        try {
+          const safe = value => typeof value === "string" && /^[a-z-]{1,40}$/.test(value) ? value : null;
+          states = db.prepare("SELECT json_extract(record,'$.status') status,json_extract(record,'$.failure') failure FROM executions WHERE json_extract(record,'$.route')='review' LIMIT 4").all().map(row=>({status:safe(row.status),failure:safe(row.failure)}));
+        } finally {db.close();}
+      } catch { /* Preserve the original bounded browser failure. */ }
+      console.log(JSON.stringify({event:"contract-review-response-missing",dispatched,duration_ms:Date.now()-started,states}));
+      throw cause;
+    } finally {
+      operator.off("request",observeRequest);
+    }
     const receipt = await offered.json();
     console.log(JSON.stringify({event: "contract-review-offered", http_status: offered.status(),
       status: receipt.status, failure: receipt.failure, duration_ms: Date.now() - started}));
     assert.equal(offered.status(), 200, "Contract review gateway rejected the operation");
     assert.equal(receipt.status, "waiting", "Contract review did not wait: " +
       JSON.stringify({status: receipt.status, failure: receipt.failure}));
+    assert.equal(receipt.failure, null, "An uncertain effect must not become a review task");
     assert.equal(receipt.subscription, "review-FG-CONV-001");
   }
   const task = await operator.locator("code").innerText();

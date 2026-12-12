@@ -6,12 +6,19 @@ license.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
+ed25519-dalek.workspace = true
 clap.workspace = true
 flate2.workspace = true
 hex.workspace = true
+memchr = "=2.8.4"
 rusqlite.workspace = true
+ruff_python_parser = { version = "=0.0.22", default-features = false }
+ruff_python_ast = { version = "=0.0.22", default-features = false }
 serde_json.workspace = true
+serde.workspace = true
 sha2.workspace = true
 tar.workspace = true
 tempfile.workspace = true
+tokio = { workspace = true, features = ["signal"] }
 zip.workspace = true
