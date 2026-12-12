@@ -48,7 +48,7 @@ process.umask(0o077);
 const [where, reviewFile] = process.argv.slice(2);
 if (!where || !reviewFile)
   throw Error(
-    "Usage: node examples/conveyancing/portal/seller-prepare.mjs NEW_DIRECTORY REVIEW_RECEIPT.json",
+    "Usage: node examples/house-buying/portal/seller-prepare.mjs NEW_DIRECTORY REVIEW_RECEIPT.json",
   );
 const review = ["--await-review", "--federated-inbox"].includes(reviewFile)
     ? null

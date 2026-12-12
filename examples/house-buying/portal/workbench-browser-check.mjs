@@ -1,4 +1,4 @@
-import { attachAutoplay } from "../../showcase/autoplay.mjs";
+import { attachAutoplay } from "../../house-buying/autoplay.mjs";
 // Launch only the visitor's bundled entry point, under a clean environment and unrelated cwd.
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -132,7 +132,7 @@ try {
   for (const [, url] of urls.slice(1))
     assert.equal((await post(url)).status, 401);
   if (["--case-review", "--tour"].includes(mode) && process.env.FASTGENTIC_AUTOPLAY_CONTROL) {
-    const { bootstrapFlagship } = await import("../../showcase/bootstrap.mjs");
+    const { bootstrapFlagship } = await import("../../house-buying/bootstrap.mjs");
     await bootstrapFlagship(work, urls.find(([label]) => label === "Sale and dates")[1]);
   }
   if (mode) {

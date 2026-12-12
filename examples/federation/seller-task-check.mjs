@@ -15,8 +15,8 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { host } from "../conveyancing/deploy.mjs";
-import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
+import { host } from "../house-buying/deploy.mjs";
+import { approvedReviewEnquiries } from "../house-buying/portal/enquiry-delivery.mjs";
 import { native, release, read, write } from "../travel/runtime.mjs";
 import { sellerTaskAddress } from "./seller-task.mjs";
 import { authorisedSellerResponse } from "./authorised-seller-response.mjs";
@@ -263,7 +263,7 @@ try {
     } else {
       const browser = fileURLToPath(
         new URL(
-          "../conveyancing/portal/seller-browser-check.mjs",
+          "../house-buying/portal/seller-browser-check.mjs",
           import.meta.url,
         ),
       );

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { mkdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { circulateInBrowser } from "../conveyancing/portal/circulate-offer-browser.mjs";
-import { withGateway } from "../conveyancing/portal/browser-session.mjs";
+import { circulateInBrowser } from "../house-buying/portal/circulate-offer-browser.mjs";
+import { withGateway } from "../house-buying/portal/browser-session.mjs";
 if (!process.argv[2])
   throw Error("Supply the estate workspace with an A2A-delivered proposal");
 const estate = resolve(process.argv[2]);

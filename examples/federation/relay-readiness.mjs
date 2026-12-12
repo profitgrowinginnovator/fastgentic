@@ -1,6 +1,6 @@
 // Demo operator starts the recipient's signed listener; only the scoped notice crosses A2A.
 import { join } from "node:path";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { deliverReadiness } from "./deliver-readiness.mjs";
 import { acknowledge } from "./acknowledge-readiness.mjs";
 import { read } from "../travel/runtime.mjs";

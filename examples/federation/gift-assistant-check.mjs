@@ -6,9 +6,9 @@ import { createHash } from "node:crypto";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
-import { withGateway } from "../conveyancing/portal/browser-session.mjs";
+import { withGateway } from "../house-buying/portal/browser-session.mjs";
 import { query } from "./price-delivery.mjs";
 if (!process.argv[2])
   throw Error("Supply a fresh buyer funding portal with its federation inbox");
@@ -17,7 +17,7 @@ const work = resolve(process.argv[2]),
 const { origin, token } = read(join(work, "gift-assistant.json"));
 assert.equal(origin, "http://127.0.0.1:49551");
 const fixture = readFileSync(
-  new URL("../conveyancing/knowledge/documents/gift.md", import.meta.url),
+  new URL("../house-buying/knowledge/documents/gift.md", import.meta.url),
 );
 const digest = createHash("sha256").update(fixture).digest("hex"),
   data_hex = fixture.toString("hex");

@@ -208,7 +208,7 @@ async function invoke(config, actor, route, contract, input) {
 const original = sha(
   readFileSync(
     new URL(
-      "../conveyancing/buyerlegal/documents/original.docx",
+      "../house-buying/buyerlegal/documents/original.docx",
       import.meta.url,
     ),
   ),

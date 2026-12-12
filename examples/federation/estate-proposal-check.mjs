@@ -3,8 +3,8 @@ import { preparedAddress } from "../demo-endpoint.mjs";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
-import { currentBuyerProposal } from "../conveyancing/portal/proposal-delivery.mjs";
-import { host } from "../conveyancing/deploy.mjs";
+import { currentBuyerProposal } from "../house-buying/portal/proposal-delivery.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { connectPeer } from "./peer-client.mjs";
 const [buyer, id, estate, mode] = process.argv.slice(2);
 if (!estate || (mode && mode !== "--deliver"))

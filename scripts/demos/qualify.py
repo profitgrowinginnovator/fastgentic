@@ -91,7 +91,7 @@ for entry in sorted(catalog["demos"], key=lambda entry: bool(entry.get("full_qua
         subprocess.run(["node", str(root / "scripts/demos" / browser), str(session)], check=True, timeout=900)
         for extra in entry.get("extra_browsers", []):
             subprocess.run(["node", str(root / "scripts/demos" / extra), str(session)], check=True, timeout=3600)
-        if demo == "conveyancing":
+        if demo == "house-buying":
             deadline = time.monotonic() + 300
             audit = session / "workspace/transport-audit.jsonl"
             while True:

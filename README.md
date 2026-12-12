@@ -54,18 +54,18 @@ This is the full website experience: independent roles, real local AI, tracked D
 Install **Ollama 0.40.21**, allow **16 GB RAM and at least 8 GB free disk**, and give the first preparation time to download about **3.4 GB** of model assets plus the runtime. It shows download sizes and model licences before asking for consent. Verified embedding downloads are shared with the travel demo.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/showcase/demo.json
-fastgentic demo run conveyancing
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/house-buying/demo.json
+fastgentic demo run house-buying
 ```
 
 Find your session and read a role credential privately:
 
 ```sh
-fastgentic demo sessions conveyancing
-fastgentic demo credentials conveyancing SESSION_ID --role sale/buyer --show
+fastgentic demo sessions house-buying
+fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show
 ```
 
-[Roles, document samples and the house-buying walkthrough](examples/showcase/README.md). For a guided presentation, see the [presenter walkthrough](examples/showcase/presenter.md). The complete transaction takes longer than a short tour; optional full browser autoplay uses the [source-development setup](docs/demos/source-development.md).
+[Roles, document samples and the house-buying walkthrough](examples/house-buying/README.md). For a guided presentation, see the [presenter walkthrough](examples/house-buying/presenter.md). The complete transaction takes longer than a short tour; optional full browser autoplay uses the [source-development setup](docs/demos/source-development.md).
 
 ### Look inside an execution
 
@@ -98,7 +98,7 @@ fastgentic demo sessions DEMO
 fastgentic demo run DEMO --resume SESSION_ID
 ```
 
-Replace `DEMO` with `network`, `travel`, `conveyancing`, `explorer` or `invoice`. Resume retains the session's original application and runtime. Retrieve current credentials after restarting; signing certificates in these synthetic cases last four hours.
+Replace `DEMO` with `network`, `travel`, `house-buying`, `explorer` or `invoice`. Resume retains the session's original application and runtime. Retrieve current credentials after restarting; signing certificates in these synthetic cases last four hours.
 
 Repeat `prepare` to check for updates, then start a new session to try the new version. [Sessions, versions and local storage](docs/demos/README.md).
 

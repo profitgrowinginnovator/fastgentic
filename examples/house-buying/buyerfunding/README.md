@@ -29,4 +29,4 @@ For revision 1, `balance_pence` is zero. Revision 2 is a proposal. Its balance i
 
 The template also exports review_requirement and buyer_readiness. They report named evidence requirements and the number of outstanding checks for a revision. Staff-only clearance and funding confirmations require the restricted firm profile. The [multi-firm walkthrough](../README.md) exercises consent through simulated registration. All data is synthetic.
 
-The signed integration check uses Node 24 and a matching CLI on PATH. Run `node examples/conveyancing/buyerfunding/check.mjs` from the checkout. It creates and removes its own project.
+The signed integration check uses Node 24 and a matching CLI on PATH. Run `node examples/house-buying/buyerfunding/check.mjs` from the checkout. It creates and removes its own project.

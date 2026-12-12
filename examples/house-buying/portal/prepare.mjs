@@ -6,7 +6,7 @@ import { prepareCaseWorkspace } from "./case-workspace.mjs";
 process.umask(0o077);
 if (!process.argv[2])
   throw Error(
-    "Usage: node examples/conveyancing/portal/prepare.mjs NEW_DIRECTORY",
+    "Usage: node examples/house-buying/portal/prepare.mjs NEW_DIRECTORY",
   );
 const dir = resolve(process.argv[2]);
 mkdirSync(dir, { mode: 0o700 });

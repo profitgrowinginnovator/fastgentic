@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { DatabaseSync } from "node:sqlite";
-import { host } from "../conveyancing/deploy.mjs";
-import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
+import { host } from "../house-buying/deploy.mjs";
+import { approvedReviewEnquiries } from "../house-buying/portal/enquiry-delivery.mjs";
 const [buyer, source, task, seller, approval, choice] = process.argv.slice(2);
 if (
   !approval ||

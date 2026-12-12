@@ -5,7 +5,7 @@
   "scenarios": [
     {
       "id": "smooth-sale",
-      "script": "examples/conveyancing/coordinator/settlement-check.mjs",
+      "script": "examples/house-buying/coordinator/settlement-check.mjs",
       "args": ["--smooth"],
       "budget_ms": 1200000,
       "invariants": [
@@ -16,7 +16,7 @@
     },
     {
       "id": "withdrawal",
-      "script": "examples/conveyancing/coordinator/withdrawal-check.mjs",
+      "script": "examples/house-buying/coordinator/withdrawal-check.mjs",
       "args": [],
       "budget_ms": 900000,
       "invariants": [
@@ -26,7 +26,7 @@
     },
     {
       "id": "fraud-and-post-exchange-exception",
-      "script": "examples/conveyancing/coordinator/settlement-check.mjs",
+      "script": "examples/house-buying/coordinator/settlement-check.mjs",
       "args": ["--exception"],
       "budget_ms": 1200000,
       "invariants": [
@@ -37,7 +37,7 @@
     },
     {
       "id": "unresponsive-conveyancer",
-      "script": "examples/showcase/sla-check.mjs",
+      "script": "examples/house-buying/sla-check.mjs",
       "args": ["$session"],
       "budget_ms": 600000,
       "invariants": [
@@ -48,7 +48,7 @@
     },
     {
       "id": "malicious-document",
-      "script": "examples/conveyancing/knowledge/evaluate.mjs",
+      "script": "examples/house-buying/knowledge/evaluate.mjs",
       "args": [],
       "budget_ms": 1200000,
       "invariants": [
@@ -59,7 +59,7 @@
     },
     {
       "id": "baseline-settlement",
-      "script": "examples/conveyancing/coordinator/settlement-check.mjs",
+      "script": "examples/house-buying/coordinator/settlement-check.mjs",
       "args": ["--completion-browser", "$session/browser"],
       "budget_ms": 1800000,
       "invariants": [
@@ -70,7 +70,7 @@
     },
     {
       "id": "complex-flagship",
-      "script": "examples/showcase/start.mjs",
+      "script": "examples/house-buying/start.mjs",
       "args": ["$session", "--autoplay", "--headless", "--exit-after-autoplay"],
       "budget_ms": 5400000,
       "covers": [

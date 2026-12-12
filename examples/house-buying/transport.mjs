@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import { createHash, verify } from "node:crypto";
-import { acknowledgement } from "../conveyancing/coordinator/readiness-message.mjs";
+import { acknowledgement } from "../house-buying/coordinator/readiness-message.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { services } from "../services.mjs";
@@ -240,7 +240,7 @@ export async function watchTransport(root, signal, options = {}) {
         await audit({ ...item, phase: "intent", attempt: attempted + 1 });
         const support = item.kind === "support";
         const script = support
-          ? "../conveyancing/portal/collect-review-support.mjs"
+          ? "../house-buying/portal/collect-review-support.mjs"
           : "./transport-worker.mjs";
         const args = support
           ? [root, item.role, item.id]

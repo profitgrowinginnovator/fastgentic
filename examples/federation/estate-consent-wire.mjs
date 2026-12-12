@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { connectPeer } from "./peer-client.mjs";
 import { decisionPeers } from "./estate-consent.mjs";
 if (!process.argv[2])

@@ -16,7 +16,7 @@ const [id, directory, ...extra] = process.argv.slice(2);
 const scenario = catalogue.scenarios.find((item) => item.id === id);
 if (!scenario || !directory || extra.length)
   throw Error(
-    "Usage: node examples/showcase/scenario.mjs " +
+    "Usage: node examples/house-buying/scenario.mjs " +
       catalogue.scenarios.map((s) => s.id).join("|") +
       " NEW_DIRECTORY",
   );

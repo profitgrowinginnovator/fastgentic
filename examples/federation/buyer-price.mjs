@@ -1,5 +1,5 @@
 // Send only the current proposed terms and their durable source execution reference.
-import { currentBuyerProposal } from "../conveyancing/portal/proposal-delivery.mjs";
+import { currentBuyerProposal } from "../house-buying/portal/proposal-delivery.mjs";
 import { connectPeer } from "./peer-client.mjs";
 const [buyer, execution, connection] = process.argv.slice(2);
 if (!connection)

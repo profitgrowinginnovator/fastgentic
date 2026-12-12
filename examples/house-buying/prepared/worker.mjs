@@ -22,18 +22,18 @@ const {setNativeCancellation,write}=await import("../../travel/runtime.mjs");set
 if(mode==="--carry"){
  const {carry}=await import("../transport-worker.mjs");await carry(...process.argv.slice(3));
 }else if(mode==="--support"){
- const {collectReviewSupport}=await import("../../conveyancing/portal/collect-review-support.mjs");await collectReviewSupport(...process.argv.slice(3));
+ const {collectReviewSupport}=await import("../../house-buying/portal/collect-review-support.mjs");await collectReviewSupport(...process.argv.slice(3));
 }else if(mode==="demo-action"){
  const root=join(launch.session,"workspace"),input=launch.input;
  if(launch.action==="lawyer-request"){
-  const {pinVisitorRequest}=await import("../../conveyancing/portal/firm-dossier.mjs");
+  const {pinVisitorRequest}=await import("../../house-buying/portal/firm-dossier.mjs");
   write(launch.output,await pinVisitorRequest(root,input.role,input.revision));
  }else if(["import-instruction","import-legal-authority"].includes(launch.action)){
   if(!input || !["buyer","seller"].includes(input.role) || Buffer.byteLength(JSON.stringify(input))>2048)throw Error("Invalid bounded signed handoff");
   mkdirSync(join(root,"instructions"),{recursive:true,mode:0o700});const legal=launch.action==="import-legal-authority";
   const destination=join(root,"instructions",input.role+(legal?"-exchange-authority.json":"-instruction.json"));write(destination,input);
-  if(legal){const {relayAuthority}=await import("../../conveyancing/portal/authority-relay.mjs");await relayAuthority(root,input.role);}
-  else{const {relayInstruction}=await import("../../conveyancing/portal/instruction-relay.mjs");await relayInstruction(root,input.role);}
+  if(legal){const {relayAuthority}=await import("../../house-buying/portal/authority-relay.mjs");await relayAuthority(root,input.role);}
+  else{const {relayInstruction}=await import("../../house-buying/portal/instruction-relay.mjs");await relayInstruction(root,input.role);}
   write(launch.output,{status:"signed-handoff-retained-for-verification",file:destination,approval:"Inspect the signed application receipt; importing a file does not grant authority."});
  }else throw Error("Unknown prepared demo action");
 }else{
@@ -63,8 +63,8 @@ if(mode==="--carry"){
 
  const root=join(launch.session,"workspace");mkdirSync(join(root,"instructions"),{recursive:true,mode:0o700});
  const {services}=await import("../../services.mjs");const procs=services();
- const {workspaces,startWorkbench}=await import("../../conveyancing/portal/visitor.mjs");
- const {pendingDeliveries,watchTransport}=await import("../transport.mjs");const {watchHandoffs}=await import("../../conveyancing/portal/enquiry-relay.mjs");
+ const {workspaces,startWorkbench}=await import("../../house-buying/portal/visitor.mjs");
+ const {pendingDeliveries,watchTransport}=await import("../transport.mjs");const {watchHandoffs}=await import("../../house-buying/portal/enquiry-relay.mjs");
  const {serveExplorer}=await import("../../explorer/adapter.mjs");
  let workbench,explorer,journal;
  try{

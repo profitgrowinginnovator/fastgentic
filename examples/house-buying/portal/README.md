@@ -7,13 +7,13 @@ From the checkout, install the pinned SDK dependencies and prepare the PR-17 exa
 ```sh
 npm ci --prefix sdk
 npm run build --prefix sdk
-node examples/conveyancing/portal/workbench.mjs prepare willow-visitor
+node examples/house-buying/portal/workbench.mjs prepare willow-visitor
 node willow-visitor/serve.mjs
 ```
 
 Preparation builds the signed profiles, seeds the estate firm's fictional listings, creates separate credentials, pairs the firms' public verification keys and bundles the browser assets. Subsequent starts reuse the same directory. The standalone launcher needs Node 24 and the matching public CLI on PATH. It prints a loopback address for each workspace. Use the navigation links to change workspaces and the credential file for the relevant role under that workspace's private `credentials` directory. The buyer's credential for the shared sale has no authority in the seller firm.
 
-For model-backed advice and contract review, stop the standalone gateways and use `node examples/conveyancing/portal/workbench.mjs serve willow-visitor --models` from the checkout. This starts the two locally provisioned model services and the same gateways. Stop with Ctrl-C. Start another isolated visitor with a new directory.
+For model-backed advice and contract review, stop the standalone gateways and use `node examples/house-buying/portal/workbench.mjs serve willow-visitor --models` from the checkout. This starts the two locally provisioned model services and the same gateways. Stop with Ctrl-C. Start another isolated visitor with a new directory.
 
 In **Estate portfolio**, sign in as the estate agent, select a listing stage and choose **Search portfolio**. Try sorting by intake price or changing pages. These are records in the estate firm's sales book. **Sale and dates** shows the coordinator's current agreed price and progress on Willow Avenue.
 
@@ -26,8 +26,8 @@ From the checkout with Node 24 and the candidate CLI on PATH:
 ```sh
 npm ci --prefix sdk
 npm run build --prefix sdk
-node examples/conveyancing/portal/prepare.mjs willow-private
-node examples/conveyancing/portal/build.mjs willow-private/web
+node examples/house-buying/portal/prepare.mjs willow-private
+node examples/house-buying/portal/build.mjs willow-private/web
 fastgentic sdk serve willow-private/coordinator --port 49418 --web-assets willow-private/web --principal-digests willow-private/principal-digests.json --token-file willow-private/operator.token
 ```
 
@@ -35,21 +35,21 @@ Open the printed loopback URL. Use the credential in `willow-private/credentials
 
 Ctrl-C stops the gateway. Reuse the same directory and serve command to reopen the signed deployment and its business records. A separate visitor needs a separately prepared directory and port. [PR-17 build prerequisites](../README.md)
 
-The browser qualification starts and stops its own gateway. After building the SDK and web assets, run `node examples/conveyancing/portal/browser-check.mjs willow-private`. Install the pinned Playwright Chromium with `sdk/node_modules/.bin/playwright install chromium` or set `PLAYWRIGHT_CHANNEL=chrome` to use installed Google Chrome.
+The browser qualification starts and stops its own gateway. After building the SDK and web assets, run `node examples/house-buying/portal/browser-check.mjs willow-private`. Install the pinned Playwright Chromium with `sdk/node_modules/.bin/playwright install chromium` or set `PLAYWRIGHT_CHANNEL=chrome` to use installed Google Chrome.
 
 ### Work through a private seller enquiry
 
 Use the review receipt created by the local conveyancing demo. The setup imports its enquiry into a newly signed private seller workspace. In these commands replace REVIEW.json with the local path to that receipt.
 
 ```sh
-node examples/conveyancing/portal/seller-prepare.mjs willow-seller REVIEW.json
-node examples/conveyancing/portal/build.mjs willow-seller/web
+node examples/house-buying/portal/seller-prepare.mjs willow-seller REVIEW.json
+node examples/house-buying/portal/build.mjs willow-seller/web
 fastgentic sdk serve willow-seller/sellerfirm --port 49419 --web-assets willow-seller/web --principal-digests willow-seller/principal-digests.json --token-file willow-seller/operator.token
 ```
 
-Use separate browser sessions for the credentials under `willow-seller/credentials`. As the seller, refresh the enquiry, choose `examples/conveyancing/knowledge/documents/certificate.md`, enter a note and submit. As the seller’s conveyancer, refresh, open the certificate and authorise the response. As the buyer’s conveyancer, refresh and accept or reopen the enquiry. Each action uses the signed seller application. This local buyer-firm inbox exposes authorised responses and closed enquiries.
+Use separate browser sessions for the credentials under `willow-seller/credentials`. As the seller, refresh the enquiry, choose `examples/house-buying/knowledge/documents/certificate.md`, enter a note and submit. As the seller’s conveyancer, refresh, open the certificate and authorise the response. As the buyer’s conveyancer, refresh and accept or reopen the enquiry. Each action uses the signed seller application. This local buyer-firm inbox exposes authorised responses and closed enquiries.
 
-For an automated run, use a fresh prepared seller workspace and run `node examples/conveyancing/portal/seller-browser-check.mjs willow-seller` after building its web assets. The test uses one fictional certificate and checks the persisted business record independently.
+For an automated run, use a fresh prepared seller workspace and run `node examples/house-buying/portal/seller-browser-check.mjs willow-seller` after building its web assets. The test uses one fictional certificate and checks the persisted business record independently.
 
 ### Compare the accepted offer with the survey proposal
 
@@ -57,18 +57,18 @@ The private buyer-firm ledger starts with an accepted £625,000 offer. The buyer
 
 ```sh
 node examples/build.mjs audited-workforce
-node examples/conveyancing/portal/funding-prepare.mjs willow-funding
-node examples/conveyancing/portal/build.mjs willow-funding/web
+node examples/house-buying/portal/funding-prepare.mjs willow-funding
+node examples/house-buying/portal/build.mjs willow-funding/web
 fastgentic sdk serve willow-funding/buyerfunding --port 49420 --web-assets willow-funding/web --principal-digests willow-funding/principal-digests.json --token-file willow-funding/operator.token
 ```
 
 Sign in with the credential from `willow-funding/credentials/buyer_firm`, select **Read accepted offer**, enter **615000** and submit the proposal. Sign in as the buyer in a second browser and select **Read survey proposal**. The proposed price needs fresh funding confirmation. **Read accepted offer** continues to show the original price until the signed coordinator completes the agreement. In the bundled visitor, both signatures trigger delivery of the accepted revision to buyer funding.
 
-For the automated two-session and restart check, prepare a fresh directory, build the web assets and run `node examples/conveyancing/portal/funding-browser-check.mjs willow-funding`.
+For the automated two-session and restart check, prepare a fresh directory, build the web assets and run `node examples/house-buying/portal/funding-browser-check.mjs willow-funding`.
 
-In the buyer funding workspace, open the accepted offer as the buyer and submit `examples/conveyancing/knowledge/documents/gift.md` under **Gifted deposit evidence**. Open the accepted offer as the buyer’s conveyancer and choose **Read submitted declaration**. Only the supplied synthetic file is accepted. The funding browser check exercises both roles, including a rejected upload.
+In the buyer funding workspace, open the accepted offer as the buyer and submit `examples/house-buying/knowledge/documents/gift.md` under **Gifted deposit evidence**. Open the accepted offer as the buyer’s conveyancer and choose **Read submitted declaration**. Only the supplied synthetic file is accepted. The funding browser check exercises both roles, including a rejected upload.
 
-With the buyer funding and seller enquiry directories prepared and their gateways stopped, run `node examples/conveyancing/portal/firm-isolation-check.mjs willow-funding willow-seller` to exercise credential and token isolation in both directions.
+With the buyer funding and seller enquiry directories prepared and their gateways stopped, run `node examples/house-buying/portal/firm-isolation-check.mjs willow-funding willow-seller` to exercise credential and token isolation in both directions.
 
 ### Claim and resume the gift review
 
@@ -82,8 +82,8 @@ Use the local PR-17 model cache and the audited workforce profile. Prepare a fre
 
 ```sh
 node examples/build.mjs audited-workforce
-node examples/conveyancing/portal/legal-prepare.mjs willow-legal
-node examples/conveyancing/portal/build.mjs willow-legal/web
+node examples/house-buying/portal/legal-prepare.mjs willow-legal
+node examples/house-buying/portal/build.mjs willow-legal/web
 fastgentic sdk serve willow-legal/buyerlegal --port 49421 --web-assets willow-legal/web --principal-digests willow-legal/principal-digests.json --token-file willow-legal/operator.token
 ```
 
@@ -93,13 +93,13 @@ For the interactive demo, run Ollama on the loopback address authorised in the s
 OLLAMA_HOST=127.0.0.1:49273 OLLAMA_NO_CLOUD=1 OLLAMA_MODELS="${FASTGENTIC_EXAMPLE_ASSETS:-$PWD/target}/pr-07/embedding-models" ollama serve
 ```
 
-Open the gateway URL. The operator credential in `willow-legal/operator.token` can select `examples/conveyancing/buyerlegal/documents/original.docx` and **Open contract review**. Use a separate browser session and the credential in `willow-legal/credentials/reviewer` to refresh the inbox and claim that task. Choose **Research inspection period**. **Cancel research** cancels that delegation. **Collect research** runs the local model and attaches the result to the claimed task. The case stays open for human review.
+Open the gateway URL. The operator credential in `willow-legal/operator.token` can select `examples/house-buying/buyerlegal/documents/original.docx` and **Open contract review**. Use a separate browser session and the credential in `willow-legal/credentials/reviewer` to refresh the inbox and claim that task. Choose **Research inspection period**. **Cancel research** cancels that delegation. **Collect research** runs the local model and attaches the result to the claimed task. The case stays open for human review.
 
-To reproduce the browser test, use a freshly prepared directory with its web assets built, stop any gateway and model started for this example, and run `node examples/conveyancing/portal/legal-browser-check.mjs willow-legal`. The test starts its own local model and gateway.
+To reproduce the browser test, use a freshly prepared directory with its web assets built, stop any gateway and model started for this example, and run `node examples/house-buying/portal/legal-browser-check.mjs willow-legal`. The test starts its own local model and gateway.
 
 After claiming the review, select **Retrieve original contract**, then **Download verified DOCX** to open the document in Word or LibreOffice. The workspace checks the current assignment, task revision and original digest before returning bytes. The browser also checks the digest before offering the download.
 
-To demonstrate the return from the external editor, choose `examples/conveyancing/buyerlegal/documents/reviewed.docx` under **Editor-verified contract** and select **Attach verified revision**. This is the actual Writer-reviewed fixture with tracked deletion and insertion. The signed provider checks the uploaded bytes against the read-only case editor report and its two document hashes. An independently edited file needs its own trusted editor attestation; this workspace ships one attested revision. Attachment records version lineage. Human submission and peer approval are separate actions.
+To demonstrate the return from the external editor, choose `examples/house-buying/buyerlegal/documents/reviewed.docx` under **Editor-verified contract** and select **Attach verified revision**. This is the actual Writer-reviewed fixture with tracked deletion and insertion. The signed provider checks the uploaded bytes against the read-only case editor report and its two document hashes. An independently edited file needs its own trusted editor attestation; this workspace ships one attested revision. Attachment records version lineage. Human submission and peer approval are separate actions.
 
 Enter the review findings and choose **Submit for peer review**. Open a separate browser profile with the credential in `willow-legal/credentials/peer`. Choose **Refresh peer inbox**, **Inspect submitted contract**, then **Download submitted DOCX**. Inspect the changes before selecting **Countersign contract**. The peer receives access only to submitted work matching their firm, case clearance and qualifications.
 
@@ -112,10 +112,10 @@ Prepare the coordinator and buyer-funding workspaces as above, and record the ac
 Pair the two private example deployments once. Substitute your workspace paths and paste the proposal execution when prompted.
 
 ```sh
-node examples/conveyancing/portal/proposal-transfer.mjs pair willow-funding/buyerfunding willow-private/coordinator
+node examples/house-buying/portal/proposal-transfer.mjs pair willow-funding/buyerfunding willow-private/coordinator
 read -r proposal_execution
-node examples/conveyancing/portal/proposal-transfer.mjs send willow-funding/buyerfunding willow-private/coordinator "$proposal_execution"
-node examples/conveyancing/portal/offer-worker.mjs willow-private/coordinator --open
+node examples/house-buying/portal/proposal-transfer.mjs send willow-funding/buyerfunding willow-private/coordinator "$proposal_execution"
+node examples/house-buying/portal/offer-worker.mjs willow-private/coordinator --open
 ```
 
 The transfer verifies the buyer-firm execution, its actor and the current business record. Only a signed proposal goes to the coordinator. Pairing stores the private transfer key in the buyer firm’s workspace and installs its public verification key at the coordinator. Repeating a transfer is safe. The worker prints the agreement execution ID. To reconnect a worker after a restart, pass that ID in place of `--open`.
@@ -134,8 +134,8 @@ The buyer-firm advice profile uses the PR-17 synthetic document index and local 
 
 ```sh
 node examples/build.mjs advisory
-node examples/conveyancing/knowledge/advice-check.mjs --prepare-portal willow-advice buyer-firm
-node examples/conveyancing/portal/build.mjs willow-advice/web
+node examples/house-buying/knowledge/advice-check.mjs --prepare-portal willow-advice buyer-firm
+node examples/house-buying/portal/build.mjs willow-advice/web
 ```
 
 For interactive use, start the local model at the address allowed by this profile and run the gateway in another terminal.
@@ -148,24 +148,24 @@ OLLAMA_HOST=127.0.0.1:49328 OLLAMA_NO_CLOUD=1 OLLAMA_MODELS="${FASTGENTIC_EXAMPL
 fastgentic sdk serve willow-advice/buyer-firm --port 49424 --web-assets willow-advice/web --principal-digests willow-advice/principal-digests.json --token-file willow-advice/operator.token
 ```
 
-Use the `buyer` or `buyer_firm` credential from `willow-advice/credentials`. Ask about mortgage funding as the buyer or select **Review deposit evidence** as the conveyancer. Select a source and version under the draft response to read the authorised passage. To reproduce the automated check, stop the interactive gateway and model first, then run `node examples/conveyancing/portal/advice-browser-check.mjs willow-advice`.
+Use the `buyer` or `buyer_firm` credential from `willow-advice/credentials`. Ask about mortgage funding as the buyer or select **Review deposit evidence** as the conveyancer. Select a source and version under the draft response to read the authorised passage. To reproduce the automated check, stop the interactive gateway and model first, then run `node examples/house-buying/portal/advice-browser-check.mjs willow-advice`.
 
 ### Agree a completion date
 
 Once both clients have given their availability and accepted the current offer, sign into the coordinator as the buyer or seller. Select **Refresh case**, then **Refresh completion dates**. Enter a case day within your recorded availability and choose **Propose completion day**. Each party can revise their suggestion until the two days match. Both conveyancers can refresh the dates to see the agreement. The coordinator records the agreed day against the accepted offer revision.
 
-For the short browser qualification, prepare a fresh coordinator directory and build its web assets as in the intake walkthrough. Run `node examples/conveyancing/portal/date-integration-check.mjs willow-private willow-date-screenshots`. It records synthetic signed availability, attempts an early agreement, then uses independent buyer, seller and conveyancer browser sessions. It requires no model server.
+For the short browser qualification, prepare a fresh coordinator directory and build its web assets as in the intake walkthrough. Run `node examples/house-buying/portal/date-integration-check.mjs willow-private willow-date-screenshots`. It records synthetic signed availability, attempts an early agreement, then uses independent buyer, seller and conveyancer browser sessions. It requires no model server.
 
 ### Send a countersigned question to the seller firm
 
 In the buyer-legal workspace, enter the request for the extension certificate under **Enquiry for the seller firm** before submitting the reviewed document. The independent reviewer sees the question alongside the findings and redlined document before countersigning. After the case operator collects the completed execution, use its original review execution ID for the handoff.
 
 ```sh
-node examples/conveyancing/portal/seller-prepare.mjs willow-seller-live --await-review
-node examples/conveyancing/portal/build.mjs willow-seller-live/web
-node examples/conveyancing/portal/enquiry-transfer.mjs pair willow-legal/buyerlegal willow-seller-live/sellerfirm
+node examples/house-buying/portal/seller-prepare.mjs willow-seller-live --await-review
+node examples/house-buying/portal/build.mjs willow-seller-live/web
+node examples/house-buying/portal/enquiry-transfer.mjs pair willow-legal/buyerlegal willow-seller-live/sellerfirm
 read -r review_execution
-node examples/conveyancing/portal/enquiry-transfer.mjs send willow-legal/buyerlegal willow-seller-live/sellerfirm "$review_execution"
+node examples/house-buying/portal/enquiry-transfer.mjs send willow-legal/buyerlegal willow-seller-live/sellerfirm "$review_execution"
 fastgentic sdk serve willow-seller-live/sellerfirm --port 49419 --web-assets willow-seller-live/web --principal-digests willow-seller-live/principal-digests.json --token-file willow-seller-live/operator.token
 ```
 
@@ -178,18 +178,18 @@ Pairing is a local operator action and keeps the signing key in the buyer firm's
 Once the simulated settlement clerk has reconciled the ledger and the clients have agreed a date, the operator prepares a request separately for each firm. Use the SHA-256 from that firm's verified case evidence for the accepted revision. In these commands `ROLE` is `buyer` or `seller`, and `REVISION` is the accepted offer revision.
 
 ```sh
-node examples/conveyancing/portal/exchange-authority.mjs request willow-private/coordinator ROLE REVISION FIRM_EVIDENCE_SHA256 request.json
+node examples/house-buying/portal/exchange-authority.mjs request willow-private/coordinator ROLE REVISION FIRM_EVIDENCE_SHA256 request.json
 ```
 
 Give the request to the intended conveyancer. In their authenticated coordinator workspace, select **Refresh case** and **Refresh completion dates**. Open the request using **Inspect approval request**, verify the case, revision, day and dossier digest, and select the corresponding `buyer-lawyer.pk8` or `seller-lawyer.pk8` from their private demo credentials. Choose **Sign exchange authority** and **Download signed authority**. Return the signed JSON to the local operator within five minutes.
 
 ```sh
-node examples/conveyancing/portal/exchange-authority.mjs deliver willow-private/coordinator ROLE REVISION FIRM_EVIDENCE_SHA256 signed-authority.json
+node examples/house-buying/portal/exchange-authority.mjs deliver willow-private/coordinator ROLE REVISION FIRM_EVIDENCE_SHA256 signed-authority.json
 ```
 
 The coordinator rechecks the dossier, role, case, current ledger, agreed day, signature and expiry. Replaying a verified decision returns the original receipt. The settlement driver exercises this same handoff for each party when run with `--browser-evidence`.
 
-A second qualified buyer conveyancer can use the `relief` credential in a fresh legal workspace. Run `node examples/conveyancing/portal/claim-race-check.mjs willow-legal` on a fresh workspace to test two independent claims on one review. The test starts the local legal model.
+A second qualified buyer conveyancer can use the `relief` credential in a fresh legal workspace. Run `node examples/house-buying/portal/claim-race-check.mjs willow-legal` on a fresh workspace to test two independent claims on one review. The test starts the local legal model.
 
 To see progress across roles, select **Watch shared progress** after refreshing a case. Returning to the tab or reconnecting reads the latest authorised snapshot. Watching stops after 24 reads or when you sign out. Select the control again to resume. The shared sequence counts public case changes. Firm-private findings and notes stay in the firm workspace.
 
@@ -199,7 +199,7 @@ To see progress across roles, select **Watch shared progress** after refreshing 
 In **Sale and dates**, sign in as the buyer or seller and refresh the case. Enter the earliest and latest acceptable case days and choose the matching personal signing key from `sale/credentials`. Select **Sign client instructions** and save the signed file. In the bundled visitor, save the downloaded file in `willow-visitor/instructions/` under its suggested filename within five minutes. The launcher submits it and the signed coordinator records the availability. For separately prepared workspaces use the following command.
 
 ```sh
-node examples/conveyancing/portal/record-instruction.mjs willow-visitor/sale/coordinator signed-instruction.json
+node examples/house-buying/portal/record-instruction.mjs willow-visitor/sale/coordinator signed-instruction.json
 ```
 
 The signature binds the case, client, availability and expiry. Replaying the identical instruction returns the existing record. Both clients can then propose a date within their own window.

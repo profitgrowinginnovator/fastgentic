@@ -56,7 +56,7 @@ run(
     "--locked",
     "--offline",
 )
-manifest = json.loads((root / "examples/conveyancing/human.json").read_bytes())
+manifest = json.loads((root / "examples/house-buying/human.json").read_bytes())
 runtime = registry / "human.wasm"
 run(wt, "strip", guest / "fastgentic-human.wasm", "-o", runtime)
 manifest["runtime"] = {
@@ -70,7 +70,7 @@ if not audited or not (app / "application.wasm").exists():
     run(
         compiler,
         "build",
-        root / "examples/conveyancing/application.json",
+        root / "examples/house-buying/application.json",
         registry,
         app,
     )

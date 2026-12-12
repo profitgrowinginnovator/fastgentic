@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "id": "conveyancing",
+  "id": "house-buying",
   "version": "0.1.0",
-  "description": "Six independent conveyancing workspaces with signed WASM, role credentials, human approvals, real local Gemma/embedding inference and a read-only operator explorer. Synthetic case and organisations.",
+  "description": "Buy a house through six independent workspaces: signed WASM, private participant credentials, human approvals, real local inference and an operator explorer. Synthetic case and organisations.",
   "platforms": [
     "macos-aarch64"
   ],

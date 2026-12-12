@@ -20,12 +20,12 @@ await buildExplorer(join(input,"inspection/web"));writeFileSync(join(input,"insp
 execFileSync(process.execPath,[join(root,"scripts/demos/export-factory.mjs"),input,out],{stdio:"inherit",timeout:600000});
 mkdirSync(join(out,"bin"));mkdirSync(join(out,"services"));copyFileSync(resolve(cli),join(out,"bin/fastgentic"));
 // Same source and engine as conveyancing; verified byte identity determines cache reuse.
-execFileSync(resolve(bun),["build","--compile","--trim","--no-compile-autoload-dotenv","--no-compile-autoload-bunfig","--no-compile-autoload-tsconfig","--no-compile-autoload-package-json","--disallow-code-generation-from-strings",join(root,"examples/showcase/prepared/worker.mjs"),"--outfile",join(out,"bin/explorer-worker")],{stdio:"inherit",timeout:180000});
+execFileSync(resolve(bun),["build","--compile","--trim","--no-compile-autoload-dotenv","--no-compile-autoload-bunfig","--no-compile-autoload-tsconfig","--no-compile-autoload-package-json","--disallow-code-generation-from-strings",join(root,"examples/house-buying/prepared/worker.mjs"),"--outfile",join(out,"bin/explorer-worker")],{stdio:"inherit",timeout:180000});
 writeFileSync(join(out,"services/factory.json"),JSON.stringify({kind:"workspace-factory",recipe:"factory.json"}));
 writeFileSync(join(out,"services/website.json"),JSON.stringify({kind:"execution-explorer"}));
 cpSync(join(resolve(release(),"../.."),"notices"),join(out,"notices"),{recursive:true});
 mkdirSync(join(out,"notices/bun"),{recursive:true});copyFileSync(resolve(notices),join(out,"notices/bun/LICENSE.md"));
-execFileSync(resolve(bun),["build",join(root,"examples/showcase/prepared/worker.mjs"),"--target=bun","--outfile",join(out,"notices/bun/worker.bundle.mjs")],{stdio:"inherit",timeout:180000});
+execFileSync(resolve(bun),["build",join(root,"examples/house-buying/prepared/worker.mjs"),"--target=bun","--outfile",join(out,"notices/bun/worker.bundle.mjs")],{stdio:"inherit",timeout:180000});
 const sha=path=>createHash("sha256").update(readFileSync(path)).digest("hex");
 writeFileSync(join(out,"runtime.json"),JSON.stringify({schema_version:1,kind:"prepared-demo-runtime",platform:"macos-arm64",binaries:Object.fromEntries(["fastgentic-host","fastgentic-compiler"].map(n=>[n,sha(join(out,"libexec/fastgentic",n))]))}));
 writeFileSync(join(out,"notices/bun/RELINK.md"),`The worker embeds Bun 1.4.5 and JavaScriptCore. See LICENSE.md for upstream notices and relinking instructions. Application source is worker.bundle.mjs. Bun source: https://github.com/oven-sh/bun/tree/bun-v1.4.5 . Follow upstream instructions to rebuild Bun with modified WebKit, then run: bun build --compile --trim --no-compile-autoload-dotenv --no-compile-autoload-bunfig --no-compile-autoload-tsconfig --no-compile-autoload-package-json --disallow-code-generation-from-strings worker.bundle.mjs --outfile explorer-worker .\n`);

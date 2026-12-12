@@ -1,7 +1,7 @@
 // The fixture is the only permitted evidence. Private buyer approval is separate from the MCP credential.
 import { appendFileSync } from "node:fs";
 import { join } from "node:path";
-import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
+import { recordInstaller } from "../house-buying/portal/record-installer.mjs";
 import { assistantListener } from "./assistant-listener.mjs";
 
 const address = "127.0.0.1:49551";

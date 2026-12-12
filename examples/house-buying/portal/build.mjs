@@ -9,7 +9,7 @@ const src = dirname(fileURLToPath(import.meta.url));
 const dest = process.argv[2];
 if (!dest)
   throw Error(
-    "Usage: node examples/conveyancing/portal/build.mjs OUTPUT_DIRECTORY",
+    "Usage: node examples/house-buying/portal/build.mjs OUTPUT_DIRECTORY",
   );
 mkdirSync(dest, { recursive: true });
 await sdk("esbuild").build({

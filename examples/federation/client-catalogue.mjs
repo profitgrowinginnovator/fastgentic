@@ -1,4 +1,4 @@
-import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
+import { recordInstaller } from "../house-buying/portal/record-installer.mjs";
 import { assistantListener } from "./assistant-listener.mjs";
 const specs = {
   compare_estate_offer: {

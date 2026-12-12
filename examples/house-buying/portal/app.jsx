@@ -444,7 +444,7 @@ function App() {
           )
         ) : (
           <>
-            <section aria-label="Guided conveyancing showcase">
+            <section aria-label="Guided House Buying demo">
               <h1>Buy a house. Experience the future of work.</h1>
               <p>
                 {showcaseCatalogue.people.length} participant perspectives,{" "}

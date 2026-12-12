@@ -26,7 +26,7 @@ try {
   const input = read(join(project, "input.json")),
     { case_id, original } = input;
   const { reviewed } = read(
-    join(root, "examples/conveyancing/buyerlegal/documents/editor.json"),
+    join(root, "examples/house-buying/buyerlegal/documents/editor.json"),
   );
   const host = (...args) => native(join(release(), "fastgentic-host"), args);
   const payload = (o) => {

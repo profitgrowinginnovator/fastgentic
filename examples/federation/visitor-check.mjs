@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
+import { approvedReviewEnquiries } from "../house-buying/portal/enquiry-delivery.mjs";
 import { query } from "./price-delivery.mjs";
 const [directory, bin, recovery] = process.argv.slice(2);
 if (
@@ -19,7 +19,7 @@ if (
     "Supply a newly prepared federated visitor and the public CLI bin directory",
   );
 const root = resolve(directory),
-  portal = "../conveyancing/portal/";
+  portal = "../house-buying/portal/";
 const firm = join(root, "funding/buyerfunding"),
   estate = join(root, "portfolio"),
   sale = join(root, "sale/coordinator");

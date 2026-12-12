@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { currentBuyerProposal } from "../conveyancing/portal/proposal-delivery.mjs";
+import { currentBuyerProposal } from "../house-buying/portal/proposal-delivery.mjs";
 
 const [source, execution, output, ...extra] = process.argv.slice(2);
 if (!source || !execution || !output || extra.length)

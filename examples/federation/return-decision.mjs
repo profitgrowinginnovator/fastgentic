@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { read } from "../travel/runtime.mjs";
 import { connectPeer } from "./peer-client.mjs";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 const [buyer, id, connection] = process.argv.slice(2);
 if (!connection || !/^local-[0-9]+-[0-9]+$/.test(id))
   throw Error(

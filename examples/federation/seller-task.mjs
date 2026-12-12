@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { read, write, sha } from "../travel/runtime.mjs";
-import { recordInstaller } from "../conveyancing/portal/record-installer.mjs";
+import { recordInstaller } from "../house-buying/portal/record-installer.mjs";
 import { provisionConnection } from "./seller-inbox.mjs";
 
 export const authorisedTaskResponse = `SELECT o.case_id,o.subject,o.review_task,o.revision,o.evidence,o.response_id,o.reason

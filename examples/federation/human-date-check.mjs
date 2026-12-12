@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { readFileSync, mkdirSync } from "node:fs";
-import { withGateway } from "../conveyancing/portal/browser-session.mjs";
-import { host } from "../conveyancing/deploy.mjs";
+import { withGateway } from "../house-buying/portal/browser-session.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { clientRoles } from "./client-terms.mjs";
 import { datePeers } from "./date-consent.mjs";
 import { query } from "./price-delivery.mjs";

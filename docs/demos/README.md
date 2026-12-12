@@ -49,15 +49,15 @@ Repeat prepare rehashes cached artifacts/models and repairs corrupt model object
 
 Use `--no-open` to print the URL without launching a browser. Manual use requires no Playwright/Chromium. Native prepared autoplay is not implemented; the separately qualified source autoplay uses Node/Playwright and remains linked from each source README. A brief tour is not the complete approximately 50-minute conveyancing journey.
 
-For conveyancing, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials conveyancing SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication. Operator/gateway bearer tokens are ephemeral and are reissued after restart; retrieve the current operator credential again while the session is running. Durable participant signing identities, role grants, case state and artifact pins are retained.
+For conveyancing, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication. Operator/gateway bearer tokens are ephemeral and are reissued after restart; retrieve the current operator credential again while the session is running. Durable participant signing identities, role grants, case state and artifact pins are retained.
 
 `doctor` reports the verified installation path. Synthetic upload documents are under `files/samples/contract` and `files/samples/case` in the conveyancing installation. Client signing keys remain in the private session's `workspace/sale/credentials/ROLE.pk8`, never in published artifacts. Use the original signing form, then import its downloaded JSON through the declared action:
 
 ```sh
-fastgentic demo actions conveyancing
-fastgentic demo action conveyancing SESSION_ID import-instruction --input buyer-instruction.json
-fastgentic demo action conveyancing SESSION_ID lawyer-request --input request.json --output pinned-request.json
-fastgentic demo action conveyancing SESSION_ID import-legal-authority --input buyer-exchange-authority.json
+fastgentic demo actions house-buying
+fastgentic demo action house-buying SESSION_ID import-instruction --input buyer-instruction.json
+fastgentic demo action house-buying SESSION_ID lawyer-request --input request.json --output pinned-request.json
+fastgentic demo action house-buying SESSION_ID import-legal-authority --input buyer-exchange-authority.json
 ```
 
 `request.json` names a role and accepted revision, for example `{"role":"buyer","revision":1}`. A pinned request is unsigned: the client must inspect and sign it in the original portal with their own key. Importing a file never creates approval. The existing carrier delivers only verified completed human operations and records receipts in the private session.

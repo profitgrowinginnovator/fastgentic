@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 import { once } from "node:events";
 import { services } from "../services.mjs";
 import { assets, read, write, release, sha } from "../travel/runtime.mjs";
-import { prepareVisitor } from "../conveyancing/portal/workbench.mjs";
-import { serveVisitor, workspaces } from "../conveyancing/portal/visitor.mjs";
+import { prepareVisitor } from "../house-buying/portal/workbench.mjs";
+import { serveVisitor, workspaces } from "../house-buying/portal/visitor.mjs";
 import { prepareObserver, inspectionDeployment } from "../explorer/prepare.mjs";
 import { buildExplorer } from "../explorer/build.mjs";
 import { serveExplorer } from "../explorer/adapter.mjs";
-import { startLegalModel } from "../conveyancing/buyerlegal/model.mjs";
-import { startAdviceModels } from "../conveyancing/knowledge/model.mjs";
+import { startLegalModel } from "../house-buying/buyerlegal/model.mjs";
+import { startAdviceModels } from "../house-buying/knowledge/model.mjs";
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 async function run(script, ...args) {
   const owned = services();
@@ -153,7 +153,7 @@ export async function startShowcase(
           join(
             repo,
             tour
-              ? "examples/conveyancing/portal/workbench-browser-check.mjs"
+              ? "examples/house-buying/portal/workbench-browser-check.mjs"
               : "examples/federation/visitor-check.mjs",
           ),
           root,
@@ -214,7 +214,7 @@ export async function startShowcase(
         if (!autoplay || tour) {
           const carrier = await procs.launch(
             process.execPath,
-            [join(repo, "examples/showcase/transport.mjs"), root],
+            [join(repo, "examples/house-buying/transport.mjs"), root],
             { stdio: ["ignore", "inherit", "inherit", "ipc"] },
             "SIGINT",
           );
@@ -289,7 +289,7 @@ if (
     )
   )
     throw Error(
-      "Usage: node examples/showcase/start.mjs NEW_DIRECTORY [--resume] [--without-models] [--autoplay] [--headless] [--tour] [--pause-at-review] [--exit-after-autoplay]",
+      "Usage: node examples/house-buying/start.mjs NEW_DIRECTORY [--resume] [--without-models] [--autoplay] [--headless] [--tour] [--pause-at-review] [--exit-after-autoplay]",
     );
   await startShowcase(directory, {
     resume: flags.includes("--resume"),

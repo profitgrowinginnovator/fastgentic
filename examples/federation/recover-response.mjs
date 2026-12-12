@@ -3,7 +3,7 @@ import { ownedEvidenceReview } from "./owned-evidence-review.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 export async function recoverResponse(buyer, execution) {
   const workspace = join(buyer, ".fastgentic/fixture");

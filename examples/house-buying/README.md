@@ -1,17 +1,17 @@
-# Local conveyancing showcase
+# House Buying demo
 
 ## Prepared native website
 
 Check the [current native qualification status](../../docs/demos/status.md) before using the download path. Matching authenticated artifacts and the public prepare/run browser test must pass before this is presented as a supported native preview. Use its compatible CLI installer on Apple Silicon macOS, with Ollama 0.40.21, 16 GB RAM and at least 8 GB free disk. Normal manual use needs no Node, Python, Bun installation, Rust/WASI toolchain or checkout. The standalone domain worker embeds its JavaScript engine; the generic CLI/factory/gateways are Rust.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/showcase/demo.json
-fastgentic demo run conveyancing
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/house-buying/demo.json
+fastgentic demo run house-buying
 ```
 
-The website opens with six independent workspaces and an operator inspector link. Read each participant's private credential with `fastgentic demo credentials conveyancing SESSION_ID --role sale/buyer --show` (replace the audience/role as needed), using independent browser profiles. Gemma plus embeddings contain 3,384,764,363 bytes before shared-cache reuse; licence/download consent is interactive. The exact qualified metadata is shipped because the upstream Gemma `latest` tag changed; weights remain pinned, real manufacturer downloads.
+The website opens with six independent workspaces and an operator inspector link. Read each participant's private credential with `fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show` (replace the audience/role as needed), using independent browser profiles. Gemma plus embeddings contain 3,384,764,363 bytes before shared-cache reuse; licence/download consent is interactive. The exact qualified metadata is shipped because the upstream Gemma `latest` tag changed; weights remain pinned, real manufacturer downloads.
 
-See the [session, credentials, signing, upload samples, update and resume guide](../../docs/demos/README.md). New runs create new cases; `demo run conveyancing --resume SESSION_ID` retains original pins and ports. Certificates expire after four hours and are never silently renewed. Native autoplay is not implemented. The separately qualified source autoplay below uses Node/Playwright; a short tour is not the complete approximately 50-minute scenario.
+See the [session, credentials, signing, upload samples, update and resume guide](../../docs/demos/README.md). New runs create new cases; `demo run house-buying --resume SESSION_ID` retains original pins and ports. Certificates expire after four hours and are never silently renewed. Native autoplay is not implemented. The separately qualified source autoplay below uses Node/Playwright; a short tour is not the complete approximately 50-minute scenario.
 
 
 This is an isolated synthetic transaction. It sends no money, registers no property and needs no paid service. Human approvals are real authenticated actions on fictional evidence. Autoplay labels its synthetic participants. Local Gemma inference is actual inference; recorded replay is a separate read-only facility.
@@ -23,14 +23,14 @@ Install locked JavaScript dependencies in `sdk`, `examples/federation`, and `exa
 From the repository root:
 
 ```sh
-node examples/showcase/start.mjs target/my-house-session
+node examples/house-buying/start.mjs target/my-house-session
 ```
 
 Choose a new directory for each visitor. The command builds signed applications and infrastructure, verifies model assets, prepares independent stores and identities, starts the workspaces and read-only operator explorer, and prints their local URLs and private credential-file locations. First preparation is substantially longer than a resumed start. Keep credentials local; never copy the session directory into a public static server. In the portal choose a perspective, then use that role's credential. Perspective selection itself grants no authority.
 
 ```sh
-node examples/showcase/start.mjs target/my-house-session --resume
-node examples/showcase/start.mjs target/another-house-session --autoplay
+node examples/house-buying/start.mjs target/my-house-session --resume
+node examples/house-buying/start.mjs target/another-house-session --autoplay
 ```
 
 Autoplay opens Chromium and uses the actual browser qualification journey. Its actions are synthetic human decisions using normal role credentials; it does not edit business tables. Use the visible pause/resume controls to stop before the next operation. “Take over” pauses the synthetic actors so you can open that workspace with your own issued role credential. Divergent choices can stop the deterministic tour; inspect the error and use `--resume` on that retained directory to continue manually. Use `--headless` for automated qualification. A resumed session cannot rerun autoplay. `--without-models` is for inspecting existing data only; model-backed actions require the local model services.
@@ -48,9 +48,9 @@ New launcher sessions use a labelled two-hour synthetic profile lifetime, bounde
 Trusted local presenters can select independently replayable branches with the bounded catalogue runner:
 
 ```sh
-node examples/showcase/scenario.mjs withdrawal target/withdrawal-session
-node examples/showcase/scenario.mjs unresponsive-conveyancer target/sla-session
-node examples/showcase/scenario.mjs malicious-document target/injection-session
+node examples/house-buying/scenario.mjs withdrawal target/withdrawal-session
+node examples/house-buying/scenario.mjs unresponsive-conveyancer target/sla-session
+node examples/house-buying/scenario.mjs malicious-document target/injection-session
 ```
 
 `scenarios.json` records exact checks and invariants. Each command requires a new output directory and journals synthetic intent/outcome. These are qualification branches, not prerecorded case outcomes. The full combined path uses the five-role workbench/autoplay journey. Missing certificate, covenant, gift, renegotiation and conflicting dates occur in that journey. The CLI does not alter a running visitor's business tables.
@@ -68,7 +68,7 @@ python3 scripts/pr20-bootstrap-source.py target/my-source-runtime
 export FASTGENTIC_RELEASE_LIB="$PWD/target/my-source-runtime/libexec/fastgentic"
 export FASTGENTIC_QUALIFICATION_MANIFEST="$PWD/target/my-source-runtime/runtime.json"
 export PATH="$PWD/target/my-source-runtime/bin:$PATH"
-node examples/showcase/start.mjs target/my-house-session
+node examples/house-buying/start.mjs target/my-house-session
 ```
 
 The bootstrap reuses the existing PR-13 source packaging workflow, builds the base infrastructure and registry, and checksums a separate local source pair. Initial locked Cargo downloads are allowed; use `--offline` when those dependencies are already cached. Node's locked dependencies and the pinned toolchain/model prerequisites above are still required. It does not publish or install anything globally. The historical-cache staging helper is an optional alternative, not a prerequisite.
@@ -77,4 +77,4 @@ For CI, `--exit-after-autoplay` exits after the selected tour with success only 
 
 The five primary role credentials live in the current session's private directories. For **Sale and dates**, use `sale/credentials/buyer`, `seller`, `buyer_firm`, `seller_firm` or `estate_agent`. A different workspace has a different audience: use its own `credentials` directory, for example `funding/credentials/buyer` or `seller/credentials/seller`. Never reuse a firm's credential at another firm. Contract review uses `legal/credentials/reviewer` and a separate `legal/credentials/peer`; the presenter can open the original review with the serving `legal/operator.token`. Keep those contexts separate so independent review remains independent.
 
-Manual client instructions use each client's own `sale/credentials/ROLE.pk8` file in the signing form. Save the resulting `ROLE-instruction.json` into the session's `instructions` directory; the launcher verifies and delivers it. Financial and legal authorities similarly use the explicitly signed handoffs described in the [operation contracts](../conveyancing/README.md#operation-and-event-contracts). Do not edit a database or forge an acknowledgement. Manual launch starts a bounded approved-message carrier. It delivers completed review enquiries, price proposals, estate circulations, explicit client price/date instructions, signed readiness and completed lifecycle milestones through the same independent A2A clients and signed receivers. It also collects existing reviewed evidence for human funding decisions. It never circulates, accepts, clears or signs on behalf of a person. The private `transport-audit.jsonl` records delivery intent and verified receipts; unconfirmed delivery is visible and bounded to three attempts with the same recipient idempotency key. Diagnostic details remain in the private session directory. The carrier stops after four hours or 128 delivery attempts; resume the session to continue. Full autoplay uses its separately qualified explicit clients. These are local per-request workers, not an always-on public A2A gateway.
+Manual client instructions use each client's own `sale/credentials/ROLE.pk8` file in the signing form. Save the resulting `ROLE-instruction.json` into the session's `instructions` directory; the launcher verifies and delivers it. Financial and legal authorities similarly use the explicitly signed handoffs described in the [operation contracts](../house-buying/README.md#operation-and-event-contracts). Do not edit a database or forge an acknowledgement. Manual launch starts a bounded approved-message carrier. It delivers completed review enquiries, price proposals, estate circulations, explicit client price/date instructions, signed readiness and completed lifecycle milestones through the same independent A2A clients and signed receivers. It also collects existing reviewed evidence for human funding decisions. It never circulates, accepts, clears or signs on behalf of a person. The private `transport-audit.jsonl` records delivery intent and verified receipts; unconfirmed delivery is visible and bounded to three attempts with the same recipient idempotency key. Diagnostic details remain in the private session directory. The carrier stops after four hours or 128 delivery attempts; resume the session to continue. Full autoplay uses its separately qualified explicit clients. These are local per-request workers, not an always-on public A2A gateway.

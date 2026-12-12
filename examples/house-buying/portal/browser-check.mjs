@@ -6,7 +6,7 @@ import { recordGatewayTrace } from "./browser-trace.mjs";
 import { withGateway } from "./browser-session.mjs";
 if (!process.argv[2])
   throw Error(
-    "Usage: node examples/conveyancing/portal/browser-check.mjs PRIVATE_WORKSPACE",
+    "Usage: node examples/house-buying/portal/browser-check.mjs PRIVATE_WORKSPACE",
   );
 const work = resolve(process.argv[2]);
 await withGateway(work, "coordinator", async (url, browser) => {

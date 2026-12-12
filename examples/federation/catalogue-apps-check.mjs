@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 import { query } from "./price-delivery.mjs";
 import { appsClient, js, mimeType } from "./apps-host.mjs";

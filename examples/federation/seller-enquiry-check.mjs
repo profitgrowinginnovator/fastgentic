@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { deployFirm, host } from "../conveyancing/deploy.mjs";
+import { deployFirm, host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 const work = mkdtempSync(join(tmpdir(), "fastgentic-seller-a2a-"));
 const dir = join(work, "seller"),
@@ -24,7 +24,7 @@ const dir = join(work, "seller"),
   address = "127.0.0.1:49539",
   origin = "http://" + address;
 const source = fileURLToPath(
-  new URL("../conveyancing/sellerfirm/", import.meta.url),
+  new URL("../house-buying/sellerfirm/", import.meta.url),
 );
 const inbox = sellerInbox(
   tenant,

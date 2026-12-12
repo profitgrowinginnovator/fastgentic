@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 import { authorisedTaskResponse } from "./seller-task.mjs";
 

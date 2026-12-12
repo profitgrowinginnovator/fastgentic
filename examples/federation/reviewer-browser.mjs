@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { mkdirSync, readFileSync } from "node:fs";
-import { withGateway } from "../conveyancing/portal/browser-session.mjs";
+import { withGateway } from "../house-buying/portal/browser-session.mjs";
 export async function reviewInBrowser(buyer, prompt, choice) {
   const workspace = dirname(buyer);
   await withGateway(workspace, "buyerlegal", async (url, browser) => {

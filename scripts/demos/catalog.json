@@ -14,8 +14,8 @@
   ],
   "demos": [
     {
-      "id": "conveyancing",
-      "manifest": "examples/showcase/demo.json",
+      "id": "house-buying",
+      "manifest": "examples/house-buying/demo.json",
       "builder": {
         "script": "scripts/demos/conveyancing-source.mjs",
         "arguments": [

@@ -7,7 +7,7 @@ import { read, write } from "../travel/runtime.mjs";
 import {
   acknowledgement,
   readinessSchema,
-} from "../conveyancing/coordinator/readiness-message.mjs";
+} from "../house-buying/coordinator/readiness-message.mjs";
 import { query } from "./price-delivery.mjs";
 export function acknowledge(work, role, proof) {
   const app = { buyer: "buyerfunding", seller: "sellerfirm" }[role];

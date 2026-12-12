@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { query } from "../federation/price-delivery.mjs";
 import { watchTransport, pendingDeliveries } from "./transport.mjs";
 const root = resolve(process.argv[2] ?? "");

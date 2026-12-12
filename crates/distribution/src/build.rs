@@ -229,7 +229,7 @@ fn assemble(
     }
     for source in [
         Path::new("examples/travel"),
-        Path::new("examples/conveyancing/buyerfunding"),
+        Path::new("examples/house-buying/buyerfunding"),
     ] {
         let out = lib
             .join("examples")

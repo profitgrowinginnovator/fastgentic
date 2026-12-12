@@ -1,5 +1,5 @@
 import { connectPeer } from "./peer-client.mjs";
-import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
+import { approvedReviewEnquiries } from "../house-buying/portal/enquiry-delivery.mjs";
 const [buyer, task, connection] = process.argv.slice(2);
 if (!connection)
   throw Error(

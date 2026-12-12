@@ -131,7 +131,7 @@ try:
                 raise RuntimeError("Concurrent sessions reused a credential")
             stop(other)
             first_network = (entry, session, record)
-        if demo == "conveyancing":
+        if demo == "house-buying":
             conveyancing_live = (child, entry, session, record)
             continue
         if demo == "travel":
@@ -143,7 +143,7 @@ try:
             if restored != peer_record or retained != peer_session:
                 raise RuntimeError("Conveyancing resume changed its original pins after travel preparation")
             stop(restarted)
-            print(json.dumps({"demo":"conveyancing","passed":True,"repeat_prepare":"verified-cache",
+            print(json.dumps({"demo":"house-buying","passed":True,"repeat_prepare":"verified-cache",
                               "concurrent_with_travel":True,"original_pin_resume":True,
                               "commit":peer_record["commit"],"installation":peer_record["installation"]}),flush=True)
         stop(child)

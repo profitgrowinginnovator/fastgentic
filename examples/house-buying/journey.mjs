@@ -8,7 +8,7 @@ process.umask(0o077);
 const [out, variant = "both"] = process.argv.slice(2);
 if (!out || !["baseline", "revised", "both"].includes(variant))
   throw Error(
-    "Usage: node examples/conveyancing/journey.mjs NEW_DIRECTORY [baseline|revised|both]",
+    "Usage: node examples/house-buying/journey.mjs NEW_DIRECTORY [baseline|revised|both]",
   );
 const dir = resolve(out),
   src = fileURLToPath(new URL("./", import.meta.url));

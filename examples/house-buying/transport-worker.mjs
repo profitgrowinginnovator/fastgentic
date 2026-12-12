@@ -12,8 +12,8 @@ import { decisionPeers } from "../federation/estate-consent.mjs";
 import { datePeers } from "../federation/date-consent.mjs";
 import { milestonePeer } from "../federation/milestone-receipt.mjs";
 import { relayReadiness } from "../federation/relay-readiness.mjs";
-import { approvedReviewEnquiries } from "../conveyancing/portal/enquiry-delivery.mjs";
-import { currentBuyerProposal } from "../conveyancing/portal/proposal-delivery.mjs";
+import { approvedReviewEnquiries } from "../house-buying/portal/enquiry-delivery.mjs";
+import { currentBuyerProposal } from "../house-buying/portal/proposal-delivery.mjs";
 import { connectPeer } from "../federation/peer-client.mjs";
 
 export async function carry(root, kind, role, id, extra) {

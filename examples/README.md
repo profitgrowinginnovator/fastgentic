@@ -1,14 +1,14 @@
 # Run the examples
 
-Install the public CLI following the [installation instructions](../README.md#install-and-run-locally). Check `fastgentic doctor` in each terminal.
+Install the public CLI following the [installation instructions](../README.md#install-fastgentic). Check `fastgentic doctor` in each terminal.
 
 ## Travel disruption assistant
 
 Run the bundled travel template to compare a train and a flight against the employer’s policy. [Install, run and test the signed flow](travel/README.md)
 
-## Conveyancing and revised funding
+## House Buying demo
 
-A survey changes the proposed sale price by £10,000. Use the buyer firm's signed record application to see which funding evidence still applies after a restart. [Run the short funding check or the multi-firm Willow Avenue journey](conveyancing/README.md).
+Buy a house through a full website with buyer, seller, both firms and estate agent perspectives. Review documents, negotiate a price, research cited advice and make independent signed decisions. [Open the House Buying demo](house-buying/README.md).
 
 ## Network incident demo
 
@@ -115,7 +115,6 @@ Choose one row. From the repository root, run its **prepare** command once. The 
 | ------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AI invoice   | `node examples/prepare.mjs invoice-ai demo-assess`    | Seeds the policy index and assesses a synthetic invoice for 6400 using retrieval and local inference. Start Ollama first (below).                             |
 | MCP server   | `node examples/invoice/serve-mcp.mjs demo-mcp-server` | Exposes the signed invoice tool to an MCP client on loopback port 49408.                                                                                      |
-| Conveyancing | `node examples/prepare.mjs conveyancing demo-case`    | Runs the model and suspends the case at the review-case human task. Start Ollama first. [Reviewer workspace and document workflow](../docs/evidence/PR-09.md) |
 
 ### Look up a network node and delegate across applications
 
@@ -173,6 +172,6 @@ The setup script installs the development toolchain under `~/.cache/fastgentic/p
 
 The [SDK release quickstart](../docs/sdk/release-quickstart.md) starts a local development endpoint from the macOS arm64 companion archive. It bundles the signed-profile network and onboarding WASMs and the npm tarballs. The headless example invokes it from Node. The React example invokes it from a browser. The React Native screen currently has iOS and Android JavaScript bundle checks.
 
-## PR-20 local showcase and generic inspection
+## House Buying and execution inspection
 
-See [launch, resume and reset instructions](showcase/README.md), [presenter scenes](showcase/presenter.md), and [local/public deployment boundaries](showcase/deployment.md). The [generic explorer](explorer/README.md) and [scenario manifests](scenarios) also run against signed invoice and network applications. Exact qualification and measured limits are recorded in [PR-20](../docs/evidence/PR-20.md).
+See [launch, resume and reset instructions](house-buying/README.md), [presenter scenes](house-buying/presenter.md), and [local/public deployment boundaries](house-buying/deployment.md). The [generic explorer](explorer/README.md) and [scenario manifests](scenarios) also run against signed invoice and network applications. Exact qualification and measured limits are recorded in [PR-20](../docs/evidence/PR-20.md).

@@ -12,8 +12,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { installLegalLeases } from "./readiness-lease.mjs";
-const src = new URL("../conveyancing/coordinator/", import.meta.url),
-  portal = new URL("../conveyancing/portal/", import.meta.url);
+const src = new URL("../house-buying/coordinator/", import.meta.url),
+  portal = new URL("../house-buying/portal/", import.meta.url);
 const stage = mkdtempSync(join(tmpdir(), "fastgentic-readiness-lease-")),
   db = new DatabaseSync(":memory:");
 try {

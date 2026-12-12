@@ -15,7 +15,7 @@ import { join } from "node:path";
 import {
   addOfferCoordination,
   addPeerProposal,
-} from "../conveyancing/portal/offer-coordination.mjs";
+} from "../house-buying/portal/offer-coordination.mjs";
 import { addEstateConsent } from "./estate-consent.mjs";
 const stage = mkdtempSync(join(tmpdir(), "fg-estate-consent-"));
 const db = new DatabaseSync(":memory:");

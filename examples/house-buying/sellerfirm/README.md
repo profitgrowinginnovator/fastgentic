@@ -5,7 +5,7 @@ The seller holds the certificate, the seller conveyancer reviews the response, a
 From a source checkout with the conveyancing and travel assets prepared, run:
 
 ```sh
-node examples/conveyancing/sellerfirm/check.mjs
+node examples/house-buying/sellerfirm/check.mjs
 ```
 
 The check creates two signed components, performs two rounds of enquiry, verifies the audit count in the seller's own store, and removes its temporary directory. Evidence bytes are synthetic. The local operator supplies the identities. The buyer-firm inbox exercises a bound actor in this example.

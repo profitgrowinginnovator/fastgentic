@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { read } from "../travel/runtime.mjs";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 export async function publishResponseTask(buyer, execution) {
   const deployment = read(join(buyer, "deployment.json"));
   const directory = join(buyer, ".fastgentic/fixture");

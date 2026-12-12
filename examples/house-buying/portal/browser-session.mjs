@@ -1,4 +1,4 @@
-import { attachAutoplay } from "../../showcase/autoplay.mjs";
+import { attachAutoplay } from "../../house-buying/autoplay.mjs";
 // Exercise independent authenticated browser contexts using the actual signed deployment.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";

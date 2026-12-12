@@ -17,7 +17,7 @@ process.env.FASTGENTIC_DEMO_PORTS=JSON.stringify({...launch.ports,p49328:launch.
 process.env.PATH=join(launch.assets,"bin")+":"+process.env.PATH;
 const sha=path=>createHash("sha256").update(readFileSync(path)).digest("hex");
 const before=sha(join(workspace,"web/app.js"));
-const {bundleVisitor}=await import("../../examples/conveyancing/portal/workbench.mjs");
+const {bundleVisitor}=await import("../../examples/house-buying/portal/workbench.mjs");
 await bundleVisitor(workspace);
 assert.equal(sha(join(workspace,"web/app.js")),before,"Qualification must not change the prepared frontend");
 execFileSync(process.execPath,[join(root,"examples/federation/visitor-check.mjs"),workspace,join(launch.assets,"bin"),recovery],{stdio:"inherit",timeout:3600000});

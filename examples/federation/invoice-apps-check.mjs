@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { appsClient, js, mimeType } from "./apps-host.mjs";
-import { host } from "../conveyancing/deploy.mjs";
+import { host } from "../house-buying/deploy.mjs";
 import { read } from "../travel/runtime.mjs";
 import { native, release } from "../travel/runtime.mjs";
 const sdk = createRequire(new URL("../../sdk/package.json", import.meta.url));

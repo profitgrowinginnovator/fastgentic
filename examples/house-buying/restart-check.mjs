@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { readFileSync, existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { startWorkbench } from "../conveyancing/portal/visitor.mjs";
+import { startWorkbench } from "../house-buying/portal/visitor.mjs";
 import { services } from "../services.mjs";
 const root = resolve(process.argv[2]),
   work = join(root, "legal"),
