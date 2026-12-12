@@ -13,6 +13,7 @@ use std::{
 mod build;
 mod codeql;
 mod publish;
+mod qualification;
 mod sdk;
 mod service_check;
 mod signing;
@@ -43,6 +44,14 @@ struct Cli {
 enum Action {
     /// Require this exact main commit's successful /language:rust upload.
     WaitCodeql,
+    /// Run the real prepared website journeys with owned native workers.
+    QualifyDemos {
+        packages: PathBuf,
+        #[arg(long)]
+        demo: Option<String>,
+        #[arg(long)]
+        cli: Option<PathBuf>,
+    },
     /// Verify the existing release identity before expensive qualification.
     CheckSigning,
     /// Sign and verify the complete native asset set with the existing identity.
@@ -182,6 +191,11 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 fn main() -> Result<()> {
     match Cli::parse().action {
         Action::WaitCodeql => codeql::wait(),
+        Action::QualifyDemos {
+            packages,
+            demo,
+            cli,
+        } => qualification::qualify(&packages, demo.as_deref(), cli.as_deref()),
         Action::CheckSigning => signing::preflight(),
         Action::Sign { directory, version } => {
             supported_version(&version)?;

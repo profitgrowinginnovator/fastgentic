@@ -923,6 +923,7 @@ dependencies = [
  "sha2 0.11.3",
  "tar",
  "tempfile",
+ "tokio",
  "zip",
 ]
 
