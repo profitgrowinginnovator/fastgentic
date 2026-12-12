@@ -1,0 +1,4 @@
+   Compiling fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.00s
+     Running `target/debug/fastgentic-distribution inspect-payload archive /private/tmp/fastgentic-qualified-main046-payload.tar.gz --embedded-in /private/tmp/fastgentic-main34-public-house/asset/fastgentic-aarch64-apple-darwin`
+{"expanded_bytes":174569698,"mode":"archive","passed":true,"stage":"payload-inspection"}

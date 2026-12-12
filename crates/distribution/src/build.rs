@@ -476,18 +476,13 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
         native.join(format!("fastgentic-release-installer{suffix}")),
         &output,
     )?;
-    let python = if cfg!(windows) { "python" } else { "python3" };
-    // This invocation is the build-side artifact inspector and never joins the payload.
-    run(Command::new(python)
-        .args(["scripts/distribution/inspect_payload.py", "archive"])
-        .arg(&payload)
-        .arg("--embedded-in")
-        .arg(&output))?;
+    inspect::inspect("archive", &payload, Some(&output))?;
     if target == LINUX {
         run(Command::new("bash")
             .arg("scripts/distribution/clean-linux.sh")
             .arg(&output)
-            .arg(&release))?;
+            .arg(&release)
+            .env("FASTGENTIC_DISTRIBUTION", std::env::current_exe()?))?;
     }
     run(Command::new(&output).arg("--version"))?;
     run(Command::new(&output).arg("doctor"))?;

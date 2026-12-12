@@ -2,6 +2,7 @@
 # Run the final self-extracting ELF and its child processes in a networkless scratch image.
 set -euo pipefail
 engine=${CONTAINER_ENGINE:-docker}
+distribution=$(realpath "${FASTGENTIC_DISTRIBUTION:-target/debug/fastgentic-distribution}")
 asset=$(realpath "${1:?usage: clean-linux.sh INSTALLER RELEASE_TREE}")
 release=$(realpath "${2:?release tree required to discover qualified ELF dependencies}")
 stage=$(mktemp -d)
@@ -41,7 +42,7 @@ ENTRYPOINT ["/bin/strace","-f","-qq","-s","512","-e","trace=execve,execveat","-o
 EOF
 "$engine" build --network none -t "$image" "$stage"
 "$engine" save -o "$stage/image.tar" "$image"
-python3 "$(dirname "$0")/inspect_payload.py" image "$stage/image.tar"
+"$distribution" inspect-payload image "$stage/image.tar"
 mkdir "$stage/work"
 chmod 1777 "$stage/work"
 trace_check() {
@@ -91,7 +92,7 @@ run "$project" package application.wasm --target oci -o release.oci
 
 # The harness provisions the public trust anchor outside the networkless container.
 cp "$stage/work/example/.fastgentic/development.pub.pem" "$stage/work/trust.pem"
-release_id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["manifests"][0]["digest"].split(":")[1])' "$stage/work/example/release.oci/index.json")
+release_id=$("$distribution" oci-release-id "$stage/work/example/release.oci")
 run /work install /work/example/release.oci /work/site/releases --trust /work/trust.pem
 run /work site /work/site activate "$release_id"
 run /work site /work/site run active caller echo hello.echo@1 /work/example/input.json | tee "$stage/before.log"
@@ -102,18 +103,7 @@ test "${#pin}" = 64
 run /work site /work/backup restore /work/restored "$pin"
 run /work site /work/restored run active caller echo hello.echo@1 /work/example/input.json | tee "$stage/after.log"
 grep -Fq '"status": "completed"' "$stage/after.log"
-python3 - "$stage/work" <<'CHECK'
-import sqlite3
-import sys
-from pathlib import Path
-
-for name, expected in [("site", 1), ("restored", 2)]:
-    path = Path(sys.argv[1]) / name / "state/executions.sqlite"
-    with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
-        count = db.execute("select count(*) from executions").fetchone()[0]
-        assert count == expected, (name, count, expected)
-    print(name, "independent execution count", count)
-CHECK
+"$distribution" check-install-state "$stage/work"
 
 if [[ -n ${3:-} ]]; then
   cp -R "$3" "$stage/work/cloud"
@@ -121,5 +111,5 @@ if [[ -n ${3:-} ]]; then
   run /work/cloud deploy application.wasm --target gcp --dry-run
   "$engine" build --platform linux/amd64 -t "$image" "$stage/work/cloud/image"
   "$engine" save -o "$stage/production.tar" "$image"
-  python3 "$(dirname "$0")/inspect_payload.py" image "$stage/production.tar"
+  "$distribution" inspect-payload image "$stage/production.tar"
 fi

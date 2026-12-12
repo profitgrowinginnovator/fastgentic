@@ -116,9 +116,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: "3.13"
       # The two original seed archives already contain their native tools.
       - name: Restore the signed installer containing native WAC and wasm-tools
         if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-unknown-linux-gnu'
@@ -144,8 +141,6 @@ jobs:
         with:
           name: cloud-ingress-amd64
           path: target/cloud-tools
-      - name: Validate the artifact inspection test fixtures
-        run: python scripts/distribution/test_inspect_payload.py
       # These are compilation caches, never qualification receipts. Every restored
       # installer still executes the native checks below against its current inputs.
       - name: Restore native Rust compilation outputs
@@ -166,6 +161,9 @@ jobs:
           restore-keys: |
             native-rust-v1-${{ matrix.target }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
             native-rust-v1-${{ matrix.target }}-
+      - name: Validate native release orchestration and artifact inspection fixtures
+        id: native-unit-tests
+        run: cargo test --locked -p fastgentic-distribution --bin fastgentic-distribution
       - name: Install Linux execution tracer
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: sudo apt-get update -qq && sudo apt-get install -y strace
@@ -173,7 +171,7 @@ jobs:
         id: native-build
         run: cargo run --locked -p fastgentic-distribution -- build ${{ matrix.target }} ${{ needs.version.outputs.version }}
       - name: Preserve compilation work before later qualification steps
-        if: always() && steps.native-rust-cache.outcome == 'success' && (steps.native-build.outcome == 'success' || steps.native-build.outcome == 'failure') && steps.native-rust-cache.outputs.cache-hit != 'true'
+        if: always() && steps.native-rust-cache.outcome == 'success' && (steps.native-build.outcome == 'success' || steps.native-build.outcome == 'failure' || steps.native-unit-tests.outcome == 'failure') && steps.native-rust-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -294,7 +292,7 @@ jobs:
         run: node examples/models.mjs both
       - name: Exercise real websites, native backends, role denial and local models
         if: steps.public-demo-cache.outputs.cache-hit != 'true'
-        run: python3 scripts/demos/qualify.py target/demo-packages
+        run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages
       - name: Wait for the complete Rust CodeQL configuration
         env:
           GH_TOKEN: ${{ github.token }}

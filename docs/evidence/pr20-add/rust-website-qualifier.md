@@ -44,7 +44,21 @@ The successful fresh case used `target/demo-travel-policy-receipt-package`.
 The Travel journey ran before the additional cancellation checks; the real
 cancellation path was then tested independently against the native factory.
 
-House Buying's full journey through this replacement and the other native platform
-paths still require qualification. The CI switch from `scripts/demos/qualify.py`
-remains pending that full-path result. This does not establish public GitHub demo
-acceptance, six-platform website support or a published 0.3.0 release.
+House Buying's full journey subsequently passed through the Rust replacement with
+fresh current-source artifacts and the 120-second review deadline. The first legal
+review returned waiting with no failure in 9,765 ms. The unchanged drivers checked
+five-party intake, browser signatures, gift denial, tracked DOCX review/revision,
+independent countersignatures, real cited model retrieval, gateway restart,
+inspector permissions, cross-firm enquiries, bilateral price/date instructions,
+three human reviews, funding/reconciliation and independent payment verification.
+The transaction then exchanged, completed, released keys and registered title.
+It recorded two independent client decisions, two verified lawyer signatures,
+two remote acknowledgements, two estate milestones and four local completion
+events. The ordinary website reopened the completed case before the runner
+reported success and cleaned up. Command exit: 0. See
+[the full log](house-buying-rust-full.log).
+
+CI now calls the compiled Rust qualifier in place of `scripts/demos/qualify.py`.
+Other native website platform paths and public GitHub acceptance remain separate
+requirements. This does not establish six-platform website support or a published
+0.3.0 release.

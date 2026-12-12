@@ -12,6 +12,8 @@ use std::{
 };
 mod build;
 mod codeql;
+mod inspect;
+mod installation_check;
 mod publish;
 mod qualification;
 mod sdk;
@@ -42,6 +44,22 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    /// Read the exact SHA-256 release identity from an OCI layout.
+    OciReleaseId {
+        layout: PathBuf,
+    },
+    /// Verify independent original/restored execution counts read-only.
+    CheckInstallState {
+        directory: PathBuf,
+    },
+    /// Reject Python payloads, including renamed content and nested archives.
+    InspectPayload {
+        #[arg(value_parser = ["archive", "image"])]
+        mode: String,
+        file: PathBuf,
+        #[arg(long)]
+        embedded_in: Option<PathBuf>,
+    },
     /// Require this exact main commit's successful /language:rust upload.
     WaitCodeql,
     /// Run the real prepared website journeys with owned native workers.
@@ -190,6 +208,13 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::OciReleaseId { layout } => installation_check::oci_release_id(&layout),
+        Action::CheckInstallState { directory } => installation_check::state(&directory),
+        Action::InspectPayload {
+            mode,
+            file,
+            embedded_in,
+        } => inspect::inspect(&mode, &file, embedded_in.as_deref()),
         Action::WaitCodeql => codeql::wait(),
         Action::QualifyDemos {
             packages,

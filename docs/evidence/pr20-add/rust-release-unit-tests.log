@@ -1,0 +1,23 @@
+   Compiling fastgentic-distribution v0.1.0 (/Users/maarten/Documents/GitHub/fastgentic/fastgentic/crates/distribution)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.47s
+     Running unittests src/main.rs (target/debug/deps/fastgentic_distribution-3ceb3e445a5d9a38)
+
+running 15 tests
+test codeql::tests::requires_success_for_the_exact_commit_and_rust_category ... ok
+test inspect::tests::permits_licenses_and_frontend_javascript ... ok
+test inspect::tests::rejects_renamed_source_executables_and_bytecode ... ok
+test release_versions::accepts_only_canonical_versions_at_or_above_the_configured_floor ... ok
+test inspect::tests::compressed_licenses_are_data_but_renamed_zip_source_is_rejected ... ok
+test qualification::tests::descriptors_cannot_overwrite_an_existing_binding ... ok
+test signing::tests::key_encoding_and_packet_validation_do_not_expose_input ... ok
+test signing::tests::real_signatures_reject_tampering_and_the_wrong_identity ... ignored, requires the native minisign publisher tool; uses throwaway keys only
+test inspect::tests::malformed_image_commands_cannot_bypass_inspection ... ok
+test inspect::tests::requires_the_exact_inspected_payload_in_the_native_asset ... ok
+test qualification::tests::readiness_must_match_the_allocated_port ... ok
+test inspect::tests::inspects_nested_archives_and_hidden_image_layers ... ok
+test qualification::tests::startup_diagnostics_never_export_private_worker_content ... ok
+test service_check::tests::failing_process_is_never_reported_as_qualified ... ok
+test service_check::tests::timeout_leaves_owned_child_available_for_cleanup ... ok
+
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
