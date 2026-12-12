@@ -1,5 +1,5 @@
 // A local operator transfers signed legal decisions between independently held keys and the coordinator.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, realpathSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pinVisitorRequest } from "./firm-dossier.mjs";
@@ -12,8 +12,8 @@ function load(file) {
   return JSON.parse(bytes);
 }
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  process.argv[1] && existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
   const [action, dir, role, rev, evidence, file, peerAck] =
     process.argv.slice(2);

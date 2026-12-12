@@ -1,0 +1,23 @@
+{
+  "status": "qualification retry pending; not a publication pass",
+  "main_commit": "ab8c6b352b02b34447dcf88762be62e8c626bdb4296a312a977d0166786da8e8",
+  "run": 48898237193,
+  "job": 150393921580,
+  "passed": [
+    "all six native installers",
+    "all five fresh demo package assemblies",
+    "exact model verification",
+    "authenticated sale/browser principal separation",
+    "five participant intake and independent signed handoffs"
+  ],
+  "failure": "legal-browser-check.mjs locator(code) timed out after 150000ms; backend result unavailable in this log",
+  "repair": "Wait for the actual initial review HTTP response, assert HTTP200/waiting/exact subscription, report status/failure/duration, and permit bounded gateway180s/SDK190s to finish before browser210s timeout. No production timeout or approval assertion changed.",
+  "local_fresh_case": "Fresh packaged sale and five-party intake passed; real legal review, exact waiting-state restart, independently countersigned tracked DOCX, Gemma research and cited advice all passed. Full continuation then exposed the bundled-entry symlink bug.",
+  "remaining": "Hosted complete browser/model qualification and signed public GitHub prepare/run remain required before README acceptance/archive/release.",
+  "bundled_entry_repair": "visitor, exchange-authority and collect-review-support compare the real path of an existing argv entry with import.meta.url. macOS /var -> /private/var aliases previously prevented bundled main from running. Nonexistent embedded-worker library sentinel remains inactive.",
+  "symlink_validation": [
+    "all three module imports complete without invoking main",
+    "review-support invoked through a symlink reaches its expected missing-arguments validation (exit1); previously it silently returned0",
+    "retained /var temporary native-factory case full driver now starts all six gateways and proceeds to signed cross-firm enquiries; full continuation still running"
+  ]
+}

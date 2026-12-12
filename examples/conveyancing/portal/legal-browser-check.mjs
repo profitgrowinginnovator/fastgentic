@@ -41,7 +41,9 @@ export async function checkLegalReview(
   async function login(file) {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    page.setDefaultTimeout(150000);
+    // The native gateway bounds operations at 180 seconds and the SDK at 190.
+    // Let those report their actual result before a browser locator times out.
+    page.setDefaultTimeout(210000);
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url);
     await page
@@ -110,7 +112,20 @@ export async function checkLegalReview(
     await operator
       .getByLabel("Original contract DOCX")
       .setInputFiles(originalPath);
+    const response = operator.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/invoke/buyerlegal.review",
+      { timeout: 195000 },
+    );
+    const started = Date.now();
     await click(operator, "Open contract review");
+    const offered = await response;
+    const receipt = await offered.json();
+    console.log(JSON.stringify({event: "contract-review-offered", http_status: offered.status(),
+      status: receipt.status, failure: receipt.failure, duration_ms: Date.now() - started}));
+    assert.equal(offered.status(), 200, "Contract review gateway rejected the operation");
+    assert.equal(receipt.status, "waiting", "Contract review did not wait: " +
+      JSON.stringify({status: receipt.status, failure: receipt.failure}));
+    assert.equal(receipt.subscription, "review-FG-CONV-001");
   }
   const task = await operator.locator("code").innerText();
   await click(reviewer, "Refresh contract inbox");
