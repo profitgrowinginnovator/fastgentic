@@ -3,12 +3,14 @@ mod embeddings;
 pub mod protocol;
 mod streamed;
 mod structured;
+mod tools;
 use crate::{SCHEMA_VERSION, Scope, identifier};
 pub use embeddings::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub use streamed::*;
 pub use structured::*;
+pub use tools::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]

@@ -5,9 +5,9 @@ use fastgentic_provider_contracts::{
     Scope,
     model::{
         AdapterChatRequest, AdapterDiscoveryRequest, AdapterEmbeddingRequest, AdapterStreamRequest,
-        AdapterStructuredRequest, Capability, ChatReply, ChatRequest, DiscoveryReply,
-        DiscoveryRequest, EmbeddingReply, EmbeddingRequest, ModelError, StreamReply, StreamRequest,
-        StructuredReply, StructuredRequest,
+        AdapterStructuredRequest, AdapterToolRequest, Capability, ChatReply, ChatRequest,
+        DiscoveryReply, DiscoveryRequest, EmbeddingReply, EmbeddingRequest, ModelError,
+        StreamReply, StreamRequest, StructuredReply, StructuredRequest, ToolReply, ToolRequest,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -26,6 +26,8 @@ struct Binding {
     profiles: BTreeSet<String>,
     #[serde(default)]
     schemas: BTreeSet<String>,
+    #[serde(default)]
+    tools: BTreeSet<String>,
     endpoint: SocketAddr,
 }
 fn file(path: &str, bound: usize) -> Result<Vec<u8>, ErrorCode> {
@@ -44,6 +46,7 @@ fn rejected(code: ModelError) -> ChatReply {
 #[derive(Deserialize, Serialize)]
 #[serde(untagged)]
 enum Request {
+    Tools(ToolRequest),
     Embedding(EmbeddingRequest),
     Structured(StructuredRequest),
     Discovery(DiscoveryRequest),
@@ -53,6 +56,7 @@ enum Request {
 #[derive(Serialize)]
 #[serde(untagged)]
 enum Reply {
+    Tools(ToolReply),
     Embedding(EmbeddingReply),
     Structured(StructuredReply),
     Stream(StreamReply),
@@ -76,6 +80,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
         Err(_) => return Ok(rejected(ModelError::InvalidRequest).into()),
     };
     let (profile, operation_scope) = match &request {
+        Request::Tools(request) => (&request.profile, "model:tools"),
         Request::Embedding(request) => (&request.profile, "model:embeddings"),
         Request::Chat(request) => (&request.profile, "model:chat"),
         Request::Structured(request) => (&request.profile, "model:structured"),
@@ -114,11 +119,45 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
             code: ModelError::Denied,
         }));
     }
+    if let Request::Tools(request) = &request {
+        if request.validate().is_err() {
+            return Ok(Reply::Tools(ToolReply::Rejected {
+                code: ModelError::InvalidRequest,
+            }));
+        }
+        if !ctx
+            .scopes
+            .iter()
+            .any(|scope| scope == "model:continuations")
+            || request.tools.iter().any(|name| {
+                !binding.tools.contains(name) || !ctx.scopes.contains(&format!("model:tool:{name}"))
+            })
+        {
+            return Ok(Reply::Tools(ToolReply::Rejected {
+                code: ModelError::Denied,
+            }));
+        }
+        if request.schema_binding.as_ref().is_some_and(|name| {
+            !binding.schemas.contains(name)
+                || !ctx.scopes.iter().any(|scope| scope == "model:structured")
+                || !ctx.scopes.contains(&format!("model:schema:{name}"))
+        }) {
+            return Ok(Reply::Tools(ToolReply::Rejected {
+                code: ModelError::Denied,
+            }));
+        }
+    }
     let token = file("/binding/token", 64)?;
     if token.len() != 64 || !token.iter().all(u8::is_ascii_hexdigit) {
         return Err(ErrorCode::Incompatible);
     }
     let payload = match &request {
+        Request::Tools(request) => serde_json::to_vec(&AdapterToolRequest {
+            schema_version: 1,
+            actor: ctx.actor.clone(),
+            scope: binding.scope.clone(),
+            request: request.clone(),
+        }),
         Request::Embedding(request) => serde_json::to_vec(&AdapterEmbeddingRequest {
             schema_version: 1,
             actor: ctx.actor.clone(),
@@ -184,6 +223,22 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     let mut bytes = vec![0; length];
     socket.read_exact(&mut bytes).map_err(uncertain)?;
     match request {
+        Request::Tools(request) => {
+            let reply: ToolReply =
+                serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|_| ErrorCode::UnknownEffect)?
+                .as_millis();
+            reply
+                .validate(
+                    &binding.scope,
+                    &request,
+                    u64::try_from(now).map_err(|_| ErrorCode::UnknownEffect)?,
+                )
+                .map_err(|_| ErrorCode::UnknownEffect)?;
+            Ok(Reply::Tools(reply))
+        }
         Request::Embedding(request) => {
             let reply: EmbeddingReply =
                 serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
@@ -209,7 +264,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
 struct ModelAdapter;
 impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
     fn describe() -> Vec<u8> {
-        br#"{"provider":"native-rig-carrier","schema_version":1,"operations":["chat","structured","stream","embed","discover"],"transport":"authenticated-loopback"}"#.to_vec()
+        br#"{"provider":"native-rig-carrier","schema_version":1,"operations":["chat","structured","stream","embed","tools","discover"],"transport":"authenticated-loopback"}"#.to_vec()
     }
     fn export_definition() -> Vec<u8> {
         Self::describe()
@@ -217,6 +272,7 @@ impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
     async fn step(ctx: Context, input: Vec<u8>, _: Option<Vec<u8>>) -> StepResult {
         match execute(&ctx, &input) {
             Ok(Reply::Chat(ChatReply::UnknownEffect { .. }))
+            | Ok(Reply::Tools(ToolReply::UnknownEffect { .. }))
             | Ok(Reply::Structured(StructuredReply::UnknownEffect { .. }))
             | Ok(Reply::Embedding(EmbeddingReply::UnknownEffect { .. }))
             | Ok(Reply::Stream(StreamReply::UnknownEffect { .. })) => StepResult::Failed(Failure {

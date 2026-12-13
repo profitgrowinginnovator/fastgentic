@@ -134,6 +134,7 @@ async fn request(stream: &mut TcpStream) -> std::io::Result<([u8; 64], Vec<u8>)>
 /// deployment profile remains an authorization/budget ceiling, not a fallback.
 #[derive(Clone, Debug)]
 pub enum BackendRequest {
+    Tools(fastgentic_provider_contracts::model::ToolRequest),
     Embedding(fastgentic_provider_contracts::model::EmbeddingRequest),
     Chat(ChatRequest),
     Stream(fastgentic_provider_contracts::model::StreamRequest),
@@ -142,12 +143,18 @@ pub enum BackendRequest {
 #[derive(rig_core::serde::Serialize)]
 #[serde(crate = "rig_core::serde", untagged)]
 pub enum BackendReply {
+    Tools(fastgentic_provider_contracts::model::ToolReply),
     Embedding(fastgentic_provider_contracts::model::EmbeddingReply),
     Chat(ChatReply),
     Stream(fastgentic_provider_contracts::model::StreamReply),
     Structured(fastgentic_provider_contracts::model::StructuredReply),
 }
 
+/// Trusted, startup-compiled operation registries; never taken from worker JSON.
+pub struct Operations<'a> {
+    pub schemas: &'a crate::structured::Registry,
+    pub tools: Option<(&'a crate::tools::Registry, &'a crate::continuations::Store)>,
+}
 pub async fn serve_one_backend<F, Reply>(
     stream: TcpStream,
     binding: &Binding,
@@ -161,6 +168,11 @@ where
         .map_err(|_| std::io::Error::other("invalid schema registry"))?;
     serve_one_backend_modes(stream, binding, &schemas, |request| async move {
         match request {
+            BackendRequest::Tools(_) => {
+                BackendReply::Tools(fastgentic_provider_contracts::model::ToolReply::Rejected {
+                    code: ModelError::UnsupportedCapability,
+                })
+            }
             BackendRequest::Embedding(_) => BackendReply::Embedding(
                 fastgentic_provider_contracts::model::EmbeddingReply::Rejected {
                     code: ModelError::UnsupportedCapability,
@@ -184,7 +196,7 @@ where
 
 /// A trusted backend dispatches only operations authorized by this carrier.
 pub async fn serve_one_backend_modes<F, Reply>(
-    mut stream: TcpStream,
+    stream: TcpStream,
     binding: &Binding,
     schemas: &crate::structured::Registry,
     execute: F,
@@ -193,6 +205,28 @@ where
     F: FnOnce(BackendRequest) -> Reply,
     Reply: Future<Output = BackendReply>,
 {
+    serve_one_backend_operations(
+        stream,
+        binding,
+        &Operations {
+            schemas,
+            tools: None,
+        },
+        execute,
+    )
+    .await
+}
+pub async fn serve_one_backend_operations<F, Reply>(
+    mut stream: TcpStream,
+    binding: &Binding,
+    operations: &Operations<'_>,
+    execute: F,
+) -> std::io::Result<()>
+where
+    F: FnOnce(BackendRequest) -> Reply,
+    Reply: Future<Output = BackendReply>,
+{
+    let schemas = operations.schemas;
     if !stream.local_addr()?.ip().is_loopback() || !stream.peer_addr()?.ip().is_loopback() {
         return Err(std::io::Error::other(
             "model service requires loopback transport",
@@ -201,6 +235,57 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<
+            fastgentic_provider_contracts::model::AdapterToolRequest,
+        >(&bytes)
+    {
+        let authorized = (|| {
+            if call.schema_version != 1 {
+                return Err(ModelError::InvalidRequest);
+            }
+            binding.profile.authorize_tools(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            )?;
+            let (registry, _) = operations.tools.ok_or(ModelError::UnsupportedCapability)?;
+            registry.select(&call.request.tools)?;
+            if call
+                .request
+                .schema_binding
+                .as_ref()
+                .is_some_and(|name| schemas.get(name).is_none())
+            {
+                return Err(ModelError::Denied);
+            }
+            Ok(call.request)
+        })();
+        let reply = match authorized {
+            Err(code) => {
+                BackendReply::Tools(fastgentic_provider_contracts::model::ToolReply::Rejected {
+                    code,
+                })
+            }
+            Ok(request) => {
+                connected(&mut stream, async {
+                    tokio::time::timeout(
+                        Duration::from_millis(u64::from(binding.profile.timeout_ms) + 100),
+                        execute(BackendRequest::Tools(request)),
+                    )
+                    .await
+                    .unwrap_or(BackendReply::Tools(
+                        fastgentic_provider_contracts::model::ToolReply::UnknownEffect {
+                            code: ModelError::Timeout,
+                        },
+                    ))
+                })
+                .await?
+            }
+        };
+        return send_serialized_reply(&mut stream, &reply).await;
+    }
     if authenticates(&binding.token, &token)
         && let Ok(call) = rig_core::serde_json::from_slice::<
             fastgentic_provider_contracts::model::AdapterEmbeddingRequest,
@@ -499,10 +584,37 @@ where
 
 /// Schema definitions come from trusted deployment configuration, never workers.
 pub async fn serve_one_registered_schemas<P, ProfileFuture, F, Fut>(
-    mut stream: TcpStream,
+    stream: TcpStream,
     binding: &Binding,
     endpoints: &EndpointRegistry,
     schemas: &crate::structured::Registry,
+    refresh_profile: P,
+    resolve: F,
+) -> std::io::Result<()>
+where
+    P: FnOnce() -> ProfileFuture,
+    ProfileFuture: Future<Output = Result<Profile, ModelError>>,
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: Future<Output = Result<String, ModelError>>,
+{
+    serve_one_registered_operations(
+        stream,
+        binding,
+        endpoints,
+        &Operations {
+            schemas,
+            tools: None,
+        },
+        refresh_profile,
+        resolve,
+    )
+    .await
+}
+pub async fn serve_one_registered_operations<P, ProfileFuture, F, Fut>(
+    mut stream: TcpStream,
+    binding: &Binding,
+    endpoints: &EndpointRegistry,
+    operations: &Operations<'_>,
     refresh_profile: P,
     resolve: F,
 ) -> std::io::Result<()>
@@ -512,6 +624,7 @@ where
     F: FnOnce(SecretReference) -> Fut,
     Fut: std::future::Future<Output = Result<String, ModelError>>,
 {
+    let schemas = operations.schemas;
     if !stream.local_addr()?.ip().is_loopback() || !stream.peer_addr()?.ip().is_loopback() {
         return Err(std::io::Error::other(
             "model service requires loopback transport",
@@ -520,6 +633,72 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<
+            fastgentic_provider_contracts::model::AdapterToolRequest,
+        >(&bytes)
+    {
+        let operation = async {
+            let selected = async {
+                if call.schema_version != 1 {
+                    return Err(ModelError::InvalidRequest);
+                }
+                binding.profile.authorize_tools(
+                    &binding.grant,
+                    &call.actor,
+                    &call.scope,
+                    &call.request,
+                )?;
+                let (registry, continuations) =
+                    operations.tools.ok_or(ModelError::UnsupportedCapability)?;
+                registry.select(&call.request.tools)?;
+                if call
+                    .request
+                    .schema_binding
+                    .as_ref()
+                    .is_some_and(|name| schemas.get(name).is_none())
+                {
+                    return Err(ModelError::Denied);
+                }
+                let started = tokio::time::Instant::now();
+                let deadline =
+                    started + Duration::from_millis(u64::from(binding.profile.timeout_ms));
+                let profile = tokio::time::timeout_at(deadline, refresh_profile())
+                    .await
+                    .map_err(|_| ModelError::Timeout)??;
+                if profile.name != binding.profile.name || profile.scope != binding.profile.scope {
+                    return Err(ModelError::InvalidProfile);
+                }
+                profile.authorize_tools(&binding.grant, &call.actor, &call.scope, &call.request)?;
+                let endpoint = endpoints.select(&profile)?;
+                let deadline =
+                    deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+                Ok((profile, endpoint, registry, continuations, deadline))
+            }
+            .await;
+            match selected {
+                Err(code) => fastgentic_provider_contracts::model::ToolReply::Rejected { code },
+                Ok((profile, endpoint, registry, continuations, deadline)) => {
+                    crate::tools::turn_before(
+                        &profile,
+                        (&binding.grant, &call.actor, &call.scope),
+                        &call.request,
+                        &crate::tools::Bindings {
+                            endpoint,
+                            registry,
+                            continuations,
+                            schemas: Some(schemas),
+                        },
+                        resolve,
+                        deadline,
+                    )
+                    .await
+                }
+            }
+        };
+        let reply = connected(&mut stream, operation).await?;
+        return send_serialized_reply(&mut stream, &reply).await;
+    }
     if authenticates(&binding.token, &token)
         && let Ok(call) = rig_core::serde_json::from_slice::<
             fastgentic_provider_contracts::model::AdapterEmbeddingRequest,
@@ -732,6 +911,13 @@ where
                     }
                     if !schemas.is_empty() {
                         modes.insert(Capability::Structured);
+                    }
+                    let tool_modes = BTreeSet::from([Capability::Tools, Capability::Continuations]);
+                    if operations.tools.is_some()
+                        && tool_modes.is_subset(&profile.capabilities)
+                        && tool_modes.is_subset(&effective_grant.capabilities)
+                    {
+                        modes.extend(tool_modes);
                     }
                     modes.insert(Capability::Stream);
                     modes

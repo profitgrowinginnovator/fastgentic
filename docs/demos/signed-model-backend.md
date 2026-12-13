@@ -4,8 +4,8 @@ This is the source-checkout operator path for the model/configuration/secrets
 bundle. Public CLI packaging and the prepared demo migration remain in progress.
 The locally qualified process uses real signed PostgreSQL, OIDC and Vault key
 providers. It serves chat, validated structured output, anonymous or scoped
-credentialed text streaming, and dedicated embeddings. Tools and continuations remain
-unavailable.
+credentialed text streaming, dedicated embeddings, and bounded tool proposals
+with protected native continuations. See [tool setup and approval](model-tools.md).
 
 Build the native adapter from its owning checkout:
 

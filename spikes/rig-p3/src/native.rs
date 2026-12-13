@@ -327,7 +327,7 @@ pub(crate) fn transport(
 // Structured consumers decode JSON a second time after Rig decodes the wire.
 // Check that representation while the operation's credential is still in scope;
 // never retain another credential copy or return an escaped echo to a caller.
-fn decoded_json_contains_secret(text: &str, secret: &str) -> bool {
+pub(crate) fn decoded_json_contains_secret(text: &str, secret: &str) -> bool {
     let Ok(value) = rig_core::serde_json::from_str::<rig_core::serde_json::Value>(text) else {
         return false;
     };

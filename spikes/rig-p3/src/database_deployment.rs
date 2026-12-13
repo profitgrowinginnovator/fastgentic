@@ -67,6 +67,7 @@ struct State {
     assertion: ProjectedAssertion,
     endpoints: EndpointRegistry,
     schemas: fastgentic_rig_p3_probe::structured::Registry,
+    tools: Option<super::ConfiguredTools>,
     config_key: String,
 }
 fn artifact(path: &Path, bound: u64) -> std::io::Result<Vec<u8>> {
@@ -106,6 +107,8 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
         Capability::Structured,
         Capability::Stream,
         Capability::Embeddings,
+        Capability::Tools,
+        Capability::Continuations,
     ]
     .into();
     if deployment.capabilities.is_empty()
@@ -113,7 +116,7 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
         || !deployment.capabilities.is_subset(&profile.capabilities)
     {
         return Err(
-            "signed database deployment supports only permitted chat/structured/stream/embedding capabilities"
+            "signed database deployment supports only permitted configured model capabilities"
                 .into(),
         );
     }
@@ -125,6 +128,15 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
     ))?;
     if deployment.capabilities.contains(&Capability::Structured) && schemas.is_empty() {
         return Err("structured database deployment requires installed schemas".into());
+    }
+    let tools = super::configured_tools(&mut deployment)?;
+    if (deployment.capabilities.contains(&Capability::Tools)
+        || deployment.capabilities.contains(&Capability::Continuations))
+        && tools.is_none()
+    {
+        return Err(
+            "tool deployment requires installed tools and private continuation custody".into(),
+        );
     }
     if config.reads.actor != deployment.actor
         || config.reads.scope != profile.scope
@@ -238,6 +250,7 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
         assertion,
         endpoints,
         schemas,
+        tools,
         config_key: config.config_key,
     });
     let listener = tokio::net::TcpListener::bind(deployment.listen).await?;
@@ -269,11 +282,18 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
                 endpoints: &state.endpoints,
                 lookup_timeout_ms: state.carrier.profile.timeout_ms,
             };
+            let operations = fastgentic_rig_p3_probe::native_service::Operations {
+                schemas: &state.schemas,
+                tools: state
+                    .tools
+                    .as_ref()
+                    .map(|tools| (&tools.registry, &tools.continuations)),
+            };
             if bindings
-                .serve_one_schemas(
+                .serve_one_operations(
                     stream,
                     &state.carrier,
-                    (&state.config_key, &state.schemas),
+                    (&state.config_key, &operations),
                     |request| state.reads.sql(request),
                     |request| state.reads.authenticate(request),
                     || async { state.assertion.read() },

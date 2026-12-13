@@ -1,5 +1,7 @@
 //! Boundary experiment, not a packaged or qualified production model service.
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
+pub mod continuations;
+#[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod database;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod embeddings;
@@ -15,3 +17,5 @@ pub mod stream;
 mod stream_secrets;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod structured;
+#[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
+pub mod tools;

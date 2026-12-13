@@ -87,6 +87,37 @@ impl Bindings<'_> {
         J: FnOnce() -> Assertion,
         Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
+        let operations = crate::native_service::Operations {
+            schemas: selection.1,
+            tools: None,
+        };
+        self.serve_one_operations(
+            stream,
+            binding,
+            (selection.0, &operations),
+            sql,
+            authenticate,
+            assertion,
+        )
+        .await
+    }
+    pub async fn serve_one_operations<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        stream: tokio::net::TcpStream,
+        binding: &crate::native_service::Binding,
+        selection: (&str, &crate::native_service::Operations<'_>),
+        sql: S,
+        authenticate: A,
+        assertion: J,
+    ) -> std::io::Result<()>
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
         let grant = &binding.grant;
         if grant.actor != self.actor
             || grant.scope != self.config_grant.scope
@@ -101,13 +132,31 @@ impl Bindings<'_> {
                 "model backend and carrier bindings disagree",
             ));
         }
-        crate::native_service::serve_one_backend_modes(
+        crate::native_service::serve_one_backend_operations(
             stream,
             binding,
             selection.1,
             |request| async move {
                 use crate::native_service::{BackendReply, BackendRequest};
                 match request {
+                    BackendRequest::Tools(request) => {
+                        BackendReply::Tools(match selection.1.tools {
+                            Some((registry, continuations)) => {
+                                self.tools_reply(
+                                    (selection.0, registry, continuations, selection.1.schemas),
+                                    &request,
+                                    sql,
+                                    authenticate,
+                                    assertion,
+                                )
+                                .await
+                            }
+                            None => fastgentic_provider_contracts::model::ToolReply::Rejected {
+                                code: ModelError::UnsupportedCapability,
+                            },
+                        })
+                    }
+
                     BackendRequest::Embedding(request) => BackendReply::Embedding(
                         self.embedding_reply(selection.0, &request, sql, authenticate, assertion)
                             .await,
@@ -127,7 +176,7 @@ impl Bindings<'_> {
                         .await,
                     ),
                     BackendRequest::Structured(request) => {
-                        match selection.1.get(&request.schema_binding) {
+                        match selection.1.schemas.get(&request.schema_binding) {
                             Some(schema) => BackendReply::Structured(
                                 self.structured_reply(
                                     (selection.0, schema),
@@ -354,6 +403,95 @@ impl Bindings<'_> {
             request,
             endpoint,
             &crate::native_service::stream_id(),
+            |reference| async move {
+                if reference.scope != self.config_grant.scope {
+                    return Err(ModelError::Denied);
+                }
+                let value = self
+                    .secrets
+                    .resolve_with_workload_identity(
+                        self.actor,
+                        &reference.name,
+                        (self.secret_grant, self.decryption_grant),
+                        (self.key_provider, self.workload_login, assertion),
+                        &mut sql,
+                        &mut authenticate,
+                    )
+                    .await
+                    .map_err(model_error)?
+                    .ok_or(ModelError::Unavailable)?;
+                std::str::from_utf8(&value)
+                    .map(str::to_owned)
+                    .map_err(|_| ModelError::Unavailable)
+            },
+            deadline,
+        )
+        .await
+    }
+    pub async fn tools_reply<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        selection: (
+            &str,
+            &crate::tools::Registry,
+            &crate::continuations::Store,
+            &crate::structured::Registry,
+        ),
+        request: &fastgentic_provider_contracts::model::ToolRequest,
+        mut sql: S,
+        mut authenticate: A,
+        assertion: J,
+    ) -> fastgentic_provider_contracts::model::ToolReply
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
+        use fastgentic_provider_contracts::model::ToolReply;
+        if !(100..=120_000).contains(&self.lookup_timeout_ms) || request.validate().is_err() {
+            return ToolReply::Rejected {
+                code: ModelError::InvalidRequest,
+            };
+        }
+        let started = tokio::time::Instant::now();
+        let deadline = started + Duration::from_millis(u64::from(self.lookup_timeout_ms));
+        let selected = tokio::time::timeout_at(
+            deadline,
+            model::resolve_with_identity(
+                self.configuration,
+                (self.config_grant, self.model_grant, self.actor),
+                (selection.0, &request.profile, Capability::Tools),
+                |query| {
+                    let future = sql(query);
+                    async move { future.await.map_err(configuration_error) }
+                },
+                &mut authenticate,
+            ),
+        )
+        .await
+        .map_err(|_| ModelError::Timeout)
+        .and_then(|value| value);
+        let (profile, _) = match selected {
+            Ok(value) => value,
+            Err(code) => return ToolReply::Rejected { code },
+        };
+        let endpoint = match self.endpoints.select(&profile) {
+            Ok(value) => value,
+            Err(code) => return ToolReply::Rejected { code },
+        };
+        let deadline = deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+        crate::tools::turn_before(
+            &profile,
+            (self.model_grant, self.actor, &self.config_grant.scope),
+            request,
+            &crate::tools::Bindings {
+                endpoint,
+                registry: selection.1,
+                continuations: selection.2,
+                schemas: Some(selection.3),
+            },
             |reference| async move {
                 if reference.scope != self.config_grant.scope {
                     return Err(ModelError::Denied);

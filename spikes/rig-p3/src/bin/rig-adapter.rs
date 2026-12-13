@@ -5,7 +5,9 @@ use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
 use fastgentic_provider_contracts::{Resolution, RuntimeConfigGrant, Scope};
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
-    native_service::{Binding, EndpointRegistry, RegisteredEndpoint, serve_one_registered_schemas},
+    native_service::{
+        Binding, EndpointRegistry, Operations, RegisteredEndpoint, serve_one_registered_operations,
+    },
 };
 use rig_core::serde::Deserialize;
 #[cfg(feature = "signed-database")]
@@ -27,6 +29,9 @@ struct Deployment {
     local_development: bool,
     #[serde(default)]
     structured_schemas: std::collections::BTreeMap<String, rig_core::serde_json::Value>,
+    #[serde(default)]
+    tool_definitions: std::collections::BTreeMap<String, ToolDefinitionConfiguration>,
+    continuation_directory: Option<PathBuf>,
     #[cfg(feature = "signed-database")]
     database_backend: Option<database_deployment::Configuration>,
     profile: Option<Profile>,
@@ -41,6 +46,31 @@ struct Deployment {
     credential_file: Option<PathBuf>,
     local_secret_project: Option<PathBuf>,
     listen: std::net::SocketAddr,
+}
+#[derive(Deserialize)]
+#[serde(crate = "rig_core::serde", deny_unknown_fields)]
+struct ToolDefinitionConfiguration {
+    description: String,
+    parameters: rig_core::serde_json::Value,
+}
+struct ConfiguredTools {
+    registry: fastgentic_rig_p3_probe::tools::Registry,
+    continuations: fastgentic_rig_p3_probe::continuations::Store,
+}
+fn configured_tools(
+    deployment: &mut Deployment,
+) -> Result<Option<ConfiguredTools>, Box<dyn std::error::Error>> {
+    let definitions = std::mem::take(&mut deployment.tool_definitions);
+    match (definitions.is_empty(),deployment.continuation_directory.take()) {
+        (true,None)=>Ok(None),
+        (false,Some(path))=>{
+            if !BTreeSet::from([Capability::Tools,Capability::Continuations]).is_subset(&deployment.capabilities){return Err("tool definitions require tools and continuations permissions".into());}
+            let registry=fastgentic_rig_p3_probe::tools::Registry::new(definitions.into_iter().map(|(name,definition)|(name,(definition.description,definition.parameters))).collect())?;
+            let continuations=fastgentic_rig_p3_probe::continuations::Store::open(&path)?;
+            Ok(Some(ConfiguredTools{registry,continuations}))
+        },
+        _=>Err("tool operations require both installed definitions and a private continuation directory".into()),
+    }
 }
 #[derive(Deserialize)]
 #[serde(crate = "rig_core::serde", deny_unknown_fields)]
@@ -203,6 +233,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let schemas = Arc::new(fastgentic_rig_p3_probe::structured::Registry::new(
         std::mem::take(&mut deployment.structured_schemas),
     )?);
+    let tools = Arc::new(configured_tools(&mut deployment)?);
     let endpoints = Arc::new(configured_endpoints(&mut deployment, &profile)?);
     let endpoint = endpoints.select(&profile)?.clone();
     let original_secret = profile.secret_reference.clone();
@@ -245,6 +276,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let binding = binding.clone();
         let endpoints = endpoints.clone();
         let schemas = schemas.clone();
+        let tools = tools.clone();
         let credential_file = credential_file.clone();
         let local_secrets = local_secrets.clone();
         let configuration = configuration.clone();
@@ -252,11 +284,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tasks.spawn(async move {
             // The service owns scoped identity. The model key is opened only
             // after native authorization, never copied into WASM bindings.
-            let _ = serve_one_registered_schemas(
+            let operations = Operations {
+                schemas: &schemas,
+                tools: tools
+                    .as_ref()
+                    .as_ref()
+                    .map(|tools| (&tools.registry, &tools.continuations)),
+            };
+            let _ = serve_one_registered_operations(
                 stream,
                 &binding,
                 &endpoints,
-                &schemas,
+                &operations,
                 || {
                     std::future::ready({
                         configuration

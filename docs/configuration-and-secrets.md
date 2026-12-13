@@ -191,6 +191,51 @@ best effort; caller, SDK, allocator and filesystem copies are not guaranteed era
 
 These local guarantees do not imply distributed cache consistency or a production
 backend. [Encrypted database/Vault operations](demos/value-secrets-operations.md)
-have separate implementations and qualification. Production CLI/adapter loading,
-workload delivery, key-provider routing and full restore remain in addendum 4;
-the complete demo/provider-mode migration remains in addendum 5.
+have separate implementations and qualification. The source adapter also loads
+the actual signed SQL/OIDC/Vault backend with fresh workload identity and key
+unwrap; see [deployment setup](demos/signed-model-backend.md). Existing prepared
+website demos retain their published Ollama bindings. Do not substitute an
+arbitrary model into those pinned assessment/embedding contracts.
+
+## Model provider capabilities
+
+The separate native adapter pins MIT-licensed Rig 0.44.0. It has protocol-level
+qualification for these paths; declarations in a profile are not verification
+that a particular live model implements a feature.
+
+| Operation | Ollama protocol | OpenAI-compatible protocol | Fastgentic enforcement |
+| --- | --- | --- | --- |
+| Chat | Tested | Tested | Named profile, fixed endpoint, usage, bounded timeout/output |
+| Text streaming | Tested | Tested | Ordered safe fragments, terminal metadata, cancellation, no reconnect |
+| Structured output | Tested | Tested | Installed schema ID, local final JSON validation |
+| Tool proposals | Tested | Tested | Installed definitions, argument validation, independent execution/approval grants |
+| Protected continuation | Tested | Tested | Private native history, exact binding, one-use reference and expiry |
+| Embeddings | Tested `/api/embed` | Tested `/v1/embeddings` | Explicit identity/revision/dimensions, normalized vectors, explicit reindex |
+
+Tests use actual Rig conversion and local provider-protocol fixtures. A separate
+[live Ollama qualification](evidence/pr20-add/model-boundary/live-ollama.md)
+covers its recorded chat/profile slice only. Paid live vendors and deployed-cloud
+service qualification are not required for core tests and are not claimed.
+See [tools and continuation custody](demos/model-tools.md) for Unix/private-file
+limits; Windows compilation does not establish that storage route's support.
+
+Configuration precedence remains application/tenant, application, environment,
+then platform within the authorized full scope. Tombstones stop fallback.
+Explicit CLI environment selection precedes project settings and the local
+default; operator settings never grant worker access. Schema-3 model requests
+read the primary profile on every call, with no fallback to their startup ceiling.
+Secrets are separately authorized scoped handles, refreshed after primary
+revision checks and fresh workload/Vault authority. Removal or outage fails
+closed. Streaming, tool attempts and invalid output can still consume provider
+usage; none authorizes an automatic model retry.
+
+Rig types remain private to its isolated Cargo workspace. Its reqwest/Tokio/TLS
+dependencies do not enter the frozen native kernel or generic compiler graph.
+The native binary's size is separate from the host and is build-profile dependent;
+the original probe's measured size and failed P3 builds are recorded in
+[the boundary report](../spikes/rig-p3/README.md), not advertised as a release
+size. Dependency notices must cover the complete native graph. A Rig upgrade
+requires new protocol/signed integration tests, lock/digest review and a versioned
+continuation-format decision; drain old references instead of silently decoding
+them with a new provider SDK. Existing demos, token files and active executions
+are preserved until an explicitly tested migration replaces them.

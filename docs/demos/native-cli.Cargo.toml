@@ -1,7 +1,7 @@
 # Cargo Binstall metadata for the signed native preview; no sources are compiled.
 [package]
 name = "fastgentic"
-version = "0.3.0"
+version = "0.3.1"
 repository = "https://github.com/profitgrowinginnovator/fastgentic"
 license = "MIT"
 publish = false

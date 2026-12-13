@@ -39,6 +39,9 @@ pub struct Schema {
     json: String,
 }
 impl Schema {
+    pub(crate) fn definition(&self) -> &str {
+        &self.json
+    }
     pub(crate) fn completion(&self, request: &StructuredRequest) -> ChatRequest {
         let mut completion = request.completion();
         completion.prompt = format!(

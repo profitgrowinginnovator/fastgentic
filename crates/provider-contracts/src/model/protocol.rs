@@ -202,7 +202,7 @@ impl StreamGuard {
 fn bounded_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 256 && id.bytes().all(|b| b.is_ascii_graphic())
 }
-fn bounded_json(value: &Value) -> Result<(), ModelError> {
+pub(super) fn bounded_json(value: &Value) -> Result<(), ModelError> {
     // Bound before serializing: deeply nested or enormous input is untrusted.
     let mut pending = vec![(value, 0)];
     let mut nodes = 0;

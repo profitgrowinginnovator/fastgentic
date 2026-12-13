@@ -1,5 +1,14 @@
 # ADR 0027: scoped model profiles, configuration and value secrets
 
+Current acceptance: [addendum 4](../evidence/pr20-add/addendum-4-acceptance.md)
+and [addendum 5](../evidence/pr20-add/addendum-5-acceptance.md) are complete for
+their documented backend/source-adapter scope. See the current
+[provider matrix](../configuration-and-secrets.md#model-provider-capabilities)
+and [tool-custody ADR](0033-protected-model-tools.md). The incremental records
+below retain the decisions and narrower results from each implementation stage.
+Public release qualification is separate; existing prepared demo bindings remain
+available without a silent model migration.
+
 Status: addendum 2's architecture/contracts and real signed integration slice are
 complete; see its [acceptance record](../evidence/pr20-add/addendum-2-completion.md).
 Addendum 3's scoped local-development backend and CLI are complete; see

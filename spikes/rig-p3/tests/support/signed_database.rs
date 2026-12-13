@@ -306,49 +306,56 @@ async fn start_adapter(path: &Path) -> (tokio::process::Child, tokio::task::Join
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_worker_database_identity_key_and_rig_rotate_without_replaying_effects() {
-    tokio::time::timeout(
-        Duration::from_secs(600),
-        exercise(false, false, false, false),
-    )
-    .await
-    .expect("complete signed model database qualification deadline");
+    tokio::time::timeout(Duration::from_secs(600), exercise(Mode::Chat))
+        .await
+        .expect("complete signed model database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_structured_database_profile_and_credential_rotation() {
-    tokio::time::timeout(
-        Duration::from_secs(600),
-        exercise(true, false, false, false),
-    )
-    .await
-    .expect("complete signed structured database qualification deadline");
+    tokio::time::timeout(Duration::from_secs(600), exercise(Mode::Structured))
+        .await
+        .expect("complete signed structured database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_stream_database_profile_rotation_and_revocation() {
-    tokio::time::timeout(
-        Duration::from_secs(600),
-        exercise(false, true, false, false),
-    )
-    .await
-    .expect("complete signed stream database qualification deadline");
+    tokio::time::timeout(Duration::from_secs(600), exercise(Mode::AnonymousStream))
+        .await
+        .expect("complete signed stream database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_embeddings_database_profile_and_credential_rotation() {
-    tokio::time::timeout(
-        Duration::from_secs(600),
-        exercise(false, false, true, false),
-    )
-    .await
-    .expect("complete signed embedding database qualification deadline");
+    tokio::time::timeout(Duration::from_secs(600), exercise(Mode::Embeddings))
+        .await
+        .expect("complete signed embedding database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_credentialed_stream_database_rotation_and_revocation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false, true, false, true))
+    tokio::time::timeout(Duration::from_secs(600), exercise(Mode::CredentialedStream))
         .await
         .expect("complete signed credentialed stream database qualification deadline");
+}
+#[derive(Clone, Copy)]
+enum Mode {
+    Chat,
+    Structured,
+    AnonymousStream,
+    CredentialedStream,
+    Embeddings,
+    Tools,
+}
+#[tokio::test]
+#[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
+async fn actual_signed_tools_database_rotation_continuation_and_revocation() {
+    tokio::time::timeout(Duration::from_secs(600), exercise(Mode::Tools))
+        .await
+        .expect("complete signed tool database qualification deadline");
+}
+fn tool_definitions() -> std::collections::BTreeMap<String, (String, Value)> {
+    [("lookup-policy".into(),("Read the authorized policy citation".into(),json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false})))].into()
 }
 fn embedding_settings() -> fastgentic_provider_contracts::model::EmbeddingSettings {
     use fastgentic_provider_contracts::model::{EmbeddingPreprocessing, EmbeddingSettings};
@@ -364,8 +371,16 @@ async fn model_response(
     content: String,
     streamed: bool,
     embedded: bool,
+    tool_state: Option<bool>,
 ) {
-    let (content_type, body) = if embedded {
+    let (content_type, body) = if let Some(continued) = tool_state {
+        let message = if continued {
+            json!({"role":"assistant","content":content})
+        } else {
+            json!({"role":"assistant","content":null,"tool_calls":[{"id":"database-call","type":"function","function":{"name":"lookup-policy","arguments":r#"{"id":"fixture-policy"}"#},"opaque_stamp":"database-private-provider-opaque"}]})
+        };
+        ("application/json",json!({"id":"database-tools","object":"chat.completion","created":1,"model":model,"choices":[{"index":0,"message":message,"finish_reason":if continued{"stop"}else{"tool_calls"}}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string())
+    } else if embedded {
         ("application/json", json!({"model":model,"data":[{"index":0,"embedding":[1.,0.,0.]}],"usage":{"prompt_tokens":3,"total_tokens":3}}).to_string())
     } else if streamed {
         let body=[
@@ -395,6 +410,7 @@ fn model_input(
     streamed: bool,
     prompt: &str,
     embedding_model: Option<&str>,
+    tool_mode: bool,
 ) -> Value {
     let mut request =
         json!({"schema_version":1,"profile":"review","prompt":prompt,"max_output_tokens":64});
@@ -408,10 +424,20 @@ fn model_input(
     if let Some(model) = embedding_model {
         request = json!({"schema_version":1,"operation":"embed","profile":"review","identity":{"schema_version":1,"provider":"openai-compatible","model":model,"settings":embedding_settings()},"inputs":[prompt]});
     }
+    if tool_mode {
+        request = json!({"schema_version":1,"operation":"tools","profile":"review","prompt":prompt,"max_output_tokens":64,"tools":["lookup-policy"],"continuation":null,"results":[]});
+    }
     json!({"test":"provider-contract","route":"model","request":request})
 }
-async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed_stream: bool) {
-    let capability = if embedded {
+async fn exercise(mode: Mode) {
+    let structured = matches!(mode, Mode::Structured);
+    let streamed = matches!(mode, Mode::AnonymousStream | Mode::CredentialedStream);
+    let embedded = matches!(mode, Mode::Embeddings);
+    let credentialed_stream = matches!(mode, Mode::CredentialedStream);
+    let tool_mode = matches!(mode, Mode::Tools);
+    let capability = if tool_mode {
+        Capability::Tools
+    } else if embedded {
         Capability::Embeddings
     } else if streamed {
         Capability::Stream
@@ -431,6 +457,22 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
     let workload_key = configure_workload(&vault).await;
     vault.admin("transit/keys/envelope/rotate", json!({})).await;
     let private = tempfile::tempdir().unwrap();
+    let continuation_directory = private_directory(private.path(), "continuations");
+    let tools = if tool_mode {
+        Some(fastgentic_rig_p3_probe::tools::Registry::new(tool_definitions()).unwrap())
+    } else {
+        None
+    };
+    let continuations = if tool_mode {
+        Some(fastgentic_rig_p3_probe::continuations::Store::open(&continuation_directory).unwrap())
+    } else {
+        None
+    };
+    let operations = fastgentic_rig_p3_probe::native_service::Operations {
+        schemas: &schemas,
+        tools: tools.as_ref().zip(continuations.as_ref()),
+    };
+    let daemon_reference = std::sync::Mutex::new(None::<Value>);
     let identity_path = private_directory(private.path(), "identity");
     let scope = Scope {
         project: "fixture".into(),
@@ -592,7 +634,11 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
         } else {
             None
         },
-        capabilities: [capability].into(),
+        capabilities: if tool_mode {
+            [Capability::Tools, Capability::Continuations].into()
+        } else {
+            [capability].into()
+        },
         max_output_tokens: 128,
         timeout_ms: 10_000,
     };
@@ -784,7 +830,11 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
         actor: ACTOR.into(),
         scope: scope.clone(),
         profiles: ["review".into()].into(),
-        capabilities: [capability].into(),
+        capabilities: if tool_mode {
+            [Capability::Tools, Capability::Continuations].into()
+        } else {
+            [capability].into()
+        },
         secret_handles: ["model-key".into()].into(),
     };
     let secret_grant = RuntimeGrant {
@@ -847,7 +897,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
     };
     let bridge = private_directory(private.path(), "bridge");
     write(&bridge.join("token"), &token);
-    write(&bridge.join("config.json"),json!({"schema_version":1,"actor":ACTOR,"scope":scope,"profiles":["review"],"schemas":if structured {json!(["approval"])}else{json!([])},"endpoint":gateway_address}).to_string().as_bytes());
+    write(&bridge.join("config.json"),json!({"schema_version":1,"actor":ACTOR,"scope":scope,"profiles":["review"],"schemas":if structured {json!(["approval"])}else{json!([])},"tools":if tool_mode {json!(["lookup-policy"])}else{json!([])},"endpoint":gateway_address}).to_string().as_bytes());
     let model_kernel = Kernel::new(
         roots(&signing),
         Limits {
@@ -876,6 +926,14 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
     if embedded {
         allowed.remove("model:chat");
         allowed.insert("model:embeddings".into());
+    }
+    if tool_mode {
+        allowed.remove("model:chat");
+        allowed.extend([
+            "model:tools".into(),
+            "model:continuations".into(),
+            "model:tool:lookup-policy".into(),
+        ]);
     }
     if streamed {
         allowed.remove("model:chat");
@@ -959,7 +1017,14 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
     let model_calls = Arc::new(AtomicUsize::new(0));
     let http_calls = model_calls.clone();
     let http = async {
-        for (index, credential) in [FIRST, SECOND].into_iter().enumerate() {
+        for (index, credential) in if tool_mode {
+            vec![FIRST, SECOND, SECOND]
+        } else {
+            vec![FIRST, SECOND]
+        }
+        .into_iter()
+        .enumerate()
+        {
             let (mut stream, _) =
                 tokio::time::timeout(Duration::from_secs(40), model_http.accept())
                     .await
@@ -1011,21 +1076,36 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                 },
                 streamed,
                 embedded,
+                tool_mode.then(|| {
+                    let messages = body["messages"].as_array().unwrap();
+                    let continued = messages.iter().any(|message| message["role"] == "tool");
+                    if continued {
+                        let prior = messages
+                            .iter()
+                            .find(|message| message["role"] == "assistant")
+                            .unwrap();
+                        assert_eq!(
+                            prior["tool_calls"][0]["opaque_stamp"],
+                            "database-private-provider-opaque"
+                        );
+                    }
+                    continued
+                }),
             )
             .await;
         }
     };
     let serving = async {
-        for _ in 0..3 {
+        for _ in 0..if tool_mode { 4 } else { 3 } {
             let (stream, _) = tokio::time::timeout(Duration::from_secs(40), gateway.accept())
                 .await
                 .unwrap()
                 .unwrap();
             bindings
-                .serve_one_schemas(
+                .serve_one_operations(
                     stream,
                     &carrier,
-                    ("model.review", &schemas),
+                    ("model.review", &operations),
                     |request| {
                         sql_calls.fetch_add(1, Ordering::SeqCst);
                         reads.sql(request)
@@ -1092,10 +1172,10 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                 .unwrap();
             }
             if index == 2 {
-                if credentialed_stream {
+                if credentialed_stream || tool_mode {
                     assert_eq!(
                         assertions.load(Ordering::SeqCst),
-                        2,
+                        if tool_mode { 3 } else { 2 },
                         "each credentialed stream must obtain fresh workload authority"
                     );
                 }
@@ -1127,13 +1207,16 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                 else {
                     panic!("journal did not retain the completed result");
                 };
-                if embedded {
+                if embedded || tool_mode {
                     assert!(replayed.output_json.unwrap().contains("database-model-one"));
                 } else {
                     assert!(replayed.output_json.unwrap().contains("approved-0"));
                 }
 
-                assert_eq!(model_calls.load(Ordering::SeqCst), 2);
+                assert_eq!(
+                    model_calls.load(Ordering::SeqCst),
+                    if tool_mode { 3 } else { 2 }
+                );
                 vault
                     .admin("auth/token/revoke", json!({"token":session.as_str()}))
                     .await;
@@ -1153,6 +1236,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                 } else {
                     None
                 },
+                tool_mode,
             )
             .to_string();
             let id = format!("model-case-{index}");
@@ -1195,8 +1279,13 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                 assert_eq!(sql_calls.load(Ordering::SeqCst), 0);
                 assert_eq!(assertions.load(Ordering::SeqCst), 0);
             } else {
-                assert_eq!(output["kind"], "completed");
-                if embedded {
+                assert_eq!(
+                    output["kind"],
+                    if tool_mode { "proposed" } else { "completed" }
+                );
+                if tool_mode {
+                    assert_eq!(output["result"]["proposals"][0]["name"], "lookup-policy");
+                } else if embedded {
                     assert_eq!(output["result"]["vectors"], json!([[1., 0., 0.]]));
                 } else if streamed {
                     assert_eq!(stream_text(&output), format!("approved-{index}"));
@@ -1225,10 +1314,45 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                     }
                 }
             }
+            if tool_mode && index == 1 {
+                let mut request =
+                    model_input(false, false, "continue the signed tool fixture", None, true);
+                request["request"]["continuation"] = output["result"]["continuation"].clone();
+                request["request"]["results"] = json!([{"call_id":"database-call","name":"lookup-policy","output":{"citation":"fixture-policy@1"}}]);
+                model_kernel
+                    .start_execution(
+                        &store,
+                        &principal,
+                        "tool-continuation".into(),
+                        "worker".into(),
+                        "fixture.worker@1".into(),
+                        request.to_string(),
+                        "fixture-model-policy@1".into(),
+                    )
+                    .await
+                    .unwrap();
+                let row = model_kernel
+                    .drive_step(
+                        &store,
+                        principal.clone(),
+                        "tool-continuation".into(),
+                        "model-driver".into(),
+                        Default::default(),
+                    )
+                    .await
+                    .unwrap();
+                let output: Value =
+                    rig_core::serde_json::from_str(&row.output_json.unwrap()).unwrap();
+                assert_eq!(output["kind"], "completed");
+                *daemon_reference.lock().unwrap() = Some(output["result"]["continuation"].clone());
+            }
         }
     };
     tokio::join!(serving, http, calling);
-    assert_eq!(model_calls.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        model_calls.load(Ordering::SeqCst),
+        if tool_mode { 3 } else { 2 }
+    );
     if streamed && !credentialed_stream {
         assert_eq!(
             assertions.load(Ordering::SeqCst),
@@ -1250,7 +1374,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
     let deployment_path = private.path().join("adapter.json");
     let deployment = json!({
         "schema_version":3,"local_development":false,"actor":ACTOR,"profile":profile,
-        "capabilities":[capability],"structured_schemas":if structured {json!({"approval":approval_schema()})}else{json!({})},"secret_handles":["model-key"],"listen":gateway_address,
+        "capabilities":if tool_mode{json!(["tools","continuations"])}else{json!([capability])},"continuation_directory":if tool_mode{json!(continuation_directory)}else{Value::Null},"tool_definitions":if tool_mode{Value::Object(tool_definitions().into_iter().map(|(name,(description,parameters))|(name,json!({"description":description,"parameters":parameters}))).collect())}else{json!({})},"structured_schemas":if structured {json!({"approval":approval_schema()})}else{json!({})},"secret_handles":["model-key"],"listen":gateway_address,
         "token_file":private.path().join("bridge/token"),
         "endpoint_bindings":[{"name":"approved","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":streamed && !credentialed_stream,"allow_loopback_http":true}],
         "database_backend":{
@@ -1311,6 +1435,19 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
             },
             streamed,
             embedded,
+            tool_mode.then(|| {
+                let messages = request["messages"].as_array().unwrap();
+                assert!(messages.iter().any(|message| message["role"] == "tool"));
+                let prior = messages
+                    .iter()
+                    .find(|message| message["role"] == "assistant")
+                    .unwrap();
+                assert_eq!(
+                    prior["tool_calls"][0]["opaque_stamp"],
+                    "database-private-provider-opaque"
+                );
+                true
+            }),
         )
         .await;
     };
@@ -1325,7 +1462,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                     .await;
                 std::fs::remove_file(assertion_root.join("assertion.jwt")).unwrap();
             }
-            let request = model_input(
+            let mut request = model_input(
                 structured,
                 streamed,
                 "review the synthetic daemon case",
@@ -1334,8 +1471,15 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
                 } else {
                     None
                 },
+                tool_mode,
             )
             .to_string();
+            if tool_mode {
+                let mut value: Value = rig_core::serde_json::from_str(&request).unwrap();
+                value["request"]["continuation"] =
+                    daemon_reference.lock().unwrap().clone().unwrap();
+                request = value.to_string();
+            }
             model_kernel
                 .start_execution(
                     &store,
@@ -1367,7 +1511,9 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
             let output: Value = rig_core::serde_json::from_str(&row.output_json.unwrap()).unwrap();
             assert_eq!(output["kind"], expected);
             if expected == "completed" {
-                if embedded {
+                if tool_mode {
+                    assert_eq!(output["result"]["text"], "approved-daemon");
+                } else if embedded {
                     assert_eq!(output["result"]["vectors"], json!([[1., 0., 0.]]));
                 } else if streamed {
                     assert_eq!(stream_text(&output), "approved-daemon");
@@ -1401,7 +1547,10 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed
             "native adapter diagnostics exposed credentials"
         );
     }
-    assert_eq!(model_calls.load(Ordering::SeqCst), 3);
+    assert_eq!(
+        model_calls.load(Ordering::SeqCst),
+        if tool_mode { 4 } else { 3 }
+    );
     let removed = Metadata {
         version: 3,
         state: State::Removed,

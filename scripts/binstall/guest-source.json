@@ -86,7 +86,8 @@
     "components/providers/jetstream/src/client.rs": "cb8606b0dfe5fcc74148425ee9d642bd470dd15a9182b1b710fa75da559fee6b",
     "components/providers/jetstream/src/main.rs": "b9b55dfa69a392fbe61d990acaa4124fbe3ec97127027940b9ffae006dfe429b",
     "components/providers/model-adapter/Cargo.toml": "4c4037f328254dbf014bcc9859d376e5a648bfe39d0568fa3eb0924ea2e825eb",
-    "components/providers/model-adapter/src/main.rs": "f529389d76e5003d7f1e96cde4a907f3a7af3c400be1c816b80863e24bd07b84",
+    "components/providers/model-adapter/src/bin/tool-agent-runtime.rs": "a79d6d1a697d3596e1c41e82121fe4f8cb0150c9ecc15a2c393c2a65d6391ee0",
+    "components/providers/model-adapter/src/main.rs": "6c88d75abe286763505e782c05a1b10666d406e781aab45e46cf56a821c52a85",
     "components/providers/model-assessment.rs": "f37f8c0dd443b1b1d9f103b4ace4b61fe86590b4ed4f96eb9141c9127df973df",
     "components/providers/model/Cargo.toml": "7f3388b3f1d132b69955a0e6053771326ff83846d32e1809fc30bcff35d50398",
     "components/providers/model/src/main.rs": "7493e259b5db1a2564bf475fcfbeabf49f02fd8aaa9eb13182097a8ef821aa8d",
@@ -126,11 +127,12 @@
     "crates/provider-contracts/src/env_codec.rs": "98d1b8f5b95fa2bf31d73a032bb745867116cba2c2010eca2e1f75d93f80f77c",
     "crates/provider-contracts/src/key_provider.rs": "f2a24927c12d9b6ed9438c273f88308027c9f9fd4765013c688173fe2d06996a",
     "crates/provider-contracts/src/lib.rs": "a7d913a2e5c9eee0ca474c1c0bee03d30bcc076de5a90d1ba53a061932f8b544",
-    "crates/provider-contracts/src/model.rs": "00efe3e8e35ba2573277f9d32e4cb4cf5c79a9fbbb0897957c1ed769311af9d8",
+    "crates/provider-contracts/src/model.rs": "ac9c01429262c5046954fba155eaec37ef20fd3f7ea5a06ac001870cd1410bd8",
     "crates/provider-contracts/src/model/embeddings.rs": "393728542000d62d732d692e6d8781e22f90dc93c5cd879671642d124f7760e7",
-    "crates/provider-contracts/src/model/protocol.rs": "a0ff636f7d9c6bbdac38ebd45bd5905da371c6bd89a2108ed1a69ba0bc7e6efb",
+    "crates/provider-contracts/src/model/protocol.rs": "90bfd193c994b1e7c53fea282843d80c6e7a1bb7bd42b94cce327fc3cbe6819f",
     "crates/provider-contracts/src/model/streamed.rs": "7c7fa7f39b17b09472682d21d13cefdd2a1b54a60f1c4b384573b8ab442a2717",
     "crates/provider-contracts/src/model/structured.rs": "1dbf4e701cc8d7e8d6d813bdb3e95a636bab4b4e061467a4a36d8987c5f7a233",
+    "crates/provider-contracts/src/model/tools.rs": "6c55b199fa940312e64dbead45f27bcb0c8907c5ae214d38127a2174b17d96fd",
     "crates/provider-contracts/src/value_secrets.rs": "ea4126413d528df0f53d1f6e2ad642a7f76a96556592ea8900fb1afefa99256c"
   }
 }

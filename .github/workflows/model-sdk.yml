@@ -56,4 +56,4 @@ jobs:
       - name: Lint native SDK and signed database loading
         run: cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --all-targets -- -D warnings
       - name: Exercise actual Rig protocols and private deployment processes
-        run: cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --lib --test native_protocol --test discovery_protocol --test structured_protocol --test stream_protocol --test embedding_protocol --test database_protocol --test deployment_cli
+        run: cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --lib --test native_protocol --test discovery_protocol --test structured_protocol --test stream_protocol --test embedding_protocol --test tool_protocol --test continuation_protocol --test database_protocol --test deployment_cli

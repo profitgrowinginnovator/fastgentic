@@ -96,3 +96,14 @@ Only profiles without credential references are enabled; credentialed streaming
 returns unsupported before network access. Signed-worker streaming and prepared
 demo exposure remain pending. See the
 [executed streaming checks](../../docs/evidence/pr20-add/model-boundary/streaming-sdk.md).
+
+## Current source adapter
+
+The sections above retain the original probe's results and limitations. Later
+qualified source slices now carry chat, structured output, credentialed text
+streaming, embeddings and tool proposals through actual signed P3 boundaries,
+including a signed PostgreSQL/OIDC/Vault backend and native process restart.
+Use [current operator setup](../../docs/demos/signed-model-backend.md),
+[the provider matrix](../../docs/configuration-and-secrets.md#model-provider-capabilities)
+and [tool/continuation custody](../../docs/demos/model-tools.md). The public CLI
+does not install this source adapter; prepared demo bindings remain compatible.
