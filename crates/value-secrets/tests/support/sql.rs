@@ -470,40 +470,6 @@ pub async fn qualify(
             .unwrap()
             .unwrap();
         assert_eq!(refreshed.as_slice(), plaintexts[0].as_bytes());
-        identity.revoke().await;
-        if let Some(workload) = workload {
-            assert!(matches!(
-                binding
-                    .resolve_with_workload_identity(
-                        actor,
-                        name,
-                        (&runtime, &decryption),
-                        (vault.0, &workload.binding, || async {
-                            panic!("revoked identity requested workload assertion")
-                        }),
-                        |_| async { panic!("revoked workload identity reached SQL") },
-                        |request| identity.authorize(request),
-                    )
-                    .await,
-                Err(fastgentic_value_secrets::Error::Denied)
-            ));
-        }
-        assert!(matches!(
-            binding
-                .resolve_with_identity(
-                    actor,
-                    name,
-                    (&runtime, &decryption),
-                    (vault.0, || panic!("revoked session resolved Vault token")),
-                    |_| async { panic!("revoked session reached SQL") },
-                    |request| identity.authorize(request)
-                )
-                .await,
-            Err(fastgentic_value_secrets::Error::Denied)
-        ));
-        println!(
-            "unchanged signed OIDC provider: scoped value read, expired token denial, fresh delivered-token recovery and revoked session denial before SQL/Vault passed"
-        );
     }
     let peer = StoreBinding::new(first.metadata.scope.clone()).unwrap();
     let peer_value = peer
@@ -820,8 +786,71 @@ pub async fn qualify(
         &scopes,
         &configuration,
         actor,
+        identity,
     )
     .await;
+    if let Some(identity) = identity {
+        identity.revoke().await;
+        if let Some(workload) = workload {
+            assert!(matches!(
+                binding
+                    .resolve_with_workload_identity(
+                        actor,
+                        name,
+                        (&runtime, &decryption),
+                        (vault.0, &workload.binding, || async {
+                            panic!("revoked identity requested workload assertion")
+                        }),
+                        |_| async { panic!("revoked workload identity reached SQL") },
+                        |request| identity.authorize(request),
+                    )
+                    .await,
+                Err(fastgentic_value_secrets::Error::Denied)
+            ));
+        }
+        assert!(matches!(
+            binding
+                .resolve_with_identity(
+                    actor,
+                    name,
+                    (&runtime, &decryption),
+                    (vault.0, || panic!("revoked session resolved Vault token")),
+                    |_| async { panic!("revoked session reached SQL") },
+                    |request| identity.authorize(request),
+                )
+                .await,
+            Err(fastgentic_value_secrets::Error::Denied)
+        ));
+        let config_grant = fastgentic_provider_contracts::RuntimeConfigGrant {
+            scope: first.metadata.scope.clone(),
+            allowed_keys: ["model.review".into()].into(),
+        };
+        let model_grant = fastgentic_provider_contracts::model::Grant {
+            actor: actor.into(),
+            scope: first.metadata.scope.clone(),
+            profiles: ["review".into()].into(),
+            capabilities: [fastgentic_provider_contracts::model::Capability::Chat].into(),
+            secret_handles: [name.to_owned()].into(),
+        };
+        assert!(matches!(
+            fastgentic_value_secrets::model::resolve_with_identity(
+                &configuration,
+                (&config_grant, &model_grant, actor),
+                (
+                    "model.review",
+                    "review",
+                    fastgentic_provider_contracts::model::Capability::Chat
+                ),
+                |_| async { panic!("revoked identity reached model configuration SQL") },
+                |request| identity.authorize(request),
+            )
+            .await,
+            Err(fastgentic_provider_contracts::model::ModelError::Denied)
+        ));
+        println!(
+            "unchanged signed OIDC provider: value/profile reads, expiry, refreshed-token recovery and revocation before SQL/Vault passed"
+        );
+    }
     let upgraded = StoreBinding::with_schema_version(
         first.metadata.scope.clone(),
         fastgentic_value_secrets::records::CachePolicy::default(),
@@ -997,6 +1026,7 @@ async fn qualify_configuration(
     scopes: &BTreeSet<String>,
     binding: &fastgentic_value_secrets::configuration::StoreBinding,
     actor: &str,
+    identity: Option<&super::signed_identity::Identity<'_>>,
 ) {
     use fastgentic_provider_contracts::{
         ConfigScope, Resolution, RuntimeConfigGrant,
@@ -1115,6 +1145,27 @@ async fn qualify_configuration(
         .unwrap();
         assert_eq!(profile.model, format!("database-model-{index}"));
         assert_eq!(source.scope, admin.scope);
+        if let Some(identity) = identity {
+            let (checked, checked_source) = fastgentic_value_secrets::model::resolve_with_identity(
+                binding,
+                (&runtime, &model_grant, actor),
+                (
+                    "model.review",
+                    "review",
+                    fastgentic_provider_contracts::model::Capability::Chat,
+                ),
+                |request| async {
+                    Ok(value(
+                        invoke(kernel, store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                |request| identity.authorize(request),
+            )
+            .await
+            .unwrap();
+            assert_eq!(checked, profile);
+            assert_eq!(checked_source, source);
+        }
         last = Some(record);
     }
     let update = Mutation {

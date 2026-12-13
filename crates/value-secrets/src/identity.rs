@@ -48,6 +48,17 @@ impl Lease {
         reply: serde_json::Value,
     ) -> Result<Self, Error> {
         let expected = permission(scope, name)?;
+        Self::checked_permission(actor, scope, &expected, reply)
+    }
+    pub(crate) fn checked_permission(
+        actor: &str,
+        scope: &Scope,
+        expected: &str,
+        reply: serde_json::Value,
+    ) -> Result<Self, Error> {
+        if expected.is_empty() || expected.len() > 256 || scope.validate().is_err() {
+            return Err(Error::Denied);
+        }
         let scopes = reply
             .get("scopes")
             .and_then(serde_json::Value::as_array)
@@ -71,7 +82,7 @@ impl Lease {
                 .scopes
                 .iter()
                 .any(|s| s.is_empty() || s.len() > 256)
-            || !projection.scopes.contains(&expected)
+            || !projection.scopes.contains(expected)
         {
             return Err(Error::Denied);
         }

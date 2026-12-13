@@ -63,8 +63,12 @@ impl<'a> Identity<'a> {
         let scope = metadata.scope.clone();
         let name = metadata.name.clone();
         let required = permission(&scope, &name).unwrap();
+        let model_permission =
+            fastgentic_value_secrets::model::permission(&scope, "model.review", "review").unwrap();
         let actor = "native-secret-service";
-        let template = json!({"tenant":scope.tenant,"actor":actor,"grants":[required]}).to_string();
+        let template =
+            json!({"tenant":scope.tenant,"actor":actor,"grants":[required,model_permission]})
+                .to_string();
         super::admin(
             client,
             base,
@@ -117,7 +121,7 @@ impl<'a> Identity<'a> {
             "ca.der",
             CertificateDer::from_pem_slice(ca).unwrap().as_ref(),
         );
-        write(files.path(),"config.json",json!({"endpoint":address,"server_name":"localhost","issuer":format!("{base}/v1/identity/oidc"),"audience":role["data"]["client_id"],"subject":subject,"actor":actor,"tenant":scope.tenant,"max_grants":[required]}).to_string().as_bytes());
+        write(files.path(),"config.json",json!({"endpoint":address,"server_name":"localhost","issuer":format!("{base}/v1/identity/oidc"),"audience":role["data"]["client_id"],"subject":subject,"actor":actor,"tenant":scope.tenant,"max_grants":[required,model_permission]}).to_string().as_bytes());
         let key = SigningKey::from_bytes(&[93; 32]);
         let kernel = Kernel::new(
             [(
@@ -143,6 +147,7 @@ impl<'a> Identity<'a> {
             "fs:identity".into(),
             format!("tcp:connect:{address}"),
             required,
+            model_permission,
         ]
         .into();
         super::signed_sql::register(
@@ -203,8 +208,11 @@ impl<'a> Identity<'a> {
     }
     pub async fn lifetime(&self, ttl: &str) {
         let required = permission(&self.scope, &self.name).unwrap();
+        let model_permission =
+            fastgentic_value_secrets::model::permission(&self.scope, "model.review", "review")
+                .unwrap();
         let template =
-            json!({"tenant":self.scope.tenant,"actor":self.principal.actor,"grants":[required]})
+            json!({"tenant":self.scope.tenant,"actor":self.principal.actor,"grants":[required,model_permission]})
                 .to_string();
         super::admin(
             self.client,
