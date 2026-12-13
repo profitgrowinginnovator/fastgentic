@@ -298,3 +298,11 @@ regression and its limits are recorded with the structured database qualificatio
 The final [shared database regression](../evidence/pr20-add/model-boundary/structured-database.md)
 passed both real chat and structured workflows in 393.56s. This still leaves the
 remaining addendum-5 modes and public demo/package integration open.
+
+The next SDK slice implements real Rig text streaming with neutral ordered
+fragments, usage/finish metadata, bounded backpressure and cancellation. It shares
+chat's fixed endpoint/transport policy. Credential references remain explicitly
+unsupported for streaming until incremental reflection handling is qualified;
+there is no anonymous downgrade. The signed route is not advertised as streaming
+until its separate carrier integration passes. See the
+[executed SDK checks](../evidence/pr20-add/model-boundary/streaming-sdk.md).

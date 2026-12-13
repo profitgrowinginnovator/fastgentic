@@ -199,33 +199,7 @@ where
     if tokio::time::Instant::now() >= deadline {
         return Err(ModelError::Timeout);
     }
-    let duration = Duration::from_millis(u64::from(profile.timeout_ms));
-    let http = Client::builder()
-        .no_proxy()
-        .redirect(redirect::Policy::none())
-        .retry(retry::never())
-        .connect_timeout(duration.min(Duration::from_secs(10)))
-        .build()
-        .map_err(|_| ModelError::Unavailable)?;
-    let exceeded = Arc::new(AtomicBool::new(false));
-    let transport = BoundedTransport {
-        client: http,
-        exceeded: exceeded.clone(),
-        attempted,
-    };
-    let model = match profile.provider {
-        Provider::OpenaiCompatible => {
-            let mut config = OpenAIConfig::new(secret.to_string());
-            config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;
-            config.base_url = endpoint.url.to_string();
-            config.connect(transport).chat(&profile.model)
-        }
-        Provider::Ollama => OllamaConfig::new()
-            .with_base_url(endpoint.url.as_str())
-            .with_api_key(secret.to_string())
-            .connect(transport)
-            .completion(&profile.model),
-    };
+    let (model, exceeded) = connect(profile, endpoint, &secret, attempted)?;
     let response = tokio::time::timeout_at(
         deadline,
         model.call(
@@ -289,6 +263,52 @@ where
             output_tokens: response.usage.output_tokens,
         },
     })
+}
+
+/// Shared fixed endpoint/HTTP policy for real Rig operations; no retries or redirects.
+pub(crate) fn connect(
+    profile: &Profile,
+    endpoint: &Endpoint,
+    secret: &str,
+    attempted: Option<Arc<AtomicBool>>,
+) -> Result<
+    (
+        rig_core::Model<rig_core::providers::openai::wire::Chat>,
+        Arc<AtomicBool>,
+    ),
+    ModelError,
+> {
+    if endpoint.name != profile.endpoint_binding {
+        return Err(ModelError::InvalidProfile);
+    }
+    let duration = Duration::from_millis(u64::from(profile.timeout_ms));
+    let http = Client::builder()
+        .no_proxy()
+        .redirect(redirect::Policy::none())
+        .retry(retry::never())
+        .connect_timeout(duration.min(Duration::from_secs(10)))
+        .build()
+        .map_err(|_| ModelError::Unavailable)?;
+    let exceeded = Arc::new(AtomicBool::new(false));
+    let transport = BoundedTransport {
+        client: http,
+        exceeded: exceeded.clone(),
+        attempted,
+    };
+    let model = match profile.provider {
+        Provider::OpenaiCompatible => {
+            let mut config = OpenAIConfig::new(secret.to_owned());
+            config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;
+            config.base_url = endpoint.url.to_string();
+            config.connect(transport).chat(&profile.model)
+        }
+        Provider::Ollama => OllamaConfig::new()
+            .with_base_url(endpoint.url.as_str())
+            .with_api_key(secret.to_owned())
+            .connect(transport)
+            .completion(&profile.model),
+    };
+    Ok((model, exceeded))
 }
 
 // Structured consumers decode JSON a second time after Rig decodes the wire.

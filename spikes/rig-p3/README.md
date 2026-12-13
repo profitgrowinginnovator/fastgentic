@@ -89,3 +89,10 @@ actual signed SQL/OIDC/key providers and uses fresh profile/secret resolution;
 it does not fall back to a startup profile or credential. See the
 [source operator guide](../../docs/demos/structured-model-output.md). The earlier
 convenience-validator experiment above remains a narrower historical result.
+
+The source SDK's text streaming API now exercises actual Rig SSE decoding with
+ordered neutral events, bounded backpressure, cancellation and partial failure.
+Only profiles without credential references are enabled; credentialed streaming
+returns unsupported before network access. Signed-worker streaming and prepared
+demo exposure remain pending. See the
+[executed streaming checks](../../docs/evidence/pr20-add/model-boundary/streaming-sdk.md).
