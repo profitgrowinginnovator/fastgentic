@@ -550,3 +550,151 @@ async fn real_rig_ollama_dialect_uses_scoped_profile_without_a_credential() {
     assert_eq!(result.usage.output_tokens, Some(3));
     server.join().unwrap();
 }
+
+#[tokio::test]
+async fn asynchronous_profile_lookup_shares_the_credential_and_inference_deadline() {
+    use fastgentic_provider_contracts::model::{AdapterChatRequest, ChatReply, ModelError};
+    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one_with_async_profile};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    };
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    struct Dropped(Arc<AtomicBool>);
+    impl Drop for Dropped {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+    for scenario in 0..5 {
+        let scope = Scope {
+            project: "fixture".into(),
+            environment: "local".into(),
+            application: "review".into(),
+            tenant: "acme".into(),
+        };
+        let model = TcpListener::bind("127.0.0.1:0").unwrap();
+        model.set_nonblocking(true).unwrap();
+        let address = model.local_addr().unwrap();
+        let profile = Profile {
+            schema_version: 1,
+            name: "review".into(),
+            scope: scope.clone(),
+            provider: Provider::OpenaiCompatible,
+            model: "fixture".into(),
+            endpoint_binding: "fixture".into(),
+            secret_reference: Some(SecretReference {
+                scope: scope.clone(),
+                name: "key".into(),
+            }),
+            capabilities: [Capability::Chat].into(),
+            max_output_tokens: 64,
+            timeout_ms: if scenario == 4 { 1000 } else { 100 },
+        };
+        let binding = Binding {
+            grant: Grant {
+                actor: "worker".into(),
+                scope: scope.clone(),
+                profiles: ["review".into()].into(),
+                capabilities: [Capability::Chat].into(),
+                secret_handles: ["key".into()].into(),
+            },
+            endpoint: Endpoint::new(
+                "fixture",
+                &format!("http://{address}/v1"),
+                &[format!("http://{address}")].into(),
+                true,
+            )
+            .unwrap(),
+            profile,
+            token: [b'a'; 64],
+        };
+        let service = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let service_address = service.local_addr().unwrap();
+        let profiles = AtomicUsize::new(0);
+        let keys = AtomicUsize::new(0);
+        let profile_dropped = Arc::new(AtomicBool::new(false));
+        let key_dropped = Arc::new(AtomicBool::new(false));
+        let key_completed = AtomicBool::new(false);
+        let serving = async {
+            let (stream, _) = service.accept().await.unwrap();
+            serve_one_with_async_profile(
+                stream,
+                &binding,
+                || async {
+                    profiles.fetch_add(1, Ordering::SeqCst);
+                    let _dropped = Dropped(profile_dropped.clone());
+                    if scenario == 1 {
+                        std::future::pending::<()>().await;
+                    }
+                    tokio::time::sleep(Duration::from_millis(80)).await;
+                    let mut profile = binding.profile.clone();
+                    profile.timeout_ms = if scenario == 3 { 1000 } else { 100 };
+                    Ok(profile)
+                },
+                |_| async {
+                    keys.fetch_add(1, Ordering::SeqCst);
+                    let _dropped = Dropped(key_dropped.clone());
+                    tokio::time::sleep(Duration::from_millis(80)).await;
+                    key_completed.store(true, Ordering::SeqCst);
+                    Ok("fixture-only-key".into())
+                },
+            )
+            .await
+            .unwrap();
+        };
+        let calling = async {
+            let mut stream = tokio::net::TcpStream::connect(service_address)
+                .await
+                .unwrap();
+            stream
+                .write_all(&[if scenario == 0 { b'b' } else { b'a' }; 64])
+                .await
+                .unwrap();
+            let request = AdapterChatRequest {
+                schema_version: 1,
+                actor: "worker".into(),
+                scope: scope.clone(),
+                request: ChatRequest {
+                    schema_version: 1,
+                    profile: "review".into(),
+                    prompt: "bounded lookup".into(),
+                    max_output_tokens: 32,
+                },
+            };
+            let bytes = rig_core::serde_json::to_vec(&request).unwrap();
+            stream.write_u32(bytes.len() as u32).await.unwrap();
+            stream.write_all(&bytes).await.unwrap();
+            let length = stream.read_u32().await.unwrap() as usize;
+            assert!(length <= 4096);
+            let mut bytes = vec![0; length];
+            stream.read_exact(&mut bytes).await.unwrap();
+            let expected = match scenario {
+                0 => ChatReply::Rejected {
+                    code: ModelError::Denied,
+                },
+                1 => ChatReply::Rejected {
+                    code: ModelError::Timeout,
+                },
+                _ => ChatReply::UnknownEffect {
+                    code: ModelError::Timeout,
+                },
+            };
+            assert_eq!(bytes, rig_core::serde_json::to_vec(&expected).unwrap());
+        };
+        tokio::time::timeout(Duration::from_secs(2), async {
+            tokio::join!(serving, calling)
+        })
+        .await
+        .unwrap();
+        assert_eq!(profiles.load(Ordering::SeqCst), usize::from(scenario != 0));
+        assert_eq!(keys.load(Ordering::SeqCst), usize::from(scenario >= 2));
+        assert_eq!(profile_dropped.load(Ordering::SeqCst), scenario != 0);
+        assert_eq!(key_dropped.load(Ordering::SeqCst), scenario >= 2);
+        assert!(!key_completed.load(Ordering::SeqCst));
+        assert!(
+            matches!(model.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock),
+            "profile/credential lookup exhausted the shared budget before HTTP"
+        );
+    }
+}

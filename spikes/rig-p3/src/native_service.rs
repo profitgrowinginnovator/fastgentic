@@ -1,7 +1,7 @@
 //! Authenticated loopback boundary for the real Rig adapter experiment.
 //! One private token binds one verified actor and full scope; neither identity
 //! nor an endpoint can be supplied in the caller's model request.
-use crate::native::{Endpoint, chat_async};
+use crate::native::{Endpoint, chat_before};
 use fastgentic_provider_contracts::model::{
     AdapterChatRequest, Capability, ChatReply, Grant, ModelError, Profile, SecretReference,
 };
@@ -74,12 +74,35 @@ where
 /// Refresh a trusted named profile only after service identity and scope checks.
 /// The callback cannot replace the deployment-owned endpoint or grant.
 pub async fn serve_one_with_profile_async<F, Fut>(
-    mut stream: TcpStream,
+    stream: TcpStream,
     binding: &Binding,
     refresh_profile: impl FnOnce() -> Result<Profile, ModelError>,
     resolve: F,
 ) -> std::io::Result<()>
 where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    serve_one_with_async_profile(
+        stream,
+        binding,
+        || std::future::ready(refresh_profile()),
+        resolve,
+    )
+    .await
+}
+
+/// Async profile lookup and credential resolution share one bounded
+/// operation. Identity and scope are checked before invoking either callback.
+pub async fn serve_one_with_async_profile<P, ProfileFuture, F, Fut>(
+    mut stream: TcpStream,
+    binding: &Binding,
+    refresh_profile: P,
+    resolve: F,
+) -> std::io::Result<()>
+where
+    P: FnOnce() -> ProfileFuture,
+    ProfileFuture: std::future::Future<Output = Result<Profile, ModelError>>,
     F: FnOnce(SecretReference) -> Fut,
     Fut: std::future::Future<Output = Result<String, ModelError>>,
 {
@@ -107,38 +130,48 @@ where
                 let actor = &call.actor;
                 let scope = &call.scope;
                 let request = call.request;
-                let authorized = binding
-                    .profile
-                    .authorize(&binding.grant, actor, scope, Capability::Chat)
-                    .and_then(|()| {
-                        if request.profile != binding.profile.name {
-                            return Err(ModelError::InvalidRequest);
-                        }
-                        let profile = refresh_profile()?;
-                        if profile.name != binding.profile.name
-                            || profile.scope != binding.profile.scope
-                            || profile.endpoint_binding != binding.profile.endpoint_binding
-                        {
-                            return Err(ModelError::InvalidProfile);
-                        }
-                        profile.authorize_chat(&binding.grant, actor, scope, &request)?;
-                        Ok(profile)
-                    });
+                let authorized = async {
+                    binding
+                        .profile
+                        .authorize(&binding.grant, actor, scope, Capability::Chat)?;
+                    if request.profile != binding.profile.name {
+                        return Err(ModelError::InvalidRequest);
+                    }
+                    let started = tokio::time::Instant::now();
+                    let deadline =
+                        started + Duration::from_millis(u64::from(binding.profile.timeout_ms));
+                    let profile = tokio::time::timeout_at(deadline, refresh_profile())
+                        .await
+                        .map_err(|_| ModelError::Timeout)??;
+                    if profile.name != binding.profile.name
+                        || profile.scope != binding.profile.scope
+                        || profile.endpoint_binding != binding.profile.endpoint_binding
+                    {
+                        return Err(ModelError::InvalidProfile);
+                    }
+                    profile.authorize_chat(&binding.grant, actor, scope, &request)?;
+                    let deadline = deadline
+                        .min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+                    if tokio::time::Instant::now() >= deadline {
+                        return Err(ModelError::Timeout);
+                    }
+                    Ok((profile, deadline))
+                }
+                .await;
                 match authorized {
                     Err(code) => ChatReply::Rejected { code },
-                    Ok(profile) => match chat_async(
+                    Ok((profile, deadline)) => match chat_before(
                         &profile,
-                        &binding.grant,
-                        actor,
-                        scope,
+                        (&binding.grant, actor, scope),
                         &request,
                         &binding.endpoint,
                         resolve,
+                        deadline,
                     )
                     .await
                     {
                         Ok(result) => ChatReply::Completed { result },
-                        // Dispatch uncertainty never authorizes a retry.
+                        // Credential/inference dispatch uncertainty is never replayed.
                         Err(code) => ChatReply::UnknownEffect { code },
                     },
                 }

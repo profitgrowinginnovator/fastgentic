@@ -102,12 +102,39 @@ where
     F: FnOnce(SecretReference) -> Fut,
     Fut: std::future::Future<Output = Result<String, ModelError>>,
 {
+    let deadline =
+        tokio::time::Instant::now() + Duration::from_millis(u64::from(profile.timeout_ms));
+    chat_before(
+        profile,
+        (grant, actor, scope),
+        request,
+        endpoint,
+        resolve,
+        deadline,
+    )
+    .await
+}
+
+pub(crate) async fn chat_before<F, Fut>(
+    profile: &Profile,
+    authority: (&Grant, &str, &Scope),
+    request: &ChatRequest,
+    endpoint: &Endpoint,
+    resolve: F,
+    deadline: tokio::time::Instant,
+) -> Result<ChatResult, ModelError>
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    let (grant, actor, scope) = authority;
     profile.authorize_chat(grant, actor, scope, request)?;
+    if tokio::time::Instant::now() >= deadline {
+        return Err(ModelError::Timeout);
+    }
     if endpoint.name != profile.endpoint_binding {
         return Err(ModelError::InvalidProfile);
     }
-    let deadline =
-        tokio::time::Instant::now() + Duration::from_millis(u64::from(profile.timeout_ms));
     let secret = match &profile.secret_reference {
         Some(reference) => tokio::time::timeout_at(deadline, resolve(reference.clone()))
             .await
@@ -116,6 +143,9 @@ where
     };
     if secret.len() > 4096 || secret.chars().any(char::is_control) {
         return Err(ModelError::InvalidProfile);
+    }
+    if tokio::time::Instant::now() >= deadline {
+        return Err(ModelError::Timeout);
     }
     let duration = Duration::from_millis(u64::from(profile.timeout_ms));
     let http = Client::builder()
