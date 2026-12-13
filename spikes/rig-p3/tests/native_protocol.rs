@@ -60,7 +60,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     let endpoint = listener.local_addr().unwrap();
     let server = std::thread::spawn(move || {
         listener.set_nonblocking(true).unwrap();
-        for scenario in 0..8 {
+        for scenario in 0..10 {
             let started = std::time::Instant::now();
             let mut socket = loop {
                 match listener.accept() {
@@ -158,6 +158,15 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             }
             if scenario == 7 {
                 reply["choices"][0]["finish_reason"] = "length".into();
+            }
+            if scenario >= 8 {
+                let content = if scenario == 8 {
+                    r#"{"result":"fixture\u002donly\u002dcredential"}"#
+                } else {
+                    r#"{"fixture\u002donly\u002dcredential":true}"#
+                };
+                assert!(!content.contains("fixture-only-credential"));
+                reply["choices"][0]["message"]["content"] = content.into();
             }
             let reply = rig_core::serde_json::to_vec(&reply).unwrap();
             let write = (|| -> std::io::Result<()> {
@@ -467,6 +476,22 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             .unwrap_err(),
             ModelError::Exhausted,
             "{scenario}"
+        );
+    }
+    for _ in 0..2 {
+        assert_eq!(
+            chat(
+                &profile,
+                &grant,
+                "signed-worker",
+                &scope,
+                &request,
+                &endpoint,
+                |_| Ok("fixture-only-credential".into())
+            )
+            .await
+            .unwrap_err(),
+            ModelError::Unavailable
         );
     }
     server.join().unwrap();

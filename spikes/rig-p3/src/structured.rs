@@ -85,6 +85,19 @@ fn bounded(value: &Value, depth: usize, left: &mut usize) -> Result<(), Error> {
     }
     *left -= 1;
     match value {
+        Value::Number(number) => {
+            let text = number.to_string();
+            if text.len() > 128
+                || number.as_f64().is_none_or(|value| !value.is_finite())
+                || text.split(['e', 'E']).nth(1).is_some_and(|exponent| {
+                    exponent
+                        .parse::<i32>()
+                        .map_or(true, |exponent| !(-308..=308).contains(&exponent))
+                })
+            {
+                return Err(Error::Exhausted);
+            }
+        }
         Value::Array(values) => {
             for value in values {
                 bounded(value, depth + 1, left)?;
@@ -160,5 +173,23 @@ mod tests {
         }
         assert!(matches!(Schema::new(deep), Err(Error::Exhausted)));
         assert!(Schema::new(json!({"type":"boolean"})).is_ok());
+    }
+
+    #[test]
+    fn numeric_exponents_cannot_expand_unbounded_schema_or_output_arithmetic() {
+        for encoded in ["1e309", "1e-309", "1e100000000", "1e-100000000"] {
+            let value: Value = rig_core::serde_json::from_str(encoded).unwrap();
+            assert!(matches!(
+                bounded(&value, 0, &mut 4096),
+                Err(Error::Exhausted)
+            ));
+            assert!(matches!(
+                Schema::new(json!({"maximum":value})),
+                Err(Error::Exhausted)
+            ));
+        }
+        let value: Value = rig_core::serde_json::from_str("1e308").unwrap();
+        assert!(bounded(&value, 0, &mut 4096).is_ok());
+        assert!(Schema::new(json!({"maximum":value})).is_ok());
     }
 }

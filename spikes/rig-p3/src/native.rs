@@ -218,6 +218,7 @@ where
     }
     if !secret.is_empty()
         && (text.contains(&secret)
+            || decoded_json_contains_secret(&text, &secret)
             || response
                 .origin
                 .response_id
@@ -238,6 +239,35 @@ where
             output_tokens: response.usage.output_tokens,
         },
     })
+}
+
+// Structured consumers decode JSON a second time after Rig decodes the wire.
+// Check that representation while the operation's credential is still in scope;
+// never retain another credential copy or return an escaped echo to a caller.
+fn decoded_json_contains_secret(text: &str, secret: &str) -> bool {
+    let Ok(value) = rig_core::serde_json::from_str::<rig_core::serde_json::Value>(text) else {
+        return false;
+    };
+    let mut pending = vec![&value];
+    let mut budget = 4096usize;
+    while let Some(value) = pending.pop() {
+        if budget == 0 {
+            return true;
+        }
+        budget -= 1;
+        match value {
+            rig_core::serde_json::Value::String(text) if text.contains(secret) => return true,
+            rig_core::serde_json::Value::Object(values) => {
+                if values.keys().any(|key| key.contains(secret)) {
+                    return true;
+                }
+                pending.extend(values.values());
+            }
+            rig_core::serde_json::Value::Array(values) => pending.extend(values),
+            _ => {}
+        }
+    }
+    false
 }
 
 #[cfg(test)]
