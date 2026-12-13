@@ -24,6 +24,8 @@ Push concrete, reviewable bundle changes and start CI while continuing the next 
 
 Make release stages independently resumable. Persist public build artifacts and explicit source/build/test fingerprints so a small validation or publication fix can rerun the affected stage. Reuse a passed result only when its relevant inputs match; rebuild or requalify changed inputs. A cache hit is not a test pass. Keep signature verification, provenance, native dependency/digest checks, real model/WASM tests and production qualification gates intact.
 
+For a Linux production-packaging repair, first dispatch `Publish Fastgentic` on the repair branch with `packaging_from_run` set to a main run whose production fixture passed and `website_only=true` to skip unrelated installer jobs. This replay validates prior immutable artifacts against the candidate packaging code without publishing. Verify the actual replay job conclusion before landing. Stable publication still requires the final main run's own isolated production fixture and packaging gate; never promote a replay as that gate.
+
 Use the dedicated `fastgentic-release` custom label for the isolated ephemeral production runner, alongside its native OS/architecture labels. Do not also give it the legacy `fastgentic-p3` label: older CLI acceptance jobs must not consume the release runner. Admit only the exact current-main production fixture with its verified assets and no competing eligible job; check the actual GitHub result after the one-job runner exits.
 
 ## Demo platform support
