@@ -213,7 +213,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     assert!(!looked_up.get());
     // Exercise the authenticated neutral service boundary for the real Rig
     // success. Invalid tokens/profile/extra endpoint fields never reach Rig.
-    use fastgentic_provider_contracts::model::ChatReply;
+    use fastgentic_provider_contracts::model::{ChatReply, ChatResult, ModelError, Usage};
     use fastgentic_rig_p3_probe::native_service::{Binding, serve_one};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let service = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -242,7 +242,6 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             .unwrap();
         }
     });
-    let mut response = None;
     for scenario in 0..9 {
         let mut stream = tokio::net::TcpStream::connect(service_address)
             .await
@@ -274,14 +273,34 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         let mut bytes = vec![0; size];
         stream.read_exact(&mut bytes).await.unwrap();
         assert!(!String::from_utf8_lossy(&bytes).contains("fixture-only-credential"));
-        let reply = rig_core::serde_json::from_slice::<ChatReply>(&bytes).unwrap();
-        if scenario == 8 {
-            match reply {
-                ChatReply::Completed { result } => response = Some(result),
-                other => panic!("expected completed model result: {other:?}"),
+        // Compare the complete wire reply with a locally constructed fixture.
+        // No network-selected enum or unexpected field is accepted by the test.
+        let expected = if scenario == 8 {
+            ChatReply::Completed {
+                result: ChatResult {
+                    schema_version: 1,
+                    profile: "review".into(),
+                    provider: Provider::OpenaiCompatible,
+                    model: "fixture-model".into(),
+                    text: "fixture reply".into(),
+                    response_id: Some("fixture-response".into()),
+                    usage: Usage {
+                        input_tokens: Some(3),
+                        output_tokens: Some(2),
+                    },
+                },
             }
         } else {
-            assert!(matches!(reply, ChatReply::Rejected { .. }));
+            ChatReply::Rejected {
+                code: if scenario == 1 || scenario == 2 {
+                    ModelError::InvalidRequest
+                } else {
+                    ModelError::Denied
+                },
+            }
+        };
+        assert_eq!(bytes, rig_core::serde_json::to_vec(&expected).unwrap());
+        if scenario != 8 {
             assert_eq!(
                 credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
                 0
@@ -293,12 +312,6 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
         1
     );
-    let response = response.unwrap();
-    assert_eq!(response.text, "fixture reply");
-    assert_eq!(response.response_id.as_deref(), Some("fixture-response"));
-    assert_eq!(response.usage.input_tokens, Some(3));
-    assert_eq!(response.usage.output_tokens, Some(2));
-    use fastgentic_provider_contracts::model::ModelError;
     for expected in [ModelError::Unavailable, ModelError::UnsupportedCapability] {
         let error = chat(
             &profile,
