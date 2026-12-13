@@ -362,6 +362,8 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
                 "30",
                 "--max-filesize",
                 "1048576",
+                "--user-agent",
+                "fastgentic-release (https://github.com/profitgrowinginnovator/fastgentic)",
                 "--write-out",
                 "%{http_code}",
                 "-o",
