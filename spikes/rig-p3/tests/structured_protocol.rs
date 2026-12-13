@@ -22,7 +22,7 @@ async fn genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema() {
         let address = listener.local_addr().unwrap();
         let fixture = tokio::spawn(async move {
             tokio::time::timeout(Duration::from_secs(10),async move {
-                for content in [r#"{"approved":true}"#,r#"{"approved":"yes"}"#,r#"{"approved":true,"unexpected":1}"#,"not JSON"] {
+                for content in [r#"{"approved":true}"#,r#"{"approved":"yes"}"#,r#"{"approved":true,"unexpected":1}"#,"not JSON",r#"{"approved":true,"unexpected":1e100000000}"#,r#"{"approved":true,"unexpected":1e-100000000}"#] {
                     let (mut stream,_)=listener.accept().await.unwrap();
                     let mut bytes=Vec::new();
                     let start=loop {
@@ -101,7 +101,7 @@ async fn genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema() {
             .await,
             Err(Error::Model(ModelError::Denied))
         ));
-        for scenario in 0..4 {
+        for scenario in 0..6 {
             let result = structured::chat(
                 &profile,
                 (&grant, "native-model", &scope),
@@ -118,8 +118,10 @@ async fn genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema() {
                 assert_eq!(result.response.model, "structured-fixture");
                 assert_eq!(result.response.usage.input_tokens, Some(3));
                 assert_eq!(result.response.usage.output_tokens, Some(2));
-            } else {
+            } else if scenario < 4 {
                 assert!(matches!(result, Err(Error::InvalidOutput)));
+            } else {
+                assert!(matches!(result, Err(Error::Exhausted)));
             }
         }
         fixture.await.unwrap();

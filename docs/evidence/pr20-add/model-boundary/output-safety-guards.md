@@ -27,3 +27,10 @@ signed structured-output protocol or complete the remaining model addendum.
 
 Logs: [protocols](output-safety-guards-protocol.log) and
 [Clippy](output-safety-guards-clippy.log).
+
+An additional focused structured protocol run also exited 0: twelve genuine
+Rig HTTP calls across the two provider dialects now include positive and
+negative exponents of magnitude 100000000. Both are rejected with `Exhausted`
+before schema evaluation, rather than reported as an ordinary schema mismatch.
+The same focused command completed its one integration test in 0.03s; see
+[numeric protocol regression](output-safety-numeric-protocol.log).
