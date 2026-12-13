@@ -1,8 +1,9 @@
 //! Native envelope encryption and ciphertext-only signed SQL profiles.
-//! Public CLI backend selection and runtime service integration remain separate;
+//! Public CLI backend selection and packaged runtime integration remain separate;
 //! existing Vault Ed25519 signing contracts are unchanged.
 pub mod configuration;
 pub mod identity;
+pub mod model;
 pub mod records;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use fastgentic_provider_contracts::{

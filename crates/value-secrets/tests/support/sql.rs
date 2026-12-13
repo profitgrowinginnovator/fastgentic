@@ -925,6 +925,21 @@ async fn qualify_configuration(
         scope: scope.clone(),
         allowed_keys: ["model.review".into()].into(),
     };
+    let model_grant = fastgentic_provider_contracts::model::Grant {
+        actor: actor.into(),
+        scope: scope.clone(),
+        profiles: ["review".into()].into(),
+        capabilities: [fastgentic_provider_contracts::model::Capability::Chat].into(),
+        secret_handles: ["model-key".into()].into(),
+    };
+    let model_value = |model: String| {
+        json!({
+            "schema_version":1,"name":"review","scope":scope,
+            "provider":"openai-compatible","model":model,"endpoint_binding":"approved",
+            "secret_reference":{"scope":scope,"name":"model-key"},
+            "capabilities":["chat"],"max_output_tokens":128,"timeout_ms":1000
+        })
+    };
     let mut admin = Grant {
         actor: actor.into(),
         scope: ConfigScope::Platform {
@@ -976,7 +991,7 @@ async fn qualify_configuration(
             key: "model.review".into(),
             expected_version: None,
             change: Change::Add {
-                value: json!({"model":format!("database-model-{index}")}),
+                value: model_value(format!("database-model-{index}")),
             },
         };
         let (record, request) = binding.change(&admin, actor, &change, None, 2).unwrap();
@@ -1000,6 +1015,24 @@ async fn qualify_configuration(
         assert!(
             matches!(binding.resolve(&runtime,"model.review",&reply).unwrap(),Resolution::Value {value,..} if value["model"]==format!("database-model-{index}"))
         );
+        let (profile, source) = fastgentic_value_secrets::model::resolve(
+            binding,
+            (&runtime, &model_grant, actor),
+            (
+                "model.review",
+                "review",
+                fastgentic_provider_contracts::model::Capability::Chat,
+            ),
+            |request| async {
+                Ok(value(
+                    invoke(kernel, store, tenant, scopes.clone(), request).await,
+                ))
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(profile.model, format!("database-model-{index}"));
+        assert_eq!(source.scope, admin.scope);
         last = Some(record);
     }
     let update = Mutation {
@@ -1008,7 +1041,7 @@ async fn qualify_configuration(
         key: "model.review".into(),
         expected_version: Some(1),
         change: Change::Update {
-            value: json!({"model":"database-model-updated"}),
+            value: model_value("database-model-updated".into()),
         },
     };
     let (updated, request) = binding
@@ -1054,6 +1087,24 @@ async fn qualify_configuration(
     assert!(
         matches!(binding.resolve(&runtime,"model.review",&reply).unwrap(),Resolution::Value {value,source} if source.version==2 && value["model"]=="database-model-updated")
     );
+    let (profile, source) = fastgentic_value_secrets::model::resolve(
+        binding,
+        (&runtime, &model_grant, actor),
+        (
+            "model.review",
+            "review",
+            fastgentic_provider_contracts::model::Capability::Chat,
+        ),
+        |request| async {
+            Ok(value(
+                invoke(kernel, store, tenant, scopes.clone(), request).await,
+            ))
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(profile.model, "database-model-updated");
+    assert_eq!(source.version, 2);
     let change = Mutation {
         schema_version: 1,
         scope: admin.scope.clone(),
@@ -1080,6 +1131,24 @@ async fn qualify_configuration(
     assert!(
         matches!(binding.resolve(&runtime,"model.review",&reply).unwrap(),Resolution::Removed {source} if source.version==3)
     );
+    assert!(matches!(
+        fastgentic_value_secrets::model::resolve(
+            binding,
+            (&runtime, &model_grant, actor),
+            (
+                "model.review",
+                "review",
+                fastgentic_provider_contracts::model::Capability::Chat
+            ),
+            |request| async {
+                Ok(value(
+                    invoke(kernel, store, tenant, scopes.clone(), request).await,
+                ))
+            },
+        )
+        .await,
+        Err(fastgentic_provider_contracts::model::ModelError::InvalidProfile)
+    ));
     let reply = value(
         invoke(
             kernel,

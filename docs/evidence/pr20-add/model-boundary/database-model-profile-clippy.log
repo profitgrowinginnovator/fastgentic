@@ -1,0 +1,3 @@
+    Blocking waiting for file lock on build directory
+    Checking fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.25s

@@ -8,6 +8,15 @@ OIDC/signing providers have actual integration results. Production backend
 selection, automatic identity renewal, complete restore, remaining model modes
 and demo migration remain open.
 
+The native `value-secrets::model::resolve` path connects named model profiles to
+the schema-2 signed SQL configuration binding. It checks actor, full scope,
+profile and operation grants before dispatch, then validates the selected typed
+profile and its credential-handle authority. Each call reads the primary and
+returns its source/version; removal and outage never restore an older profile.
+The caller supplies freshly authenticated identity and bounds the future with
+the adapter's shared absolute deadline. This is a reusable runtime lookup, not
+completion of the packaged adapter's production backend selection.
+
 ## Current paths and compatibility
 
 `src/main.rs` exposes `--environment` / `FASTGENTIC_ENV`. Local operations in
