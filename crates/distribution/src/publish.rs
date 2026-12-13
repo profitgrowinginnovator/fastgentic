@@ -121,8 +121,11 @@ fn binstall_test(dist: &Path, manifest: &Path) -> Result<()> {
     let temp = tempfile::tempdir()?;
     let listener = TcpListener::bind(("127.0.0.1", 0))?;
     listener.set_nonblocking(true)?;
+    // A per-binary URL lets binstall apply --bin before resolving downloads.
+    // The development manifest also declares the private Travel helper; it is
+    // not a second public CLI asset and must not alias the selected raw binary.
     let url = format!(
-        "http://{}/{{ name }}-{{ target }}{{ binary-ext }}",
+        "http://{}/{{ bin }}-{{ target }}{{ binary-ext }}",
         listener.local_addr()?
     );
     let stop = Arc::new(AtomicBool::new(false));
@@ -284,7 +287,7 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             format!("Fastgentic {version}")
         };
         let notes = if preview {
-            "Native preview containing all consolidated PR histories. Six signed installers passed hosted platform acceptance. See README.md for the full conveyancing website, role credentials and complete autoplay. CLI and deployment runtime paths contain no Python. Stable promotion still requires the existing isolated PostgreSQL/image and production-packaging qualification. No live cloud deployment is claimed; this preview does not publish a stable Cargo package."
+            "Six signed native installers passed platform acceptance. Explore the House Buying website and the other prepared demos using README.md; their browser journeys are currently qualified on Apple Silicon macOS. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
         } else {
             "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64."
         };
