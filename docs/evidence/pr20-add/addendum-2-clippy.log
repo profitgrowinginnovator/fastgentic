@@ -1,0 +1,11 @@
+    Checking wasmtime v51.0.1
+    Checking fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+    Checking fastgentic-local-values v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/local-values)
+   Compiling fastgentic-model-adapter-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/components/providers/model-adapter)
+    Checking fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Checking wasmtime-wasi-io v51.0.1
+    Checking wasmtime-wasi v51.0.1
+    Checking wasmtime-wasi-http v51.0.1
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/kernel)
+    Checking fastgentic v0.3.0 (/private/tmp/fastgentic-model-config-bundle)
+    Finished `dev` profile [unoptimized] target(s) in 16.07s

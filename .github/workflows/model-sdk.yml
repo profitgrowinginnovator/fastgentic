@@ -53,4 +53,4 @@ jobs:
         run: |
           cargo fmt --manifest-path spikes/rig-p3/Cargo.toml -- --check
           cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
-          cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --lib --test native_protocol --test structured_protocol --test database_protocol
+          cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --lib --test native_protocol --test discovery_protocol --test structured_protocol --test database_protocol

@@ -3,9 +3,12 @@ wit_bindgen::generate!({path:"../../../wit/runtime",world:"application-component
 use fastgentic::runtime::types::{Context, ErrorCode, Failure, StepResult};
 use fastgentic_provider_contracts::{
     Scope,
-    model::{AdapterChatRequest, ChatReply, ChatRequest, ModelError},
+    model::{
+        AdapterChatRequest, AdapterDiscoveryRequest, AdapterStreamRequest, Capability, ChatReply,
+        ChatRequest, DiscoveryReply, DiscoveryRequest, ModelError, StreamRequest,
+    },
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeSet,
     io::{Read, Write},
@@ -34,21 +37,43 @@ fn file(path: &str, bound: usize) -> Result<Vec<u8>, ErrorCode> {
 fn rejected(code: ModelError) -> ChatReply {
     ChatReply::Rejected { code }
 }
-fn execute(ctx: &Context, input: &[u8]) -> Result<ChatReply, ErrorCode> {
-    if ctx.capability != "model"
-        || !["model:chat", "fs:model"]
-            .iter()
-            .all(|scope| ctx.scopes.iter().any(|value| value == scope))
-    {
-        return Ok(rejected(ModelError::Denied));
+#[derive(Deserialize, Serialize)]
+#[serde(untagged)]
+enum Request {
+    Discovery(DiscoveryRequest),
+    Stream(StreamRequest),
+    Chat(ChatRequest),
+}
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Reply {
+    Discovery(DiscoveryReply),
+    Chat(ChatReply),
+}
+impl From<ChatReply> for Reply {
+    fn from(value: ChatReply) -> Self {
+        Self::Chat(value)
+    }
+}
+fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
+    if ctx.capability != "model" || !ctx.scopes.iter().any(|value| value == "fs:model") {
+        return Ok(rejected(ModelError::Denied).into());
     }
     if input.len() > 70 * 1024 {
-        return Ok(rejected(ModelError::Exhausted));
+        return Ok(rejected(ModelError::Exhausted).into());
     }
-    let request: ChatRequest = match serde_json::from_slice(input) {
+    let request: Request = match serde_json::from_slice(input) {
         Ok(value) => value,
-        Err(_) => return Ok(rejected(ModelError::InvalidRequest)),
+        Err(_) => return Ok(rejected(ModelError::InvalidRequest).into()),
     };
+    let (profile, operation_scope) = match &request {
+        Request::Chat(request) => (&request.profile, "model:chat"),
+        Request::Discovery(request) => (&request.profile, "model:discover"),
+        Request::Stream(request) => (&request.profile, "model:stream"),
+    };
+    if !ctx.scopes.iter().any(|scope| scope == operation_scope) {
+        return Ok(rejected(ModelError::Denied).into());
+    }
     let binding: Binding = serde_json::from_slice(&file("/binding/config.json", 16384)?)
         .map_err(|_| ErrorCode::Incompatible)?;
     if binding.schema_version != 1
@@ -60,29 +85,52 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<ChatReply, ErrorCode> {
     }
     if binding.actor != ctx.actor
         || binding.scope.tenant != ctx.tenant
-        || !binding.profiles.contains(&request.profile)
-        || !ctx
-            .scopes
-            .contains(&format!("model:profile:{}", request.profile))
+        || !binding.profiles.contains(profile)
+        || !ctx.scopes.contains(&format!("model:profile:{profile}"))
         || !ctx
             .scopes
             .contains(&format!("tcp:connect:{}", binding.endpoint))
     {
-        return Ok(rejected(ModelError::Denied));
+        return Ok(rejected(ModelError::Denied).into());
     }
     let token = file("/binding/token", 64)?;
     if token.len() != 64 || !token.iter().all(u8::is_ascii_hexdigit) {
         return Err(ErrorCode::Incompatible);
     }
-    let payload = serde_json::to_vec(&AdapterChatRequest {
-        schema_version: 1,
-        actor: ctx.actor.clone(),
-        scope: binding.scope,
-        request,
-    })
+    let payload = match &request {
+        Request::Chat(request) => serde_json::to_vec(&AdapterChatRequest {
+            schema_version: 1,
+            actor: ctx.actor.clone(),
+            scope: binding.scope.clone(),
+            request: request.clone(),
+        }),
+        Request::Stream(request) => serde_json::to_vec(&AdapterStreamRequest {
+            schema_version: 1,
+            actor: ctx.actor.clone(),
+            scope: binding.scope,
+            request: request.clone(),
+        }),
+        Request::Discovery(request) => serde_json::to_vec(&AdapterDiscoveryRequest {
+            schema_version: 1,
+            actor: ctx.actor.clone(),
+            scope: binding.scope,
+            capabilities: [
+                ("model:chat", Capability::Chat),
+                ("model:stream", Capability::Stream),
+                ("model:tools", Capability::Tools),
+                ("model:embeddings", Capability::Embeddings),
+                ("model:continuations", Capability::Continuations),
+            ]
+            .into_iter()
+            .filter(|(scope, _)| ctx.scopes.iter().any(|granted| granted.as_str() == *scope))
+            .map(|(_, mode)| mode)
+            .collect(),
+            request: request.clone(),
+        }),
+    }
     .map_err(|_| ErrorCode::Internal)?;
     if payload.len() > 70 * 1024 {
-        return Ok(rejected(ModelError::Exhausted));
+        return Ok(rejected(ModelError::Exhausted).into());
     }
     let mut socket = TcpStream::connect(binding.endpoint).map_err(|_| ErrorCode::Unavailable)?;
     // Once a request byte is sent, a transport failure cannot prove no effect.
@@ -100,19 +148,23 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<ChatReply, ErrorCode> {
     }
     let mut bytes = vec![0; length];
     socket.read_exact(&mut bytes).map_err(uncertain)?;
-    serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)
+    match request {
+        Request::Chat(_) | Request::Stream(_) => serde_json::from_slice(&bytes).map(Reply::Chat),
+        Request::Discovery(_) => serde_json::from_slice(&bytes).map(Reply::Discovery),
+    }
+    .map_err(|_| ErrorCode::UnknownEffect)
 }
 struct ModelAdapter;
 impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
     fn describe() -> Vec<u8> {
-        br#"{"provider":"native-rig-carrier","schema_version":1,"operations":["chat"],"transport":"authenticated-loopback"}"#.to_vec()
+        br#"{"provider":"native-rig-carrier","schema_version":1,"operations":["chat","discover"],"transport":"authenticated-loopback"}"#.to_vec()
     }
     fn export_definition() -> Vec<u8> {
         Self::describe()
     }
     async fn step(ctx: Context, input: Vec<u8>, _: Option<Vec<u8>>) -> StepResult {
         match execute(&ctx, &input) {
-            Ok(ChatReply::UnknownEffect { .. }) => StepResult::Failed(Failure {
+            Ok(Reply::Chat(ChatReply::UnknownEffect { .. })) => StepResult::Failed(Failure {
                 code: ErrorCode::UnknownEffect,
                 retryable: false,
             }),

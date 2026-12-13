@@ -7,6 +7,8 @@ The [House Buying website](../README.md#buy-a-house) replaces the archived pack'
 PR-20 addendum 3 is complete for the documented local-development scope; its
 [brief](done/PR-20-add-3-Config-Local-Secrets.md) and
 [acceptance record](../docs/evidence/pr20-add/addendum-3-completion.md) are archived.
-The [architecture](PR-20-add-2-Architecture-and-Contracts.md),
-[production secrets](PR-20-add-4-Cloud-Secrets-and-Coherence.md) and
+PR-20 addendum 2's architecture/contracts and small real signed integration slice
+are also complete; its [brief](done/PR-20-add-2-Architecture-and-Contracts.md) and
+[acceptance record](../docs/evidence/pr20-add/addendum-2-completion.md) are archived.
+The [production secrets](PR-20-add-4-Cloud-Secrets-and-Coherence.md) and
 [model workflows](PR-20-add-5-Rig-Multi-Provider-Models.md) addenda remain open.

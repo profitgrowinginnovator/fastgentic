@@ -3,8 +3,8 @@
 //! nor an endpoint can be supplied in the caller's model request.
 use crate::native::{Endpoint, chat_before};
 use fastgentic_provider_contracts::model::{
-    AdapterChatRequest, Capability, ChatReply, ChatRequest, Grant, ModelError, Profile, Provider,
-    SecretReference,
+    AdapterChatRequest, AdapterDiscoveryRequest, AdapterStreamRequest, Capability, ChatReply,
+    ChatRequest, DiscoveryReply, Grant, ModelError, Profile, Provider, SecretReference,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -178,6 +178,13 @@ where
 }
 
 async fn send_reply(stream: &mut TcpStream, reply: &ChatReply) -> std::io::Result<()> {
+    send_serialized_reply(stream, reply).await
+}
+
+async fn send_serialized_reply(
+    stream: &mut TcpStream,
+    reply: &impl rig_core::serde::Serialize,
+) -> std::io::Result<()> {
     let bytes = rig_core::serde_json::to_vec(reply)
         .map_err(|_| std::io::Error::other("model reply encoding failed"))?;
     if bytes.len() > REPLY_LIMIT {
@@ -281,6 +288,73 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<AdapterStreamRequest>(&bytes)
+    {
+        let code = if call.schema_version != 1 {
+            ModelError::InvalidRequest
+        } else {
+            match binding.profile.authorize_stream(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            ) {
+                Err(code) => code,
+                // Transport streaming does not implement the signed protocol.
+                // Never downgrade a stream request to an ordinary chat.
+                Ok(()) => ModelError::UnsupportedCapability,
+            }
+        };
+        return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
+    }
+    // Authenticate before parsing/disclosing profile metadata. Discovery shares
+    // the same refreshed binding/endpoint policy, but never consumes `resolve`.
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<AdapterDiscoveryRequest>(&bytes)
+    {
+        let discovered = async {
+            if call.schema_version != 1 {
+                return Err(ModelError::InvalidRequest);
+            }
+            binding
+                .profile
+                .authorize_selection(&binding.grant, &call.actor, &call.scope)?;
+            if call.request.profile != binding.profile.name {
+                return Err(ModelError::InvalidRequest);
+            }
+            let profile = tokio::time::timeout(
+                Duration::from_millis(u64::from(binding.profile.timeout_ms)),
+                refresh_profile(),
+            )
+            .await
+            .map_err(|_| ModelError::Timeout)??;
+            if profile.name != binding.profile.name || profile.scope != binding.profile.scope {
+                return Err(ModelError::InvalidProfile);
+            }
+            endpoints.select(&profile)?;
+            let mut effective_grant = binding.grant.clone();
+            effective_grant.capabilities = binding
+                .grant
+                .capabilities
+                .intersection(&call.capabilities)
+                .copied()
+                .collect();
+            profile.discover(
+                &effective_grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+                &BTreeSet::from([Capability::Chat]),
+            )
+        }
+        .await;
+        let reply = match discovered {
+            Ok(result) => DiscoveryReply::Discovered { result },
+            Err(code) => DiscoveryReply::Rejected { code },
+        };
+        return send_serialized_reply(&mut stream, &reply).await;
+    }
     let reply = if !authenticates(&binding.token, &token) {
         ChatReply::Rejected {
             code: ModelError::Denied,

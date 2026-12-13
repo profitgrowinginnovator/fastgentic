@@ -1,9 +1,11 @@
 # ADR 0027: scoped model profiles, configuration and value secrets
 
-Status: addendum 3's scoped local-development backend and CLI are complete; see
+Status: addendum 2's architecture/contracts and real signed integration slice are
+complete; see its [acceptance record](../evidence/pr20-add/addendum-2-completion.md).
+Addendum 3's scoped local-development backend and CLI are complete; see
 the [acceptance record](../evidence/pr20-add/addendum-3-completion.md). Unix
 private-file storage is qualified; Windows remains explicitly unsupported.
-Addenda 2, 4 and 5 remain in progress. The Rig
+Addenda 4 and 5 remain in progress. The Rig
 target probe, signed configuration/model routing, native administration, live
 named-profile refresh and encrypted SQLite/PostgreSQL/Vault runtime slices are
 qualified locally. Two independent runtime processes and the unchanged signed
@@ -144,11 +146,37 @@ credential-file resolution; nine service cases reject wrong tokens, profile,
 endpoint injection, actor and every scope dimension. Once a model request may
 have run, adapter failure becomes a durable unknown effect with no automatic
 retry. The executable native process bounds connections and input/output work.
-Packaging, production deployment and the remaining neutral multi-mode contracts
-remain acceptance requirements for addendum 2. A blocked native Rig build
-would leave that addendum incomplete, not justify an ad-hoc vendor replacement.
+The compiled native development process supplies addendum 2's permitted minimal
+adapter; its final neutral multi-mode contracts and current acceptance are
+recorded below. Production packaging/deployment and executable advanced modes
+remain addenda 4/5 requirements. A blocked native Rig build would leave this
+slice incomplete; an ad-hoc vendor replacement would not satisfy the boundary.
 
 ## Resolution and separate authorities
+
+### Implemented neutral model and key contracts
+
+The schema-1 signed carrier now serves metadata-only discovery under its own
+`model:discover` scope. Available modes intersect the current signed caller's
+mode scopes, native deployment ceiling, refreshed profile declarations and route
+implementation. Endpoint/credential details are omitted; no model or secret
+lookup occurs. A recognized stream request has its own DTO and scope and returns
+typed unsupported-capability on this chat-only route, without chat downgrade.
+See [discovery](../evidence/pr20-add/model-boundary/discovery.md).
+
+The [neutral protocol](../evidence/pr20-add/model-boundary/neutral-protocol.md)
+records executable bounded validators for ordered/terminal streams, preserved
+tool-call identity and scoped/expiring opaque continuation references. These
+contracts do not claim executable tools, continuation storage or signed streams.
+Those modes remain unavailable until addendum 5's operational gates pass.
+
+`crates/value-secrets/src/key_provider.rs` implements the native versioned
+`fastgentic.envelope-key@1` interface with a real Vault Transit implementation.
+Existing envelope seal/open/rewrap consumers use it with the same persisted
+format, AAD and algorithm. It retains independent operation authorization and
+zeroizing native DEKs. This is a working interchangeable native boundary, not
+a cloud KMS implementation or the signed key-provider route required by
+addendum 4. Existing Ed25519 resolve/sign operations are unchanged.
 
 Define versioned provider-neutral records outside the frozen ABI crates. A model
 profile identifies provider, model, allowed endpoint, supported settings and a
@@ -190,7 +218,9 @@ by addendum 4. Rewrapping a data key is distinct from rotating a secret value.
 
 1. Addendum 2: implement neutral contracts, authorized routing and a real signed
    worker fixture through the native adapter. Test tenant denial, unsupported
-   features and absence of plaintext credentials in exports/WASM/logs.
+   features and absence of plaintext credentials in exports/WASM/logs. Completed:
+   versioned discovery, bounded stream/tool/continuation contracts, generic native
+   Vault envelope-key operations and the actual signed P3/Rig/SQLite slice.
 2. Addendum 3: integrate Rust config/secret CLI commands, explicit private local
    development backend, atomic/symlink-safe storage and real named-profile usage.
    Reject development plaintext storage for production use. Completed for the

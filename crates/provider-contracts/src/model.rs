@@ -1,4 +1,5 @@
 //! Versioned model DTOs. Rig and credentials stay inside the native adapter.
+pub mod protocol;
 use crate::{SCHEMA_VERSION, Scope, identifier};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -64,6 +65,81 @@ pub struct AdapterChatRequest {
     pub request: ChatRequest,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StreamOperation {
+    Stream,
+}
+
+/// Separate wire operation; it can never be mistaken for a nonstreaming chat.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StreamRequest {
+    pub schema_version: u32,
+    pub operation: StreamOperation,
+    pub profile: String,
+    pub prompt: String,
+    pub max_output_tokens: u32,
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdapterStreamRequest {
+    pub schema_version: u32,
+    pub actor: String,
+    pub scope: Scope,
+    pub request: StreamRequest,
+}
+
+/// Discovery is metadata-only: it must not resolve a credential or call a model.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DiscoveryOperation {
+    Discover,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiscoveryRequest {
+    pub schema_version: u32,
+    pub operation: DiscoveryOperation,
+    pub profile: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdapterDiscoveryRequest {
+    pub schema_version: u32,
+    pub actor: String,
+    pub scope: Scope,
+    /// Derived by the signed carrier from this invocation's verified scopes.
+    /// The native service intersects these with its own deployment ceiling.
+    pub capabilities: BTreeSet<Capability>,
+    pub request: DiscoveryRequest,
+}
+
+/// `available` is the intersection of deployment declaration, caller grants and
+/// this route's implemented modes. It is not proof of live vendor qualification.
+/// Endpoint URLs, secret references and opaque provider internals are omitted.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiscoveryResult {
+    pub schema_version: u32,
+    pub profile: String,
+    pub provider: Provider,
+    pub model: String,
+    pub declared: BTreeSet<Capability>,
+    pub available: BTreeSet<Capability>,
+    pub max_output_tokens: u32,
+    pub timeout_ms: u32,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
+pub enum DiscoveryReply {
+    Discovered { result: DiscoveryResult },
+    Rejected { code: ModelError },
+}
+
 /// Constructed from verified caller context and deployment bindings, not JSON.
 #[derive(Clone, Debug)]
 pub struct Grant {
@@ -125,11 +201,27 @@ impl Profile {
         scope: &Scope,
         capability: Capability,
     ) -> Result<(), ModelError> {
+        self.authorize_selection(grant, actor, scope)?;
+        if !grant.capabilities.contains(&capability) {
+            return Err(ModelError::Denied);
+        }
+        if !self.capabilities.contains(&capability) {
+            return Err(ModelError::UnsupportedCapability);
+        }
+        Ok(())
+    }
+
+    /// Selecting or discovering a profile does not grant inference authority.
+    pub fn authorize_selection(
+        &self,
+        grant: &Grant,
+        actor: &str,
+        scope: &Scope,
+    ) -> Result<(), ModelError> {
         if grant.actor != actor
             || grant.scope != *scope
             || self.scope != *scope
             || !grant.profiles.contains(&self.name)
-            || !grant.capabilities.contains(&capability)
             || self
                 .secret_reference
                 .as_ref()
@@ -138,10 +230,36 @@ impl Profile {
             return Err(ModelError::Denied);
         }
         self.validate()?;
-        if !self.capabilities.contains(&capability) {
-            return Err(ModelError::UnsupportedCapability);
-        }
         Ok(())
+    }
+
+    pub fn discover(
+        &self,
+        grant: &Grant,
+        actor: &str,
+        scope: &Scope,
+        request: &DiscoveryRequest,
+        implemented: &BTreeSet<Capability>,
+    ) -> Result<DiscoveryResult, ModelError> {
+        self.authorize_selection(grant, actor, scope)?;
+        if request.schema_version != SCHEMA_VERSION || request.profile != self.name {
+            return Err(ModelError::InvalidRequest);
+        }
+        Ok(DiscoveryResult {
+            schema_version: SCHEMA_VERSION,
+            profile: self.name.clone(),
+            provider: self.provider,
+            model: self.model.clone(),
+            declared: self.capabilities.clone(),
+            available: self
+                .capabilities
+                .intersection(&grant.capabilities)
+                .filter(|mode| implemented.contains(mode))
+                .copied()
+                .collect(),
+            max_output_tokens: self.max_output_tokens,
+            timeout_ms: self.timeout_ms,
+        })
     }
 
     pub fn authorize_chat(
@@ -152,12 +270,43 @@ impl Profile {
         request: &ChatRequest,
     ) -> Result<(), ModelError> {
         self.authorize(grant, actor, scope, Capability::Chat)?;
-        if request.schema_version != SCHEMA_VERSION
-            || request.profile != self.name
-            || request.prompt.is_empty()
-            || request.prompt.len() > 65536
-            || request.max_output_tokens == 0
-            || request.max_output_tokens > self.max_output_tokens
+        self.validate_input(
+            request.schema_version,
+            &request.profile,
+            &request.prompt,
+            request.max_output_tokens,
+        )
+    }
+
+    pub fn authorize_stream(
+        &self,
+        grant: &Grant,
+        actor: &str,
+        scope: &Scope,
+        request: &StreamRequest,
+    ) -> Result<(), ModelError> {
+        self.authorize(grant, actor, scope, Capability::Stream)?;
+        self.validate_input(
+            request.schema_version,
+            &request.profile,
+            &request.prompt,
+            request.max_output_tokens,
+        )
+    }
+
+    fn validate_input(
+        &self,
+        schema_version: u32,
+        profile: &str,
+        prompt: &str,
+        max_output_tokens: u32,
+    ) -> Result<(), ModelError> {
+        if schema_version != SCHEMA_VERSION
+            || profile != self.name
+            || prompt.is_empty()
+            || prompt.len() > 65536
+            || max_output_tokens == 0
+            || max_output_tokens > self.max_output_tokens
         {
             return Err(ModelError::InvalidRequest);
         }
@@ -279,5 +428,69 @@ mod tests {
         let mut profile_wire = serde_json::to_value(&profile).unwrap();
         profile_wire["api_key"] = serde_json::json!("canary-not-a-real-key");
         assert!(serde_json::from_value::<Profile>(profile_wire).is_err());
+    }
+
+    #[test]
+    fn discovery_distinguishes_declarations_from_authorized_implemented_modes() {
+        let (mut profile, mut grant, _) = fixture();
+        profile
+            .capabilities
+            .extend([Capability::Tools, Capability::Stream]);
+        let request = DiscoveryRequest {
+            schema_version: 1,
+            operation: DiscoveryOperation::Discover,
+            profile: profile.name.clone(),
+        };
+        let implemented = BTreeSet::from([Capability::Chat]);
+        let result = profile
+            .discover(&grant, "worker", &grant.scope, &request, &implemented)
+            .unwrap();
+        assert_eq!(result.declared.len(), 3);
+        assert_eq!(result.available, implemented);
+        let wire = serde_json::to_string(&result).unwrap();
+        assert!(!wire.contains("model-token"));
+        assert!(!wire.contains("secret_reference"));
+        assert!(!wire.contains("endpoint"));
+        grant.capabilities.clear();
+        assert!(
+            profile
+                .discover(&grant, "worker", &grant.scope, &request, &implemented)
+                .unwrap()
+                .available
+                .is_empty()
+        );
+        grant.secret_handles.clear();
+        assert_eq!(
+            profile.discover(&grant, "worker", &grant.scope, &request, &implemented),
+            Err(ModelError::Denied)
+        );
+    }
+
+    #[test]
+    fn discovery_rejects_foreign_identity_schema_and_injected_fields() {
+        let (profile, grant, _) = fixture();
+        let mut request = DiscoveryRequest {
+            schema_version: 1,
+            operation: DiscoveryOperation::Discover,
+            profile: profile.name.clone(),
+        };
+        assert_eq!(
+            profile.discover(&grant, "other", &grant.scope, &request, &BTreeSet::new()),
+            Err(ModelError::Denied)
+        );
+        let mut scope = grant.scope.clone();
+        scope.application = "other".into();
+        assert_eq!(
+            profile.discover(&grant, "worker", &scope, &request, &BTreeSet::new()),
+            Err(ModelError::Denied)
+        );
+        request.schema_version = 2;
+        assert_eq!(
+            profile.discover(&grant, "worker", &grant.scope, &request, &BTreeSet::new()),
+            Err(ModelError::InvalidRequest)
+        );
+        let mut wire = serde_json::to_value(&request).unwrap();
+        wire["endpoint"] = serde_json::json!("http://169.254.169.254/");
+        assert!(serde_json::from_value::<DiscoveryRequest>(wire).is_err());
     }
 }

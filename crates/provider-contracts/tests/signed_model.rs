@@ -21,6 +21,8 @@ fn scopes(port: u16) -> BTreeSet<String> {
         "invoke:model",
         "fs:model",
         "model:chat",
+        "model:discover",
+        "model:stream",
         "model:profile:review",
     ]
     .into_iter()
@@ -351,7 +353,7 @@ async fn exercise_model(configured: bool) {
             .output()
             .unwrap()
     };
-    let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"});
+    let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat","stream"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"});
     let original_profile = deployment["profile"].clone();
     if configured {
         deployment.as_object_mut().unwrap().remove("endpoint_url");
@@ -519,6 +521,70 @@ async fn exercise_model(configured: bool) {
         },
     };
     let request = json!({"schema_version":1,"profile":"review","prompt":"hello signed fixture","max_output_tokens":64});
+    let discovery = json!({"schema_version":1,"operation":"discover","profile":"review"});
+    let discovery_only = allowed
+        .iter()
+        .filter(|scope| scope.as_str() != "model:chat")
+        .cloned()
+        .collect();
+    let discovered = value(
+        invoke(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            discovery_only,
+            discovery.clone(),
+        )
+        .await,
+    );
+    assert_eq!(discovered["kind"], "discovered");
+    assert_eq!(discovered["result"]["available"], json!([]));
+    assert_eq!(discovered["result"]["model"], "fixture-model");
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "discovery must not contact the model"
+    );
+    let stream_request = json!({"schema_version":1,"operation":"stream","profile":"review","prompt":"do not downgrade this to chat","max_output_tokens":64});
+    assert_eq!(
+        value(
+            invoke(
+                &kernel,
+                &store,
+                "alice",
+                "acme",
+                allowed.clone(),
+                stream_request
+            )
+            .await
+        )["code"],
+        "unsupported-capability"
+    );
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "unsupported streaming must not invoke an ordinary model chat"
+    );
+    let without_discovery = allowed
+        .iter()
+        .filter(|scope| scope.as_str() != "model:discover")
+        .cloned()
+        .collect();
+    assert_eq!(
+        value(
+            invoke(
+                &kernel,
+                &store,
+                "alice",
+                "acme",
+                without_discovery,
+                discovery
+            )
+            .await
+        )["code"],
+        "denied"
+    );
     let reply = value(
         invoke(
             &kernel,

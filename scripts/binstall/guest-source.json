@@ -84,7 +84,7 @@
     "components/providers/jetstream/src/client.rs": "cb8606b0dfe5fcc74148425ee9d642bd470dd15a9182b1b710fa75da559fee6b",
     "components/providers/jetstream/src/main.rs": "b9b55dfa69a392fbe61d990acaa4124fbe3ec97127027940b9ffae006dfe429b",
     "components/providers/model-adapter/Cargo.toml": "4c4037f328254dbf014bcc9859d376e5a648bfe39d0568fa3eb0924ea2e825eb",
-    "components/providers/model-adapter/src/main.rs": "8d715a4045e6951fb290f4079211db85bfbc524d8993eb8c99b3835c1524b35d",
+    "components/providers/model-adapter/src/main.rs": "37579635f1949efb1f27549f7203cf5cb65d9384d6a7006b751efdf0a1f2710b",
     "components/providers/model-assessment.rs": "f37f8c0dd443b1b1d9f103b4ace4b61fe86590b4ed4f96eb9141c9127df973df",
     "components/providers/model/Cargo.toml": "7f3388b3f1d132b69955a0e6053771326ff83846d32e1809fc30bcff35d50398",
     "components/providers/model/src/main.rs": "7493e259b5db1a2564bf475fcfbeabf49f02fd8aaa9eb13182097a8ef821aa8d",
@@ -120,7 +120,8 @@
     "crates/provider-contracts/src/config_admin.rs": "f7586adbdfc94ad8e9fa151dde260e346ce6330b7eb686cbf7d854e037725aff",
     "crates/provider-contracts/src/env_codec.rs": "98d1b8f5b95fa2bf31d73a032bb745867116cba2c2010eca2e1f75d93f80f77c",
     "crates/provider-contracts/src/lib.rs": "57339060a8668be25d8820c047148257a9beb26c848ba6bf810064c701087e7e",
-    "crates/provider-contracts/src/model.rs": "55ff8a1a91a41e025786b7fa74a28a4374b27db91efb419073e9e6e515569cc9",
+    "crates/provider-contracts/src/model.rs": "95dade8dfb716f5ef14d5dbe52750b7d08f3bc23b8a0dbf086ced143e97a5066",
+    "crates/provider-contracts/src/model/protocol.rs": "a0ff636f7d9c6bbdac38ebd45bd5905da371c6bd89a2108ed1a69ba0bc7e6efb",
     "crates/provider-contracts/src/value_secrets.rs": "ea4126413d528df0f53d1f6e2ad642a7f76a96556592ea8900fb1afefa99256c"
   }
 }

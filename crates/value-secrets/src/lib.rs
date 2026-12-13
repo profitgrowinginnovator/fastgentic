@@ -3,6 +3,7 @@
 //! existing Vault Ed25519 signing contracts are unchanged.
 pub mod configuration;
 pub mod identity;
+pub mod key_provider;
 pub mod model;
 pub mod records;
 pub mod workload;
@@ -11,6 +12,7 @@ use fastgentic_provider_contracts::{
     identifier,
     value_secrets::{Metadata, State},
 };
+use key_provider::KeyProvider;
 use ring::{
     aead,
     rand::{SecureRandom, SystemRandom},
@@ -241,19 +243,12 @@ impl VaultTransit {
         if envelope.schema_version != 1
             || envelope.algorithm != "aes256-gcm96"
             || envelope.metadata != *expected
-            || envelope.wrapped_key.key_id != self.key_id
-            || envelope.wrapped_key.key_version == 0
-            || envelope.wrapped_key.key_version > self.key_version
-            || envelope.wrapped_key.ciphertext.len() > 4096
-            || !envelope
-                .wrapped_key
-                .ciphertext
-                .starts_with(&format!("vault:v{}:", envelope.wrapped_key.key_version))
             || envelope.ciphertext_base64.len() > 5500
             || envelope.nonce_hex.len() != 24
         {
             return Err(Error::Integrity);
         }
+        self.check_wrapped(&envelope.wrapped_key)?;
         expected
             .authenticated_data()
             .map_err(|_| Error::InvalidInput)
@@ -288,14 +283,16 @@ impl VaultTransit {
             &mut *bytes,
         )
         .map_err(|_| Error::Unavailable)?;
-        let wrapped=self.request("encrypt",serde_json::json!({"plaintext":STANDARD.encode(key.as_slice()),"context":STANDARD.encode(&aad),"key_version":self.key_version}),self.checked_token(token()?).await?).await?;
+        let wrapped = self
+            .wrap_key(grant, actor, &metadata, &key, token()?)
+            .await?;
         Ok(Envelope {
             schema_version: 1,
             metadata,
             algorithm: "aes256-gcm96".into(),
             nonce_hex: hex::encode(nonce),
             ciphertext_base64: STANDARD.encode(&*bytes),
-            wrapped_key: self.wrapped(&wrapped)?,
+            wrapped_key: wrapped,
         })
     }
     pub async fn open(
@@ -308,19 +305,9 @@ impl VaultTransit {
     ) -> Result<Zeroizing<Vec<u8>>, Error> {
         grant.authorize(actor, expected, Operation::Decrypt)?;
         let aad = self.check(expected, envelope)?;
-        let mut value=self.request("decrypt",serde_json::json!({"ciphertext":envelope.wrapped_key.ciphertext,"context":STANDARD.encode(&aad)}),self.checked_token(token()?).await?).await?;
-        let encoded = match value["data"]["plaintext"].take() {
-            serde_json::Value::String(encoded) => Zeroizing::new(encoded),
-            _ => return Err(Error::Integrity),
-        };
-        let key = Zeroizing::new(
-            STANDARD
-                .decode(encoded.as_bytes())
-                .map_err(|_| Error::Integrity)?,
-        );
-        if key.len() != 32 {
-            return Err(Error::Integrity);
-        }
+        let key = self
+            .unwrap_key(grant, actor, expected, &envelope.wrapped_key, token()?)
+            .await?;
         let nonce: [u8; 12] = hex::decode(&envelope.nonce_hex)
             .map_err(|_| Error::Integrity)?
             .try_into()
@@ -358,10 +345,11 @@ impl VaultTransit {
         token: impl FnOnce() -> Result<Zeroizing<String>, Error>,
     ) -> Result<Envelope, Error> {
         grant.authorize(actor, expected, Operation::Rewrap)?;
-        let aad = self.check(expected, envelope)?;
-        let value=self.request("rewrap",serde_json::json!({"ciphertext":envelope.wrapped_key.ciphertext,"context":STANDARD.encode(&aad),"key_version":self.key_version}),self.checked_token(token()?).await?).await?;
+        self.check(expected, envelope)?;
         let mut result = envelope.clone();
-        result.wrapped_key = self.wrapped(&value)?;
+        result.wrapped_key = self
+            .rewrap_key(grant, actor, expected, &envelope.wrapped_key, token()?)
+            .await?;
         Ok(result)
     }
 }
