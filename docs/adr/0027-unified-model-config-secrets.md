@@ -286,3 +286,15 @@ native process and journal passed the structured-only permission case. See the
 [qualification](../evidence/pr20-add/model-boundary/structured-wire.md). This
 increment covers local descriptor schemas 1/2; schema 3 remains explicitly
 chat-only until its structured database path is qualified. Addendum 5 stays open.
+
+The next structured slice extends descriptor schema 3 through the same signed
+SQL/OIDC/Vault backend as chat. The backend dispatch is typed and capability-
+checked before either route consumes credentials; structured calls use installed
+schema IDs, fresh configured profiles and the existing bounded inference path.
+The real structured-only signed workflow passed in 199.09s, including the actual
+standalone native process, profile/value rotation, retained execution output and
+revocation before SQL/assertion access. The final shared chat/structured
+regression and its limits are recorded with the structured database qualification.
+The final [shared database regression](../evidence/pr20-add/model-boundary/structured-database.md)
+passed both real chat and structured workflows in 393.56s. This still leaves the
+remaining addendum-5 modes and public demo/package integration open.

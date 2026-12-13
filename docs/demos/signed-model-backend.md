@@ -3,7 +3,8 @@
 This is the source-checkout operator path for the model/configuration/secrets
 bundle. Public CLI packaging and the prepared demo migration remain in progress.
 The locally qualified process uses real signed PostgreSQL, OIDC and Vault key
-providers. It currently serves chat; advanced model modes remain unavailable.
+providers. It serves chat and validated structured output; streaming, tools,
+continuations and embeddings remain unavailable.
 
 Build the native adapter from its owning checkout:
 
@@ -17,8 +18,13 @@ deployment JSON path. A successful startup emits one JSON readiness record with
 `backend: "signed-database"`, its bound loopback address and owned process ID.
 Readiness verifies local loading; it does not probe a model or consume credentials.
 
-Use deployment schema 3 with `local_development: false`. Its inline `profile` is
-the authorization/budget ceiling; the actual model profile is freshly read from
+Use deployment schema 3 with `local_development: false`. For structured output,
+install named `structured_schemas` and permit the `structured` capability as
+described in [the structured output guide](structured-model-output.md).
+The profile and deployment grants may permit chat, structured output or both;
+structured operation does not require chat permission.
+
+The inline `profile` is the authorization/budget ceiling; the actual model profile is freshly read from
 the configured database key on every inference. Supply explicit endpoint bindings
 with provider, allowed authorities and permitted credential handles. Plain HTTP
 is disabled unless `allow_loopback_http: true` explicitly permits a literal

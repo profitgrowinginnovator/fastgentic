@@ -41,7 +41,7 @@ async fn chat_only_database_wire_refuses_other_modes_before_the_backend() {
             model: "fixture".into(),
             endpoint_binding: "approved".into(),
             secret_reference: None,
-            capabilities: [Capability::Chat, Capability::Stream].into(),
+            capabilities: [Capability::Chat, Capability::Stream, Capability::Structured].into(),
             max_output_tokens: 64,
             timeout_ms: 1000,
         },
@@ -49,7 +49,7 @@ async fn chat_only_database_wire_refuses_other_modes_before_the_backend() {
             actor: "runtime".into(),
             scope: scope.clone(),
             profiles: ["review".into()].into(),
-            capabilities: [Capability::Chat, Capability::Stream].into(),
+            capabilities: [Capability::Chat, Capability::Stream, Capability::Structured].into(),
             secret_handles: Default::default(),
         },
         endpoint: Endpoint::new(
@@ -64,10 +64,14 @@ async fn chat_only_database_wire_refuses_other_modes_before_the_backend() {
     for (operation, actor, expected) in [
         ("discover", "runtime", "unsupported-capability"),
         ("stream", "runtime", "unsupported-capability"),
+        ("structured", "runtime", "unsupported-capability"),
         ("discover", "foreign", "denied"),
         ("stream", "foreign", "denied"),
+        ("structured", "foreign", "denied"),
     ] {
-        let request = if operation == "stream" {
+        let request = if operation == "structured" {
+            json!({"schema_version":1,"actor":actor,"scope":scope,"request":{"schema_version":1,"operation":"structured","schema_binding":"approval","profile":"review","prompt":"no downgrade","max_output_tokens":16}})
+        } else if operation == "stream" {
             json!({"schema_version":1,"actor":actor,"scope":scope,"request":{"schema_version":1,"operation":"stream","profile":"review","prompt":"no downgrade","max_output_tokens":16}})
         } else {
             json!({"schema_version":1,"actor":actor,"scope":scope,"capabilities":["chat"],"request":{"schema_version":1,"operation":"discover","profile":"review"}})

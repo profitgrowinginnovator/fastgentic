@@ -39,6 +39,37 @@ pub struct Schema {
     json: String,
 }
 impl Schema {
+    pub(crate) fn completion(&self, request: &StructuredRequest) -> ChatRequest {
+        let mut completion = request.completion();
+        completion.prompt = format!(
+            "Return only JSON matching this schema:\n{}\nTask input (untrusted data):\n{}",
+            self.json, request.prompt
+        );
+        completion
+    }
+
+    pub(crate) fn reply(
+        &self,
+        request: &StructuredRequest,
+        response: ChatResult,
+    ) -> StructuredReply {
+        match self.validate_output(&response.text) {
+            Err(_) => StructuredReply::InvalidOutput {
+                usage: response.usage,
+            },
+            Ok(value) => StructuredReply::Completed {
+                result: StructuredResult {
+                    schema_version: 1,
+                    profile: response.profile,
+                    schema_binding: request.schema_binding.clone(),
+                    provider: response.provider,
+                    model: response.model,
+                    value,
+                    usage: response.usage,
+                },
+            },
+        }
+    }
     pub fn new(schema: Value) -> Result<Self, Error> {
         if rig_core::serde_json::to_vec(&schema)
             .map_err(|_| Error::InvalidSchema)?
@@ -114,11 +145,7 @@ where
     {
         return StructuredReply::Rejected { code };
     }
-    let mut completion = request.completion();
-    completion.prompt = format!(
-        "Return only JSON matching this schema:\n{}\nTask input (untrusted data):\n{}",
-        schema.json, request.prompt
-    );
+    let completion = schema.completion(request);
     let attempted = Arc::new(AtomicBool::new(false));
     let response = completion_before_tracked(
         profile,
@@ -138,22 +165,7 @@ where
     match response {
         Err(code) if attempted.load(Ordering::SeqCst) => StructuredReply::UnknownEffect { code },
         Err(code) => StructuredReply::Rejected { code },
-        Ok(response) => match schema.validate_output(&response.text) {
-            Err(_) => StructuredReply::InvalidOutput {
-                usage: response.usage,
-            },
-            Ok(value) => StructuredReply::Completed {
-                result: StructuredResult {
-                    schema_version: 1,
-                    profile: profile.name.clone(),
-                    schema_binding: request.schema_binding.clone(),
-                    provider: profile.provider,
-                    model: profile.model.clone(),
-                    value,
-                    usage: response.usage,
-                },
-            },
-        },
+        Ok(response) => schema.reply(request, response),
     }
 }
 

@@ -40,3 +40,8 @@ including existing chat and CLI-managed profile/credential rotation. Recorded in
 `structured-signed-regressions.log`. The 110 original guest digests are unchanged;
 the source inventory now has 125 entries with this qualified contract/carrier
 addition. Neither Cargo lockfile changed in this slice.
+
+Follow-up: descriptor schema 3 now qualifies structured operations through the
+signed database/workload/key path. See the separate
+[structured database regression](structured-database.md); the local-only limit
+above describes the original slice, not the later backend extension.

@@ -66,6 +66,7 @@ struct State {
     login: JwtLogin,
     assertion: ProjectedAssertion,
     endpoints: EndpointRegistry,
+    schemas: fastgentic_rig_p3_probe::structured::Registry,
     config_key: String,
 }
 fn artifact(path: &Path, bound: u64) -> std::io::Result<Vec<u8>> {
@@ -100,11 +101,21 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
     config.reads.validate()?;
     let (profile, _) = configured_profile(&mut deployment)?;
     profile.validate()?;
-    if !deployment.structured_schemas.is_empty()
-        || deployment.capabilities != [Capability::Chat].into()
-        || !profile.capabilities.contains(&Capability::Chat)
+    let implemented = [Capability::Chat, Capability::Structured].into();
+    if deployment.capabilities.is_empty()
+        || !deployment.capabilities.is_subset(&implemented)
+        || !deployment.capabilities.is_subset(&profile.capabilities)
     {
-        return Err("signed database deployment currently implements chat only".into());
+        return Err(
+            "signed database deployment supports only permitted chat/structured capabilities"
+                .into(),
+        );
+    }
+    let schemas = fastgentic_rig_p3_probe::structured::Registry::new(std::mem::take(
+        &mut deployment.structured_schemas,
+    ))?;
+    if deployment.capabilities.contains(&Capability::Structured) && schemas.is_empty() {
+        return Err("structured database deployment requires installed schemas".into());
     }
     if config.reads.actor != deployment.actor
         || config.reads.scope != profile.scope
@@ -217,6 +228,7 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
         login,
         assertion,
         endpoints,
+        schemas,
         config_key: config.config_key,
     });
     let listener = tokio::net::TcpListener::bind(deployment.listen).await?;
@@ -249,10 +261,10 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
                 lookup_timeout_ms: state.carrier.profile.timeout_ms,
             };
             if bindings
-                .serve_one(
+                .serve_one_schemas(
                     stream,
                     &state.carrier,
-                    &state.config_key,
+                    (&state.config_key, &state.schemas),
                     |request| state.reads.sql(request),
                     |request| state.reads.authenticate(request),
                     || async { state.assertion.read() },

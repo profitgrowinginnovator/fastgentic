@@ -306,11 +306,42 @@ async fn start_adapter(path: &Path) -> (tokio::process::Child, tokio::task::Join
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_worker_database_identity_key_and_rig_rotate_without_replaying_effects() {
-    tokio::time::timeout(Duration::from_secs(600), exercise())
+    tokio::time::timeout(Duration::from_secs(600), exercise(false))
         .await
         .expect("complete signed model database qualification deadline");
 }
-async fn exercise() {
+#[tokio::test]
+#[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
+async fn actual_signed_structured_database_profile_and_credential_rotation() {
+    tokio::time::timeout(Duration::from_secs(600), exercise(true))
+        .await
+        .expect("complete signed structured database qualification deadline");
+}
+fn approval_schema() -> Value {
+    json!({"type":"object","properties":{"decision":{"type":"string"}},"required":["decision"],"additionalProperties":false})
+}
+fn model_input(structured: bool, prompt: &str) -> Value {
+    let mut request =
+        json!({"schema_version":1,"profile":"review","prompt":prompt,"max_output_tokens":64});
+    if structured {
+        request["operation"] = "structured".into();
+        request["schema_binding"] = "approval".into();
+    }
+    json!({"test":"provider-contract","route":"model","request":request})
+}
+async fn exercise(structured: bool) {
+    let capability = if structured {
+        Capability::Structured
+    } else {
+        Capability::Chat
+    };
+    let schemas = fastgentic_rig_p3_probe::structured::Registry::new(if structured {
+        [("approval".into(), approval_schema())].into()
+    } else {
+        Default::default()
+    })
+    .unwrap();
+
     let vault = Vault::start().await;
     let workload_key = configure_workload(&vault).await;
     vault.admin("transit/keys/envelope/rotate", json!({})).await;
@@ -467,7 +498,7 @@ async fn exercise() {
             scope: scope.clone(),
             name: "model-key".into(),
         }),
-        capabilities: [Capability::Chat].into(),
+        capabilities: [capability].into(),
         max_output_tokens: 128,
         timeout_ms: 10_000,
     };
@@ -659,7 +690,7 @@ async fn exercise() {
         actor: ACTOR.into(),
         scope: scope.clone(),
         profiles: ["review".into()].into(),
-        capabilities: [Capability::Chat].into(),
+        capabilities: [capability].into(),
         secret_handles: ["model-key".into()].into(),
     };
     let secret_grant = RuntimeGrant {
@@ -722,7 +753,7 @@ async fn exercise() {
     };
     let bridge = private_directory(private.path(), "bridge");
     write(&bridge.join("token"), &token);
-    write(&bridge.join("config.json"),json!({"schema_version":1,"actor":ACTOR,"scope":scope,"profiles":["review"],"endpoint":gateway_address}).to_string().as_bytes());
+    write(&bridge.join("config.json"),json!({"schema_version":1,"actor":ACTOR,"scope":scope,"profiles":["review"],"schemas":if structured {json!(["approval"])}else{json!([])},"endpoint":gateway_address}).to_string().as_bytes());
     let model_kernel = Kernel::new(
         roots(&signing),
         Limits {
@@ -737,7 +768,7 @@ async fn exercise() {
         std::env::var_os("FASTGENTIC_MODEL_GUESTS")
             .expect("actual P3 model and worker directory required"),
     );
-    let allowed: BTreeSet<String> = [
+    let mut allowed: BTreeSet<String> = [
         "invoke:worker",
         "invoke:model",
         "fs:model",
@@ -748,6 +779,11 @@ async fn exercise() {
     .map(str::to_owned)
     .chain([format!("tcp:connect:{gateway_address}")])
     .collect();
+    if structured {
+        allowed.remove("model:chat");
+        allowed.insert("model:structured".into());
+        allowed.insert("model:schema:approval".into());
+    }
     register(
         &model_kernel,
         &signing,
@@ -859,7 +895,7 @@ async fn exercise() {
             );
             assert!(!std::str::from_utf8(&bytes).unwrap().contains(credential));
             http_calls.fetch_add(1, Ordering::SeqCst);
-            let response=json!({"id":"signed-database-model","object":"chat.completion","created":1,"model":body["model"],"choices":[{"index":0,"message":{"role":"assistant","content":format!("approved-{index}")},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
+            let response=json!({"id":"signed-database-model","object":"chat.completion","created":1,"model":body["model"],"choices":[{"index":0,"message":{"role":"assistant","content":if structured {json!({"decision":format!("approved-{index}")}).to_string()}else{format!("approved-{index}")}},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
             stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",response.len()).as_bytes()).await.unwrap();
         }
     };
@@ -870,10 +906,10 @@ async fn exercise() {
                 .unwrap()
                 .unwrap();
             bindings
-                .serve_one(
+                .serve_one_schemas(
                     stream,
                     &carrier,
-                    "model.review",
+                    ("model.review", &schemas),
                     |request| {
                         sql_calls.fetch_add(1, Ordering::SeqCst);
                         reads.sql(request)
@@ -889,7 +925,7 @@ async fn exercise() {
         }
     };
     let calling = async {
-        let request=json!({"test":"provider-contract","route":"model","request":{"schema_version":1,"profile":"review","prompt":"review the synthetic case","max_output_tokens":64}}).to_string();
+        let request = model_input(structured, "review the synthetic case").to_string();
         for index in 0..3 {
             if index == 1 {
                 let next = Metadata {
@@ -1018,7 +1054,14 @@ async fn exercise() {
                 assert_eq!(assertions.load(Ordering::SeqCst), 0);
             } else {
                 assert_eq!(output["kind"], "completed");
-                assert_eq!(output["result"]["text"], format!("approved-{index}"));
+                if structured {
+                    assert_eq!(
+                        output["result"]["value"],
+                        json!({"decision":format!("approved-{index}")})
+                    );
+                } else {
+                    assert_eq!(output["result"]["text"], format!("approved-{index}"));
+                }
                 assert_eq!(output["result"]["usage"]["output_tokens"], 2);
             }
         }
@@ -1039,7 +1082,7 @@ async fn exercise() {
     let deployment_path = private.path().join("adapter.json");
     let deployment = json!({
         "schema_version":3,"local_development":false,"actor":ACTOR,"profile":profile,
-        "capabilities":["chat"],"secret_handles":["model-key"],"listen":gateway_address,
+        "capabilities":[capability],"structured_schemas":if structured {json!({"approval":approval_schema()})}else{json!({})},"secret_handles":["model-key"],"listen":gateway_address,
         "token_file":private.path().join("bridge/token"),
         "endpoint_bindings":[{"name":"approved","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":false,"allow_loopback_http":true}],
         "database_backend":{
@@ -1086,7 +1129,7 @@ async fn exercise() {
         let request: Value = rig_core::serde_json::from_slice(&body).unwrap();
         assert_eq!(request["model"], "database-model-two");
         model_calls.fetch_add(1, Ordering::SeqCst);
-        let response=json!({"id":"standalone-signed-database","object":"chat.completion","created":1,"model":"database-model-two","choices":[{"index":0,"message":{"role":"assistant","content":"approved-daemon"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
+        let response=json!({"id":"standalone-signed-database","object":"chat.completion","created":1,"model":"database-model-two","choices":[{"index":0,"message":{"role":"assistant","content":if structured {json!({"decision":"approved-daemon"}).to_string()}else{"approved-daemon".into()}},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
         stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",response.len()).as_bytes()).await.unwrap();
     };
     let daemon_calling = async {
@@ -1100,7 +1143,7 @@ async fn exercise() {
                     .await;
                 std::fs::remove_file(assertion_root.join("assertion.jwt")).unwrap();
             }
-            let request=json!({"test":"provider-contract","route":"model","request":{"schema_version":1,"profile":"review","prompt":"review the synthetic daemon case","max_output_tokens":64}}).to_string();
+            let request = model_input(structured, "review the synthetic daemon case").to_string();
             model_kernel
                 .start_execution(
                     &store,
@@ -1132,7 +1175,14 @@ async fn exercise() {
             let output: Value = rig_core::serde_json::from_str(&row.output_json.unwrap()).unwrap();
             assert_eq!(output["kind"], expected);
             if expected == "completed" {
-                assert_eq!(output["result"]["text"], "approved-daemon");
+                if structured {
+                    assert_eq!(
+                        output["result"]["value"],
+                        json!({"decision":"approved-daemon"})
+                    );
+                } else {
+                    assert_eq!(output["result"]["text"], "approved-daemon");
+                }
             } else {
                 assert_eq!(output["code"], "denied");
             }

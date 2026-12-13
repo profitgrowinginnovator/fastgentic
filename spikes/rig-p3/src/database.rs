@@ -3,7 +3,7 @@
 //! This does not configure or package the standalone adapter's production mode.
 #[cfg(feature = "signed-database")]
 pub mod signed;
-use crate::{native::chat_before_tracked, native_service::EndpointRegistry};
+use crate::{native::completion_before_tracked, native_service::EndpointRegistry};
 use fastgentic_provider_contracts::{
     ConfigError, RuntimeConfigGrant,
     model::{Capability, ChatReply, ChatRequest, ChatResult, Grant, ModelError},
@@ -58,6 +58,35 @@ impl Bindings<'_> {
         J: FnOnce() -> Assertion,
         Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
+        let schemas = crate::structured::Registry::new(std::collections::BTreeMap::new())
+            .map_err(|_| std::io::Error::other("invalid schema registry"))?;
+        self.serve_one_schemas(
+            stream,
+            binding,
+            (config_key, &schemas),
+            sql,
+            authenticate,
+            assertion,
+        )
+        .await
+    }
+    pub async fn serve_one_schemas<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        stream: tokio::net::TcpStream,
+        binding: &crate::native_service::Binding,
+        selection: (&str, &crate::structured::Registry),
+        sql: S,
+        authenticate: A,
+        assertion: J,
+    ) -> std::io::Result<()>
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
         let grant = &binding.grant;
         if grant.actor != self.actor
             || grant.scope != self.config_grant.scope
@@ -72,10 +101,39 @@ impl Bindings<'_> {
                 "model backend and carrier bindings disagree",
             ));
         }
-        crate::native_service::serve_one_backend(stream, binding, |request| async move {
-            self.chat_reply(config_key, &request, sql, authenticate, assertion)
-                .await
-        })
+        crate::native_service::serve_one_backend_modes(
+            stream,
+            binding,
+            selection.1,
+            |request| async move {
+                use crate::native_service::{BackendReply, BackendRequest};
+                match request {
+                    BackendRequest::Chat(request) => BackendReply::Chat(
+                        self.chat_reply(selection.0, &request, sql, authenticate, assertion)
+                            .await,
+                    ),
+                    BackendRequest::Structured(request) => {
+                        match selection.1.get(&request.schema_binding) {
+                            Some(schema) => BackendReply::Structured(
+                                self.structured_reply(
+                                    (selection.0, schema),
+                                    &request,
+                                    sql,
+                                    authenticate,
+                                    assertion,
+                                )
+                                .await,
+                            ),
+                            None => BackendReply::Structured(
+                                fastgentic_provider_contracts::model::StructuredReply::Rejected {
+                                    code: ModelError::Denied,
+                                },
+                            ),
+                        }
+                    }
+                }
+            },
+        )
         .await
     }
     /// One inference attempt. Profile lookup, identity, SQL, workload login and
@@ -97,8 +155,15 @@ impl Bindings<'_> {
         J: FnOnce() -> Assertion,
         Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
-        self.chat_tracked(config_key, request, sql, authenticate, assertion, None)
-            .await
+        self.completion_tracked(
+            config_key,
+            (Capability::Chat, request),
+            sql,
+            authenticate,
+            assertion,
+            None,
+        )
+        .await
     }
 
     /// Preserve a known pre-inference rejection versus an attempted, uncertain
@@ -121,9 +186,9 @@ impl Bindings<'_> {
     {
         let attempted = Arc::new(AtomicBool::new(false));
         match self
-            .chat_tracked(
+            .completion_tracked(
                 config_key,
-                request,
+                (Capability::Chat, request),
                 sql,
                 authenticate,
                 assertion,
@@ -136,10 +201,59 @@ impl Bindings<'_> {
             Err(code) => ChatReply::Rejected { code },
         }
     }
-    async fn chat_tracked<S, Sql, A, Auth, J, Assertion>(
+    /// Fresh database profile, signed identity and workload unwrap under the
+    /// structured capability. The schema itself is an operator-owned binding.
+    pub async fn structured_reply<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        selection: (&str, &crate::structured::Schema),
+        request: &fastgentic_provider_contracts::model::StructuredRequest,
+        sql: S,
+        authenticate: A,
+        assertion: J,
+    ) -> fastgentic_provider_contracts::model::StructuredReply
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
+        use fastgentic_provider_contracts::model::StructuredReply;
+        if fastgentic_provider_contracts::identifier(&request.schema_binding).is_err()
+            || request.schema_version != 1
+            || request.prompt.is_empty()
+            || request.prompt.len() > 65536
+            || !(1..=32768).contains(&request.max_output_tokens)
+        {
+            return StructuredReply::Rejected {
+                code: ModelError::InvalidRequest,
+            };
+        }
+        let attempted = Arc::new(AtomicBool::new(false));
+        let completion = selection.1.completion(request);
+        match self
+            .completion_tracked(
+                selection.0,
+                (Capability::Structured, &completion),
+                sql,
+                authenticate,
+                assertion,
+                Some(attempted.clone()),
+            )
+            .await
+        {
+            Ok(response) => selection.1.reply(request, response),
+            Err(code) if attempted.load(Ordering::SeqCst) => {
+                StructuredReply::UnknownEffect { code }
+            }
+            Err(code) => StructuredReply::Rejected { code },
+        }
+    }
+    async fn completion_tracked<S, Sql, A, Auth, J, Assertion>(
         &self,
         config_key: &str,
-        request: &ChatRequest,
+        mode: (Capability, &ChatRequest),
         mut sql: S,
         mut authenticate: A,
         assertion: J,
@@ -153,6 +267,10 @@ impl Bindings<'_> {
         J: FnOnce() -> Assertion,
         Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
+        let (capability, request) = mode;
+        if !matches!(capability, Capability::Chat | Capability::Structured) {
+            return Err(ModelError::UnsupportedCapability);
+        }
         if !(100..=120_000).contains(&self.lookup_timeout_ms)
             || request.schema_version != 1
             || request.prompt.is_empty()
@@ -167,7 +285,7 @@ impl Bindings<'_> {
             let (profile, _) = model::resolve_with_identity(
                 self.configuration,
                 (self.config_grant, self.model_grant, self.actor),
-                (config_key, &request.profile, Capability::Chat),
+                (config_key, &request.profile, capability),
                 |query| {
                     let future = sql(query);
                     async move { future.await.map_err(configuration_error) }
@@ -178,9 +296,14 @@ impl Bindings<'_> {
             let endpoint = self.endpoints.select(&profile)?;
             let deadline =
                 deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
-            chat_before_tracked(
+            completion_before_tracked(
                 &profile,
-                (self.model_grant, self.actor, &self.config_grant.scope),
+                (
+                    self.model_grant,
+                    self.actor,
+                    &self.config_grant.scope,
+                    capability,
+                ),
                 request,
                 endpoint,
                 |reference| async move {

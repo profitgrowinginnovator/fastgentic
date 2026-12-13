@@ -132,14 +132,52 @@ async fn request(stream: &mut TcpStream) -> std::io::Result<([u8; 64], Vec<u8>)>
 
 /// Same authenticated, bounded chat wire with a trusted native backend. The
 /// deployment profile remains an authorization/budget ceiling, not a fallback.
+#[derive(Clone, Debug)]
+pub enum BackendRequest {
+    Chat(ChatRequest),
+    Structured(fastgentic_provider_contracts::model::StructuredRequest),
+}
+#[derive(rig_core::serde::Serialize)]
+#[serde(crate = "rig_core::serde", untagged)]
+pub enum BackendReply {
+    Chat(ChatReply),
+    Structured(fastgentic_provider_contracts::model::StructuredReply),
+}
+
 pub async fn serve_one_backend<F, Reply>(
-    mut stream: TcpStream,
+    stream: TcpStream,
     binding: &Binding,
     execute: F,
 ) -> std::io::Result<()>
 where
     F: FnOnce(ChatRequest) -> Reply,
     Reply: Future<Output = ChatReply>,
+{
+    let schemas = crate::structured::Registry::new(BTreeMap::new())
+        .map_err(|_| std::io::Error::other("invalid schema registry"))?;
+    serve_one_backend_modes(stream, binding, &schemas, |request| async move {
+        match request {
+            BackendRequest::Chat(request) => BackendReply::Chat(execute(request).await),
+            BackendRequest::Structured(_) => BackendReply::Structured(
+                fastgentic_provider_contracts::model::StructuredReply::Rejected {
+                    code: ModelError::UnsupportedCapability,
+                },
+            ),
+        }
+    })
+    .await
+}
+
+/// A trusted backend dispatches only operations authorized by this carrier.
+pub async fn serve_one_backend_modes<F, Reply>(
+    mut stream: TcpStream,
+    binding: &Binding,
+    schemas: &crate::structured::Registry,
+    execute: F,
+) -> std::io::Result<()>
+where
+    F: FnOnce(BackendRequest) -> Reply,
+    Reply: Future<Output = BackendReply>,
 {
     if !stream.local_addr()?.ip().is_loopback() || !stream.peer_addr()?.ip().is_loopback() {
         return Err(std::io::Error::other(
@@ -149,8 +187,8 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
-    // This backend currently implements chat only. Recognize other versioned
-    // operations without downgrading them, consuming credentials or reporting
+    // Streaming and discovery remain unavailable on this backend. Recognize
+    // their versions without downgrading, consuming credentials or reporting
     // stale ceiling metadata as a freshly resolved database profile.
     if authenticates(&binding.token, &token) {
         let unsupported = if let Ok(call) =
@@ -188,6 +226,47 @@ where
             return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
         }
     }
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<
+            fastgentic_provider_contracts::model::AdapterStructuredRequest,
+        >(&bytes)
+    {
+        let authorized = (|| {
+            if call.schema_version != 1 {
+                return Err(ModelError::InvalidRequest);
+            }
+            binding.profile.authorize_structured(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            )?;
+            if schemas.get(&call.request.schema_binding).is_none() {
+                return Err(if schemas.is_empty() {
+                    ModelError::UnsupportedCapability
+                } else {
+                    ModelError::Denied
+                });
+            }
+            Ok(call.request)
+        })();
+        let reply = match authorized {
+            Err(code) => BackendReply::Structured(
+                fastgentic_provider_contracts::model::StructuredReply::Rejected { code },
+            ),
+            Ok(request) => tokio::time::timeout(
+                Duration::from_millis(u64::from(binding.profile.timeout_ms) + 100),
+                execute(BackendRequest::Structured(request)),
+            )
+            .await
+            .unwrap_or(BackendReply::Structured(
+                fastgentic_provider_contracts::model::StructuredReply::UnknownEffect {
+                    code: ModelError::Timeout,
+                },
+            )),
+        };
+        return send_serialized_reply(&mut stream, &reply).await;
+    }
     let authorized = (|| {
         if !authenticates(&binding.token, &token) {
             return Err(ModelError::Denied);
@@ -203,17 +282,17 @@ where
         Ok(call.request)
     })();
     let reply = match authorized {
-        Err(code) => ChatReply::Rejected { code },
+        Err(code) => BackendReply::Chat(ChatReply::Rejected { code }),
         Ok(call) => tokio::time::timeout(
             Duration::from_millis(u64::from(binding.profile.timeout_ms) + 100),
-            execute(call),
+            execute(BackendRequest::Chat(call)),
         )
         .await
-        .unwrap_or(ChatReply::UnknownEffect {
+        .unwrap_or(BackendReply::Chat(ChatReply::UnknownEffect {
             code: ModelError::Timeout,
-        }),
+        })),
     };
-    send_reply(&mut stream, &reply).await
+    send_serialized_reply(&mut stream, &reply).await
 }
 
 async fn send_reply(stream: &mut TcpStream, reply: &ChatReply) -> std::io::Result<()> {

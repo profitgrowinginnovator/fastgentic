@@ -81,3 +81,11 @@ rotation, denied identity and bounded lookup time. Read the [qualified scope and
 remaining integration work](../../docs/evidence/pr20-add/model-boundary/database-sdk.md)
 before using this experimental SDK. Standalone production backend loading,
 packaging and a single signed-worker test of the complete composition remain open.
+
+The later signed structured operation is separately capability-gated and uses
+operator-installed schema IDs. Both the local native service and signed-database
+backend now carry it without granting chat authority. The database backend loads
+actual signed SQL/OIDC/key providers and uses fresh profile/secret resolution;
+it does not fall back to a startup profile or credential. See the
+[source operator guide](../../docs/demos/structured-model-output.md). The earlier
+convenience-validator experiment above remains a narrower historical result.
