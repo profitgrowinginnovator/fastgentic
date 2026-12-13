@@ -90,7 +90,7 @@ jobs:
             echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $RUNNER_TEMP/binstall.tgz" | sha256sum -c -
             tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$RUNNER_TEMP" cargo-binstall
             export PATH="$RUNNER_TEMP:$PATH"
-            cargo run --locked -p fastgentic-distribution -- publish "$VERSION" --prepare-only
+            FASTGENTIC_VERIFY_PUBLISHED_SOURCE="$source_head" cargo run --locked -p fastgentic-distribution -- publish "$VERSION" --prepare-only
             echo "released=true" >> "$GITHUB_OUTPUT"
           else
             status=$?

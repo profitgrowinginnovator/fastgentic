@@ -54,3 +54,28 @@ separately. The original failed run remains historical; this repair does not
 rewrite its result or republish the already-existing version.
 
 [Native guard results](registry-client-tests.log).
+
+## Published demo quickstart repair, 2026-12-13
+
+The five README prepare commands now select `v0.3.0`, whose signed snapshots
+exist, rather than a moving maintenance head without publications. Actual
+installed Fastgentic 0.3.0 preparations passed for Network Desk, Travel and House
+Buying at `7513c42a8db8101ea19f8cfaa962416015791267e050fd666f77e4fa7a231154`.
+No fresh browser journey or new release is claimed by this documentation repair.
+
+An existing crates.io archive includes its original README. Read-only release
+verification now accepts `FASTGENTIC_VERIFY_PUBLISHED_SOURCE` as a complete
+immutable Git SHA, reads only that commit's README, and still compares the whole
+generated crate checksum against crates.io. The override is rejected for actual
+publication. The release admission helper permits exactly the README and setup
+guide as documentation changes; runtime, dependency, signing-key and manifest
+changes remain rejected. It does not authorize republishing changed package bytes.
+
+Validation: release admission tests 3/3; distribution tests 32 passed, 6 unit
+integration prerequisites ignored plus 2 separate external fixture tests ignored;
+Clippy all targets with `-D warnings`, formatting and Actionlint passed. Actual
+read-only verification of all six native installers, both manifests with pinned
+Binstall 1.29.0, native doctor and the original crates.io package checksum passed
+with exit 0. The ambient older local Binstall first rejected the manifest's
+`{bin}` template; the workflow-pinned tool passed without changing user tools.
+Raw logs are retained under `/private/tmp/fastgentic-demo-quickstart-*`.
