@@ -64,5 +64,5 @@ database snapshots. It does not qualify Vault Raft snapshots, HA/failover,
 arbitrary replicas/logs, cloud backup services, disaster recovery timing targets
 or production custody/approval procedures. The fixture uses a single unseal share
 for disposable local state; production recovery authority must use the operator's
-approved threshold/custody policy. Addendum 4 remains open for its remaining
-signed key-provider and production backend/identity integration requirements.
+approved threshold/custody policy. Subsequent signed key-provider and backend
+identity checks are recorded in the [addendum-4 acceptance review](../addendum-4-acceptance.md).

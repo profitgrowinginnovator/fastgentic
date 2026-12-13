@@ -70,6 +70,9 @@ preparing encryption, applies transactional revision checks, and distinguishes
 an applied receipt, CAS conflict, known rejection and uncertain write.
 `list_with_identity` returns bounded metadata pages for explicitly granted names.
 Neither administrator permission nor a secret reference grants runtime unwrap.
+The separately versioned [managed-store reference interface](../managed-secret-references.md)
+does not imply an implemented keychain provider. Such references cannot be
+silently imported into the database or substituted for these named value secrets.
 
 For actual secret-value rotation, first coordinate the external credential's
 validity window. Encrypt the replacement with fresh randomness, advance its value

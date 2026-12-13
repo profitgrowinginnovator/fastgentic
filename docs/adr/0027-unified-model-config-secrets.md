@@ -237,8 +237,14 @@ by addendum 4. Rewrapping a data key is distinct from rotating a secret value.
    retention and strict fail-closed outages. Cold SQLite/PostgreSQL snapshots
    plus initialized persistent Vault file-backend state now restore into fresh
    namespaces/processes with retained keys, tombstones, revisions, audit,
-   privilege separation and revocation. Signed key-provider routing and
-   production backend/identity integration remain open.
+   privilege separation and revocation. The optional native signed-key loader
+   now passes actual P3/Vault wrap/unwrap/rewrap through the unchanged kernel.
+   Real SQLite and PostgreSQL flows combine that loader with signed identity,
+   fresh projected JWT credentials and separate admin/runtime permissions.
+   The owning-checkout isolated guest build reproduced the qualified artifact
+   exactly, and the final two-backend issuer-validation matrix passed in 298.35s.
+   Addendum 4 is complete for its backend scope; packaged production descriptor/
+   CLI loading remains addendum-5 integration work in the same bundle.
 4. Addendum 5: qualify real Ollama plus a deterministic external-protocol fixture,
    streaming/cancellation/tools/continuations/usage and explicit embedding/index
    version compatibility. No paid provider is needed for core tests.

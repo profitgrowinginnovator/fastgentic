@@ -200,10 +200,14 @@ impl<'a> Identity<'a> {
             scope,
             name,
         };
-        identity.issue().await;
+        let required = permission(&identity.scope, &identity.name).unwrap();
+        let model_permission =
+            fastgentic_value_secrets::model::permission(&identity.scope, "model.review", "review")
+                .unwrap();
+        identity.issue(&[required, model_permission], 300).await;
         identity
     }
-    async fn issue(&self) {
+    async fn issue(&self, expected_permissions: &[String], expected_ttl: u64) {
         let reply: Value = self
             .client
             .get(format!(
@@ -220,6 +224,31 @@ impl<'a> Identity<'a> {
             .await
             .unwrap();
         let token = Zeroizing::new(reply["data"]["token"].as_str().unwrap().to_owned());
+        // Check the actual issuer result, not just the successful role-update
+        // HTTP status. This catches stale claims/lease settings at their source.
+        use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+        let claims = Zeroizing::new(
+            URL_SAFE_NO_PAD
+                .decode(token.split('.').nth(1).unwrap())
+                .unwrap(),
+        );
+        let claims: Value = serde_json::from_slice(&claims).unwrap();
+        let grants = claims["grants"].as_array().unwrap();
+        assert!(
+            grants.len() == expected_permissions.len()
+                && expected_permissions.iter().all(|permission| grants
+                    .iter()
+                    .any(|grant| grant.as_str() == Some(permission.as_str()))),
+            "issuer returned stale or unexpected fixture permissions"
+        );
+        assert!(
+            claims["exp"]
+                .as_u64()
+                .unwrap()
+                .checked_sub(claims["iat"].as_u64().unwrap())
+                == Some(expected_ttl),
+            "issuer returned stale fixture TTL"
+        );
         write(self.files.path(), "id-token", token.as_bytes());
     }
     pub async fn lifetime(&self, ttl: &str) {
@@ -238,7 +267,8 @@ impl<'a> Identity<'a> {
             json!({"key":"fastgentic-values","ttl":ttl,"template":template}),
         )
         .await;
-        self.issue().await;
+        let seconds = ttl.strip_suffix('s').unwrap().parse().unwrap();
+        self.issue(&[required, model_permission], seconds).await;
     }
     pub async fn revoke(&self) {
         super::admin(
@@ -262,7 +292,7 @@ impl<'a> Identity<'a> {
             json!({"key":"fastgentic-values","ttl":"300s","template":template}),
         )
         .await;
-        self.issue().await;
+        self.issue(permissions, 300).await;
     }
     pub async fn authorize(&self, request: Value) -> Result<Value, Error> {
         let requested = request["scopes"].as_array().cloned().unwrap_or_default();

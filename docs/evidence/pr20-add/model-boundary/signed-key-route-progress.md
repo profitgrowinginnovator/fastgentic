@@ -1,7 +1,7 @@
 # Signed envelope-key route: integration in progress
 
 The addenda bundle targets release 0.3.1 after all remaining acceptance gates.
-Addenda 4 and 5 remain in `prs/`.
+Addendum 4 is now qualified and archived; addendum 5 remains in `prs/`.
 
 The optional `signed-key-route` feature now exposes a native loader for the
 separately signed `fastgentic.envelope-key@1` provider. Its isolated kernel has
@@ -51,6 +51,17 @@ file still triggered detection. A global path exception was tested and rejected
 because it hid those canaries. All 110 original guest digests and every original
 registry version/checksum are retained.
 
-The final owning-checkout isolated guest build,
-production descriptor/backend integration and addendum-5 workflows still require
-qualification. Do not use this progress record to archive either addendum.
+The owning-checkout native `build-envelope-key` command passed in 28.32 seconds
+plus explicit validation/import inspection. Its WASM SHA-256 is
+`6cedf0c9f1541190287f281e6ea4ef3ab4609030fe341345710cbcaaae638f0a`,
+identical to the independently built artifact used by the passing matrix. All
+19 WASI imports are P3. [Build transcript](signed-key-native-build.log).
+The complete SQLite case then passed again in 158.34 seconds using that final
+path ([transcript](signed-key-sqlite-final.log)).
+
+The identity fixture now additionally verifies the issuer's actual JWT grant set
+and TTL after every role update. The final SQLite/PostgreSQL matrix with those
+assertions passed both complete integrations in 298.35 seconds
+([transcript](signed-key-final-matrix.log)). See the
+[addendum-4 acceptance review](../addendum-4-acceptance.md). Packaged production
+descriptor/CLI integration and the remaining addendum-5 workflows are still open.

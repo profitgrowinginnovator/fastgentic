@@ -10,5 +10,7 @@ PR-20 addendum 3 is complete for the documented local-development scope; its
 PR-20 addendum 2's architecture/contracts and small real signed integration slice
 are also complete; its [brief](done/PR-20-add-2-Architecture-and-Contracts.md) and
 [acceptance record](../docs/evidence/pr20-add/addendum-2-completion.md) are archived.
-The [production secrets](PR-20-add-4-Cloud-Secrets-and-Coherence.md) and
-[model workflows](PR-20-add-5-Rig-Multi-Provider-Models.md) addenda remain open.
+The [production-secrets backend brief](done/PR-20-add-4-Cloud-Secrets-and-Coherence.md)
+is complete and archived, with its
+[acceptance review](../docs/evidence/pr20-add/addendum-4-acceptance.md).
+The [model workflows](PR-20-add-5-Rig-Multi-Provider-Models.md) addendum remains open.
