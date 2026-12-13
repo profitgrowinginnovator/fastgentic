@@ -1,0 +1,77 @@
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `test` profile [unoptimized] target(s) in 9.23s
+     Running tests/database_vault_protocol.rs (target/debug/deps/database_vault_protocol-0865f4b613678253)
+
+running 1 test
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+test signed_database::actual_signed_stream_database_profile_rotation_and_revocation has been running for over 60 seconds
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+
+thread 'signed_database::actual_signed_stream_database_profile_rotation_and_revocation' (18802840) panicked at tests/support/signed_database.rs:1265:21:
+assertion `left == right` failed
+  left: Null
+ right: "approved-daemon"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test signed_database::actual_signed_stream_database_profile_rotation_and_revocation ... FAILED
+
+failures:
+
+failures:
+    signed_database::actual_signed_stream_database_profile_rotation_and_revocation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 192.60s
+
+error: test failed, to rerun pass `--test database_vault_protocol`

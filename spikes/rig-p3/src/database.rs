@@ -112,6 +112,10 @@ impl Bindings<'_> {
                         self.chat_reply(selection.0, &request, sql, authenticate, assertion)
                             .await,
                     ),
+                    BackendRequest::Stream(request) => BackendReply::Stream(
+                        self.stream_reply(selection.0, &request, sql, authenticate)
+                            .await,
+                    ),
                     BackendRequest::Structured(request) => {
                         match selection.1.get(&request.schema_binding) {
                             Some(schema) => BackendReply::Structured(
@@ -249,6 +253,77 @@ impl Bindings<'_> {
             }
             Err(code) => StructuredReply::Rejected { code },
         }
+    }
+    /// Anonymous text streams refresh their signed profile/identity but do not
+    /// consume a model credential, Vault session or workload assertion.
+    pub async fn stream_reply<S, Sql, A, Auth>(
+        &self,
+        config_key: &str,
+        request: &fastgentic_provider_contracts::model::StreamRequest,
+        mut sql: S,
+        mut authenticate: A,
+    ) -> fastgentic_provider_contracts::model::StreamReply
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+    {
+        use fastgentic_provider_contracts::model::StreamReply;
+        if !(100..=120_000).contains(&self.lookup_timeout_ms)
+            || request.schema_version != 1
+            || request.prompt.is_empty()
+            || request.prompt.len() > 65536
+            || !(1..=32768).contains(&request.max_output_tokens)
+        {
+            return StreamReply::Rejected {
+                code: ModelError::InvalidRequest,
+            };
+        }
+        let started = tokio::time::Instant::now();
+        let deadline = started + Duration::from_millis(u64::from(self.lookup_timeout_ms));
+        let selected = tokio::time::timeout_at(
+            deadline,
+            model::resolve_with_identity(
+                self.configuration,
+                (self.config_grant, self.model_grant, self.actor),
+                (config_key, &request.profile, Capability::Stream),
+                |query| {
+                    let future = sql(query);
+                    async move { future.await.map_err(configuration_error) }
+                },
+                &mut authenticate,
+            ),
+        )
+        .await
+        .map_err(|_| ModelError::Timeout)
+        .and_then(|value| value);
+        let (profile, _) = match selected {
+            Ok(value) => value,
+            Err(code) => return StreamReply::Rejected { code },
+        };
+        if let Err(code) = profile.authorize_stream(
+            self.model_grant,
+            self.actor,
+            &self.config_grant.scope,
+            request,
+        ) {
+            return StreamReply::Rejected { code };
+        }
+        let endpoint = match self.endpoints.select(&profile) {
+            Ok(endpoint) => endpoint,
+            Err(code) => return StreamReply::Rejected { code },
+        };
+        let deadline = deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+        crate::stream::collect_before(
+            &profile,
+            (self.model_grant, self.actor, &self.config_grant.scope),
+            request,
+            endpoint,
+            &crate::native_service::stream_id(),
+            deadline,
+        )
+        .await
     }
     async fn completion_tracked<S, Sql, A, Auth, J, Assertion>(
         &self,

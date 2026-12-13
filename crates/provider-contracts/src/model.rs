@@ -1,9 +1,11 @@
 //! Versioned model DTOs. Rig and credentials stay inside the native adapter.
 pub mod protocol;
+mod streamed;
 mod structured;
 use crate::{SCHEMA_VERSION, Scope, identifier};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+pub use streamed::*;
 pub use structured::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]

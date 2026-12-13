@@ -42,3 +42,8 @@ Only the provider HTTP protocol is controlled; this is not live vendor inference
 Existing signed routes still report streaming unavailable until their own typed
 result/carrier integration passes. A partial or cancelled inference may have
 incurred work and charges; it must never reconnect/resubmit automatically.
+
+Follow-up: the signed carrier and schema-3 database process now qualify the same
+anonymous text stream through a bounded neutral trace. See the separate
+[signed streaming qualification](streaming-signed.md); the SDK-only limits above
+describe the preceding slice.

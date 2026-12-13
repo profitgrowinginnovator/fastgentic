@@ -86,7 +86,7 @@
     "components/providers/jetstream/src/client.rs": "cb8606b0dfe5fcc74148425ee9d642bd470dd15a9182b1b710fa75da559fee6b",
     "components/providers/jetstream/src/main.rs": "b9b55dfa69a392fbe61d990acaa4124fbe3ec97127027940b9ffae006dfe429b",
     "components/providers/model-adapter/Cargo.toml": "4c4037f328254dbf014bcc9859d376e5a648bfe39d0568fa3eb0924ea2e825eb",
-    "components/providers/model-adapter/src/main.rs": "2b182ff69580065774afb0d0c196dbd467fffd7d5e96689db59193b1206755e4",
+    "components/providers/model-adapter/src/main.rs": "096b30c9cfa5d5fe293ce9aa410b135fe46f92999589f35679a005bd16b24d37",
     "components/providers/model-assessment.rs": "f37f8c0dd443b1b1d9f103b4ace4b61fe86590b4ed4f96eb9141c9127df973df",
     "components/providers/model/Cargo.toml": "7f3388b3f1d132b69955a0e6053771326ff83846d32e1809fc30bcff35d50398",
     "components/providers/model/src/main.rs": "7493e259b5db1a2564bf475fcfbeabf49f02fd8aaa9eb13182097a8ef821aa8d",
@@ -123,8 +123,9 @@
     "crates/provider-contracts/src/env_codec.rs": "98d1b8f5b95fa2bf31d73a032bb745867116cba2c2010eca2e1f75d93f80f77c",
     "crates/provider-contracts/src/key_provider.rs": "f2a24927c12d9b6ed9438c273f88308027c9f9fd4765013c688173fe2d06996a",
     "crates/provider-contracts/src/lib.rs": "a7d913a2e5c9eee0ca474c1c0bee03d30bcc076de5a90d1ba53a061932f8b544",
-    "crates/provider-contracts/src/model.rs": "238a3d8d82b3855ff2b3b2e9d33803778ec6c6efe40e1639e58a05976fe319b0",
+    "crates/provider-contracts/src/model.rs": "b4f391bbfab53be6ef334515db87c90912ae4b729a19afcab4fac73c8ae0cd95",
     "crates/provider-contracts/src/model/protocol.rs": "a0ff636f7d9c6bbdac38ebd45bd5905da371c6bd89a2108ed1a69ba0bc7e6efb",
+    "crates/provider-contracts/src/model/streamed.rs": "7c7fa7f39b17b09472682d21d13cefdd2a1b54a60f1c4b384573b8ab442a2717",
     "crates/provider-contracts/src/model/structured.rs": "1dbf4e701cc8d7e8d6d813bdb3e95a636bab4b4e061467a4a36d8987c5f7a233",
     "crates/provider-contracts/src/value_secrets.rs": "ea4126413d528df0f53d1f6e2ad642a7f76a96556592ea8900fb1afefa99256c"
   }

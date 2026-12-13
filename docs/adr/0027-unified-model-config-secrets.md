@@ -306,3 +306,12 @@ unsupported for streaming until incremental reflection handling is qualified;
 there is no anonymous downgrade. The signed route is not advertised as streaming
 until its separate carrier integration passes. See the
 [executed SDK checks](../evidence/pr20-add/model-boundary/streaming-sdk.md).
+
+The next slice carries a bounded, validated stream trace through the unchanged
+signed P3 world. Failed domain traces retain partial output and cannot be
+relabelled as completion; completed/failed execution IDs reject another drive.
+Native caller disconnect cancels upstream work. Anonymous schema-3 streaming
+refreshes actual signed SQL/OIDC authority without consuming an unused model
+credential. Credentialed streaming and opaque/tool events remain unavailable.
+The [real signed qualification](../evidence/pr20-add/model-boundary/streaming-signed.md)
+passed the four local workflows and actual PostgreSQL/process stream case.

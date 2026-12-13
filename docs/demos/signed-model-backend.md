@@ -3,8 +3,9 @@
 This is the source-checkout operator path for the model/configuration/secrets
 bundle. Public CLI packaging and the prepared demo migration remain in progress.
 The locally qualified process uses real signed PostgreSQL, OIDC and Vault key
-providers. It serves chat and validated structured output; streaming, tools,
-continuations and embeddings remain unavailable.
+providers. It serves chat, validated structured output and anonymous text
+streaming. Credentialed streaming, tools, continuations and embeddings remain
+unavailable.
 
 Build the native adapter from its owning checkout:
 
@@ -67,3 +68,11 @@ ignored signed-workflow test and mandatory artifact/service environment variable
 See the [qualification record](../evidence/pr20-add/model-boundary/signed-database-rig.md)
 for exact results and limits. No paid model service or production credential is
 required by that test.
+
+Text streaming requires `stream` in both the profile and deployment grants and
+no credential reference in either the inline ceiling or resolved profile. Schema
+3 refuses a credentialed streaming deployment explicitly. The signed result is a
+bounded trace of ordered fragments and terminal usage/failure; the native SDK
+also exposes an incremental sink. A failed trace retains partial text and does
+not authorize a new inference. Disconnecting cancels pending/upstream work. See
+the [executed streaming qualification](../evidence/pr20-add/model-boundary/streaming-signed.md).

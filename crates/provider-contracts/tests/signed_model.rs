@@ -78,6 +78,17 @@ async fn invoke(
         "model-integration-{}",
         NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
     );
+    invoke_named(kernel, store, actor, tenant, allowed, request, id).await
+}
+async fn invoke_named(
+    kernel: &Kernel,
+    store: &ExecutionStoreBinding,
+    actor: &str,
+    tenant: &str,
+    allowed: BTreeSet<String>,
+    request: Value,
+    id: String,
+) -> StepResult {
     let principal = Principal {
         actor: actor.into(),
         tenant: tenant.into(),
@@ -177,22 +188,28 @@ fn administer_secret(
 #[tokio::test]
 #[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
 async fn signed_worker_uses_authenticated_native_rig_without_model_credentials() {
-    exercise_model(false, false).await;
+    exercise_model(false, false, false).await;
 }
 
 #[tokio::test]
 #[ignore = "requires actual Rust CLI, signed P3 model carrier, SQLite component and native Rig adapter"]
 async fn signed_worker_uses_cli_managed_profile_and_separate_secret_reference() {
-    exercise_model(true, false).await;
+    exercise_model(true, false, false).await;
 }
 
 #[tokio::test]
 #[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
 async fn signed_worker_uses_named_structured_schema_without_chat_permission() {
-    exercise_model(false, true).await;
+    exercise_model(false, true, false).await;
 }
 
-async fn exercise_model(configured: bool, structured: bool) {
+#[tokio::test]
+#[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
+async fn signed_worker_retains_real_stream_fragments_and_failed_trace_without_replay() {
+    exercise_model(false, false, true).await;
+}
+
+async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
     use std::io::{BufRead, Read, Write};
     use std::os::unix::fs::PermissionsExt;
     let guests = std::env::var_os("FASTGENTIC_MODEL_GUESTS")
@@ -284,7 +301,7 @@ async fn exercise_model(configured: bool, structured: bool) {
                 .unwrap()
                 .to_ascii_lowercase();
             assert!(headers.starts_with("post /v1/chat/completions http/1.1"));
-            if configured && scenario >= 1 {
+            if streamed || configured && scenario >= 1 {
                 assert!(!headers.contains("authorization:"));
             } else {
                 assert!(
@@ -316,14 +333,21 @@ async fn exercise_model(configured: bool, structured: bool) {
             );
             assert_eq!(request["max_tokens"], 64);
             actual_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            let body = if configured && scenario == 1 {
+            let body = if streamed && scenario == 0 {
+                [
+                    json!({"id":"signed-stream","object":"chat.completion.chunk","created":1,"model":"fixture-model","choices":[{"index":0,"delta":{"role":"assistant","content":"signed "},"finish_reason":null}]}).to_string(),
+                    json!({"id":"signed-stream","object":"chat.completion.chunk","created":1,"model":"fixture-model","choices":[{"index":0,"delta":{"content":"stream"},"finish_reason":"stop"}]}).to_string(),
+                    json!({"id":"signed-stream","object":"chat.completion.chunk","created":1,"model":"fixture-model","choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string(),
+                    "[DONE]".into(),
+                ].into_iter().map(|chunk|format!("data: {chunk}\n\n")).collect::<String>()
+            } else if configured && scenario == 1 {
                 json!({"id":"switched-fixture-response","object":"chat.completion","created":1,"model":"updated-model","choices":[{"index":0,"message":{"role":"assistant","content":"registered ollama reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
             } else if scenario == 0 {
                 json!({"id":"signed-fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":if structured { r#"{"approved":true}"# } else { "signed fixture reply" }},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
             } else {
                 "provider fixture failed: fixture-only-native-model-credential".into()
             };
-            write!(socket,"HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",if scenario==0 || configured && scenario==1 {"200 OK"}else{"500 Internal Server Error"},body.len()).unwrap();
+            write!(socket,"HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",if scenario==0 || configured && scenario==1 {"200 OK"}else{"500 Internal Server Error"},if streamed && scenario==0 {"text/event-stream"}else{"application/json"},body.len()).unwrap();
         }
         std::thread::sleep(Duration::from_millis(200));
         assert!(
@@ -364,6 +388,11 @@ async fn exercise_model(configured: bool, structured: bool) {
         deployment["profile"]["capabilities"] = json!(["structured"]);
         deployment["capabilities"] = json!(["structured", "stream"]);
         deployment["structured_schemas"] = json!({"approval":{"type":"object","properties":{"approved":{"type":"boolean"}},"required":["approved"],"additionalProperties":false}});
+    }
+    if streamed {
+        deployment["profile"]["capabilities"] = json!(["stream"]);
+        deployment["profile"]["secret_reference"] = Value::Null;
+        deployment["capabilities"] = json!(["stream"]);
     }
     let original_profile = deployment["profile"].clone();
 
@@ -443,7 +472,11 @@ async fn exercise_model(configured: bool, structured: bool) {
         allowed.insert("model:schema:approval".into());
     }
 
+    if streamed {
+        allowed.remove("model:chat");
+    }
     let binding = tempfile::tempdir().unwrap();
+
     std::fs::write(binding.path().join("config.json"),serde_json::to_vec(&json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["review"],"schemas":if structured {json!(["approval"])}else{json!([])},"endpoint":endpoint})).unwrap()).unwrap();
     std::fs::write(binding.path().join("token"), [b'a'; 64]).unwrap();
     let key = SigningKey::from_bytes(&[42; 32]);
@@ -571,6 +604,9 @@ async fn exercise_model(configured: bool, structured: bool) {
         );
     }
 
+    if streamed {
+        request["operation"] = "stream".into();
+    }
     let discovery = json!({"schema_version":1,"operation":"discover","profile":"review"});
     let discovery_only = allowed
         .iter()
@@ -589,33 +625,42 @@ async fn exercise_model(configured: bool, structured: bool) {
         .await,
     );
     assert_eq!(discovered["kind"], "discovered");
-    assert_eq!(discovered["result"]["available"], json!([]));
+    assert_eq!(
+        discovered["result"]["available"],
+        if streamed {
+            json!(["stream"])
+        } else {
+            json!([])
+        }
+    );
     assert_eq!(discovered["result"]["model"], "fixture-model");
     assert_eq!(
         calls.load(std::sync::atomic::Ordering::SeqCst),
         0,
         "discovery must not contact the model"
     );
-    let stream_request = json!({"schema_version":1,"operation":"stream","profile":"review","prompt":"do not downgrade this to chat","max_output_tokens":64});
-    assert_eq!(
-        value(
-            invoke(
-                &kernel,
-                &store,
-                "alice",
-                "acme",
-                allowed.clone(),
-                stream_request
-            )
-            .await
-        )["code"],
-        "unsupported-capability"
-    );
-    assert_eq!(
-        calls.load(std::sync::atomic::Ordering::SeqCst),
-        0,
-        "unsupported streaming must not invoke an ordinary model chat"
-    );
+    if !streamed {
+        let stream_request = json!({"schema_version":1,"operation":"stream","profile":"review","prompt":"do not downgrade this to chat","max_output_tokens":64});
+        assert_eq!(
+            value(
+                invoke(
+                    &kernel,
+                    &store,
+                    "alice",
+                    "acme",
+                    allowed.clone(),
+                    stream_request
+                )
+                .await
+            )["code"],
+            "unsupported-capability"
+        );
+        assert_eq!(
+            calls.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "unsupported streaming must not invoke an ordinary model chat"
+        );
+    }
     let without_discovery = allowed
         .iter()
         .filter(|scope| scope.as_str() != "model:discover")
@@ -635,7 +680,18 @@ async fn exercise_model(configured: bool, structured: bool) {
         )["code"],
         "denied"
     );
-    let reply = value(
+    let reply = value(if streamed {
+        invoke_named(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed.clone(),
+            request.clone(),
+            "stream-completed".into(),
+        )
+        .await
+    } else {
         invoke(
             &kernel,
             &store,
@@ -644,17 +700,61 @@ async fn exercise_model(configured: bool, structured: bool) {
             allowed.clone(),
             request.clone(),
         )
-        .await,
-    );
+        .await
+    });
     assert_eq!(reply["kind"], "completed");
-    if structured {
+    if streamed {
+        let trace: fastgentic_provider_contracts::model::StreamReply =
+            serde_json::from_value(reply.clone()).unwrap();
+        assert!(matches!(
+            trace,
+            fastgentic_provider_contracts::model::StreamReply::Completed { .. }
+        ));
+        let events = reply["result"]["events"].as_array().unwrap();
+        let text = events
+            .iter()
+            .filter_map(|event| event["payload"]["text"].as_str())
+            .collect::<String>();
+        assert_eq!(text, "signed stream");
+    } else if structured {
         assert_eq!(reply["result"]["value"], json!({"approved":true}));
         assert_eq!(reply["result"]["schema_binding"], "approval");
     } else {
         assert_eq!(reply["result"]["text"], "signed fixture reply");
     }
 
-    assert_eq!(reply["result"]["usage"]["input_tokens"], 3);
+    if streamed {
+        assert_eq!(
+            reply["result"]["events"]
+                .as_array()
+                .unwrap()
+                .last()
+                .unwrap()["payload"]["usage"]["input_tokens"],
+            3
+        );
+    } else {
+        assert_eq!(reply["result"]["usage"]["input_tokens"], 3);
+    }
+    if streamed {
+        let replay = kernel
+            .drive_step(
+                &store,
+                Principal {
+                    actor: "alice".into(),
+                    tenant: "acme".into(),
+                    scopes: allowed.clone(),
+                },
+                "stream-completed".into(),
+                "replay-check".into(),
+                Default::default(),
+            )
+            .await;
+        assert!(
+            matches!(replay, Err(ErrorCode::Conflict)),
+            "completed stream was inferred again"
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
     for (actor, tenant, grants) in [
         ("mallory", "acme", allowed.clone()),
         ("alice", "foreign-firm", allowed.clone()),
@@ -729,25 +829,26 @@ async fn exercise_model(configured: bool, structured: bool) {
         None,
     );
     assert!(removed.status.success());
-    let removed_reply = invoke(
-        &kernel,
-        &store,
-        "alice",
-        "acme",
-        allowed.clone(),
-        request.clone(),
-    )
-    .await;
-    if structured {
-        let denied = value(removed_reply);
-        assert_eq!(denied["kind"], "rejected");
-        assert_eq!(denied["code"], "unavailable");
-    } else {
-        assert!(
-            matches!(removed_reply,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
-        );
+    if !streamed {
+        let removed_reply = invoke(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed.clone(),
+            request.clone(),
+        )
+        .await;
+        if structured {
+            let denied = value(removed_reply);
+            assert_eq!(denied["kind"], "rejected");
+            assert_eq!(denied["code"], "unavailable");
+        } else {
+            assert!(
+                matches!(removed_reply,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
+            );
+        }
     }
-
     assert_eq!(
         calls.load(std::sync::atomic::Ordering::SeqCst),
         1,
@@ -796,9 +897,58 @@ async fn exercise_model(configured: bool, structured: bool) {
         assert_eq!(switched["result"]["model"], "updated-model");
         assert_eq!(switched["result"]["text"], "registered ollama reply");
     }
-    assert!(
-        matches!(invoke(&kernel,&store,"alice","acme",allowed.clone(),request.clone()).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
-    );
+    let outage = if streamed {
+        invoke_named(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed.clone(),
+            request.clone(),
+            "stream-failed".into(),
+        )
+        .await
+    } else {
+        invoke(
+            &kernel,
+            &store,
+            "alice",
+            "acme",
+            allowed.clone(),
+            request.clone(),
+        )
+        .await
+    };
+    if streamed {
+        let failed = value(outage);
+        assert_eq!(failed["kind"], "failed");
+        assert_eq!(failed["code"], "unavailable");
+        let events = failed["result"]["events"].as_array().unwrap();
+        assert_eq!(events.last().unwrap()["payload"]["kind"], "failed");
+        let replay = kernel
+            .drive_step(
+                &store,
+                Principal {
+                    actor: "alice".into(),
+                    tenant: "acme".into(),
+                    scopes: allowed.clone(),
+                },
+                "stream-failed".into(),
+                "failed-replay-check".into(),
+                Default::default(),
+            )
+            .await;
+        assert!(
+            matches!(replay, Err(ErrorCode::Conflict)),
+            "failed stream was inferred again"
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+    } else {
+        assert!(
+            matches!(outage,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
+        );
+    }
+
     model.join().unwrap();
     if configured {
         let removed = administer_config(&["remove", "model.review", "--expected-version", "2"]);
@@ -863,7 +1013,13 @@ async fn exercise_model(configured: bool, structured: bool) {
                 .any(|bytes| bytes == credential)
         );
     }
-    println!(
-        "signed worker -> P3 carrier -> authenticated native Rig -> actual HTTP fixture -> SQLite journal passed; credential denial and unknown-effect/no-retry verified"
-    );
+    if streamed {
+        println!(
+            "signed worker/P3 carrier/native Rig SSE/SQLite journal passed; ordered fragments and usage, explicit failed trace and completed/failed replay conflicts without inference verified"
+        );
+    } else {
+        println!(
+            "signed worker -> P3 carrier -> authenticated native Rig -> actual HTTP fixture -> SQLite journal passed; credential denial and unknown-effect/no-retry verified"
+        );
+    }
 }

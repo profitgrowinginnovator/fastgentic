@@ -460,3 +460,219 @@ async fn streamed_byte_budget_and_utf8_fragment_limits_fail_without_reconnect() 
     assert!(terminal);
     server.await.unwrap();
 }
+
+#[tokio::test]
+async fn authenticated_stream_wire_preserves_partial_trace_and_checks_identity_before_lookup() {
+    use fastgentic_provider_contracts::model::{AdapterStreamRequest, StreamReply};
+    use fastgentic_rig_p3_probe::native_service::{
+        Binding, EndpointRegistry, serve_one_registered_profile,
+    };
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let model = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = model.local_addr().unwrap();
+    let http = tokio::spawn(async move {
+        for scenario in 0..2 {
+            let mut socket = accept(&model).await;
+            sse(
+                &mut socket,
+                &chunk(json!({"role":"assistant","content":"hello"}), Value::Null),
+            )
+            .await;
+            if scenario == 0 {
+                sse(&mut socket, &chunk(json!({}), json!("stop"))).await;
+                sse(&mut socket, "[DONE]").await;
+            }
+            socket.write_all(b"0\r\n\r\n").await.unwrap();
+        }
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), model.accept())
+                .await
+                .is_err()
+        );
+    });
+    let (profile, mut grant, request) = profile(Provider::OpenaiCompatible);
+    grant.secret_handles.insert("model-key".into());
+    let scope = grant.scope.clone();
+    let endpoint = endpoint(profile.provider, address);
+    let binding = Binding {
+        profile,
+        grant,
+        endpoint: endpoint.clone(),
+        token: [b'a'; 64],
+    };
+    let endpoints = EndpointRegistry::new(vec![endpoint]).unwrap();
+    let service = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let service_address = service.local_addr().unwrap();
+    let lookups = Arc::new(AtomicUsize::new(0));
+    let observed = lookups.clone();
+    let native = tokio::spawn(async move {
+        for scenario in 0..7 {
+            let (socket, _) = tokio::time::timeout(Duration::from_secs(5), service.accept())
+                .await
+                .unwrap()
+                .unwrap();
+            serve_one_registered_profile(
+                socket,
+                &binding,
+                &endpoints,
+                || async {
+                    observed.fetch_add(1, Ordering::SeqCst);
+                    let mut profile = binding.profile.clone();
+                    if scenario == 3 {
+                        profile.secret_reference = Some(SecretReference {
+                            scope: profile.scope.clone(),
+                            name: "model-key".into(),
+                        });
+                    }
+                    Ok(profile)
+                },
+                |_| async { panic!("streaming resolved a private model credential") },
+            )
+            .await
+            .unwrap();
+        }
+    });
+    for scenario in 0..7 {
+        let mut call = AdapterStreamRequest {
+            schema_version: 1,
+            actor: "worker".into(),
+            scope: scope.clone(),
+            request: request.clone(),
+        };
+        if scenario == 1 {
+            call.actor = "foreign".into();
+        }
+        if scenario == 2 {
+            call.scope.tenant = "foreign".into();
+        }
+        let mut value = rig_core::serde_json::to_value(call).unwrap();
+        if scenario == 6 {
+            value["request"]["endpoint"] = "http://169.254.169.254/".into();
+        }
+        let bytes = rig_core::serde_json::to_vec(&value).unwrap();
+        let mut socket = TcpStream::connect(service_address).await.unwrap();
+        socket
+            .write_all(&[if scenario == 0 { b'b' } else { b'a' }; 64])
+            .await
+            .unwrap();
+        socket.write_u32(bytes.len() as u32).await.unwrap();
+        socket.write_all(&bytes).await.unwrap();
+        let size = socket.read_u32().await.unwrap() as usize;
+        assert!(size <= 1024 * 1024);
+        let mut bytes = vec![0; size];
+        socket.read_exact(&mut bytes).await.unwrap();
+        let reply: StreamReply = rig_core::serde_json::from_slice(&bytes).unwrap();
+        reply.validate(&scope, "review").unwrap();
+        match (scenario, reply) {
+            (
+                0..=2,
+                StreamReply::Rejected {
+                    code: ModelError::Denied,
+                },
+            ) => assert_eq!(lookups.load(Ordering::SeqCst), 0),
+            (
+                3,
+                StreamReply::Rejected {
+                    code: ModelError::UnsupportedCapability,
+                },
+            ) => {}
+            (4, StreamReply::Completed { result }) => assert!(
+                matches!(&result.events[0].payload,StreamPayload::Text {text} if text=="hello")
+            ),
+            (
+                5,
+                StreamReply::Failed {
+                    result,
+                    code: ModelError::Unavailable,
+                },
+            ) => assert!(
+                matches!(&result.events[0].payload,StreamPayload::Text {text} if text=="hello")
+            ),
+            (
+                6,
+                StreamReply::Rejected {
+                    code: ModelError::InvalidRequest,
+                },
+            ) => {}
+            (_, reply) => panic!("unexpected stream reply: {reply:?}"),
+        }
+    }
+    native.await.unwrap();
+    http.await.unwrap();
+    assert_eq!(lookups.load(Ordering::SeqCst), 3);
+}
+
+#[tokio::test]
+async fn signed_wire_disconnect_cancels_its_upstream_stream() {
+    use fastgentic_provider_contracts::model::AdapterStreamRequest;
+    use fastgentic_rig_p3_probe::native_service::{
+        Binding, EndpointRegistry, serve_one_registered_profile,
+    };
+    let model = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = model.local_addr().unwrap();
+    let (sent, first_fragment) = tokio::sync::oneshot::channel();
+    let http = tokio::spawn(async move {
+        let mut socket = accept(&model).await;
+        sse(
+            &mut socket,
+            &chunk(json!({"role":"assistant","content":"partial"}), Value::Null),
+        )
+        .await;
+        let _ = sent.send(());
+        let mut byte = [0; 1];
+        let closed = tokio::time::timeout(Duration::from_secs(3), socket.read(&mut byte))
+            .await
+            .expect("wire cancellation kept upstream inference open");
+        assert!(matches!(closed, Ok(0)) || closed.is_err());
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), model.accept())
+                .await
+                .is_err()
+        );
+    });
+    let (profile, grant, request) = profile(Provider::OpenaiCompatible);
+    let endpoint = endpoint(profile.provider, address);
+    let call = AdapterStreamRequest {
+        schema_version: 1,
+        actor: grant.actor.clone(),
+        scope: grant.scope.clone(),
+        request,
+    };
+    let binding = Binding {
+        profile,
+        grant,
+        endpoint: endpoint.clone(),
+        token: [b'a'; 64],
+    };
+    let endpoints = EndpointRegistry::new(vec![endpoint]).unwrap();
+    let service = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let service_address = service.local_addr().unwrap();
+    let native = tokio::spawn(async move {
+        let (socket, _) = service.accept().await.unwrap();
+        let error = serve_one_registered_profile(
+            socket,
+            &binding,
+            &endpoints,
+            || async { Ok(binding.profile.clone()) },
+            |_| async { panic!("anonymous stream resolved credential") },
+        )
+        .await
+        .unwrap_err();
+        assert!(error.to_string().contains("disconnected"));
+    });
+    let bytes = rig_core::serde_json::to_vec(&call).unwrap();
+    let mut socket = TcpStream::connect(service_address).await.unwrap();
+    socket.write_all(&[b'a'; 64]).await.unwrap();
+    socket.write_u32(bytes.len() as u32).await.unwrap();
+    socket.write_all(&bytes).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(2), first_fragment)
+        .await
+        .unwrap()
+        .unwrap();
+    drop(socket);
+    native.await.unwrap();
+    http.await.unwrap();
+}

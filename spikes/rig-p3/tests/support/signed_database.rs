@@ -306,31 +306,64 @@ async fn start_adapter(path: &Path) -> (tokio::process::Child, tokio::task::Join
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_worker_database_identity_key_and_rig_rotate_without_replaying_effects() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false))
+    tokio::time::timeout(Duration::from_secs(600), exercise(false, false))
         .await
         .expect("complete signed model database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_structured_database_profile_and_credential_rotation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(true))
+    tokio::time::timeout(Duration::from_secs(600), exercise(true, false))
         .await
         .expect("complete signed structured database qualification deadline");
+}
+#[tokio::test]
+#[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
+async fn actual_signed_stream_database_profile_rotation_and_revocation() {
+    tokio::time::timeout(Duration::from_secs(600), exercise(false, true))
+        .await
+        .expect("complete signed stream database qualification deadline");
+}
+async fn model_response(stream: &mut TcpStream, model: &str, content: String, streamed: bool) {
+    let (content_type, body) = if streamed {
+        let body=[
+            json!({"id":"database-stream","object":"chat.completion.chunk","created":1,"model":model,"choices":[{"index":0,"delta":{"role":"assistant","content":content},"finish_reason":null}]}),
+            json!({"id":"database-stream","object":"chat.completion.chunk","created":1,"model":model,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}),
+            json!({"id":"database-stream","object":"chat.completion.chunk","created":1,"model":model,"choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}),
+        ].into_iter().map(|chunk|format!("data: {chunk}\n\n")).collect::<String>()+"data: [DONE]\n\n";
+        ("text/event-stream", body)
+    } else {
+        ("application/json",json!({"id":"database-model","object":"chat.completion","created":1,"model":model,"choices":[{"index":0,"message":{"role":"assistant","content":content},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string())
+    };
+    stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).as_bytes()).await.unwrap();
+}
+fn stream_text(output: &Value) -> String {
+    output["result"]["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|event| event["payload"]["text"].as_str())
+        .collect()
 }
 fn approval_schema() -> Value {
     json!({"type":"object","properties":{"decision":{"type":"string"}},"required":["decision"],"additionalProperties":false})
 }
-fn model_input(structured: bool, prompt: &str) -> Value {
+fn model_input(structured: bool, streamed: bool, prompt: &str) -> Value {
     let mut request =
         json!({"schema_version":1,"profile":"review","prompt":prompt,"max_output_tokens":64});
     if structured {
         request["operation"] = "structured".into();
         request["schema_binding"] = "approval".into();
     }
+    if streamed {
+        request["operation"] = "stream".into();
+    }
     json!({"test":"provider-contract","route":"model","request":request})
 }
-async fn exercise(structured: bool) {
-    let capability = if structured {
+async fn exercise(structured: bool, streamed: bool) {
+    let capability = if streamed {
+        Capability::Stream
+    } else if structured {
         Capability::Structured
     } else {
         Capability::Chat
@@ -494,10 +527,14 @@ async fn exercise(structured: bool) {
         provider: Provider::OpenaiCompatible,
         model: "database-model-one".into(),
         endpoint_binding: "approved".into(),
-        secret_reference: Some(SecretReference {
-            scope: scope.clone(),
-            name: "model-key".into(),
-        }),
+        secret_reference: if streamed {
+            None
+        } else {
+            Some(SecretReference {
+                scope: scope.clone(),
+                name: "model-key".into(),
+            })
+        },
         capabilities: [capability].into(),
         max_output_tokens: 128,
         timeout_ms: 10_000,
@@ -716,7 +753,7 @@ async fn exercise(structured: bool) {
             .unwrap(),
             Provider::OpenaiCompatible,
             ["model-key".into()].into(),
-            false,
+            streamed,
         )
         .unwrap(),
     ])
@@ -779,6 +816,10 @@ async fn exercise(structured: bool) {
     .map(str::to_owned)
     .chain([format!("tcp:connect:{gateway_address}")])
     .collect();
+    if streamed {
+        allowed.remove("model:chat");
+        allowed.insert("model:stream".into());
+    }
     if structured {
         allowed.remove("model:chat");
         allowed.insert("model:structured".into());
@@ -869,12 +910,16 @@ async fn exercise(structured: bool) {
                 assert!(headers.len() < 8192);
             }
             let headers = std::str::from_utf8(&headers).unwrap().to_ascii_lowercase();
-            assert!(
-                headers
-                    .lines()
-                    .any(|line| line == format!("authorization: bearer {credential}")),
-                "real Rig used stale or wrong credential"
-            );
+            if streamed {
+                assert!(!headers.contains("authorization:"));
+            } else {
+                assert!(
+                    headers
+                        .lines()
+                        .any(|line| line == format!("authorization: bearer {credential}")),
+                    "real Rig used stale or wrong credential"
+                );
+            }
             let length = headers
                 .lines()
                 .find_map(|line| line.strip_prefix("content-length: "))
@@ -895,8 +940,17 @@ async fn exercise(structured: bool) {
             );
             assert!(!std::str::from_utf8(&bytes).unwrap().contains(credential));
             http_calls.fetch_add(1, Ordering::SeqCst);
-            let response=json!({"id":"signed-database-model","object":"chat.completion","created":1,"model":body["model"],"choices":[{"index":0,"message":{"role":"assistant","content":if structured {json!({"decision":format!("approved-{index}")}).to_string()}else{format!("approved-{index}")}},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
-            stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",response.len()).as_bytes()).await.unwrap();
+            model_response(
+                &mut stream,
+                body["model"].as_str().unwrap(),
+                if structured {
+                    json!({"decision":format!("approved-{index}")}).to_string()
+                } else {
+                    format!("approved-{index}")
+                },
+                streamed,
+            )
+            .await;
         }
     };
     let serving = async {
@@ -925,7 +979,7 @@ async fn exercise(structured: bool) {
         }
     };
     let calling = async {
-        let request = model_input(structured, "review the synthetic case").to_string();
+        let request = model_input(structured, streamed, "review the synthetic case").to_string();
         for index in 0..3 {
             if index == 1 {
                 let next = Metadata {
@@ -1054,7 +1108,9 @@ async fn exercise(structured: bool) {
                 assert_eq!(assertions.load(Ordering::SeqCst), 0);
             } else {
                 assert_eq!(output["kind"], "completed");
-                if structured {
+                if streamed {
+                    assert_eq!(stream_text(&output), format!("approved-{index}"));
+                } else if structured {
                     assert_eq!(
                         output["result"]["value"],
                         json!({"decision":format!("approved-{index}")})
@@ -1062,12 +1118,30 @@ async fn exercise(structured: bool) {
                 } else {
                     assert_eq!(output["result"]["text"], format!("approved-{index}"));
                 }
-                assert_eq!(output["result"]["usage"]["output_tokens"], 2);
+                if streamed {
+                    assert_eq!(
+                        output["result"]["events"]
+                            .as_array()
+                            .unwrap()
+                            .last()
+                            .unwrap()["payload"]["usage"]["output_tokens"],
+                        2
+                    );
+                } else {
+                    assert_eq!(output["result"]["usage"]["output_tokens"], 2);
+                }
             }
         }
     };
     tokio::join!(serving, http, calling);
     assert_eq!(model_calls.load(Ordering::SeqCst), 2);
+    if streamed {
+        assert_eq!(
+            assertions.load(Ordering::SeqCst),
+            0,
+            "anonymous streaming consumed a workload assertion"
+        );
+    }
 
     // Transfer the infrastructure directories to the actual native process;
     // the generic host's exclusive-preopen ownership remains intact.
@@ -1084,7 +1158,7 @@ async fn exercise(structured: bool) {
         "schema_version":3,"local_development":false,"actor":ACTOR,"profile":profile,
         "capabilities":[capability],"structured_schemas":if structured {json!({"approval":approval_schema()})}else{json!({})},"secret_handles":["model-key"],"listen":gateway_address,
         "token_file":private.path().join("bridge/token"),
-        "endpoint_bindings":[{"name":"approved","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":false,"allow_loopback_http":true}],
+        "endpoint_bindings":[{"name":"approved","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":streamed,"allow_loopback_http":true}],
         "database_backend":{
             "reads":definition,
             "roots":{"fixture":{"public_key_hex":hex::encode(signing.public_key().as_ref()),"valid_until_unix_ms":EXP,"revoked":false}},
@@ -1111,11 +1185,15 @@ async fn exercise(structured: bool) {
             assert!(headers.len() < 8192);
         }
         let headers = std::str::from_utf8(&headers).unwrap().to_ascii_lowercase();
-        assert!(
-            headers
-                .lines()
-                .any(|line| line == format!("authorization: bearer {SECOND}"))
-        );
+        if streamed {
+            assert!(!headers.contains("authorization:"));
+        } else {
+            assert!(
+                headers
+                    .lines()
+                    .any(|line| line == format!("authorization: bearer {SECOND}"))
+            );
+        }
         let length = headers
             .lines()
             .find_map(|line| line.strip_prefix("content-length: "))
@@ -1129,8 +1207,17 @@ async fn exercise(structured: bool) {
         let request: Value = rig_core::serde_json::from_slice(&body).unwrap();
         assert_eq!(request["model"], "database-model-two");
         model_calls.fetch_add(1, Ordering::SeqCst);
-        let response=json!({"id":"standalone-signed-database","object":"chat.completion","created":1,"model":"database-model-two","choices":[{"index":0,"message":{"role":"assistant","content":if structured {json!({"decision":"approved-daemon"}).to_string()}else{"approved-daemon".into()}},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
-        stream.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{response}",response.len()).as_bytes()).await.unwrap();
+        model_response(
+            &mut stream,
+            "database-model-two",
+            if structured {
+                json!({"decision":"approved-daemon"}).to_string()
+            } else {
+                "approved-daemon".into()
+            },
+            streamed,
+        )
+        .await;
     };
     let daemon_calling = async {
         for (id, expected) in [("daemon-case", "completed"), ("daemon-revoked", "rejected")] {
@@ -1143,7 +1230,8 @@ async fn exercise(structured: bool) {
                     .await;
                 std::fs::remove_file(assertion_root.join("assertion.jwt")).unwrap();
             }
-            let request = model_input(structured, "review the synthetic daemon case").to_string();
+            let request =
+                model_input(structured, streamed, "review the synthetic daemon case").to_string();
             model_kernel
                 .start_execution(
                     &store,
@@ -1175,7 +1263,9 @@ async fn exercise(structured: bool) {
             let output: Value = rig_core::serde_json::from_str(&row.output_json.unwrap()).unwrap();
             assert_eq!(output["kind"], expected);
             if expected == "completed" {
-                if structured {
+                if streamed {
+                    assert_eq!(stream_text(&output), "approved-daemon");
+                } else if structured {
                     assert_eq!(
                         output["result"]["value"],
                         json!({"decision":"approved-daemon"})
@@ -1240,7 +1330,13 @@ async fn exercise(structured: bool) {
             }
         }
     }
-    println!(
-        "actual signed worker/carrier -> genuine Rig -> signed PostgreSQL and OIDC -> fresh JWT -> signed Vault key provider passed in both library and actual schema-3 process; profile/value rotation, replay without inference, revocation before SQL/assertion, usage and journal/table/WAL/diagnostic plaintext scans passed"
-    );
+    if streamed {
+        println!(
+            "actual signed worker/carrier/Rig SSE/PostgreSQL/OIDC and schema-3 process passed; fresh profile rotation, no model credential/workload assertion consumption, durable replay conflict, revocation before SQL, usage and plaintext scans verified"
+        );
+    } else {
+        println!(
+            "actual signed worker/carrier -> genuine Rig -> signed PostgreSQL and OIDC -> fresh JWT -> signed Vault key provider passed in both library and actual schema-3 process; profile/value rotation, replay without inference, revocation before SQL/assertion, usage and journal/table/WAL/diagnostic plaintext scans passed"
+        );
+    }
 }

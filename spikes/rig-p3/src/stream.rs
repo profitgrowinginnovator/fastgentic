@@ -30,6 +30,27 @@ pub async fn stream<F, Fut>(
     request: &StreamRequest,
     endpoint: &Endpoint,
     stream_id: &str,
+    sink: F,
+) -> Result<(), ModelError>
+where
+    F: FnMut(StreamEvent) -> Fut,
+    Fut: Future<Output = Result<(), ModelError>>,
+{
+    let deadline =
+        tokio::time::Instant::now() + Duration::from_millis(u64::from(profile.timeout_ms));
+    stream_before(
+        profile, authority, request, endpoint, stream_id, deadline, sink,
+    )
+    .await
+}
+
+pub(crate) async fn stream_before<F, Fut>(
+    profile: &Profile,
+    authority: (&Grant, &str, &Scope),
+    request: &StreamRequest,
+    endpoint: &Endpoint,
+    stream_id: &str,
+    deadline: tokio::time::Instant,
     mut sink: F,
 ) -> Result<(), ModelError>
 where
@@ -40,9 +61,10 @@ where
     if profile.secret_reference.is_some() {
         return Err(ModelError::UnsupportedCapability);
     }
+    if tokio::time::Instant::now() >= deadline {
+        return Err(ModelError::Timeout);
+    }
     let mut guard = StreamGuard::new(stream_id.into(), authority.2.clone(), profile.name.clone())?;
-    let deadline =
-        tokio::time::Instant::now() + Duration::from_millis(u64::from(profile.timeout_ms));
     let attempted = Arc::new(AtomicBool::new(false));
     let (model, exceeded) = connect(profile, endpoint, "", Some(attempted.clone()))?;
     let mut sequence = 0u32;
@@ -166,4 +188,95 @@ where
         *state.3 = true;
     }
     result
+}
+
+/// Signed calls return a bounded trace. The incremental sink API above stays
+/// separate; collection does not claim a live browser/worker output channel.
+pub(crate) async fn collect_before(
+    profile: &Profile,
+    authority: (&Grant, &str, &Scope),
+    request: &StreamRequest,
+    endpoint: &Endpoint,
+    stream_id: &str,
+    deadline: tokio::time::Instant,
+) -> fastgentic_provider_contracts::model::StreamReply {
+    use fastgentic_provider_contracts::model::{
+        MAX_STREAM_RESULT_BYTES, StreamReply, StreamResult,
+    };
+    if let Err(code) = profile.authorize_stream(authority.0, authority.1, authority.2, request) {
+        return StreamReply::Rejected { code };
+    }
+    if profile.secret_reference.is_some() {
+        return StreamReply::Rejected {
+            code: ModelError::UnsupportedCapability,
+        };
+    }
+    if tokio::time::Instant::now() >= deadline {
+        return StreamReply::Rejected {
+            code: ModelError::Timeout,
+        };
+    }
+    if StreamGuard::new(stream_id.into(), authority.2.clone(), profile.name.clone()).is_err() {
+        return StreamReply::Rejected {
+            code: ModelError::InvalidRequest,
+        };
+    }
+    let mut events = Vec::new();
+    let mut bytes = 0usize;
+    let outcome = stream_before(
+        profile,
+        authority,
+        request,
+        endpoint,
+        stream_id,
+        deadline,
+        |event| {
+            let result = (|| {
+                let size = rig_core::serde_json::to_vec(&event)
+                    .map_err(|_| ModelError::InvalidRequest)?
+                    .len()
+                    + 1;
+                if events.len() >= 4095
+                    || bytes.saturating_add(size) > MAX_STREAM_RESULT_BYTES - 1024
+                {
+                    return Err(ModelError::Exhausted);
+                }
+                bytes += size;
+                events.push(event);
+                Ok(())
+            })();
+            std::future::ready(result)
+        },
+    )
+    .await;
+    if let Err(code) = outcome
+        && !matches!(
+            events.last().map(|event| &event.payload),
+            Some(StreamPayload::Failed { .. })
+        )
+    {
+        events.push(StreamEvent {
+            schema_version: 1,
+            stream_id: stream_id.into(),
+            sequence: events.len() as u32,
+            payload: StreamPayload::Failed { code },
+        });
+    }
+    let result = StreamResult {
+        schema_version: 1,
+        profile: profile.name.clone(),
+        provider: profile.provider,
+        model: profile.model.clone(),
+        events,
+    };
+    let reply = match outcome {
+        Ok(()) => StreamReply::Completed { result },
+        Err(code) => StreamReply::Failed { result, code },
+    };
+    if reply.validate(authority.2, &profile.name).is_err() {
+        return StreamReply::UnknownEffect {
+            code: ModelError::Exhausted,
+        };
+    }
+    reply
 }

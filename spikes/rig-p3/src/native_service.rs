@@ -135,12 +135,14 @@ async fn request(stream: &mut TcpStream) -> std::io::Result<([u8; 64], Vec<u8>)>
 #[derive(Clone, Debug)]
 pub enum BackendRequest {
     Chat(ChatRequest),
+    Stream(fastgentic_provider_contracts::model::StreamRequest),
     Structured(fastgentic_provider_contracts::model::StructuredRequest),
 }
 #[derive(rig_core::serde::Serialize)]
 #[serde(crate = "rig_core::serde", untagged)]
 pub enum BackendReply {
     Chat(ChatReply),
+    Stream(fastgentic_provider_contracts::model::StreamReply),
     Structured(fastgentic_provider_contracts::model::StructuredReply),
 }
 
@@ -158,6 +160,11 @@ where
     serve_one_backend_modes(stream, binding, &schemas, |request| async move {
         match request {
             BackendRequest::Chat(request) => BackendReply::Chat(execute(request).await),
+            BackendRequest::Stream(_) => BackendReply::Stream(
+                fastgentic_provider_contracts::model::StreamReply::Rejected {
+                    code: ModelError::UnsupportedCapability,
+                },
+            ),
             BackendRequest::Structured(_) => BackendReply::Structured(
                 fastgentic_provider_contracts::model::StructuredReply::Rejected {
                     code: ModelError::UnsupportedCapability,
@@ -187,44 +194,64 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
-    // Streaming and discovery remain unavailable on this backend. Recognize
-    // their versions without downgrading, consuming credentials or reporting
-    // stale ceiling metadata as a freshly resolved database profile.
-    if authenticates(&binding.token, &token) {
-        let unsupported = if let Ok(call) =
-            rig_core::serde_json::from_slice::<AdapterStreamRequest>(&bytes)
+    // Discovery needs its own fresh metadata backend; never report a startup
+    // ceiling as if it were an authenticated current database projection.
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<AdapterDiscoveryRequest>(&bytes)
+    {
+        let code = if call.schema_version != 1
+            || call.request.schema_version != 1
+            || call.request.profile != binding.profile.name
         {
-            Some(if call.schema_version != 1 {
-                ModelError::InvalidRequest
-            } else {
-                binding
-                    .profile
-                    .authorize_stream(&binding.grant, &call.actor, &call.scope, &call.request)
-                    .err()
-                    .unwrap_or(ModelError::UnsupportedCapability)
-            })
-        } else if let Ok(call) = rig_core::serde_json::from_slice::<AdapterDiscoveryRequest>(&bytes)
-        {
-            Some(
-                if call.schema_version != 1
-                    || call.request.schema_version != 1
-                    || call.request.profile != binding.profile.name
-                {
-                    ModelError::InvalidRequest
-                } else {
-                    binding
-                        .profile
-                        .authorize_selection(&binding.grant, &call.actor, &call.scope)
-                        .err()
-                        .unwrap_or(ModelError::UnsupportedCapability)
-                },
-            )
+            ModelError::InvalidRequest
         } else {
-            None
+            binding
+                .profile
+                .authorize_selection(&binding.grant, &call.actor, &call.scope)
+                .err()
+                .unwrap_or(ModelError::UnsupportedCapability)
         };
-        if let Some(code) = unsupported {
-            return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
-        }
+        return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
+    }
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<AdapterStreamRequest>(&bytes)
+    {
+        let authorized = (|| {
+            if call.schema_version != 1 {
+                return Err(ModelError::InvalidRequest);
+            }
+            binding.profile.authorize_stream(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            )?;
+            if binding.profile.secret_reference.is_some() {
+                return Err(ModelError::UnsupportedCapability);
+            }
+            Ok(call.request)
+        })();
+        let reply = match authorized {
+            Err(code) => BackendReply::Stream(
+                fastgentic_provider_contracts::model::StreamReply::Rejected { code },
+            ),
+            Ok(request) => {
+                connected(&mut stream, async {
+                    tokio::time::timeout(
+                        Duration::from_millis(u64::from(binding.profile.timeout_ms) + 100),
+                        execute(BackendRequest::Stream(request)),
+                    )
+                    .await
+                    .unwrap_or(BackendReply::Stream(
+                        fastgentic_provider_contracts::model::StreamReply::UnknownEffect {
+                            code: ModelError::Timeout,
+                        },
+                    ))
+                })
+                .await?
+            }
+        };
+        return send_serialized_reply(&mut stream, &reply).await;
     }
     if authenticates(&binding.token, &token)
         && let Ok(call) = rig_core::serde_json::from_slice::<
@@ -293,6 +320,15 @@ where
         })),
     };
     send_serialized_reply(&mut stream, &reply).await
+}
+
+/// The framed client keeps its writer open until the reply. EOF or extra input
+/// cancels this one operation; dropping its future drops upstream work too.
+async fn connected<T>(stream: &mut TcpStream, work: impl Future<Output = T>) -> std::io::Result<T> {
+    tokio::select! {
+        result=work=>Ok(result),
+        _=stream.read_u8()=>Err(std::io::Error::other("model request disconnected or cancelled")),
+    }
 }
 
 async fn send_reply(stream: &mut TcpStream, reply: &ChatReply) -> std::io::Result<()> {
@@ -383,6 +419,13 @@ where
     serve_one_registered_profile(stream, binding, &endpoints, refresh_profile, resolve).await
 }
 
+pub(crate) fn stream_id() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    // Correlation within one response only, never an authority or replay token.
+    format!("stream-{}", NEXT.fetch_add(1, Ordering::Relaxed))
+}
+
 /// Refresh a scoped profile against an immutable operator-owned endpoint registry.
 /// Shared deadlines and per-operation credential authorization remain unchanged.
 pub async fn serve_one_registered_profile<P, ProfileFuture, F, Fut>(
@@ -437,22 +480,58 @@ where
     if authenticates(&binding.token, &token)
         && let Ok(call) = rig_core::serde_json::from_slice::<AdapterStreamRequest>(&bytes)
     {
-        let code = if call.schema_version != 1 {
-            ModelError::InvalidRequest
-        } else {
-            match binding.profile.authorize_stream(
-                &binding.grant,
-                &call.actor,
-                &call.scope,
-                &call.request,
-            ) {
-                Err(code) => code,
-                // Transport streaming does not implement the signed protocol.
-                // Never downgrade a stream request to an ordinary chat.
-                Ok(()) => ModelError::UnsupportedCapability,
+        let operation = async {
+            let authorized = async {
+                if call.schema_version != 1 {
+                    return Err(ModelError::InvalidRequest);
+                }
+                binding.profile.authorize_stream(
+                    &binding.grant,
+                    &call.actor,
+                    &call.scope,
+                    &call.request,
+                )?;
+                if binding.profile.secret_reference.is_some() {
+                    return Err(ModelError::UnsupportedCapability);
+                }
+                let started = tokio::time::Instant::now();
+                let deadline =
+                    started + Duration::from_millis(u64::from(binding.profile.timeout_ms));
+                let profile = tokio::time::timeout_at(deadline, refresh_profile())
+                    .await
+                    .map_err(|_| ModelError::Timeout)??;
+                if profile.name != binding.profile.name || profile.scope != binding.profile.scope {
+                    return Err(ModelError::InvalidProfile);
+                }
+                profile.authorize_stream(
+                    &binding.grant,
+                    &call.actor,
+                    &call.scope,
+                    &call.request,
+                )?;
+                let endpoint = endpoints.select(&profile)?;
+                let deadline =
+                    deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+                Ok((profile, endpoint, deadline))
+            }
+            .await;
+            match authorized {
+                Err(code) => fastgentic_provider_contracts::model::StreamReply::Rejected { code },
+                Ok((profile, endpoint, deadline)) => {
+                    crate::stream::collect_before(
+                        &profile,
+                        (&binding.grant, &call.actor, &call.scope),
+                        &call.request,
+                        endpoint,
+                        &stream_id(),
+                        deadline,
+                    )
+                    .await
+                }
             }
         };
-        return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
+        let reply = connected(&mut stream, operation).await?;
+        return send_serialized_reply(&mut stream, &reply).await;
     }
     if authenticates(&binding.token, &token)
         && let Ok(call) = rig_core::serde_json::from_slice::<
@@ -546,10 +625,17 @@ where
                 &call.actor,
                 &call.scope,
                 &call.request,
-                &if schemas.is_empty() {
-                    BTreeSet::from([Capability::Chat])
-                } else {
-                    BTreeSet::from([Capability::Chat, Capability::Structured])
+                &{
+                    let mut modes = BTreeSet::from([Capability::Chat]);
+                    if !schemas.is_empty() {
+                        modes.insert(Capability::Structured);
+                    }
+                    if binding.profile.secret_reference.is_none()
+                        && profile.secret_reference.is_none()
+                    {
+                        modes.insert(Capability::Stream);
+                    }
+                    modes
                 },
             )
         }
