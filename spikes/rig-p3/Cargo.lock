@@ -380,6 +380,7 @@ dependencies = [
  "bytes",
  "fastgentic-local-values",
  "fastgentic-provider-contracts",
+ "futures-util",
  "jsonschema",
  "rig-core",
  "rig-reqwest",

@@ -13,6 +13,9 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 pub const BODY_LIMIT: usize = 1024 * 1024;
+#[cfg(test)]
+#[path = "native_transport_tests.rs"]
+mod tests;
 #[derive(Clone)]
 pub struct BoundedTransport {
     pub client: Client,
@@ -90,13 +93,68 @@ impl HttpClientExt for BoundedTransport {
     }
     fn send_streaming<T>(
         &self,
-        _: Request<T>,
+        request: Request<T>,
     ) -> impl Future<Output = http::Result<StreamingResponse>> + WasmCompatSend
     where
         T: Into<Bytes> + WasmCompatSend,
     {
-        std::future::ready(Err(unavailable(
-            "stream operations require the separately qualified streaming transport",
-        )))
+        let (parts, body) = request.into_parts();
+        let body: Bytes = body.into();
+        let this = self.clone();
+        async move {
+            if body.len() > BODY_LIMIT {
+                this.exceeded.store(true, Ordering::SeqCst);
+                return Err(unavailable("model request exceeds its byte budget"));
+            }
+            let response = this
+                .client
+                .request(parts.method, parts.uri.to_string())
+                .headers(parts.headers)
+                .body(body)
+                .send()
+                .await
+                .map_err(Error::instance)?;
+            if response
+                .content_length()
+                .is_some_and(|size| size > BODY_LIMIT as u64)
+            {
+                this.exceeded.store(true, Ordering::SeqCst);
+                return Err(unavailable("model response exceeds its byte budget"));
+            }
+            let status = response.status();
+            let headers = response.headers().clone();
+            if !status.is_success() {
+                return Err(Error::non_success_with_details(
+                    status,
+                    headers,
+                    "model endpoint rejected the request".into(),
+                ));
+            }
+            // Pull one HTTP chunk per consumer poll. No producer task, queue,
+            // unbounded collect, reconnect or automatic request retry.
+            let exceeded = this.exceeded;
+            let chunks = futures_util::stream::try_unfold(
+                (response, 0usize),
+                move |(mut response, total)| {
+                    let exceeded = exceeded.clone();
+                    async move {
+                        let Some(chunk) = response.chunk().await.map_err(Error::instance)? else {
+                            return Ok(None);
+                        };
+                        let total = total.saturating_add(chunk.len());
+                        if total > BODY_LIMIT {
+                            exceeded.store(true, Ordering::SeqCst);
+                            return Err(unavailable("model response exceeds its byte budget"));
+                        }
+                        Ok(Some((chunk, (response, total))))
+                    }
+                },
+            );
+            let body: http::BoxedStream = Box::pin(chunks);
+            let mut result = Response::new(body);
+            *result.status_mut() = status;
+            *result.headers_mut() = headers;
+            Ok(result)
+        }
     }
 }
