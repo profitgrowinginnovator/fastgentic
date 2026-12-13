@@ -1,0 +1,16 @@
+{
+  "source_main": "db744091817e835699d8d2d60a43c581dd1e44c2fa38b51c8d4cdff825f33eae",
+  "source_run": 49059584738,
+  "source_production_job": 150910645148,
+  "source_production_conclusion": "success",
+  "replay_run": 49061518263,
+  "replay_job": 150914097593,
+  "replay_source_commit": "cd8703c6c663dc665967e7f3e8d4f3b09615a49ed41b4a715260419e7c52e67c",
+  "replay_job_conclusion": "success",
+  "scope": "actual native Linux scratch-image packaging, signed application/server, original/restored site execution counts and cloud packaging/dry-run; no cloud deployment",
+  "overall_replay": "cancelled after packaging success because its initial selector also started unrelated websites",
+  "corrected_selector_replay": 49062094339,
+  "corrected_selector_source": "c1a85eceb8b9eb3e0387bdc7d36eacad16bbefb7a760c68a25ad091a1d9fa7aa",
+  "corrected_selector_status": "running; inspect actual job before landing",
+  "stable_release": "not published; final-main gates still required"
+}

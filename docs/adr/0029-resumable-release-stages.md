@@ -1,6 +1,6 @@
 # ADR 0029: preserve build and qualification identity across publisher repairs
 
-Status: implementation in progress; not a claim that cache reuse is qualified yet.
+Status: accepted. Real signed build and journey reuse passed on main db74409; the Linux packaging repair replay also passed. Final release publication remains separately gated.
 
 The monolithic workflow loses successful build/model work when a later publisher
 step fails. Compilation caches help, but they do not establish qualification. Split
@@ -73,3 +73,13 @@ gh workflow run publish-main.yml --ref REPAIR_BRANCH \
 Inspect the actual job result; a successful artifact download or workflow
 submission alone is not a packaging pass. Passed website build/journey caches
 remain independently verified by their existing signed input fingerprints.
+
+Actual qualification on 2026-12-13: [job 150914097593](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49061518263/job/150914097593)
+passed real Linux scratch-image trace, signed local server, backup/restore with
+independent original/restored counts 1/2, cloud packaging/dry-run and native image
+inspection. [Curated public output](../evidence/pr20-add/packaging-repair-replay.log)
+and [exact source/result metadata](../evidence/pr20-add/packaging-repair-replay.json)
+retain the distinction between the successful packaging job and the cancelled
+surrounding run. That first selector also started website jobs; the corrected
+selector explicitly excludes website construction for packaging replays. Verify
+its actual replay result before landing. Neither replay promotes a stable release.
