@@ -2,6 +2,39 @@
 
 Status: accepted. Real signed build and journey reuse passed on main db74409; the Linux packaging repair replay also passed. Final release publication remains separately gated.
 
+## Final publisher validation replay
+
+Main run [49064062964](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49064062964)
+passed all six native builds, all five website journeys, signed receipts, real
+isolated production/image and Linux packaging. Its second attempt also passed
+fresh public acceptance of all five demos. Only the final preview validation
+and crates.io authentication failed. The first public attempt's anonymous API
+rate limit was external; rerunning only failed jobs preserved every passed gate.
+
+The final Binstall fixture used a package-name URL while the development manifest
+declares both the public CLI and private Travel helper. Raw downloads therefore
+collided before `--bin fastgentic` selection. The fixture now uses the upstream
+[per-binary URL](https://github.com/cargo-bins/cargo-binstall/blob/v1.29.0/SUPPORT.md#one-package-per-binary)
+template. Public assets, signatures and both real manifests are still required;
+the private helper remains available to source builds.
+
+`publication_from_run=RUN` with `website_only=true` dispatches a validation-only
+job on a repair branch. It requires a completed main push in this repository and
+the actual successful six builds/public-demo/production/packaging jobs. It
+compares the source and repair build/qualification input identities before
+accessing signing credentials, then downloads the original immutable artifacts,
+signs/verifies them and exercises both manifests against pinned Binstall 1.29.0
+for all six targets. It cannot publish and never changes the stable gate.
+Actual replay results must be recorded after the job completes; local unit tests
+or a successful signature are not substitutes for that integration.
+
+The separate crates.io rejection was `No Trusted Publishing config found for
+repository profitgrowinginnovator/fastgentic`. The existing local Cargo
+credential also received HTTP 403 when configuring that binding. This is an
+account authorization blocker, not a failed runtime test. Configure the exact
+repository, `publish-main.yml` and `release` environment in the crate's settings;
+do not silently substitute a stored long-lived CI token or bypass qualification.
+
 The monolithic workflow loses successful build/model work when a later publisher
 step fails. Compilation caches help, but they do not establish qualification. Split
 public artifact construction, native website qualification and publication into
