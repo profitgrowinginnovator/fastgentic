@@ -1,0 +1,50 @@
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":222807,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":3871,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-browser-journey","timeout_seconds":900}
+{"passed":true,"estate_agent":"real authenticated offer record","buyer":"separate browser principal; cannot record offer","backend":"native gateway / fresh native factory / signed WASM","screenshot":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-public-native-home-wFUEAt/.fastgentic/demos/house-buying/sessions/c3738e0d239d9b932904c4dbd3512f77/sale-authenticated.png"}
+{"duration_ms":19749,"event":"passed","stage":"public-browser-journey"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":15007,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":440,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-browser-journey","timeout_seconds":900}
+{"event":"travel-case-opened","http_status":200,"duration_ms":92019,"status":"waiting","subscription":"traveller_decision","decision":"awaiting_choice","effect_states":[{"target":"open_case","state":"receipt"},{"target":"research","state":"receipt"},{"target":"save_research","state":"receipt"},{"target":"sql","state":"receipt"},{"target":"sql","state":"receipt"},{"target":"policy-index","state":"receipt"},{"target":"case_status","state":"receipt"},{"target":"research_supplier","state":"receipt"},{"target":"policies","state":"receipt"},{"target":"research_supplier","state":"receipt"},{"target":"sql","state":"receipt"}]}
+{"passed":true,"phase":"completed","traveller_cannot_approve":true,"manager_approval":true,"model":"real pinned all-minilm embeddings","supplier":"simulated MCP; persisted native SQLite booking","screenshot":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-public-native-home-wFUEAt/.fastgentic/demos/travel/sessions/e221c0c3b14e498254b29abb624213cd/travel-native-completed.png"}
+{"duration_ms":243950,"event":"passed","stage":"public-browser-journey"}
+{"concurrent_with_travel":true,"demo":"house-buying","original_pin_resume":true,"passed":true}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":324,"event":"passed","stage":"public-cli-command"}
+{"commit":"160a0fb3d879ce4d806ce3efeafcacf44886126d2c953a3e97c4a872304b4664","demo":"travel","original_pin_resume":true,"passed":true,"repeat_prepare":"verified-cache"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":3978,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":535,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-browser-journey","timeout_seconds":900}
+{"passed":true,"backend":"real signed WASM/native host","topology":"edge-a / field-tech","unauthorized":401,"screenshot":"/var/folders/dr/bk_mmj8j6qbcyg5tvymk9svm0000gn/T/fastgentic-public-native-home-wFUEAt/.fastgentic/demos/network/sessions/898c7b35dae555de4d92cf63cd8fc841/network-desk.png"}
+{"duration_ms":12758,"event":"passed","stage":"public-browser-journey"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":110,"event":"passed","stage":"public-cli-command"}
+{"commit":"160a0fb3d879ce4d806ce3efeafcacf44886126d2c953a3e97c4a872304b4664","demo":"network","original_pin_resume":true,"passed":true,"repeat_prepare":"verified-cache"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":15498,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":1068,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-browser-journey","timeout_seconds":900}
+{"passed":true,"read_only":true,"unauthorized":401,"invoice":"real signed validation fixture","network":"real persisted delegated lookup","mocked_wasm":false}
+{"duration_ms":14896,"event":"passed","stage":"public-browser-journey"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":219,"event":"passed","stage":"public-cli-command"}
+{"commit":"160a0fb3d879ce4d806ce3efeafcacf44886126d2c953a3e97c4a872304b4664","demo":"explorer","original_pin_resume":true,"passed":true,"repeat_prepare":"verified-cache"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":3184,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":323,"event":"passed","stage":"public-cli-command"}
+{"event":"started","stage":"public-browser-journey","timeout_seconds":900}
+{"passed":true,"signed_wasm":true,"missing_flag":"failed","provided_flag":"completed","unauthorized":401,"scope":"boolean validator; not independent human workforce approval"}
+{"duration_ms":12060,"event":"passed","stage":"public-browser-journey"}
+{"event":"started","stage":"public-cli-command","timeout_seconds":1200}
+{"duration_ms":205,"event":"passed","stage":"public-cli-command"}
+{"commit":"160a0fb3d879ce4d806ce3efeafcacf44886126d2c953a3e97c4a872304b4664","demo":"invoice","original_pin_resume":true,"passed":true,"repeat_prepare":"verified-cache"}
+{"demos":5,"orchestrator":"rust","public_github_smoke":"passed","source_checkout_access_disabled":true}

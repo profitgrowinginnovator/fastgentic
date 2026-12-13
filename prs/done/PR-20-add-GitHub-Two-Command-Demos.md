@@ -91,18 +91,22 @@ Automatic garbage collection must never remove artifacts referenced by resumable
 
 ## Acceptance criteria
 
-- [ ] After installing the compatible CLI and meeting explicitly stated platform/model prerequisites, the real PR-20 frontend can be prepared and launched using the two documented commands, without a checkout or manual exports.
-- [ ] The travel assistant has its own committed GitHub manifest and passes its documented two-command prepare/run browser journey using actual Fastgentic components; simulation and incomplete integrations are disclosed.
-- [ ] Other existing demos have been inventoried; their runnable frontends are packaged through the same generic mechanism or have precise blockers documented. Adding future demos does not require demo-specific CLI branches.
-- [ ] The root README contains copy-and-paste, tested two-command instructions for conveyancing and travel and for each additional supported demo, with links to detailed instructions and honest prerequisites.
-- [ ] Travel and conveyancing can be prepared, run, updated and resumed independently; reuse of verified common artifacts does not mix sessions, credentials or versions.
-- [ ] The manifest is in the Fastgentic GitHub repository and a branch resolves to one recorded immutable commit. Verified demo artifacts correspond to the source snapshot; publication and absence of artifacts are handled honestly.
-- [ ] Repeating the same prepare is safe with unchanged or changed contents; repeated runs create independent sessions; old sessions resume using original pins after an update.
-- [ ] CI or an equivalent enforced release workflow binds changed demo source to refreshed signed artifacts, with no silent stale-code fallback. Failed updates preserve the prior usable install.
-- [ ] The real manual website and actual backend are qualified with independent role credentials, human approval, durable restart/resume and real local inference. Optional autoplay dependencies and qualification are reported separately.
-- [ ] Trust, downloads, model licensing, security, compatibility, offline behavior and resource cleanup are documented and tested. No unverified native code is executed or deserialized.
-- [ ] The README and demo docs match what was actually tested; relevant CLI, release, signature, durability, frontend and browser tests pass. If full clean-machine qualification is unavailable, PR-20-add stays open with concrete evidence and remaining work.
+- [x] After installing the compatible CLI and meeting explicitly stated platform/model prerequisites, the real PR-20 frontend can be prepared and launched using the two documented commands, without a checkout or manual exports.
+- [x] The travel assistant has its own committed GitHub manifest and passes its documented two-command prepare/run browser journey using actual Fastgentic components; simulation and incomplete integrations are disclosed.
+- [x] Other existing demos have been inventoried; their runnable frontends are packaged through the same generic mechanism or have precise blockers documented. Adding future demos does not require demo-specific CLI branches.
+- [x] The root README contains copy-and-paste, tested two-command instructions for conveyancing and travel and for each additional supported demo, with links to detailed instructions and honest prerequisites.
+- [x] Travel and conveyancing can be prepared, run, updated and resumed independently; reuse of verified common artifacts does not mix sessions, credentials or versions.
+- [x] The manifest is in the Fastgentic GitHub repository and a branch resolves to one recorded immutable commit. Verified demo artifacts correspond to the source snapshot; publication and absence of artifacts are handled honestly.
+- [x] Repeating the same prepare is safe with unchanged or changed contents; repeated runs create independent sessions; old sessions resume using original pins after an update.
+- [x] CI or an equivalent enforced release workflow binds changed demo source to refreshed signed artifacts, with no silent stale-code fallback. Failed updates preserve the prior usable install.
+- [x] The real manual website and actual backend are qualified with independent role credentials, human approval, durable restart/resume and real local inference. Optional autoplay dependencies and qualification are reported separately.
+- [x] Trust, downloads, model licensing, security, compatibility, offline behavior and resource cleanup are documented and tested. No unverified native code is executed or deserialized.
+- [x] The README and demo docs match what was actually tested; relevant CLI, release, signature, durability, frontend and browser tests pass. If full clean-machine qualification is unavailable, PR-20-add stays open with concrete evidence and remaining work.
 
 ## Handover
 
 Summarize implementation, actual two commands, source and commit-resolution scheme, trust and publication model, supported platforms, prerequisites and downloads, repeated-run/update behavior, test commands and results, and any remaining blockers. Do not claim an actual merged PR unless independently verified.
+
+## Completion record — 2026-12-13
+
+Completed for the documented Apple Silicon macOS platform. See [actual public and hosted qualification](../../docs/evidence/pr20-add/README.md). Other website platforms remain unqualified. Release/crates.io publication still requires its independent production gate; the four configuration/model/secrets addenda remain open.

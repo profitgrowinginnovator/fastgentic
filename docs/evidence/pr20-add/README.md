@@ -1,6 +1,18 @@
-# PR-20-add implementation evidence (in progress)
+# PR-20-add implementation evidence
 
-PR-20-add is **open**. The complete GitHub-backed conveyancing and travel websites are not qualified, and no new release has been published for this addendum.
+The original PR-20-add website milestone is complete for Apple Silicon macOS. All five signed public packages passed real public prepare/run, browser and original-pin resume checks with source-checkout access disabled. GitHub release and crates.io publication remain pending their own gates. PR-20-add-2/3/4/5 remain open in the separate configuration/secrets/model bundle.
+
+## Final public acceptance — 2026-12-13
+
+Source: `160a0fb3d879ce4d806ce3efeafcacf44886126d2c953a3e97c4a872304b4664`. The exact native CLI came from this main commit's GitHub artifact. On Apple Silicon macOS 26.1, 16 GiB RAM, the repaired Rust maintainer controller used a new private home, native-only CLI PATH and a separate disposable checkout whose permissions were actually denied during acceptance and restored afterwards. Node/Chromium were external browser qualification tools, not manual CLI prerequisites. CI fixture variables admitted the disposable filesystem guard; this was a **local run, not a GitHub-hosted pass**.
+
+[Actual structured output](public-five-main160.log): all five demos passed public signed preparation, browser actions, verified-cache repeat preparation and original-pin resume. House Buying and Travel also passed concurrent-session isolation. Invoice is explicitly a boolean validator, not independent human approval; Travel suppliers remain simulated. Credentials and private case contents are excluded from this record.
+
+The [main GitHub run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49038812321) independently passed all six native installers, all five full website qualification jobs and signed qualification receipts. Its public smoke passed the first four websites, then failed Invoice preparation without a diagnostic category. The hosted failure's cause remains unknown; an exact-main Invoice reproduction and the complete local five-demo run passed. The repair now emits fixed safe failure categories and retries only recognized transient network/rate failures during prepare (three attempts maximum), never browser actions, uncertain effects or integrity errors.
+
+The repaired controller passed 31 default maintainer tests, formatting and Clippy. The [full native CLI suite](public-closure-cli-tests.log) passed all 21 tests, including changed-source update and retained-session checks. An initial sandboxed attempt was denied loopback access; the authorized loopback-enabled rerun passed. Six maintainer tests and two external integration tests were ignored by default; the actual five-demo integration was run explicitly above. Existing CLI regression `github_snapshot_cache_real_source_update_and_failed_upgrade_are_atomic` exercises real changed-source update, failed activation and retained original sessions. Earlier dated records below are historical results and blockers, superseded only where the final acceptance above supplies the corresponding proof.
+
+## Historical implementation record
 
 On Apple Silicon macOS 26.1 (16 GB RAM), Chromium 149.0.7827.55 / Playwright 1.61.0, Rust/Cargo 1.97.0 and Node 24.18.0 (build/browser tooling only):
 
@@ -35,7 +47,7 @@ Actual service-level screenshots: [travel booking](travel-completed.png), [invoi
 
 The ordinary standalone website then reopened the completed case with its original buyer credential and £615,000 accepted price, with no interpreter in the service environment: [result](conveyancing-completed-resume.json), [screenshot](conveyancing-completed-resume.png).
 
-## Remaining acceptance work
+## Earlier remaining acceptance work (historical)
 
 Enforce signed artifact publication and run actual GitHub two-command preparation from a fresh terminal with a new home and no checkout-dependent environment. Verify public cached preparation, concurrent fresh sessions, independent demos and pinned resume. Then update the root README with exact tested published commands and archive the addendum only when its acceptance is evidenced. Native preview publication is held until this closure; the stable self-hosted qualification gate remains intact.
 

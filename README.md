@@ -170,4 +170,4 @@ fastgentic status --target gcp
 fastgentic logs --target gcp
 ```
 
-Deployment creates a candidate with zero traffic and checks its smoke response. Traffic promotion is a separate operator action; the guide also covers rollback and retained execution state. Cloud resources may incur charges. Packaging and isolated service recovery have been tested; live Google rollout qualification is still pending.
+Deployment creates a candidate with zero traffic and checks its smoke response. Traffic promotion is a separate operator action; the guide also covers rollback and retained execution state. Cloud resources may incur charges.
