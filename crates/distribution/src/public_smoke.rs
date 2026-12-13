@@ -204,6 +204,84 @@ struct Context {
     children: Vec<Supervisor>,
     cancel: Cancellation,
 }
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ReadFailure {
+    NotPublished,
+    RateLimit,
+    Transport,
+    Forbidden,
+    NotFound,
+    Integrity,
+    Storage,
+    Other,
+}
+fn retry_prepare(arguments: &[&str], failure: ReadFailure, attempt: u64) -> bool {
+    arguments.first() == Some(&"prepare") && failure.retryable() && attempt < 2
+}
+#[derive(Debug)]
+struct CliFailure {
+    kind: ReadFailure,
+    diagnostic: PathBuf,
+}
+impl std::fmt::Display for CliFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "public CLI failed ({}); private diagnostics: {}",
+            self.kind.category(),
+            self.diagnostic.display()
+        )
+    }
+}
+impl Error for CliFailure {}
+impl ReadFailure {
+    fn classify(bytes: &[u8]) -> Self {
+        let has = |text: &str| {
+            bytes
+                .windows(text.len())
+                .any(|window| window == text.as_bytes())
+        };
+        if has("artifacts not yet available") {
+            Self::NotPublished
+        } else if has("GitHub rate limit reached") || has("(429 ") {
+            Self::RateLimit
+        } else if has("signature") || has("checksum mismatch") || has("digest mismatch") {
+            Self::Integrity
+        } else if has("No space left on device") {
+            Self::Storage
+        } else if has("(403 ") {
+            Self::Forbidden
+        } else if has("(404 ") {
+            Self::NotFound
+        } else if has("error sending request")
+            || has("operation timed out")
+            || has("connection reset")
+            || has("(500 ")
+            || has("(502 ")
+            || has("(503 ")
+            || has("(504 ")
+        {
+            Self::Transport
+        } else {
+            Self::Other
+        }
+    }
+    fn category(self) -> &'static str {
+        match self {
+            Self::NotPublished => "not-published",
+            Self::RateLimit => "github-rate-limit",
+            Self::Transport => "transport-unavailable",
+            Self::Forbidden => "http-forbidden",
+            Self::NotFound => "http-not-found",
+            Self::Integrity => "integrity-rejected",
+            Self::Storage => "storage-exhausted",
+            Self::Other => "cli-failed",
+        }
+    }
+    fn retryable(self) -> bool {
+        matches!(self, Self::RateLimit | Self::Transport)
+    }
+}
 impl Context {
     fn command(&self) -> Command {
         let mut command = Command::new(self.binary.join("fastgentic"));
@@ -216,6 +294,44 @@ impl Context {
         command
     }
     fn cli(&self, arguments: &[&str]) -> Result<Value> {
+        for attempt in 0..3 {
+            match self.cli_once(arguments) {
+                Err((failure, error)) if retry_prepare(arguments, failure, attempt) => {
+                    // Preparation is an atomic, idempotent download/install.
+                    // Never retry a browser action or uncertain model effect.
+                    println!(
+                        "{}",
+                        json!({"stage":"public-prepare-retry","category":failure.category(),"attempt":attempt+1})
+                    );
+                    let started = Instant::now();
+                    while started.elapsed() < Duration::from_secs(15 * (attempt + 1)) {
+                        self.cancel.check("public prepare retry")?;
+                        thread::sleep(Duration::from_millis(100));
+                    }
+                    drop(error);
+                }
+                Err((_, error)) => return Err(error),
+                Ok(value) => return Ok(value),
+            }
+        }
+        Err("public prepare retry budget exhausted".into())
+    }
+    fn cli_once(
+        &self,
+        arguments: &[&str],
+    ) -> std::result::Result<Value, (ReadFailure, Box<dyn Error>)> {
+        self.cli_output(arguments).map_err(|error| {
+            // Error bodies are never exported; only a fixed category is public.
+            (
+                error
+                    .downcast_ref::<CliFailure>()
+                    .map(|failure| failure.kind)
+                    .unwrap_or(ReadFailure::Other),
+                error,
+            )
+        })
+    }
+    fn cli_output(&self, arguments: &[&str]) -> Result<Value> {
         let (stdout, stdout_path) = tempfile::Builder::new()
             .prefix("public-cli-stdout-")
             .tempfile_in(&self.home)?
@@ -233,17 +349,21 @@ impl Context {
         if source_build::execute(&mut command, "public-cli-command", 1200, &self.cancel).is_err() {
             self.cancel.check("public CLI command")?;
             let bytes = limited(&stderr_path, 1 << 20)?;
+            let failure = ReadFailure::classify(&bytes);
+            println!(
+                "{}",
+                json!({"stage":"public-cli-command","event":"failed","category":failure.category()})
+            );
             if bytes
                 .windows(b"artifacts not yet available".len())
                 .any(|w| w == b"artifacts not yet available")
             {
                 return Err("artifacts not yet available".into());
             }
-            return Err(format!(
-                "public CLI failed; private diagnostics: {}",
-                stderr_path.display()
-            )
-            .into());
+            return Err(Box::new(CliFailure {
+                kind: failure,
+                diagnostic: stderr_path,
+            }));
         }
         document(&stdout_path)
     }
@@ -611,6 +731,49 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn public_read_errors_are_classified_without_private_output_or_effect_retries() {
+        for (bytes, expected) in [
+            (
+                &b"private-credential-canary error sending request"[..],
+                ReadFailure::Transport,
+            ),
+            (
+                &b"GitHub rate limit reached private-credential-canary"[..],
+                ReadFailure::RateLimit,
+            ),
+            (
+                &b"signature rejected; error sending request"[..],
+                ReadFailure::Integrity,
+            ),
+            (
+                &b"HTTP status client error (403 Forbidden)"[..],
+                ReadFailure::Forbidden,
+            ),
+            (&b"No space left on device"[..], ReadFailure::Storage),
+            (
+                &b"unknown private-credential-canary"[..],
+                ReadFailure::Other,
+            ),
+        ] {
+            let kind = ReadFailure::classify(bytes);
+            assert_eq!(kind, expected);
+            let error = CliFailure {
+                kind,
+                diagnostic: PathBuf::from("private/diagnostic.log"),
+            }
+            .to_string();
+            assert!(!error.contains("private-credential-canary"));
+            assert!(error.contains(kind.category()));
+            for operation in ["run", "action", "reset", "resume", "doctor"] {
+                assert!(!retry_prepare(&[operation], kind, 0));
+            }
+        }
+        assert!(retry_prepare(&["prepare"], ReadFailure::Transport, 0));
+        assert!(retry_prepare(&["prepare"], ReadFailure::RateLimit, 1));
+        assert!(!retry_prepare(&["prepare"], ReadFailure::Transport, 2));
+        assert!(!retry_prepare(&["prepare"], ReadFailure::Integrity, 0));
+    }
     #[test]
     #[ignore = "requires a qualified actual native CLI and an existing signed SDK profile fixture"]
     fn real_native_service_stops_cleanly_under_public_supervision() {
