@@ -6,8 +6,12 @@ on:
         description: Build and qualify real website packages on this branch without publishing
         type: boolean
         default: false
+      packaging_from_run:
+        description: Recheck only Linux packaging against a previous successful main production fixture; never publishes
+        type: string
+        default: ""
       website_only:
-        description: Development branches only; qualify websites without rerunning installer jobs
+        description: Development branches only; skip installer jobs during website or packaging qualification
         type: boolean
         default: false
   push:
@@ -225,7 +229,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   demo-build:
-    if: ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))
+    if: ${{ !inputs.packaging_from_run && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))) }}
     uses: ./.github/workflows/demo-build.yml
   demo-qualification:
     needs: demo-build
@@ -418,6 +422,12 @@ jobs:
           if-no-files-found: error
           retention-days: 1
   production-packaging:
+    # A repair branch can replay this stage against immutable prior artifacts.
+    # Stable publication still requires this main run's own production fixture.
+    if: always() && ((github.event_name == 'push' && needs.production-fixture.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.packaging_from_run != '' && github.ref != 'refs/heads/main'))
+    permissions:
+      contents: read
+      actions: read
     needs: production-fixture
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -425,14 +435,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Admit only a passed main production fixture for a repair replay
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ inputs.packaging_from_run }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/source-run.json"
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.repository.full_name == $repo and .event == "push" and .head_branch == "main" and .path == ".github/workflows/publish-main.yml"' "$RUNNER_TEMP/source-run.json"
+          conclusion=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?filter=latest&per_page=100" --jq '.jobs[] | select(.name == "production-fixture") | .conclusion')
+          test "$conclusion" = success
+          echo "Packaging repair replay uses previously qualified main artifacts; this is not a stable release gate."
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.packaging_from_run || github.run_id }}
           name: signed-packaging-fixture
           path: dist/cloud-project
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.packaging_from_run || github.run_id }}
           name: binary-x86_64-unknown-linux-gnu
           path: dist/qualification
+      - name: Compile the native inspection helper without release credentials
+        run: cargo build --locked -p fastgentic-distribution
       - name: Trace production packaging without a network or Python
         run: |
           sudo apt-get update -qq && sudo apt-get install -y strace
@@ -442,6 +471,7 @@ jobs:
           "$asset" doctor
           cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
           test -x "$cli"
+          export FASTGENTIC_DISTRIBUTION="$GITHUB_WORKSPACE/target/debug/fastgentic-distribution"
           scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
