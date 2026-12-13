@@ -37,6 +37,10 @@ use tokio::{
 };
 use zeroize::Zeroizing;
 
+#[cfg(feature = "signed-database")]
+#[path = "support/signed_database.rs"]
+pub mod signed_database;
+
 struct Vault {
     process: Child,
     _directory: tempfile::TempDir,
@@ -154,10 +158,7 @@ fn assertion(key: &Ed25519KeyPair) -> Zeroizing<String> {
     ))
 }
 
-#[tokio::test]
-#[ignore = "requires disposable real TLS Vault with its JWT plugin; no paid model service"]
-async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() {
-    let vault = Vault::start().await;
+async fn configure_workload(vault: &Vault) -> Ed25519KeyPair {
     vault
         .admin("sys/mounts/transit", json!({"type":"transit"}))
         .await;
@@ -179,6 +180,14 @@ async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() 
     vault.admin("auth/workload/config",json!({"jwt_validation_pubkeys":[pem],"bound_issuer":"https://fixture.invalid","jwt_supported_algs":["EdDSA"]})).await;
     vault.admin("sys/policies/acl/model-unwrap",json!({"policy":"path \"transit/keys/envelope\" { capabilities=[\"read\"] }\npath \"transit/decrypt/envelope\" { capabilities=[\"update\"] }"})).await;
     vault.admin("auth/workload/role/model-runtime",json!({"role_type":"jwt","user_claim":"sub","bound_subject":"fixture-model","bound_audiences":["fastgentic-values"],"token_policies":["model-unwrap"],"token_no_default_policy":true,"token_ttl":30,"token_max_ttl":30})).await;
+    signing
+}
+
+#[tokio::test]
+#[ignore = "requires disposable real TLS Vault with its JWT plugin; no paid model service"]
+async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() {
+    let vault = Vault::start().await;
+    let signing = configure_workload(&vault).await;
     let key = VaultTransit::new(&vault.base, "envelope", 1, Some(&vault.ca), false).unwrap();
     let login = JwtLogin::new("workload", "model-runtime", 30).unwrap();
     let scope = Scope {

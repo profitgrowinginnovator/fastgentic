@@ -29,12 +29,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, macos-15]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       CARGO_BUILD_JOBS: 2
       CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -49,8 +51,9 @@ jobs:
             spikes/rig-p3/target/debug/build
             spikes/rig-p3/target/debug/deps
           key: model-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('spikes/rig-p3/Cargo.lock') }}
-      - name: Check the native SDK without paid providers or P3 substitutes
-        run: |
-          cargo fmt --manifest-path spikes/rig-p3/Cargo.toml -- --check
-          cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
-          cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --lib --test native_protocol --test discovery_protocol --test structured_protocol --test database_protocol
+      - name: Check native SDK formatting
+        run: cargo fmt --manifest-path spikes/rig-p3/Cargo.toml -- --check
+      - name: Lint native SDK and signed database loading
+        run: cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --all-targets -- -D warnings
+      - name: Exercise actual Rig protocols and private deployment processes
+        run: cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --lib --test native_protocol --test discovery_protocol --test structured_protocol --test database_protocol --test deployment_cli

@@ -267,5 +267,12 @@ endpoint schema-1 descriptors remain supported. Experimental schema-1 registries
 must be explicitly upgraded to schema 2; nothing rewrites private configuration,
 existing cases, secrets or production data. Model/worker DTO schema 1 is unchanged.
 Actual protocol and signed-worker results are recorded in the endpoint-registry
-qualification record. This remains a development adapter until production backend
-selection and deployment qualification are complete.
+qualification record. Descriptor schema 3 now adds a separately qualified
+signed-database bootstrap: actual scoped SQL/OIDC providers, fresh projected JWT
+delivery, signed Vault unwrap and a chat-only native process. The complete
+signed-worker/library/process workflow passed in 193.95s; see
+[the qualification](../evidence/pr20-add/model-boundary/signed-database-rig.md).
+Schema 3 refuses legacy plaintext backends and does not migrate existing data.
+Public CLI/package integration, advanced model modes and live production
+deployment qualification remain open; this does not establish Windows ACL or
+prepared website platform support.

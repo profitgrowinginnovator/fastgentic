@@ -25,6 +25,88 @@ use tokio::{
 };
 
 #[tokio::test]
+async fn chat_only_database_wire_refuses_other_modes_before_the_backend() {
+    let scope = Scope {
+        project: "p".into(),
+        environment: "production".into(),
+        application: "a".into(),
+        tenant: "t".into(),
+    };
+    let binding = Binding {
+        profile: Profile {
+            schema_version: 1,
+            name: "review".into(),
+            scope: scope.clone(),
+            provider: Provider::OpenaiCompatible,
+            model: "fixture".into(),
+            endpoint_binding: "approved".into(),
+            secret_reference: None,
+            capabilities: [Capability::Chat, Capability::Stream].into(),
+            max_output_tokens: 64,
+            timeout_ms: 1000,
+        },
+        grant: Grant {
+            actor: "runtime".into(),
+            scope: scope.clone(),
+            profiles: ["review".into()].into(),
+            capabilities: [Capability::Chat, Capability::Stream].into(),
+            secret_handles: Default::default(),
+        },
+        endpoint: Endpoint::new(
+            "approved",
+            "http://127.0.0.1:1/v1",
+            &["http://127.0.0.1:1".into()].into(),
+            true,
+        )
+        .unwrap(),
+        token: [b'a'; 64],
+    };
+    for (operation, actor, expected) in [
+        ("discover", "runtime", "unsupported-capability"),
+        ("stream", "runtime", "unsupported-capability"),
+        ("discover", "foreign", "denied"),
+        ("stream", "foreign", "denied"),
+    ] {
+        let request = if operation == "stream" {
+            json!({"schema_version":1,"actor":actor,"scope":scope,"request":{"schema_version":1,"operation":"stream","profile":"review","prompt":"no downgrade","max_output_tokens":16}})
+        } else {
+            json!({"schema_version":1,"actor":actor,"scope":scope,"capabilities":["chat"],"request":{"schema_version":1,"operation":"discover","profile":"review"}})
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let serving = async {
+            let (stream, _) = listener.accept().await.unwrap();
+            fastgentic_rig_p3_probe::native_service::serve_one_backend(
+                stream,
+                &binding,
+                |_| async { panic!("unsupported mode reached the database/model backend") },
+            )
+            .await
+            .unwrap();
+        };
+        let calling = async {
+            let mut stream = TcpStream::connect(address).await.unwrap();
+            let bytes = rig_core::serde_json::to_vec(&request).unwrap();
+            stream.write_all(&binding.token).await.unwrap();
+            stream.write_u32(bytes.len() as u32).await.unwrap();
+            stream.write_all(&bytes).await.unwrap();
+            let size = stream.read_u32().await.unwrap();
+            assert!(size < 1024);
+            let mut bytes = vec![0; size as usize];
+            stream.read_exact(&mut bytes).await.unwrap();
+            let reply: Value = rig_core::serde_json::from_slice(&bytes).unwrap();
+            assert_eq!(reply["kind"], "rejected");
+            assert_eq!(reply["code"], expected);
+        };
+        tokio::time::timeout(Duration::from_secs(3), async {
+            tokio::join!(serving, calling);
+        })
+        .await
+        .unwrap();
+    }
+}
+
+#[tokio::test]
 async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = listener.local_addr().unwrap();

@@ -1,6 +1,8 @@
 //! Native SDK composition of signed configuration/identity/SQL and Vault JWT.
 //! Callbacks are trusted deployment routes, never worker-supplied projections.
 //! This does not configure or package the standalone adapter's production mode.
+#[cfg(feature = "signed-database")]
+pub mod signed;
 use crate::{native::chat_before_tracked, native_service::EndpointRegistry};
 use fastgentic_provider_contracts::{
     ConfigError, RuntimeConfigGrant,

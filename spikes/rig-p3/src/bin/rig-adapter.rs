@@ -8,9 +8,13 @@ use fastgentic_rig_p3_probe::{
     native_service::{Binding, EndpointRegistry, RegisteredEndpoint, serve_one_registered_profile},
 };
 use rig_core::serde::Deserialize;
+#[cfg(feature = "signed-database")]
+#[path = "../database_deployment.rs"]
+mod database_deployment;
+#[cfg(unix)]
+use std::io::Read;
 use std::{
     collections::BTreeSet,
-    io::Read,
     path::{Path, PathBuf},
     sync::Arc,
     time::Duration,
@@ -21,6 +25,8 @@ use std::{
 struct Deployment {
     schema_version: u32,
     local_development: bool,
+    #[cfg(feature = "signed-database")]
+    database_backend: Option<database_deployment::Configuration>,
     profile: Option<Profile>,
     profile_config: Option<ProfileConfiguration>,
     actor: String,
@@ -50,6 +56,8 @@ struct EndpointConfiguration {
     provider: Provider,
     secret_handles: BTreeSet<String>,
     allow_anonymous: bool,
+    #[serde(default)]
+    allow_loopback_http: bool,
 }
 fn configured_endpoints(
     deployment: &mut Deployment,
@@ -57,14 +65,14 @@ fn configured_endpoints(
 ) -> Result<EndpointRegistry, Box<dyn std::error::Error>> {
     match (deployment.schema_version, deployment.endpoint_url.take(),deployment.allowed_authorities.take(),deployment.endpoint_bindings.take()) {
         (1,Some(url),Some(allowed),None)=>Ok(EndpointRegistry::new(vec![Endpoint::new(&profile.endpoint_binding,&url,&allowed,true)?])?),
-        (2,None,None,Some(bindings)) if !bindings.is_empty() && bindings.len()<=16=> {
+        (2|3,None,None,Some(bindings)) if !bindings.is_empty() && bindings.len()<=16=> {
             let endpoints=bindings.into_iter().map(|binding| RegisteredEndpoint::new(
-                Endpoint::new(&binding.name,&binding.url,&binding.allowed_authorities,true)?,
+                Endpoint::new(&binding.name,&binding.url,&binding.allowed_authorities,deployment.local_development||binding.allow_loopback_http)?,
                 binding.provider,binding.secret_handles,binding.allow_anonymous,
             )).collect::<Result<_,ModelError>>()?;
             Ok(EndpointRegistry::with_bindings(endpoints)?)
         }
-        _=>Err("use schema 1 for a legacy single endpoint or schema 2 with explicit provider/credential policies for endpoint_bindings".into()),
+        _=>Err("use schema 1 for a legacy single endpoint or schema 2/3 with explicit provider/credential policies for endpoint_bindings".into()),
     }
 }
 struct ConfiguredProfile {
@@ -117,6 +125,7 @@ fn configured_profile(
         _ => Err("select exactly one inline profile or scoped profile_config".into()),
     }
 }
+#[cfg(unix)]
 fn private_file(path: &Path, bound: usize) -> std::io::Result<Vec<u8>> {
     let before = std::fs::symlink_metadata(path)?;
     if !before.is_file() || before.len() > bound as u64 {
@@ -129,10 +138,6 @@ fn private_file(path: &Path, bound: usize) -> std::io::Result<Vec<u8>> {
             return Err(std::io::Error::other("private file permissions required"));
         }
     }
-    #[cfg(not(unix))]
-    return Err(std::io::Error::other(
-        "private file ACL qualification is required on this platform",
-    ));
     let file = std::fs::File::open(path)?;
     let opened = file.metadata()?;
     #[cfg(unix)]
@@ -154,6 +159,12 @@ fn private_file(path: &Path, bound: usize) -> std::io::Result<Vec<u8>> {
     }
     Ok(bytes)
 }
+#[cfg(not(unix))]
+fn private_file(_path: &Path, _bound: usize) -> std::io::Result<Vec<u8>> {
+    Err(std::io::Error::other(
+        "private file ACL qualification is required on this platform",
+    ))
+}
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut arguments = std::env::args_os().skip(1);
@@ -162,7 +173,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("supply exactly one private deployment JSON".into());
     }
     let mut deployment: Deployment =
-        rig_core::serde_json::from_slice(&private_file(Path::new(&config), 65536)?)?;
+        rig_core::serde_json::from_slice(&private_file(Path::new(&config), 65536)?)
+            .map_err(|_| "invalid private adapter deployment")?;
+    #[cfg(feature = "signed-database")]
+    if deployment.schema_version == 3 {
+        return database_deployment::run(deployment).await;
+    }
+    #[cfg(feature = "signed-database")]
+    if deployment.database_backend.is_some() {
+        return Err("database_backend requires deployment schema 3".into());
+    }
     if !matches!(deployment.schema_version, 1 | 2)
         || !deployment.local_development
         || !deployment.listen.ip().is_loopback()

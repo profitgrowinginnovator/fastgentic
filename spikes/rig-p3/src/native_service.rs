@@ -149,6 +149,45 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
+    // This backend currently implements chat only. Recognize other versioned
+    // operations without downgrading them, consuming credentials or reporting
+    // stale ceiling metadata as a freshly resolved database profile.
+    if authenticates(&binding.token, &token) {
+        let unsupported = if let Ok(call) =
+            rig_core::serde_json::from_slice::<AdapterStreamRequest>(&bytes)
+        {
+            Some(if call.schema_version != 1 {
+                ModelError::InvalidRequest
+            } else {
+                binding
+                    .profile
+                    .authorize_stream(&binding.grant, &call.actor, &call.scope, &call.request)
+                    .err()
+                    .unwrap_or(ModelError::UnsupportedCapability)
+            })
+        } else if let Ok(call) = rig_core::serde_json::from_slice::<AdapterDiscoveryRequest>(&bytes)
+        {
+            Some(
+                if call.schema_version != 1
+                    || call.request.schema_version != 1
+                    || call.request.profile != binding.profile.name
+                {
+                    ModelError::InvalidRequest
+                } else {
+                    binding
+                        .profile
+                        .authorize_selection(&binding.grant, &call.actor, &call.scope)
+                        .err()
+                        .unwrap_or(ModelError::UnsupportedCapability)
+                },
+            )
+        } else {
+            None
+        };
+        if let Some(code) = unsupported {
+            return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
+        }
+    }
     let authorized = (|| {
         if !authenticates(&binding.token, &token) {
             return Err(ModelError::Denied);
