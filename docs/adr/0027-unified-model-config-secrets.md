@@ -17,6 +17,13 @@ The caller supplies freshly authenticated identity and bounds the future with
 the adapter's shared absolute deadline. This is a reusable runtime lookup, not
 completion of the packaged adapter's production backend selection.
 
+Native encrypted reads also support fresh JWT assertion delivery into an explicit
+Vault auth mount/role. The real TLS Vault JWT plugin qualifies signature/subject
+checks, decrypt-only authority, token revocation, conservative lease expiry and
+reauthentication without a session cache. Assertions and tokens remain native;
+grant/envelope checks precede assertion lookup. Production issuer delivery and
+renewal, signed key-provider routing and packaged backend selection remain open.
+
 ## Current paths and compatibility
 
 `src/main.rs` exposes `--environment` / `FASTGENTIC_ENV`. Local operations in

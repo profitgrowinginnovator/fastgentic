@@ -18,6 +18,8 @@ mod cache_process;
 mod signed_identity;
 #[path = "support/signing.rs"]
 mod signed_signing;
+#[path = "support/workload.rs"]
+mod workload;
 
 #[tokio::test]
 #[ignore = "private subprocess entrypoint for the real signed SQL cache fixture"]
@@ -90,6 +92,12 @@ enum Extension {
     None,
     Signing,
     Identity,
+    Workload,
+}
+#[tokio::test]
+#[ignore = "requires disposable real TLS Vault with its actual JWT auth plugin"]
+async fn workload_assertions_bootstrap_expire_reauthenticate_and_revoke() {
+    exercise(None, Extension::Workload).await;
 }
 async fn exercise(sql: Option<bool>, extension: Extension) {
     let directory = tempfile::tempdir().unwrap();
@@ -188,6 +196,15 @@ async fn exercise(sql: Option<bool>, extension: Extension) {
         .await
         .unwrap();
     assert!(!serde_json::to_string(&sealed).unwrap().contains(secret));
+    if matches!(extension, Extension::Workload) {
+        workload::qualify(
+            &client,
+            &base,
+            &root,
+            (&provider, &grant, &metadata, &sealed),
+        )
+        .await;
+    }
     assert_eq!(
         provider
             .open(&grant, "native-model", &metadata, &sealed, resolve)

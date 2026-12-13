@@ -5,6 +5,7 @@ pub mod configuration;
 pub mod identity;
 pub mod model;
 pub mod records;
+pub mod workload;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use fastgentic_provider_contracts::{
     identifier,

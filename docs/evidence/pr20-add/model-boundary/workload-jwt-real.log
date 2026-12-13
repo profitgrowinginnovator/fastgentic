@@ -1,0 +1,11 @@
+   Compiling fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.58s
+     Running tests/vault.rs (target/debug/deps/vault-b95817315ee34a88)
+
+running 1 test
+test workload_assertions_bootstrap_expire_reauthenticate_and_revoke ... real TLS Vault JWT: signature/subject validation, scoped unwrap, denied-before-assertion, token revocation, conservative expiry and fresh-assertion reauthentication passed; no static runtime Vault token or session cache
+real TLS Vault: AEAD roundtrip, swapped-name/version and nonce tampering, DEK rewrap, retained old-key restore, signing separation and revocation passed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 3.28s
+

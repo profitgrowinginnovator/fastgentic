@@ -20,10 +20,22 @@ rewrap paths for each service role. The existing non-exportable Ed25519 signing
 key and its policies remain separate. Never substitute the signing key for the
 envelope key or grant a worker access to the native credential directory.
 
-Deliver a short-lived Vault token through the deployment's protected identity
-channel. The native provider asks its resolver for a current token on every
-operation; it does not implement login or renewal. Bootstrap and renewal must
-therefore be installed and tested by the deployment before production use.
+Deliver identity through the deployment's protected channel. The native provider
+supports either a current short-lived Vault token per operation or, for reads,
+`open_with_workload` with a freshly delivered signed JWT. The latter checks the
+native grant and envelope before requesting the assertion, logs into an explicit
+Vault JWT mount/role, and unwraps using that short-lived session. Vault must bind
+the trusted issuer, audience, subject and narrowly scoped key policy. A secret
+reference does not configure or authorize those policies.
+
+Workload reads reauthenticate each time; no assertion or session cache is kept.
+Lease duration is bounded by the operator's maximum (at most one hour), measured
+conservatively from login start. Expired sessions fail closed. Revocation remains
+enforced by Vault on unwrap. Signature/subject refusal, revocation, expiry and
+fresh-assertion reauthentication pass against real disposable TLS Vault; see the
+[workload qualification](../evidence/pr20-add/model-boundary/workload-jwt.md).
+The assertion issuer/delivery, automatic production identity renewal and packaged
+CLI/adapter selection must still be integrated and qualified by the deployment.
 The disposable test's dev root token is fixture setup only. Do not use a Vault
 dev server or root token for an application deployment.
 
