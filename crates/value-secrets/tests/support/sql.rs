@@ -119,6 +119,7 @@ pub async fn qualify(
     next: &Envelope,
     plaintexts: &[&str],
     postgres: bool,
+    vault: (&fastgentic_value_secrets::VaultTransit, &str),
 ) {
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
@@ -267,6 +268,12 @@ pub async fn qualify(
         scope: first.metadata.scope.clone(),
         handles: [name.clone()].into(),
     };
+    let decryption = fastgentic_value_secrets::Grant {
+        actor: actor.into(),
+        scope: first.metadata.scope.clone(),
+        names: [name.clone()].into(),
+        operations: [fastgentic_value_secrets::Operation::Decrypt].into(),
+    };
     let result = value(
         invoke(
             &kernel,
@@ -310,9 +317,53 @@ pub async fn qualify(
         )
         .await,
     );
-    let restored: Envelope =
-        serde_json::from_str(stored["results"][0]["rows"][0][3].as_str().unwrap()).unwrap();
+    let restored = binding
+        .runtime_envelope(&runtime, actor, name, &stored)
+        .unwrap()
+        .unwrap();
     assert_eq!(restored.ciphertext_base64, first.ciphertext_base64);
+    let resolved = binding
+        .resolve(
+            actor,
+            name,
+            (&runtime, &decryption),
+            vault.0,
+            |request| async {
+                Ok(value(
+                    invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                ))
+            },
+            || Ok(zeroize::Zeroizing::new(vault.1.to_owned())),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(resolved.as_slice(), plaintexts[0].as_bytes());
+    assert!(
+        binding
+            .resolve(
+                "foreign",
+                name,
+                (&runtime, &decryption),
+                vault.0,
+                |_| async { panic!("denied identity reached SQL") },
+                || panic!("denied identity resolved Vault token")
+            )
+            .await
+            .is_err()
+    );
+    assert!(
+        binding
+            .runtime_envelope(&runtime, "foreign", name, &stored)
+            .is_err()
+    );
+    let mut swapped = stored.clone();
+    swapped["results"][0]["rows"][0][1] = json!(2);
+    assert!(
+        binding
+            .runtime_envelope(&runtime, actor, name, &swapped)
+            .is_err()
+    );
     let rewrap_grant = fastgentic_value_secrets::Grant {
         actor: actor.into(),
         scope: first.metadata.scope.clone(),
@@ -402,6 +453,30 @@ pub async fn qualify(
     assert_eq!(
         tombstone["results"][0]["rows"],
         json!([[4, 3, "removed", ""]])
+    );
+    assert!(
+        binding
+            .runtime_envelope(&runtime, actor, name, &tombstone)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        binding
+            .resolve(
+                actor,
+                name,
+                (&runtime, &decryption),
+                vault.0,
+                |request| async {
+                    Ok(value(
+                        invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                || panic!("removed secret reached Vault")
+            )
+            .await
+            .unwrap()
+            .is_none()
     );
     let events = value(
         invoke(

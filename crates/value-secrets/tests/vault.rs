@@ -295,6 +295,7 @@ async fn exercise(sql: Option<bool>, signing: bool) {
             &changed,
             &[secret, "new fictional value"],
             postgres,
+            (&rotated, token.as_str()),
         )
         .await;
     }

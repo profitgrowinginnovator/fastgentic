@@ -308,6 +308,112 @@ impl StoreBinding {
             ],
         )))
     }
+    /// Decode only the bounded reply from the trusted signed `values_get`
+    /// dispatch. Reauthorize independently of request creation or cache use.
+    /// Missing rows and tombstones never fall back to another scope or version.
+    pub fn runtime_envelope(
+        &self,
+        grant: &RuntimeGrant,
+        actor: &str,
+        name: &str,
+        reply: &Value,
+    ) -> Result<Option<Envelope>, Error> {
+        grant
+            .authorize(actor, &self.scope, name)
+            .map_err(|_| Error::Denied)?;
+        let results = reply
+            .get("results")
+            .and_then(Value::as_array)
+            .filter(|rows| rows.len() == 1)
+            .ok_or(Error::Integrity)?;
+        let rows = results[0]
+            .get("rows")
+            .and_then(Value::as_array)
+            .filter(|rows| rows.len() <= 1)
+            .ok_or(Error::Integrity)?;
+        let Some(row) = rows.first() else {
+            return Ok(None);
+        };
+        let row = row
+            .as_array()
+            .filter(|row| row.len() == 4)
+            .ok_or(Error::Integrity)?;
+        let revision = row[0]
+            .as_u64()
+            .filter(|revision| *revision > 0 && *revision <= i64::MAX as u64)
+            .ok_or(Error::Integrity)?;
+        let version = row[1]
+            .as_u64()
+            .filter(|version| *version > 0 && *version <= revision)
+            .ok_or(Error::Integrity)?;
+        let encoded = row[3]
+            .as_str()
+            .filter(|text| text.len() <= 8192)
+            .ok_or(Error::Integrity)?;
+        if row[2] == "removed" {
+            return if encoded.is_empty() {
+                Ok(None)
+            } else {
+                Err(Error::Integrity)
+            };
+        }
+        if row[2] != "present" {
+            return Err(Error::Integrity);
+        }
+        let envelope: Envelope = serde_json::from_str(encoded).map_err(|_| Error::Integrity)?;
+        let expected = Metadata {
+            schema_version: 1,
+            scope: self.scope.clone(),
+            name: name.into(),
+            version,
+            state: State::Present,
+        };
+        if envelope.metadata != expected || self.envelope(&envelope).is_err() {
+            return Err(Error::Integrity);
+        }
+        Ok(Some(envelope))
+    }
+    /// Native credential resolution through an existing signed SQL dispatch.
+    /// The deployment supplies current trusted identity/grants on every call;
+    /// worker input must never construct these authorities. No plaintext or DEK
+    /// is retained here or passed to SQL. Expiry/refresh belongs to that trusted
+    /// identity delivery, which must fail closed before calling this operation.
+    pub async fn resolve<F, Fut, T>(
+        &self,
+        actor: &str,
+        name: &str,
+        authority: (&RuntimeGrant, &crate::Grant),
+        provider: &crate::VaultTransit,
+        dispatch: F,
+        token: T,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
+    where
+        F: FnOnce(Value) -> Fut,
+        Fut: std::future::Future<Output = Result<Value, Error>>,
+        T: FnOnce() -> Result<zeroize::Zeroizing<String>, Error>,
+    {
+        let (runtime, decryption) = authority;
+        let request = self.get(runtime, actor, name)?;
+        decryption.authorize(
+            actor,
+            &Metadata {
+                schema_version: 1,
+                scope: self.scope.clone(),
+                name: name.into(),
+                version: 1,
+                state: State::Present,
+            },
+            crate::Operation::Decrypt,
+        )?;
+        let reply = dispatch(request).await?;
+        let Some(envelope) = self.runtime_envelope(runtime, actor, name, &reply)? else {
+            return Ok(None);
+        };
+        provider
+            .open(decryption, actor, &envelope.metadata, &envelope, token)
+            .await
+            .map(Some)
+    }
     pub fn events(
         &self,
         grant: &RuntimeGrant,
@@ -346,4 +452,140 @@ fn query(
 
 fn current(query: Value) -> Value {
     json!({"schema_version":1,"statements":[query]})
+}
+
+#[cfg(test)]
+mod runtime_reply_tests {
+    use super::*;
+    #[tokio::test]
+    async fn resolver_denies_before_sql_and_never_falls_back_after_an_outage() {
+        let scope = Scope {
+            project: "fixture".into(),
+            environment: "local".into(),
+            application: "review".into(),
+            tenant: "firm-a".into(),
+        };
+        let binding = StoreBinding::new(scope.clone()).unwrap();
+        let runtime = RuntimeGrant {
+            actor: "runtime".into(),
+            scope: scope.clone(),
+            handles: ["model-key".into()].into(),
+        };
+        let mut decryption = crate::Grant {
+            actor: "runtime".into(),
+            scope,
+            names: ["model-key".into()].into(),
+            operations: [crate::Operation::Encrypt].into(),
+        };
+        let provider =
+            crate::VaultTransit::new("https://vault.invalid/", "envelope", 1, None, false).unwrap();
+        let denied = binding
+            .resolve(
+                "runtime",
+                "model-key",
+                (&runtime, &decryption),
+                &provider,
+                |_| async { panic!("encryption-only role reached SQL") },
+                || panic!("encryption-only role resolved a token"),
+            )
+            .await;
+        assert!(matches!(denied, Err(Error::Denied)));
+        decryption.operations = [crate::Operation::Decrypt].into();
+        let unavailable = binding
+            .resolve(
+                "runtime",
+                "model-key",
+                (&runtime, &decryption),
+                &provider,
+                |_| async { Err(Error::Unavailable) },
+                || panic!("SQL outage resolved a token"),
+            )
+            .await;
+        assert!(matches!(unavailable, Err(Error::Unavailable)));
+    }
+    #[test]
+    fn malformed_rows_cannot_resurrect_or_rebind_a_secret() {
+        let scope = Scope {
+            project: "fixture".into(),
+            environment: "local".into(),
+            application: "review".into(),
+            tenant: "firm-a".into(),
+        };
+        let binding = StoreBinding::new(scope.clone()).unwrap();
+        let grant = RuntimeGrant {
+            actor: "runtime".into(),
+            scope: scope.clone(),
+            handles: ["model-key".into()].into(),
+        };
+        // Parser-only fixture; no cryptographic validity is claimed here.
+        let envelope = Envelope {
+            schema_version: 1,
+            metadata: Metadata {
+                schema_version: 1,
+                scope,
+                name: "model-key".into(),
+                version: 1,
+                state: State::Present,
+            },
+            algorithm: "aes256-gcm96".into(),
+            nonce_hex: "00".repeat(12),
+            ciphertext_base64: "parser-fixture".into(),
+            wrapped_key: crate::WrappedKey {
+                key_id: "envelope".into(),
+                key_version: 1,
+                ciphertext: "vault:v1:parser-fixture".into(),
+            },
+        };
+        let encoded = serde_json::to_string(&envelope).unwrap();
+        let valid = json!({"results":[{"rows":[[2,1,"present",encoded]]}]});
+        assert!(
+            binding
+                .runtime_envelope(&grant, "runtime", "model-key", &valid)
+                .unwrap()
+                .is_some()
+        );
+        let mut replies = vec![
+            json!({}),
+            json!({"results":[]}),
+            json!({"results":[{"rows":[[1,1,"present","{}"],[1,1,"present","{}"]]}]}),
+        ];
+        for row in [
+            json!([0, 1, "present", encoded]),
+            json!([-1, 1, "present", encoded]),
+            json!([1, 2, "present", encoded]),
+            json!([2, 0, "present", encoded]),
+            json!([2, 2, "present", encoded]),
+            json!([2, 1, "removed", encoded]),
+            json!([2, 1, "unknown", encoded]),
+            json!([2, 1, "present", null]),
+            json!([2, 1, "present", encoded, "unexpected"]),
+            json!([2, 1, "present", "x".repeat(8193)]),
+        ] {
+            replies.push(json!({"results":[{"rows":[row]}]}));
+        }
+        let mut foreign = envelope.clone();
+        foreign.metadata.scope.tenant = "firm-b".into();
+        replies.push(json!({"results":[{"rows":[[2,1,"present",serde_json::to_string(&foreign).unwrap()]]}]}));
+        for reply in replies {
+            assert!(matches!(
+                binding.runtime_envelope(&grant, "runtime", "model-key", &reply),
+                Err(Error::Integrity)
+            ));
+        }
+        for reply in [
+            json!({"results":[{"rows":[]}]}),
+            json!({"results":[{"rows":[[3,2,"removed",""]]}]}),
+        ] {
+            assert!(
+                binding
+                    .runtime_envelope(&grant, "runtime", "model-key", &reply)
+                    .unwrap()
+                    .is_none()
+            );
+            assert!(matches!(
+                binding.runtime_envelope(&grant, "revoked", "model-key", &reply),
+                Err(Error::Denied)
+            ));
+        }
+    }
 }
