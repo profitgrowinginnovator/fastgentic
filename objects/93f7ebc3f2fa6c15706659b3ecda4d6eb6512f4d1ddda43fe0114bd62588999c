@@ -1,0 +1,1 @@
+{"buyer":{"actor":"sarah","subscription":"buyer_acceptance","tenant":"local","case_id":"FG-CONV-001","enabled":true,"publicKey":"{{key:key-9:public-pem}}"},"seller":{"actor":"james","subscription":"seller_acceptance","tenant":"local","case_id":"FG-CONV-001","enabled":true,"publicKey":"{{key:key-11:public-pem}}"}}

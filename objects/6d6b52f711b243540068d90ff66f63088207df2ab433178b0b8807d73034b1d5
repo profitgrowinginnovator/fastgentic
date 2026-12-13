@@ -1,0 +1,2 @@
+INSERT INTO offer_request(execution,revision,role,case_id,offer_revision,price_pence,expires)
+      SELECT ?1,?2,?3,o.case_id,o.revision,o.price_pence,?7 FROM offer o WHERE o.case_id=?4 AND o.revision=?5 AND o.price_pence=?6 AND o.status='proposed' AND ?3 IN ('buyer','seller') ON CONFLICT DO NOTHING

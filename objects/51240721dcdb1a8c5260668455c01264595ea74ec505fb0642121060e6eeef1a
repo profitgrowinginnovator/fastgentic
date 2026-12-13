@@ -1,0 +1,1 @@
+{"port":49314,"bearer":"{{secret:secret-0}}","role":"booking","simulate_sold_out":true}

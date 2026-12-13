@@ -1,0 +1,1 @@
+SELECT r.event_id FROM offer_response r JOIN offer_request q USING(execution,revision) WHERE r.execution=?1 AND r.revision=?2 AND r.event_id=?3 AND r.envelope=?4 AND q.role='seller' AND q.case_id='FG-CONV-001' AND q.closed=0 AND q.expires>unixepoch()*1000 AND EXISTS(SELECT 1 FROM offer o WHERE o.case_id=q.case_id AND o.revision=q.offer_revision AND o.status='proposed')

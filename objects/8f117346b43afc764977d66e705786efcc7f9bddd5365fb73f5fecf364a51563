@@ -1,0 +1,5 @@
+INSERT INTO proposal_receipt SELECT ?1,?2,?3,?4
+        WHERE EXISTS(SELECT 1 FROM listing WHERE case_id=?1)
+          AND ?2=coalesce((SELECT max(revision) FROM offer WHERE case_id=?1),1)+1
+          AND NOT EXISTS(SELECT 1 FROM offer WHERE case_id=?1 AND status='proposed')
+        ON CONFLICT DO NOTHING

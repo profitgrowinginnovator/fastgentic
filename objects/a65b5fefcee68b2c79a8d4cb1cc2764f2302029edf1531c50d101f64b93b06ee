@@ -1,0 +1,2 @@
+SELECT t.case_id,t.revision,t.proposal_id,d.sequence,d.day FROM client_terms t JOIN client_instruction i USING(case_id,revision) JOIN client_date d USING(case_id,revision)
+      WHERE t.case_id=?1 AND t.revision=?2 AND t.proposal_id=?3 AND d.sequence=?4 AND d.day=?5 AND t.revision=(SELECT max(revision) FROM client_terms WHERE case_id=t.case_id) AND i.decision='accept' AND d.sequence=coalesce((SELECT max(sequence) FROM client_date d WHERE d.case_id=t.case_id AND d.revision=t.revision),0)

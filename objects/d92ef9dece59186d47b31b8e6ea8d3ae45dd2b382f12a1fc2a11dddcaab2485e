@@ -1,0 +1,1 @@
+SELECT day,sequence FROM current_date_proposal WHERE case_id=?1 AND revision=?2 AND role='seller' AND sequence=?3+1 AND day=?4

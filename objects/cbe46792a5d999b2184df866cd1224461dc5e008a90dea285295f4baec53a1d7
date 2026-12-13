@@ -1,0 +1,9 @@
+package fastgentic:infrastructure;
+let definition = new fastgentic:data {};
+let store = new fastgentic:sqlite { ... };
+let local = new fastgentic:local {
+    "fastgentic:definition/data@0.1.0": definition["fastgentic:definition/data@0.1.0"],
+    state: store["fastgentic:runtime/application@0.1.0"],
+    ...
+};
+export local["fastgentic:runtime/application@0.1.0"];

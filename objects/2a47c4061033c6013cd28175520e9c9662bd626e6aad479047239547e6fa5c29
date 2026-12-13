@@ -1,0 +1,1 @@
+SELECT r.event_id,COALESCE(r.outcome,'queued') AS outcome FROM offer_response r JOIN offer_request q USING(execution,revision) WHERE r.event_id=?1 AND q.role='seller' AND q.case_id='FG-CONV-001'

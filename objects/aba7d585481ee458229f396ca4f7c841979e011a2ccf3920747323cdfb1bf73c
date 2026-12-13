@@ -1,0 +1,1 @@
+INSERT INTO client_instruction SELECT case_id,revision,?6 FROM client_terms WHERE case_id=?1 AND revision=?2 AND price_pence=?3 AND proposal_id=?4 AND circulation_id=?5 AND revision=(SELECT max(revision) FROM client_terms WHERE case_id=?1) AND ?6 IN ('accept','decline') ON CONFLICT DO NOTHING

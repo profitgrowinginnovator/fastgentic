@@ -1,0 +1,3 @@
+SELECT o.case_id,o.subject,o.review_task,o.revision,o.evidence,o.response_id,o.reason
+       FROM seller_response_outbox o JOIN question q USING(case_id,subject,review_task,revision,evidence,reason)
+       WHERE o.case_id=?1 AND o.subject=?2 AND o.review_task=?3 AND q.status='authorised'

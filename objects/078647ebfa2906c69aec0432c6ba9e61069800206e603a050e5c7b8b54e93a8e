@@ -1,0 +1,1 @@
+INSERT INTO funding_agreement SELECT case_id,revision,price_pence,?4 FROM offer WHERE case_id=?1 AND revision=?2 AND price_pence=?3 AND status='proposed' AND length(?4) BETWEEN 8 AND 160 ON CONFLICT DO NOTHING

@@ -1,0 +1,1 @@
+UPDATE completion_calendar SET reached=1 WHERE case_id=?1 AND revision=?2 AND due_day<=?3 AND ?3<=36500 AND EXISTS(SELECT 1 FROM completion_event WHERE case_id=?1 AND revision=?2 AND event='exchanged')

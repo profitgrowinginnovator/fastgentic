@@ -1,0 +1,1 @@
+SELECT case_id,revision,digest,state FROM gift_disclosure WHERE case_id=?1 AND revision=?2 AND digest=?3 AND state IN ('submitted') AND EXISTS(SELECT 1 FROM gift_submission g WHERE g.case_id=?1 AND g.revision=?2 AND g.digest=?3 AND g.data_hex=?4) UNION ALL SELECT ?1,?2,?3,'denied' LIMIT 1

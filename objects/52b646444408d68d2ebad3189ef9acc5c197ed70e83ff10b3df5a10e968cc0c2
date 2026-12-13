@@ -1,0 +1,2 @@
+SELECT case_id,revision,price_pence,proposal_id,decision,decision_id FROM peer_price_decision WHERE case_id=?1 AND revision=?2 AND price_pence=?3
+        AND proposal_id=?4 AND role='seller' AND decision=?5 AND decision_id=?6

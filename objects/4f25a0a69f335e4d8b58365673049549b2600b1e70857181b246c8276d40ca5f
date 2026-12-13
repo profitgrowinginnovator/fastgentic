@@ -1,0 +1,1 @@
+SELECT * FROM seller_statement WHERE case_id=?1 AND revision=?2 AND price=?3 AND redemption=?4 AND proceeds=?5

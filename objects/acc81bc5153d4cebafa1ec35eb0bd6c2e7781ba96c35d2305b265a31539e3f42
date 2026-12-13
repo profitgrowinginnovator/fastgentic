@@ -1,0 +1,3 @@
+SELECT r.* FROM proposal_receipt r JOIN offer o USING(case_id,revision,price_pence)
+        WHERE r.case_id=?1 AND r.revision=?2 AND r.price_pence=?3 AND r.proposal_id=?4 AND o.status='proposed'
+          AND NOT EXISTS(SELECT 1 FROM offer later WHERE later.case_id=r.case_id AND later.revision>r.revision)

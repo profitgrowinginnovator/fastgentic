@@ -1,0 +1,1 @@
+INSERT INTO seller_statement SELECT a.case_id,?2,?3,?4,?5 FROM assignment a WHERE a.case_id=?1 ON CONFLICT DO NOTHING

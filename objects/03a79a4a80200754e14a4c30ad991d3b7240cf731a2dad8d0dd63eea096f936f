@@ -1,0 +1,5 @@
+INSERT INTO funding_evidence(case_id,revision,source,amount_pence,evidence) SELECT ?1,?2,?3,?4,?5 WHERE EXISTS(SELECT 1 FROM funding_source_document d JOIN offer o USING(case_id,revision,price_pence)
+  WHERE d.case_id=?1 AND d.revision=?2 AND d.source=?3 AND d.amount_pence=?4 AND d.digest=?5
+  AND (o.status='accepted' OR EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=d.case_id AND a.revision=d.revision AND a.price_pence=d.price_pence))
+  AND NOT EXISTS(SELECT 1 FROM funding_agreement newer WHERE newer.case_id=d.case_id AND newer.revision>d.revision))
+  ON CONFLICT(case_id,revision,source) DO UPDATE SET evidence=excluded.evidence WHERE funding_evidence.amount_pence=excluded.amount_pence AND funding_evidence.evidence IS NULL

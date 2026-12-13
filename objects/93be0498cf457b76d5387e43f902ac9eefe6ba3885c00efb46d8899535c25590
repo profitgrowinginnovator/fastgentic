@@ -1,0 +1,5 @@
+INSERT INTO gift_disclosure(case_id,revision,digest,state)
+      SELECT o.case_id,o.revision,g.digest,'proposed' FROM offer o CROSS JOIN gift_fixture g JOIN funding_evidence f USING(case_id,revision)
+      WHERE ?1=1 AND o.case_id='FG-CONV-001' AND o.revision=1 AND o.status='accepted' AND f.source='gift' AND f.evidence IS NULL
+      AND NOT EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=o.case_id AND a.revision>o.revision)
+      AND NOT EXISTS(SELECT 1 FROM gift_submission x WHERE x.case_id=o.case_id AND x.revision=o.revision) ON CONFLICT DO NOTHING

@@ -1,0 +1,1 @@
+SELECT q.case_id,q.subject,q.status,q.revision,q.evidence,q.question_text,q.reason,coalesce((SELECT max(a.version) FROM artifact a WHERE a.case_id=q.case_id AND a.document=q.subject),0) version FROM question q WHERE q.case_id=?1 AND q.subject=?2 AND q.status IN ('authorised','closed')

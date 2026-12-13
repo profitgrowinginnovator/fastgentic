@@ -1,0 +1,2 @@
+UPDATE gift_disclosure SET state='approved',expires=unixepoch()+300 WHERE case_id=?1 AND revision=?2 AND digest=?3 AND state IN ('proposed','revoked','approved') AND EXISTS(SELECT 1 FROM offer o JOIN funding_evidence f USING(case_id,revision) WHERE o.case_id=?1 AND o.revision=?2
+    AND o.status='accepted' AND f.source='gift' AND f.evidence IS NULL AND NOT EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=o.case_id AND a.revision>o.revision)) AND NOT EXISTS(SELECT 1 FROM gift_submission g WHERE g.case_id=?1 AND g.revision=?2)

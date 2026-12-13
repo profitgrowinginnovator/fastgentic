@@ -1,0 +1,3 @@
+SELECT o.case_id,o.revision,g.digest,coalesce(d.state,'requested') state FROM offer o CROSS JOIN gift_fixture g LEFT JOIN gift_disclosure d USING(case_id,revision,digest)
+      WHERE ?1 IN (0,1) AND o.case_id='FG-CONV-001' AND o.revision=1 AND o.status='accepted'
+      AND NOT EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=o.case_id AND a.revision>o.revision)

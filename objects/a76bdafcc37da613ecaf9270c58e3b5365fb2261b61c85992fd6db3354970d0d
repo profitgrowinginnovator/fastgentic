@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Network desk</title><style>
+:root { color-scheme: light; --network-ink: #172839; --network-accent: #164d67; }
+body { margin: 0; color: var(--network-ink); background: #f7fafb; font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: auto; padding: 1.5rem; }
+nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+a { color: var(--network-accent); } label { display: grid; margin-block: 1rem; }
+button, input { font: inherit; padding: .5rem; }
+button { background: var(--network-accent); color: white; border: 0; margin-block: .5rem; }
+output { display: block; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid #8a4100; outline-offset: 2px; }
+</style></head>
+<body><div id="root"></div><script type="module" src="/app.js"></script></body></html>

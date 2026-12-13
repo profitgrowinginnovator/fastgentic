@@ -1,0 +1,1 @@
+INSERT INTO participant SELECT case_id,'seller',?2,?3,?4,?5,?6 FROM sale WHERE case_id=?1 AND ?2='james' AND length(?3)=64 AND ?3 NOT GLOB '*[^0-9a-f]*' AND length(?4)=64 AND ?4 NOT GLOB '*[^0-9a-f]*' AND ?5 BETWEEN 1 AND 36500 AND ?6 BETWEEN ?5 AND 36500 ON CONFLICT DO NOTHING

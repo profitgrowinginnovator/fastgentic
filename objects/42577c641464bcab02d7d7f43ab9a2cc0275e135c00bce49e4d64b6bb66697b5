@@ -1,0 +1,1 @@
+{"application_digest":"421faa5ad59f6bf356269e067f43ca99dfcb62d48677538fe8c61ad9af1a90c3","definition_sha256":"c0ea116617c4a0d0a59198b99a17a63640accc0e8041c96838cddb9b16284a2f","verified":true,"profile":"local.execution-store@1","capabilities":["buyer_readiness","link_gift_task","offer_propose_revision","read_gift","review_requirement","settlement_calculate","upload_gift"]}

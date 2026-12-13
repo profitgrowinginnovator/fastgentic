@@ -1,0 +1,1 @@
+{"identities":{"worker":{"tenant":"synthetic-invoice","actor":"synthetic-invoice-worker","scopes":["invoke:validate"]},"store":{"tenant":"synthetic-invoice","actor":"store","scopes":["invoke:state","execution-store.manage","fs:state"]}},"routes":{"validate":{"capability":"validate","contract":"invoice.validate@1","max_grants":[],"files":[]}}}

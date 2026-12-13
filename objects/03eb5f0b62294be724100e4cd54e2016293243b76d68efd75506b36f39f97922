@@ -1,0 +1,1 @@
+{"schema_version":"1.0","application_id":"invoice","version":"1.0.0","capabilities":{"validate":{"kind":"fastgentic.flow@1","config":{"fields":{"approved":"boolean"},"inputs":["approved"],"steps":[{"op":"branch","field":"approved","equals":true,"yes":[],"no":[{"op":"reject"}]}],"outputs":{"approved":"approved"}},"permissions":[]}},"exports":{"validate":{"protocols":[]}}}

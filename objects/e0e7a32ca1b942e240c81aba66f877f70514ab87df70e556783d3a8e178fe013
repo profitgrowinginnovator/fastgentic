@@ -1,0 +1,1 @@
+UPDATE gift_disclosure SET state='revoked',expires=0 WHERE case_id=?1 AND revision=?2 AND digest=?3 AND state IN ('approved','proposed')

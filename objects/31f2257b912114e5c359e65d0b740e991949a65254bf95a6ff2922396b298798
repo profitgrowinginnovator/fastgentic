@@ -1,0 +1,7 @@
+The worker embeds Bun 1.4.5 and JavaScriptCore. See LICENSE.md for all upstream notices and LGPL relinking requirements.
+
+Application source is bundled in worker.bundle.mjs and in this Fastgentic source snapshot. Bun source: https://github.com/oven-sh/bun/tree/bun-v1.4.5 . Follow the upstream LICENSE.md instructions to rebuild Bun with modified JavaScriptCore, then run the rebuilt Bun with:
+
+bun build --compile --trim --no-compile-autoload-dotenv --no-compile-autoload-bunfig --no-compile-autoload-tsconfig --no-compile-autoload-package-json --disallow-code-generation-from-strings worker.bundle.mjs --outfile conveyancing-worker
+
+This permits replacement/relinking of the runtime; it is not an MIT-only binary.

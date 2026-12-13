@@ -1,0 +1,1 @@
+{"application":"application.wasm","environment":"local","infrastructure":"infrastructure.wasm","public":{"hello.echo":"echo"},"scopes":["invoke:echo"],"registry":"{{session}}/advice/buyer-firm/registry"}

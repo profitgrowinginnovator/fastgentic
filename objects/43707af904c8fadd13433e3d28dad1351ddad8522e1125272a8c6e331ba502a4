@@ -1,0 +1,1 @@
+SELECT case_id,revision,price_pence,proposal_id,day,phase,milestone_id,'accepted' status FROM peer_milestone WHERE case_id=?1 AND revision=?2 AND price_pence=?3 AND proposal_id=?4 AND day=?5 AND phase=?6 AND milestone_id=?7 UNION ALL SELECT ?1,?2,?3,?4,?5,?6,?7,'denied' LIMIT 1

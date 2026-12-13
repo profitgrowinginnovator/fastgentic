@@ -1,0 +1,1 @@
+SELECT task FROM gift_submission WHERE case_id=?1 AND revision=?2 AND task=?3

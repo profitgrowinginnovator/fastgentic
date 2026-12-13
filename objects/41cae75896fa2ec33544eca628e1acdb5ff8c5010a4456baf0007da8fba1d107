@@ -1,0 +1,7 @@
+INSERT INTO peer_ready SELECT ?1,?2 WHERE EXISTS(SELECT 1 FROM client_terms t JOIN client_instruction i USING(case_id,revision) JOIN client_date d USING(case_id,revision)
+WHERE t.case_id=?1 AND i.decision='accept' AND t.revision=(SELECT max(revision) FROM client_terms WHERE case_id=?1)
+AND d.sequence=(SELECT max(sequence) FROM client_date WHERE case_id=?1 AND revision=t.revision)
+AND json_type(?2)='array' AND json_array_length(?2)=5 AND json_type(?2,'$[4]')='integer'
+AND json_extract(?2,'$[4]') BETWEEN unixepoch('subsec')*1000+1 AND unixepoch('subsec')*1000+300000 AND json_type(?2,'$[0]')='integer' AND t.revision=json_extract(?2,'$[0]')
+AND json_type(?2,'$[1]')='text' AND t.proposal_id=json_extract(?2,'$[1]') AND json_type(?2,'$[2]')='integer' AND d.day=json_extract(?2,'$[2]')
+AND json_type(?2,'$[3]')='text' AND length(json_extract(?2,'$[3]'))=64 AND json_extract(?2,'$[3]') NOT GLOB '*[^0-9a-f]*') ON CONFLICT DO NOTHING

@@ -1,0 +1,1 @@
+{"$include":["records.json"],"schema_version":"1.0","version":"0.3.0","application_id":"estatefirm","exports":{"pending_survey_offer":{"protocols":[]},"circulate_survey_offer":{"protocols":[]},"receive_survey_offer":{"protocols":[]},"browse_sales":{"protocols":[]},"record_listing":{"protocols":[]}},"capabilities":{}}

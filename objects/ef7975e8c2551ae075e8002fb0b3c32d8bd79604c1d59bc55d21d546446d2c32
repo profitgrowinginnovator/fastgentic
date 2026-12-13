@@ -1,0 +1,7 @@
+INSERT INTO peer_price_decision(case_id,revision,price_pence,proposal_id,role,decision,decision_id)
+       SELECT ?1,?2,?3,?4,'buyer',?5,?6 FROM offer o
+       JOIN proposal_receipt r USING(case_id,revision,price_pence)
+       JOIN offer_circulation c USING(case_id,revision,price_pence)
+       WHERE o.case_id=?1 AND o.revision=?2 AND o.price_pence=?3 AND r.proposal_id=?4 AND o.status='proposed'
+         AND ?5 IN ('accept','decline') AND NOT EXISTS(SELECT 1 FROM offer later WHERE later.case_id=?1 AND later.revision>?2)
+       ON CONFLICT DO NOTHING

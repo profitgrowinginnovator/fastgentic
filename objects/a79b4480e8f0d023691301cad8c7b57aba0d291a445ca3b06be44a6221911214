@@ -1,0 +1,1 @@
+{"fixture":{"public_key":"{{key:key-1:public-hex}}","revoked":false,"valid_until_unix_ms":"{{expires_unix_ms}}"}}

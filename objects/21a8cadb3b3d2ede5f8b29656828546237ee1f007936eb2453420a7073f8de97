@@ -1,0 +1,1 @@
+SELECT a.case_id,COALESCE(q.revision,0) revision,COALESCE(q.alterations,'') alterations,COALESCE(q.details,'') details,EXISTS(SELECT 1 FROM property_questionnaire h WHERE h.case_id=?1 AND h.revision=?2+1 AND h.alterations=?3 AND h.details=?4) accepted FROM assignment a LEFT JOIN property_questionnaire q ON q.case_id=a.case_id WHERE a.case_id=?1 ORDER BY q.revision DESC LIMIT 1

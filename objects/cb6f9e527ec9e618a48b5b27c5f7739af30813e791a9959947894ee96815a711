@@ -1,0 +1,1 @@
+UPDATE seller_response_outbox SET delivered=1 WHERE case_id=?1 AND subject=?2 AND review_task=?3 AND revision=?4 AND evidence=?5 AND response_id=?6 AND reason=?7

@@ -1,0 +1,1 @@
+SELECT case_id,revision,proposal_id,sequence,day,date_id FROM peer_date WHERE case_id=?1 AND revision=?2 AND proposal_id=?3 AND role='seller' AND sequence=?4 AND day=?5 AND date_id=?6

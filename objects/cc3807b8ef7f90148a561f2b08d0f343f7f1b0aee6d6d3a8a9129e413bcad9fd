@@ -1,0 +1,1 @@
+SELECT execution,revision,role,case_id,offer_revision,price_pence,expires FROM offer_request q WHERE q.case_id=?1 AND q.role='seller' AND q.case_id='FG-CONV-001' AND q.closed=0 AND q.expires>unixepoch()*1000 AND EXISTS(SELECT 1 FROM offer o WHERE o.case_id=q.case_id AND o.revision=q.offer_revision AND o.status='proposed') ORDER BY q.rowid DESC LIMIT 1

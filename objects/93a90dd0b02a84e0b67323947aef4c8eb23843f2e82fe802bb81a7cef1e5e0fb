@@ -1,0 +1,6 @@
+WITH matching AS (
+    SELECT * FROM listing WHERE instr(lower(property),lower(?1))>0 AND (?2='all' OR stage=?2)
+  ), page AS (
+    SELECT * FROM matching ORDER BY CASE WHEN ?3='price_asc' THEN price END ASC, CASE WHEN ?3='price_desc' THEN price END DESC, case_id ASC LIMIT ?5 OFFSET ?4
+  ) SELECT (SELECT json_group_array(json_object('case_id',case_id,'property',property,'price',price,'stage',stage)) FROM page) rows,
+    (SELECT count(*) FROM matching) total WHERE length(?1)<=80 AND ?2 IN ('all','listed','offer_received','sale_agreed') AND ?3 IN ('reference','price_asc','price_desc') AND ?4 BETWEEN 0 AND 10000 AND ?5 BETWEEN 1 AND 10

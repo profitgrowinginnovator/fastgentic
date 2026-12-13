@@ -1,0 +1,3 @@
+INSERT INTO assistant_day SELECT t.case_id,t.revision,?3,?4,unixepoch()+300 FROM client_terms t JOIN client_instruction i USING(case_id,revision)
+    WHERE t.case_id=?1 AND t.revision=(SELECT max(revision) FROM client_terms WHERE case_id=?1) AND i.decision='accept' AND t.revision=?2 AND ?3=coalesce((SELECT max(sequence) FROM client_date c WHERE c.case_id=t.case_id AND c.revision=t.revision),0)+1 AND ?3<=32 AND ?4 BETWEEN 1 AND 365
+    ON CONFLICT(case_id,revision,sequence) DO UPDATE SET day=excluded.day,expires=excluded.expires WHERE assistant_day.expires<=unixepoch()

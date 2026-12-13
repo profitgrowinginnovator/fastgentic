@@ -1,0 +1,1 @@
+{"seller":"{{bearer-sha256:secret-37}}","seller_firm":"{{bearer-sha256:secret-38}}","buyer_firm":"{{bearer-sha256:secret-36}}"}

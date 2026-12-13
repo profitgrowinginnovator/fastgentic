@@ -1,0 +1,1 @@
+SELECT case_id,revision,lender,buyer,deposit,fees,redemption,proceeds FROM settlement WHERE case_id=?1 AND revision=?2 AND lender=?3 AND buyer=?4 AND deposit=?5 AND fees=?6 AND redemption=?7 AND proceeds=?8

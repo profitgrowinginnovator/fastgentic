@@ -1,0 +1,1 @@
+SELECT q.case_id FROM question q JOIN allowed_attachment a ON a.document=q.subject WHERE q.case_id=?1 AND q.subject=?2 AND q.status='open' AND ?3 BETWEEN 1 AND 100 AND a.data_hex=?4

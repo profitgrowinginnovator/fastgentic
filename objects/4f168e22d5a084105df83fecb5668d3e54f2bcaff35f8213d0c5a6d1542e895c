@@ -1,0 +1,1 @@
+{"key_id":"development","manifest":{"abi":"fastgentic:runtime/application@0.1.0","capability":"artifacts","contract":"local.artifacts@1","max_grants":["fs:artifacts"],"schema":1,"sha256":"{{component:f320ec733a8edc01e12c8c7f961d0add6566223124a2052406bedfbbdc3846d8}}","tenant":"buyer-firm","valid_until_unix_ms":"{{expires_unix_ms}}"},"signature":"session-generated"}

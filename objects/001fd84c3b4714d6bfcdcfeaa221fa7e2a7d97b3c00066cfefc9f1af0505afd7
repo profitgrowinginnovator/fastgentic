@@ -1,0 +1,1 @@
+SELECT case_id,revision,price_pence FROM offer WHERE case_id=?1 AND case_id='FG-CONV-001' AND status='proposed' ORDER BY revision DESC LIMIT 1

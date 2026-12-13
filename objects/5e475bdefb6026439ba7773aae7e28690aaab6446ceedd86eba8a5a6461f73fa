@@ -1,0 +1,1 @@
+INSERT INTO gift_submission(case_id,revision,data_hex,digest) SELECT o.case_id,o.revision,?3,f.digest FROM offer o JOIN gift_fixture f ON f.data_hex=?3 WHERE o.case_id=?1 AND o.revision=?2 AND o.status='accepted' ON CONFLICT(case_id,revision) DO NOTHING

@@ -1,0 +1,1 @@
+SELECT * FROM buyer_decision_receipt WHERE case_id=?1 AND subject=?2 AND review_task=?3 AND revision=?4 AND evidence=?5 AND decision=?6 AND response_id=?7 AND decision_id=?8

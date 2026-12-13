@@ -1,0 +1,1 @@
+SELECT execution,revision,role,case_id,offer_revision,price_pence,expires FROM offer_request WHERE execution=?1 AND revision=?2 AND role=?3 AND case_id=?4 AND offer_revision=?5 AND price_pence=?6 AND expires=?7 AND closed=0

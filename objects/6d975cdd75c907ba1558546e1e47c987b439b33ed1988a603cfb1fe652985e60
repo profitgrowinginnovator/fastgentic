@@ -1,0 +1,1 @@
+INSERT INTO peer_offer_source SELECT ?1,?2,?3,?4 FROM active_deal d WHERE d.case_id=?1 AND d.revision=?2-1 AND ?3 BETWEEN 1 AND 100000000000 AND ?3<>d.price_pence AND NOT EXISTS(SELECT 1 FROM completion_event e WHERE e.case_id=?1 AND e.event IN ('withdrawn','exchanged')) AND NOT EXISTS(SELECT 1 FROM offer o WHERE o.case_id=?1 AND o.revision>=?2) ON CONFLICT DO NOTHING

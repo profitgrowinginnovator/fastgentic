@@ -1,0 +1,1 @@
+SELECT case_id,subject,review_task,revision,evidence,response_id,reason FROM seller_response_outbox WHERE case_id=?1 AND subject=?2 AND review_task=?3 AND revision=?4 AND evidence=?5 AND response_id=?6 AND reason=?7

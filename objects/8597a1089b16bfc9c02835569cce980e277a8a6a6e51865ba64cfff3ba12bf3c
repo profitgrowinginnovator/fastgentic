@@ -1,0 +1,1 @@
+UPDATE payment_hold SET verification=?4 WHERE case_id=?1 AND revision=?2 AND alert=?3 AND verification IS NULL AND length(?4)=64 AND ?4 NOT GLOB '*[^0-9a-f]*' AND EXISTS(SELECT 1 FROM active_deal d WHERE d.case_id=?1 AND d.revision=?2 AND NOT EXISTS(SELECT 1 FROM completion_event e WHERE e.case_id=?1 AND e.revision=?2 AND e.event='completed'))

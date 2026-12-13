@@ -1,0 +1,1 @@
+SELECT case_id,property,price,stage FROM listing WHERE case_id=?1 AND property=?2 AND price=?3 AND stage=?4

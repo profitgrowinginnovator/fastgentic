@@ -1,0 +1,1 @@
+INSERT INTO client_terms SELECT ?1,?2,?3,?4,?5 WHERE ?2=coalesce((SELECT max(revision) FROM client_terms WHERE case_id=?1),1)+1 ON CONFLICT DO NOTHING

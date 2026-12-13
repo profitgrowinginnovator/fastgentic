@@ -1,0 +1,2 @@
+SELECT case_id,revision,kind,evidence FROM shared_fact WHERE case_id=?1 AND revision=?2 AND kind='buyer_legal' AND evidence=?3
+ AND EXISTS(SELECT 1 FROM legal_lease l WHERE l.case_id=?1 AND l.revision=?2 AND l.kind='buyer_legal' AND l.evidence=?3 AND l.expires>=?4 AND ?4>(unixepoch()+1)*1000)

@@ -1,0 +1,1 @@
+SELECT case_id,revision,price_pence,'accepted' status FROM offer WHERE case_id=?1 AND (status='accepted' OR EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=offer.case_id AND a.revision=offer.revision AND a.price_pence=offer.price_pence)) ORDER BY revision DESC LIMIT 1

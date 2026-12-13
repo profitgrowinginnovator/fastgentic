@@ -1,0 +1,1 @@
+SELECT case_id,revision,digest,data_hex,task FROM gift_submission WHERE case_id=?1 AND revision=?2

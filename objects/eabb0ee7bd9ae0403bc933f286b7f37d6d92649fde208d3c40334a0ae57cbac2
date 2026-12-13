@@ -1,0 +1,1 @@
+SELECT a.case_id,COALESCE(s.revision,0) revision,COALESCE(s.price,0) price,COALESCE(s.redemption,0) redemption,COALESCE(s.proceeds,0) proceeds FROM assignment a LEFT JOIN seller_statement s USING(case_id) WHERE a.case_id=?1 ORDER BY s.revision DESC LIMIT 1

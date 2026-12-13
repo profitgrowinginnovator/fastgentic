@@ -1,0 +1,1 @@
+{"actor":"worker","workspace_deployment":"deployment.json","public":{"invoice.validate":["validate","invoice.validate@1"]},"components":["TaskActions@1","ExecutionStatus@1"]}

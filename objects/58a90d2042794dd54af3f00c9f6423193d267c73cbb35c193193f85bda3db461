@@ -1,0 +1,1 @@
+SELECT json_group_array(json_object('revision',revision,'event',status,'note',reason)) entries FROM (SELECT * FROM (SELECT revision,status,reason FROM enquiry_history WHERE case_id=?1 AND subject=?2 ORDER BY revision DESC LIMIT 16) ORDER BY revision) HAVING EXISTS(SELECT 1 FROM assignment WHERE case_id=?1)

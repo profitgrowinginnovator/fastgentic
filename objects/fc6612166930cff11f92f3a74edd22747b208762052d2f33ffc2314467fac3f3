@@ -1,0 +1,1 @@
+SELECT case_id,revision,digest,state FROM gift_disclosure WHERE case_id=?1 AND revision=?2 AND digest=?3 AND state IN ('revoked')

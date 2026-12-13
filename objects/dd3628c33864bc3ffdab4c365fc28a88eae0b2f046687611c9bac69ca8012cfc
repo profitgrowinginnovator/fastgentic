@@ -1,0 +1,4 @@
+INSERT INTO peer_date SELECT ?1,?2,?3,'seller',?4,?5,?6 FROM offer o JOIN proposal_receipt r USING(case_id,revision,price_pence)
+      WHERE o.case_id=?1 AND o.revision=?2 AND r.proposal_id=?3 AND o.status='accepted'
+      AND o.revision=(SELECT max(revision) FROM offer WHERE case_id=?1)
+      AND ?4>coalesce((SELECT max(sequence) FROM peer_date WHERE case_id=?1 AND revision=?2 AND role='seller'),0) ON CONFLICT DO NOTHING

@@ -1,0 +1,2 @@
+SELECT case_id,revision,digest,state FROM gift_disclosure WHERE case_id=?1 AND revision=?2 AND digest=?3 AND state IN ('approved') AND expires>unixepoch() AND EXISTS(SELECT 1 FROM offer o JOIN funding_evidence f USING(case_id,revision) WHERE o.case_id=?1 AND o.revision=?2
+    AND o.status='accepted' AND f.source='gift' AND f.evidence IS NULL AND NOT EXISTS(SELECT 1 FROM funding_agreement a WHERE a.case_id=o.case_id AND a.revision>o.revision))

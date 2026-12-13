@@ -1,0 +1,1 @@
+SELECT o.revision accepted_revision,o.price_pence accepted_price,t.revision proposed_revision,t.price_pence proposed_price FROM offer o JOIN client_terms t USING(case_id) WHERE o.case_id=?1 AND o.status='accepted' AND t.revision>o.revision AND t.revision=(SELECT max(revision) FROM client_terms WHERE case_id=?1)

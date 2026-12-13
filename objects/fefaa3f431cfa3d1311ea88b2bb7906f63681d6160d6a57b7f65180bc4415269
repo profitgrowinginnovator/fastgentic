@@ -1,0 +1,1 @@
+{"buyer":{"actor":"buyer-lawyer","case_id":"FG-CONV-001","enabled":true,"publicKey":"{{key:key-8:public-pem}}"},"seller":{"actor":"seller-lawyer","case_id":"FG-CONV-001","enabled":true,"publicKey":"{{key:key-10:public-pem}}"},"readiness":{"buyer":"{{key:key-3:public-pem}}","seller":"{{key:key-12:public-pem}}"}}

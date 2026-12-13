@@ -1,0 +1,6 @@
+
+SELECT r.version,r.digest,src.digest AS original,r.content FROM contract_reference r
+JOIN case_source src ON src.case_id=r.case_id AND src.document='draft-contract' AND src.version=1
+WHERE r.case_id=?1 AND r.version=?2 AND
+(r.version=1 OR EXISTS (SELECT 1 FROM question q WHERE q.case_id=r.case_id
+ AND q.subject='extension-certificate' AND length(q.review_task)>0))

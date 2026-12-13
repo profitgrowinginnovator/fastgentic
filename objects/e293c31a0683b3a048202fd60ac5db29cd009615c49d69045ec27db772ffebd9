@@ -1,0 +1,4 @@
+INSERT INTO buyer_decision_receipt SELECT ?1,?2,?3,?4,?5,?6,?7,?8 FROM question
+ WHERE case_id=?1 AND subject=?2 AND review_task=?3 AND revision=?4 AND evidence=?5 AND status='authorised'
+ AND EXISTS(SELECT 1 FROM seller_response_outbox WHERE case_id=?1 AND subject=?2 AND review_task=?3 AND revision=?4 AND evidence=?5 AND response_id=?7)
+ AND EXISTS(SELECT 1 FROM artifact WHERE case_id=?1 AND document=?2 AND digest=?5) ON CONFLICT DO NOTHING
