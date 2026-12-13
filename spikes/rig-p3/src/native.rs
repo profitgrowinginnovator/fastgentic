@@ -131,6 +131,25 @@ where
     F: FnOnce(SecretReference) -> Fut,
     Fut: std::future::Future<Output = Result<String, ModelError>>,
 {
+    chat_before_tracked(
+        profile, authority, request, endpoint, resolve, deadline, None,
+    )
+    .await
+}
+
+pub(crate) async fn chat_before_tracked<F, Fut>(
+    profile: &Profile,
+    authority: (&Grant, &str, &Scope),
+    request: &ChatRequest,
+    endpoint: &Endpoint,
+    resolve: F,
+    deadline: tokio::time::Instant,
+    attempted: Option<Arc<AtomicBool>>,
+) -> Result<ChatResult, ModelError>
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
     let (grant, actor, scope) = authority;
     profile.authorize_chat(grant, actor, scope, request)?;
     if tokio::time::Instant::now() >= deadline {
@@ -166,6 +185,7 @@ where
     let transport = BoundedTransport {
         client: http,
         exceeded: exceeded.clone(),
+        attempted,
     };
     let model = match profile.provider {
         Provider::OpenaiCompatible => {

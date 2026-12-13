@@ -20,6 +20,7 @@ mod tests;
 pub struct BoundedTransport {
     pub client: Client,
     pub exceeded: Arc<AtomicBool>,
+    pub attempted: Option<Arc<AtomicBool>>,
 }
 fn unavailable(message: &'static str) -> Error {
     Error::instance(std::io::Error::other(message))
@@ -41,12 +42,19 @@ impl HttpClientExt for BoundedTransport {
                 this.exceeded.store(true, Ordering::SeqCst);
                 return Err(unavailable("model request exceeds its byte budget"));
             }
-            let mut response = this
+            let request = this
                 .client
                 .request(parts.method, parts.uri.to_string())
                 .headers(parts.headers)
                 .body(body)
-                .send()
+                .build()
+                .map_err(Error::instance)?;
+            if let Some(attempted) = &this.attempted {
+                attempted.store(true, Ordering::SeqCst);
+            }
+            let mut response = this
+                .client
+                .execute(request)
                 .await
                 .map_err(Error::instance)?;
             if response
@@ -106,12 +114,19 @@ impl HttpClientExt for BoundedTransport {
                 this.exceeded.store(true, Ordering::SeqCst);
                 return Err(unavailable("model request exceeds its byte budget"));
             }
-            let response = this
+            let request = this
                 .client
                 .request(parts.method, parts.uri.to_string())
                 .headers(parts.headers)
                 .body(body)
-                .send()
+                .build()
+                .map_err(Error::instance)?;
+            if let Some(attempted) = &this.attempted {
+                attempted.store(true, Ordering::SeqCst);
+            }
+            let response = this
+                .client
+                .execute(request)
                 .await
                 .map_err(Error::instance)?;
             if response

@@ -3,7 +3,7 @@
 //! nor an endpoint can be supplied in the caller's model request.
 use crate::native::{Endpoint, chat_before};
 use fastgentic_provider_contracts::model::{
-    AdapterChatRequest, Capability, ChatReply, Grant, ModelError, Profile, Provider,
+    AdapterChatRequest, Capability, ChatReply, ChatRequest, Grant, ModelError, Profile, Provider,
     SecretReference,
 };
 use std::{
@@ -128,6 +128,68 @@ async fn request(stream: &mut TcpStream) -> std::io::Result<([u8; 64], Vec<u8>)>
     let mut bytes = vec![0; size];
     stream.read_exact(&mut bytes).await?;
     Ok((token, bytes))
+}
+
+/// Same authenticated, bounded chat wire with a trusted native backend. The
+/// deployment profile remains an authorization/budget ceiling, not a fallback.
+pub async fn serve_one_backend<F, Reply>(
+    mut stream: TcpStream,
+    binding: &Binding,
+    execute: F,
+) -> std::io::Result<()>
+where
+    F: FnOnce(ChatRequest) -> Reply,
+    Reply: Future<Output = ChatReply>,
+{
+    if !stream.local_addr()?.ip().is_loopback() || !stream.peer_addr()?.ip().is_loopback() {
+        return Err(std::io::Error::other(
+            "model service requires loopback transport",
+        ));
+    }
+    let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
+        .await
+        .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
+    let authorized = (|| {
+        if !authenticates(&binding.token, &token) {
+            return Err(ModelError::Denied);
+        }
+        let call: AdapterChatRequest =
+            rig_core::serde_json::from_slice(&bytes).map_err(|_| ModelError::InvalidRequest)?;
+        if call.schema_version != 1 {
+            return Err(ModelError::InvalidRequest);
+        }
+        binding
+            .profile
+            .authorize_chat(&binding.grant, &call.actor, &call.scope, &call.request)?;
+        Ok(call.request)
+    })();
+    let reply = match authorized {
+        Err(code) => ChatReply::Rejected { code },
+        Ok(call) => tokio::time::timeout(
+            Duration::from_millis(u64::from(binding.profile.timeout_ms) + 100),
+            execute(call),
+        )
+        .await
+        .unwrap_or(ChatReply::UnknownEffect {
+            code: ModelError::Timeout,
+        }),
+    };
+    send_reply(&mut stream, &reply).await
+}
+
+async fn send_reply(stream: &mut TcpStream, reply: &ChatReply) -> std::io::Result<()> {
+    let bytes = rig_core::serde_json::to_vec(reply)
+        .map_err(|_| std::io::Error::other("model reply encoding failed"))?;
+    if bytes.len() > REPLY_LIMIT {
+        return Err(std::io::Error::other("model reply exceeds its byte budget"));
+    }
+    tokio::time::timeout(Duration::from_secs(2), async {
+        stream.write_u32(bytes.len() as u32).await?;
+        stream.write_all(&bytes).await?;
+        stream.shutdown().await
+    })
+    .await
+    .map_err(|_| std::io::Error::other("model reply deadline exceeded"))?
 }
 
 /// Exactly one bounded operation per connection; no retry or redirect carrier.
@@ -283,16 +345,5 @@ where
             }
         }
     };
-    let bytes = rig_core::serde_json::to_vec(&reply)
-        .map_err(|_| std::io::Error::other("model reply encoding failed"))?;
-    if bytes.len() > REPLY_LIMIT {
-        return Err(std::io::Error::other("model reply exceeds its byte budget"));
-    }
-    tokio::time::timeout(Duration::from_secs(2), async {
-        stream.write_u32(bytes.len() as u32).await?;
-        stream.write_all(&bytes).await?;
-        stream.shutdown().await
-    })
-    .await
-    .map_err(|_| std::io::Error::other("model reply deadline exceeded"))?
+    send_reply(&mut stream, &reply).await
 }

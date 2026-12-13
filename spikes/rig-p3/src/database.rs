@@ -1,17 +1,23 @@
 //! Native SDK composition of signed configuration/identity/SQL and Vault JWT.
 //! Callbacks are trusted deployment routes, never worker-supplied projections.
 //! This does not configure or package the standalone adapter's production mode.
-use crate::{native::chat_before, native_service::EndpointRegistry};
+use crate::{native::chat_before_tracked, native_service::EndpointRegistry};
 use fastgentic_provider_contracts::{
     ConfigError, RuntimeConfigGrant,
-    model::{Capability, ChatRequest, ChatResult, Grant, ModelError},
+    model::{Capability, ChatReply, ChatRequest, ChatResult, Grant, ModelError},
     value_secrets::RuntimeGrant,
 };
 use fastgentic_value_secrets::{
     Error, VaultTransit, configuration, model, records, workload::JwtLogin,
 };
 use rig_core::serde_json::Value;
-use std::time::Duration;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 /// Operator-owned bindings and independently authorized runtime grants. None
 /// are deserialized from an untrusted model operation. No credential is retained.
@@ -30,6 +36,46 @@ pub struct Bindings<'a> {
 }
 
 impl Bindings<'_> {
+    /// Serve the existing authenticated signed-carrier wire with this backend.
+    /// Startup must load the deployment ceiling from trusted configuration;
+    /// every operation still refreshes its actual profile from the database.
+    pub async fn serve_one<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        stream: tokio::net::TcpStream,
+        binding: &crate::native_service::Binding,
+        config_key: &str,
+        sql: S,
+        authenticate: A,
+        assertion: J,
+    ) -> std::io::Result<()>
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
+        let grant = &binding.grant;
+        if grant.actor != self.actor
+            || grant.scope != self.config_grant.scope
+            || grant.actor != self.model_grant.actor
+            || grant.scope != self.model_grant.scope
+            || grant.profiles != self.model_grant.profiles
+            || grant.capabilities != self.model_grant.capabilities
+            || grant.secret_handles != self.model_grant.secret_handles
+            || self.lookup_timeout_ms > binding.profile.timeout_ms
+        {
+            return Err(std::io::Error::other(
+                "model backend and carrier bindings disagree",
+            ));
+        }
+        crate::native_service::serve_one_backend(stream, binding, |request| async move {
+            self.chat_reply(config_key, &request, sql, authenticate, assertion)
+                .await
+        })
+        .await
+    }
     /// One inference attempt. Profile lookup, identity, SQL, workload login and
     /// inference share an absolute deadline. A shorter resolved profile timeout
     /// includes time already spent looking it up. No inline/cached fallback.
@@ -37,9 +83,65 @@ impl Bindings<'_> {
         &self,
         config_key: &str,
         request: &ChatRequest,
+        sql: S,
+        authenticate: A,
+        assertion: J,
+    ) -> Result<ChatResult, ModelError>
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
+        self.chat_tracked(config_key, request, sql, authenticate, assertion, None)
+            .await
+    }
+
+    /// Preserve a known pre-inference rejection versus an attempted, uncertain
+    /// external effect. Neither classification permits automatic inference retry.
+    pub async fn chat_reply<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        config_key: &str,
+        request: &ChatRequest,
+        sql: S,
+        authenticate: A,
+        assertion: J,
+    ) -> ChatReply
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
+        let attempted = Arc::new(AtomicBool::new(false));
+        match self
+            .chat_tracked(
+                config_key,
+                request,
+                sql,
+                authenticate,
+                assertion,
+                Some(attempted.clone()),
+            )
+            .await
+        {
+            Ok(result) => ChatReply::Completed { result },
+            Err(code) if attempted.load(Ordering::SeqCst) => ChatReply::UnknownEffect { code },
+            Err(code) => ChatReply::Rejected { code },
+        }
+    }
+    async fn chat_tracked<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        config_key: &str,
+        request: &ChatRequest,
         mut sql: S,
         mut authenticate: A,
         assertion: J,
+        attempted: Option<Arc<AtomicBool>>,
     ) -> Result<ChatResult, ModelError>
     where
         S: FnMut(Value) -> Sql,
@@ -74,7 +176,7 @@ impl Bindings<'_> {
             let endpoint = self.endpoints.select(&profile)?;
             let deadline =
                 deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
-            chat_before(
+            chat_before_tracked(
                 &profile,
                 (self.model_grant, self.actor, &self.config_grant.scope),
                 request,
@@ -101,6 +203,7 @@ impl Bindings<'_> {
                         .map_err(|_| ModelError::Unavailable)
                 },
                 deadline,
+                attempted,
             )
             .await
         })

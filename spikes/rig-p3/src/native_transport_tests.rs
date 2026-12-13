@@ -44,11 +44,33 @@ fn transport() -> BoundedTransport {
             .build()
             .unwrap(),
         exceeded: Arc::new(AtomicBool::new(false)),
+        attempted: None,
     }
 }
 fn chunk(text: &str, finish: Option<&str>) -> String {
     let value = rig_core::serde_json::json!({"id":"stream-fixture","object":"chat.completion.chunk","created":1,"model":"stream-fixture","choices":[{"index":0,"delta":{"content":text},"finish_reason":finish}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}});
     format!("data: {value}\n\n")
+}
+
+#[tokio::test]
+async fn invalid_request_builds_never_mark_an_inference_attempt() {
+    for streaming in [false, true] {
+        let attempted = Arc::new(AtomicBool::new(false));
+        let mut transport = transport();
+        transport.attempted = Some(attempted.clone());
+        let request = Request::builder()
+            .method("POST")
+            .uri("/relative")
+            .body(Bytes::new())
+            .unwrap();
+        let rejected = if streaming {
+            transport.send_streaming(request).await.is_err()
+        } else {
+            transport.send::<_, Bytes>(request).await.is_err()
+        };
+        assert!(rejected);
+        assert!(!attempted.load(Ordering::SeqCst));
+    }
 }
 
 #[tokio::test]

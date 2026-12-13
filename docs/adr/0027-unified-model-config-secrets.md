@@ -16,6 +16,12 @@ real signed SQLite/PostgreSQL tests qualify both profile and secret authorizatio
 Standalone production backend loading and a single signed-worker test covering
 the complete composition remain required. See the [SDK qualification record](../evidence/pr20-add/model-boundary/database-sdk.md).
 
+The database SDK also serves the existing authenticated carrier wire, with
+matching deployment grants/ceilings and precise pre-inference rejection versus
+attempted-HTTP uncertainty. Real framed TCP/Rig/Vault tests and both existing
+signed P3 development-backend regressions pass. Production loading and the whole
+signed-worker database-backed integration remain open; see the [carrier record](../evidence/pr20-add/model-boundary/database-carrier.md).
+
 The native `value-secrets::model::resolve` path connects named model profiles to
 the schema-2 signed SQL configuration binding. It checks actor, full scope,
 profile and operation grants before dispatch, then validates the selected typed

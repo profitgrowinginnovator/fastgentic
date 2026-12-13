@@ -3,13 +3,16 @@
 #![cfg(feature = "http-tls")]
 use fastgentic_provider_contracts::{
     ConfigRecord, ConfigScope, ConfigState, RuntimeConfigGrant, Scope,
-    model::{Capability, ChatRequest, Grant, ModelError, Profile, Provider},
+    model::{
+        AdapterChatRequest, Capability, ChatReply, ChatRequest, Grant, ModelError, Profile,
+        Provider,
+    },
     value_secrets::RuntimeGrant,
 };
 use fastgentic_rig_p3_probe::{
     database::Bindings,
     native::Endpoint,
-    native_service::{EndpointRegistry, RegisteredEndpoint},
+    native_service::{Binding, EndpointRegistry, RegisteredEndpoint},
 };
 use fastgentic_value_secrets::{
     Error, Operation, VaultTransit, configuration, model, records, workload::JwtLogin,
@@ -18,7 +21,7 @@ use rig_core::serde_json::{Value, json};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
 };
 
 #[tokio::test]
@@ -27,7 +30,7 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
     let address = listener.local_addr().unwrap();
     let server = tokio::spawn(async move {
         tokio::time::timeout(Duration::from_secs(10), async move {
-            for expected in ["database-model-1", "database-model-2"] {
+            for (index, expected) in ["database-model-1", "database-model-2", "database-model-1"].into_iter().enumerate() {
                 let (mut socket, _) = listener.accept().await.unwrap();
                 let mut bytes = Vec::new();
                 while !bytes.ends_with(b"\r\n\r\n") {
@@ -44,6 +47,10 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
                 let request: Value = rig_core::serde_json::from_slice(&body).unwrap();
                 assert_eq!(request["model"], expected);
                 assert_eq!(request["max_tokens"], 64);
+                if index == 2 {
+                    socket.write_all(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.unwrap();
+                    continue;
+                }
                 let body = json!({"id":"database-fixture","object":"chat.completion","created":1,
                     "model":expected,"choices":[{"index":0,"message":{"role":"assistant","content":"approved"},"finish_reason":"stop"}],
                     "usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string();
@@ -121,7 +128,7 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
     let required = model::permission(&scope, "model.review", "review").unwrap();
     // Denied identity, SQL outage, removed/missing profile and elapsed lookup
     // budgets must never issue inference or request a workload assertion.
-    for scenario in 0..7 {
+    for scenario in 0..11 {
         let profile = Profile {
             schema_version: 1,
             name: "review".into(),
@@ -150,16 +157,30 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
             },
             version: if scenario == 6 { 2 } else { 1 },
             state: ConfigState::Value {
-                value: rig_core::serde_json::to_value(profile).unwrap(),
+                value: rig_core::serde_json::to_value(&profile).unwrap(),
             },
         };
         let reply = json!({"results":[{"rows":[[
             rig_core::serde_json::to_string(&record.scope).unwrap(),record.key,record.version,"value",rig_core::serde_json::to_string(&record).unwrap()
         ]]}]});
-        let result = bindings.chat("model.review", &request,
+        let mut ceiling = profile.clone();
+        ceiling.model = "never-use-inline-fallback".into();
+        ceiling.timeout_ms = 1000;
+        let carrier = Binding {
+            profile: ceiling,
+            grant: model_grant.clone(),
+            endpoint: endpoints.select(&profile).unwrap().clone(),
+            token: [b'a'; 64],
+        };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let carrier_address = listener.local_addr().unwrap();
+        let serving = async {
+            let (stream, _) = listener.accept().await.unwrap();
+            bindings.serve_one(stream, &carrier, "model.review",
             |query| {
                 let reply=reply.clone();
                 async move {
+                    assert!(scenario < 8, "unauthorized carrier reached SQL");
                     assert_ne!(scenario,0,"denied identity reached SQL");
                     assert_eq!(query["schema_version"],2);
                     if scenario==1 { return Err(Error::Unavailable); }
@@ -170,6 +191,7 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
                 }
             },
             |query| {
+                assert!(scenario < 8, "unauthorized carrier reached identity");
                 assert_eq!(query,json!({"op":"authorize","scopes":[required]}));
                 let required=required.clone();
                 async move {
@@ -179,10 +201,61 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
                 }
             },
             || async { panic!("anonymous profile requested a workload assertion") },
-        ).await;
+            ).await
+        };
+        let calling = async {
+            let mut stream = TcpStream::connect(carrier_address).await.unwrap();
+            let mut call = AdapterChatRequest {
+                schema_version: 1,
+                actor: "runtime".into(),
+                scope: scope.clone(),
+                request: request.clone(),
+            };
+            if scenario == 9 {
+                call.actor = "foreign".into();
+            }
+            if scenario == 10 {
+                call.scope.tenant = "foreign".into();
+            }
+            let bytes = rig_core::serde_json::to_vec(&call).unwrap();
+            stream
+                .write_all(if scenario == 8 {
+                    &[b'b'; 64]
+                } else {
+                    &carrier.token
+                })
+                .await
+                .unwrap();
+            stream.write_u32(bytes.len() as u32).await.unwrap();
+            stream.write_all(&bytes).await.unwrap();
+            let size = stream.read_u32().await.unwrap() as usize;
+            assert!(size <= 1024 * 1024);
+            let mut bytes = vec![0; size];
+            stream.read_exact(&mut bytes).await.unwrap();
+            rig_core::serde_json::from_slice::<ChatReply>(&bytes).unwrap()
+        };
+        let (served, outcome) = tokio::join!(serving, calling);
+        served.unwrap();
+        let result = match outcome {
+            ChatReply::Completed { result } => Ok(result),
+            ChatReply::Rejected { code } => {
+                assert!(
+                    !(5..8).contains(&scenario),
+                    "a dispatched model failure cannot be a known rejection"
+                );
+                Err(code)
+            }
+            ChatReply::UnknownEffect { code } => {
+                assert_eq!(
+                    scenario, 7,
+                    "pre-inference rejection cannot be an uncertain model effect"
+                );
+                Err(code)
+            }
+        };
         match scenario {
-            0 => assert!(matches!(result, Err(ModelError::Denied))),
-            1 => assert!(matches!(result, Err(ModelError::Unavailable))),
+            0 | 8..=10 => assert!(matches!(result, Err(ModelError::Denied))),
+            1 | 7 => assert!(matches!(result, Err(ModelError::Unavailable))),
             2 => assert!(matches!(result, Err(ModelError::InvalidProfile))),
             3 | 4 => assert!(matches!(result, Err(ModelError::Timeout))),
             _ => {

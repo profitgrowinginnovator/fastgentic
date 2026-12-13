@@ -7,13 +7,16 @@ use base64::{
 };
 use fastgentic_provider_contracts::{
     ConfigRecord, ConfigScope, ConfigState, RuntimeConfigGrant, Scope,
-    model::{Capability, ChatRequest, Grant, ModelError, Profile, Provider, SecretReference},
+    model::{
+        AdapterChatRequest, Capability, ChatReply, ChatRequest, Grant, ModelError, Profile,
+        Provider, SecretReference,
+    },
     value_secrets::{Metadata, RuntimeGrant, State},
 };
 use fastgentic_rig_p3_probe::{
     database::Bindings,
     native::Endpoint,
-    native_service::{EndpointRegistry, RegisteredEndpoint},
+    native_service::{Binding, EndpointRegistry, RegisteredEndpoint},
 };
 use fastgentic_value_secrets::{
     Error, Operation, VaultTransit, configuration, identity, model, records, workload::JwtLogin,
@@ -30,7 +33,7 @@ use std::{
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
 };
 use zeroize::Zeroizing;
 
@@ -312,7 +315,7 @@ async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() 
         },
         version: 1,
         state: ConfigState::Value {
-            value: rig_core::serde_json::to_value(profile).unwrap(),
+            value: rig_core::serde_json::to_value(&profile).unwrap(),
         },
     };
     let config_reply = json!({"results":[{"rows":[[rig_core::serde_json::to_string(&record.scope).unwrap(),record.key,1,"value",rig_core::serde_json::to_string(&record).unwrap()]]}]});
@@ -324,9 +327,19 @@ async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() 
     };
     let profile_permission = model::permission(&scope, "model.review", "review").unwrap();
     let secret_permission = identity::permission(&scope, "model-key").unwrap();
+    let carrier = Binding {
+        profile: profile.clone(),
+        grant: model_grant.clone(),
+        endpoint: endpoints.select(&profile).unwrap().clone(),
+        token: [b'a'; 64],
+    };
     for scenario in 0..3 {
         let envelope = &envelopes[scenario.min(1)];
-        let result=bindings.chat("model.review",&request,
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let carrier_address = listener.local_addr().unwrap();
+        let serving = async {
+            let (stream, _) = listener.accept().await.unwrap();
+            bindings.serve_one(stream, &carrier, "model.review",
             |query|std::future::ready(Ok(match query["statements"][0]["statement"].as_str().unwrap() {
                 "configuration_get"=>config_reply.clone(),
                 "values_revision"=>json!({"results":[{"rows":[[envelope.metadata.version,envelope.metadata.version,"present"]]}]}),
@@ -338,11 +351,39 @@ async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() 
                 std::future::ready(if scenario==2&&permission==secret_permission {Err(Error::Denied)} else {Ok(json!({"contract_version":1,"actor":"runtime","tenant":"firm","scopes":[permission],"expires_unix_ms":now()*1000+30_000}))})
             },
             ||async {assert_ne!(scenario,2,"revoked identity requested assertion");Ok(assertion(&signing))},
-        ).await;
+            ).await
+        };
+        let calling = async {
+            let mut stream = TcpStream::connect(carrier_address).await.unwrap();
+            let call = AdapterChatRequest {
+                schema_version: 1,
+                actor: "runtime".into(),
+                scope: scope.clone(),
+                request: request.clone(),
+            };
+            let bytes = rig_core::serde_json::to_vec(&call).unwrap();
+            stream.write_all(&carrier.token).await.unwrap();
+            stream.write_u32(bytes.len() as u32).await.unwrap();
+            stream.write_all(&bytes).await.unwrap();
+            let size = stream.read_u32().await.unwrap() as usize;
+            assert!(size <= 1024 * 1024);
+            let mut bytes = vec![0; size];
+            stream.read_exact(&mut bytes).await.unwrap();
+            rig_core::serde_json::from_slice::<ChatReply>(&bytes).unwrap()
+        };
+        let (served, result) = tokio::join!(serving, calling);
+        served.unwrap();
         if scenario == 2 {
-            assert!(matches!(result, Err(ModelError::Denied)));
+            assert!(matches!(
+                result,
+                ChatReply::Rejected {
+                    code: ModelError::Denied
+                }
+            ));
         } else {
-            let result = result.unwrap();
+            let ChatReply::Completed { result } = result else {
+                panic!("configured model did not complete");
+            };
             assert_eq!(result.text, "approved");
             assert_eq!(result.usage.output_tokens, Some(2));
             for credential in fixture_credentials {
