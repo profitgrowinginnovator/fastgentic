@@ -67,7 +67,7 @@ async fn discovery_refreshes_profiles_but_never_credentials_or_inference() {
                 &endpoints,
                 || async {
                     assert!(
-                        ![1, 2, 3, 4, 9, 10].contains(&scenario),
+                        ![1, 2, 3, 4, 10].contains(&scenario),
                         "unauthorized discovery refreshed a profile"
                     );
                     if scenario == 5 {
@@ -86,7 +86,13 @@ async fn discovery_refreshes_profiles_but_never_credentials_or_inference() {
                     }
                     Ok(profile)
                 },
-                |_| async { panic!("discovery resolved a credential") },
+                |_| async move {
+                    assert_eq!(
+                        scenario, 9,
+                        "discovery/denied request resolved a credential"
+                    );
+                    Err(ModelError::Denied)
+                },
             )
             .await
             .unwrap();
@@ -100,7 +106,7 @@ async fn discovery_refreshes_profiles_but_never_credentials_or_inference() {
             4 => request["request"]["endpoint"] = json!("http://169.254.169.254/"),
             9 | 10 => {
                 request.as_object_mut().unwrap().remove("capabilities");
-                request["request"] = json!({"schema_version":1,"operation":"stream","profile":"review","prompt":"unsupported signed stream","max_output_tokens":32});
+                request["request"] = json!({"schema_version":1,"operation":"stream","profile":"review","prompt":"credentialed signed stream","max_output_tokens":32});
                 if scenario == 10 {
                     request["actor"] = json!("foreign");
                 }
@@ -128,7 +134,7 @@ async fn discovery_refreshes_profiles_but_never_credentials_or_inference() {
             let typed: DiscoveryReply = rig_core::serde_json::from_value(reply.clone()).unwrap();
             assert!(matches!(typed, DiscoveryReply::Discovered { .. }));
             assert_eq!(reply["result"]["model"], "refreshed-model");
-            assert_eq!(reply["result"]["available"], json!(["chat"]));
+            assert_eq!(reply["result"]["available"], json!(["chat", "stream"]));
             assert_eq!(
                 reply["result"]["declared"],
                 json!(["chat", "stream", "tools"])
@@ -142,7 +148,6 @@ async fn discovery_refreshes_profiles_but_never_credentials_or_inference() {
                     4 => "invalid-request",
                     5 | 8 => "invalid-profile",
                     6 => "timeout",
-                    9 => "unsupported-capability",
                     _ => "denied",
                 }
             );

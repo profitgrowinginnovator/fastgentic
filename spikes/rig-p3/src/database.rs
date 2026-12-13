@@ -117,8 +117,14 @@ impl Bindings<'_> {
                             .await,
                     ),
                     BackendRequest::Stream(request) => BackendReply::Stream(
-                        self.stream_reply(selection.0, &request, sql, authenticate)
-                            .await,
+                        self.stream_reply_with_credentials(
+                            selection.0,
+                            &request,
+                            sql,
+                            authenticate,
+                            assertion,
+                        )
+                        .await,
                     ),
                     BackendRequest::Structured(request) => {
                         match selection.1.get(&request.schema_binding) {
@@ -258,20 +264,43 @@ impl Bindings<'_> {
             Err(code) => StructuredReply::Rejected { code },
         }
     }
-    /// Anonymous text streams refresh their signed profile/identity but do not
-    /// consume a model credential, Vault session or workload assertion.
+    /// Compatibility helper for callers with no workload assertion delivery.
+    /// Anonymous calls consume no assertion; credentialed profiles fail closed.
     pub async fn stream_reply<S, Sql, A, Auth>(
         &self,
         config_key: &str,
         request: &fastgentic_provider_contracts::model::StreamRequest,
-        mut sql: S,
-        mut authenticate: A,
+        sql: S,
+        authenticate: A,
     ) -> fastgentic_provider_contracts::model::StreamReply
     where
         S: FnMut(Value) -> Sql,
         Sql: Future<Output = Result<Value, Error>>,
         A: FnMut(Value) -> Auth,
         Auth: Future<Output = Result<Value, Error>>,
+    {
+        self.stream_reply_with_credentials(config_key, request, sql, authenticate, || async {
+            Err(Error::Denied)
+        })
+        .await
+    }
+    /// Refresh profile/identity and resolve only its permitted credential under
+    /// one deadline. Anonymous profiles consume no workload assertion.
+    pub async fn stream_reply_with_credentials<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        config_key: &str,
+        request: &fastgentic_provider_contracts::model::StreamRequest,
+        mut sql: S,
+        mut authenticate: A,
+        assertion: J,
+    ) -> fastgentic_provider_contracts::model::StreamReply
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
         use fastgentic_provider_contracts::model::StreamReply;
         if !(100..=120_000).contains(&self.lookup_timeout_ms)
@@ -319,12 +348,33 @@ impl Bindings<'_> {
             Err(code) => return StreamReply::Rejected { code },
         };
         let deadline = deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
-        crate::stream::collect_before(
+        crate::stream::collect_with_credentials_before(
             &profile,
             (self.model_grant, self.actor, &self.config_grant.scope),
             request,
             endpoint,
             &crate::native_service::stream_id(),
+            |reference| async move {
+                if reference.scope != self.config_grant.scope {
+                    return Err(ModelError::Denied);
+                }
+                let value = self
+                    .secrets
+                    .resolve_with_workload_identity(
+                        self.actor,
+                        &reference.name,
+                        (self.secret_grant, self.decryption_grant),
+                        (self.key_provider, self.workload_login, assertion),
+                        &mut sql,
+                        &mut authenticate,
+                    )
+                    .await
+                    .map_err(model_error)?
+                    .ok_or(ModelError::Unavailable)?;
+                std::str::from_utf8(&value)
+                    .map(str::to_owned)
+                    .map_err(|_| ModelError::Unavailable)
+            },
             deadline,
         )
         .await

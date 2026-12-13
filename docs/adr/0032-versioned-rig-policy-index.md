@@ -1,6 +1,7 @@
 # ADR 0032: versioned Rig embeddings and policy-index migration
 
-Status: implemented; signed P3 integration qualification in progress.
+Status: implemented and locally qualified through real signed P3 components; see
+[the executed qualification](../evidence/pr20-add/model-boundary/embeddings-rag.md).
 
 The existing local policy index pins an Ollama model and 384 dimensions. Its
 source and stored indexes remain intact. A separate signed P3 provider implements

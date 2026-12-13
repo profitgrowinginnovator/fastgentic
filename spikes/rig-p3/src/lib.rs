@@ -12,4 +12,6 @@ mod native_transport;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod stream;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
+mod stream_secrets;
+#[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod structured;

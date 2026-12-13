@@ -55,3 +55,7 @@ The expanded signed-route head needs its own full hosted checks. Full website
 platform support, credentialed streaming, tools, protected continuations,
 embeddings and public demo/package migration are not established by this slice.
 Addendum 5 remains in `prs/`.
+
+Follow-up: scoped credentialed streams are now qualified separately through the
+same signed carrier and schema-3 process. See [credentialed streaming](streaming-credentialed.md).
+The credential refusal above records this earlier anonymous-only slice.

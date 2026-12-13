@@ -272,9 +272,6 @@ where
                 &call.scope,
                 &call.request,
             )?;
-            if binding.profile.secret_reference.is_some() {
-                return Err(ModelError::UnsupportedCapability);
-            }
             Ok(call.request)
         })();
         let reply = match authorized {
@@ -594,9 +591,6 @@ where
                     &call.scope,
                     &call.request,
                 )?;
-                if binding.profile.secret_reference.is_some() {
-                    return Err(ModelError::UnsupportedCapability);
-                }
                 let started = tokio::time::Instant::now();
                 let deadline =
                     started + Duration::from_millis(u64::from(binding.profile.timeout_ms));
@@ -621,12 +615,13 @@ where
             match authorized {
                 Err(code) => fastgentic_provider_contracts::model::StreamReply::Rejected { code },
                 Ok((profile, endpoint, deadline)) => {
-                    crate::stream::collect_before(
+                    crate::stream::collect_with_credentials_before(
                         &profile,
                         (&binding.grant, &call.actor, &call.scope),
                         &call.request,
                         endpoint,
                         &stream_id(),
+                        resolve,
                         deadline,
                     )
                     .await
@@ -738,11 +733,7 @@ where
                     if !schemas.is_empty() {
                         modes.insert(Capability::Structured);
                     }
-                    if binding.profile.secret_reference.is_none()
-                        && profile.secret_reference.is_none()
-                    {
-                        modes.insert(Capability::Stream);
-                    }
+                    modes.insert(Capability::Stream);
                     modes
                 },
             )

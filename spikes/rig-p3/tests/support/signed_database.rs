@@ -306,30 +306,49 @@ async fn start_adapter(path: &Path) -> (tokio::process::Child, tokio::task::Join
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_worker_database_identity_key_and_rig_rotate_without_replaying_effects() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false, false, false))
-        .await
-        .expect("complete signed model database qualification deadline");
+    tokio::time::timeout(
+        Duration::from_secs(600),
+        exercise(false, false, false, false),
+    )
+    .await
+    .expect("complete signed model database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_structured_database_profile_and_credential_rotation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(true, false, false))
-        .await
-        .expect("complete signed structured database qualification deadline");
+    tokio::time::timeout(
+        Duration::from_secs(600),
+        exercise(true, false, false, false),
+    )
+    .await
+    .expect("complete signed structured database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_stream_database_profile_rotation_and_revocation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false, true, false))
-        .await
-        .expect("complete signed stream database qualification deadline");
+    tokio::time::timeout(
+        Duration::from_secs(600),
+        exercise(false, true, false, false),
+    )
+    .await
+    .expect("complete signed stream database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_embeddings_database_profile_and_credential_rotation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false, false, true))
+    tokio::time::timeout(
+        Duration::from_secs(600),
+        exercise(false, false, true, false),
+    )
+    .await
+    .expect("complete signed embedding database qualification deadline");
+}
+#[tokio::test]
+#[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
+async fn actual_signed_credentialed_stream_database_rotation_and_revocation() {
+    tokio::time::timeout(Duration::from_secs(600), exercise(false, true, false, true))
         .await
-        .expect("complete signed embedding database qualification deadline");
+        .expect("complete signed credentialed stream database qualification deadline");
 }
 fn embedding_settings() -> fastgentic_provider_contracts::model::EmbeddingSettings {
     use fastgentic_provider_contracts::model::{EmbeddingPreprocessing, EmbeddingSettings};
@@ -391,7 +410,7 @@ fn model_input(
     }
     json!({"test":"provider-contract","route":"model","request":request})
 }
-async fn exercise(structured: bool, streamed: bool, embedded: bool) {
+async fn exercise(structured: bool, streamed: bool, embedded: bool, credentialed_stream: bool) {
     let capability = if embedded {
         Capability::Embeddings
     } else if streamed {
@@ -560,7 +579,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
         provider: Provider::OpenaiCompatible,
         model: "database-model-one".into(),
         endpoint_binding: "approved".into(),
-        secret_reference: if streamed {
+        secret_reference: if streamed && !credentialed_stream {
             None
         } else {
             Some(SecretReference {
@@ -791,7 +810,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
             .unwrap(),
             Provider::OpenaiCompatible,
             ["model-key".into()].into(),
-            streamed,
+            streamed && !credentialed_stream,
         )
         .unwrap(),
     ])
@@ -952,7 +971,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
                 assert!(headers.len() < 8192);
             }
             let headers = std::str::from_utf8(&headers).unwrap().to_ascii_lowercase();
-            if streamed {
+            if streamed && !credentialed_stream {
                 assert!(!headers.contains("authorization:"));
             } else {
                 assert!(
@@ -1073,6 +1092,13 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
                 .unwrap();
             }
             if index == 2 {
+                if credentialed_stream {
+                    assert_eq!(
+                        assertions.load(Ordering::SeqCst),
+                        2,
+                        "each credentialed stream must obtain fresh workload authority"
+                    );
+                }
                 let replay = model_kernel
                     .drive_step(
                         &store,
@@ -1203,7 +1229,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
     };
     tokio::join!(serving, http, calling);
     assert_eq!(model_calls.load(Ordering::SeqCst), 2);
-    if streamed {
+    if streamed && !credentialed_stream {
         assert_eq!(
             assertions.load(Ordering::SeqCst),
             0,
@@ -1226,7 +1252,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
         "schema_version":3,"local_development":false,"actor":ACTOR,"profile":profile,
         "capabilities":[capability],"structured_schemas":if structured {json!({"approval":approval_schema()})}else{json!({})},"secret_handles":["model-key"],"listen":gateway_address,
         "token_file":private.path().join("bridge/token"),
-        "endpoint_bindings":[{"name":"approved","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":streamed,"allow_loopback_http":true}],
+        "endpoint_bindings":[{"name":"approved","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":streamed && !credentialed_stream,"allow_loopback_http":true}],
         "database_backend":{
             "reads":definition,
             "roots":{"fixture":{"public_key_hex":hex::encode(signing.public_key().as_ref()),"valid_until_unix_ms":EXP,"revoked":false}},
@@ -1253,7 +1279,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
             assert!(headers.len() < 8192);
         }
         let headers = std::str::from_utf8(&headers).unwrap().to_ascii_lowercase();
-        if streamed {
+        if streamed && !credentialed_stream {
             assert!(!headers.contains("authorization:"));
         } else {
             assert!(
@@ -1410,7 +1436,7 @@ async fn exercise(structured: bool, streamed: bool, embedded: bool) {
             }
         }
     }
-    if streamed {
+    if streamed && !credentialed_stream {
         println!(
             "actual signed worker/carrier/Rig SSE/PostgreSQL/OIDC and schema-3 process passed; fresh profile rotation, no model credential/workload assertion consumption, durable replay conflict, revocation before SQL, usage and plaintext scans verified"
         );

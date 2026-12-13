@@ -68,6 +68,9 @@ fn endpoint(provider: Provider, address: std::net::SocketAddr) -> Endpoint {
     .unwrap()
 }
 async fn accept(listener: &TcpListener) -> TcpStream {
+    accept_authorized(listener, None).await
+}
+async fn accept_authorized(listener: &TcpListener, credential: Option<&str>) -> TcpStream {
     let (mut socket, _) = tokio::time::timeout(Duration::from_secs(5), listener.accept())
         .await
         .unwrap()
@@ -79,7 +82,10 @@ async fn accept(listener: &TcpListener) -> TcpStream {
     }
     let headers = std::str::from_utf8(&headers).unwrap().to_ascii_lowercase();
     assert!(headers.starts_with("post /v1/chat/completions http/1.1"));
-    assert!(!headers.contains("authorization:"));
+    match credential {
+        Some(value) => assert!(headers.contains(&format!("authorization: bearer {value}"))),
+        None => assert!(!headers.contains("authorization:")),
+    }
     let length = headers
         .lines()
         .find_map(|line| line.strip_prefix("content-length: "))
@@ -530,7 +536,11 @@ async fn authenticated_stream_wire_preserves_partial_trace_and_checks_identity_b
                     }
                     Ok(profile)
                 },
-                |_| async { panic!("streaming resolved a private model credential") },
+                |reference| async move {
+                    assert_eq!(scenario, 3, "anonymous/denied stream resolved a credential");
+                    assert_eq!(reference.name, "model-key");
+                    Err(ModelError::Denied)
+                },
             )
             .await
             .unwrap();
@@ -577,7 +587,7 @@ async fn authenticated_stream_wire_preserves_partial_trace_and_checks_identity_b
             (
                 3,
                 StreamReply::Rejected {
-                    code: ModelError::UnsupportedCapability,
+                    code: ModelError::Denied,
                 },
             ) => {}
             (4, StreamReply::Completed { result }) => assert!(
@@ -676,4 +686,145 @@ async fn signed_wire_disconnect_cancels_its_upstream_stream() {
     drop(socket);
     native.await.unwrap();
     http.await.unwrap();
+}
+
+#[tokio::test]
+async fn credentialed_rig_streams_rotate_keys_and_withhold_cross_frame_reflections() {
+    use fastgentic_rig_p3_probe::stream::stream_with_credentials;
+    const FIRST: &str = "fixture-credential-one";
+    const SECOND: &str = "fixture-credential-two";
+    for provider in [Provider::OpenaiCompatible, Provider::Ollama] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            for scenario in 0..5 {
+                let key = if scenario == 0 { FIRST } else { SECOND };
+                let mut socket = accept_authorized(&listener, Some(key)).await;
+                let prefix = "safe ".repeat(80);
+                sse(
+                    &mut socket,
+                    &chunk(json!({"role":"assistant","content":prefix}), Value::Null),
+                )
+                .await;
+                if scenario == 2 || scenario == 3 {
+                    let reflected = if scenario == 2 {
+                        key.to_owned()
+                    } else {
+                        key.chars()
+                            .map(|c| format!("\\u{:04x}", u32::from(c)))
+                            .collect()
+                    };
+                    let split = reflected.len() / 2;
+                    sse(
+                        &mut socket,
+                        &chunk(json!({"content":&reflected[..split]}), Value::Null),
+                    )
+                    .await;
+                    sse(
+                        &mut socket,
+                        &chunk(json!({"content":&reflected[split..]}), Value::Null),
+                    )
+                    .await;
+                } else if scenario != 4 {
+                    sse(
+                        &mut socket,
+                        &chunk(json!({"content":"answer"}), Value::Null),
+                    )
+                    .await;
+                    sse(&mut socket, &chunk(json!({}), json!("stop"))).await;
+                    sse(&mut socket,&json!({"id":"stream-response","object":"chat.completion.chunk","created":1,"model":"stream-model","choices":[],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()).await;
+                    sse(&mut socket, "[DONE]").await;
+                }
+                let _ = socket.write_all(b"0\r\n\r\n").await;
+            }
+            assert!(
+                tokio::time::timeout(Duration::from_millis(150), listener.accept())
+                    .await
+                    .is_err(),
+                "credentialed stream retried inference"
+            );
+        });
+        let (mut profile, mut grant, request) = profile(provider);
+        profile.secret_reference = Some(SecretReference {
+            scope: grant.scope.clone(),
+            name: "stream-key".into(),
+        });
+        grant.secret_handles.insert("stream-key".into());
+        let endpoint = endpoint(provider, address);
+        assert_eq!(
+            stream_with_credentials(
+                &profile,
+                (&grant, "foreign", &grant.scope),
+                &request,
+                &endpoint,
+                "credentialed",
+                |_| async { panic!("denied stream resolved a key") },
+                |_| std::future::ready(Ok(()))
+            )
+            .await,
+            Err(ModelError::Denied)
+        );
+        let mut denied = grant.clone();
+        denied.secret_handles.clear();
+        assert_eq!(
+            stream_with_credentials(
+                &profile,
+                (&denied, "worker", &grant.scope),
+                &request,
+                &endpoint,
+                "credentialed",
+                |_| async { panic!("ungranted stream resolved a key") },
+                |_| std::future::ready(Ok(()))
+            )
+            .await,
+            Err(ModelError::Denied)
+        );
+        for scenario in 0..5 {
+            let mut events = Vec::new();
+            let result = stream_with_credentials(
+                &profile,
+                (&grant, "worker", &grant.scope),
+                &request,
+                &endpoint,
+                "credentialed",
+                |reference| {
+                    assert_eq!(reference.name, "stream-key");
+                    std::future::ready(Ok(if scenario == 0 { FIRST } else { SECOND }.into()))
+                },
+                |event| {
+                    events.push(event);
+                    std::future::ready(Ok(()))
+                },
+            )
+            .await;
+            let serialized = rig_core::serde_json::to_string(&events).unwrap();
+            assert!(!serialized.contains(FIRST));
+            assert!(!serialized.contains(SECOND));
+            let text = events
+                .iter()
+                .filter_map(|event| match &event.payload {
+                    StreamPayload::Text { text } => Some(text.as_str()),
+                    _ => None,
+                })
+                .collect::<String>();
+            if scenario < 2 {
+                result.unwrap();
+                assert_eq!(text, "safe ".repeat(80) + "answer");
+                assert!(matches!(
+                    events.last().unwrap().payload,
+                    StreamPayload::Completed { .. }
+                ));
+            } else {
+                assert_eq!(result, Err(ModelError::Unavailable));
+                assert!(!text.is_empty());
+                assert!(!text.contains("fixture"));
+                assert!(!text.contains("\\u"));
+                assert!(matches!(
+                    events.last().unwrap().payload,
+                    StreamPayload::Failed { .. }
+                ));
+            }
+        }
+        server.await.unwrap();
+    }
 }

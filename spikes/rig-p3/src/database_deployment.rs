@@ -113,17 +113,12 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
         || !deployment.capabilities.is_subset(&profile.capabilities)
     {
         return Err(
-            "signed database deployment supports only permitted chat/structured/anonymous-stream/embedding capabilities"
+            "signed database deployment supports only permitted chat/structured/stream/embedding capabilities"
                 .into(),
         );
     }
     if deployment.capabilities.contains(&Capability::Embeddings) {
         profile.embedding_identity()?;
-    }
-    if deployment.capabilities.contains(&Capability::Stream) && profile.secret_reference.is_some() {
-        return Err(
-            "credentialed streaming is not qualified; no anonymous downgrade is permitted".into(),
-        );
     }
     let schemas = fastgentic_rig_p3_probe::structured::Registry::new(std::mem::take(
         &mut deployment.structured_schemas,
