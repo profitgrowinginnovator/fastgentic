@@ -229,14 +229,23 @@ async fn exercise_model(configured: bool) {
     let token_file = write_private("service.token", &[b'a'; 64]);
     let fixture = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let model_address = fixture.local_addr().unwrap();
+    let secondary = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let secondary_address = secondary.local_addr().unwrap();
     let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let actual_calls = calls.clone();
+    let expected_calls = if configured { 3 } else { 2 };
     let model = std::thread::spawn(move || {
         fixture.set_nonblocking(true).unwrap();
-        for scenario in 0..2 {
+        secondary.set_nonblocking(true).unwrap();
+        for scenario in 0..expected_calls {
             let start = std::time::Instant::now();
+            let listener = if configured && scenario >= 1 {
+                &secondary
+            } else {
+                &fixture
+            };
             let mut socket = loop {
-                match fixture.accept() {
+                match listener.accept() {
                     Ok((stream, _)) => break stream,
                     Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                         assert!(start.elapsed() < Duration::from_secs(180));
@@ -267,9 +276,14 @@ async fn exercise_model(configured: bool) {
                 .unwrap()
                 .to_ascii_lowercase();
             assert!(headers.starts_with("post /v1/chat/completions http/1.1"));
-            assert!(
-                headers.contains("authorization: bearer fixture-only-native-model-credential\r\n")
-            );
+            if configured && scenario >= 1 {
+                assert!(!headers.contains("authorization:"));
+            } else {
+                assert!(
+                    headers
+                        .contains("authorization: bearer fixture-only-native-model-credential\r\n")
+                );
+            }
             let length: usize = headers
                 .lines()
                 .find_map(|line| line.strip_prefix("content-length: "))
@@ -286,7 +300,7 @@ async fn exercise_model(configured: bool) {
             let request: Value = serde_json::from_slice(&bytes[end..end + length]).unwrap();
             assert_eq!(
                 request["model"],
-                if configured && scenario == 1 {
+                if configured && scenario >= 1 {
                     "updated-model"
                 } else {
                     "fixture-model"
@@ -294,17 +308,23 @@ async fn exercise_model(configured: bool) {
             );
             assert_eq!(request["max_tokens"], 64);
             actual_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            let body = if scenario == 0 {
+            let body = if configured && scenario == 1 {
+                json!({"id":"switched-fixture-response","object":"chat.completion","created":1,"model":"updated-model","choices":[{"index":0,"message":{"role":"assistant","content":"registered ollama reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
+            } else if scenario == 0 {
                 json!({"id":"signed-fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":"signed fixture reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
             } else {
                 "provider fixture failed: fixture-only-native-model-credential".into()
             };
-            write!(socket,"HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",if scenario==0{"200 OK"}else{"500 Internal Server Error"},body.len()).unwrap();
+            write!(socket,"HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",if scenario==0 || configured && scenario==1 {"200 OK"}else{"500 Internal Server Error"},body.len()).unwrap();
         }
         std::thread::sleep(Duration::from_millis(200));
         assert!(
             matches!(fixture.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock),
             "uncertain model effect must not be retried"
+        );
+        assert!(
+            matches!(secondary.accept(),Err(error) if error.kind()==std::io::ErrorKind::WouldBlock),
+            "no replay or unrequested endpoint access is allowed"
         );
     });
     let scope = json!({"project":"project","environment":"local","application":"house-buying","tenant":"acme"});
@@ -333,6 +353,18 @@ async fn exercise_model(configured: bool) {
     };
     let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"});
     let original_profile = deployment["profile"].clone();
+    if configured {
+        deployment.as_object_mut().unwrap().remove("endpoint_url");
+        deployment
+            .as_object_mut()
+            .unwrap()
+            .remove("allowed_authorities");
+        deployment["endpoint_bindings"] = json!([
+            {"name":"fixture","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")]},
+            {"name":"secondary","url":format!("http://{secondary_address}"),"allowed_authorities":[format!("http://{secondary_address}")]}
+        ]);
+    }
+
     if configured {
         let profile = deployment
             .as_object_mut()
@@ -591,6 +623,9 @@ async fn exercise_model(configured: bool) {
     if configured {
         let mut profile = original_profile.clone();
         profile["model"] = "updated-model".into();
+        profile["provider"] = "ollama".into();
+        profile["endpoint_binding"] = "secondary".into();
+        profile["secret_reference"] = Value::Null;
         let updated = administer_config(&[
             "update",
             "model.review",
@@ -605,6 +640,23 @@ async fn exercise_model(configured: bool) {
             String::from_utf8_lossy(&updated.stderr)
         );
     }
+    if configured {
+        let switched = value(
+            invoke(
+                &kernel,
+                &store,
+                "alice",
+                "acme",
+                allowed.clone(),
+                request.clone(),
+            )
+            .await,
+        );
+        assert_eq!(switched["kind"], "completed");
+        assert_eq!(switched["result"]["provider"], "ollama");
+        assert_eq!(switched["result"]["model"], "updated-model");
+        assert_eq!(switched["result"]["text"], "registered ollama reply");
+    }
     assert!(
         matches!(invoke(&kernel,&store,"alice","acme",allowed.clone(),request.clone()).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
     );
@@ -617,12 +669,15 @@ async fn exercise_model(configured: bool) {
         assert_eq!(denied["code"], "invalid-profile");
         assert_eq!(
             calls.load(std::sync::atomic::Ordering::SeqCst),
-            2,
+            expected_calls,
             "a removed profile must fail before model HTTP in the existing process"
         );
     }
 
-    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        expected_calls
+    );
     for file in std::fs::read_dir(state.path()).unwrap() {
         let path = file.unwrap().path();
         if path.is_file() {

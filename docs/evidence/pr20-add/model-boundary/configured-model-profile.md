@@ -26,8 +26,10 @@ explicit errors in this slice.
 CLI-managed profiles are resolved at startup and refreshed for each authorized
 call, after service-token, actor, full-scope and named-profile checks and before
 secret lookup or HTTP. Model changes apply to the running adapter; a removed or
-invalid profile fails closed. Profile name, scope and endpoint binding cannot
-change across refresh: the endpoint URL and allowlist remain deployment-owned.
+invalid profile fails closed. Profile name and scope cannot change across refresh. With the operator-owned
+[endpoint registry](registered-model-endpoints.md), a profile may select a
+registered binding; legacy single-endpoint callers retain their original binding.
+Endpoint URLs and allowlists remain deployment-owned.
 A raw credential-file binding remains tied to its original secret reference;
 the scoped LocalSecrets backend can resolve another explicitly granted handle.
 Credential values remain independently resolved on each authorized call.

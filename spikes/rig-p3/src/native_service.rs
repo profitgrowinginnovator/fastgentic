@@ -5,7 +5,7 @@ use crate::native::{Endpoint, chat_before};
 use fastgentic_provider_contracts::model::{
     AdapterChatRequest, Capability, ChatReply, Grant, ModelError, Profile, SecretReference,
 };
-use std::time::Duration;
+use std::{collections::BTreeMap, time::Duration};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
@@ -21,6 +21,30 @@ pub struct Binding {
     pub grant: Grant,
     pub endpoint: Endpoint,
     pub token: [u8; 64],
+}
+
+/// Trusted operator registry. Profiles select a name, never a URL or authority.
+/// Workers cannot construct or modify this registry through model requests.
+pub struct EndpointRegistry(BTreeMap<String, Endpoint>);
+impl EndpointRegistry {
+    pub fn new(endpoints: Vec<Endpoint>) -> Result<Self, ModelError> {
+        if endpoints.is_empty() || endpoints.len() > 16 {
+            return Err(ModelError::InvalidProfile);
+        }
+        let mut registry = BTreeMap::new();
+        for endpoint in endpoints {
+            if registry
+                .insert(endpoint.name().to_owned(), endpoint)
+                .is_some()
+            {
+                return Err(ModelError::InvalidProfile);
+            }
+        }
+        Ok(Self(registry))
+    }
+    pub fn endpoint(&self, name: &str) -> Result<&Endpoint, ModelError> {
+        self.0.get(name).ok_or(ModelError::InvalidProfile)
+    }
 }
 
 fn authenticates(expected: &[u8; 64], actual: &[u8; 64]) -> bool {
@@ -95,8 +119,28 @@ where
 /// Async profile lookup and credential resolution share one bounded
 /// operation. Identity and scope are checked before invoking either callback.
 pub async fn serve_one_with_async_profile<P, ProfileFuture, F, Fut>(
+    stream: TcpStream,
+    binding: &Binding,
+    refresh_profile: P,
+    resolve: F,
+) -> std::io::Result<()>
+where
+    P: FnOnce() -> ProfileFuture,
+    ProfileFuture: std::future::Future<Output = Result<Profile, ModelError>>,
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    let endpoints = EndpointRegistry::new(vec![binding.endpoint.clone()])
+        .map_err(|_| std::io::Error::other("invalid trusted endpoint registry"))?;
+    serve_one_registered_profile(stream, binding, &endpoints, refresh_profile, resolve).await
+}
+
+/// Refresh a scoped profile against an immutable operator-owned endpoint registry.
+/// Shared deadlines and per-operation credential authorization remain unchanged.
+pub async fn serve_one_registered_profile<P, ProfileFuture, F, Fut>(
     mut stream: TcpStream,
     binding: &Binding,
+    endpoints: &EndpointRegistry,
     refresh_profile: P,
     resolve: F,
 ) -> std::io::Result<()>
@@ -145,7 +189,6 @@ where
                         .map_err(|_| ModelError::Timeout)??;
                     if profile.name != binding.profile.name
                         || profile.scope != binding.profile.scope
-                        || profile.endpoint_binding != binding.profile.endpoint_binding
                     {
                         return Err(ModelError::InvalidProfile);
                     }
@@ -155,16 +198,17 @@ where
                     if tokio::time::Instant::now() >= deadline {
                         return Err(ModelError::Timeout);
                     }
-                    Ok((profile, deadline))
+                    let endpoint = endpoints.endpoint(&profile.endpoint_binding)?;
+                    Ok((profile, endpoint, deadline))
                 }
                 .await;
                 match authorized {
                     Err(code) => ChatReply::Rejected { code },
-                    Ok((profile, deadline)) => match chat_before(
+                    Ok((profile, endpoint, deadline)) => match chat_before(
                         &profile,
                         (&binding.grant, actor, scope),
                         &request,
-                        &binding.endpoint,
+                        endpoint,
                         resolve,
                         deadline,
                     )

@@ -5,7 +5,7 @@ use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
 use fastgentic_provider_contracts::{Resolution, RuntimeConfigGrant, Scope};
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
-    native_service::{Binding, serve_one_with_profile_async},
+    native_service::{Binding, EndpointRegistry, serve_one_registered_profile},
 };
 use rig_core::serde::Deserialize;
 use std::{
@@ -26,8 +26,9 @@ struct Deployment {
     actor: String,
     capabilities: BTreeSet<Capability>,
     secret_handles: BTreeSet<String>,
-    endpoint_url: String,
-    allowed_authorities: BTreeSet<String>,
+    endpoint_url: Option<String>,
+    allowed_authorities: Option<BTreeSet<String>>,
+    endpoint_bindings: Option<Vec<EndpointConfiguration>>,
     token_file: PathBuf,
     credential_file: Option<PathBuf>,
     local_secret_project: Option<PathBuf>,
@@ -39,6 +40,47 @@ struct ProfileConfiguration {
     project_root: PathBuf,
     scope: Scope,
     key: String,
+}
+#[derive(Deserialize)]
+#[serde(crate = "rig_core::serde", deny_unknown_fields)]
+struct EndpointConfiguration {
+    name: String,
+    url: String,
+    allowed_authorities: BTreeSet<String>,
+}
+fn configured_endpoints(
+    deployment: &mut Deployment,
+    profile: &Profile,
+) -> Result<EndpointRegistry, Box<dyn std::error::Error>> {
+    let endpoints = match (
+        deployment.endpoint_url.take(),
+        deployment.allowed_authorities.take(),
+        deployment.endpoint_bindings.take(),
+    ) {
+        (Some(url), Some(allowed), None) => vec![Endpoint::new(
+            &profile.endpoint_binding,
+            &url,
+            &allowed,
+            true,
+        )?],
+        (None, None, Some(bindings)) if !bindings.is_empty() && bindings.len() <= 16 => bindings
+            .into_iter()
+            .map(|binding| {
+                Endpoint::new(
+                    &binding.name,
+                    &binding.url,
+                    &binding.allowed_authorities,
+                    true,
+                )
+            })
+            .collect::<Result<_, _>>()?,
+        _ => {
+            return Err(
+                "select exactly one legacy endpoint or bounded endpoint_bindings registry".into(),
+            );
+        }
+    };
+    Ok(EndpointRegistry::new(endpoints)?)
 }
 struct ConfiguredProfile {
     store: LocalConfiguration,
@@ -151,12 +193,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !token.iter().all(u8::is_ascii_hexdigit) {
         return Err("invalid service token encoding".into());
     }
-    let endpoint = Endpoint::new(
-        &profile.endpoint_binding,
-        &deployment.endpoint_url,
-        &deployment.allowed_authorities,
-        true,
-    )?;
+    let endpoints = Arc::new(configured_endpoints(&mut deployment, &profile)?);
+    let endpoint = endpoints.endpoint(&profile.endpoint_binding)?.clone();
     let original_secret = profile.secret_reference.clone();
     let credential_file = deployment.credential_file;
     if credential_file.is_some() && deployment.local_secret_project.is_some() {
@@ -195,6 +233,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (stream, _) =
             tokio::time::timeout(Duration::from_secs(3600), listener.accept()).await??;
         let binding = binding.clone();
+        let endpoints = endpoints.clone();
         let credential_file = credential_file.clone();
         let local_secrets = local_secrets.clone();
         let configuration = configuration.clone();
@@ -202,13 +241,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tasks.spawn(async move {
             // The service owns scoped identity. The model key is opened only
             // after native authorization, never copied into WASM bindings.
-            let _ = serve_one_with_profile_async(
+            let _ = serve_one_registered_profile(
                 stream,
                 &binding,
+                &endpoints,
                 || {
-                    configuration
-                        .as_ref()
-                        .map_or_else(|| Ok(binding.profile.clone()), |config| config.resolve())
+                    std::future::ready({
+                        configuration
+                            .as_ref()
+                            .map_or_else(|| Ok(binding.profile.clone()), |config| config.resolve())
+                    })
                 },
                 |reference| {
                     std::future::ready((|| {

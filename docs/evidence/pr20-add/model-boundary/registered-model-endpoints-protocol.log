@@ -1,0 +1,12 @@
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.93s
+     Running tests/native_protocol.rs (spikes/rig-p3/target/debug/deps/native_protocol-3d170be0932e2135)
+
+running 4 tests
+test endpoint_registry_never_overwrites_duplicates_or_accepts_unregistered_names ... ok
+test real_rig_ollama_dialect_uses_scoped_profile_without_a_credential ... ok
+test asynchronous_profile_lookup_shares_the_credential_and_inference_deadline ... ok
+test real_rig_transport_maps_openai_request_and_response ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+

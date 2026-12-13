@@ -25,6 +25,10 @@ pub struct Endpoint {
     url: Url,
 }
 impl Endpoint {
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
     pub fn new(
         name: &str,
         url: &str,

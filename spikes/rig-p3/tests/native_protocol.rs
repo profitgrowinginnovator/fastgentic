@@ -698,3 +698,31 @@ async fn asynchronous_profile_lookup_shares_the_credential_and_inference_deadlin
         );
     }
 }
+
+#[test]
+fn endpoint_registry_never_overwrites_duplicates_or_accepts_unregistered_names() {
+    use fastgentic_rig_p3_probe::native_service::EndpointRegistry;
+    let endpoint = |name: &str| {
+        Endpoint::new(
+            name,
+            "http://127.0.0.1:12345/v1",
+            &["http://127.0.0.1:12345".into()].into(),
+            true,
+        )
+        .unwrap()
+    };
+    assert!(EndpointRegistry::new(vec![]).is_err());
+    assert!(EndpointRegistry::new(vec![endpoint("fixture"), endpoint("fixture")]).is_err());
+    assert!(
+        EndpointRegistry::new(
+            (0..17)
+                .map(|i| endpoint(&format!("endpoint-{i}")))
+                .collect()
+        )
+        .is_err()
+    );
+    let registry = EndpointRegistry::new(vec![endpoint("first"), endpoint("second")]).unwrap();
+    assert!(registry.endpoint("first").is_ok());
+    assert!(registry.endpoint("second").is_ok());
+    assert!(registry.endpoint("unregistered").is_err());
+}
