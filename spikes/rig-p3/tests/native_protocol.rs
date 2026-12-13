@@ -245,7 +245,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     // Exercise the authenticated neutral service boundary for the real Rig
     // success. Invalid tokens/profile/extra endpoint fields never reach Rig.
     use fastgentic_provider_contracts::model::{ChatReply, ChatResult, ModelError, Usage};
-    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one_async};
+    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one_with_profile_async};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let service = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let service_address = service.local_addr().unwrap();
@@ -257,26 +257,45 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     };
     let credential_lookups = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let lookups = credential_lookups.clone();
+    let profile_lookups = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let refreshed = profile_lookups.clone();
     let service_task = tokio::spawn(async move {
-        for _ in 0..9 {
+        for scenario in 0..12 {
             let (stream, _) = tokio::time::timeout(Duration::from_secs(5), service.accept())
                 .await
                 .unwrap()
                 .unwrap();
             let lookups = &lookups;
             let expected_scope = &binding.profile.scope;
-            serve_one_async(stream, &binding, |reference| async move {
-                tokio::task::yield_now().await;
-                assert_eq!(reference.name, "fixture-token");
-                assert_eq!(&reference.scope, expected_scope);
-                lookups.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                Ok("fixture-only-credential".into())
-            })
+            serve_one_with_profile_async(
+                stream,
+                &binding,
+                || {
+                    refreshed.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let mut profile = binding.profile.clone();
+                    match scenario {
+                        9 => return Err(ModelError::InvalidProfile),
+                        10 => profile.endpoint_binding = "untrusted-endpoint".into(),
+                        11 => {
+                            profile.secret_reference.as_mut().unwrap().name = "ungranted-key".into()
+                        }
+                        _ => {}
+                    }
+                    Ok(profile)
+                },
+                |reference| async move {
+                    tokio::task::yield_now().await;
+                    assert_eq!(reference.name, "fixture-token");
+                    assert_eq!(&reference.scope, expected_scope);
+                    lookups.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    Ok("fixture-only-credential".into())
+                },
+            )
             .await
             .unwrap();
         }
     });
-    for scenario in 0..9 {
+    for scenario in 0..12 {
         let mut stream = tokio::net::TcpStream::connect(service_address)
             .await
             .unwrap();
@@ -326,7 +345,9 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             }
         } else {
             ChatReply::Rejected {
-                code: if scenario == 1 || scenario == 2 {
+                code: if scenario == 9 || scenario == 10 {
+                    ModelError::InvalidProfile
+                } else if scenario == 1 || scenario == 2 {
                     ModelError::InvalidRequest
                 } else {
                     ModelError::Denied
@@ -334,7 +355,8 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             }
         };
         assert_eq!(bytes, rig_core::serde_json::to_vec(&expected).unwrap());
-        if scenario != 8 {
+        if scenario < 8 {
+            assert_eq!(profile_lookups.load(std::sync::atomic::Ordering::SeqCst), 0);
             assert_eq!(
                 credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
                 0
@@ -342,6 +364,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         }
     }
     service_task.await.unwrap();
+    assert_eq!(profile_lookups.load(std::sync::atomic::Ordering::SeqCst), 4);
     assert_eq!(
         credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
         1

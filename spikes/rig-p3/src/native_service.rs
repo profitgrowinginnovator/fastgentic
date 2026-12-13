@@ -3,7 +3,7 @@
 //! nor an endpoint can be supplied in the caller's model request.
 use crate::native::{Endpoint, chat_async};
 use fastgentic_provider_contracts::model::{
-    AdapterChatRequest, ChatReply, Grant, ModelError, Profile, SecretReference,
+    AdapterChatRequest, Capability, ChatReply, Grant, ModelError, Profile, SecretReference,
 };
 use std::time::Duration;
 use tokio::{
@@ -60,8 +60,23 @@ pub async fn serve_one(
 
 /// Async credential delivery retains the same authenticated, one-effect carrier.
 pub async fn serve_one_async<F, Fut>(
+    stream: TcpStream,
+    binding: &Binding,
+    resolve: F,
+) -> std::io::Result<()>
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    serve_one_with_profile_async(stream, binding, || Ok(binding.profile.clone()), resolve).await
+}
+
+/// Refresh a trusted named profile only after service identity and scope checks.
+/// The callback cannot replace the deployment-owned endpoint or grant.
+pub async fn serve_one_with_profile_async<F, Fut>(
     mut stream: TcpStream,
     binding: &Binding,
+    refresh_profile: impl FnOnce() -> Result<Profile, ModelError>,
     resolve: F,
 ) -> std::io::Result<()>
 where
@@ -92,13 +107,27 @@ where
                 let actor = &call.actor;
                 let scope = &call.scope;
                 let request = call.request;
-                match binding
+                let authorized = binding
                     .profile
-                    .authorize_chat(&binding.grant, actor, scope, &request)
-                {
+                    .authorize(&binding.grant, actor, scope, Capability::Chat)
+                    .and_then(|()| {
+                        if request.profile != binding.profile.name {
+                            return Err(ModelError::InvalidRequest);
+                        }
+                        let profile = refresh_profile()?;
+                        if profile.name != binding.profile.name
+                            || profile.scope != binding.profile.scope
+                            || profile.endpoint_binding != binding.profile.endpoint_binding
+                        {
+                            return Err(ModelError::InvalidProfile);
+                        }
+                        profile.authorize_chat(&binding.grant, actor, scope, &request)?;
+                        Ok(profile)
+                    });
+                match authorized {
                     Err(code) => ChatReply::Rejected { code },
-                    Ok(()) => match chat_async(
-                        &binding.profile,
+                    Ok(profile) => match chat_async(
+                        &profile,
                         &binding.grant,
                         actor,
                         scope,
@@ -109,8 +138,7 @@ where
                     .await
                     {
                         Ok(result) => ChatReply::Completed { result },
-                        // Conservatively preserve uncertainty after adapter dispatch.
-                        // A failed HTTP/model call is never a known no-effect rejection.
+                        // Dispatch uncertainty never authorizes a retry.
                         Err(code) => ChatReply::UnknownEffect { code },
                     },
                 }

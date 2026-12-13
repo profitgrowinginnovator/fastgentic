@@ -284,7 +284,14 @@ async fn exercise_model(configured: bool) {
                 bytes.extend_from_slice(&chunk[..count]);
             }
             let request: Value = serde_json::from_slice(&bytes[end..end + length]).unwrap();
-            assert_eq!(request["model"], "fixture-model");
+            assert_eq!(
+                request["model"],
+                if configured && scenario == 1 {
+                    "updated-model"
+                } else {
+                    "fixture-model"
+                }
+            );
             assert_eq!(request["max_tokens"], 64);
             actual_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let body = if scenario == 0 {
@@ -301,7 +308,31 @@ async fn exercise_model(configured: bool) {
         );
     });
     let scope = json!({"project":"project","environment":"local","application":"house-buying","tenant":"acme"});
+    let administer_config = |arguments: &[&str]| {
+        std::process::Command::new(std::env::var_os("FASTGENTIC_TEST_CLI").unwrap())
+            .args([
+                "--json",
+                "--environment",
+                "local",
+                "config",
+                "--project-root",
+            ])
+            .arg(private.path())
+            .args([
+                "--project",
+                "project",
+                "--application",
+                "house-buying",
+                "--tenant",
+                "acme",
+                "--local-development",
+            ])
+            .args(arguments)
+            .output()
+            .unwrap()
+    };
     let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"});
+    let original_profile = deployment["profile"].clone();
     if configured {
         let profile = deployment
             .as_object_mut()
@@ -557,10 +588,40 @@ async fn exercise_model(configured: bool) {
         Some(credential),
     );
     assert!(restored.status.success());
+    if configured {
+        let mut profile = original_profile.clone();
+        profile["model"] = "updated-model".into();
+        let updated = administer_config(&[
+            "update",
+            "model.review",
+            "--expected-version",
+            "1",
+            "--value-json",
+            &profile.to_string(),
+        ]);
+        assert!(
+            updated.status.success(),
+            "{}",
+            String::from_utf8_lossy(&updated.stderr)
+        );
+    }
     assert!(
-        matches!(invoke(&kernel,&store,"alice","acme",allowed,request).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
+        matches!(invoke(&kernel,&store,"alice","acme",allowed.clone(),request.clone()).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
     );
     model.join().unwrap();
+    if configured {
+        let removed = administer_config(&["remove", "model.review", "--expected-version", "2"]);
+        assert!(removed.status.success());
+        let denied = value(invoke(&kernel, &store, "alice", "acme", allowed, request).await);
+        assert_eq!(denied["kind"], "rejected");
+        assert_eq!(denied["code"], "invalid-profile");
+        assert_eq!(
+            calls.load(std::sync::atomic::Ordering::SeqCst),
+            2,
+            "a removed profile must fail before model HTTP in the existing process"
+        );
+    }
+
     assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
     for file in std::fs::read_dir(state.path()).unwrap() {
         let path = file.unwrap().path();
@@ -594,31 +655,6 @@ async fn exercise_model(configured: bool) {
             .any(|bytes| bytes == credential)
     );
     if configured {
-        let removed = std::process::Command::new(std::env::var_os("FASTGENTIC_TEST_CLI").unwrap())
-            .args([
-                "--json",
-                "--environment",
-                "local",
-                "config",
-                "--project-root",
-            ])
-            .arg(private.path())
-            .args([
-                "--project",
-                "project",
-                "--application",
-                "house-buying",
-                "--tenant",
-                "acme",
-                "--local-development",
-                "remove",
-                "model.review",
-                "--expected-version",
-                "1",
-            ])
-            .output()
-            .unwrap();
-        assert!(removed.status.success());
         let rejected = std::process::Command::new(&adapter_executable)
             .arg(&deployment)
             .output()

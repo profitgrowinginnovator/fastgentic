@@ -23,10 +23,14 @@ adds /v1. OpenAI-compatible endpoints include their configured API base path.
 Only declared capabilities are permitted; unsupported tools/streaming remain
 explicit errors in this slice.
 
-Profiles are currently resolved at adapter startup. Restart explicitly after a
-profile change; live profile refresh and dependent-client invalidation are still
-acceptance work. Credential values are independently resolved on each authorized
-call and follow the tested local secret cache/invalidation policy.
+CLI-managed profiles are resolved at startup and refreshed for each authorized
+call, after service-token, actor, full-scope and named-profile checks and before
+secret lookup or HTTP. Model changes apply to the running adapter; a removed or
+invalid profile fails closed. Profile name, scope and endpoint binding cannot
+change across refresh: the endpoint URL and allowlist remain deployment-owned.
+A raw credential-file binding remains tied to its original secret reference;
+the scoped LocalSecrets backend can resolve another explicitly granted handle.
+Credential values remain independently resolved on each authorized call.
 
 Actual validation on 2026-12-12, exit 0:
 
@@ -43,3 +47,24 @@ Actual validation on 2026-12-12, exit 0:
 The existing pinned model provider remains unchanged. Production adapter
 packaging, live Ollama integration, tool/stream/embedding contracts and cloud
 secret providers remain open; no completed addendum or release is inferred.
+
+## Live profile refresh — 2026-12-13
+
+Both actual signed P3/native Rig/HTTP/SQLite integrations passed in 140.71 seconds
+([output](live-configured-profile.log)). In the configured case, the real Rust CLI
+changed model.review from fixture-model to updated-model while the adapter stayed
+running; the actual second HTTP request carried updated-model. Removing that
+profile with the CLI then produced rejected/invalid-profile without a third HTTP
+request. Cold startup from the same tombstone was also refused. Existing secret
+removal/restoration, authorization denials, credential non-disclosure and durable
+unknown-effect/no-retry checks remain in both cases.
+
+The genuine Rig OpenAI-compatible and Ollama protocol tests passed together in
+0.68 seconds ([output](live-configured-profile-protocol.log)). Twelve authenticated
+service scenarios verify that eight invalid identity/request cases perform no
+profile lookup, and removed profiles, changed endpoint bindings and ungranted
+secret references perform no credential lookup or model HTTP. This uses actual
+Rig with deterministic protocol fixtures, not live vendor inference. The initial
+sandboxed protocol attempt was denied loopback access; the authorized rerun passed.
+Formatting and all-target Clippy with warnings denied passed after simplifying a
+private return type flagged by Clippy. No lint rule was suppressed.

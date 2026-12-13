@@ -1,11 +1,11 @@
 //! Local qualification process. Not a packaged production secret backend.
 use fastgentic_local_values::{LocalSecrets, config::LocalConfiguration};
-use fastgentic_provider_contracts::model::{Capability, Grant, Profile};
+use fastgentic_provider_contracts::model::{Capability, Grant, ModelError, Profile};
 use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
 use fastgentic_provider_contracts::{Resolution, RuntimeConfigGrant, Scope};
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
-    native_service::{Binding, serve_one},
+    native_service::{Binding, serve_one_with_profile_async},
 };
 use rig_core::serde::Deserialize;
 use std::{
@@ -40,24 +40,52 @@ struct ProfileConfiguration {
     scope: Scope,
     key: String,
 }
-fn configured_profile(deployment: &mut Deployment) -> Result<Profile, Box<dyn std::error::Error>> {
+struct ConfiguredProfile {
+    store: LocalConfiguration,
+    grant: RuntimeConfigGrant,
+    key: String,
+}
+impl ConfiguredProfile {
+    fn resolve(&self) -> Result<Profile, ModelError> {
+        let Resolution::Value { value, .. } = self
+            .store
+            .resolve(&self.grant, &self.key)
+            .map_err(|_| ModelError::InvalidProfile)?
+        else {
+            return Err(ModelError::InvalidProfile);
+        };
+        let profile: Profile =
+            rig_core::serde_json::from_value(value).map_err(|_| ModelError::InvalidProfile)?;
+        if profile.scope != self.grant.scope {
+            return Err(ModelError::InvalidProfile);
+        }
+        profile.validate()?;
+        Ok(profile)
+    }
+}
+type SelectedProfile = (Profile, Option<Arc<ConfiguredProfile>>);
+
+fn configured_profile(
+    deployment: &mut Deployment,
+) -> Result<SelectedProfile, Box<dyn std::error::Error>> {
     match (deployment.profile.take(), deployment.profile_config.take()) {
-        (Some(profile), None) => Ok(profile),
+        (Some(profile), None) => Ok((profile, None)),
         (None, Some(binding)) => {
-            let store =
-                LocalConfiguration::open_development(&binding.project_root, binding.scope.clone())?;
-            let grant = RuntimeConfigGrant {
-                scope: binding.scope.clone(),
-                allowed_keys: [binding.key.clone()].into(),
-            };
-            let Resolution::Value { value, .. } = store.resolve(&grant, &binding.key)? else {
-                return Err("configured model profile is missing or removed".into());
-            };
-            let profile: Profile = rig_core::serde_json::from_value(value)?;
-            if profile.scope != binding.scope {
-                return Err("configured profile scope does not match deployment".into());
-            }
-            Ok(profile)
+            let configuration = Arc::new(ConfiguredProfile {
+                store: LocalConfiguration::open_development(
+                    &binding.project_root,
+                    binding.scope.clone(),
+                )?,
+                grant: RuntimeConfigGrant {
+                    scope: binding.scope,
+                    allowed_keys: [binding.key.clone()].into(),
+                },
+                key: binding.key,
+            });
+            let profile = configuration
+                .resolve()
+                .map_err(|_| "configured model profile is invalid, missing or removed")?;
+            Ok((profile, Some(configuration)))
         }
         _ => Err("select exactly one inline profile or scoped profile_config".into()),
     }
@@ -114,7 +142,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         return Err("adapter prototype requires explicit local development on loopback".into());
     }
-    let profile = configured_profile(&mut deployment)?;
+    let (profile, configuration) = configured_profile(&mut deployment)?;
     profile.validate()?;
     fastgentic_provider_contracts::identifier(&deployment.actor)?;
     let token: [u8; 64] = private_file(&deployment.token_file, 64)?
@@ -129,6 +157,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         &deployment.allowed_authorities,
         true,
     )?;
+    let original_secret = profile.secret_reference.clone();
     let credential_file = deployment.credential_file;
     if credential_file.is_some() && deployment.local_secret_project.is_some() {
         return Err("select exactly one native credential binding".into());
@@ -168,29 +197,47 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         let binding = binding.clone();
         let credential_file = credential_file.clone();
         let local_secrets = local_secrets.clone();
+        let configuration = configuration.clone();
+        let original_secret = original_secret.clone();
         tasks.spawn(async move {
             // The service owns scoped identity. The model key is opened only
             // after native authorization, never copied into WASM bindings.
-            let _ = serve_one(stream, &binding, |reference| {
-                use fastgentic_provider_contracts::model::ModelError;
-                if reference.scope != binding.profile.scope {
-                    return Err(ModelError::Denied);
-                }
-                if let Some(store) = local_secrets.as_ref() {
-                    let grant = RuntimeGrant {
-                        actor: binding.grant.actor.clone(),
-                        scope: binding.grant.scope.clone(),
-                        handles: binding.grant.secret_handles.clone(),
-                    };
-                    return store
-                        .resolve(&grant, &binding.grant.actor, &reference.name)
-                        .map(|value| value.into_inner())
-                        .map_err(|_| ModelError::Unavailable);
-                }
-                let path = credential_file.as_ref().ok_or(ModelError::Unavailable)?;
-                String::from_utf8(private_file(path, 4096).map_err(|_| ModelError::Unavailable)?)
-                    .map_err(|_| ModelError::Unavailable)
-            })
+            let _ = serve_one_with_profile_async(
+                stream,
+                &binding,
+                || {
+                    configuration
+                        .as_ref()
+                        .map_or_else(|| Ok(binding.profile.clone()), |config| config.resolve())
+                },
+                |reference| {
+                    std::future::ready((|| {
+                        use fastgentic_provider_contracts::model::ModelError;
+                        if reference.scope != binding.profile.scope {
+                            return Err(ModelError::Denied);
+                        }
+                        if let Some(store) = local_secrets.as_ref() {
+                            let grant = RuntimeGrant {
+                                actor: binding.grant.actor.clone(),
+                                scope: binding.grant.scope.clone(),
+                                handles: binding.grant.secret_handles.clone(),
+                            };
+                            return store
+                                .resolve(&grant, &binding.grant.actor, &reference.name)
+                                .map(|value| value.into_inner())
+                                .map_err(|_| ModelError::Unavailable);
+                        }
+                        if original_secret.as_ref() != Some(&reference) {
+                            return Err(ModelError::Denied);
+                        }
+                        let path = credential_file.as_ref().ok_or(ModelError::Unavailable)?;
+                        String::from_utf8(
+                            private_file(path, 4096).map_err(|_| ModelError::Unavailable)?,
+                        )
+                        .map_err(|_| ModelError::Unavailable)
+                    })())
+                },
+            )
             .await;
         });
     }
