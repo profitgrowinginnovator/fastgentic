@@ -75,16 +75,45 @@ pub async fn chat(
     endpoint: &Endpoint,
     resolve: impl FnOnce(&SecretReference) -> Result<String, ModelError>,
 ) -> Result<ChatResult, ModelError> {
+    chat_async(
+        profile,
+        grant,
+        actor,
+        scope,
+        request,
+        endpoint,
+        |reference| std::future::ready(resolve(&reference)),
+    )
+    .await
+}
+
+/// Async native resolution permits the existing signed SQL/Vault path without
+/// blocking an executor or placing database/key-provider clients in WASM.
+pub async fn chat_async<F, Fut>(
+    profile: &Profile,
+    grant: &Grant,
+    actor: &str,
+    scope: &Scope,
+    request: &ChatRequest,
+    endpoint: &Endpoint,
+    resolve: F,
+) -> Result<ChatResult, ModelError>
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
     profile.authorize_chat(grant, actor, scope, request)?;
     if endpoint.name != profile.endpoint_binding {
         return Err(ModelError::InvalidProfile);
     }
-    let secret = profile
-        .secret_reference
-        .as_ref()
-        .map(resolve)
-        .transpose()?
-        .unwrap_or_default();
+    let deadline =
+        tokio::time::Instant::now() + Duration::from_millis(u64::from(profile.timeout_ms));
+    let secret = match &profile.secret_reference {
+        Some(reference) => tokio::time::timeout_at(deadline, resolve(reference.clone()))
+            .await
+            .map_err(|_| ModelError::Timeout)??,
+        None => String::new(),
+    };
     if secret.len() > 4096 || secret.chars().any(char::is_control) {
         return Err(ModelError::InvalidProfile);
     }
@@ -113,8 +142,8 @@ pub async fn chat(
             .connect(transport)
             .completion(&profile.model),
     };
-    let response = tokio::time::timeout(
-        duration,
+    let response = tokio::time::timeout_at(
+        deadline,
         model.call(
             CompletionRequest::new(&request.prompt)
                 .max_tokens(u64::from(request.max_output_tokens)),

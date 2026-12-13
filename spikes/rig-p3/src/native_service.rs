@@ -1,7 +1,7 @@
 //! Authenticated loopback boundary for the real Rig adapter experiment.
 //! One private token binds one verified actor and full scope; neither identity
 //! nor an endpoint can be supplied in the caller's model request.
-use crate::native::{Endpoint, chat};
+use crate::native::{Endpoint, chat_async};
 use fastgentic_provider_contracts::model::{
     AdapterChatRequest, ChatReply, Grant, ModelError, Profile, SecretReference,
 };
@@ -48,10 +48,26 @@ async fn request(stream: &mut TcpStream) -> std::io::Result<([u8; 64], Vec<u8>)>
 /// Exactly one bounded operation per connection; no retry or redirect carrier.
 /// The owner bounds concurrent connections and cancels by dropping this future.
 pub async fn serve_one(
-    mut stream: TcpStream,
+    stream: TcpStream,
     binding: &Binding,
     resolve: impl FnOnce(&SecretReference) -> Result<String, ModelError>,
 ) -> std::io::Result<()> {
+    serve_one_async(stream, binding, |reference| {
+        std::future::ready(resolve(&reference))
+    })
+    .await
+}
+
+/// Async credential delivery retains the same authenticated, one-effect carrier.
+pub async fn serve_one_async<F, Fut>(
+    mut stream: TcpStream,
+    binding: &Binding,
+    resolve: F,
+) -> std::io::Result<()>
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
     if !stream.local_addr()?.ip().is_loopback() || !stream.peer_addr()?.ip().is_loopback() {
         return Err(std::io::Error::other(
             "model service requires loopback transport",
@@ -81,7 +97,7 @@ pub async fn serve_one(
                     .authorize_chat(&binding.grant, actor, scope, &request)
                 {
                     Err(code) => ChatReply::Rejected { code },
-                    Ok(()) => match chat(
+                    Ok(()) => match chat_async(
                         &binding.profile,
                         &binding.grant,
                         actor,

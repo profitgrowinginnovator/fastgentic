@@ -211,10 +211,41 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         fastgentic_provider_contracts::model::ModelError::Denied
     );
     assert!(!looked_up.get());
+    // Credential lookup shares the model deadline and is cancelled on expiry.
+    // This produces no HTTP model request and never retries the lookup.
+    struct LookupDrop(std::sync::Arc<std::sync::atomic::AtomicBool>);
+    impl Drop for LookupDrop {
+        fn drop(&mut self) {
+            self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+    let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let observed = dropped.clone();
+    let mut short = profile.clone();
+    short.timeout_ms = 100;
+    let error = fastgentic_rig_p3_probe::native::chat_async(
+        &short,
+        &grant,
+        "signed-worker",
+        &scope,
+        &request,
+        &endpoint,
+        |_| async move {
+            let _guard = LookupDrop(observed);
+            std::future::pending().await
+        },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        error,
+        fastgentic_provider_contracts::model::ModelError::Timeout
+    );
+    assert!(dropped.load(std::sync::atomic::Ordering::SeqCst));
     // Exercise the authenticated neutral service boundary for the real Rig
     // success. Invalid tokens/profile/extra endpoint fields never reach Rig.
     use fastgentic_provider_contracts::model::{ChatReply, ChatResult, ModelError, Usage};
-    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one};
+    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one_async};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let service = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let service_address = service.local_addr().unwrap();
@@ -232,9 +263,12 @@ async fn real_rig_transport_maps_openai_request_and_response() {
                 .await
                 .unwrap()
                 .unwrap();
-            serve_one(stream, &binding, |reference| {
+            let lookups = &lookups;
+            let expected_scope = &binding.profile.scope;
+            serve_one_async(stream, &binding, |reference| async move {
+                tokio::task::yield_now().await;
                 assert_eq!(reference.name, "fixture-token");
-                assert_eq!(reference.scope, binding.profile.scope);
+                assert_eq!(&reference.scope, expected_scope);
                 lookups.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 Ok("fixture-only-credential".into())
             })
