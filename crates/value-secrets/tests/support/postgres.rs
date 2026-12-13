@@ -18,6 +18,13 @@ pub struct Postgres {
 }
 impl Postgres {
     pub fn new(profile: &StoreBinding, tenant: &str) -> Self {
+        Self::with_configuration(profile, None, tenant)
+    }
+    pub fn with_configuration(
+        profile: &StoreBinding,
+        configuration: Option<&fastgentic_value_secrets::configuration::StoreBinding>,
+        tenant: &str,
+    ) -> Self {
         let ssh = PathBuf::from(
             std::env::var_os("FASTGENTIC_TEST_PG_SSH_CONFIG")
                 .expect("explicit task-owned PostgreSQL SSH config required"),
@@ -68,7 +75,19 @@ impl Postgres {
             "sudo -u postgres openssl x509 -in /var/lib/postgresql/pr10-tls/ca.crt -outform DER",
             None,
         );
-        for (name,bytes) in [("password",password.as_bytes().to_vec()),("ca.der",ca),("config.json",serde_json::to_vec(&json!({"tenant":tenant,"user":fixture.name,"database":fixture.name,"endpoint":"127.0.0.1:49370","server_name":"localhost","statements":profile.postgres_statements()})).unwrap())] {
+        let mut statements = profile.postgres_statements();
+        if let Some(configuration) = configuration {
+            for (name, statement) in configuration.postgres_statements().as_object().unwrap() {
+                assert!(
+                    statements
+                        .as_object_mut()
+                        .unwrap()
+                        .insert(name.clone(), statement.clone())
+                        .is_none()
+                );
+            }
+        }
+        for (name,bytes) in [("password",password.as_bytes().to_vec()),("ca.der",ca),("config.json",serde_json::to_vec(&json!({"tenant":tenant,"user":fixture.name,"database":fixture.name,"endpoint":"127.0.0.1:49370","server_name":"localhost","statements":statements})).unwrap())] {
             let path=fixture.binding.path().join(name);let mut file=std::fs::OpenOptions::new().write(true).create_new(true).open(&path).unwrap();
             file.set_permissions(std::fs::Permissions::from_mode(0o600)).unwrap();file.write_all(&bytes).unwrap();file.sync_all().unwrap();
         }
@@ -155,6 +174,18 @@ impl Postgres {
         }
         sql.push_str("ROLLBACK;");
         self.sql(&self.name, &sql);
+    }
+    pub fn verify_configuration(&self) {
+        let count =
+            String::from_utf8(self.sql(&self.name, "SELECT COUNT(*) FROM configuration_events"))
+                .unwrap();
+        assert_eq!(count.trim(), "6");
+        let version = String::from_utf8(self.sql(
+            &self.name,
+            "SELECT version FROM fastgentic_schema WHERE singleton=TRUE",
+        ))
+        .unwrap();
+        assert_eq!(version.trim(), "2");
     }
     pub fn verify(&self, expected_events: u64, plaintexts: &[&str]) {
         let count =

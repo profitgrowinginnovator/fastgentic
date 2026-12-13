@@ -66,6 +66,7 @@ impl CachePolicy {
 /// enforce that boundary as well as the caller's native authorization checks.
 pub struct StoreBinding {
     scope: Scope,
+    schema_version: u32,
     cache_policy: CachePolicy,
     encrypted_cache: Mutex<VecDeque<(Instant, u64, Envelope)>>,
 }
@@ -74,13 +75,29 @@ impl StoreBinding {
         Self::with_cache_policy(scope, CachePolicy::default())
     }
     pub fn with_cache_policy(scope: Scope, policy: CachePolicy) -> Result<Self, Error> {
+        Self::with_schema_version(scope, policy, 1)
+    }
+    /// Trusted deployment selects schema 2 only after the explicit additive
+    /// configuration migration; existing value rows and versions are retained.
+    pub fn with_schema_version(
+        scope: Scope,
+        policy: CachePolicy,
+        schema_version: u32,
+    ) -> Result<Self, Error> {
+        if !matches!(schema_version, 1 | 2) {
+            return Err(Error::InvalidInput);
+        }
         let policy = policy.validate()?;
         scope.validate().map_err(|_| Error::InvalidInput)?;
         Ok(Self {
             scope,
+            schema_version,
             cache_policy: policy,
             encrypted_cache: Mutex::new(VecDeque::new()),
         })
+    }
+    fn current(&self, query: Value) -> Value {
+        json!({"schema_version":self.schema_version,"statements":[query]})
     }
     pub fn sqlite_statements(&self) -> BTreeMap<String, String> {
         let s = &self.scope;
@@ -218,7 +235,7 @@ impl StoreBinding {
             return Err(Error::InvalidInput);
         }
         let value = self.envelope(envelope)?;
-        Ok(current(query(
+        Ok(self.current(query(
             "values_add",
             vec![json!(envelope.metadata.name), json!(value), json!(actor)],
             false,
@@ -291,7 +308,7 @@ impl StoreBinding {
             return Err(Error::Exhausted);
         }
         let value = self.envelope(envelope)?;
-        Ok(current(query(
+        Ok(self.current(query(
             "values_rewrap",
             vec![
                 json!(envelope.metadata.name),
@@ -325,7 +342,7 @@ impl StoreBinding {
         {
             return Err(Error::Exhausted);
         }
-        Ok(current(query(
+        Ok(self.current(query(
             "values_change",
             vec![
                 json!(metadata.name),
@@ -354,7 +371,7 @@ impl StoreBinding {
         grant
             .authorize(actor, &self.scope, name)
             .map_err(|_| Error::Denied)?;
-        Ok(current(query(
+        Ok(self.current(query(
             "values_get",
             vec![json!(name)],
             true,
@@ -514,7 +531,7 @@ impl StoreBinding {
         )?;
         // Every access checks the authoritative primary revision, even a cache
         // hit or a missed/reordered notification. No offline stale policy.
-        let revision = current(query(
+        let revision = self.current(query(
             "values_revision",
             vec![json!(name)],
             true,
@@ -626,7 +643,7 @@ impl StoreBinding {
         if after > i64::MAX as u64 {
             return Err(Error::Exhausted);
         }
-        Ok(current(query(
+        Ok(self.current(query(
             "values_events",
             vec![json!(name), json!(after)],
             true,
@@ -682,13 +699,38 @@ fn query(
     json!({"statement":statement,"parameters":parameters,"read_only":read_only,"columns":columns})
 }
 
-fn current(query: Value) -> Value {
-    json!({"schema_version":1,"statements":[query]})
-}
-
 #[cfg(test)]
 mod runtime_reply_tests {
     use super::*;
+    #[test]
+    fn additive_configuration_schema_requires_explicit_binding_version() {
+        let (binding, runtime, envelope) = fixture();
+        let upgraded =
+            StoreBinding::with_schema_version(runtime.scope.clone(), CachePolicy::default(), 2)
+                .unwrap();
+        assert_eq!(
+            binding
+                .get(&runtime, "runtime", &envelope.metadata.name)
+                .unwrap()["schema_version"],
+            1
+        );
+        assert_eq!(
+            upgraded
+                .get(&runtime, "runtime", &envelope.metadata.name)
+                .unwrap()["schema_version"],
+            2
+        );
+        for version in [0, 3, u32::MAX] {
+            assert!(matches!(
+                StoreBinding::with_schema_version(
+                    runtime.scope.clone(),
+                    CachePolicy::default(),
+                    version
+                ),
+                Err(Error::InvalidInput)
+            ));
+        }
+    }
     #[test]
     fn operator_cache_policy_rejects_unbounded_or_offline_authority() {
         let (binding, _, _) = fixture();
@@ -908,7 +950,7 @@ mod runtime_reply_tests {
         let valid = json!({"results":[{"rows":[[2,1,"present",encoded]]}]});
         assert!(
             binding
-                .runtime_envelope(&grant, "runtime", "model-key", &valid)
+                .runtime_envelope(&grant, "runtime", &envelope.metadata.name, &valid)
                 .unwrap()
                 .is_some()
         );
@@ -936,7 +978,7 @@ mod runtime_reply_tests {
         replies.push(json!({"results":[{"rows":[[2,1,"present",serde_json::to_string(&foreign).unwrap()]]}]}));
         for reply in replies {
             assert!(matches!(
-                binding.runtime_envelope(&grant, "runtime", "model-key", &reply),
+                binding.runtime_envelope(&grant, "runtime", &envelope.metadata.name, &reply),
                 Err(Error::Integrity)
             ));
         }
@@ -946,7 +988,7 @@ mod runtime_reply_tests {
         ] {
             assert!(
                 binding
-                    .runtime_envelope(&grant, "runtime", "model-key", &reply)
+                    .runtime_envelope(&grant, "runtime", &envelope.metadata.name, &reply)
                     .unwrap()
                     .is_none()
             );
@@ -1044,7 +1086,7 @@ mod runtime_reply_tests {
             ));
         }
         binding
-            .invalidate(&runtime, "runtime", "model-key")
+            .invalidate(&runtime, "runtime", &envelope.metadata.name)
             .unwrap();
         assert!(matches!(
             binding.invalidate(&runtime, "foreign", "model-key"),

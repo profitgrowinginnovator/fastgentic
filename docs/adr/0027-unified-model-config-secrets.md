@@ -1,8 +1,12 @@
 # ADR 0027: scoped model profiles, configuration and value secrets
 
 Status: implementation in progress for PR-20-add-2 through PR-20-add-5. The Rig
-target probe and signed configuration-read slice are qualified locally. The Rig
-adapter, administration APIs and value-secret backends are not yet qualified.
+target probe, signed configuration/model routing, native administration, live
+named-profile refresh and encrypted SQLite/PostgreSQL/Vault runtime slices are
+qualified locally. Two independent runtime processes and the unchanged signed
+OIDC/signing providers have actual integration results. Production backend
+selection, automatic identity renewal, complete restore, remaining model modes
+and demo migration remain open.
 
 ## Current paths and compatibility
 
@@ -153,7 +157,10 @@ by addendum 4. Rewrapping a data key is distinct from rotating a secret value.
 3. Addendum 4: qualify Vault Transit envelope encryption, SQLite/PostgreSQL records,
    CAS/audit and two-process invalidation/revocation. Authorization runs on every
    cache hit. Cache TTL and allowed revocation staleness must be explicit, bounded
-   and tested against lost/out-of-order events; they are not implemented yet.
+   and tested against lost/out-of-order events. Actual two-process integrations
+   now qualify revision checks on every access, bounded versioned encrypted
+   retention and strict fail-closed outages; complete restore and production
+   backend/identity integration remain open.
 4. Addendum 5: qualify real Ollama plus a deterministic external-protocol fixture,
    streaming/cancellation/tools/continuations/usage and explicit embedding/index
    version compatibility. No paid provider is needed for core tests.

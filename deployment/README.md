@@ -10,9 +10,18 @@ Build a layout with `fastgentic bundle FLAT_RELEASE_DIRECTORY -o NEW_LAYOUT --si
 
 ## Reproduce the qualification
 
-Run `python3 scripts/pr11/build-runtime.py` from the repository with the locked dependencies cached. The native host and compiler use Rust 1.97.0 and the Wasmtime version in Cargo.lock. The command writes their SHA-256 digests and the lockfile digest to `target/pr-11/runtime/runtime.json`. Local, cloud and sovereign infrastructure content pins are in `deployment/profiles.json`.
+Maintainers can build the source qualification bundle from a clean Apple Silicon macOS checkout using the compiled Rust controller. Cache the locked dependencies and pinned P3 tools first, and choose a new output directory:
 
-The local qualification consumes the PR-05 composed local infrastructure and two retained PR-09/10 fixture binaries. Build the current public CLI with `cargo build --locked -p fastgentic` or set `FASTGENTIC_CLI` to its absolute path. On macOS run `sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 scripts/pr11/qualify.py`. For PostgreSQL, start the isolated PR-10 enterprise VM and run `LIMA_HOME=/private/tmp/fg09-vm python3 scripts/pr11/private_postgres.py`. Each invocation creates fresh test-only signing material. Rebuilding identical payloads with the same key reproduces the OCI digest. Different signing keys produce different release digests.
+```sh
+cargo build --locked -p fastgentic-distribution -p fastgentic
+./target/debug/fastgentic-distribution bootstrap-source target/deployment-source --offline
+```
+
+The controller verifies the original guest source pins, uses Rust 1.97.0 and the locked Wasmtime dependencies, builds the real native/P3 runtime, and records its hashes in `target/deployment-source/runtime.json`. It refuses to overwrite an existing bundle. Local, cloud and sovereign infrastructure content pins remain in `deployment/profiles.json`.
+
+The active release workflow runs the native `qualify-production-image` command against an isolated TLS PostgreSQL service and pinned container image, then independently checks production packaging. Its ephemeral runner admits only the exact current main head and its dedicated production job; website jobs use a separate runner. See [the release workflow](../.github/workflows/publish-main.yml) and [local-to-cloud setup](../docs/deploy/gcp-cloud-run.md) for the required service bindings, identity and network settings. Static image inspection alone does not qualify a deployment.
+
+Earlier PR-11 qualification helpers remain retained under `scripts/pr11` as historical compatibility checks; source-bundle construction does not claim to replace every earlier qualification scenario. Each real release fixture uses fresh test signing material. Identical payloads and the same signing key reproduce an OCI digest; different signing keys produce different release digests.
 
 To copy through an OCI-compatible transport, use ORAS with the tag `release`. For example, `oras cp --from-oci-layout --to-oci-layout source:release destination:release` copies a signed release entirely on disk. Transferring a layout and its signature does not transfer authority to trust its signing key.
 
@@ -26,10 +35,10 @@ stage=$(mktemp -d)
 cp target/release/fastgentic-cloud-job "$stage/"
 docker build --build-arg RUNTIME_BASE="$PINNED_RUNTIME_BASE" -f deployment/dispatcher/Dockerfile -t fastgentic-dispatcher:qualification "$stage"
 docker save -o "$stage/dispatcher.tar" fastgentic-dispatcher:qualification
-python3 scripts/distribution/inspect_payload.py image "$stage/dispatcher.tar"
+./target/debug/fastgentic-distribution inspect-payload image "$stage/dispatcher.tar"
 docker build --build-arg RUNTIME_BASE="$PINNED_RUNTIME_BASE" -f deployment/smoke/Dockerfile -t fastgentic-smoke:qualification "$stage"
 docker save -o "$stage/smoke.tar" fastgentic-smoke:qualification
-python3 scripts/distribution/inspect_payload.py image "$stage/smoke.tar"
+./target/debug/fastgentic-distribution inspect-payload image "$stage/smoke.tar"
 ```
 
-Python in these commands runs the external qualification harness. Only promote an image after both static inspection and the authenticated job integration pass.
+Build the native inspection controller with `cargo build --locked -p fastgentic-distribution` first. Only promote an image after both static inspection and the authenticated job integration pass.

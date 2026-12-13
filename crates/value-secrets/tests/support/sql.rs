@@ -124,6 +124,9 @@ pub async fn qualify(
 ) {
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
+    let configuration =
+        fastgentic_value_secrets::configuration::StoreBinding::new(first.metadata.scope.clone())
+            .unwrap();
     let key = SigningKey::from_bytes(&[42; 32]);
     let kernel = Kernel::new(
         [(
@@ -146,7 +149,11 @@ pub async fn qualify(
     let statements = tempfile::tempdir().unwrap();
     let business = tempfile::tempdir().unwrap();
     let journal = tempfile::tempdir().unwrap();
-    for (name, sql) in binding.sqlite_statements() {
+    for (name, sql) in binding
+        .sqlite_statements()
+        .into_iter()
+        .chain(configuration.sqlite_statements())
+    {
         std::fs::write(statements.path().join(format!("{name}.sql")), sql).unwrap();
     }
     let mut scopes: BTreeSet<String> = ["invoke:worker", "invoke:sql", "fs:sql", "sql:migrate:1"]
@@ -158,10 +165,17 @@ pub async fn qualify(
             .iter()
             .map(|name| format!("sql:{name}")),
     );
+    scopes.insert("sql:migrate:2".into());
+    scopes.extend(
+        fastgentic_value_secrets::configuration::StoreBinding::statement_names()
+            .iter()
+            .map(|name| format!("sql:{name}")),
+    );
     if postgres {
         scopes.insert("tcp:connect:127.0.0.1:49370".into());
     }
-    let pg = postgres.then(|| postgres::Postgres::new(&binding, tenant));
+    let pg = postgres
+        .then(|| postgres::Postgres::with_configuration(&binding, Some(&configuration), tenant));
     let sql = PathBuf::from(
         std::env::var_os(if postgres {
             "FASTGENTIC_SQL_POSTGRES_WASM"
@@ -717,11 +731,60 @@ pub async fn qualify(
             [4, 4, 3, "removed", "remove"]
         ])
     );
+    qualify_configuration(
+        &kernel,
+        &store,
+        &first.metadata.scope,
+        &scopes,
+        &configuration,
+        actor,
+    )
+    .await;
+    let upgraded = StoreBinding::with_schema_version(
+        first.metadata.scope.clone(),
+        fastgentic_value_secrets::records::CachePolicy::default(),
+        2,
+    )
+    .unwrap();
+    let unchanged = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            upgraded.get(&runtime, actor, name).unwrap(),
+        )
+        .await,
+    );
+    assert!(
+        upgraded
+            .runtime_envelope(&runtime, actor, name, &unchanged)
+            .unwrap()
+            .is_none()
+    );
+    let retained_events = value(
+        invoke(
+            &kernel,
+            &store,
+            tenant,
+            scopes.clone(),
+            upgraded.events(&runtime, actor, name, 0).unwrap(),
+        )
+        .await,
+    );
+    assert_eq!(
+        retained_events["results"][0]["rows"], events["results"][0]["rows"],
+        "additive configuration migration changed existing encrypted-secret history"
+    );
+    println!(
+        "explicit schema-2 encrypted binding retained original secret tombstone and all four audit events"
+    );
     let mut denied = runtime;
     denied.handles.clear();
     assert!(binding.get(&denied, actor, name).is_err());
     if let Some(pg) = pg.as_ref() {
         pg.verify(4, plaintexts);
+        pg.verify_configuration();
     } else {
         let database = rusqlite::Connection::open(business.path().join("business.sqlite")).unwrap();
         let count: i64 = database
@@ -730,6 +793,21 @@ pub async fn qualify(
             })
             .unwrap();
         assert_eq!(count, 4);
+        assert_eq!(
+            database
+                .query_row("SELECT COUNT(*) FROM configuration_events", [], |row| row
+                    .get::<_, i64>(
+                    0
+                ))
+                .unwrap(),
+            6
+        );
+        assert_eq!(
+            database
+                .query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
         drop(database);
     }
     for directory in [business.path(), journal.path()] {
@@ -828,4 +906,200 @@ pub async fn check_postgres_transport() {
         }
         other => panic!("actual PostgreSQL read-only transport probe: {other:?}"),
     }
+}
+
+async fn qualify_configuration(
+    kernel: &Kernel,
+    store: &ExecutionStoreBinding,
+    scope: &fastgentic_provider_contracts::Scope,
+    scopes: &BTreeSet<String>,
+    binding: &fastgentic_value_secrets::configuration::StoreBinding,
+    actor: &str,
+) {
+    use fastgentic_provider_contracts::{
+        ConfigScope, Resolution, RuntimeConfigGrant,
+        config_admin::{Change, Grant, Mutation, Operation},
+    };
+    let tenant = scope.tenant.as_str();
+    let runtime = RuntimeConfigGrant {
+        scope: scope.clone(),
+        allowed_keys: ["model.review".into()].into(),
+    };
+    let mut admin = Grant {
+        actor: actor.into(),
+        scope: ConfigScope::Platform {
+            project: scope.project.clone(),
+        },
+        keys: runtime.allowed_keys.clone(),
+        operations: [
+            Operation::Add,
+            Operation::Update,
+            Operation::Remove,
+            Operation::List,
+        ]
+        .into(),
+    };
+    value(
+        invoke(
+            kernel,
+            store,
+            tenant,
+            scopes.clone(),
+            fastgentic_value_secrets::configuration::StoreBinding::migration(1, 2).unwrap(),
+        )
+        .await,
+    );
+    let layers = [
+        admin.scope.clone(),
+        ConfigScope::Environment {
+            project: scope.project.clone(),
+            environment: scope.environment.clone(),
+        },
+        ConfigScope::Application {
+            project: scope.project.clone(),
+            environment: scope.environment.clone(),
+            application: scope.application.clone(),
+        },
+        ConfigScope::TenantApplication {
+            project: scope.project.clone(),
+            environment: scope.environment.clone(),
+            application: scope.application.clone(),
+            tenant: scope.tenant.clone(),
+        },
+    ];
+    let mut last = None;
+    for (index, layer) in layers.into_iter().enumerate() {
+        admin.scope = layer;
+        let change = Mutation {
+            schema_version: 1,
+            scope: admin.scope.clone(),
+            key: "model.review".into(),
+            expected_version: None,
+            change: Change::Add {
+                value: json!({"model":format!("database-model-{index}")}),
+            },
+        };
+        let (record, request) = binding.change(&admin, actor, &change, None, 2).unwrap();
+        let reply = value(invoke(kernel, store, tenant, scopes.clone(), request.clone()).await);
+        fastgentic_value_secrets::configuration::StoreBinding::changed(&record, &reply).unwrap();
+        let duplicate = value(invoke(kernel, store, tenant, scopes.clone(), request).await);
+        assert!(
+            fastgentic_value_secrets::configuration::StoreBinding::changed(&record, &duplicate)
+                .is_err()
+        );
+        let reply = value(
+            invoke(
+                kernel,
+                store,
+                tenant,
+                scopes.clone(),
+                binding.get(&runtime, "model.review", 2).unwrap(),
+            )
+            .await,
+        );
+        assert!(
+            matches!(binding.resolve(&runtime,"model.review",&reply).unwrap(),Resolution::Value {value,..} if value["model"]==format!("database-model-{index}"))
+        );
+        last = Some(record);
+    }
+    let update = Mutation {
+        schema_version: 1,
+        scope: admin.scope.clone(),
+        key: "model.review".into(),
+        expected_version: Some(1),
+        change: Change::Update {
+            value: json!({"model":"database-model-updated"}),
+        },
+    };
+    let (updated, request) = binding
+        .change(&admin, actor, &update, last.as_ref(), 2)
+        .unwrap();
+    let (left, right) = tokio::join!(
+        invoke(kernel, store, tenant, scopes.clone(), request.clone()),
+        invoke(kernel, store, tenant, scopes.clone(), request)
+    );
+    let replies = [value(left), value(right)];
+    assert_eq!(
+        replies
+            .iter()
+            .filter(
+                |reply| fastgentic_value_secrets::configuration::StoreBinding::changed(
+                    &updated, reply
+                )
+                .is_ok()
+            )
+            .count(),
+        1
+    );
+    assert_eq!(
+        replies
+            .iter()
+            .filter(|reply| matches!(
+                fastgentic_value_secrets::configuration::StoreBinding::changed(&updated, reply),
+                Err(fastgentic_provider_contracts::config_admin::Error::Conflict)
+            ))
+            .count(),
+        1
+    );
+    let reply = value(
+        invoke(
+            kernel,
+            store,
+            tenant,
+            scopes.clone(),
+            binding.get(&runtime, "model.review", 2).unwrap(),
+        )
+        .await,
+    );
+    assert!(
+        matches!(binding.resolve(&runtime,"model.review",&reply).unwrap(),Resolution::Value {value,source} if source.version==2 && value["model"]=="database-model-updated")
+    );
+    let change = Mutation {
+        schema_version: 1,
+        scope: admin.scope.clone(),
+        key: "model.review".into(),
+        expected_version: Some(2),
+        change: Change::Remove,
+    };
+
+    let (record, request) = binding
+        .change(&admin, actor, &change, Some(&updated), 2)
+        .unwrap();
+    let reply = value(invoke(kernel, store, tenant, scopes.clone(), request).await);
+    fastgentic_value_secrets::configuration::StoreBinding::changed(&record, &reply).unwrap();
+    let reply = value(
+        invoke(
+            kernel,
+            store,
+            tenant,
+            scopes.clone(),
+            binding.get(&runtime, "model.review", 2).unwrap(),
+        )
+        .await,
+    );
+    assert!(
+        matches!(binding.resolve(&runtime,"model.review",&reply).unwrap(),Resolution::Removed {source} if source.version==3)
+    );
+    let reply = value(
+        invoke(
+            kernel,
+            store,
+            tenant,
+            scopes.clone(),
+            binding.list(&admin, actor, "model.review", 2).unwrap(),
+        )
+        .await,
+    );
+    let metadata = binding
+        .listed(&admin, actor, "model.review", &reply)
+        .unwrap();
+    assert_eq!(metadata[0]["state"], "removed");
+    assert!(!metadata[0].to_string().contains("database-model"));
+    let mut denied = runtime;
+    denied.scope.tenant = "foreign".into();
+    assert!(binding.get(&denied, "model.review", 2).is_err());
+    assert!(binding.list(&admin, "foreign", "model.review", 2).is_err());
+    println!(
+        "real signed SQL configuration: schema-2 migration, four-layer precedence, atomic add and concurrent update CAS, tombstone, scoped denial and metadata-only enumeration passed"
+    );
 }
