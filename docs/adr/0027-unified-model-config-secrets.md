@@ -1,6 +1,9 @@
 # ADR 0027: scoped model profiles, configuration and value secrets
 
-Status: implementation in progress for PR-20-add-2 through PR-20-add-5. The Rig
+Status: addendum 3's scoped local-development backend and CLI are complete; see
+the [acceptance record](../evidence/pr20-add/addendum-3-completion.md). Unix
+private-file storage is qualified; Windows remains explicitly unsupported.
+Addenda 2, 4 and 5 remain in progress. The Rig
 target probe, signed configuration/model routing, native administration, live
 named-profile refresh and encrypted SQLite/PostgreSQL/Vault runtime slices are
 qualified locally. Two independent runtime processes and the unchanged signed
@@ -190,7 +193,9 @@ by addendum 4. Rewrapping a data key is distinct from rotating a secret value.
    features and absence of plaintext credentials in exports/WASM/logs.
 2. Addendum 3: integrate Rust config/secret CLI commands, explicit private local
    development backend, atomic/symlink-safe storage and real named-profile usage.
-   Reject development plaintext storage for production use.
+   Reject development plaintext storage for production use. Completed for the
+   documented local-development scope, including real process-kill recovery,
+   hidden terminal input, legacy-file import and signed model/signing regressions.
 3. Addendum 4: qualify Vault Transit envelope encryption, SQLite/PostgreSQL records,
    CAS/audit and two-process invalidation/revocation. Authorization runs on every
    cache hit. Cache TTL and allowed revocation staleness must be explicit, bounded

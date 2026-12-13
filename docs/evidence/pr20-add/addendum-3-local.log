@@ -1,0 +1,45 @@
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling errno v0.3.15
+   Compiling rustix v1.1.6
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.157
+   Compiling getrandom v0.4.4
+   Compiling once_cell v1.21.4
+   Compiling tempfile v3.27.0
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+   Compiling fastgentic-local-values v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/local-values)
+    Finished `test` profile [unoptimized] target(s) in 3.35s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_local_values-8cc1fc6618d7a29e)
+
+running 3 tests
+test private_fs::crash_tests::replacement_child ... ignored, private subprocess entrypoint for the interrupted-write test
+test runtime_cache::tests::retained_values_are_bounded_and_expired_values_are_unavailable ... ok
+test private_fs::crash_tests::killed_writers_preserve_atomic_versions_and_release_the_private_lock ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.18s
+
+     Running tests/configuration.rs (target/debug/deps/configuration-ce0bb67ca928e82c)
+
+running 3 tests
+test configuration_cannot_store_credentials_or_cross_admin_authority ... ok
+test warmed_configuration_observes_another_store_and_rechecks_revoked_grants ... ok
+test actual_scoped_defaults_overrides_tombstones_and_cas ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/development.rs (target/debug/deps/development-f4ddbe0031dc3bfc)
+
+running 3 tests
+test symlinks_shared_permissions_and_production_fail_closed ... ok
+test warm_runtime_cache_rechecks_authority_file_changes_removal_and_outage ... ok
+test actual_private_env_cas_tombstones_escaping_and_authorization ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests fastgentic_local_values
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,19 @@
+   Compiling fastgentic v0.3.0 (/private/tmp/fastgentic-model-config-bundle)
+    Finished `test` profile [unoptimized] target(s) in 3.45s
+     Running tests/local_configuration_cli.rs (target/debug/deps/local_configuration_cli-8407a5a06b60af98)
+
+running 2 tests
+test operator_environment_precedence_matches_existing_cli_and_cas_is_process_safe ... ok
+test real_cli_resolves_sources_without_cross_tenant_fallback_and_rejects_secret_fields ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.96s
+
+     Running tests/local_values_cli.rs (target/debug/deps/local_values_cli-bb369f467088e92f)
+
+running 3 tests
+test real_terminal_hides_input_restores_echo_and_cancels_without_a_record ... ok
+test importing_a_legacy_token_preserves_it_and_missing_update_does_not_upsert ... ok
+test separate_cli_processes_keep_secrets_out_of_output_and_enforce_atomic_versions ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+

@@ -166,6 +166,93 @@ fn separate_cli_processes_keep_secrets_out_of_output_and_enforce_atomic_versions
     );
 }
 
+#[test]
+fn importing_a_legacy_token_preserves_it_and_missing_update_does_not_upsert() {
+    use fastgentic_local_values::LocalSecrets;
+    use fastgentic_provider_contracts::{Scope, value_secrets::RuntimeGrant};
+    use std::os::unix::fs::PermissionsExt;
+    let project = tempfile::tempdir().unwrap();
+    let original = b"fictional legacy token\n";
+    let path = project.path().join("legacy-token");
+    std::fs::write(&path, original).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let missing = output(
+        project.path(),
+        &["update", "model-key", "--expected-version", "1", "--stdin"],
+        Some("must not upsert"),
+    );
+    assert!(!missing.status.success());
+    let imported = Command::new(env!("CARGO_BIN_EXE_fastgentic"))
+        .args(["--json", "secret", "--project-root"])
+        .arg(project.path())
+        .args([
+            "--project",
+            "project",
+            "--application",
+            "demo",
+            "--tenant",
+            "firm-a",
+            "--local-development",
+            "add",
+            "model-key",
+            "--stdin",
+        ])
+        .env_remove("FASTGENTIC_ENV")
+        .stdin(Stdio::from(std::fs::File::open(&path).unwrap()))
+        .output()
+        .unwrap();
+    assert!(
+        imported.status.success(),
+        "{}",
+        String::from_utf8_lossy(&imported.stderr)
+    );
+    let scope = Scope {
+        project: "project".into(),
+        environment: "local".into(),
+        application: "demo".into(),
+        tenant: "firm-a".into(),
+    };
+    let store = LocalSecrets::open_development(project.path(), scope.clone()).unwrap();
+    let grant = RuntimeGrant {
+        actor: "worker".into(),
+        scope,
+        handles: ["model-key".into()].into(),
+    };
+    assert_eq!(
+        store
+            .resolve(&grant, "worker", "model-key")
+            .unwrap()
+            .into_inner(),
+        "fictional legacy token"
+    );
+    assert!(
+        output(
+            project.path(),
+            &["update", "model-key", "--expected-version", "1", "--stdin"],
+            Some("rotated fixture")
+        )
+        .status
+        .success()
+    );
+    assert_eq!(
+        store
+            .resolve(&grant, "worker", "model-key")
+            .unwrap()
+            .into_inner(),
+        "rotated fixture"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), original);
+    for bytes in [
+        &imported.stdout,
+        &imported.stderr,
+        &missing.stdout,
+        &missing.stderr,
+    ] {
+        assert!(!String::from_utf8_lossy(bytes).contains("fictional legacy token"));
+        assert!(!String::from_utf8_lossy(bytes).contains("must not upsert"));
+    }
+}
+
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn terminal_case(project: &Path, name: &str, input: &[u8], success: bool) {
     use std::{

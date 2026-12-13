@@ -175,7 +175,11 @@ impl Directory {
         let outcome = (|| {
             file.write_all(bytes)?;
             file.sync_all()?;
+            #[cfg(test)]
+            crash_tests::checkpoint("file-synced");
             rustix::fs::renameat(&self.0, &temp, &self.0, name).map_err(|_| Error::Io)?;
+            #[cfg(test)]
+            crash_tests::checkpoint("renamed");
             self.0.sync_all().map_err(|_| Error::CommitUncertain)?;
             Ok(())
         })();
@@ -190,5 +194,212 @@ fn codec_error(error: fastgentic_provider_contracts::env_codec::Error) -> Error 
     match error {
         fastgentic_provider_contracts::env_codec::Error::InvalidData => Error::Corrupt,
         fastgentic_provider_contracts::env_codec::Error::Exhausted => Error::Exhausted,
+    }
+}
+
+#[cfg(test)]
+mod crash_tests {
+    use crate::{Error, LocalSecrets};
+    use fastgentic_provider_contracts::{
+        Scope,
+        value_secrets::{AdminGrant, AdminOperation, RuntimeGrant},
+    };
+    use std::{
+        cell::Cell,
+        io::{BufRead, Read, Write},
+        process::{Child, Command, Stdio},
+        time::Duration,
+    };
+    thread_local! { static STAGE: Cell<Option<&'static str>> = const { Cell::new(None) }; }
+
+    // This barrier is compiled only into the unit-test executable. There is no
+    // environment-controlled fault point in the CLI/library production build.
+    pub(super) fn checkpoint(stage: &'static str) {
+        if STAGE.get() == Some(stage) {
+            println!("replacement-checkpoint");
+            std::io::stdout().flush().unwrap();
+            std::io::stdin().read_exact(&mut [0]).unwrap();
+        }
+    }
+    fn scope() -> Scope {
+        Scope {
+            project: "fixture".into(),
+            environment: "local".into(),
+            application: "review".into(),
+            tenant: "firm".into(),
+        }
+    }
+    fn admin() -> AdminGrant {
+        AdminGrant {
+            actor: "operator".into(),
+            scope: scope(),
+            names: ["model-key".into(), "other-key".into()].into(),
+            operations: [AdminOperation::Add, AdminOperation::Update].into(),
+        }
+    }
+    fn runtime() -> RuntimeGrant {
+        RuntimeGrant {
+            actor: "worker".into(),
+            scope: scope(),
+            handles: ["model-key".into(), "other-key".into()].into(),
+        }
+    }
+    struct Process(Child);
+    impl Drop for Process {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    #[test]
+    #[ignore = "private subprocess entrypoint for the interrupted-write test"]
+    fn replacement_child() {
+        let Some(project) = std::env::var_os("FASTGENTIC_TEST_CRASH_PROJECT") else {
+            return;
+        };
+        let stage = match std::env::var("FASTGENTIC_TEST_CRASH_STAGE")
+            .unwrap()
+            .as_str()
+        {
+            "file-synced" => "file-synced",
+            "renamed" => "renamed",
+            _ => panic!("invalid test checkpoint"),
+        };
+        let store =
+            LocalSecrets::open_development(std::path::Path::new(&project), scope()).unwrap();
+        STAGE.set(Some(stage));
+        store
+            .mutate(
+                &admin(),
+                "operator",
+                "model-key",
+                AdminOperation::Update,
+                Some(1),
+                Some("new fixture".into()),
+            )
+            .unwrap();
+        panic!("parent must terminate the child at its checkpoint");
+    }
+    #[test]
+    fn killed_writers_preserve_atomic_versions_and_release_the_private_lock() {
+        use std::os::unix::fs::PermissionsExt;
+        for stage in ["file-synced", "renamed"] {
+            let project = tempfile::tempdir().unwrap();
+            let store = LocalSecrets::open_development(project.path(), scope()).unwrap();
+            for (name, value) in [
+                ("model-key", "old fixture"),
+                ("other-key", "preserve unrelated fixture"),
+            ] {
+                store
+                    .mutate(
+                        &admin(),
+                        "operator",
+                        name,
+                        AdminOperation::Add,
+                        None,
+                        Some(value.into()),
+                    )
+                    .unwrap();
+            }
+            assert_eq!(
+                store
+                    .resolve(&runtime(), "worker", "model-key")
+                    .unwrap()
+                    .into_inner(),
+                "old fixture"
+            );
+            let mut child = Process(
+                Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "private_fs::crash_tests::replacement_child",
+                        "--ignored",
+                        "--nocapture",
+                    ])
+                    .env("FASTGENTIC_TEST_CRASH_PROJECT", project.path())
+                    .env("FASTGENTIC_TEST_CRASH_STAGE", stage)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .spawn()
+                    .unwrap(),
+            );
+            let pipe = child.0.stdout.take().unwrap();
+            let (send, receive) = std::sync::mpsc::sync_channel(1);
+            let reader = std::thread::spawn(move || {
+                let mut input = std::io::BufReader::new(pipe.take(8192));
+                let mut line = String::new();
+                while input.read_line(&mut line).unwrap() > 0 {
+                    if line.contains("replacement-checkpoint") {
+                        let _ = send.send(());
+                        return;
+                    }
+                    line.clear();
+                }
+            });
+            receive
+                .recv_timeout(Duration::from_secs(10))
+                .expect("writer did not reach its bounded crash checkpoint");
+            // Even a warm cache must not bypass the writer's existing lock.
+            assert!(matches!(
+                store.resolve(&runtime(), "worker", "model-key"),
+                Err(Error::Busy)
+            ));
+            child.0.kill().unwrap();
+            assert!(!child.0.wait().unwrap().success());
+            reader.join().unwrap();
+            let expected = if stage == "file-synced" {
+                "old fixture"
+            } else {
+                "new fixture"
+            };
+            let version = if stage == "file-synced" { 1 } else { 2 };
+            assert_eq!(
+                store
+                    .resolve(&runtime(), "worker", "model-key")
+                    .unwrap()
+                    .into_inner(),
+                expected
+            );
+            let reopened = LocalSecrets::open_development(project.path(), scope()).unwrap();
+            assert_eq!(
+                reopened
+                    .resolve(&runtime(), "worker", "model-key")
+                    .unwrap()
+                    .into_inner(),
+                expected
+            );
+            assert_eq!(
+                reopened
+                    .resolve(&runtime(), "worker", "other-key")
+                    .unwrap()
+                    .into_inner(),
+                "preserve unrelated fixture"
+            );
+            assert_eq!(
+                reopened
+                    .mutate(
+                        &admin(),
+                        "operator",
+                        "model-key",
+                        AdminOperation::Update,
+                        Some(version),
+                        Some("recovered fixture".into())
+                    )
+                    .unwrap()
+                    .version,
+                version + 1
+            );
+            let directory = project
+                .path()
+                .join(".fastgentic/local-values/fixture/local/review/firm");
+            for entry in std::fs::read_dir(directory).unwrap() {
+                let entry = entry.unwrap();
+                assert_eq!(
+                    entry.metadata().unwrap().permissions().mode() & 0o777,
+                    0o600
+                );
+            }
+        }
     }
 }

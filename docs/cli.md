@@ -4,6 +4,12 @@ Commands return 0 on success, 1 on operational failure and 2 for invalid CLI syn
 
 The following help is generated from the release executable.
 
+The configuration/secrets development bundle additionally provides native
+`config add|update|remove|get|list` and `secret add|update|remove|list` commands.
+See [scoped local configuration and secrets](configuration-and-secrets.md) for
+the commands, source-build availability, scope/precedence, hidden input and
+migration guide. They are not part of the published 0.3.0 help below.
+
 ```text
 Build, sign and operate Fastgentic applications
 

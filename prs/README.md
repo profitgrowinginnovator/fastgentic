@@ -2,4 +2,11 @@
 
 PR-00 through PR-20 have passed their recorded acceptance gates. [Completed milestones](done/) contain their briefs and the archived conveyancing design pack. PR-21 onward remain here until implemented and qualified.
 
-The [full runtime-backed conveyancing website](../README.md#buy-a-house-run-the-full-conveyancing-website) replaces the archived pack’s historical standalone prototype.
+The [House Buying website](../README.md#buy-a-house) replaces the archived pack's historical standalone prototype.
+
+PR-20 addendum 3 is complete for the documented local-development scope; its
+[brief](done/PR-20-add-3-Config-Local-Secrets.md) and
+[acceptance record](../docs/evidence/pr20-add/addendum-3-completion.md) are archived.
+The [architecture](PR-20-add-2-Architecture-and-Contracts.md),
+[production secrets](PR-20-add-4-Cloud-Secrets-and-Coherence.md) and
+[model workflows](PR-20-add-5-Rig-Multi-Provider-Models.md) addenda remain open.
