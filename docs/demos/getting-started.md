@@ -35,7 +35,7 @@ Binstall downloads the native executable for your machine and verifies its signa
 Network Desk needs no model download:
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/network/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/network/demo.json
 fastgentic demo run network
 ```
 
@@ -67,7 +67,16 @@ fastgentic demo run DEMO --resume SESSION_ID
 
 Resume uses the original application/runtime pins and ports. Retrieve current access credentials after a restart. Synthetic signing certificates last four hours and are not silently renewed.
 
-Repeat `prepare` to check for a new snapshot; the next ordinary `run` creates a fresh case. Existing sessions keep their original versions. [Versions, offline use, signing and cleanup](README.md).
+To try a newer published release, update the tag in your `prepare` command; the next ordinary `run` creates a fresh case. Existing sessions keep their original versions. [Versions, offline use, signing and cleanup](README.md).
+
+## Published snapshots
+
+The quickstarts select `v0.3.0`, which has signed demo publications. A moving
+branch such as `main` can point to a newer maintenance commit before its demo
+artifacts have been published. If preparation reports `artifacts not yet
+available`, select the published release tag used above. Your previous prepared
+installation is retained. After preparation succeeds, use `fastgentic demo run`
+with the demo name as usual.
 
 ## Build from source
 

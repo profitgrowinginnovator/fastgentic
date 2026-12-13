@@ -26,7 +26,7 @@ The prepared website demos below require **Fastgentic 0.3.0 and Apple Silicon ma
 Start here for a quick first look—no model download needed. Open the Network Desk, look up a device, follow its connections and inspect the assistant's saved work.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/network/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/network/demo.json
 fastgentic demo run network
 ```
 
@@ -39,7 +39,7 @@ A £145 train or a £385 flight? Choose an alternative, see how company policy a
 Install [Ollama 0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21) on PATH first. Preparation downloads about **46 MB** of embedding model assets; policy retrieval uses real local embeddings. The sample travel suppliers and browser identities are simulated, so you can experiment freely.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/travel/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/travel/demo.json
 fastgentic demo run travel
 ```
 
@@ -54,7 +54,7 @@ This is the full website experience: independent roles, real local AI, tracked D
 Install **Ollama 0.40.21**, allow **16 GB RAM and at least 8 GB free disk**, and give the first preparation time to download about **3.4 GB** of model assets plus the runtime. It shows download sizes and model licences before asking for consent. Verified embedding downloads are shared with the travel demo.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/house-buying/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/house-buying/demo.json
 fastgentic demo run house-buying
 ```
 
@@ -72,7 +72,7 @@ fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show
 Open the Execution Explorer to follow actual signed invoice and network executions through their saved history. It is a read-only view of the work behind the website.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/explorer/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/explorer/demo.json
 fastgentic demo run explorer
 ```
 
@@ -83,7 +83,7 @@ fastgentic demo run explorer
 Try a small signed application from a browser: submit an invoice with and without its approval flag and compare the results. This example demonstrates deterministic validation; the supplied flag does not replace an independent person's approval.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/invoice/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/invoice/demo.json
 fastgentic demo run invoice
 ```
 

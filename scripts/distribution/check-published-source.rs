@@ -18,7 +18,9 @@ fn publisher_only(diff: &[u8]) -> bool {
     paths.split(|byte| *byte == 0).all(|path| {
         matches!(
             path,
-            b"crates/distribution/src/publish.rs"
+            b"README.md"
+                | b"docs/demos/getting-started.md"
+                | b"crates/distribution/src/publish.rs"
                 | b".github/workflows/publish-main.yml"
                 | b"scripts/distribution/check-published-source.rs"
                 | b"docs/evidence/native-release/registry-client.md"
@@ -97,12 +99,15 @@ mod tests {
     #[test]
     fn only_exact_publisher_paths_are_admitted() {
         assert!(publisher_only(b""));
+        assert!(publisher_only(
+            b"README.md\0docs/demos/getting-started.md\0"
+        ));
+        assert!(!publisher_only(b"src/README.md\0"));
         assert!(publisher_only(b"crates/distribution/src/publish.rs\0.github/workflows/publish-main.yml\0scripts/distribution/check-published-source.rs\0"));
         for path in [
             "src/main.rs",
             "Cargo.toml",
             "Cargo.lock",
-            "README.md",
             "LICENSE",
             "scripts/distribution/source.rs",
             "scripts/distribution/source.Cargo.toml.in",
