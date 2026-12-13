@@ -48,3 +48,28 @@ Implement incrementally: input identity and tamper tests; versioned provenance
 with legacy compatibility; signed receipt creation/verification on real journeys;
 then reusable workflow boundaries and hosted repair/reuse tests. The existing
 pipeline remains gated until the replacement's actual acceptance passes.
+
+## Linux packaging repair replay
+
+The final-main PostgreSQL/image fixture in run `49059584738` passed, then the
+independent Linux scratch-image packaging job failed before tracing because it
+called `target/debug/fastgentic-distribution` without building it. The packaging
+job now compiles that native helper without release credentials and binds its
+absolute path explicitly. No runtime or kernel change is involved.
+
+A repair branch may dispatch the existing workflow with `packaging_from_run` and
+`website_only=true` to exercise only packaging against a prior passed main
+production fixture. Admission checks numeric run identity, repository, main push,
+workflow path and the actual production-fixture conclusion before downloading
+its immutable named artifacts. Replay has only contents/actions read permission,
+no release environment, and cannot publish. The main stable path still requires
+its own production fixture, same-run artifacts and packaging result.
+
+```sh
+gh workflow run publish-main.yml --ref REPAIR_BRANCH \
+  -f packaging_from_run=QUALIFIED_MAIN_RUN_ID -f website_only=true
+```
+
+Inspect the actual job result; a successful artifact download or workflow
+submission alone is not a packaging pass. Passed website build/journey caches
+remain independently verified by their existing signed input fingerprints.
