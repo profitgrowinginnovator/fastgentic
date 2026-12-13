@@ -101,15 +101,24 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
     config.reads.validate()?;
     let (profile, _) = configured_profile(&mut deployment)?;
     profile.validate()?;
-    let implemented = [Capability::Chat, Capability::Structured, Capability::Stream].into();
+    let implemented = [
+        Capability::Chat,
+        Capability::Structured,
+        Capability::Stream,
+        Capability::Embeddings,
+    ]
+    .into();
     if deployment.capabilities.is_empty()
         || !deployment.capabilities.is_subset(&implemented)
         || !deployment.capabilities.is_subset(&profile.capabilities)
     {
         return Err(
-            "signed database deployment supports only permitted chat/structured/anonymous-stream capabilities"
+            "signed database deployment supports only permitted chat/structured/anonymous-stream/embedding capabilities"
                 .into(),
         );
+    }
+    if deployment.capabilities.contains(&Capability::Embeddings) {
+        profile.embedding_identity()?;
     }
     if deployment.capabilities.contains(&Capability::Stream) && profile.secret_reference.is_some() {
         return Err(

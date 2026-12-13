@@ -67,6 +67,7 @@ members = [
     "components/providers/jetstream",
     "components/providers/model",
     "components/providers/model-adapter",
+    "components/providers/policy-index",
     "components/providers/postgres",
     "components/providers/sqlite",
     "components/providers/vault",

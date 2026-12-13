@@ -4,7 +4,7 @@ This is the source-checkout operator path for the model/configuration/secrets
 bundle. Public CLI packaging and the prepared demo migration remain in progress.
 The locally qualified process uses real signed PostgreSQL, OIDC and Vault key
 providers. It serves chat, validated structured output and anonymous text
-streaming. Credentialed streaming, tools, continuations and embeddings remain
+streaming and dedicated embeddings. Credentialed streaming, tools and continuations remain
 unavailable.
 
 Build the native adapter from its owning checkout:
@@ -24,6 +24,9 @@ install named `structured_schemas` and permit the `structured` capability as
 described in [the structured output guide](structured-model-output.md).
 The profile and deployment grants may permit chat, structured output or both;
 structured operation does not require chat permission.
+For embeddings, permit `embeddings` and install the profile's explicit revision,
+dimensions and preprocessing settings. Embedding permission does not grant chat
+or structured output. See [embedding profiles and RAG indexes](rig-embeddings.md).
 
 The inline `profile` is the authorization/budget ceiling; the actual model profile is freshly read from
 the configured database key on every inference. Supply explicit endpoint bindings

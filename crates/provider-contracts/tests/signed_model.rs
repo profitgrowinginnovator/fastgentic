@@ -1023,3 +1023,7 @@ async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
         );
     }
 }
+
+#[cfg(unix)]
+#[path = "support/signed_rag.rs"]
+mod signed_rag;

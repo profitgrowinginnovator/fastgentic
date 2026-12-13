@@ -35,6 +35,7 @@ async fn discovery_refreshes_profiles_but_never_credentials_or_inference() {
             scope: scope.clone(),
             name: "credential".into(),
         }),
+        embedding: None,
         capabilities: [Capability::Chat, Capability::Stream, Capability::Tools].into(),
         max_output_tokens: 128,
         timeout_ms: 100,

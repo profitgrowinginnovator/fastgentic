@@ -1,0 +1,78 @@
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `test` profile [unoptimized] target(s) in 8.32s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_rig_p3_probe-dac85a4c5809922f)
+
+running 8 tests
+test database::signed::tests::identity_mounts_and_runtime_authority_cannot_enable_admin_or_signing ... ok
+test database::signed::tests::reads_allow_only_exact_bound_handles_keys_and_projections ... ok
+test native::tests::endpoint_policy_rejects_injection_and_unapproved_plaintext_routes ... ok
+test native_transport::tests::invalid_request_builds_never_mark_an_inference_attempt ... ok
+test structured::tests::numeric_exponents_cannot_expand_unbounded_schema_or_output_arithmetic ... ok
+test native_transport::tests::streaming_transport_bounds_declared_and_actual_bytes_before_delivery ... ok
+test structured::tests::schemas_cannot_load_references_or_run_regex_and_have_explicit_budgets ... ok
+test native_transport::tests::actual_rig_streams_are_incremental_cancel_and_refuse_truncated_success ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/database_protocol.rs (target/debug/deps/database_protocol-c29e8080c874cf3d)
+
+running 2 tests
+test chat_only_database_wire_refuses_other_modes_before_the_backend ... ok
+test database_profiles_reauthorize_refresh_and_share_inference_deadline ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/deployment_cli.rs (target/debug/deps/deployment_cli-5e9bafbad8e7aad1)
+
+running 2 tests
+test malformed_private_deployment_never_echoes_its_value ... ok
+test database_deployment_refuses_legacy_credential_file_before_loading_providers ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.22s
+
+     Running tests/discovery_protocol.rs (target/debug/deps/discovery_protocol-ed2a387f8ae2d7b7)
+
+running 1 test
+test discovery_refreshes_profiles_but_never_credentials_or_inference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/embedding_protocol.rs (target/debug/deps/embedding_protocol-0c65f0df8447f474)
+
+running 2 tests
+test authenticated_embedding_route_refreshes_profile_before_credentials_and_reindex ... ok
+test genuine_rig_embeddings_normalize_validate_and_require_explicit_reindex ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/native_protocol.rs (target/debug/deps/native_protocol-f96a97ba651041fd)
+
+running 4 tests
+test endpoint_registry_rejects_duplicate_names_and_cross_wired_provider_credentials ... ok
+test real_rig_ollama_dialect_uses_scoped_profile_without_a_credential ... ok
+test asynchronous_profile_lookup_shares_the_credential_and_inference_deadline ... ok
+test real_rig_transport_maps_openai_request_and_response ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/stream_protocol.rs (target/debug/deps/stream_protocol-764fbe7f2619ecb9)
+
+running 7 tests
+test credentials_and_missing_stream_authority_never_fall_back_to_chat_or_anonymous ... ok
+test signed_wire_disconnect_cancels_its_upstream_stream ... ok
+test authenticated_stream_wire_preserves_partial_trace_and_checks_identity_before_lookup ... ok
+test a_failing_consumer_is_not_called_again_or_retried ... ok
+test streamed_byte_budget_and_utf8_fragment_limits_fail_without_reconnect ... ok
+test real_rig_streams_ordered_fragments_usage_output_limit_and_partial_failure ... ok
+test cancelling_or_timing_out_a_backpressured_sink_closes_the_one_http_request ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/structured_protocol.rs (target/debug/deps/structured_protocol-892b6c747a059595)
+
+running 2 tests
+test genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema ... ok
+test structured_wire_enforces_named_schema_and_own_grant_before_lookup ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+

@@ -1,0 +1,516 @@
+//! Real signed P3 knowledge -> signed model carrier -> native Rig protocol.
+use super::{EXP, OwnedAdapter, register, root, value};
+use ed25519_dalek::SigningKey;
+use fastgentic_kernel::{
+    ExecutionStoreBinding, FileGrant, Kernel, Limits, Principal,
+    artifact::TrustRoot,
+    contracts::{ErrorCode, StepResult},
+};
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeSet,
+    io::{BufRead, Read, Write},
+    path::PathBuf,
+    time::Duration,
+};
+struct Harness {
+    kernel: Kernel,
+    store: ExecutionStoreBinding,
+    allowed: BTreeSet<String>,
+}
+impl Harness {
+    async fn call(&self, id: &str, allowed: BTreeSet<String>, request: Value) -> StepResult {
+        self.call_to(id, allowed, "policy-index", request).await
+    }
+    async fn call_to(
+        &self,
+        id: &str,
+        allowed: BTreeSet<String>,
+        route: &str,
+        request: Value,
+    ) -> StepResult {
+        let principal = Principal {
+            actor: "alice".into(),
+            tenant: "acme".into(),
+            scopes: allowed,
+        };
+        if let Err(code) = self
+            .kernel
+            .start_execution(
+                &self.store,
+                &principal,
+                id.into(),
+                "worker".into(),
+                "fixture.worker@1".into(),
+                json!({"test":"provider-contract","route":route,"request":request}).to_string(),
+                "fixture-policy@1".into(),
+            )
+            .await
+        {
+            return StepResult::failed(code);
+        }
+        match self
+            .kernel
+            .drive_step(
+                &self.store,
+                principal,
+                id.into(),
+                "fixture-driver".into(),
+                Default::default(),
+            )
+            .await
+        {
+            Ok(row) => row
+                .output_json
+                .map(|output| StepResult::Completed(output.into_bytes()))
+                .unwrap_or_else(|| {
+                    StepResult::failed(
+                        row.failure
+                            .map(|code| serde_json::from_value(json!(code)).unwrap())
+                            .unwrap_or(ErrorCode::Internal),
+                    )
+                }),
+            Err(code) => StepResult::failed(code),
+        }
+    }
+}
+#[tokio::test]
+#[ignore = "requires actual P3 policy-index/model carrier/worker, qualified SQLite and native Rig executable"]
+async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
+    use std::os::unix::fs::PermissionsExt;
+    let guests = std::env::var_os("FASTGENTIC_MODEL_GUESTS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root().join("target/wasm32-wasip3/debug"));
+    let private = tempfile::tempdir().unwrap();
+    std::fs::set_permissions(private.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let write_private = |name: &str, bytes: &[u8]| {
+        let path = private.path().join(name);
+        std::fs::write(&path, bytes).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+        path
+    };
+    let model = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    model.set_nonblocking(true).unwrap();
+    let address = model.local_addr().unwrap();
+    let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let observed = calls.clone();
+    let model_task = std::thread::spawn(move || {
+        for _ in 0..4 {
+            let start = std::time::Instant::now();
+            let mut socket = loop {
+                match model.accept() {
+                    Ok((socket, _)) => break socket,
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        assert!(start.elapsed() < Duration::from_secs(240));
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    Err(error) => panic!("{error}"),
+                }
+            };
+            socket.set_nonblocking(false).unwrap();
+            socket
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut headers = Vec::new();
+            while !headers.ends_with(b"\r\n\r\n") {
+                let mut byte = [0];
+                socket.read_exact(&mut byte).unwrap();
+                headers.push(byte[0]);
+                assert!(headers.len() < 8192);
+            }
+            let headers = std::str::from_utf8(&headers).unwrap().to_ascii_lowercase();
+            assert!(headers.starts_with("post /v1/embeddings "));
+            let length = headers
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .unwrap()
+                .parse::<usize>()
+                .unwrap();
+            assert!(length < 8192);
+            let mut bytes = vec![0; length];
+            socket.read_exact(&mut bytes).unwrap();
+            let request: Value = serde_json::from_slice(&bytes).unwrap();
+            let dimensions = request["dimensions"].as_u64().unwrap() as usize;
+            assert!([3, 4].contains(&dimensions));
+            assert_eq!(request["input"].as_array().unwrap().len(), 1);
+            let mut vector = vec![0.; dimensions];
+            vector[0] = 1.;
+            let body=json!({"model":"embedding-fixture","data":[{"index":0,"embedding":vector}],"usage":{"prompt_tokens":2,"total_tokens":2}}).to_string();
+            write!(socket,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+            observed.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(matches!(model.accept(),Err(error)if error.kind()==std::io::ErrorKind::WouldBlock));
+    });
+    let scope =
+        json!({"project":"project","environment":"local","application":"rag","tenant":"acme"});
+    let identity = json!({"schema_version":1,"provider":"openai-compatible","model":"embedding-fixture","settings":{"revision":"r1","dimensions":3,"preprocessing":"utf8-l2-v1"}});
+    let old_digest = serde_json::from_value::<
+        fastgentic_provider_contracts::model::EmbeddingIdentity,
+    >(identity.clone())
+    .unwrap()
+    .digest()
+    .unwrap();
+    let token = write_private("service.token", &[b'a'; 64]);
+    let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"policy","scope":scope,"provider":"openai-compatible","model":"embedding-fixture","endpoint_binding":"fixture","secret_reference":null,"embedding":identity["settings"],"capabilities":["embeddings"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["embeddings"],"secret_handles":[],"endpoint_url":format!("http://{address}/v1"),"allowed_authorities":[format!("http://{address}")],"token_file":token,"listen":"127.0.0.1:0"});
+    // A private configuration file supplies a fresh profile on every call.
+    let project = private.path().join("project");
+    std::fs::create_dir(&project).unwrap();
+    std::fs::set_permissions(&project, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let cli = std::env::var_os("FASTGENTIC_TEST_CLI").expect("compile actual CLI");
+    let set_profile = |operation: &str, profile: &Value| {
+        let output = std::process::Command::new(&cli)
+            .args([
+                "--json",
+                "--environment",
+                "local",
+                "config",
+                "--project-root",
+            ])
+            .arg(&project)
+            .args([
+                "--project",
+                "project",
+                "--application",
+                "rag",
+                "--tenant",
+                "acme",
+                "--local-development",
+                operation,
+                "model.policy",
+                "--value-json",
+                &profile.to_string(),
+            ])
+            .args(if operation == "update" {
+                vec!["--expected-version", "1"]
+            } else {
+                vec![]
+            })
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    set_profile("add", &deployment["profile"]);
+    let initial_profile = deployment
+        .as_object_mut()
+        .unwrap()
+        .remove("profile")
+        .unwrap();
+    deployment["profile_config"] =
+        json!({"project_root":project,"scope":scope,"key":"model.policy"});
+    let deployment_path = write_private("adapter.json", &serde_json::to_vec(&deployment).unwrap());
+    let child = std::process::Command::new(std::env::var_os("FASTGENTIC_RIG_ADAPTER").unwrap())
+        .arg(deployment_path)
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut adapter = OwnedAdapter(child);
+    let mut ready = String::new();
+    std::io::BufReader::new(adapter.0.stdout.take().unwrap())
+        .read_line(&mut ready)
+        .unwrap();
+    let ready: Value = serde_json::from_str(&ready).expect("adapter readiness");
+    let endpoint: std::net::SocketAddr = ready["address"].as_str().unwrap().parse().unwrap();
+    let model_binding = tempfile::tempdir().unwrap();
+    std::fs::write(model_binding.path().join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["policy"],"endpoint":endpoint}).to_string()).unwrap();
+    std::fs::write(model_binding.path().join("token"), [b'a'; 64]).unwrap();
+    let rag_binding = tempfile::tempdir().unwrap();
+    let mut binding = json!({"schema_version":1,"actor":"alice","scope":scope,"profile":"policy","identity":identity});
+    let binding_path = rag_binding.path().join("config.json");
+    std::fs::write(&binding_path, binding.to_string()).unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let state = tempfile::tempdir().unwrap();
+    let key = SigningKey::from_bytes(&[42; 32]);
+    let kernel = Kernel::new(
+        [(
+            "fixture".into(),
+            TrustRoot {
+                key: key.verifying_key(),
+                valid_until_unix_ms: EXP,
+                revoked: false,
+            },
+        )]
+        .into(),
+        Limits {
+            timeout: Duration::from_secs(60),
+            memory: 32 << 20,
+            fuel: 200_000_000,
+            ..Limits::default()
+        },
+    )
+    .unwrap();
+    let allowed: BTreeSet<String> = [
+        "invoke:worker",
+        "invoke:policy-index",
+        "invoke:policy-index-store",
+        "invoke:model",
+        "fs:model",
+        "fs:policy-index",
+        "index:read",
+        "index:write",
+        "index:reindex",
+        "document:public",
+        "model:embeddings",
+        "model:profile:policy",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .chain([format!("tcp:connect:{endpoint}")])
+    .collect();
+    register(
+        &kernel,
+        &key,
+        "worker",
+        "fixture.worker@1",
+        std::fs::read(guests.join("kernel-fixture.wasm")).unwrap(),
+        vec![],
+        allowed.clone(),
+    )
+    .await;
+    register(
+        &kernel,
+        &key,
+        "model",
+        "local.model@1",
+        std::fs::read(guests.join("fastgentic-model-adapter-provider.wasm")).unwrap(),
+        vec![FileGrant {
+            scope: "fs:model".into(),
+            path: model_binding.path().into(),
+            guest_path: "/binding".into(),
+            read_only: true,
+        }],
+        allowed.clone(),
+    )
+    .await;
+    register(
+        &kernel,
+        &key,
+        "policy-index",
+        "local.policy-index@1",
+        std::fs::read(guests.join("policy-index-runtime.wasm")).unwrap(),
+        vec![],
+        allowed.clone(),
+    )
+    .await;
+    register(
+        &kernel,
+        &key,
+        "policy-index-store",
+        "local.policy-index-store@1",
+        std::fs::read(guests.join("fastgentic-policy-index-provider.wasm")).unwrap(),
+        vec![
+            FileGrant {
+                scope: "fs:policy-index".into(),
+                path: rag_binding.path().into(),
+                guest_path: "/binding".into(),
+                read_only: true,
+            },
+            FileGrant {
+                scope: "fs:policy-index".into(),
+                path: data.path().into(),
+                guest_path: "/data".into(),
+                read_only: false,
+            },
+        ],
+        allowed.clone(),
+    )
+    .await;
+    let store_scopes: BTreeSet<String> = [
+        "invoke:execution-store",
+        "fs:execution-store",
+        "execution-store.manage",
+        "execution.reconcile",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect();
+    register(
+        &kernel,
+        &key,
+        "execution-store",
+        "local.execution-store@1",
+        std::fs::read(std::env::var_os("FASTGENTIC_CONFIG_STORE_WASM").unwrap()).unwrap(),
+        vec![FileGrant {
+            scope: "fs:execution-store".into(),
+            path: state.path().into(),
+            guest_path: "/data".into(),
+            read_only: false,
+        }],
+        store_scopes.clone(),
+    )
+    .await;
+    let harness = Harness {
+        kernel,
+        allowed,
+        store: ExecutionStoreBinding {
+            route: "execution-store".into(),
+            contract: "local.execution-store@1".into(),
+            principal: Principal {
+                actor: "runtime-service".into(),
+                tenant: "acme".into(),
+                scopes: store_scopes,
+            },
+        },
+    };
+    let allowed = harness.allowed.clone();
+    let stale_plan = value(harness.call_to("rag-plan-before-write", allowed.clone(), "policy-index-store",
+        json!({"phase":"prepare","operation":{"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"}})).await);
+    assert_eq!(stale_plan["kind"], "embed");
+    assert_eq!(value(harness.call("rag-upsert",allowed.clone(),json!({"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"})).await)["version"],1);
+    let conflict = value(harness.call_to("rag-stale-finish", allowed.clone(), "policy-index-store",
+        json!({"phase":"finish","operation":{"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"},"expected":stale_plan["expected"],"replies":[]})).await);
+    assert_eq!(conflict["kind"], "rejected");
+    assert_eq!(conflict["code"], "conflict");
+    let index_path = std::fs::read_dir(data.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.file_name().unwrap().len() == 64)
+        .unwrap();
+    let original_index = std::fs::read(&index_path).unwrap();
+    let mut corrupted: Value = serde_json::from_slice(&original_index).unwrap();
+    corrupted["docs"]["policy"]["vector"] = json!([0., 0., 0.]);
+    std::fs::write(&index_path, corrupted.to_string()).unwrap();
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-corrupt-vector",
+                    allowed.clone(),
+                    json!({"op":"search","query":"policy","k":1})
+                )
+                .await
+        )["code"],
+        "incompatible"
+    );
+    std::fs::write(&index_path, original_index).unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-read",
+                    allowed.clone(),
+                    json!({"op":"read","id":"policy","version":1})
+                )
+                .await
+        )["citation"]["embedding"],
+        old_digest
+    );
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-search",
+                    allowed.clone(),
+                    json!({"op":"search","query":"policy","k":1})
+                )
+                .await
+        )["citations"][0]["id"],
+        "policy"
+    );
+    let mut hidden = allowed.clone();
+    hidden.remove("document:public");
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-hidden",
+                    hidden,
+                    json!({"op":"search","query":"policy","k":1})
+                )
+                .await
+        )["citations"],
+        json!([])
+    );
+    let mut changed = initial_profile;
+    changed["embedding"]["dimensions"] = 4.into();
+    changed["embedding"]["revision"] = "r2".into();
+    set_profile("update", &changed);
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-model-changed",
+                    allowed.clone(),
+                    json!({"op":"search","query":"policy","k":1})
+                )
+                .await
+        )["status"],
+        "reindex-required"
+    );
+    binding["identity"]["settings"] = changed["embedding"].clone();
+    std::fs::write(&binding_path, binding.to_string()).unwrap();
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-mismatch",
+                    allowed.clone(),
+                    json!({"op":"search","query":"policy","k":1})
+                )
+                .await
+        )["status"],
+        "reindex-required"
+    );
+    let mut denied = allowed.clone();
+    denied.remove("index:reindex");
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-reindex-denied",
+                    denied,
+                    json!({"op":"reindex","expected_embedding":old_digest})
+                )
+                .await
+        )["code"],
+        "denied"
+    );
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 2);
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-reindex",
+                    allowed.clone(),
+                    json!({"op":"reindex","expected_embedding":old_digest})
+                )
+                .await
+        )["status"],
+        "reindexed"
+    );
+    assert!(
+        matches!(harness.call("rag-reindex",allowed.clone(),json!({"op":"reindex","expected_embedding":old_digest})).await,StepResult::Failed(failure)if failure.code==ErrorCode::Conflict)
+    );
+    let result = value(
+        harness
+            .call(
+                "rag-search-new",
+                allowed.clone(),
+                json!({"op":"search","query":"policy","k":1}),
+            )
+            .await,
+    );
+    assert_eq!(result["citations"][0]["version"], 1);
+    assert_ne!(result["citations"][0]["embedding"], old_digest);
+    assert_eq!(
+        value(
+            harness
+                .call(
+                    "rag-delete",
+                    allowed,
+                    json!({"op":"delete","id":"policy","expected":1})
+                )
+                .await
+        )["version"],
+        2
+    );
+    model_task.join().unwrap();
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 4);
+    assert!(!data.path().join("writer.lock").exists());
+}

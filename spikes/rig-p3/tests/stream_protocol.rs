@@ -32,6 +32,7 @@ fn profile(provider: Provider) -> (Profile, Grant, StreamRequest) {
             model: "stream-model".into(),
             endpoint_binding: "approved".into(),
             secret_reference: None,
+            embedding: None,
             capabilities: [Capability::Stream].into(),
             max_output_tokens: 128,
             timeout_ms: 2000,

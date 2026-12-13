@@ -2,6 +2,8 @@
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod database;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
+pub mod embeddings;
+#[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod native;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod native_service;

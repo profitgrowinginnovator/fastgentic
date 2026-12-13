@@ -82,6 +82,7 @@ async fn actual_local_gemma_inference_uses_the_rig_ollama_profile() {
         model: "gemma3:latest".into(),
         endpoint_binding: "owned-daemon".into(),
         secret_reference: None,
+        embedding: None,
         capabilities: [Capability::Chat].into(),
         max_output_tokens: 128,
         timeout_ms: 60000,

@@ -134,6 +134,7 @@ async fn request(stream: &mut TcpStream) -> std::io::Result<([u8; 64], Vec<u8>)>
 /// deployment profile remains an authorization/budget ceiling, not a fallback.
 #[derive(Clone, Debug)]
 pub enum BackendRequest {
+    Embedding(fastgentic_provider_contracts::model::EmbeddingRequest),
     Chat(ChatRequest),
     Stream(fastgentic_provider_contracts::model::StreamRequest),
     Structured(fastgentic_provider_contracts::model::StructuredRequest),
@@ -141,6 +142,7 @@ pub enum BackendRequest {
 #[derive(rig_core::serde::Serialize)]
 #[serde(crate = "rig_core::serde", untagged)]
 pub enum BackendReply {
+    Embedding(fastgentic_provider_contracts::model::EmbeddingReply),
     Chat(ChatReply),
     Stream(fastgentic_provider_contracts::model::StreamReply),
     Structured(fastgentic_provider_contracts::model::StructuredReply),
@@ -159,6 +161,11 @@ where
         .map_err(|_| std::io::Error::other("invalid schema registry"))?;
     serve_one_backend_modes(stream, binding, &schemas, |request| async move {
         match request {
+            BackendRequest::Embedding(_) => BackendReply::Embedding(
+                fastgentic_provider_contracts::model::EmbeddingReply::Rejected {
+                    code: ModelError::UnsupportedCapability,
+                },
+            ),
             BackendRequest::Chat(request) => BackendReply::Chat(execute(request).await),
             BackendRequest::Stream(_) => BackendReply::Stream(
                 fastgentic_provider_contracts::model::StreamReply::Rejected {
@@ -194,6 +201,45 @@ where
     let (token, bytes) = tokio::time::timeout(Duration::from_secs(2), request(&mut stream))
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<
+            fastgentic_provider_contracts::model::AdapterEmbeddingRequest,
+        >(&bytes)
+    {
+        let authorized = (|| {
+            if call.schema_version != 1 {
+                return Err(ModelError::InvalidRequest);
+            }
+            binding.profile.authorize_embedding(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            )?;
+            Ok(call.request)
+        })();
+        let reply = match authorized {
+            Err(code) => BackendReply::Embedding(
+                fastgentic_provider_contracts::model::EmbeddingReply::Rejected { code },
+            ),
+            Ok(request) => {
+                connected(&mut stream, async {
+                    tokio::time::timeout(
+                        Duration::from_millis(u64::from(binding.profile.timeout_ms) + 100),
+                        execute(BackendRequest::Embedding(request)),
+                    )
+                    .await
+                    .unwrap_or(BackendReply::Embedding(
+                        fastgentic_provider_contracts::model::EmbeddingReply::UnknownEffect {
+                            code: ModelError::Timeout,
+                        },
+                    ))
+                })
+                .await?
+            }
+        };
+        return send_serialized_reply(&mut stream, &reply).await;
+    }
     // Discovery needs its own fresh metadata backend; never report a startup
     // ceiling as if it were an authenticated current database projection.
     if authenticates(&binding.token, &token)
@@ -478,6 +524,63 @@ where
         .await
         .map_err(|_| std::io::Error::other("model request deadline exceeded"))??;
     if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<
+            fastgentic_provider_contracts::model::AdapterEmbeddingRequest,
+        >(&bytes)
+    {
+        let operation = async {
+            let authorized = async {
+                if call.schema_version != 1 {
+                    return Err(ModelError::InvalidRequest);
+                }
+                binding.profile.authorize_embedding(
+                    &binding.grant,
+                    &call.actor,
+                    &call.scope,
+                    &call.request,
+                )?;
+                let started = tokio::time::Instant::now();
+                let deadline =
+                    started + Duration::from_millis(u64::from(binding.profile.timeout_ms));
+                let profile = tokio::time::timeout_at(deadline, refresh_profile())
+                    .await
+                    .map_err(|_| ModelError::Timeout)??;
+                if profile.name != binding.profile.name || profile.scope != binding.profile.scope {
+                    return Err(ModelError::InvalidProfile);
+                }
+                profile.authorize_embedding(
+                    &binding.grant,
+                    &call.actor,
+                    &call.scope,
+                    &call.request,
+                )?;
+                let endpoint = endpoints.select(&profile)?;
+                let deadline =
+                    deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+                Ok((profile, endpoint, deadline))
+            }
+            .await;
+            match authorized {
+                Err(code) => {
+                    fastgentic_provider_contracts::model::EmbeddingReply::Rejected { code }
+                }
+                Ok((profile, endpoint, deadline)) => {
+                    crate::embeddings::embed_before(
+                        &profile,
+                        (&binding.grant, &call.actor, &call.scope),
+                        &call.request,
+                        endpoint,
+                        resolve,
+                        deadline,
+                    )
+                    .await
+                }
+            }
+        };
+        let reply = connected(&mut stream, operation).await?;
+        return send_serialized_reply(&mut stream, &reply).await;
+    }
+    if authenticates(&binding.token, &token)
         && let Ok(call) = rig_core::serde_json::from_slice::<AdapterStreamRequest>(&bytes)
     {
         let operation = async {
@@ -627,6 +730,11 @@ where
                 &call.request,
                 &{
                     let mut modes = BTreeSet::from([Capability::Chat]);
+                    if profile.embedding_identity().is_ok()
+                        && binding.profile.embedding_identity().is_ok()
+                    {
+                        modes.insert(Capability::Embeddings);
+                    }
                     if !schemas.is_empty() {
                         modes.insert(Capability::Structured);
                     }

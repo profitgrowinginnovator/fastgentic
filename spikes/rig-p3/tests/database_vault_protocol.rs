@@ -309,6 +309,7 @@ async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() 
             scope: scope.clone(),
             name: "model-key".into(),
         }),
+        embedding: None,
         capabilities: [Capability::Chat].into(),
         max_output_tokens: 128,
         timeout_ms: 5000,

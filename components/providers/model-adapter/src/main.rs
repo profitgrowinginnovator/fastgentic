@@ -4,10 +4,10 @@ use fastgentic::runtime::types::{Context, ErrorCode, Failure, StepResult};
 use fastgentic_provider_contracts::{
     Scope,
     model::{
-        AdapterChatRequest, AdapterDiscoveryRequest, AdapterStreamRequest,
+        AdapterChatRequest, AdapterDiscoveryRequest, AdapterEmbeddingRequest, AdapterStreamRequest,
         AdapterStructuredRequest, Capability, ChatReply, ChatRequest, DiscoveryReply,
-        DiscoveryRequest, ModelError, StreamReply, StreamRequest, StructuredReply,
-        StructuredRequest,
+        DiscoveryRequest, EmbeddingReply, EmbeddingRequest, ModelError, StreamReply, StreamRequest,
+        StructuredReply, StructuredRequest,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -44,6 +44,7 @@ fn rejected(code: ModelError) -> ChatReply {
 #[derive(Deserialize, Serialize)]
 #[serde(untagged)]
 enum Request {
+    Embedding(EmbeddingRequest),
     Structured(StructuredRequest),
     Discovery(DiscoveryRequest),
     Stream(StreamRequest),
@@ -52,6 +53,7 @@ enum Request {
 #[derive(Serialize)]
 #[serde(untagged)]
 enum Reply {
+    Embedding(EmbeddingReply),
     Structured(StructuredReply),
     Stream(StreamReply),
     Discovery(DiscoveryReply),
@@ -74,6 +76,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
         Err(_) => return Ok(rejected(ModelError::InvalidRequest).into()),
     };
     let (profile, operation_scope) = match &request {
+        Request::Embedding(request) => (&request.profile, "model:embeddings"),
         Request::Chat(request) => (&request.profile, "model:chat"),
         Request::Structured(request) => (&request.profile, "model:structured"),
         Request::Discovery(request) => (&request.profile, "model:discover"),
@@ -116,6 +119,12 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
         return Err(ErrorCode::Incompatible);
     }
     let payload = match &request {
+        Request::Embedding(request) => serde_json::to_vec(&AdapterEmbeddingRequest {
+            schema_version: 1,
+            actor: ctx.actor.clone(),
+            scope: binding.scope.clone(),
+            request: request.clone(),
+        }),
         Request::Structured(request) => serde_json::to_vec(&AdapterStructuredRequest {
             schema_version: 1,
             actor: ctx.actor.clone(),
@@ -175,6 +184,14 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     let mut bytes = vec![0; length];
     socket.read_exact(&mut bytes).map_err(uncertain)?;
     match request {
+        Request::Embedding(request) => {
+            let reply: EmbeddingReply =
+                serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+            reply
+                .validate(&binding.scope, &request)
+                .map_err(|_| ErrorCode::UnknownEffect)?;
+            Ok(Reply::Embedding(reply))
+        }
         Request::Structured(_) => serde_json::from_slice(&bytes).map(Reply::Structured),
         Request::Chat(_) => serde_json::from_slice(&bytes).map(Reply::Chat),
         Request::Stream(request) => {
@@ -192,7 +209,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
 struct ModelAdapter;
 impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
     fn describe() -> Vec<u8> {
-        br#"{"provider":"native-rig-carrier","schema_version":1,"operations":["chat","structured","stream","discover"],"transport":"authenticated-loopback"}"#.to_vec()
+        br#"{"provider":"native-rig-carrier","schema_version":1,"operations":["chat","structured","stream","embed","discover"],"transport":"authenticated-loopback"}"#.to_vec()
     }
     fn export_definition() -> Vec<u8> {
         Self::describe()
@@ -201,6 +218,7 @@ impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
         match execute(&ctx, &input) {
             Ok(Reply::Chat(ChatReply::UnknownEffect { .. }))
             | Ok(Reply::Structured(StructuredReply::UnknownEffect { .. }))
+            | Ok(Reply::Embedding(EmbeddingReply::UnknownEffect { .. }))
             | Ok(Reply::Stream(StreamReply::UnknownEffect { .. })) => StepResult::Failed(Failure {
                 code: ErrorCode::UnknownEffect,
                 retryable: false,

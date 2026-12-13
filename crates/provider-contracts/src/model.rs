@@ -1,8 +1,10 @@
 //! Versioned model DTOs. Rig and credentials stay inside the native adapter.
+mod embeddings;
 pub mod protocol;
 mod streamed;
 mod structured;
 use crate::{SCHEMA_VERSION, Scope, identifier};
+pub use embeddings::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 pub use streamed::*;
@@ -45,6 +47,8 @@ pub struct Profile {
     pub model: String,
     pub endpoint_binding: String,
     pub secret_reference: Option<SecretReference>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<EmbeddingSettings>,
     pub capabilities: BTreeSet<Capability>,
     pub max_output_tokens: u32,
     pub timeout_ms: u32,
@@ -193,6 +197,11 @@ impl Profile {
             && (reference.scope != self.scope || identifier(&reference.name).is_err())
         {
             return Err(ModelError::InvalidProfile);
+        }
+        if let Some(settings) = &self.embedding {
+            settings
+                .validate()
+                .map_err(|_| ModelError::InvalidProfile)?;
         }
         Ok(())
     }
@@ -385,6 +394,7 @@ mod tests {
                 scope: scope.clone(),
                 name: "model-token".into(),
             }),
+            embedding: None,
             capabilities: BTreeSet::from([Capability::Chat]),
             max_output_tokens: 128,
             timeout_ms: 1000,
@@ -440,6 +450,17 @@ mod tests {
         assert_eq!(
             profile.authorize_structured(&grant, "worker", &grant.scope, &request),
             Err(ModelError::InvalidRequest)
+        );
+    }
+    #[test]
+    fn existing_profile_json_needs_no_embedding_settings() {
+        let (profile, _, _) = fixture();
+        let encoded = serde_json::to_value(&profile).unwrap();
+        assert!(encoded.get("embedding").is_none());
+        assert_eq!(serde_json::from_value::<Profile>(encoded).unwrap(), profile);
+        assert_eq!(
+            profile.embedding_identity(),
+            Err(ModelError::UnsupportedCapability)
         );
     }
     #[test]

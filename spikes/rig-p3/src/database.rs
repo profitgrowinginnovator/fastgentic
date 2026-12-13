@@ -108,6 +108,10 @@ impl Bindings<'_> {
             |request| async move {
                 use crate::native_service::{BackendReply, BackendRequest};
                 match request {
+                    BackendRequest::Embedding(request) => BackendReply::Embedding(
+                        self.embedding_reply(selection.0, &request, sql, authenticate, assertion)
+                            .await,
+                    ),
                     BackendRequest::Chat(request) => BackendReply::Chat(
                         self.chat_reply(selection.0, &request, sql, authenticate, assertion)
                             .await,
@@ -321,6 +325,85 @@ impl Bindings<'_> {
             request,
             endpoint,
             &crate::native_service::stream_id(),
+            deadline,
+        )
+        .await
+    }
+    pub async fn embedding_reply<S, Sql, A, Auth, J, Assertion>(
+        &self,
+        config_key: &str,
+        request: &fastgentic_provider_contracts::model::EmbeddingRequest,
+        mut sql: S,
+        mut authenticate: A,
+        assertion: J,
+    ) -> fastgentic_provider_contracts::model::EmbeddingReply
+    where
+        S: FnMut(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnMut(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+    {
+        use fastgentic_provider_contracts::model::EmbeddingReply;
+        if !(100..=120_000).contains(&self.lookup_timeout_ms) || request.validate().is_err() {
+            return EmbeddingReply::Rejected {
+                code: ModelError::InvalidRequest,
+            };
+        }
+        let started = tokio::time::Instant::now();
+        let deadline = started + Duration::from_millis(u64::from(self.lookup_timeout_ms));
+        let selected = tokio::time::timeout_at(
+            deadline,
+            model::resolve_with_identity(
+                self.configuration,
+                (self.config_grant, self.model_grant, self.actor),
+                (config_key, &request.profile, Capability::Embeddings),
+                |query| {
+                    let future = sql(query);
+                    async move { future.await.map_err(configuration_error) }
+                },
+                &mut authenticate,
+            ),
+        )
+        .await
+        .map_err(|_| ModelError::Timeout)
+        .and_then(|value| value);
+        let (profile, _) = match selected {
+            Ok(value) => value,
+            Err(code) => return EmbeddingReply::Rejected { code },
+        };
+        let endpoint = match self.endpoints.select(&profile) {
+            Ok(value) => value,
+            Err(code) => return EmbeddingReply::Rejected { code },
+        };
+        let deadline = deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+        crate::embeddings::embed_before(
+            &profile,
+            (self.model_grant, self.actor, &self.config_grant.scope),
+            request,
+            endpoint,
+            |reference| async move {
+                if reference.scope != self.config_grant.scope {
+                    return Err(ModelError::Denied);
+                }
+                let value = self
+                    .secrets
+                    .resolve_with_workload_identity(
+                        self.actor,
+                        &reference.name,
+                        (self.secret_grant, self.decryption_grant),
+                        (self.key_provider, self.workload_login, assertion),
+                        &mut sql,
+                        &mut authenticate,
+                    )
+                    .await
+                    .map_err(model_error)?
+                    .ok_or(ModelError::Unavailable)?;
+                std::str::from_utf8(&value)
+                    .map(str::to_owned)
+                    .map_err(|_| ModelError::Unavailable)
+            },
             deadline,
         )
         .await

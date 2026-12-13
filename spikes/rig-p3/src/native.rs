@@ -26,6 +26,10 @@ pub struct Endpoint {
     url: Url,
 }
 impl Endpoint {
+    pub(crate) fn url(&self) -> &Url {
+        &self.url
+    }
+
     pub(crate) fn name(&self) -> &str {
         &self.name
     }
@@ -278,6 +282,28 @@ pub(crate) fn connect(
     ),
     ModelError,
 > {
+    let (transport, exceeded) = transport(profile, endpoint, attempted)?;
+    let model = match profile.provider {
+        Provider::OpenaiCompatible => {
+            let mut config = OpenAIConfig::new(secret.to_owned());
+            config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;
+            config.base_url = endpoint.url.to_string();
+            config.connect(transport).chat(&profile.model)
+        }
+        Provider::Ollama => OllamaConfig::new()
+            .with_base_url(endpoint.url.as_str())
+            .with_api_key(secret.to_owned())
+            .connect(transport)
+            .completion(&profile.model),
+    };
+    Ok((model, exceeded))
+}
+
+pub(crate) fn transport(
+    profile: &Profile,
+    endpoint: &Endpoint,
+    attempted: Option<Arc<AtomicBool>>,
+) -> Result<(BoundedTransport, Arc<AtomicBool>), ModelError> {
     if endpoint.name != profile.endpoint_binding {
         return Err(ModelError::InvalidProfile);
     }
@@ -295,20 +321,7 @@ pub(crate) fn connect(
         exceeded: exceeded.clone(),
         attempted,
     };
-    let model = match profile.provider {
-        Provider::OpenaiCompatible => {
-            let mut config = OpenAIConfig::new(secret.to_owned());
-            config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;
-            config.base_url = endpoint.url.to_string();
-            config.connect(transport).chat(&profile.model)
-        }
-        Provider::Ollama => OllamaConfig::new()
-            .with_base_url(endpoint.url.as_str())
-            .with_api_key(secret.to_owned())
-            .connect(transport)
-            .completion(&profile.model),
-    };
-    Ok((model, exceeded))
+    Ok((transport, exceeded))
 }
 
 // Structured consumers decode JSON a second time after Rig decodes the wire.

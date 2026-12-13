@@ -306,26 +306,49 @@ async fn start_adapter(path: &Path) -> (tokio::process::Child, tokio::task::Join
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_worker_database_identity_key_and_rig_rotate_without_replaying_effects() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false, false))
+    tokio::time::timeout(Duration::from_secs(600), exercise(false, false, false))
         .await
         .expect("complete signed model database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_structured_database_profile_and_credential_rotation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(true, false))
+    tokio::time::timeout(Duration::from_secs(600), exercise(true, false, false))
         .await
         .expect("complete signed structured database qualification deadline");
 }
 #[tokio::test]
 #[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
 async fn actual_signed_stream_database_profile_rotation_and_revocation() {
-    tokio::time::timeout(Duration::from_secs(600), exercise(false, true))
+    tokio::time::timeout(Duration::from_secs(600), exercise(false, true, false))
         .await
         .expect("complete signed stream database qualification deadline");
 }
-async fn model_response(stream: &mut TcpStream, model: &str, content: String, streamed: bool) {
-    let (content_type, body) = if streamed {
+#[tokio::test]
+#[ignore = "requires real TLS Vault, task-owned TLS PostgreSQL and actual signed P3 worker/carrier/SQL/identity/key/journal artifacts"]
+async fn actual_signed_embeddings_database_profile_and_credential_rotation() {
+    tokio::time::timeout(Duration::from_secs(600), exercise(false, false, true))
+        .await
+        .expect("complete signed embedding database qualification deadline");
+}
+fn embedding_settings() -> fastgentic_provider_contracts::model::EmbeddingSettings {
+    use fastgentic_provider_contracts::model::{EmbeddingPreprocessing, EmbeddingSettings};
+    EmbeddingSettings {
+        revision: "fixture-r1".into(),
+        dimensions: 3,
+        preprocessing: EmbeddingPreprocessing::Utf8L2V1,
+    }
+}
+async fn model_response(
+    stream: &mut TcpStream,
+    model: &str,
+    content: String,
+    streamed: bool,
+    embedded: bool,
+) {
+    let (content_type, body) = if embedded {
+        ("application/json", json!({"model":model,"data":[{"index":0,"embedding":[1.,0.,0.]}],"usage":{"prompt_tokens":3,"total_tokens":3}}).to_string())
+    } else if streamed {
         let body=[
             json!({"id":"database-stream","object":"chat.completion.chunk","created":1,"model":model,"choices":[{"index":0,"delta":{"role":"assistant","content":content},"finish_reason":null}]}),
             json!({"id":"database-stream","object":"chat.completion.chunk","created":1,"model":model,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}),
@@ -348,7 +371,12 @@ fn stream_text(output: &Value) -> String {
 fn approval_schema() -> Value {
     json!({"type":"object","properties":{"decision":{"type":"string"}},"required":["decision"],"additionalProperties":false})
 }
-fn model_input(structured: bool, streamed: bool, prompt: &str) -> Value {
+fn model_input(
+    structured: bool,
+    streamed: bool,
+    prompt: &str,
+    embedding_model: Option<&str>,
+) -> Value {
     let mut request =
         json!({"schema_version":1,"profile":"review","prompt":prompt,"max_output_tokens":64});
     if structured {
@@ -358,10 +386,15 @@ fn model_input(structured: bool, streamed: bool, prompt: &str) -> Value {
     if streamed {
         request["operation"] = "stream".into();
     }
+    if let Some(model) = embedding_model {
+        request = json!({"schema_version":1,"operation":"embed","profile":"review","identity":{"schema_version":1,"provider":"openai-compatible","model":model,"settings":embedding_settings()},"inputs":[prompt]});
+    }
     json!({"test":"provider-contract","route":"model","request":request})
 }
-async fn exercise(structured: bool, streamed: bool) {
-    let capability = if streamed {
+async fn exercise(structured: bool, streamed: bool, embedded: bool) {
+    let capability = if embedded {
+        Capability::Embeddings
+    } else if streamed {
         Capability::Stream
     } else if structured {
         Capability::Structured
@@ -534,6 +567,11 @@ async fn exercise(structured: bool, streamed: bool) {
                 scope: scope.clone(),
                 name: "model-key".into(),
             })
+        },
+        embedding: if embedded {
+            Some(embedding_settings())
+        } else {
+            None
         },
         capabilities: [capability].into(),
         max_output_tokens: 128,
@@ -816,6 +854,10 @@ async fn exercise(structured: bool, streamed: bool) {
     .map(str::to_owned)
     .chain([format!("tcp:connect:{gateway_address}")])
     .collect();
+    if embedded {
+        allowed.remove("model:chat");
+        allowed.insert("model:embeddings".into());
+    }
     if streamed {
         allowed.remove("model:chat");
         allowed.insert("model:stream".into());
@@ -949,6 +991,7 @@ async fn exercise(structured: bool, streamed: bool) {
                     format!("approved-{index}")
                 },
                 streamed,
+                embedded,
             )
             .await;
         }
@@ -979,7 +1022,6 @@ async fn exercise(structured: bool, streamed: bool) {
         }
     };
     let calling = async {
-        let request = model_input(structured, streamed, "review the synthetic case").to_string();
         for index in 0..3 {
             if index == 1 {
                 let next = Metadata {
@@ -1059,7 +1101,12 @@ async fn exercise(structured: bool, streamed: bool) {
                 else {
                     panic!("journal did not retain the completed result");
                 };
-                assert!(replayed.output_json.unwrap().contains("approved-0"));
+                if embedded {
+                    assert!(replayed.output_json.unwrap().contains("database-model-one"));
+                } else {
+                    assert!(replayed.output_json.unwrap().contains("approved-0"));
+                }
+
                 assert_eq!(model_calls.load(Ordering::SeqCst), 2);
                 vault
                     .admin("auth/token/revoke", json!({"token":session.as_str()}))
@@ -1067,6 +1114,21 @@ async fn exercise(structured: bool, streamed: bool) {
                 sql_calls.store(0, Ordering::SeqCst);
                 assertions.store(0, Ordering::SeqCst);
             }
+            let request = model_input(
+                structured,
+                streamed,
+                "review the synthetic case",
+                if embedded {
+                    Some(if index == 0 {
+                        "database-model-one"
+                    } else {
+                        "database-model-two"
+                    })
+                } else {
+                    None
+                },
+            )
+            .to_string();
             let id = format!("model-case-{index}");
             model_kernel
                 .start_execution(
@@ -1108,7 +1170,9 @@ async fn exercise(structured: bool, streamed: bool) {
                 assert_eq!(assertions.load(Ordering::SeqCst), 0);
             } else {
                 assert_eq!(output["kind"], "completed");
-                if streamed {
+                if embedded {
+                    assert_eq!(output["result"]["vectors"], json!([[1., 0., 0.]]));
+                } else if streamed {
                     assert_eq!(stream_text(&output), format!("approved-{index}"));
                 } else if structured {
                     assert_eq!(
@@ -1128,7 +1192,11 @@ async fn exercise(structured: bool, streamed: bool) {
                         2
                     );
                 } else {
-                    assert_eq!(output["result"]["usage"]["output_tokens"], 2);
+                    if embedded {
+                        assert_eq!(output["result"]["usage"]["input_tokens"], 3);
+                    } else {
+                        assert_eq!(output["result"]["usage"]["output_tokens"], 2);
+                    }
                 }
             }
         }
@@ -1216,6 +1284,7 @@ async fn exercise(structured: bool, streamed: bool) {
                 "approved-daemon".into()
             },
             streamed,
+            embedded,
         )
         .await;
     };
@@ -1230,8 +1299,17 @@ async fn exercise(structured: bool, streamed: bool) {
                     .await;
                 std::fs::remove_file(assertion_root.join("assertion.jwt")).unwrap();
             }
-            let request =
-                model_input(structured, streamed, "review the synthetic daemon case").to_string();
+            let request = model_input(
+                structured,
+                streamed,
+                "review the synthetic daemon case",
+                if embedded {
+                    Some("database-model-two")
+                } else {
+                    None
+                },
+            )
+            .to_string();
             model_kernel
                 .start_execution(
                     &store,
@@ -1263,7 +1341,9 @@ async fn exercise(structured: bool, streamed: bool) {
             let output: Value = rig_core::serde_json::from_str(&row.output_json.unwrap()).unwrap();
             assert_eq!(output["kind"], expected);
             if expected == "completed" {
-                if streamed {
+                if embedded {
+                    assert_eq!(output["result"]["vectors"], json!([[1., 0., 0.]]));
+                } else if streamed {
                     assert_eq!(stream_text(&output), "approved-daemon");
                 } else if structured {
                     assert_eq!(

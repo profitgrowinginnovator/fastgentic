@@ -1,0 +1,10 @@
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `test` profile [unoptimized] target(s) in 7.97s
+     Running tests/embedding_protocol.rs (target/debug/deps/embedding_protocol-0c65f0df8447f474)
+
+running 2 tests
+test authenticated_embedding_route_refreshes_profile_before_credentials_and_reindex ... ok
+test genuine_rig_embeddings_normalize_validate_and_require_explicit_reindex ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+

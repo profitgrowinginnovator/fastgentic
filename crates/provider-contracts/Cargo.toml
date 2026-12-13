@@ -10,6 +10,7 @@ serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true
 zeroize = "=1.9.2"
+sha2 = "=0.11.3"
 
 [dev-dependencies]
 ed25519-dalek.workspace = true
