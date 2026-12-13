@@ -45,9 +45,11 @@ permissions:
 jobs:
   version:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
       version: ${{ steps.compute.outputs.version }}
       preview_ready: ${{ steps.compute.outputs.preview_ready }}
+      released: ${{ steps.published.outputs.released || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -63,8 +65,44 @@ jobs:
           preview_ready=true
           if test -f prs/PR-20-add-GitHub-Two-Command-Demos.md; then preview_ready=false; fi
           echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
+      - name: Verify an existing immutable release without rebuilding it
+        id: published
+        if: ${{ !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.compute.outputs.version }}
+          FASTGENTIC_VERIFY_PUBLISHED_REGISTRY: '1'
+          CARGO_INCREMENTAL: '0'
+          CARGO_PROFILE_DEV_DEBUG: '0'
+        run: |
+          echo "released=false" >> "$GITHUB_OUTPUT"
+          rustc --edition=2024 --test -D warnings scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-published-source-tests"
+          "$RUNNER_TEMP/check-published-source-tests"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          if ! jq -e --arg tag "v$VERSION" '[.[][] | select(.tag_name == $tag and .draft == false and .prerelease == false)] | length == 1' "$RUNNER_TEMP/releases.json"; then exit 0; fi
+          source_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)
+          rustc --edition=2024 scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-published-source"
+          if "$RUNNER_TEMP/check-published-source" "$source_head"; then
+            mkdir -p dist/main
+            gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern 'fastgentic-*' --dir dist/main
+            sudo apt-get update -qq && sudo apt-get install -y minisign
+            curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
+            echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $RUNNER_TEMP/binstall.tgz" | sha256sum -c -
+            tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$RUNNER_TEMP" cargo-binstall
+            export PATH="$RUNNER_TEMP:$PATH"
+            FASTGENTIC_VERIFY_PUBLISHED_SOURCE="$source_head" cargo run --locked -p fastgentic-distribution -- publish "$VERSION" --prepare-only
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            status=$?
+            if test "$status" -ne 1; then exit "$status"; fi
+            if test "$GITHUB_EVENT_NAME" != pull_request; then
+              echo '::error::Product inputs changed after this version was published. Increment Cargo.toml before releasing new functionality.'
+              exit 1
+            fi
+          fi
   windows-grants:
-    if: (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    needs: version
+    if: needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     strategy:
       fail-fast: false
       matrix:
@@ -90,7 +128,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
-    if: (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    needs: version
+    if: needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -113,7 +152,7 @@ jobs:
           path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
           if-no-files-found: error
   build:
-    if: (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     permissions:
       actions: read
       contents: read
@@ -233,7 +272,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   demo-build:
-    if: ${{ !inputs.packaging_from_run && !inputs.publication_from_run && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))) }}
+    needs: version
+    if: ${{ needs.version.outputs.released != 'true' && !inputs.packaging_from_run && !inputs.publication_from_run && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))) }}
     uses: ./.github/workflows/demo-build.yml
   demo-qualification:
     needs: demo-build
@@ -242,7 +282,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
   demo-receipts:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]
     runs-on: macos-15
     environment: release
@@ -289,7 +329,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   demo-publications:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build.result == 'success'
     needs: [build, demo-build, demo-qualification, demo-receipts]
     runs-on: macos-15
     environment: release
@@ -410,7 +450,7 @@ jobs:
       - name: Validate both real manifests on all six targets without publishing
         run: ./target/debug/fastgentic-distribution publish ${{ needs.version.outputs.version }} --prepare-only
   preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true' && needs.version.outputs.released != 'true'
     needs: [version, windows-grants, build, demo-publications]
     concurrency:
       group: cli-publication-${{ needs.version.outputs.version }}
@@ -447,7 +487,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }} --preview
   production-fixture:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && needs.build.result == 'success'
     needs: build
     runs-on: [self-hosted, macOS, ARM64, fastgentic-release]
     timeout-minutes: 35
@@ -536,7 +576,7 @@ jobs:
           export FASTGENTIC_DISTRIBUTION="$GITHUB_WORKSPACE/target/debug/fastgentic-distribution"
           scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true' && needs.version.outputs.released != 'true'
     needs: [version, windows-grants, build, production-packaging, demo-publications]
     concurrency:
       group: cli-publication-${{ needs.version.outputs.version }}

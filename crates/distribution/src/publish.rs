@@ -31,7 +31,38 @@ fn verify(file: &Path, sig: &Path) -> Result<()> {
         .arg("-x")
         .arg(sig))
 }
-fn prepare(version: &str, dist: &Path, output: &Path) -> Result<()> {
+fn verification_readme(source: Option<&str>, prepare_only: bool) -> Result<Option<Vec<u8>>> {
+    let Some(source) = source else {
+        return Ok(None);
+    };
+    if !prepare_only
+        || !matches!(source.len(), 40 | 64)
+        || !source
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err(
+            "an immutable published source is allowed only for read-only verification".into(),
+        );
+    }
+    let bytes = capture(Command::new("git").args([
+        "show",
+        "--no-ext-diff",
+        "--no-textconv",
+        &format!("{source}:README.md"),
+    ]))?;
+    if bytes.len() > 1 << 20 {
+        return Err("published README exceeds its byte budget".into());
+    }
+    Ok(Some(bytes))
+}
+
+fn prepare(
+    version: &str,
+    dist: &Path,
+    output: &Path,
+    published_readme: Option<&[u8]>,
+) -> Result<()> {
     let public = fs::read_to_string("scripts/binstall/release.pub")?;
     let public = public
         .lines()
@@ -51,8 +82,11 @@ fn prepare(version: &str, dist: &Path, output: &Path) -> Result<()> {
         "crates/release-installer/src/cache.rs",
         src.join("cache.rs"),
     )?;
-    for name in ["LICENSE", "README.md"] {
-        copy(name, output.join(name))?;
+    copy("LICENSE", output.join("LICENSE"))?;
+    if let Some(readme) = published_readme {
+        fs::write(output.join("README.md"), readme)?;
+    } else {
+        copy("README.md", output.join("README.md"))?;
     }
     fs::write(
         output.join("build.rs"),
@@ -246,7 +280,9 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
     // Always start from an empty crate tree; stale generated files must never be uploaded.
     let temp = tempfile::tempdir()?;
     let dir = temp.path().join("crate");
-    prepare(version, dist, &dir)?;
+    let source = std::env::var("FASTGENTIC_VERIFY_PUBLISHED_SOURCE").ok();
+    let readme = verification_readme(source.as_deref(), prepare_only)?;
+    prepare(version, dist, &dir, readme.as_deref())?;
     let manifest = dir.join("Cargo.toml");
     run(Command::new("cargo")
         .env("CARGO_TARGET_DIR", dir.join("target"))
@@ -257,6 +293,11 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
     binstall_test(dist, &manifest)?;
     binstall_test(dist, Path::new("Cargo.toml"))?;
     if prepare_only {
+        if std::env::var("FASTGENTIC_VERIFY_PUBLISHED_REGISTRY").as_deref() == Ok("1")
+            && !registry_contains(version, &source_crate)?
+        {
+            return Err("expected published crate is missing from crates.io".into());
+        }
         return Ok(());
     }
     let head = std::env::var("GITHUB_SHA")?;
@@ -349,6 +390,19 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             "--latest",
         ]))?;
     }
+    if registry_contains(version, &source_crate)? {
+        Ok(())
+    } else {
+        run(Command::new("cargo")
+            .args(["publish", "--manifest-path"])
+            .arg(manifest))
+    }
+}
+
+// Public metadata only: no token is sent. crates.io requires an identifiable
+// client even when Cargo itself already has valid publishing credentials.
+fn registry_contains(version: &str, source_crate: &Path) -> Result<bool> {
+    let temp = tempfile::tempdir()?;
     let info = temp.path().join("registry.json");
     let status = String::from_utf8(capture(
         Command::new("curl")
@@ -362,6 +416,8 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
                 "30",
                 "--max-filesize",
                 "1048576",
+                "--user-agent",
+                "fastgentic-release (https://github.com/profitgrowinginnovator/fastgentic)",
                 "--write-out",
                 "%{http_code}",
                 "-o",
@@ -372,15 +428,38 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             )),
     )?)?;
     match status.as_str() {
-        "404" => run(Command::new("cargo")
-            .args(["publish", "--manifest-path"])
-            .arg(manifest)),
+        "404" => Ok(false),
         "200" => {
-            if read(info)?["version"]["checksum"] != hash(&source_crate)? {
+            let metadata = read(info)?;
+            if metadata["version"]["checksum"] != hash(source_crate)?
+                || metadata["version"]["num"] != version
+                || metadata["version"]["yanked"] != false
+            {
                 return Err("crates.io already holds different package bytes".into());
             }
-            Ok(())
+            Ok(true)
         }
         _ => Err(format!("registry returned HTTP {status}").into()),
+    }
+}
+
+#[cfg(test)]
+mod verification_tests {
+    use super::*;
+
+    #[test]
+    fn published_documentation_cannot_override_a_new_publication_or_select_a_mutable_ref() {
+        assert!(verification_readme(None, false).unwrap().is_none());
+        assert!(verification_readme(Some(&"a".repeat(40)), false).is_err());
+        for source in [
+            "HEAD",
+            "main",
+            "v0.3.0",
+            "--output=file",
+            "../source",
+            &"A".repeat(40),
+        ] {
+            assert!(verification_readme(Some(source), true).is_err());
+        }
     }
 }
