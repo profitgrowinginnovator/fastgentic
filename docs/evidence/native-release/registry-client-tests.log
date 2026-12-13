@@ -1,0 +1,8 @@
+
+running 3 tests
+test tests::revisions_cannot_be_options_or_mutable_refs ... ok
+test tests::only_exact_publisher_paths_are_admitted ... ok
+test tests::real_git_preserves_published_source_and_rejects_dirty_or_changed_product ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s
+

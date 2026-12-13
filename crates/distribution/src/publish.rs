@@ -257,6 +257,11 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
     binstall_test(dist, &manifest)?;
     binstall_test(dist, Path::new("Cargo.toml"))?;
     if prepare_only {
+        if std::env::var("FASTGENTIC_VERIFY_PUBLISHED_REGISTRY").as_deref() == Ok("1")
+            && !registry_contains(version, &source_crate)?
+        {
+            return Err("expected published crate is missing from crates.io".into());
+        }
         return Ok(());
     }
     let head = std::env::var("GITHUB_SHA")?;
@@ -349,6 +354,19 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             "--latest",
         ]))?;
     }
+    if registry_contains(version, &source_crate)? {
+        Ok(())
+    } else {
+        run(Command::new("cargo")
+            .args(["publish", "--manifest-path"])
+            .arg(manifest))
+    }
+}
+
+// Public metadata only: no token is sent. crates.io requires an identifiable
+// client even when Cargo itself already has valid publishing credentials.
+fn registry_contains(version: &str, source_crate: &Path) -> Result<bool> {
+    let temp = tempfile::tempdir()?;
     let info = temp.path().join("registry.json");
     let status = String::from_utf8(capture(
         Command::new("curl")
@@ -362,6 +380,8 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
                 "30",
                 "--max-filesize",
                 "1048576",
+                "--user-agent",
+                "fastgentic-release (https://github.com/profitgrowinginnovator/fastgentic)",
                 "--write-out",
                 "%{http_code}",
                 "-o",
@@ -372,14 +392,16 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             )),
     )?)?;
     match status.as_str() {
-        "404" => run(Command::new("cargo")
-            .args(["publish", "--manifest-path"])
-            .arg(manifest)),
+        "404" => Ok(false),
         "200" => {
-            if read(info)?["version"]["checksum"] != hash(&source_crate)? {
+            let metadata = read(info)?;
+            if metadata["version"]["checksum"] != hash(source_crate)?
+                || metadata["version"]["num"] != version
+                || metadata["version"]["yanked"] != false
+            {
                 return Err("crates.io already holds different package bytes".into());
             }
-            Ok(())
+            Ok(true)
         }
         _ => Err(format!("registry returned HTTP {status}").into()),
     }
