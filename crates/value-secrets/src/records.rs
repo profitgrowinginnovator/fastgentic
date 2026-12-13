@@ -6,8 +6,12 @@ use fastgentic_provider_contracts::{
     value_secrets::{AdminGrant, AdminOperation, Metadata, RuntimeGrant, State},
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-const STATEMENTS: [&str; 9] = [
+use std::{
+    collections::{BTreeMap, VecDeque},
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+const STATEMENTS: [&str; 10] = [
     "values_create",
     "values_audit",
     "values_added",
@@ -17,16 +21,21 @@ const STATEMENTS: [&str; 9] = [
     "values_rewrap",
     "values_get",
     "values_events",
+    "values_revision",
 ];
 /// A database/binding is installed for one exact full scope. SQL constraints
 /// enforce that boundary as well as the caller's native authorization checks.
 pub struct StoreBinding {
     scope: Scope,
+    encrypted_cache: Mutex<VecDeque<(Instant, u64, Envelope)>>,
 }
 impl StoreBinding {
     pub fn new(scope: Scope) -> Result<Self, Error> {
         scope.validate().map_err(|_| Error::InvalidInput)?;
-        Ok(Self { scope })
+        Ok(Self {
+            scope,
+            encrypted_cache: Mutex::new(VecDeque::new()),
+        })
     }
     pub fn sqlite_statements(&self) -> BTreeMap<String, String> {
         let s = &self.scope;
@@ -49,6 +58,7 @@ impl StoreBinding {
             ("values_change","UPDATE scoped_values SET record_revision=?2,value_version=?3,state=?4,envelope=?5,actor=?6,operation=?7 WHERE name=?1 AND record_revision=?8 AND value_version=?9 AND ?2=?8+1 AND ((?7='update' AND ?4='present' AND ?3=?9+1) OR (?7='remove' AND state='present' AND ?4='removed' AND ?3=?9+1)) RETURNING record_revision,value_version,state".into()),
             ("values_rewrap","UPDATE scoped_values SET record_revision=?2,envelope=?3,actor=?4,operation='rewrap' WHERE name=?1 AND record_revision=?5 AND value_version=?6 AND state='present' AND ?2=?5+1 AND json_extract(envelope,'$.ciphertext_base64')=json_extract(?3,'$.ciphertext_base64') AND json_extract(envelope,'$.nonce_hex')=json_extract(?3,'$.nonce_hex') AND json_extract(envelope,'$.algorithm')=json_extract(?3,'$.algorithm') AND json_extract(envelope,'$.metadata')=json_extract(?3,'$.metadata') RETURNING record_revision,value_version,state".into()),
             ("values_get","SELECT record_revision,value_version,state,COALESCE(envelope,'') AS envelope FROM scoped_values WHERE name=?1".into()),
+            ("values_revision","SELECT record_revision,value_version,state FROM scoped_values WHERE name=?1".into()),
             ("values_events","SELECT sequence,record_revision,value_version,state,operation FROM scoped_value_events WHERE name=?1 AND sequence>?2 ORDER BY sequence LIMIT 64".into()),
         ].into_iter().map(|(name,sql)|(name.into(),sql)).collect()
     }
@@ -80,7 +90,7 @@ impl StoreBinding {
                 }
             }
             let columns: Vec<(&str, &str)> = match name.as_str() {
-                "values_add" | "values_change" | "values_rewrap" => vec![
+                "values_add" | "values_change" | "values_rewrap" | "values_revision" => vec![
                     ("record_revision", "integer"),
                     ("value_version", "integer"),
                     ("state", "text"),
@@ -100,7 +110,10 @@ impl StoreBinding {
                 ],
                 _ => vec![],
             };
-            let read_only = matches!(name.as_str(), "values_get" | "values_events");
+            let read_only = matches!(
+                name.as_str(),
+                "values_get" | "values_events" | "values_revision"
+            );
             result.insert(
                 name,
                 json!({"sql":sql,"read_only":read_only,"columns":columns}),
@@ -384,11 +397,11 @@ impl StoreBinding {
         name: &str,
         authority: (&RuntimeGrant, &crate::Grant),
         provider: &crate::VaultTransit,
-        dispatch: F,
+        mut dispatch: F,
         token: T,
     ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
     where
-        F: FnOnce(Value) -> Fut,
+        F: FnMut(Value) -> Fut,
         Fut: std::future::Future<Output = Result<Value, Error>>,
         T: FnOnce() -> Result<zeroize::Zeroizing<String>, Error>,
     {
@@ -405,14 +418,100 @@ impl StoreBinding {
             },
             crate::Operation::Decrypt,
         )?;
-        let reply = dispatch(request).await?;
-        let Some(envelope) = self.runtime_envelope(runtime, actor, name, &reply)? else {
+        // Every access checks the authoritative primary revision, even a cache
+        // hit or a missed/reordered notification. No offline stale policy.
+        let revision = current(query(
+            "values_revision",
+            vec![json!(name)],
+            true,
+            &[
+                ("record_revision", "integer"),
+                ("value_version", "integer"),
+                ("state", "text"),
+            ],
+        ));
+        let reply = match dispatch(revision).await {
+            Ok(reply) => reply,
+            Err(error) => {
+                let _ = self.forget(name);
+                return Err(error);
+            }
+        };
+        let observed = match revision_row(&reply) {
+            Ok(observed) => observed,
+            Err(error) => {
+                let _ = self.forget(name);
+                return Err(error);
+            }
+        };
+        let Some((revision, version, State::Present)) = observed else {
+            self.forget(name)?;
             return Ok(None);
+        };
+        let cached = {
+            let mut cache = self
+                .encrypted_cache
+                .lock()
+                .map_err(|_| Error::Unavailable)?;
+            cache.retain(|(time, _, _)| time.elapsed() < Duration::from_secs(1));
+            cache
+                .iter()
+                .find(|(_, r, envelope)| {
+                    *r == revision
+                        && envelope.metadata.name == name
+                        && envelope.metadata.version == version
+                })
+                .map(|(_, _, envelope)| envelope.clone())
+        };
+        let envelope = if let Some(envelope) = cached {
+            envelope
+        } else {
+            self.forget(name)?;
+            let reply = dispatch(request).await?;
+            let Some(envelope) = self.runtime_envelope(runtime, actor, name, &reply)? else {
+                return Ok(None);
+            };
+            let fresh_revision = reply["results"][0]["rows"][0][0]
+                .as_u64()
+                .ok_or(Error::Integrity)?;
+            if fresh_revision < revision
+                || envelope.metadata.version < version
+                || (fresh_revision == revision && envelope.metadata.version != version)
+            {
+                return Err(Error::Integrity);
+            }
+            let mut cache = self
+                .encrypted_cache
+                .lock()
+                .map_err(|_| Error::Unavailable)?;
+            cache.retain(|(time, _, old)| {
+                time.elapsed() < Duration::from_secs(1) && old.metadata.name != name
+            });
+            while cache.len() >= 32 {
+                cache.pop_front();
+            }
+            cache.push_back((Instant::now(), fresh_revision, envelope.clone()));
+            envelope
         };
         provider
             .open(decryption, actor, &envelope.metadata, &envelope, token)
             .await
             .map(Some)
+    }
+    fn forget(&self, name: &str) -> Result<(), Error> {
+        self.encrypted_cache
+            .lock()
+            .map_err(|_| Error::Unavailable)?
+            .retain(|(_, _, envelope)| envelope.metadata.name != name);
+        Ok(())
+    }
+    /// A trusted event may evict early; old, duplicate or reordered events can
+    /// only cause a cache miss. Primary revision checks cover dropped events.
+    pub fn invalidate(&self, grant: &RuntimeGrant, actor: &str, name: &str) -> Result<(), Error> {
+        grant
+            .authorize(actor, &self.scope, name)
+            .map_err(|_| Error::Denied)?;
+        self.forget(name)
     }
     pub fn events(
         &self,
@@ -441,6 +540,39 @@ impl StoreBinding {
         )))
     }
 }
+fn revision_row(reply: &Value) -> Result<Option<(u64, u64, State)>, Error> {
+    let results = reply
+        .get("results")
+        .and_then(Value::as_array)
+        .filter(|rows| rows.len() == 1)
+        .ok_or(Error::Integrity)?;
+    let rows = results[0]
+        .get("rows")
+        .and_then(Value::as_array)
+        .filter(|rows| rows.len() <= 1)
+        .ok_or(Error::Integrity)?;
+    let Some(row) = rows.first() else {
+        return Ok(None);
+    };
+    let row = row
+        .as_array()
+        .filter(|row| row.len() == 3)
+        .ok_or(Error::Integrity)?;
+    let revision = row[0]
+        .as_u64()
+        .filter(|r| *r > 0 && *r <= i64::MAX as u64)
+        .ok_or(Error::Integrity)?;
+    let version = row[1]
+        .as_u64()
+        .filter(|v| *v > 0 && *v <= revision)
+        .ok_or(Error::Integrity)?;
+    let state = match row[2].as_str() {
+        Some("present") => State::Present,
+        Some("removed") => State::Removed,
+        _ => return Err(Error::Integrity),
+    };
+    Ok(Some((revision, version, state)))
+}
 fn query(
     statement: &str,
     parameters: Vec<Value>,
@@ -457,6 +589,98 @@ fn current(query: Value) -> Value {
 #[cfg(test)]
 mod runtime_reply_tests {
     use super::*;
+    #[tokio::test]
+    async fn ciphertext_cache_is_bounded_expires_and_still_checks_primary_on_hits() {
+        let (binding, mut runtime, mut envelope) = fixture();
+        runtime.handles = (0..40).map(|index| format!("key-{index}")).collect();
+        let decryption = crate::Grant {
+            actor: runtime.actor.clone(),
+            scope: runtime.scope.clone(),
+            names: runtime.handles.clone(),
+            operations: [crate::Operation::Decrypt].into(),
+        };
+        // Deliberately mismatched key: exercise cache policy without a network
+        // service or pretending this parser fixture is decryptable ciphertext.
+        let provider =
+            crate::VaultTransit::new("https://vault.invalid/", "wrong-key", 1, None, false)
+                .unwrap();
+        for index in 0..40 {
+            let name = format!("key-{index}");
+            envelope.metadata.name = name.clone();
+            let encoded = serde_json::to_string(&envelope).unwrap();
+            assert!(matches!(
+                binding
+                    .resolve(
+                        "runtime",
+                        &name,
+                        (&runtime, &decryption),
+                        &provider,
+                        |request| std::future::ready(Ok(
+                            if request["statements"][0]["statement"] == "values_revision" {
+                                json!({"results":[{"rows":[[1,1,"present"]]}]})
+                            } else {
+                                json!({"results":[{"rows":[[1,1,"present",encoded]]}]})
+                            }
+                        )),
+                        || panic!("mismatched key resolved a token")
+                    )
+                    .await,
+                Err(Error::Integrity)
+            ));
+        }
+        assert_eq!(binding.encrypted_cache.lock().unwrap().len(), 32);
+        assert!(
+            !binding
+                .encrypted_cache
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|(_, _, e)| e.metadata.name == "key-0")
+        );
+        assert!(matches!(
+            binding
+                .resolve(
+                    "runtime",
+                    "key-39",
+                    (&runtime, &decryption),
+                    &provider,
+                    |request| {
+                        assert_eq!(request["statements"][0]["statement"], "values_revision");
+                        std::future::ready(Ok(json!({"results":[{"rows":[[1,1,"present"]]}]})))
+                    },
+                    || panic!("cached ciphertext bypassed key validation")
+                )
+                .await,
+            Err(Error::Integrity)
+        ));
+        for (time, _, _) in binding.encrypted_cache.lock().unwrap().iter_mut() {
+            *time = Instant::now() - Duration::from_secs(2);
+        }
+        let fetched = std::cell::Cell::new(false);
+        let encoded = serde_json::to_string(&envelope).unwrap();
+        assert!(matches!(
+            binding
+                .resolve(
+                    "runtime",
+                    "key-39",
+                    (&runtime, &decryption),
+                    &provider,
+                    |request| std::future::ready(Ok(
+                        if request["statements"][0]["statement"] == "values_revision" {
+                            json!({"results":[{"rows":[[1,1,"present"]]}]})
+                        } else {
+                            fetched.set(true);
+                            json!({"results":[{"rows":[[1,1,"present",encoded]]}]})
+                        }
+                    )),
+                    || panic!("expired ciphertext bypassed key validation")
+                )
+                .await,
+            Err(Error::Integrity)
+        ));
+        assert!(fetched.get());
+        assert_eq!(binding.encrypted_cache.lock().unwrap().len(), 1);
+    }
     #[tokio::test]
     async fn resolver_denies_before_sql_and_never_falls_back_after_an_outage() {
         let scope = Scope {
@@ -503,8 +727,7 @@ mod runtime_reply_tests {
             .await;
         assert!(matches!(unavailable, Err(Error::Unavailable)));
     }
-    #[test]
-    fn malformed_rows_cannot_resurrect_or_rebind_a_secret() {
+    fn fixture() -> (StoreBinding, RuntimeGrant, Envelope) {
         let scope = Scope {
             project: "fixture".into(),
             environment: "local".into(),
@@ -536,6 +759,11 @@ mod runtime_reply_tests {
                 ciphertext: "vault:v1:parser-fixture".into(),
             },
         };
+        (binding, grant, envelope)
+    }
+    #[test]
+    fn malformed_rows_cannot_resurrect_or_rebind_a_secret() {
+        let (binding, grant, envelope) = fixture();
         let encoded = serde_json::to_string(&envelope).unwrap();
         let valid = json!({"results":[{"rows":[[2,1,"present",encoded]]}]});
         assert!(
@@ -587,5 +815,100 @@ mod runtime_reply_tests {
                 Err(Error::Denied)
             ));
         }
+    }
+    #[tokio::test]
+    async fn cached_ciphertext_never_bypasses_primary_removal_outage_or_revision_checks() {
+        let (binding, runtime, envelope) = fixture();
+        let decryption = crate::Grant {
+            actor: runtime.actor.clone(),
+            scope: runtime.scope.clone(),
+            names: runtime.handles.clone(),
+            operations: [crate::Operation::Decrypt].into(),
+        };
+        let provider =
+            crate::VaultTransit::new("https://vault.invalid/", "envelope", 1, None, false).unwrap();
+        for reply in [
+            json!({"results":[{"rows":[]}]}),
+            json!({"results":[{"rows":[[3,2,"removed"]]}]}),
+        ] {
+            binding.encrypted_cache.lock().unwrap().push_back((
+                Instant::now(),
+                1,
+                envelope.clone(),
+            ));
+            assert!(
+                binding
+                    .resolve(
+                        "runtime",
+                        "model-key",
+                        (&runtime, &decryption),
+                        &provider,
+                        |_| std::future::ready(Ok(reply.clone())),
+                        || panic!("primary removal reached Vault")
+                    )
+                    .await
+                    .unwrap()
+                    .is_none()
+            );
+            assert!(binding.encrypted_cache.lock().unwrap().is_empty());
+        }
+        binding
+            .encrypted_cache
+            .lock()
+            .unwrap()
+            .push_back((Instant::now(), 1, envelope.clone()));
+        assert!(matches!(
+            binding
+                .resolve(
+                    "runtime",
+                    "model-key",
+                    (&runtime, &decryption),
+                    &provider,
+                    |_| std::future::ready(Err(Error::Unavailable)),
+                    || panic!("primary outage reached Vault")
+                )
+                .await,
+            Err(Error::Unavailable)
+        ));
+        assert!(binding.encrypted_cache.lock().unwrap().is_empty());
+        // A later row may advance, but must never regress the observed primary
+        // revision or change a value version under an identical revision.
+        let mut next = envelope.clone();
+        next.metadata.version = 2;
+        for (observed, fresh) in [
+            (
+                json!([4, 2, "present"]),
+                json!([3, 1, "present", serde_json::to_string(&envelope).unwrap()]),
+            ),
+            (
+                json!([2, 1, "present"]),
+                json!([2, 2, "present", serde_json::to_string(&next).unwrap()]),
+            ),
+        ] {
+            let mut replies = VecDeque::from([
+                json!({"results":[{"rows":[observed]}]}),
+                json!({"results":[{"rows":[fresh]}]}),
+            ]);
+            assert!(matches!(
+                binding
+                    .resolve(
+                        "runtime",
+                        "model-key",
+                        (&runtime, &decryption),
+                        &provider,
+                        |_| std::future::ready(Ok(replies.pop_front().unwrap())),
+                        || panic!("inconsistent row reached Vault")
+                    )
+                    .await,
+                Err(Error::Integrity)
+            ));
+        }
+        binding
+            .invalidate(&runtime, "runtime", "model-key")
+            .unwrap();
+        assert!(matches!(
+            binding.invalidate(&runtime, "foreign", "model-key"),
+            Err(Error::Denied)
+        ));
     }
 }

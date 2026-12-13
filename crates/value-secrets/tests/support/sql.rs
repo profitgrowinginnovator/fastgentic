@@ -119,7 +119,7 @@ pub async fn qualify(
     next: &Envelope,
     plaintexts: &[&str],
     postgres: bool,
-    vault: (&fastgentic_value_secrets::VaultTransit, &str),
+    vault: (&fastgentic_value_secrets::VaultTransit, &str, &str, &[u8]),
 ) {
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
@@ -339,6 +339,38 @@ pub async fn qualify(
         .unwrap()
         .unwrap();
     assert_eq!(resolved.as_slice(), plaintexts[0].as_bytes());
+    let peer = StoreBinding::new(first.metadata.scope.clone()).unwrap();
+    let peer_value = peer
+        .resolve(
+            actor,
+            name,
+            (&runtime, &decryption),
+            vault.0,
+            |request| async {
+                Ok(value(
+                    invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                ))
+            },
+            || Ok(zeroize::Zeroizing::new(vault.1.to_owned())),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(peer_value.as_slice(), plaintexts[0].as_bytes());
+    let mut processes: [super::cache_process::Runtime; 2] = std::array::from_fn(|_| {
+        super::cache_process::Runtime::new(&first.metadata.scope, name, vault.2, vault.3, vault.1)
+    });
+    for process in &mut processes {
+        let result = process
+            .command("resolve", |request| async {
+                value(invoke(&kernel, &store, tenant, scopes.clone(), request).await)
+            })
+            .await;
+        assert_eq!(
+            result,
+            json!({"digest":artifact::digest(plaintexts[0].as_bytes())})
+        );
+    }
     assert!(
         binding
             .resolve(
@@ -426,6 +458,75 @@ pub async fn qualify(
             .count(),
         1
     );
+    // No change notification is delivered to either independent binding.
+    for reader in [&binding, &peer] {
+        let changed = reader
+            .resolve(
+                actor,
+                name,
+                (&runtime, &decryption),
+                vault.0,
+                |request| async {
+                    Ok(value(
+                        invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                || Ok(zeroize::Zeroizing::new(vault.1.to_owned())),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(changed.as_slice(), plaintexts[1].as_bytes());
+    }
+    // Late/duplicate notifications evict only; they cannot restore old bytes.
+    for process in &mut processes {
+        // Observe the changed primary before any outage/eviction can clear this
+        // process's cache: no notification is delivered for the mutation.
+        assert_eq!(
+            process
+                .command("resolve", |request| async {
+                    value(invoke(&kernel, &store, tenant, scopes.clone(), request).await)
+                })
+                .await,
+            json!({"digest":artifact::digest(plaintexts[1].as_bytes())})
+        );
+        assert_eq!(
+            process
+                .command("outage", |_| async {
+                    panic!("injected transport outage dispatched SQL")
+                })
+                .await,
+            json!({"unavailable":true})
+        );
+        assert_eq!(
+            process
+                .command("resolve", |request| async {
+                    value(invoke(&kernel, &store, tenant, scopes.clone(), request).await)
+                })
+                .await,
+            json!({"digest":artifact::digest(plaintexts[1].as_bytes())})
+        );
+        for _ in 0..2 {
+            assert_eq!(
+                process
+                    .command("invalidate", |_| async {
+                        panic!("metadata invalidation dispatched SQL")
+                    })
+                    .await,
+                json!({"invalidated":true})
+            );
+        }
+        assert_eq!(
+            process
+                .command("resolve", |request| async {
+                    value(invoke(&kernel, &store, tenant, scopes.clone(), request).await)
+                })
+                .await,
+            json!({"digest":artifact::digest(plaintexts[1].as_bytes())})
+        );
+    }
+    peer.invalidate(&runtime, actor, name).unwrap();
+    peer.invalidate(&runtime, actor, name).unwrap();
     let mut removed = next.metadata.clone();
     removed.version = 3;
     removed.state = State::Removed;
@@ -477,6 +578,55 @@ pub async fn qualify(
             .await
             .unwrap()
             .is_none()
+    );
+    assert!(
+        peer.resolve(
+            actor,
+            name,
+            (&runtime, &decryption),
+            vault.0,
+            |request| async {
+                Ok(value(
+                    invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                ))
+            },
+            || panic!("peer tombstone reached Vault")
+        )
+        .await
+        .unwrap()
+        .is_none()
+    );
+    for process in &mut processes {
+        assert_eq!(
+            process
+                .command("resolve", |request| async {
+                    value(invoke(&kernel, &store, tenant, scopes.clone(), request).await)
+                })
+                .await,
+            json!({"missing":true})
+        );
+        assert_eq!(
+            process
+                .command("revoke", |_| async {
+                    panic!("identity revocation dispatched SQL")
+                })
+                .await,
+            json!({"revoked":true})
+        );
+        assert_eq!(
+            process
+                .command("resolve", |_| async {
+                    panic!("revoked identity reached SQL")
+                })
+                .await,
+            json!({"denied":true})
+        );
+    }
+    for process in processes {
+        process.finish().await;
+    }
+    println!(
+        "two independent native credential processes: missed/duplicate invalidation, primary revision checks, changed/removed values, injected SQL transport outage and revoked caller denial passed"
     );
     let events = value(
         invoke(

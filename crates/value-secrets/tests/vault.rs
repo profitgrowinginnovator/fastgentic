@@ -12,8 +12,16 @@ use std::{
     time::{Duration, Instant},
 };
 use zeroize::Zeroizing;
+#[path = "support/cache_process.rs"]
+mod cache_process;
 #[path = "support/signing.rs"]
 mod signed_signing;
+
+#[tokio::test]
+#[ignore = "private subprocess entrypoint for the real signed SQL cache fixture"]
+async fn runtime_cache_process_child() {
+    cache_process::child().await;
+}
 #[path = "support/sql.rs"]
 mod signed_sql;
 struct Vault(Child);
@@ -295,7 +303,7 @@ async fn exercise(sql: Option<bool>, signing: bool) {
             &changed,
             &[secret, "new fictional value"],
             postgres,
-            (&rotated, token.as_str()),
+            (&rotated, token.as_str(), &base, &ca),
         )
         .await;
     }
