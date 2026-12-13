@@ -66,6 +66,11 @@ enum Action {
         /// New output directory; existing files are never replaced.
         output: PathBuf,
     },
+    /// Build the existing signed OIDC identity provider using its pinned P3 setup.
+    BuildIdentity {
+        entropy_archive: PathBuf,
+        output: PathBuf,
+    },
     /// Admit one adequate-memory native website job with a run-specific label.
     RunIsolatedWebsiteGate {
         run_id: u64,
@@ -311,6 +316,10 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 fn main() -> Result<()> {
     match Cli::parse().action {
         Action::CheckSources => build::check_sources(),
+        Action::BuildIdentity {
+            entropy_archive,
+            output,
+        } => vault_build::build_identity(&entropy_archive, &output),
         Action::BuildVaultSigning {
             entropy_archive,
             output,

@@ -14,6 +14,8 @@ use std::{
 use zeroize::Zeroizing;
 #[path = "support/cache_process.rs"]
 mod cache_process;
+#[path = "support/identity.rs"]
+mod signed_identity;
 #[path = "support/signing.rs"]
 mod signed_signing;
 
@@ -60,27 +62,36 @@ async fn admin(
 #[tokio::test]
 #[ignore = "requires real local Vault binary; starts disposable TLS dev service"]
 async fn real_vault_envelope_tamper_rewrap_retention_and_revocation() {
-    exercise(None, false).await;
+    exercise(None, Extension::None).await;
 }
 #[tokio::test]
 #[ignore = "requires real Vault and actual signed P3 SQL/worker/SQLite journal components"]
 async fn vault_envelopes_persist_only_ciphertext_through_real_signed_sql() {
-    exercise(Some(false), false).await;
+    exercise(Some(false), Extension::None).await;
 }
 
 #[tokio::test]
 #[ignore = "requires real Vault, task-owned PostgreSQL TLS VM and actual signed P3 components"]
 async fn vault_envelopes_use_real_signed_postgresql_and_wal() {
-    exercise(Some(true), false).await;
+    exercise(Some(true), Extension::None).await;
 }
 
 #[tokio::test]
 #[ignore = "requires real Vault and the unchanged signed P3 Vault signing component"]
 async fn envelope_operations_preserve_existing_signed_ed25519_provider() {
-    exercise(None, true).await;
+    exercise(None, Extension::Signing).await;
 }
-
-async fn exercise(sql: Option<bool>, signing: bool) {
+#[tokio::test]
+#[ignore = "requires real Vault OIDC and actual unchanged signed identity/SQL components"]
+async fn signed_oidc_identity_gates_cached_value_reads_expiry_refresh_and_revocation() {
+    exercise(Some(false), Extension::Identity).await;
+}
+enum Extension {
+    None,
+    Signing,
+    Identity,
+}
+async fn exercise(sql: Option<bool>, extension: Extension) {
     let directory = tempfile::tempdir().unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
@@ -284,7 +295,7 @@ async fn exercise(sql: Option<bool>, signing: bool) {
         )
         .await
         .unwrap();
-    if signing {
+    if matches!(extension, Extension::Signing) {
         signed_signing::qualify(&client, &base, &root, &token, &ca, address).await;
     }
     assert_ne!(changed.ciphertext_base64, rewrapped.ciphertext_base64);
@@ -297,6 +308,14 @@ async fn exercise(sql: Option<bool>, signing: bool) {
         b"new fictional value"
     );
     if let Some(postgres) = sql {
+        let identity = if matches!(extension, Extension::Identity) {
+            Some(
+                signed_identity::Identity::new(&client, &base, &root, &ca, address, &metadata)
+                    .await,
+            )
+        } else {
+            None
+        };
         signed_sql::qualify(
             &sealed,
             &rewrapped,
@@ -304,6 +323,7 @@ async fn exercise(sql: Option<bool>, signing: bool) {
             &[secret, "new fictional value"],
             postgres,
             (&rotated, token.as_str(), &base, &ca),
+            identity.as_ref(),
         )
         .await;
     }

@@ -21,6 +21,13 @@ fn tree(source: &Path, destination: &Path) -> Result<()> {
     Ok(())
 }
 pub(super) fn build(archive: &Path, output: &Path) -> Result<()> {
+    build_kind(archive, output, false)
+}
+pub(super) fn build_identity(archive: &Path, output: &Path) -> Result<()> {
+    build_kind(archive, output, true)
+}
+fn build_kind(archive: &Path, output: &Path, identity: bool) -> Result<()> {
+    let provider = if identity { "identity" } else { "vault" };
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err(
             "the isolated signing build is qualified for native Apple Silicon macOS".into(),
@@ -80,17 +87,22 @@ pub(super) fn build(archive: &Path, output: &Path) -> Result<()> {
     fs::create_dir(output.join("src"))?;
     fs::write(
         output.join("src/main.rs"),
-        fs::read_to_string("components/providers/vault/src/main.rs")?
-            .replace("../../../wit/runtime", "wit"),
+        fs::read_to_string(format!("components/providers/{provider}/src/main.rs"))?
+            .replace("../../../wit/runtime", "wit")
+            .replace("../../https-json.rs", "https-json.rs"),
     )?;
+    if identity {
+        fs::copy(
+            "components/providers/https-json.rs",
+            output.join("src/https-json.rs"),
+        )?;
+    }
     fs::copy(
         "components/fixtures/kernel/build.rs",
         output.join("build.rs"),
     )?;
     // Match the existing isolated lock, including its qualified base64 0.22.1.
-    fs::write(
-        output.join("Cargo.toml"),
-        r#"[package]
+    let mut manifest = r#"[package]
 name = "fastgentic-vault-provider"
 version = "0.1.0"
 edition = "2024"
@@ -108,9 +120,18 @@ base64 = "=0.22.1"
 httparse = "1"
 [patch.crates-io]
 getrandom = { path = "getrandom-0.2.17" }
-"#,
+"#
+    .to_owned();
+    if identity {
+        manifest = manifest
+            .replace("fastgentic-vault-provider", "fastgentic-identity-provider")
+            .replace("hex = \"0.4\"\n", "");
+    }
+    fs::write(output.join("Cargo.toml"), manifest)?;
+    fs::copy(
+        format!("scripts/pr10/{provider}.lock"),
+        output.join("Cargo.lock"),
     )?;
-    fs::copy("scripts/pr10/vault.lock", output.join("Cargo.lock"))?;
     let tools = std::env::var_os("P3_DEV_ROOT")
         .map(PathBuf::from)
         .unwrap_or_else(|| "/private/tmp/fastgentic-p3-qualification".into());
@@ -141,7 +162,9 @@ getrandom = { path = "getrandom-0.2.17" }
         300,
         &cancel,
     )?;
-    let wasm = output.join("target/wasm32-wasip3/release/fastgentic-vault-provider.wasm");
+    let wasm = output.join(format!(
+        "target/wasm32-wasip3/release/fastgentic-{provider}-provider.wasm"
+    ));
     let wasm_tools = tools.join("wasm-tools-1.264.0-aarch64-macos/wasm-tools");
     source_build::execute(
         Command::new(&wasm_tools)
@@ -179,7 +202,7 @@ getrandom = { path = "getrandom-0.2.17" }
     }
     println!(
         "{}",
-        json!({"passed":true,"stage":"isolated-p3-signing-build","wasm":wasm,"sha256":hash(&wasm)?,"p3_imports":imports.len()})
+        json!({"passed":true,"stage":"isolated-p3-signing-build","provider":provider,"wasm":wasm,"sha256":hash(&wasm)?,"p3_imports":imports.len()})
     );
     Ok(())
 }

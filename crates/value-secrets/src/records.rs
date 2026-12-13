@@ -387,6 +387,55 @@ impl StoreBinding {
         Ok(Some(envelope))
     }
     /// Native credential resolution through an existing signed SQL dispatch.
+    /// Recheck an existing signed identity lease on every access, including hits.
+    /// The identity callback must invoke the trusted existing identity route;
+    /// its input/reply contain public grant metadata, never tokens or values.
+    pub async fn resolve_with_identity<F, Fut, T, A, Auth>(
+        &self,
+        actor: &str,
+        name: &str,
+        authority: (&RuntimeGrant, &crate::Grant),
+        key: (&crate::VaultTransit, T),
+        dispatch: F,
+        authenticate: A,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
+    where
+        F: FnMut(Value) -> Fut,
+        Fut: std::future::Future<Output = Result<Value, Error>>,
+        T: FnOnce() -> Result<zeroize::Zeroizing<String>, Error>,
+        A: FnOnce(Value) -> Auth,
+        Auth: std::future::Future<Output = Result<Value, Error>>,
+    {
+        let (runtime, decryption) = authority;
+        runtime
+            .authorize(actor, &self.scope, name)
+            .map_err(|_| Error::Denied)?;
+        decryption.authorize(
+            actor,
+            &Metadata {
+                schema_version: 1,
+                scope: self.scope.clone(),
+                name: name.into(),
+                version: 1,
+                state: State::Present,
+            },
+            crate::Operation::Decrypt,
+        )?;
+        let permission = crate::identity::permission(&self.scope, name)?;
+        let reply = authenticate(json!({"op":"authorize","scopes":[permission]})).await?;
+        let lease = crate::identity::Lease::checked(actor, &self.scope, name, reply)?;
+        lease.check()?;
+        let (provider, token) = key;
+        let value = self
+            .resolve(actor, name, authority, provider, dispatch, || {
+                lease.check()?;
+                token()
+            })
+            .await?;
+        lease.check()?;
+        Ok(value)
+    }
+    /// Native credential resolution through an existing signed SQL dispatch.
     /// The deployment supplies current trusted identity/grants on every call;
     /// worker input must never construct these authorities. No plaintext or DEK
     /// is retained here or passed to SQL. Expiry/refresh belongs to that trusted

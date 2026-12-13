@@ -120,6 +120,7 @@ pub async fn qualify(
     plaintexts: &[&str],
     postgres: bool,
     vault: (&fastgentic_value_secrets::VaultTransit, &str, &str, &[u8]),
+    identity: Option<&super::signed_identity::Identity<'_>>,
 ) {
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
@@ -339,6 +340,75 @@ pub async fn qualify(
         .unwrap()
         .unwrap();
     assert_eq!(resolved.as_slice(), plaintexts[0].as_bytes());
+    if let Some(identity) = identity {
+        let checked = binding
+            .resolve_with_identity(
+                actor,
+                name,
+                (&runtime, &decryption),
+                (vault.0, || Ok(zeroize::Zeroizing::new(vault.1.to_owned()))),
+                |request| async {
+                    Ok(value(
+                        invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                |request| identity.authorize(request),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(checked.as_slice(), plaintexts[0].as_bytes());
+        identity.lifetime("1s").await;
+        tokio::time::sleep(Duration::from_millis(1100)).await;
+        assert!(matches!(
+            binding
+                .resolve_with_identity(
+                    actor,
+                    name,
+                    (&runtime, &decryption),
+                    (vault.0, || panic!("expired identity resolved Vault token")),
+                    |_| async { panic!("expired identity reached SQL") },
+                    |request| identity.authorize(request)
+                )
+                .await,
+            Err(fastgentic_value_secrets::Error::Denied)
+        ));
+        identity.lifetime("300s").await;
+        let refreshed = binding
+            .resolve_with_identity(
+                actor,
+                name,
+                (&runtime, &decryption),
+                (vault.0, || Ok(zeroize::Zeroizing::new(vault.1.to_owned()))),
+                |request| async {
+                    Ok(value(
+                        invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                |request| identity.authorize(request),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(refreshed.as_slice(), plaintexts[0].as_bytes());
+        identity.revoke().await;
+        assert!(matches!(
+            binding
+                .resolve_with_identity(
+                    actor,
+                    name,
+                    (&runtime, &decryption),
+                    (vault.0, || panic!("revoked session resolved Vault token")),
+                    |_| async { panic!("revoked session reached SQL") },
+                    |request| identity.authorize(request)
+                )
+                .await,
+            Err(fastgentic_value_secrets::Error::Denied)
+        ));
+        println!(
+            "unchanged signed OIDC provider: scoped value read, expired token denial, fresh delivered-token recovery and revoked session denial before SQL/Vault passed"
+        );
+    }
     let peer = StoreBinding::new(first.metadata.scope.clone()).unwrap();
     let peer_value = peer
         .resolve(
