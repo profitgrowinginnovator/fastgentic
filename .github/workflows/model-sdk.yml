@@ -1,0 +1,54 @@
+name: Native model SDK
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/model-sdk.yml"
+      - "spikes/rig-p3/**"
+      - "crates/provider-contracts/**"
+      - "crates/local-values/**"
+      - "rust-toolchain.toml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/model-sdk.yml"
+      - "spikes/rig-p3/**"
+      - "crates/provider-contracts/**"
+      - "crates/local-values/**"
+      - "rust-toolchain.toml"
+permissions:
+  contents: read
+concurrency:
+  group: native-model-sdk-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  protocol:
+    name: Model SDK (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/src
+            spikes/rig-p3/target/debug/.fingerprint
+            spikes/rig-p3/target/debug/build
+            spikes/rig-p3/target/debug/deps
+          key: model-sdk-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('spikes/rig-p3/Cargo.lock') }}
+      - name: Check the native SDK without paid providers or P3 substitutes
+        run: |
+          cargo fmt --manifest-path spikes/rig-p3/Cargo.toml -- --check
+          cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
+          cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --lib --test native_protocol --test structured_protocol
