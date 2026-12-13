@@ -5,7 +5,7 @@ use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
 use fastgentic_provider_contracts::{Resolution, RuntimeConfigGrant, Scope};
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
-    native_service::{Binding, EndpointRegistry, RegisteredEndpoint, serve_one_registered_profile},
+    native_service::{Binding, EndpointRegistry, RegisteredEndpoint, serve_one_registered_schemas},
 };
 use rig_core::serde::Deserialize;
 #[cfg(feature = "signed-database")]
@@ -25,6 +25,8 @@ use std::{
 struct Deployment {
     schema_version: u32,
     local_development: bool,
+    #[serde(default)]
+    structured_schemas: std::collections::BTreeMap<String, rig_core::serde_json::Value>,
     #[cfg(feature = "signed-database")]
     database_backend: Option<database_deployment::Configuration>,
     profile: Option<Profile>,
@@ -198,6 +200,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if !token.iter().all(u8::is_ascii_hexdigit) {
         return Err("invalid service token encoding".into());
     }
+    let schemas = Arc::new(fastgentic_rig_p3_probe::structured::Registry::new(
+        std::mem::take(&mut deployment.structured_schemas),
+    )?);
     let endpoints = Arc::new(configured_endpoints(&mut deployment, &profile)?);
     let endpoint = endpoints.select(&profile)?.clone();
     let original_secret = profile.secret_reference.clone();
@@ -239,6 +244,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tokio::time::timeout(Duration::from_secs(3600), listener.accept()).await??;
         let binding = binding.clone();
         let endpoints = endpoints.clone();
+        let schemas = schemas.clone();
         let credential_file = credential_file.clone();
         let local_secrets = local_secrets.clone();
         let configuration = configuration.clone();
@@ -246,10 +252,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tasks.spawn(async move {
             // The service owns scoped identity. The model key is opened only
             // after native authorization, never copied into WASM bindings.
-            let _ = serve_one_registered_profile(
+            let _ = serve_one_registered_schemas(
                 stream,
                 &binding,
                 &endpoints,
+                &schemas,
                 || {
                     std::future::ready({
                         configuration

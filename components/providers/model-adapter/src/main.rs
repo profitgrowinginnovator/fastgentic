@@ -4,8 +4,9 @@ use fastgentic::runtime::types::{Context, ErrorCode, Failure, StepResult};
 use fastgentic_provider_contracts::{
     Scope,
     model::{
-        AdapterChatRequest, AdapterDiscoveryRequest, AdapterStreamRequest, Capability, ChatReply,
-        ChatRequest, DiscoveryReply, DiscoveryRequest, ModelError, StreamRequest,
+        AdapterChatRequest, AdapterDiscoveryRequest, AdapterStreamRequest,
+        AdapterStructuredRequest, Capability, ChatReply, ChatRequest, DiscoveryReply,
+        DiscoveryRequest, ModelError, StreamRequest, StructuredReply, StructuredRequest,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,8 @@ struct Binding {
     actor: String,
     scope: Scope,
     profiles: BTreeSet<String>,
+    #[serde(default)]
+    schemas: BTreeSet<String>,
     endpoint: SocketAddr,
 }
 fn file(path: &str, bound: usize) -> Result<Vec<u8>, ErrorCode> {
@@ -40,6 +43,7 @@ fn rejected(code: ModelError) -> ChatReply {
 #[derive(Deserialize, Serialize)]
 #[serde(untagged)]
 enum Request {
+    Structured(StructuredRequest),
     Discovery(DiscoveryRequest),
     Stream(StreamRequest),
     Chat(ChatRequest),
@@ -47,6 +51,7 @@ enum Request {
 #[derive(Serialize)]
 #[serde(untagged)]
 enum Reply {
+    Structured(StructuredReply),
     Discovery(DiscoveryReply),
     Chat(ChatReply),
 }
@@ -68,6 +73,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     };
     let (profile, operation_scope) = match &request {
         Request::Chat(request) => (&request.profile, "model:chat"),
+        Request::Structured(request) => (&request.profile, "model:structured"),
         Request::Discovery(request) => (&request.profile, "model:discover"),
         Request::Stream(request) => (&request.profile, "model:stream"),
     };
@@ -93,11 +99,28 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     {
         return Ok(rejected(ModelError::Denied).into());
     }
+    if let Request::Structured(request) = &request
+        && (!binding.schemas.contains(&request.schema_binding)
+            || !ctx
+                .scopes
+                .contains(&format!("model:schema:{}", request.schema_binding)))
+    {
+        return Ok(Reply::Structured(StructuredReply::Rejected {
+            code: ModelError::Denied,
+        }));
+    }
     let token = file("/binding/token", 64)?;
     if token.len() != 64 || !token.iter().all(u8::is_ascii_hexdigit) {
         return Err(ErrorCode::Incompatible);
     }
     let payload = match &request {
+        Request::Structured(request) => serde_json::to_vec(&AdapterStructuredRequest {
+            schema_version: 1,
+            actor: ctx.actor.clone(),
+            scope: binding.scope.clone(),
+            request: request.clone(),
+        }),
+
         Request::Chat(request) => serde_json::to_vec(&AdapterChatRequest {
             schema_version: 1,
             actor: ctx.actor.clone(),
@@ -116,6 +139,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
             scope: binding.scope,
             capabilities: [
                 ("model:chat", Capability::Chat),
+                ("model:structured", Capability::Structured),
                 ("model:stream", Capability::Stream),
                 ("model:tools", Capability::Tools),
                 ("model:embeddings", Capability::Embeddings),
@@ -149,6 +173,7 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     let mut bytes = vec![0; length];
     socket.read_exact(&mut bytes).map_err(uncertain)?;
     match request {
+        Request::Structured(_) => serde_json::from_slice(&bytes).map(Reply::Structured),
         Request::Chat(_) | Request::Stream(_) => serde_json::from_slice(&bytes).map(Reply::Chat),
         Request::Discovery(_) => serde_json::from_slice(&bytes).map(Reply::Discovery),
     }
@@ -164,10 +189,13 @@ impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
     }
     async fn step(ctx: Context, input: Vec<u8>, _: Option<Vec<u8>>) -> StepResult {
         match execute(&ctx, &input) {
-            Ok(Reply::Chat(ChatReply::UnknownEffect { .. })) => StepResult::Failed(Failure {
-                code: ErrorCode::UnknownEffect,
-                retryable: false,
-            }),
+            Ok(Reply::Chat(ChatReply::UnknownEffect { .. }))
+            | Ok(Reply::Structured(StructuredReply::UnknownEffect { .. })) => {
+                StepResult::Failed(Failure {
+                    code: ErrorCode::UnknownEffect,
+                    retryable: false,
+                })
+            }
             Ok(reply) => match serde_json::to_vec(&reply) {
                 Ok(bytes) => StepResult::Completed(bytes),
                 Err(_) => StepResult::Failed(Failure {

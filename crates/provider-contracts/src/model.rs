@@ -1,13 +1,16 @@
 //! Versioned model DTOs. Rig and credentials stay inside the native adapter.
 pub mod protocol;
+mod structured;
 use crate::{SCHEMA_VERSION, Scope, identifier};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+pub use structured::*;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Capability {
     Chat,
+    Structured,
     Stream,
     Tools,
     Embeddings,
@@ -269,7 +272,23 @@ impl Profile {
         scope: &Scope,
         request: &ChatRequest,
     ) -> Result<(), ModelError> {
-        self.authorize(grant, actor, scope, Capability::Chat)?;
+        self.authorize_completion(grant, actor, scope, Capability::Chat, request)
+    }
+
+    /// Native completion primitives shared by chat and schema-validated output.
+    /// The operation's signed scope remains mandatory; no chat grant is added.
+    pub fn authorize_completion(
+        &self,
+        grant: &Grant,
+        actor: &str,
+        scope: &Scope,
+        capability: Capability,
+        request: &ChatRequest,
+    ) -> Result<(), ModelError> {
+        if !matches!(capability, Capability::Chat | Capability::Structured) {
+            return Err(ModelError::UnsupportedCapability);
+        }
+        self.authorize(grant, actor, scope, capability)?;
         self.validate_input(
             request.schema_version,
             &request.profile,
@@ -382,6 +401,44 @@ mod tests {
             max_output_tokens: 64,
         };
         (profile, grant, request)
+    }
+    #[test]
+    fn structured_permission_is_independent_of_chat_and_schema_ids_are_bounded() {
+        let (mut profile, mut grant, chat) = fixture();
+        let mut request = StructuredRequest {
+            schema_version: 1,
+            operation: StructuredOperation::Structured,
+            profile: chat.profile.clone(),
+            schema_binding: "approval".into(),
+            prompt: chat.prompt.clone(),
+            max_output_tokens: chat.max_output_tokens,
+        };
+        assert_eq!(
+            profile.authorize_structured(&grant, "worker", &grant.scope, &request),
+            Err(ModelError::Denied)
+        );
+        profile.capabilities = [Capability::Structured].into();
+        grant.capabilities = [Capability::Structured].into();
+        assert!(
+            profile
+                .authorize_structured(&grant, "worker", &grant.scope, &request)
+                .is_ok()
+        );
+        assert_eq!(
+            profile.authorize_chat(&grant, "worker", &grant.scope, &chat),
+            Err(ModelError::Denied)
+        );
+        request.schema_binding = "../unapproved".into();
+        assert_eq!(
+            profile.authorize_structured(&grant, "worker", &grant.scope, &request),
+            Err(ModelError::InvalidRequest)
+        );
+        request.schema_binding = "approval".into();
+        request.schema_version = 2;
+        assert_eq!(
+            profile.authorize_structured(&grant, "worker", &grant.scope, &request),
+            Err(ModelError::InvalidRequest)
+        );
     }
     #[test]
     fn named_profile_authority_never_crosses_actor_scope_or_handle() {

@@ -100,7 +100,8 @@ pub(super) async fn run(mut deployment: Deployment) -> Result<(), Box<dyn std::e
     config.reads.validate()?;
     let (profile, _) = configured_profile(&mut deployment)?;
     profile.validate()?;
-    if deployment.capabilities != [Capability::Chat].into()
+    if !deployment.structured_schemas.is_empty()
+        || deployment.capabilities != [Capability::Chat].into()
         || !profile.capabilities.contains(&Capability::Chat)
     {
         return Err("signed database deployment currently implements chat only".into());

@@ -276,3 +276,13 @@ Schema 3 refuses legacy plaintext backends and does not migrate existing data.
 Public CLI/package integration, advanced model modes and live production
 deployment qualification remain open; this does not establish Windows ACL or
 prepared website platform support.
+
+Structured output now has a distinct version-1 neutral operation/capability and
+an operator-owned bounded schema registry. The signed carrier requires both the
+operation and selected schema grants before accessing its service token. Genuine
+Rig completion output is locally validated; invalid output retains usage without
+revealing raw text or triggering another inference. The actual signed worker,
+native process and journal passed the structured-only permission case. See the
+[qualification](../evidence/pr20-add/model-boundary/structured-wire.md). This
+increment covers local descriptor schemas 1/2; schema 3 remains explicitly
+chat-only until its structured database path is qualified. Addendum 5 stays open.

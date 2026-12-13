@@ -4,7 +4,8 @@ use crate::native_transport::BoundedTransport;
 use fastgentic_provider_contracts::{
     Scope,
     model::{
-        ChatRequest, ChatResult, Grant, ModelError, Profile, Provider, SecretReference, Usage,
+        Capability, ChatRequest, ChatResult, Grant, ModelError, Profile, Provider, SecretReference,
+        Usage,
     },
 };
 use rig_core::{
@@ -150,8 +151,33 @@ where
     F: FnOnce(SecretReference) -> Fut,
     Fut: std::future::Future<Output = Result<String, ModelError>>,
 {
-    let (grant, actor, scope) = authority;
-    profile.authorize_chat(grant, actor, scope, request)?;
+    completion_before_tracked(
+        profile,
+        (authority.0, authority.1, authority.2, Capability::Chat),
+        request,
+        endpoint,
+        resolve,
+        deadline,
+        attempted,
+    )
+    .await
+}
+
+pub(crate) async fn completion_before_tracked<F, Fut>(
+    profile: &Profile,
+    authority: (&Grant, &str, &Scope, Capability),
+    request: &ChatRequest,
+    endpoint: &Endpoint,
+    resolve: F,
+    deadline: tokio::time::Instant,
+    attempted: Option<Arc<AtomicBool>>,
+) -> Result<ChatResult, ModelError>
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    let (grant, actor, scope, capability) = authority;
+    profile.authorize_completion(grant, actor, scope, capability, request)?;
     if tokio::time::Instant::now() >= deadline {
         return Err(ModelError::Timeout);
     }

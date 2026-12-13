@@ -307,9 +307,37 @@ where
 /// Refresh a scoped profile against an immutable operator-owned endpoint registry.
 /// Shared deadlines and per-operation credential authorization remain unchanged.
 pub async fn serve_one_registered_profile<P, ProfileFuture, F, Fut>(
+    stream: TcpStream,
+    binding: &Binding,
+    endpoints: &EndpointRegistry,
+    refresh_profile: P,
+    resolve: F,
+) -> std::io::Result<()>
+where
+    P: FnOnce() -> ProfileFuture,
+    ProfileFuture: std::future::Future<Output = Result<Profile, ModelError>>,
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    let schemas = crate::structured::Registry::new(BTreeMap::new())
+        .map_err(|_| std::io::Error::other("invalid schema registry"))?;
+    serve_one_registered_schemas(
+        stream,
+        binding,
+        endpoints,
+        &schemas,
+        refresh_profile,
+        resolve,
+    )
+    .await
+}
+
+/// Schema definitions come from trusted deployment configuration, never workers.
+pub async fn serve_one_registered_schemas<P, ProfileFuture, F, Fut>(
     mut stream: TcpStream,
     binding: &Binding,
     endpoints: &EndpointRegistry,
+    schemas: &crate::structured::Registry,
     refresh_profile: P,
     resolve: F,
 ) -> std::io::Result<()>
@@ -346,6 +374,61 @@ where
             }
         };
         return send_reply(&mut stream, &ChatReply::Rejected { code }).await;
+    }
+    if authenticates(&binding.token, &token)
+        && let Ok(call) = rig_core::serde_json::from_slice::<
+            fastgentic_provider_contracts::model::AdapterStructuredRequest,
+        >(&bytes)
+    {
+        let authorized = async {
+            if call.schema_version != 1 {
+                return Err(ModelError::InvalidRequest);
+            }
+            binding.profile.authorize_structured(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            )?;
+            let schema = schemas
+                .get(&call.request.schema_binding)
+                .ok_or(ModelError::Denied)?;
+            let started = tokio::time::Instant::now();
+            let deadline = started + Duration::from_millis(u64::from(binding.profile.timeout_ms));
+            let profile = tokio::time::timeout_at(deadline, refresh_profile())
+                .await
+                .map_err(|_| ModelError::Timeout)??;
+            if profile.name != binding.profile.name || profile.scope != binding.profile.scope {
+                return Err(ModelError::InvalidProfile);
+            }
+            profile.authorize_structured(
+                &binding.grant,
+                &call.actor,
+                &call.scope,
+                &call.request,
+            )?;
+            let deadline =
+                deadline.min(started + Duration::from_millis(u64::from(profile.timeout_ms)));
+            let endpoint = endpoints.select(&profile)?;
+            Ok((profile, endpoint, schema, deadline))
+        }
+        .await;
+        let reply = match authorized {
+            Err(code) => fastgentic_provider_contracts::model::StructuredReply::Rejected { code },
+            Ok((profile, endpoint, schema, deadline)) => {
+                crate::structured::complete_before(
+                    &profile,
+                    (&binding.grant, &call.actor, &call.scope),
+                    &call.request,
+                    endpoint,
+                    schema,
+                    resolve,
+                    deadline,
+                )
+                .await
+            }
+        };
+        return send_serialized_reply(&mut stream, &reply).await;
     }
     // Authenticate before parsing/disclosing profile metadata. Discovery shares
     // the same refreshed binding/endpoint policy, but never consumes `resolve`.
@@ -384,7 +467,11 @@ where
                 &call.actor,
                 &call.scope,
                 &call.request,
-                &BTreeSet::from([Capability::Chat]),
+                &if schemas.is_empty() {
+                    BTreeSet::from([Capability::Chat])
+                } else {
+                    BTreeSet::from([Capability::Chat, Capability::Structured])
+                },
             )
         }
         .await;

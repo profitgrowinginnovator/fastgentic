@@ -177,16 +177,22 @@ fn administer_secret(
 #[tokio::test]
 #[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
 async fn signed_worker_uses_authenticated_native_rig_without_model_credentials() {
-    exercise_model(false).await;
+    exercise_model(false, false).await;
 }
 
 #[tokio::test]
 #[ignore = "requires actual Rust CLI, signed P3 model carrier, SQLite component and native Rig adapter"]
 async fn signed_worker_uses_cli_managed_profile_and_separate_secret_reference() {
-    exercise_model(true).await;
+    exercise_model(true, false).await;
 }
 
-async fn exercise_model(configured: bool) {
+#[tokio::test]
+#[ignore = "requires actual P3 model carrier/worker, qualified SQLite component and compiled native Rig adapter"]
+async fn signed_worker_uses_named_structured_schema_without_chat_permission() {
+    exercise_model(false, true).await;
+}
+
+async fn exercise_model(configured: bool, structured: bool) {
     use std::io::{BufRead, Read, Write};
     use std::os::unix::fs::PermissionsExt;
     let guests = std::env::var_os("FASTGENTIC_MODEL_GUESTS")
@@ -313,7 +319,7 @@ async fn exercise_model(configured: bool) {
             let body = if configured && scenario == 1 {
                 json!({"id":"switched-fixture-response","object":"chat.completion","created":1,"model":"updated-model","choices":[{"index":0,"message":{"role":"assistant","content":"registered ollama reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
             } else if scenario == 0 {
-                json!({"id":"signed-fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":"signed fixture reply"},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
+                json!({"id":"signed-fixture-response","object":"chat.completion","created":1,"model":"fixture-model","choices":[{"index":0,"message":{"role":"assistant","content":if structured { r#"{"approved":true}"# } else { "signed fixture reply" }},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2,"total_tokens":5}}).to_string()
             } else {
                 "provider fixture failed: fixture-only-native-model-credential".into()
             };
@@ -354,7 +360,13 @@ async fn exercise_model(configured: bool) {
             .unwrap()
     };
     let mut deployment = json!({"schema_version":1,"local_development":true,"profile":{"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"fixture-model","endpoint_binding":"fixture","secret_reference":{"scope":scope,"name":"model-key"},"capabilities":["chat"],"max_output_tokens":128,"timeout_ms":10000},"actor":"alice","capabilities":["chat","stream"],"secret_handles":["model-key"],"endpoint_url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"token_file":token_file,"local_secret_project":private.path(),"listen":"127.0.0.1:0"});
+    if structured {
+        deployment["profile"]["capabilities"] = json!(["structured"]);
+        deployment["capabilities"] = json!(["structured", "stream"]);
+        deployment["structured_schemas"] = json!({"approval":{"type":"object","properties":{"approved":{"type":"boolean"}},"required":["approved"],"additionalProperties":false}});
+    }
     let original_profile = deployment["profile"].clone();
+
     if configured {
         deployment.as_object_mut().unwrap().remove("endpoint_url");
         deployment
@@ -424,9 +436,15 @@ async fn exercise_model(configured: bool) {
         .unwrap();
     let ready: Value = serde_json::from_str(&ready).expect("native adapter must report readiness");
     let endpoint: std::net::SocketAddr = ready["address"].as_str().unwrap().parse().unwrap();
-    let allowed = scopes(endpoint.port());
+    let mut allowed = scopes(endpoint.port());
+    if structured {
+        allowed.remove("model:chat");
+        allowed.insert("model:structured".into());
+        allowed.insert("model:schema:approval".into());
+    }
+
     let binding = tempfile::tempdir().unwrap();
-    std::fs::write(binding.path().join("config.json"),serde_json::to_vec(&json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["review"],"endpoint":endpoint})).unwrap()).unwrap();
+    std::fs::write(binding.path().join("config.json"),serde_json::to_vec(&json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["review"],"schemas":if structured {json!(["approval"])}else{json!([])},"endpoint":endpoint})).unwrap()).unwrap();
     std::fs::write(binding.path().join("token"), [b'a'; 64]).unwrap();
     let key = SigningKey::from_bytes(&[42; 32]);
     let kernel = Kernel::new(
@@ -520,11 +538,43 @@ async fn exercise_model(configured: bool) {
             scopes: store_scopes,
         },
     };
-    let request = json!({"schema_version":1,"profile":"review","prompt":"hello signed fixture","max_output_tokens":64});
+    let mut request = json!({"schema_version":1,"profile":"review","prompt":"hello signed fixture","max_output_tokens":64});
+    if structured {
+        request["operation"] = "structured".into();
+        request["schema_binding"] = "approval".into();
+        for denied in ["model:structured", "model:schema:approval"] {
+            let scopes = allowed
+                .iter()
+                .filter(|scope| scope.as_str() != denied)
+                .cloned()
+                .collect();
+            assert_eq!(
+                value(invoke(&kernel, &store, "alice", "acme", scopes, request.clone()).await)["code"],
+                "denied"
+            );
+        }
+        let mut uninstalled = request.clone();
+        uninstalled["schema_binding"] = "uninstalled".into();
+        assert_eq!(
+            value(
+                invoke(
+                    &kernel,
+                    &store,
+                    "alice",
+                    "acme",
+                    allowed.clone(),
+                    uninstalled
+                )
+                .await
+            )["code"],
+            "denied"
+        );
+    }
+
     let discovery = json!({"schema_version":1,"operation":"discover","profile":"review"});
     let discovery_only = allowed
         .iter()
-        .filter(|scope| scope.as_str() != "model:chat")
+        .filter(|scope| !matches!(scope.as_str(), "model:chat" | "model:structured"))
         .cloned()
         .collect();
     let discovered = value(
@@ -597,7 +647,13 @@ async fn exercise_model(configured: bool) {
         .await,
     );
     assert_eq!(reply["kind"], "completed");
-    assert_eq!(reply["result"]["text"], "signed fixture reply");
+    if structured {
+        assert_eq!(reply["result"]["value"], json!({"approved":true}));
+        assert_eq!(reply["result"]["schema_binding"], "approval");
+    } else {
+        assert_eq!(reply["result"]["text"], "signed fixture reply");
+    }
+
     assert_eq!(reply["result"]["usage"]["input_tokens"], 3);
     for (actor, tenant, grants) in [
         ("mallory", "acme", allowed.clone()),
@@ -673,9 +729,25 @@ async fn exercise_model(configured: bool) {
         None,
     );
     assert!(removed.status.success());
-    assert!(
-        matches!(invoke(&kernel,&store,"alice","acme",allowed.clone(),request.clone()).await,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
-    );
+    let removed_reply = invoke(
+        &kernel,
+        &store,
+        "alice",
+        "acme",
+        allowed.clone(),
+        request.clone(),
+    )
+    .await;
+    if structured {
+        let denied = value(removed_reply);
+        assert_eq!(denied["kind"], "rejected");
+        assert_eq!(denied["code"], "unavailable");
+    } else {
+        assert!(
+            matches!(removed_reply,StepResult::Failed(failure) if failure.code==ErrorCode::UnknownEffect)
+        );
+    }
+
     assert_eq!(
         calls.load(std::sync::atomic::Ordering::SeqCst),
         1,

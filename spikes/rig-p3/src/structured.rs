@@ -1,12 +1,22 @@
-//! Native SDK postvalidation of ordinary chat, not provider schema enforcement.
-//! This does not extend the frozen signed-worker chat wire protocol.
-use crate::native::{Endpoint, chat_before};
+//! Bounded local JSON validation for signed structured operations and the native
+//! chat convenience API. Upstream schema enforcement is never assumed.
+use crate::native::{Endpoint, chat_before, completion_before_tracked};
 use fastgentic_provider_contracts::{
     Scope,
-    model::{ChatRequest, ChatResult, Grant, ModelError, Profile, SecretReference},
+    model::{
+        Capability, ChatRequest, ChatResult, Grant, ModelError, Profile, SecretReference,
+        StructuredReply, StructuredRequest, StructuredResult,
+    },
 };
 use rig_core::serde_json::Value;
-use std::time::Duration;
+use std::{
+    collections::BTreeMap,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Error {
@@ -24,7 +34,10 @@ impl std::error::Error for Error {}
 
 /// Compiled by trusted native configuration code before accepting requests.
 /// No remote/local references, regex execution, format hooks or network loaders.
-pub struct Schema(jsonschema::Validator);
+pub struct Schema {
+    validator: jsonschema::Validator,
+    json: String,
+}
 impl Schema {
     pub fn new(schema: Value) -> Result<Self, Error> {
         if rig_core::serde_json::to_vec(&schema)
@@ -36,11 +49,111 @@ impl Schema {
         }
         bounded(&schema, 0, &mut 512)?;
         reject_indirection(&schema)?;
+        let json = rig_core::serde_json::to_string(&schema).map_err(|_| Error::InvalidSchema)?;
         jsonschema::options()
             .with_draft(jsonschema::Draft::Draft202012)
             .build(&schema)
-            .map(Self)
+            .map(|validator| Self { validator, json })
             .map_err(|_| Error::InvalidSchema)
+    }
+    pub fn validate_output(&self, text: &str) -> Result<Value, Error> {
+        let value = rig_core::serde_json::from_str(text).map_err(|_| Error::InvalidOutput)?;
+        bounded(&value, 0, &mut 4096)?;
+        if !self.validator.is_valid(&value) {
+            return Err(Error::InvalidOutput);
+        }
+        Ok(value)
+    }
+}
+
+/// A trusted, process-scoped schema registry; workers select only installed IDs.
+pub struct Registry(BTreeMap<String, Schema>);
+impl Registry {
+    pub fn new(definitions: BTreeMap<String, Value>) -> Result<Self, Error> {
+        if definitions.len() > 16 {
+            return Err(Error::Exhausted);
+        }
+        let mut schemas = BTreeMap::new();
+        let mut total = 0usize;
+        for (id, value) in definitions {
+            fastgentic_provider_contracts::identifier(&id).map_err(|_| Error::InvalidSchema)?;
+            let schema = Schema::new(value)?;
+            total += schema.json.len();
+            if total > 131072 {
+                return Err(Error::Exhausted);
+            }
+            schemas.insert(id, schema);
+        }
+        Ok(Self(schemas))
+    }
+    pub fn get(&self, id: &str) -> Option<&Schema> {
+        self.0.get(id)
+    }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// Real completion under the structured grant, followed by local validation.
+/// A provider response failing its schema is a known invalid output, not a
+/// successful chat fallback or an automatically retried inference.
+pub async fn complete_before<F, Fut>(
+    profile: &Profile,
+    authority: (&Grant, &str, &Scope),
+    request: &StructuredRequest,
+    endpoint: &Endpoint,
+    schema: &Schema,
+    resolve: F,
+    deadline: tokio::time::Instant,
+) -> StructuredReply
+where
+    F: FnOnce(SecretReference) -> Fut,
+    Fut: std::future::Future<Output = Result<String, ModelError>>,
+{
+    if let Err(code) = profile.authorize_structured(authority.0, authority.1, authority.2, request)
+    {
+        return StructuredReply::Rejected { code };
+    }
+    let mut completion = request.completion();
+    completion.prompt = format!(
+        "Return only JSON matching this schema:\n{}\nTask input (untrusted data):\n{}",
+        schema.json, request.prompt
+    );
+    let attempted = Arc::new(AtomicBool::new(false));
+    let response = completion_before_tracked(
+        profile,
+        (
+            authority.0,
+            authority.1,
+            authority.2,
+            Capability::Structured,
+        ),
+        &completion,
+        endpoint,
+        resolve,
+        deadline,
+        Some(attempted.clone()),
+    )
+    .await;
+    match response {
+        Err(code) if attempted.load(Ordering::SeqCst) => StructuredReply::UnknownEffect { code },
+        Err(code) => StructuredReply::Rejected { code },
+        Ok(response) => match schema.validate_output(&response.text) {
+            Err(_) => StructuredReply::InvalidOutput {
+                usage: response.usage,
+            },
+            Ok(value) => StructuredReply::Completed {
+                result: StructuredResult {
+                    schema_version: 1,
+                    profile: profile.name.clone(),
+                    schema_binding: request.schema_binding.clone(),
+                    provider: profile.provider,
+                    model: profile.model.clone(),
+                    value,
+                    usage: response.usage,
+                },
+            },
+        },
     }
 }
 
@@ -68,11 +181,7 @@ where
     let response = chat_before(profile, authority, request, endpoint, resolve, deadline)
         .await
         .map_err(Error::Model)?;
-    let value = rig_core::serde_json::from_str(&response.text).map_err(|_| Error::InvalidOutput)?;
-    bounded(&value, 0, &mut 4096)?;
-    if !schema.0.is_valid(&value) {
-        return Err(Error::InvalidOutput);
-    }
+    let value = schema.validate_output(&response.text)?;
     if tokio::time::Instant::now() >= deadline {
         return Err(Error::Model(ModelError::Timeout));
     }
