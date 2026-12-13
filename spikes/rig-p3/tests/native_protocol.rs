@@ -221,6 +221,22 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     );
     assert!(!looked_up.get());
     // Credential lookup shares the model deadline and is cancelled on expiry.
+    // A configured credential may not silently become anonymous after removal
+    // or faulty delivery. The server below expects only authorized requests.
+    assert_eq!(
+        fastgentic_rig_p3_probe::native::chat(
+            &profile,
+            &grant,
+            "signed-worker",
+            &scope,
+            &request,
+            &endpoint,
+            |_| Ok(String::new()),
+        )
+        .await
+        .unwrap_err(),
+        fastgentic_provider_contracts::model::ModelError::Unavailable,
+    );
     // This produces no HTTP model request and never retries the lookup.
     struct LookupDrop(std::sync::Arc<std::sync::atomic::AtomicBool>);
     impl Drop for LookupDrop {

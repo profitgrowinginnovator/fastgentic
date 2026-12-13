@@ -73,3 +73,11 @@ endpoint policy, authorization before credential lookup, deadlines and explicit
 response rejection. Its local protocol fixture is not a packaged service or a
 signed-worker model route; transport body bounds and service integration remain
 required before production use.
+
+The native `database` module now composes named profile resolution, signed
+identity/SQL callbacks and fresh Vault JWT credential delivery with genuine Rig
+chat under one deadline. Protocol tests exercise live profile changes, credential
+rotation, denied identity and bounded lookup time. Read the [qualified scope and
+remaining integration work](../../docs/evidence/pr20-add/model-boundary/database-sdk.md)
+before using this experimental SDK. Standalone production backend loading,
+packaging and a single signed-worker test of the complete composition remain open.

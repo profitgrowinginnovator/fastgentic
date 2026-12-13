@@ -5,6 +5,11 @@ edition = "2024"
 license.workspace = true
 publish = false
 
+[features]
+# The isolated native Rig SDK already uses this backend. Keep it opt-in so
+# the default workspace and signed P3 providers retain their existing features.
+native-sdk-tls = ["rustls/aws_lc_rs"]
+
 [dependencies]
 fastgentic-provider-contracts = { path = "../provider-contracts" }
 serde.workspace = true

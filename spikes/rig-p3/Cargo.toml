@@ -25,6 +25,13 @@ bytes = { version = "=1.12.2", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 fastgentic-local-values = { path = "../../crates/local-values" }
+fastgentic-value-secrets = { path = "../../crates/value-secrets", features = ["native-sdk-tls"] }
+zeroize = "=1.9.2"
 tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time", "net", "io-util", "sync"] }
 jsonschema = { version = "=0.65.0", default-features = false, features = ["arbitrary-precision"], optional = true }
 futures-util = { version = "=0.3.34", default-features = false, features = ["std", "async-await"], optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+base64 = "=0.23.1"
+ring = "=0.17.14"
+tempfile = "=3.27.0"

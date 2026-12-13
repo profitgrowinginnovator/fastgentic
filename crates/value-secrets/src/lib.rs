@@ -119,9 +119,13 @@ impl VaultTransit {
             return Err(Error::InvalidInput);
         }
         if rustls::crypto::CryptoProvider::get_default().is_none() {
-            // Rustls selects the workspace-enabled provider through its public
-            // client builder. Do not add a second crypto backend to P3 builds.
-            let _ = rustls::ClientConfig::builder();
+            #[cfg(feature = "native-sdk-tls")]
+            let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+            #[cfg(not(feature = "native-sdk-tls"))]
+            {
+                // Default workspace builds retain their existing TLS backend.
+                let _ = rustls::ClientConfig::builder();
+            }
         }
         let mut builder = reqwest::Client::builder()
             .no_proxy()

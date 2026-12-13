@@ -139,14 +139,17 @@ where
     if endpoint.name != profile.endpoint_binding {
         return Err(ModelError::InvalidProfile);
     }
-    let secret = match &profile.secret_reference {
+    let secret = zeroize::Zeroizing::new(match &profile.secret_reference {
         Some(reference) => tokio::time::timeout_at(deadline, resolve(reference.clone()))
             .await
             .map_err(|_| ModelError::Timeout)??,
         None => String::new(),
-    };
+    });
     if secret.len() > 4096 || secret.chars().any(char::is_control) {
         return Err(ModelError::InvalidProfile);
+    }
+    if profile.secret_reference.is_some() && secret.is_empty() {
+        return Err(ModelError::Unavailable);
     }
     if tokio::time::Instant::now() >= deadline {
         return Err(ModelError::Timeout);
@@ -166,13 +169,14 @@ where
     };
     let model = match profile.provider {
         Provider::OpenaiCompatible => {
-            let mut config = OpenAIConfig::new(secret.clone());
+            let mut config = OpenAIConfig::new(secret.to_string());
+            config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;
             config.base_url = endpoint.url.to_string();
             config.connect(transport).chat(&profile.model)
         }
         Provider::Ollama => OllamaConfig::new()
             .with_base_url(endpoint.url.as_str())
-            .with_api_key(secret.clone())
+            .with_api_key(secret.to_string())
             .connect(transport)
             .completion(&profile.model),
     };
@@ -217,13 +221,13 @@ where
         return Err(ModelError::Exhausted);
     }
     if !secret.is_empty()
-        && (text.contains(&secret)
+        && (text.contains(secret.as_str())
             || decoded_json_contains_secret(&text, &secret)
             || response
                 .origin
                 .response_id
                 .as_ref()
-                .is_some_and(|id| id.contains(&secret)))
+                .is_some_and(|id| id.contains(secret.as_str())))
     {
         return Err(ModelError::Unavailable);
     }

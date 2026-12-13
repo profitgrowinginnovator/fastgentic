@@ -8,6 +8,14 @@ OIDC/signing providers have actual integration results. Production backend
 selection, automatic identity renewal, complete restore, remaining model modes
 and demo migration remain open.
 
+The native SDK now composes database-selected profiles, signed identity/SQL
+callbacks, fresh Vault JWT login and genuine Rig chat under one deadline. Real
+Vault credential rotation reaches actual HTTP authorization without restarting
+the adapter; this composition test uses isolated SQL/identity callbacks. Separate
+real signed SQLite/PostgreSQL tests qualify both profile and secret authorization.
+Standalone production backend loading and a single signed-worker test covering
+the complete composition remain required. See the [SDK qualification record](../evidence/pr20-add/model-boundary/database-sdk.md).
+
 The native `value-secrets::model::resolve` path connects named model profiles to
 the schema-2 signed SQL configuration binding. It checks actor, full scope,
 profile and operation grants before dispatch, then validates the selected typed
