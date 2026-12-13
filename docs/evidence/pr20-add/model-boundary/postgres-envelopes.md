@@ -44,5 +44,6 @@ Only successfully created random fixture resources are removed.
 
 This does not yet implement a production credential service, managed identity
 refresh, cloud KMS, backup/replica qualification or two-process invalidation.
-Existing signed Ed25519 regression and full runtime/CLI integration remain open.
+The unchanged [signed Ed25519 regression](signed-vault-signing.md) now passes.
+Full runtime/CLI integration remains open.
 No paid service or production credential was needed. PR-20-add-4 remains in prs.

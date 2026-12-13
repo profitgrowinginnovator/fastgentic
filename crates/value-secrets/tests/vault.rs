@@ -12,6 +12,8 @@ use std::{
     time::{Duration, Instant},
 };
 use zeroize::Zeroizing;
+#[path = "support/signing.rs"]
+mod signed_signing;
 #[path = "support/sql.rs"]
 mod signed_sql;
 struct Vault(Child);
@@ -50,21 +52,27 @@ async fn admin(
 #[tokio::test]
 #[ignore = "requires real local Vault binary; starts disposable TLS dev service"]
 async fn real_vault_envelope_tamper_rewrap_retention_and_revocation() {
-    exercise(None).await;
+    exercise(None, false).await;
 }
 #[tokio::test]
 #[ignore = "requires real Vault and actual signed P3 SQL/worker/SQLite journal components"]
 async fn vault_envelopes_persist_only_ciphertext_through_real_signed_sql() {
-    exercise(Some(false)).await;
+    exercise(Some(false), false).await;
 }
 
 #[tokio::test]
 #[ignore = "requires real Vault, task-owned PostgreSQL TLS VM and actual signed P3 components"]
 async fn vault_envelopes_use_real_signed_postgresql_and_wal() {
-    exercise(Some(true)).await;
+    exercise(Some(true), false).await;
 }
 
-async fn exercise(sql: Option<bool>) {
+#[tokio::test]
+#[ignore = "requires real Vault and the unchanged signed P3 Vault signing component"]
+async fn envelope_operations_preserve_existing_signed_ed25519_provider() {
+    exercise(None, true).await;
+}
+
+async fn exercise(sql: Option<bool>, signing: bool) {
     let directory = tempfile::tempdir().unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap();
@@ -268,6 +276,9 @@ async fn exercise(sql: Option<bool>) {
         )
         .await
         .unwrap();
+    if signing {
+        signed_signing::qualify(&client, &base, &root, &token, &ca, address).await;
+    }
     assert_ne!(changed.ciphertext_base64, rewrapped.ciphertext_base64);
     assert_eq!(
         rotated

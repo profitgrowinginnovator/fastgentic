@@ -13,7 +13,7 @@ use fastgentic_value_secrets::{Envelope, records::StoreBinding};
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, path::PathBuf, time::Duration};
 const EXP: u64 = 4102444800000;
-async fn register(
+pub(super) async fn register(
     kernel: &Kernel,
     key: &SigningKey,
     tenant: &str,

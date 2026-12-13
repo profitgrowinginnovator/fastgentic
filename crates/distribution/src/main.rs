@@ -31,6 +31,7 @@ mod sdk;
 mod service_check;
 mod signing;
 mod source_build;
+mod vault_build;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPO: &str = "profitgrowinginnovator/fastgentic";
 const BASE: &str = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb";
@@ -58,6 +59,13 @@ struct Cli {
 enum Action {
     /// Verify frozen engines and all qualified guest source inputs before building.
     CheckSources,
+    /// Build the existing Vault signing provider with its pinned P3 entropy setup.
+    BuildVaultSigning {
+        /// Audited upstream getrandom 0.2.17 crate archive from Cargo's cache.
+        entropy_archive: PathBuf,
+        /// New output directory; existing files are never replaced.
+        output: PathBuf,
+    },
     /// Admit one adequate-memory native website job with a run-specific label.
     RunIsolatedWebsiteGate {
         run_id: u64,
@@ -303,6 +311,10 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 fn main() -> Result<()> {
     match Cli::parse().action {
         Action::CheckSources => build::check_sources(),
+        Action::BuildVaultSigning {
+            entropy_archive,
+            output,
+        } => vault_build::build(&entropy_archive, &output),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,

@@ -2,7 +2,9 @@
 
 The native fastgentic-value-secrets crate performs scoped value encryption and
 Vault Transit DEK wrapping without changing Ed25519 signing contracts or the
-kernel. It is not yet a database backend or public CLI storage option.
+kernel. Ciphertext-only [SQLite](encrypted-records.md) and
+[PostgreSQL/WAL](postgres-envelopes.md) profiles now pass through existing signed
+SQL providers; public CLI backend selection remains open.
 
 Actual local Vault 1.20.2 TLS dev-service test on 2026-12-12 passed, exit 0, latest
 expanded run 1.00 seconds. The fixture creates its own scoped short-lived token,
@@ -16,7 +18,8 @@ uses the canonical metadata as Vault derivation context and as record AEAD data.
 
 ```sh
 FASTGENTIC_TEST_VAULT=/path/to/vault cargo test --locked --offline \
-  -p fastgentic-value-secrets --test vault -- --ignored --nocapture
+  -p fastgentic-value-secrets --test vault \
+  real_vault_envelope_tamper_rewrap_retention_and_revocation -- --ignored --nocapture
 cargo clippy --locked --offline -p fastgentic-value-secrets --all-targets -- -D warnings
 cargo test --locked --offline -p fastgentic-value-secrets
 ```
@@ -26,8 +29,12 @@ real Vault test remains explicitly opt-in in the default command. Cargo.lock
 adds only the new local package and retains every existing dependency version.
 Ring 0.17.14 and zeroize 1.9.2 were already pinned and installed.
 
-Still open: signed infrastructure integration with encrypted-only database
-routes, real SQLite/PostgreSQL storage and WAL/backup checks, transactional audit,
-CAS, two-process invalidation/outages, workload-token refresh/expiry, existing
-signed Ed25519 regression and recovery runbook qualification. PR-20-add-4 stays
+Signed SQL routes, SQLite/PostgreSQL storage, one WAL segment, transactional
+audit, exact CAS and separate immutable-value KEK rewrap now pass the linked
+real integration tests. Still open: protected runtime resolver integration,
+two-process invalidation/outages, workload-token refresh/expiry and
+full backup/recovery qualification. The unchanged
+[signed Ed25519 regression](signed-vault-signing.md) now passes.
+The [operator recovery plan](../../../demos/value-secrets-operations.md) separates
+implemented behavior from remaining deployment and restore gates. PR-20-add-4 stays
 in prs. No cloud or completed release is advertised.
