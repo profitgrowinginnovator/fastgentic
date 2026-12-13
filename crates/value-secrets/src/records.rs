@@ -23,17 +23,62 @@ const STATEMENTS: [&str; 10] = [
     "values_events",
     "values_revision",
 ];
+/// Trusted native-service policy; never read from a worker's operation request.
+/// Only encrypted envelopes are cached. Identity, primary revision and Vault
+/// authority are rechecked on every access, independently of these limits.
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CachePolicy {
+    pub schema_version: u32,
+    pub capacity: usize,
+    pub ttl_ms: u32,
+    pub max_stale_ms: u32,
+}
+impl Default for CachePolicy {
+    fn default() -> Self {
+        Self {
+            schema_version: 1,
+            capacity: 32,
+            ttl_ms: 1000,
+            max_stale_ms: 0,
+        }
+    }
+}
+impl CachePolicy {
+    fn validate(self) -> Result<Self, Error> {
+        if self.schema_version != 1
+            || self.capacity > 256
+            || self.ttl_ms > 60_000
+            || self.max_stale_ms != 0
+        {
+            return Err(Error::InvalidInput);
+        }
+        Ok(self)
+    }
+    fn enabled(self) -> bool {
+        self.capacity > 0 && self.ttl_ms > 0
+    }
+    fn ttl(self) -> Duration {
+        Duration::from_millis(u64::from(self.ttl_ms))
+    }
+}
 /// A database/binding is installed for one exact full scope. SQL constraints
 /// enforce that boundary as well as the caller's native authorization checks.
 pub struct StoreBinding {
     scope: Scope,
+    cache_policy: CachePolicy,
     encrypted_cache: Mutex<VecDeque<(Instant, u64, Envelope)>>,
 }
 impl StoreBinding {
     pub fn new(scope: Scope) -> Result<Self, Error> {
+        Self::with_cache_policy(scope, CachePolicy::default())
+    }
+    pub fn with_cache_policy(scope: Scope, policy: CachePolicy) -> Result<Self, Error> {
+        let policy = policy.validate()?;
         scope.validate().map_err(|_| Error::InvalidInput)?;
         Ok(Self {
             scope,
+            cache_policy: policy,
             encrypted_cache: Mutex::new(VecDeque::new()),
         })
     }
@@ -502,7 +547,9 @@ impl StoreBinding {
                 .encrypted_cache
                 .lock()
                 .map_err(|_| Error::Unavailable)?;
-            cache.retain(|(time, _, _)| time.elapsed() < Duration::from_secs(1));
+            cache.retain(|(time, _, _)| {
+                self.cache_policy.enabled() && time.elapsed() < self.cache_policy.ttl()
+            });
             cache
                 .iter()
                 .find(|(_, r, envelope)| {
@@ -534,12 +581,16 @@ impl StoreBinding {
                 .lock()
                 .map_err(|_| Error::Unavailable)?;
             cache.retain(|(time, _, old)| {
-                time.elapsed() < Duration::from_secs(1) && old.metadata.name != name
+                self.cache_policy.enabled()
+                    && time.elapsed() < self.cache_policy.ttl()
+                    && old.metadata.name != name
             });
-            while cache.len() >= 32 {
+            while self.cache_policy.enabled() && cache.len() >= self.cache_policy.capacity {
                 cache.pop_front();
             }
-            cache.push_back((Instant::now(), fresh_revision, envelope.clone()));
+            if self.cache_policy.enabled() {
+                cache.push_back((Instant::now(), fresh_revision, envelope.clone()));
+            }
             envelope
         };
         provider
@@ -638,97 +689,137 @@ fn current(query: Value) -> Value {
 #[cfg(test)]
 mod runtime_reply_tests {
     use super::*;
+    #[test]
+    fn operator_cache_policy_rejects_unbounded_or_offline_authority() {
+        let (binding, _, _) = fixture();
+        for value in [
+            json!({"schema_version":2,"capacity":32,"ttl_ms":1000,"max_stale_ms":0}),
+            json!({"schema_version":1,"capacity":257,"ttl_ms":1000,"max_stale_ms":0}),
+            json!({"schema_version":1,"capacity":32,"ttl_ms":60001,"max_stale_ms":0}),
+            json!({"schema_version":1,"capacity":32,"ttl_ms":1000,"max_stale_ms":1}),
+        ] {
+            let policy: CachePolicy = serde_json::from_value(value).unwrap();
+            assert!(matches!(
+                StoreBinding::with_cache_policy(binding.scope.clone(), policy),
+                Err(Error::InvalidInput)
+            ));
+        }
+        assert!(serde_json::from_value::<CachePolicy>(json!({"schema_version":1,"capacity":32,"ttl_ms":1000,"max_stale_ms":0,"offline":true})).is_err());
+    }
     #[tokio::test]
     async fn ciphertext_cache_is_bounded_expires_and_still_checks_primary_on_hits() {
-        let (binding, mut runtime, mut envelope) = fixture();
-        runtime.handles = (0..40).map(|index| format!("key-{index}")).collect();
-        let decryption = crate::Grant {
-            actor: runtime.actor.clone(),
-            scope: runtime.scope.clone(),
-            names: runtime.handles.clone(),
-            operations: [crate::Operation::Decrypt].into(),
-        };
-        // Deliberately mismatched key: exercise cache policy without a network
-        // service or pretending this parser fixture is decryptable ciphertext.
-        let provider =
-            crate::VaultTransit::new("https://vault.invalid/", "wrong-key", 1, None, false)
-                .unwrap();
-        for index in 0..40 {
-            let name = format!("key-{index}");
-            envelope.metadata.name = name.clone();
+        for (capacity, ttl_ms) in [(32, 1000), (2, 250), (0, 1000), (32, 0), (256, 60_000)] {
+            let (_, mut runtime, mut envelope) = fixture();
+            let binding = StoreBinding::with_cache_policy(
+                runtime.scope.clone(),
+                CachePolicy {
+                    capacity,
+                    ttl_ms,
+                    ..CachePolicy::default()
+                },
+            )
+            .unwrap();
+            let expected = if ttl_ms == 0 { 0 } else { capacity.min(40) };
+            runtime.handles = (0..40).map(|index| format!("key-{index}")).collect();
+            let decryption = crate::Grant {
+                actor: runtime.actor.clone(),
+                scope: runtime.scope.clone(),
+                names: runtime.handles.clone(),
+                operations: [crate::Operation::Decrypt].into(),
+            };
+            // Deliberately mismatched key: exercise cache policy without a network
+            // service or pretending this parser fixture is decryptable ciphertext.
+            let provider =
+                crate::VaultTransit::new("https://vault.invalid/", "wrong-key", 1, None, false)
+                    .unwrap();
+            for index in 0..40 {
+                let name = format!("key-{index}");
+                envelope.metadata.name = name.clone();
+                let encoded = serde_json::to_string(&envelope).unwrap();
+                assert!(matches!(
+                    binding
+                        .resolve(
+                            "runtime",
+                            &name,
+                            (&runtime, &decryption),
+                            &provider,
+                            |request| std::future::ready(Ok(
+                                if request["statements"][0]["statement"] == "values_revision" {
+                                    json!({"results":[{"rows":[[1,1,"present"]]}]})
+                                } else {
+                                    json!({"results":[{"rows":[[1,1,"present",encoded]]}]})
+                                }
+                            )),
+                            || panic!("mismatched key resolved a token")
+                        )
+                        .await,
+                    Err(Error::Integrity)
+                ));
+            }
+            assert_eq!(binding.encrypted_cache.lock().unwrap().len(), expected);
+            assert!(
+                capacity >= 40
+                    || !binding
+                        .encrypted_cache
+                        .lock()
+                        .unwrap()
+                        .iter()
+                        .any(|(_, _, e)| e.metadata.name == "key-0")
+            );
+            if binding.cache_policy.enabled() {
+                assert!(matches!(
+                    binding
+                        .resolve(
+                            "runtime",
+                            "key-39",
+                            (&runtime, &decryption),
+                            &provider,
+                            |request| {
+                                assert_eq!(
+                                    request["statements"][0]["statement"],
+                                    "values_revision"
+                                );
+                                std::future::ready(Ok(
+                                    json!({"results":[{"rows":[[1,1,"present"]]}]}),
+                                ))
+                            },
+                            || panic!("cached ciphertext bypassed key validation")
+                        )
+                        .await,
+                    Err(Error::Integrity)
+                ));
+            }
+            for (time, _, _) in binding.encrypted_cache.lock().unwrap().iter_mut() {
+                *time = Instant::now() - binding.cache_policy.ttl() - Duration::from_millis(1);
+            }
+            let fetched = std::cell::Cell::new(false);
             let encoded = serde_json::to_string(&envelope).unwrap();
             assert!(matches!(
                 binding
                     .resolve(
                         "runtime",
-                        &name,
+                        "key-39",
                         (&runtime, &decryption),
                         &provider,
                         |request| std::future::ready(Ok(
                             if request["statements"][0]["statement"] == "values_revision" {
                                 json!({"results":[{"rows":[[1,1,"present"]]}]})
                             } else {
+                                fetched.set(true);
                                 json!({"results":[{"rows":[[1,1,"present",encoded]]}]})
                             }
                         )),
-                        || panic!("mismatched key resolved a token")
+                        || panic!("expired ciphertext bypassed key validation")
                     )
                     .await,
                 Err(Error::Integrity)
             ));
+            assert!(fetched.get());
+            assert_eq!(
+                binding.encrypted_cache.lock().unwrap().len(),
+                usize::from(binding.cache_policy.enabled())
+            );
         }
-        assert_eq!(binding.encrypted_cache.lock().unwrap().len(), 32);
-        assert!(
-            !binding
-                .encrypted_cache
-                .lock()
-                .unwrap()
-                .iter()
-                .any(|(_, _, e)| e.metadata.name == "key-0")
-        );
-        assert!(matches!(
-            binding
-                .resolve(
-                    "runtime",
-                    "key-39",
-                    (&runtime, &decryption),
-                    &provider,
-                    |request| {
-                        assert_eq!(request["statements"][0]["statement"], "values_revision");
-                        std::future::ready(Ok(json!({"results":[{"rows":[[1,1,"present"]]}]})))
-                    },
-                    || panic!("cached ciphertext bypassed key validation")
-                )
-                .await,
-            Err(Error::Integrity)
-        ));
-        for (time, _, _) in binding.encrypted_cache.lock().unwrap().iter_mut() {
-            *time = Instant::now() - Duration::from_secs(2);
-        }
-        let fetched = std::cell::Cell::new(false);
-        let encoded = serde_json::to_string(&envelope).unwrap();
-        assert!(matches!(
-            binding
-                .resolve(
-                    "runtime",
-                    "key-39",
-                    (&runtime, &decryption),
-                    &provider,
-                    |request| std::future::ready(Ok(
-                        if request["statements"][0]["statement"] == "values_revision" {
-                            json!({"results":[{"rows":[[1,1,"present"]]}]})
-                        } else {
-                            fetched.set(true);
-                            json!({"results":[{"rows":[[1,1,"present",encoded]]}]})
-                        }
-                    )),
-                    || panic!("expired ciphertext bypassed key validation")
-                )
-                .await,
-            Err(Error::Integrity)
-        ));
-        assert!(fetched.get());
-        assert_eq!(binding.encrypted_cache.lock().unwrap().len(), 1);
     }
     #[tokio::test]
     async fn resolver_denies_before_sql_and_never_falls_back_after_an_outage() {

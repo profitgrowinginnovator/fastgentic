@@ -1,9 +1,10 @@
 # Encrypted value secrets: operator recovery plan
 
 This describes the implemented envelope and signed SQL profiles in the model,
-configuration and secrets bundle. Public CLI selection, workload-token refresh,
-multi-instance cache reconciliation and an end-to-end backup restore are still
-being implemented. Do not treat this plan as a qualified production deployment.
+configuration and secrets bundle. Real two-process SQLite/PostgreSQL cache
+coherence and signed OIDC expiry/revocation are qualified. Public CLI backend
+selection, automatic workload-token renewal and an end-to-end backup restore
+are still being implemented. Do not treat this plan as a qualified production deployment.
 
 ## Bootstrap and authority
 
@@ -69,6 +70,25 @@ database/Vault backup restore, replica inspection and disaster-recovery rehearsa
 remain unqualified. Current file scans cover SQLite files and a PostgreSQL table
 plus one WAL segment, not every possible backup, log or replica.
 
+## Encrypted cache policy
+
+Native credential-service deployment code can deserialize the versioned
+`records::CachePolicy` and pass it to `StoreBinding::with_cache_policy`. Workers
+cannot set this policy in their operation JSON. The default is:
+
+```json
+{"schema_version":1,"capacity":32,"ttl_ms":1000,"max_stale_ms":0}
+```
+
+Capacity is bounded to 256 encrypted envelopes and TTL to 60,000 milliseconds.
+Zero capacity or TTL disables caching. Values and DEKs are not cached. Every
+access still requires current identity, an authoritative primary revision and
+fresh Vault unwrap, regardless of cache limits. Outages evict and fail closed;
+`max_stale_ms` currently must be zero. A nonzero offline grace, oversized bounds,
+unknown policy version or unknown field is rejected rather than weakening
+revocation. This is a native service setting; public CLI backend selection is
+still pending.
+
 ## Revocation, outages and compromise
 
 Revoke compromised workload tokens and disable the affected runtime identity.
@@ -81,9 +101,11 @@ If the KEK or privileged Vault administration is compromised, assume the attacke
 could have accessed all envelopes available to that authority. Contain access,
 preserve metadata audit records and rotate both the key and affected upstream
 secret values according to incident scope. Rewrapping alone does not revoke a
-plaintext credential that has already escaped. Runtime identity expiry, missed
-notification staleness and reconnect reconciliation must pass their independent
-integration gates before this bundle can be declared complete.
+plaintext credential that has already escaped. The signed OIDC fixture checks expiry, refreshed private token delivery and
+actual Vault-session revocation before SQL/key lookup. Two independent runtime
+processes exercise missed/duplicate/late notifications and authoritative
+reconciliation. Automatic production login/renewal and complete restore remain
+separate acceptance work.
 
 Actual local tests: [Vault](../evidence/pr20-add/model-boundary/vault-envelope.md),
 [signed SQLite](../evidence/pr20-add/model-boundary/encrypted-records.md),

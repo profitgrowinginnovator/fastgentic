@@ -1,7 +1,8 @@
 # Encrypted cache and independent runtime processes
 
-Each scoped database binding caches at most 32 encrypted envelopes for one
-second. Neither plaintext values nor DEKs are cached. Every lookup, including a
+Each scoped database binding defaults to 32 encrypted envelopes for one
+second; trusted service policy may bound capacity to 256 and TTL to 60 seconds,
+or disable caching with a zero capacity/TTL. Neither plaintext values nor DEKs are cached. Every lookup, including a
 cache hit, independently checks runtime/decrypt authority and reads the current
 primary database record revision, value version and state through the existing
 signed SQL provider. Changed revisions reload the envelope; missing/removed
@@ -12,7 +13,7 @@ identical revision. Every returned value still requires a fresh Vault operation.
 Notifications provide early eviction only. Duplicate, old or reordered events
 cannot insert data or restore an old value. Primary revision checks reconcile
 missed events without relying on an event cursor or a successful reconnect.
-The one-second cache TTL limits encrypted retention, not an offline stale grace.
+The configured cache TTL limits encrypted retention, not an offline stale grace.
 Only fail-closed outage behavior is currently implemented; configurable stale
 grace remains unimplemented. Deployments must use authoritative primary reads.
 A concurrent change after a read can affect an in-flight operation; this does
@@ -58,7 +59,32 @@ private fixture files, kill-on-drop cleanup and an explicit successful exit chec
 The extra test-only Tokio features retain the existing Cargo.lock versions.
 
 Public adapter/CLI backend selection, production workload identity renewal,
-configuration of cache/outage policy and full backup/restore remain open.
+public configuration of backend/cache policy and full backup/restore remain open.\nNative service policy accepts bounded capacity/TTL and explicitly zero stale\ngrace; nonzero offline grace is rejected.
 The existing [Ed25519 regression](signed-vault-signing.md) and
 [async model boundary](async-credential-boundary.md) are separately qualified.
 PR-20-add-4 stays in prs. No cloud or completed release is claimed.
+
+## Configurable encrypted retention — 2026-12-13
+
+Native service policy now supplies versioned capacity/TTL/maximum stale settings.
+Only zero stale grace is supported; nonzero grace, unknown fields/versions and
+oversized bounds fail closed. Zero capacity or TTL disables caching. Defaults
+remain 32 encrypted envelopes/one second; hard limits are 256/60 seconds. Each
+process's actual private fixture configuration selects capacity 2, TTL 5 seconds
+and stale grace 0 through the same native constructor.
+
+[Actual SQLite/PostgreSQL/Vault transcript](configured-cache-coherence.log): both
+real signed-provider integrations passed in 203.31 seconds, including two actual
+independent runtime processes with this policy. All existing change/delete,
+dropped/duplicate/late invalidation, injected SQL outage/recovery, caller denial,
+CAS/rewrap/audit and plaintext-avoidance checks remain enabled. The outage is an
+injected transport failure, not a physical PostgreSQL restart. Eight isolated
+unit tests passed, covering default/reduced/maximum capacity, custom expiry,
+cache disabled by either zero setting, malformed/out-of-bound policy, mandatory
+primary checks and denial before key lookup. Formatting and all-target Clippy
+with warnings denied passed. No default ignored integration is counted as a pass.
+
+This is trusted native-service configuration, not yet a public CLI backend
+selector or production workload renewal. Full database/Vault restore and an
+optional offline stale mode remain unimplemented. The strict mode never uses a
+cache hit to conceal revocation or a failed primary/key-provider check.

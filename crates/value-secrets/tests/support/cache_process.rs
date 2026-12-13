@@ -51,7 +51,7 @@ impl Runtime {
         private(
             directory.path(),
             "config.json",
-            json!({"scope":scope,"name":name,"endpoint":endpoint})
+            json!({"scope":scope,"name":name,"endpoint":endpoint,"cache_policy":{"schema_version":1,"capacity":2,"ttl_ms":5000,"max_stale_ms":0}})
                 .to_string()
                 .as_bytes(),
         );
@@ -142,7 +142,8 @@ pub async fn child() {
         serde_json::from_slice(&std::fs::read(directory.join("config.json")).unwrap()).unwrap();
     let scope: Scope = serde_json::from_value(config["scope"].clone()).unwrap();
     let name = config["name"].as_str().unwrap();
-    let binding = StoreBinding::new(scope.clone()).unwrap();
+    let policy = serde_json::from_value(config["cache_policy"].clone()).unwrap();
+    let binding = StoreBinding::with_cache_policy(scope.clone(), policy).unwrap();
     let runtime = RuntimeGrant {
         actor: ACTOR.into(),
         scope: scope.clone(),
