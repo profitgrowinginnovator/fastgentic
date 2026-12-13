@@ -1,5 +1,5 @@
 #[path = "postgres.rs"]
-mod postgres;
+pub(super) mod postgres;
 use ed25519_dalek::{Signer, SigningKey};
 use fastgentic_kernel::{
     ExecutionStoreBinding, FileGrant, Kernel, Limits, Principal,

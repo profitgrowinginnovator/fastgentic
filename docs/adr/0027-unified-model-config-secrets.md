@@ -9,9 +9,12 @@ Addenda 4 and 5 remain in progress. The Rig
 target probe, signed configuration/model routing, native administration, live
 named-profile refresh and encrypted SQLite/PostgreSQL/Vault runtime slices are
 qualified locally. Two independent runtime processes and the unchanged signed
-OIDC/signing providers have actual integration results. Production backend
-selection, automatic identity renewal, complete restore, remaining model modes
-and demo migration remain open.
+OIDC/signing providers have actual integration results. Cold SQLite/PostgreSQL
+and initialized persistent Vault file-backend restore are now qualified; see the
+[recovery record](../evidence/pr20-add/model-boundary/cold-recovery.md).
+Production backend selection, automatic identity delivery, signed key-provider
+routing, production recovery qualification, remaining model modes and demo
+migration remain open.
 
 The native SDK now composes database-selected profiles, signed identity/SQL
 callbacks, fresh Vault JWT login and genuine Rig chat under one deadline. Real
@@ -231,8 +234,11 @@ by addendum 4. Rewrapping a data key is distinct from rotating a secret value.
    cache hit. Cache TTL and allowed revocation staleness must be explicit, bounded
    and tested against lost/out-of-order events. Actual two-process integrations
    now qualify revision checks on every access, bounded versioned encrypted
-   retention and strict fail-closed outages; complete restore and production
-   backend/identity integration remain open.
+   retention and strict fail-closed outages. Cold SQLite/PostgreSQL snapshots
+   plus initialized persistent Vault file-backend state now restore into fresh
+   namespaces/processes with retained keys, tombstones, revisions, audit,
+   privilege separation and revocation. Signed key-provider routing and
+   production backend/identity integration remain open.
 4. Addendum 5: qualify real Ollama plus a deterministic external-protocol fixture,
    streaming/cancellation/tools/continuations/usage and explicit embedding/index
    version compatibility. No paid provider is needed for core tests.

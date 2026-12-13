@@ -14,12 +14,30 @@ use std::{
 use zeroize::Zeroizing;
 #[path = "support/cache_process.rs"]
 mod cache_process;
+#[path = "support/recovery.rs"]
+mod recovery;
 #[path = "support/identity.rs"]
 mod signed_identity;
 #[path = "support/signing.rs"]
 mod signed_signing;
 #[path = "support/workload.rs"]
 mod workload;
+
+#[tokio::test]
+#[ignore = "requires disposable persistent TLS Vault and actual signed P3 SQLite provider"]
+async fn sqlite_and_persistent_vault_restore_into_a_fresh_sealed_process() {
+    tokio::time::timeout(Duration::from_secs(300), recovery::qualify(false))
+        .await
+        .expect("cold restore qualification deadline");
+}
+
+#[tokio::test]
+#[ignore = "requires task-owned TLS PostgreSQL VM, persistent TLS Vault and actual signed P3 PostgreSQL provider"]
+async fn postgresql_and_persistent_vault_restore_into_a_fresh_sealed_process() {
+    tokio::time::timeout(Duration::from_secs(300), recovery::qualify(true))
+        .await
+        .expect("cold PostgreSQL restore qualification deadline");
+}
 
 #[tokio::test]
 #[ignore = "private subprocess entrypoint for the real signed SQL cache fixture"]

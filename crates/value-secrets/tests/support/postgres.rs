@@ -104,6 +104,21 @@ impl Postgres {
     pub fn path(&self) -> &Path {
         self.binding.path()
     }
+    pub fn snapshot(&self) -> Vec<u8> {
+        self.remote(&format!("timeout 60s sudo -u postgres pg_dump -p 49370 --no-owner --no-acl --clean --if-exists -d {}",self.name),None)
+    }
+    pub fn restore_snapshot(&self, bytes: &[u8]) {
+        let dump =
+            std::str::from_utf8(bytes).expect("native PostgreSQL logical backup must be UTF-8");
+        // Only this newly generated fixture database is addressed. Passwords
+        // and roles are independently provisioned and never enter the dump.
+        self.sql(&self.name, &format!("SET ROLE {};\n{dump}", self.name));
+    }
+    pub fn verify_restored_snapshot(&self, plaintexts: &[&str]) {
+        let values=String::from_utf8(self.sql(&self.name,"SELECT COUNT(*) FROM scoped_values; SELECT COUNT(*) FROM scoped_value_events; SELECT version FROM fastgentic_schema WHERE singleton=TRUE;")).unwrap();
+        assert_eq!(values.trim(), "3\n4\n1");
+        self.scan_storage(plaintexts);
+    }
     fn remote(&self, command: &str, input: Option<&str>) -> Vec<u8> {
         let mut child = Command::new("ssh")
             .args([
@@ -194,6 +209,9 @@ impl Postgres {
         assert_eq!(count.trim(), expected_events.to_string());
         let row=String::from_utf8(self.sql(&self.name,"SELECT record_revision||':'||value_version||':'||state||':'||COALESCE(envelope,'') FROM scoped_values")).unwrap();
         assert_eq!(row.trim(), "4:3:removed:");
+        self.scan_storage(plaintexts);
+    }
+    fn scan_storage(&self, plaintexts: &[&str]) {
         self.sql(&self.name, "CHECKPOINT");
         let root = String::from_utf8(self.sql("postgres", "SHOW data_directory")).unwrap();
         let root = root.trim();

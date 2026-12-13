@@ -3,8 +3,9 @@
 This describes the implemented envelope and signed SQL profiles in the model,
 configuration and secrets bundle. Real two-process SQLite/PostgreSQL cache
 coherence and signed OIDC expiry/revocation are qualified. Public CLI backend
-selection, automatic workload-token renewal and an end-to-end backup restore
-are still being implemented. Do not treat this plan as a qualified production deployment.
+selection and automatic production workload-token delivery remain in progress.
+Cold SQLite/PostgreSQL and persistent Vault file-backend restore are qualified
+in disposable local fixtures. Production deployment qualification remains open.
 
 ## Bootstrap and authority
 
@@ -77,10 +78,14 @@ service before enabling clients. Preserve the original backup for rollback.
 
 Do not increase Vault minimum decryption versions or destroy old keys until all
 live rows and retained backups have been inventoried and their recovery verified.
-Restore of an older envelope with a retained KEK passes the local fixture; a full
-database/Vault backup restore, replica inspection and disaster-recovery rehearsal
-remain unqualified. Current file scans cover SQLite files and a PostgreSQL table
-plus one WAL segment, not every possible backup, log or replica.
+The [cold recovery rehearsal](../evidence/pr20-add/model-boundary/cold-recovery.md)
+now restores actual SQLite and PostgreSQL snapshots plus initialized persistent
+Vault file-backend state into fresh locations/processes. It verifies retained
+KEK versions, sealed/unseal behavior, decrypt-only authority, revisions,
+tombstones, audit and revocation. Production Raft/HA recovery, replica inspection
+and recovery timing targets remain open. File scans cover these backups,
+SQLite files and an actual PostgreSQL table/WAL segment; other logs and replicas
+require their own inspection.
 
 ## Encrypted cache policy
 
@@ -126,8 +131,8 @@ secret values according to incident scope. Rewrapping alone does not revoke a
 plaintext credential that has already escaped. The signed OIDC fixture checks expiry, refreshed private token delivery and
 actual Vault-session revocation before SQL/key lookup. Two independent runtime
 processes exercise missed/duplicate/late notifications and authoritative
-reconciliation. Automatic production login/renewal and complete restore remain
-separate acceptance work.
+reconciliation. Automatic production identity delivery and production recovery
+qualification remain separate acceptance work.
 
 Actual local tests: [Vault](../evidence/pr20-add/model-boundary/vault-envelope.md),
 [signed SQLite](../evidence/pr20-add/model-boundary/encrypted-records.md),
