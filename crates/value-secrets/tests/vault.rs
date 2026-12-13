@@ -99,6 +99,16 @@ enum Extension {
 async fn workload_assertions_bootstrap_expire_reauthenticate_and_revoke() {
     exercise(None, Extension::Workload).await;
 }
+#[tokio::test]
+#[ignore = "requires real TLS Vault JWT/OIDC and actual signed P3 SQLite/identity components"]
+async fn workload_identity_decrypts_real_signed_database_without_static_runtime_token() {
+    exercise(Some(false), Extension::Workload).await;
+}
+#[tokio::test]
+#[ignore = "requires task-owned TLS PostgreSQL, TLS Vault JWT/OIDC and actual signed P3 providers"]
+async fn workload_identity_decrypts_real_signed_postgresql_without_static_runtime_token() {
+    exercise(Some(true), Extension::Workload).await;
+}
 async fn exercise(sql: Option<bool>, extension: Extension) {
     let directory = tempfile::tempdir().unwrap();
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -196,15 +206,19 @@ async fn exercise(sql: Option<bool>, extension: Extension) {
         .await
         .unwrap();
     assert!(!serde_json::to_string(&sealed).unwrap().contains(secret));
-    if matches!(extension, Extension::Workload) {
-        workload::qualify(
-            &client,
-            &base,
-            &root,
-            (&provider, &grant, &metadata, &sealed),
+    let workload = if matches!(extension, Extension::Workload) {
+        Some(
+            workload::qualify(
+                &client,
+                &base,
+                &root,
+                (&provider, &grant, &metadata, &sealed),
+            )
+            .await,
         )
-        .await;
-    }
+    } else {
+        None
+    };
     assert_eq!(
         provider
             .open(&grant, "native-model", &metadata, &sealed, resolve)
@@ -325,7 +339,7 @@ async fn exercise(sql: Option<bool>, extension: Extension) {
         b"new fictional value"
     );
     if let Some(postgres) = sql {
-        let identity = if matches!(extension, Extension::Identity) {
+        let identity = if matches!(extension, Extension::Identity | Extension::Workload) {
             Some(
                 signed_identity::Identity::new(&client, &base, &root, &ca, address, &metadata)
                     .await,
@@ -340,7 +354,7 @@ async fn exercise(sql: Option<bool>, extension: Extension) {
             &[secret, "new fictional value"],
             postgres,
             (&rotated, token.as_str(), &base, &ca),
-            identity.as_ref(),
+            (identity.as_ref(), workload.as_ref()),
         )
         .await;
     }

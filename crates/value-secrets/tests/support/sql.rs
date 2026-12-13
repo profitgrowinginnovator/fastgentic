@@ -120,8 +120,12 @@ pub async fn qualify(
     plaintexts: &[&str],
     postgres: bool,
     vault: (&fastgentic_value_secrets::VaultTransit, &str, &str, &[u8]),
-    identity: Option<&super::signed_identity::Identity<'_>>,
+    identities: (
+        Option<&super::signed_identity::Identity<'_>>,
+        Option<&super::workload::Fixture>,
+    ),
 ) {
+    let (identity, workload) = identities;
     let tenant = &first.metadata.scope.tenant;
     let binding = StoreBinding::new(first.metadata.scope.clone()).unwrap();
     let configuration =
@@ -355,6 +359,50 @@ pub async fn qualify(
         .unwrap();
     assert_eq!(resolved.as_slice(), plaintexts[0].as_bytes());
     if let Some(identity) = identity {
+        if let Some(workload) = workload {
+            // The preceding static-token read warmed the ciphertext cache.
+            // Both reads must still perform signed authorization and fresh JWT
+            // login, with no static runtime Vault token supplied to this path.
+            for _ in 0..2 {
+                let opened = binding
+                    .resolve_with_workload_identity(
+                        actor,
+                        name,
+                        (&runtime, &decryption),
+                        (vault.0, &workload.binding, || async {
+                            Ok(workload.assertion())
+                        }),
+                        |request| async {
+                            Ok(value(
+                                invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                            ))
+                        },
+                        |request| identity.authorize(request),
+                    )
+                    .await
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(opened.as_slice(), plaintexts[0].as_bytes());
+            }
+            assert!(matches!(
+                binding
+                    .resolve_with_workload_identity(
+                        "foreign",
+                        name,
+                        (&runtime, &decryption),
+                        (vault.0, &workload.binding, || async {
+                            panic!("denied actor requested assertion")
+                        }),
+                        |_| async { panic!("denied actor reached SQL") },
+                        |_| async { panic!("denied actor reached identity") },
+                    )
+                    .await,
+                Err(fastgentic_value_secrets::Error::Denied)
+            ));
+            println!(
+                "signed database + signed identity + fresh Vault JWT login: cached ciphertext still reauthorizes and obtains new decrypt authority; no static runtime Vault token"
+            );
+        }
         let checked = binding
             .resolve_with_identity(
                 actor,
@@ -387,6 +435,23 @@ pub async fn qualify(
                 .await,
             Err(fastgentic_value_secrets::Error::Denied)
         ));
+        if let Some(workload) = workload {
+            assert!(matches!(
+                binding
+                    .resolve_with_workload_identity(
+                        actor,
+                        name,
+                        (&runtime, &decryption),
+                        (vault.0, &workload.binding, || async {
+                            panic!("expired identity requested workload assertion")
+                        }),
+                        |_| async { panic!("expired workload identity reached SQL") },
+                        |request| identity.authorize(request),
+                    )
+                    .await,
+                Err(fastgentic_value_secrets::Error::Denied)
+            ));
+        }
         identity.lifetime("300s").await;
         let refreshed = binding
             .resolve_with_identity(
@@ -406,6 +471,23 @@ pub async fn qualify(
             .unwrap();
         assert_eq!(refreshed.as_slice(), plaintexts[0].as_bytes());
         identity.revoke().await;
+        if let Some(workload) = workload {
+            assert!(matches!(
+                binding
+                    .resolve_with_workload_identity(
+                        actor,
+                        name,
+                        (&runtime, &decryption),
+                        (vault.0, &workload.binding, || async {
+                            panic!("revoked identity requested workload assertion")
+                        }),
+                        |_| async { panic!("revoked workload identity reached SQL") },
+                        |request| identity.authorize(request),
+                    )
+                    .await,
+                Err(fastgentic_value_secrets::Error::Denied)
+            ));
+        }
         assert!(matches!(
             binding
                 .resolve_with_identity(

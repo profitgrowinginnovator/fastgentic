@@ -27,12 +27,22 @@ fn assertion(key: &SigningKey, subject: &str) -> Zeroizing<String> {
     ))
 }
 
+pub struct Fixture {
+    key: SigningKey,
+    pub binding: JwtLogin,
+}
+impl Fixture {
+    pub fn assertion(&self) -> Zeroizing<String> {
+        assertion(&self.key, "fixture-model")
+    }
+}
+
 pub async fn qualify(
     client: &reqwest::Client,
     base: &str,
     root: &str,
     values: (&VaultTransit, &Grant, &Metadata, &Envelope),
-) {
+) -> Fixture {
     let (provider, grant, metadata, envelope) = values;
     let mut seed = Zeroizing::new([0u8; 32]);
     SystemRandom::new().fill(&mut *seed).unwrap();
@@ -136,4 +146,5 @@ pub async fn qualify(
     println!(
         "real TLS Vault JWT: signature/subject validation, scoped unwrap, denied-before-assertion, token revocation, conservative expiry and fresh-assertion reauthentication passed; no static runtime Vault token or session cache"
     );
+    Fixture { key, binding }
 }

@@ -103,6 +103,16 @@ still pending.
 
 ## Revocation, outages and compromise
 
+Native runtime integrations can use
+`records::StoreBinding::resolve_with_workload_identity` to combine signed identity
+checks, current database revisions and fresh Vault JWT login in one read. Supply
+the signed identity/SQL routes, the explicit JWT mount/role and a fresh assertion
+callback; bound the complete future with the operation deadline. This path stores
+no runtime Vault token and requests no assertion for denied, absent or removed
+records. [SQLite and PostgreSQL qualification](../evidence/pr20-add/model-boundary/workload-database.md)
+includes real TLS Vault JWT/OIDC. Production issuer delivery and packaged
+CLI/model backend selection still need their own integration.
+
 Revoke compromised workload tokens and disable the affected runtime identity.
 The provider fails closed on denied or missing credentials and unavailable Vault
 for an uncached unwrap. TLS validation stays enabled; do not fall back to an

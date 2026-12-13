@@ -468,6 +468,70 @@ impl StoreBinding {
         A: FnOnce(Value) -> Auth,
         Auth: std::future::Future<Output = Result<Value, Error>>,
     {
+        self.resolve_with_identity_async_token(
+            actor,
+            name,
+            authority,
+            (key.0, || std::future::ready(key.1())),
+            dispatch,
+            authenticate,
+        )
+        .await
+    }
+    /// Fresh workload assertion delivery and Vault login are part of the same
+    /// signed-identity/primary-revision read. No runtime Vault token is stored.
+    /// Rejected identity, missing records and denied grants never request an
+    /// assertion. The caller bounds the whole future with its operation deadline.
+    pub async fn resolve_with_workload_identity<F, Fut, J, Assertion, A, Auth>(
+        &self,
+        actor: &str,
+        name: &str,
+        authority: (&RuntimeGrant, &crate::Grant),
+        key: (&crate::VaultTransit, &crate::workload::JwtLogin, J),
+        dispatch: F,
+        authenticate: A,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
+    where
+        F: FnMut(Value) -> Fut,
+        Fut: std::future::Future<Output = Result<Value, Error>>,
+        J: FnOnce() -> Assertion,
+        Assertion: std::future::Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+        A: FnOnce(Value) -> Auth,
+        Auth: std::future::Future<Output = Result<Value, Error>>,
+    {
+        let (provider, login, assertion) = key;
+        self.resolve_with_identity_async_token(
+            actor,
+            name,
+            authority,
+            (provider, || async {
+                provider
+                    .authenticate_jwt(login, assertion().await?)
+                    .await?
+                    .token()
+            }),
+            dispatch,
+            authenticate,
+        )
+        .await
+    }
+    async fn resolve_with_identity_async_token<F, Fut, T, Token, A, Auth>(
+        &self,
+        actor: &str,
+        name: &str,
+        authority: (&RuntimeGrant, &crate::Grant),
+        key: (&crate::VaultTransit, T),
+        dispatch: F,
+        authenticate: A,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
+    where
+        F: FnMut(Value) -> Fut,
+        Fut: std::future::Future<Output = Result<Value, Error>>,
+        T: FnOnce() -> Token,
+        Token: std::future::Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
+        A: FnOnce(Value) -> Auth,
+        Auth: std::future::Future<Output = Result<Value, Error>>,
+    {
         let (runtime, decryption) = authority;
         runtime
             .authorize(actor, &self.scope, name)
@@ -489,9 +553,11 @@ impl StoreBinding {
         lease.check()?;
         let (provider, token) = key;
         let value = self
-            .resolve(actor, name, authority, provider, dispatch, || {
+            .resolve_async_token(actor, name, authority, provider, dispatch, || async {
                 lease.check()?;
-                token()
+                let token = token().await?;
+                lease.check()?;
+                Ok(token)
             })
             .await?;
         lease.check()?;
@@ -508,13 +574,33 @@ impl StoreBinding {
         name: &str,
         authority: (&RuntimeGrant, &crate::Grant),
         provider: &crate::VaultTransit,
-        mut dispatch: F,
+        dispatch: F,
         token: T,
     ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
     where
         F: FnMut(Value) -> Fut,
         Fut: std::future::Future<Output = Result<Value, Error>>,
         T: FnOnce() -> Result<zeroize::Zeroizing<String>, Error>,
+    {
+        self.resolve_async_token(actor, name, authority, provider, dispatch, || {
+            std::future::ready(token())
+        })
+        .await
+    }
+    async fn resolve_async_token<F, Fut, T, Token>(
+        &self,
+        actor: &str,
+        name: &str,
+        authority: (&RuntimeGrant, &crate::Grant),
+        provider: &crate::VaultTransit,
+        mut dispatch: F,
+        token: T,
+    ) -> Result<Option<zeroize::Zeroizing<Vec<u8>>>, Error>
+    where
+        F: FnMut(Value) -> Fut,
+        Fut: std::future::Future<Output = Result<Value, Error>>,
+        T: FnOnce() -> Token,
+        Token: std::future::Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
         let (runtime, decryption) = authority;
         let request = self.get(runtime, actor, name)?;
@@ -610,8 +696,12 @@ impl StoreBinding {
             }
             envelope
         };
+        provider.check(&envelope.metadata, &envelope)?;
+        let token = token().await?;
         provider
-            .open(decryption, actor, &envelope.metadata, &envelope, token)
+            .open(decryption, actor, &envelope.metadata, &envelope, || {
+                Ok(token)
+            })
             .await
             .map(Some)
     }
@@ -702,6 +792,49 @@ fn query(
 #[cfg(test)]
 mod runtime_reply_tests {
     use super::*;
+    #[tokio::test]
+    async fn workload_delivery_follows_identity_and_primary_state_without_fallback() {
+        let (binding, runtime, _) = fixture();
+        let decryption = crate::Grant {
+            actor: runtime.actor.clone(),
+            scope: runtime.scope.clone(),
+            names: runtime.handles.clone(),
+            operations: [crate::Operation::Decrypt].into(),
+        };
+        let provider =
+            crate::VaultTransit::new("https://vault.invalid/", "envelope", 1, None, false).unwrap();
+        let login = crate::workload::JwtLogin::new("workload", "runtime", 2).unwrap();
+        for scenario in 0..5 {
+            let result = binding.resolve_with_workload_identity(
+                if scenario == 0 { "foreign" } else { "runtime" },
+                "model-key",
+                (&runtime, &decryption),
+                (&provider, &login, || async { panic!("rejected or absent read requested assertion") }),
+                |_| async {
+                    assert!(scenario >= 2, "unauthorized identity reached SQL");
+                    match scenario {
+                        2 => Ok(json!({"results":[{"rows":[]}]})),
+                        3 => Ok(json!({"results":[{"rows":[[2,2,"removed"]]}]})),
+                        _ => Err(Error::Unavailable),
+                    }
+                },
+                |_| async {
+                    assert_ne!(scenario, 0, "denied actor reached identity");
+                    if scenario == 1 { return Err(Error::Denied); }
+                    let expires = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 30_000;
+                    Ok(json!({"contract_version":1,"actor":"runtime","tenant":runtime.scope.tenant,
+                        "scopes":[crate::identity::permission(&runtime.scope,"model-key").unwrap()],
+                        "expires_unix_ms":expires}))
+                },
+            ).await;
+            match scenario {
+                0 | 1 => assert!(matches!(result, Err(Error::Denied))),
+                2 | 3 => assert!(matches!(result, Ok(None))),
+                _ => assert!(matches!(result, Err(Error::Unavailable))),
+            }
+        }
+    }
     #[test]
     fn additive_configuration_schema_requires_explicit_binding_version() {
         let (binding, runtime, envelope) = fixture();
