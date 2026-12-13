@@ -1,11 +1,11 @@
 //! Local qualification process. Not a packaged production secret backend.
 use fastgentic_local_values::{LocalSecrets, config::LocalConfiguration};
-use fastgentic_provider_contracts::model::{Capability, Grant, ModelError, Profile};
+use fastgentic_provider_contracts::model::{Capability, Grant, ModelError, Profile, Provider};
 use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
 use fastgentic_provider_contracts::{Resolution, RuntimeConfigGrant, Scope};
 use fastgentic_rig_p3_probe::{
     native::Endpoint,
-    native_service::{Binding, EndpointRegistry, serve_one_registered_profile},
+    native_service::{Binding, EndpointRegistry, RegisteredEndpoint, serve_one_registered_profile},
 };
 use rig_core::serde::Deserialize;
 use std::{
@@ -47,40 +47,25 @@ struct EndpointConfiguration {
     name: String,
     url: String,
     allowed_authorities: BTreeSet<String>,
+    provider: Provider,
+    secret_handles: BTreeSet<String>,
+    allow_anonymous: bool,
 }
 fn configured_endpoints(
     deployment: &mut Deployment,
     profile: &Profile,
 ) -> Result<EndpointRegistry, Box<dyn std::error::Error>> {
-    let endpoints = match (
-        deployment.endpoint_url.take(),
-        deployment.allowed_authorities.take(),
-        deployment.endpoint_bindings.take(),
-    ) {
-        (Some(url), Some(allowed), None) => vec![Endpoint::new(
-            &profile.endpoint_binding,
-            &url,
-            &allowed,
-            true,
-        )?],
-        (None, None, Some(bindings)) if !bindings.is_empty() && bindings.len() <= 16 => bindings
-            .into_iter()
-            .map(|binding| {
-                Endpoint::new(
-                    &binding.name,
-                    &binding.url,
-                    &binding.allowed_authorities,
-                    true,
-                )
-            })
-            .collect::<Result<_, _>>()?,
-        _ => {
-            return Err(
-                "select exactly one legacy endpoint or bounded endpoint_bindings registry".into(),
-            );
+    match (deployment.schema_version, deployment.endpoint_url.take(),deployment.allowed_authorities.take(),deployment.endpoint_bindings.take()) {
+        (1,Some(url),Some(allowed),None)=>Ok(EndpointRegistry::new(vec![Endpoint::new(&profile.endpoint_binding,&url,&allowed,true)?])?),
+        (2,None,None,Some(bindings)) if !bindings.is_empty() && bindings.len()<=16=> {
+            let endpoints=bindings.into_iter().map(|binding| RegisteredEndpoint::new(
+                Endpoint::new(&binding.name,&binding.url,&binding.allowed_authorities,true)?,
+                binding.provider,binding.secret_handles,binding.allow_anonymous,
+            )).collect::<Result<_,ModelError>>()?;
+            Ok(EndpointRegistry::with_bindings(endpoints)?)
         }
-    };
-    Ok(EndpointRegistry::new(endpoints)?)
+        _=>Err("use schema 1 for a legacy single endpoint or schema 2 with explicit provider/credential policies for endpoint_bindings".into()),
+    }
 }
 struct ConfiguredProfile {
     store: LocalConfiguration,
@@ -178,7 +163,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut deployment: Deployment =
         rig_core::serde_json::from_slice(&private_file(Path::new(&config), 65536)?)?;
-    if deployment.schema_version != 1
+    if !matches!(deployment.schema_version, 1 | 2)
         || !deployment.local_development
         || !deployment.listen.ip().is_loopback()
     {
@@ -194,7 +179,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("invalid service token encoding".into());
     }
     let endpoints = Arc::new(configured_endpoints(&mut deployment, &profile)?);
-    let endpoint = endpoints.endpoint(&profile.endpoint_binding)?.clone();
+    let endpoint = endpoints.select(&profile)?.clone();
     let original_secret = profile.secret_reference.clone();
     let credential_file = deployment.credential_file;
     if credential_file.is_some() && deployment.local_secret_project.is_some() {

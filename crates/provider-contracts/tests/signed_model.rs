@@ -359,9 +359,10 @@ async fn exercise_model(configured: bool) {
             .as_object_mut()
             .unwrap()
             .remove("allowed_authorities");
+        deployment["schema_version"] = json!(2);
         deployment["endpoint_bindings"] = json!([
-            {"name":"fixture","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")]},
-            {"name":"secondary","url":format!("http://{secondary_address}"),"allowed_authorities":[format!("http://{secondary_address}")]}
+            {"name":"fixture","url":format!("http://{model_address}/v1"),"allowed_authorities":[format!("http://{model_address}")],"provider":"openai-compatible","secret_handles":["model-key"],"allow_anonymous":false},
+            {"name":"secondary","url":format!("http://{secondary_address}"),"allowed_authorities":[format!("http://{secondary_address}")],"provider":"ollama","secret_handles":[],"allow_anonymous":true}
         ]);
     }
 

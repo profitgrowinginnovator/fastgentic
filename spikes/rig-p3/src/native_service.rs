@@ -3,9 +3,13 @@
 //! nor an endpoint can be supplied in the caller's model request.
 use crate::native::{Endpoint, chat_before};
 use fastgentic_provider_contracts::model::{
-    AdapterChatRequest, Capability, ChatReply, Grant, ModelError, Profile, SecretReference,
+    AdapterChatRequest, Capability, ChatReply, Grant, ModelError, Profile, Provider,
+    SecretReference,
 };
-use std::{collections::BTreeMap, time::Duration};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    time::Duration,
+};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
@@ -25,16 +29,60 @@ pub struct Binding {
 
 /// Trusted operator registry. Profiles select a name, never a URL or authority.
 /// Workers cannot construct or modify this registry through model requests.
-pub struct EndpointRegistry(BTreeMap<String, Endpoint>);
+struct EndpointPolicy {
+    provider: Provider,
+    handles: BTreeSet<String>,
+    allow_anonymous: bool,
+}
+pub struct RegisteredEndpoint {
+    endpoint: Endpoint,
+    policy: Option<EndpointPolicy>,
+}
+impl RegisteredEndpoint {
+    pub fn new(
+        endpoint: Endpoint,
+        provider: Provider,
+        handles: BTreeSet<String>,
+        allow_anonymous: bool,
+    ) -> Result<Self, ModelError> {
+        if handles.len() > 16
+            || handles
+                .iter()
+                .any(|name| fastgentic_provider_contracts::identifier(name).is_err())
+            || (handles.is_empty() && !allow_anonymous)
+        {
+            return Err(ModelError::InvalidProfile);
+        }
+        Ok(Self {
+            endpoint,
+            policy: Some(EndpointPolicy {
+                provider,
+                handles,
+                allow_anonymous,
+            }),
+        })
+    }
+}
+pub struct EndpointRegistry(BTreeMap<String, RegisteredEndpoint>);
 impl EndpointRegistry {
-    pub fn new(endpoints: Vec<Endpoint>) -> Result<Self, ModelError> {
+    /// Compatibility for an existing single operator-bound destination only.
+    pub fn new(mut endpoints: Vec<Endpoint>) -> Result<Self, ModelError> {
+        if endpoints.len() != 1 {
+            return Err(ModelError::InvalidProfile);
+        }
+        Self::with_bindings(vec![RegisteredEndpoint {
+            endpoint: endpoints.pop().unwrap(),
+            policy: None,
+        }])
+    }
+    pub fn with_bindings(endpoints: Vec<RegisteredEndpoint>) -> Result<Self, ModelError> {
         if endpoints.is_empty() || endpoints.len() > 16 {
             return Err(ModelError::InvalidProfile);
         }
         let mut registry = BTreeMap::new();
         for endpoint in endpoints {
             if registry
-                .insert(endpoint.name().to_owned(), endpoint)
+                .insert(endpoint.endpoint.name().to_owned(), endpoint)
                 .is_some()
             {
                 return Err(ModelError::InvalidProfile);
@@ -42,8 +90,21 @@ impl EndpointRegistry {
         }
         Ok(Self(registry))
     }
-    pub fn endpoint(&self, name: &str) -> Result<&Endpoint, ModelError> {
-        self.0.get(name).ok_or(ModelError::InvalidProfile)
+    pub fn select(&self, profile: &Profile) -> Result<&Endpoint, ModelError> {
+        let registered = self
+            .0
+            .get(&profile.endpoint_binding)
+            .ok_or(ModelError::InvalidProfile)?;
+        if let Some(policy) = &registered.policy
+            && (profile.provider != policy.provider
+                || match &profile.secret_reference {
+                    Some(reference) => !policy.handles.contains(&reference.name),
+                    None => !policy.allow_anonymous,
+                })
+        {
+            return Err(ModelError::Denied);
+        }
+        Ok(&registered.endpoint)
     }
 }
 
@@ -198,7 +259,7 @@ where
                     if tokio::time::Instant::now() >= deadline {
                         return Err(ModelError::Timeout);
                     }
-                    let endpoint = endpoints.endpoint(&profile.endpoint_binding)?;
+                    let endpoint = endpoints.select(&profile)?;
                     Ok((profile, endpoint, deadline))
                 }
                 .await;

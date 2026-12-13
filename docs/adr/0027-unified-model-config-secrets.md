@@ -171,3 +171,17 @@ retire old credentials. Do not automatically delete or silently rewrite them.
 Do not archive the addenda or advertise unified production support until their
 actual acceptance paths pass. Live vendors and cloud deployments require their
 own results; the local Rig protocol fixture establishes neither.
+
+## Explicit endpoint credential bindings
+
+Native Rig deployment descriptor schema 2 introduces endpoint registries with
+explicit provider, permitted credential handles and anonymous-access policy.
+Runtime profile grants remain necessary; a profile cannot redirect a credential
+to another registered provider merely because its handle is globally granted.
+Selection denies cross-wiring before key resolution or HTTP. Existing single-
+endpoint schema-1 descriptors remain supported. Experimental schema-1 registries
+must be explicitly upgraded to schema 2; nothing rewrites private configuration,
+existing cases, secrets or production data. Model/worker DTO schema 1 is unchanged.
+Actual protocol and signed-worker results are recorded in the endpoint-registry
+qualification record. This remains a development adapter until production backend
+selection and deployment qualification are complete.

@@ -245,32 +245,59 @@ async fn real_rig_transport_maps_openai_request_and_response() {
     // Exercise the authenticated neutral service boundary for the real Rig
     // success. Invalid tokens/profile/extra endpoint fields never reach Rig.
     use fastgentic_provider_contracts::model::{ChatReply, ChatResult, ModelError, Usage};
-    use fastgentic_rig_p3_probe::native_service::{Binding, serve_one_with_profile_async};
+    use fastgentic_rig_p3_probe::native_service::{
+        Binding, EndpointRegistry, RegisteredEndpoint, serve_one_registered_profile,
+    };
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     let service = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let service_address = service.local_addr().unwrap();
-    let binding = Binding {
+    let mut binding = Binding {
         profile: profile.clone(),
         grant: grant.clone(),
         endpoint: endpoint.clone(),
         token: [b'a'; 64],
     };
+    binding.grant.secret_handles.insert("other-key".into());
+    let endpoints = EndpointRegistry::with_bindings(vec![
+        RegisteredEndpoint::new(
+            binding.endpoint.clone(),
+            Provider::OpenaiCompatible,
+            ["fixture-token".into()].into(),
+            false,
+        )
+        .unwrap(),
+        RegisteredEndpoint::new(
+            Endpoint::new(
+                "anonymous",
+                "http://127.0.0.1:9",
+                &["http://127.0.0.1:9".into()].into(),
+                true,
+            )
+            .unwrap(),
+            Provider::Ollama,
+            Default::default(),
+            true,
+        )
+        .unwrap(),
+    ])
+    .unwrap();
     let credential_lookups = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let lookups = credential_lookups.clone();
     let profile_lookups = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let refreshed = profile_lookups.clone();
     let service_task = tokio::spawn(async move {
-        for scenario in 0..12 {
+        for scenario in 0..16 {
             let (stream, _) = tokio::time::timeout(Duration::from_secs(5), service.accept())
                 .await
                 .unwrap()
                 .unwrap();
             let lookups = &lookups;
             let expected_scope = &binding.profile.scope;
-            serve_one_with_profile_async(
+            serve_one_registered_profile(
                 stream,
                 &binding,
-                || {
+                &endpoints,
+                || async {
                     refreshed.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                     let mut profile = binding.profile.clone();
                     match scenario {
@@ -279,6 +306,13 @@ async fn real_rig_transport_maps_openai_request_and_response() {
                         11 => {
                             profile.secret_reference.as_mut().unwrap().name = "ungranted-key".into()
                         }
+                        12 => profile.provider = Provider::Ollama,
+                        13 => {
+                            profile.provider = Provider::Ollama;
+                            profile.endpoint_binding = "anonymous".into();
+                        }
+                        14 => profile.secret_reference = None,
+                        15 => profile.secret_reference.as_mut().unwrap().name = "other-key".into(),
                         _ => {}
                     }
                     Ok(profile)
@@ -295,7 +329,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
             .unwrap();
         }
     });
-    for scenario in 0..12 {
+    for scenario in 0..16 {
         let mut stream = tokio::net::TcpStream::connect(service_address)
             .await
             .unwrap();
@@ -364,7 +398,7 @@ async fn real_rig_transport_maps_openai_request_and_response() {
         }
     }
     service_task.await.unwrap();
-    assert_eq!(profile_lookups.load(std::sync::atomic::Ordering::SeqCst), 4);
+    assert_eq!(profile_lookups.load(std::sync::atomic::Ordering::SeqCst), 8);
     assert_eq!(
         credential_lookups.load(std::sync::atomic::Ordering::SeqCst),
         1
@@ -700,8 +734,8 @@ async fn asynchronous_profile_lookup_shares_the_credential_and_inference_deadlin
 }
 
 #[test]
-fn endpoint_registry_never_overwrites_duplicates_or_accepts_unregistered_names() {
-    use fastgentic_rig_p3_probe::native_service::EndpointRegistry;
+fn endpoint_registry_rejects_duplicate_names_and_cross_wired_provider_credentials() {
+    use fastgentic_rig_p3_probe::native_service::{EndpointRegistry, RegisteredEndpoint};
     let endpoint = |name: &str| {
         Endpoint::new(
             name,
@@ -711,18 +745,77 @@ fn endpoint_registry_never_overwrites_duplicates_or_accepts_unregistered_names()
         )
         .unwrap()
     };
+    let anonymous = |name: &str| {
+        RegisteredEndpoint::new(endpoint(name), Provider::Ollama, Default::default(), true).unwrap()
+    };
     assert!(EndpointRegistry::new(vec![]).is_err());
-    assert!(EndpointRegistry::new(vec![endpoint("fixture"), endpoint("fixture")]).is_err());
+    assert!(EndpointRegistry::new(vec![endpoint("first"), endpoint("second")]).is_err());
+    assert!(EndpointRegistry::with_bindings(vec![anonymous("same"), anonymous("same")]).is_err());
     assert!(
-        EndpointRegistry::new(
+        EndpointRegistry::with_bindings(
             (0..17)
-                .map(|i| endpoint(&format!("endpoint-{i}")))
+                .map(|i| anonymous(&format!("endpoint-{i}")))
                 .collect()
         )
         .is_err()
     );
-    let registry = EndpointRegistry::new(vec![endpoint("first"), endpoint("second")]).unwrap();
-    assert!(registry.endpoint("first").is_ok());
-    assert!(registry.endpoint("second").is_ok());
-    assert!(registry.endpoint("unregistered").is_err());
+    assert!(
+        RegisteredEndpoint::new(
+            endpoint("invalid"),
+            Provider::Ollama,
+            Default::default(),
+            false
+        )
+        .is_err()
+    );
+    let registry = EndpointRegistry::with_bindings(vec![
+        RegisteredEndpoint::new(
+            endpoint("first"),
+            Provider::OpenaiCompatible,
+            ["key-a".into()].into(),
+            false,
+        )
+        .unwrap(),
+        anonymous("second"),
+    ])
+    .unwrap();
+    let scope = Scope {
+        project: "project".into(),
+        environment: "local".into(),
+        application: "review".into(),
+        tenant: "acme".into(),
+    };
+    let mut profile = Profile {
+        schema_version: 1,
+        name: "review".into(),
+        scope: scope.clone(),
+        provider: Provider::OpenaiCompatible,
+        model: "fixture".into(),
+        endpoint_binding: "first".into(),
+        secret_reference: Some(SecretReference {
+            scope: scope.clone(),
+            name: "key-a".into(),
+        }),
+        capabilities: [Capability::Chat].into(),
+        max_output_tokens: 64,
+        timeout_ms: 1000,
+    };
+    assert!(registry.select(&profile).is_ok());
+    profile.endpoint_binding = "second".into();
+    assert!(registry.select(&profile).is_err());
+    profile.provider = Provider::Ollama;
+    assert!(registry.select(&profile).is_err());
+    profile.secret_reference = None;
+    assert!(registry.select(&profile).is_ok());
+    profile.endpoint_binding = "first".into();
+    assert!(registry.select(&profile).is_err());
+    profile.provider = Provider::OpenaiCompatible;
+    assert!(registry.select(&profile).is_err());
+    profile.secret_reference = Some(SecretReference {
+        scope,
+        name: "key-b".into(),
+    });
+    assert!(registry.select(&profile).is_err());
+    profile.endpoint_binding = "unregistered".into();
+    assert!(registry.select(&profile).is_err());
 }
