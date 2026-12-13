@@ -58,6 +58,15 @@ adapter packaging must generate dependency notices and qualify its TLS/root-stor
 behavior; `rig-core`'s MIT license alone does not cover its entire dependency graph.
 See [the boundary ADR](../../docs/adr/0027-unified-model-config-secrets.md).
 
+The native `structured` module now postvalidates ordinary Rig chat as JSON
+against a bounded JSON Schema 2020-12 validator. It does not request provider
+schema enforcement or extend the signed worker's chat wire protocol. OpenAI-
+compatible and Ollama protocol fixtures verify valid output, wrong types,
+unexpected properties and malformed JSON while retaining model identity/usage.
+Remote/local references, regex/format hooks, excessive schema size/depth and
+oversized output trees are refused. See the [actual qualification and remaining
+limits](../../docs/evidence/pr20-add/model-boundary/structured-output.md).
+
 The follow-up [native call boundary experiment](../../docs/evidence/pr20-add/model-boundary/native-call-boundary.md)
 uses neutral profile/grant/result contracts with actual Rig HTTP calls. It adds
 endpoint policy, authorization before credential lookup, deadlines and explicit

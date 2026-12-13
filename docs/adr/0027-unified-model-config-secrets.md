@@ -24,6 +24,13 @@ reauthentication without a session cache. Assertions and tokens remain native;
 grant/envelope checks precede assertion lookup. Production issuer delivery and
 renewal, signed key-provider routing and packaged backend selection remain open.
 
+The native Rig SDK also validates JSON output against an operator-compiled,
+bounded JSON Schema 2020-12 validator. Real OpenAI-compatible/Ollama protocol
+fixtures retain valid output/usage and reject malformed or schema-invalid text.
+Schema references and regex/format hooks are disabled. This is postvalidation of
+ordinary chat, not provider enforcement or a new signed-worker wire operation;
+streaming, tools, continuations and embeddings remain separate work.
+
 ## Current paths and compatibility
 
 `src/main.rs` exposes `--environment` / `FASTGENTIC_ENV`. Local operations in

@@ -5,3 +5,5 @@ pub mod native;
 pub mod native_service;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 mod native_transport;
+#[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
+pub mod structured;

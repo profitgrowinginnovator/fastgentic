@@ -14,7 +14,7 @@ path = "src/bin/rig-adapter.rs"
 required-features = ["http-tls"]
 
 [features]
-http-tls = ["rig-core/reqwest", "rig-core/rustls", "dep:rig-reqwest", "dep:bytes"]
+http-tls = ["rig-core/reqwest", "rig-core/rustls", "dep:rig-reqwest", "dep:bytes", "dep:jsonschema"]
 
 [dependencies]
 rig-core = { version = "=0.44.0", default-features = false }
@@ -26,3 +26,4 @@ bytes = { version = "=1.12.2", optional = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 fastgentic-local-values = { path = "../../crates/local-values" }
 tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time", "net", "io-util"] }
+jsonschema = { version = "=0.65.0", default-features = false, features = ["arbitrary-precision"], optional = true }
