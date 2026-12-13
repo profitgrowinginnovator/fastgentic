@@ -14,8 +14,21 @@ use std::{
 use zeroize::Zeroizing;
 #[path = "support/cache_process.rs"]
 mod cache_process;
+#[path = "support/envelope_route.rs"]
+mod envelope_route;
 #[path = "support/recovery.rs"]
 mod recovery;
+
+#[tokio::test]
+#[ignore = "requires real TLS Vault and actual signed P3 internal envelope-key component"]
+async fn signed_internal_envelope_key_route_preserves_scopes_and_ciphertext() {
+    tokio::time::timeout(
+        Duration::from_secs(180),
+        exercise(None, Extension::KeyRoute),
+    )
+    .await
+    .expect("signed envelope-key qualification deadline");
+}
 #[path = "support/identity.rs"]
 mod signed_identity;
 #[path = "support/signing.rs"]
@@ -111,6 +124,8 @@ enum Extension {
     Signing,
     Identity,
     Workload,
+    KeyRoute,
+    WorkloadKeyRoute,
 }
 #[tokio::test]
 #[ignore = "requires disposable real TLS Vault with its actual JWT auth plugin"]
@@ -126,6 +141,26 @@ async fn workload_identity_decrypts_real_signed_database_without_static_runtime_
 #[ignore = "requires task-owned TLS PostgreSQL, TLS Vault JWT/OIDC and actual signed P3 providers"]
 async fn workload_identity_decrypts_real_signed_postgresql_without_static_runtime_token() {
     exercise(Some(true), Extension::Workload).await;
+}
+#[tokio::test]
+#[ignore = "requires real TLS Vault JWT/OIDC and actual signed P3 SQLite, identity and envelope-key components"]
+async fn signed_sqlite_identity_and_workload_credentials_use_signed_key_unwrap() {
+    tokio::time::timeout(
+        Duration::from_secs(360),
+        exercise(Some(false), Extension::WorkloadKeyRoute),
+    )
+    .await
+    .expect("signed SQLite/key/identity qualification deadline");
+}
+#[tokio::test]
+#[ignore = "requires task-owned TLS PostgreSQL and actual signed P3 SQL, identity and envelope-key components"]
+async fn signed_postgresql_identity_and_workload_credentials_use_signed_key_unwrap() {
+    tokio::time::timeout(
+        Duration::from_secs(360),
+        exercise(Some(true), Extension::WorkloadKeyRoute),
+    )
+    .await
+    .expect("signed PostgreSQL/key/identity qualification deadline");
 }
 async fn exercise(sql: Option<bool>, extension: Extension) {
     let directory = tempfile::tempdir().unwrap();
@@ -224,7 +259,7 @@ async fn exercise(sql: Option<bool>, extension: Extension) {
         .await
         .unwrap();
     assert!(!serde_json::to_string(&sealed).unwrap().contains(secret));
-    let workload = if matches!(extension, Extension::Workload) {
+    let workload = if matches!(extension, Extension::Workload | Extension::WorkloadKeyRoute) {
         Some(
             workload::qualify(
                 &client,
@@ -356,8 +391,17 @@ async fn exercise(sql: Option<bool>, extension: Extension) {
             .as_slice(),
         b"new fictional value"
     );
+    let rotated = if matches!(extension, Extension::KeyRoute | Extension::WorkloadKeyRoute) {
+        let route = envelope_route::qualify(&client, &base, &root, &ca, address, &metadata).await;
+        rotated.with_key_route(route)
+    } else {
+        rotated
+    };
     if let Some(postgres) = sql {
-        let identity = if matches!(extension, Extension::Identity | Extension::Workload) {
+        let identity = if matches!(
+            extension,
+            Extension::Identity | Extension::Workload | Extension::WorkloadKeyRoute
+        ) {
             Some(
                 signed_identity::Identity::new(&client, &base, &root, &ca, address, &metadata)
                     .await,

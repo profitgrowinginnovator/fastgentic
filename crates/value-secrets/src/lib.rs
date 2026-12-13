@@ -4,10 +4,12 @@
 pub mod configuration;
 pub mod identity;
 pub mod key_provider;
+pub mod key_route;
 pub mod model;
 pub mod records;
 pub mod workload;
 use base64::{Engine, engine::general_purpose::STANDARD};
+pub use fastgentic_provider_contracts::key_provider::WrappedKey;
 use fastgentic_provider_contracts::{
     identifier,
     value_secrets::{Metadata, State},
@@ -63,6 +65,7 @@ pub enum Error {
     Exhausted,
     Authentication,
     Integrity,
+    UnsupportedPlatform,
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -70,13 +73,6 @@ impl std::fmt::Display for Error {
     }
 }
 impl std::error::Error for Error {}
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct WrappedKey {
-    pub key_id: String,
-    pub key_version: u32,
-    pub ciphertext: String,
-}
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Envelope {
@@ -94,6 +90,7 @@ pub struct VaultTransit {
     endpoint: reqwest::Url,
     key_id: String,
     key_version: u32,
+    key_route: Option<key_route::KeyRoute>,
 }
 impl VaultTransit {
     pub fn new(
@@ -145,7 +142,14 @@ impl VaultTransit {
             endpoint,
             key_id: key_id.into(),
             key_version,
+            key_route: None,
         })
+    }
+    /// Trusted, ephemeral signed-key dispatch. A route failure never falls back
+    /// to native HTTP. The caller still delivers fresh native credentials.
+    pub fn with_key_route(mut self, route: key_route::KeyRoute) -> Self {
+        self.key_route = Some(route);
+        self
     }
     async fn request(
         &self,
@@ -159,7 +163,17 @@ impl VaultTransit {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
         {
+            wipe_strings(&mut payload);
             return Err(Error::Authentication);
+        }
+        if let Some(route) = &self.key_route {
+            let request = key_route::request(op, &self.key_id, self.key_version, &payload);
+            wipe_strings(&mut payload);
+            let request = request?;
+            let reply = tokio::time::timeout(Duration::from_secs(10), route.invoke(request, token))
+                .await
+                .map_err(|_| Error::Unavailable)??;
+            return key_route::response(op, &self.key_id, self.key_version, reply);
         }
         let url = self
             .endpoint
@@ -200,6 +214,12 @@ impl VaultTransit {
         serde_json::from_slice(&bytes).map_err(|_| Error::Unavailable)
     }
     async fn checked_token(&self, token: Zeroizing<String>) -> Result<Zeroizing<String>, Error> {
+        // The signed key provider validates the current Vault key properties and
+        // token on every operation. Avoid a redundant second TLS metadata call;
+        // it would spend the same short-lived workload lease twice.
+        if self.key_route.is_some() {
+            return Ok(token);
+        }
         let key = self
             .request(
                 "keys",

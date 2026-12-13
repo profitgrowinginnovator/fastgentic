@@ -9,6 +9,7 @@ publish = false
 serde.workspace = true
 serde_json.workspace = true
 hex.workspace = true
+zeroize = "=1.9.2"
 
 [dev-dependencies]
 ed25519-dalek.workspace = true

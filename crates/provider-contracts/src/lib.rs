@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 
 pub mod config_admin;
 pub mod env_codec;
+pub mod key_provider;
 pub mod model;
 pub mod value_secrets;
 

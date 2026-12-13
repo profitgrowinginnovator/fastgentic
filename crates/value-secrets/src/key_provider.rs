@@ -5,7 +5,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use fastgentic_provider_contracts::value_secrets::Metadata;
 use zeroize::Zeroizing;
 
-pub const CONTRACT: &str = "fastgentic.envelope-key@1";
+pub use fastgentic_provider_contracts::key_provider::CONTRACT;
 
 /// Callers supply current native credentials after checking their own scope.
 /// Implementations must independently check grant, AAD and key identity. Raw

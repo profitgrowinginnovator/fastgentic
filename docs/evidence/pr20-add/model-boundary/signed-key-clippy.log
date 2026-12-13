@@ -1,0 +1,7 @@
+    Checking wasmtime v51.0.1
+    Checking wasmtime-wasi-io v51.0.1
+    Checking wasmtime-wasi v51.0.1
+    Checking wasmtime-wasi-http v51.0.1
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/kernel)
+    Checking fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `dev` profile [unoptimized] target(s) in 14.29s

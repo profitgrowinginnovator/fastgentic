@@ -21,13 +21,28 @@ fn tree(source: &Path, destination: &Path) -> Result<()> {
     Ok(())
 }
 pub(super) fn build(archive: &Path, output: &Path) -> Result<()> {
-    build_kind(archive, output, false)
+    build_kind(archive, output, Kind::Signing)
 }
 pub(super) fn build_identity(archive: &Path, output: &Path) -> Result<()> {
-    build_kind(archive, output, true)
+    build_kind(archive, output, Kind::Identity)
 }
-fn build_kind(archive: &Path, output: &Path, identity: bool) -> Result<()> {
-    let provider = if identity { "identity" } else { "vault" };
+pub(super) fn build_envelope(archive: &Path, output: &Path) -> Result<()> {
+    build_kind(archive, output, Kind::Envelope)
+}
+#[derive(Clone, Copy)]
+enum Kind {
+    Signing,
+    Identity,
+    Envelope,
+}
+fn build_kind(archive: &Path, output: &Path, kind: Kind) -> Result<()> {
+    let identity = matches!(kind, Kind::Identity);
+    let envelope = matches!(kind, Kind::Envelope);
+    let provider = match kind {
+        Kind::Signing => "vault",
+        Kind::Identity => "identity",
+        Kind::Envelope => "envelope-key",
+    };
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err(
             "the isolated signing build is qualified for native Apple Silicon macOS".into(),
@@ -97,6 +112,28 @@ fn build_kind(archive: &Path, output: &Path, identity: bool) -> Result<()> {
             output.join("src/https-json.rs"),
         )?;
     }
+    if envelope {
+        fs::create_dir(output.join("provider-contracts"))?;
+        tree(
+            Path::new("crates/provider-contracts/src"),
+            &output.join("provider-contracts/src"),
+        )?;
+        fs::write(
+            output.join("provider-contracts/Cargo.toml"),
+            r#"[package]
+name = "fastgentic-provider-contracts"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+zeroize = "=1.9.2"
+"#,
+        )?;
+    }
     fs::copy(
         "components/fixtures/kernel/build.rs",
         output.join("build.rs"),
@@ -127,6 +164,10 @@ getrandom = { path = "getrandom-0.2.17" }
             .replace("fastgentic-vault-provider", "fastgentic-identity-provider")
             .replace("hex = \"0.4\"\n", "");
     }
+    if envelope {
+        manifest=manifest.replace("fastgentic-vault-provider","fastgentic-envelope-key-provider")
+            .replace("[patch.crates-io]","zeroize = \"=1.9.2\"\nfastgentic-provider-contracts = { path = \"provider-contracts\" }\n[patch.crates-io]");
+    }
     fs::write(output.join("Cargo.toml"), manifest)?;
     fs::copy(
         format!("scripts/pr10/{provider}.lock"),
@@ -156,6 +197,8 @@ getrandom = { path = "getrandom-0.2.17" }
                 "CARGO_TARGET_WASM32_WASIP3_LINKER",
                 sdk.join("bin/wasm32-wasip3-clang"),
             )
+            .env("CC_wasm32_wasip3", sdk.join("bin/wasm32-wasip3-clang"))
+            .env("AR_wasm32_wasip3", sdk.join("bin/llvm-ar"))
             .env("RUSTFLAGS", "-Clink-self-contained=n")
             .env("CARGO_TARGET_DIR", output.join("target")),
         "build-isolated-p3-signing",

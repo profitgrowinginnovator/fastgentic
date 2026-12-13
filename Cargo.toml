@@ -63,6 +63,7 @@ members = [
     "components/infrastructure/local",
     "components/providers/identity",
     "components/providers/config",
+    "components/providers/envelope-key",
     "components/providers/jetstream",
     "components/providers/model",
     "components/providers/model-adapter",

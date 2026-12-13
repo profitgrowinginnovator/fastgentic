@@ -30,10 +30,18 @@ fn assertion(key: &SigningKey, subject: &str) -> Zeroizing<String> {
 pub struct Fixture {
     key: SigningKey,
     pub binding: JwtLogin,
+    projection: tempfile::TempDir,
+    source: fastgentic_value_secrets::workload::ProjectedAssertion,
 }
 impl Fixture {
     pub fn assertion(&self) -> Zeroizing<String> {
-        assertion(&self.key, "fixture-model")
+        use std::io::Write;
+        let token = assertion(&self.key, "fixture-model");
+        let mut next = tempfile::NamedTempFile::new_in(self.projection.path()).unwrap();
+        next.write_all(token.as_bytes()).unwrap();
+        next.persist(self.projection.path().join("assertion.jwt"))
+            .unwrap();
+        self.source.read().unwrap()
     }
 }
 
@@ -146,5 +154,18 @@ pub async fn qualify(
     println!(
         "real TLS Vault JWT: signature/subject validation, scoped unwrap, denied-before-assertion, token revocation, conservative expiry and fresh-assertion reauthentication passed; no static runtime Vault token or session cache"
     );
-    Fixture { key, binding }
+    let projection = tempfile::tempdir().unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(projection.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let source = fastgentic_value_secrets::workload::ProjectedAssertion::new(
+        projection.path(),
+        std::path::Path::new("assertion.jwt"),
+    )
+    .unwrap();
+    Fixture {
+        key,
+        binding,
+        projection,
+        source,
+    }
 }

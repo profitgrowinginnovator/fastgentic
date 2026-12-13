@@ -1,5 +1,6 @@
 //! Ciphertext-only requests for the existing signed SQL provider. These are
 //! native credential-service operations; no plaintext/DEK belongs in this API.
+pub mod admin;
 use crate::{Envelope, Error};
 use fastgentic_provider_contracts::{
     Scope, identifier,
@@ -11,7 +12,7 @@ use std::{
     sync::Mutex,
     time::{Duration, Instant},
 };
-const STATEMENTS: [&str; 10] = [
+const STATEMENTS: [&str; 11] = [
     "values_create",
     "values_audit",
     "values_added",
@@ -22,7 +23,21 @@ const STATEMENTS: [&str; 10] = [
     "values_get",
     "values_events",
     "values_revision",
+    "values_list",
 ];
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+pub struct RecordMetadata {
+    pub name: String,
+    pub record_revision: u64,
+    pub value_version: u64,
+    pub state: State,
+}
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+pub struct MetadataPage {
+    pub scope: Scope,
+    pub records: Vec<RecordMetadata>,
+    pub after: Option<String>,
+}
 /// Trusted native-service policy; never read from a worker's operation request.
 /// Only encrypted envelopes are cached. Identity, primary revision and Vault
 /// authority are rechecked on every access, independently of these limits.
@@ -121,6 +136,7 @@ impl StoreBinding {
             ("values_rewrap","UPDATE scoped_values SET record_revision=?2,envelope=?3,actor=?4,operation='rewrap' WHERE name=?1 AND record_revision=?5 AND value_version=?6 AND state='present' AND ?2=?5+1 AND json_extract(envelope,'$.ciphertext_base64')=json_extract(?3,'$.ciphertext_base64') AND json_extract(envelope,'$.nonce_hex')=json_extract(?3,'$.nonce_hex') AND json_extract(envelope,'$.algorithm')=json_extract(?3,'$.algorithm') AND json_extract(envelope,'$.metadata')=json_extract(?3,'$.metadata') RETURNING record_revision,value_version,state".into()),
             ("values_get","SELECT record_revision,value_version,state,COALESCE(envelope,'') AS envelope FROM scoped_values WHERE name=?1".into()),
             ("values_revision","SELECT record_revision,value_version,state FROM scoped_values WHERE name=?1".into()),
+            ("values_list",format!("SELECT name,record_revision,value_version,state FROM scoped_values WHERE ({constraint}) AND name IN (SELECT value FROM json_each(?1)) AND name>?2 ORDER BY name LIMIT 33")),
             ("values_events","SELECT sequence,record_revision,value_version,state,operation FROM scoped_value_events WHERE name=?1 AND sequence>?2 ORDER BY sequence LIMIT 64".into()),
         ].into_iter().map(|(name,sql)|(name.into(),sql)).collect()
     }
@@ -141,6 +157,12 @@ impl StoreBinding {
         for (name, mut sql) in scripts {
             for index in (1..=9).rev() {
                 sql = sql.replace(&format!("?{index}"), &format!("${index}"));
+            }
+            if name == "values_list" {
+                sql = sql.replace(
+                    "json_each($1)",
+                    "jsonb_array_elements_text($1::jsonb) AS allowed(value)",
+                );
             }
             for field in ["ciphertext_base64", "nonce_hex", "algorithm", "metadata"] {
                 let operator = if field == "metadata" { "->" } else { "->>" };
@@ -170,11 +192,17 @@ impl StoreBinding {
                     ("state", "text"),
                     ("operation", "text"),
                 ],
+                "values_list" => vec![
+                    ("name", "text"),
+                    ("record_revision", "integer"),
+                    ("value_version", "integer"),
+                    ("state", "text"),
+                ],
                 _ => vec![],
             };
             let read_only = matches!(
                 name.as_str(),
-                "values_get" | "values_events" | "values_revision"
+                "values_get" | "values_events" | "values_revision" | "values_list"
             );
             result.insert(
                 name,
@@ -382,6 +410,134 @@ impl StoreBinding {
                 ("envelope", "text"),
             ],
         )))
+    }
+    fn authorize_list(&self, grant: &AdminGrant, actor: &str, after: &str) -> Result<(), Error> {
+        if grant.names.is_empty() || grant.names.len() > 64 {
+            return Err(Error::InvalidInput);
+        }
+        if !after.is_empty() {
+            identifier(after).map_err(|_| Error::InvalidInput)?;
+        }
+        for name in &grant.names {
+            grant
+                .authorize(actor, &self.scope, name, AdminOperation::List)
+                .map_err(|_| Error::Denied)?;
+        }
+        if grant.names.iter().map(|name| name.len() + 3).sum::<usize>() + 1 > 8192 {
+            return Err(Error::Exhausted);
+        }
+        Ok(())
+    }
+    /// Enumerate only explicitly granted names, without ciphertext or values.
+    /// The caller must freshly authenticate the operator for this invocation.
+    pub fn list(&self, grant: &AdminGrant, actor: &str, after: &str) -> Result<Value, Error> {
+        self.authorize_list(grant, actor, after)?;
+        let names = serde_json::to_string(&grant.names).map_err(|_| Error::InvalidInput)?;
+        Ok(self.current(query(
+            "values_list",
+            vec![json!(names), json!(after)],
+            true,
+            &[
+                ("name", "text"),
+                ("record_revision", "integer"),
+                ("value_version", "integer"),
+                ("state", "text"),
+            ],
+        )))
+    }
+    pub fn listed(
+        &self,
+        grant: &AdminGrant,
+        actor: &str,
+        after: &str,
+        reply: &Value,
+    ) -> Result<MetadataPage, Error> {
+        self.authorize_list(grant, actor, after)?;
+        let results = reply["results"]
+            .as_array()
+            .filter(|rows| rows.len() == 1)
+            .ok_or(Error::Integrity)?;
+        let rows = results[0]["rows"]
+            .as_array()
+            .filter(|rows| rows.len() <= 33)
+            .ok_or(Error::Integrity)?;
+        let mut records: Vec<RecordMetadata> = Vec::new();
+        for row in rows {
+            let row = row
+                .as_array()
+                .filter(|row| row.len() == 4)
+                .ok_or(Error::Integrity)?;
+            let name = row[0].as_str().ok_or(Error::Integrity)?;
+            if !grant.names.contains(name)
+                || identifier(name).is_err()
+                || name <= after
+                || records
+                    .last()
+                    .is_some_and(|previous| previous.name.as_str() >= name)
+            {
+                return Err(Error::Integrity);
+            }
+            let revision = row[1]
+                .as_u64()
+                .filter(|value| *value > 0 && *value <= i64::MAX as u64)
+                .ok_or(Error::Integrity)?;
+            let version = row[2]
+                .as_u64()
+                .filter(|value| *value > 0 && *value <= revision)
+                .ok_or(Error::Integrity)?;
+            let state = match row[3].as_str() {
+                Some("present") => State::Present,
+                Some("removed") => State::Removed,
+                _ => return Err(Error::Integrity),
+            };
+            records.push(RecordMetadata {
+                name: name.into(),
+                record_revision: revision,
+                value_version: version,
+                state,
+            });
+        }
+        let more = records.len() > 32;
+        records.truncate(32);
+        let after = if more {
+            records.last().map(|record| record.name.clone())
+        } else {
+            None
+        };
+        Ok(MetadataPage {
+            scope: self.scope.clone(),
+            records,
+            after,
+        })
+    }
+    /// Fresh signed identity is required even for metadata-only administration.
+    pub async fn list_with_identity<F, Sql, A, Auth>(
+        &self,
+        grant: &AdminGrant,
+        actor: &str,
+        after: &str,
+        sql: F,
+        authenticate: A,
+    ) -> Result<MetadataPage, Error>
+    where
+        F: FnOnce(Value) -> Sql,
+        Sql: Future<Output = Result<Value, Error>>,
+        A: FnOnce(Value) -> Auth,
+        Auth: Future<Output = Result<Value, Error>>,
+    {
+        let request = self.list(grant, actor, after)?;
+        let expected = grant
+            .names
+            .iter()
+            .map(|name| crate::identity::admin_permission(&self.scope, name, AdminOperation::List))
+            .collect::<Result<Vec<_>, _>>()?;
+        let projection = authenticate(json!({"op":"authorize","scopes":expected})).await?;
+        let lease =
+            crate::identity::Lease::checked_permissions(actor, &self.scope, &expected, projection)?;
+        lease.check()?;
+        let reply = sql(request).await?;
+        lease.check()?;
+        self.listed(grant, actor, after, &reply)
     }
     /// Decode only the bounded reply from the trusted signed `values_get`
     /// dispatch. Reauthorize independently of request creation or cache use.
@@ -1225,5 +1381,142 @@ mod runtime_reply_tests {
             binding.invalidate(&runtime, "foreign", "model-key"),
             Err(Error::Denied)
         ));
+    }
+}
+
+#[cfg(test)]
+mod metadata_tests {
+    use super::*;
+    fn fixture() -> (StoreBinding, AdminGrant) {
+        let scope = Scope {
+            project: "p".into(),
+            environment: "e".into(),
+            application: "a".into(),
+            tenant: "t".into(),
+        };
+        let grant = AdminGrant {
+            actor: "operator".into(),
+            scope: scope.clone(),
+            names: (0..40).map(|number| format!("key-{number:02}")).collect(),
+            operations: [AdminOperation::List].into(),
+        };
+        (StoreBinding::new(scope).unwrap(), grant)
+    }
+    fn rows(
+        database: &rusqlite::Connection,
+        binding: &StoreBinding,
+        grant: &AdminGrant,
+        after: &str,
+    ) -> Value {
+        let request = binding.list(grant, "operator", after).unwrap();
+        let parameters = &request["statements"][0]["parameters"];
+        let scripts = binding.sqlite_statements();
+        let mut statement = database.prepare(&scripts["values_list"]).unwrap();
+        let rows = statement
+            .query_map(
+                rusqlite::params![
+                    parameters[0].as_str().unwrap(),
+                    parameters[1].as_str().unwrap()
+                ],
+                |row| {
+                    Ok(json!([
+                        row.get::<_, String>(0)?,
+                        row.get::<_, u64>(1)?,
+                        row.get::<_, u64>(2)?,
+                        row.get::<_, String>(3)?
+                    ]))
+                },
+            )
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap();
+        json!({"results":[{"rows":rows}]})
+    }
+    #[test]
+    fn real_sqlite_metadata_pages_never_select_payloads_or_cross_scope() {
+        let (binding, grant) = fixture();
+        let database = rusqlite::Connection::open_in_memory().unwrap();
+        for name in [
+            "values_create",
+            "values_audit",
+            "values_added",
+            "values_changed",
+        ] {
+            database
+                .execute_batch(&binding.sqlite_statements()[name])
+                .unwrap();
+        }
+        // This isolated query test deliberately uses an opaque canary payload;
+        // encryption is separately qualified through actual signed providers.
+        for name in &grant.names {
+            database.execute("INSERT INTO scoped_values(project,environment,application,tenant,name,record_revision,value_version,state,envelope,actor,operation) VALUES('p','e','a','t',?1,1,1,'present',?2,'operator','add')",rusqlite::params![name,"fixture-payload-never-projected"]).unwrap();
+        }
+        let first = binding
+            .listed(
+                &grant,
+                "operator",
+                "",
+                &rows(&database, &binding, &grant, ""),
+            )
+            .unwrap();
+        assert_eq!(first.records.len(), 32);
+        assert_eq!(first.after.as_deref(), Some("key-31"));
+        let after = first.after.as_deref().unwrap();
+        let second = binding
+            .listed(
+                &grant,
+                "operator",
+                after,
+                &rows(&database, &binding, &grant, after),
+            )
+            .unwrap();
+        assert_eq!(second.records.len(), 8);
+        assert!(second.after.is_none());
+        assert!(
+            !serde_json::to_string(&first)
+                .unwrap()
+                .contains("fixture-payload-never-projected")
+        );
+        let mut other_scope = grant.scope.clone();
+        other_scope.environment = "other".into();
+        let other = StoreBinding::new(other_scope.clone()).unwrap();
+        let mut other_grant = grant;
+        other_grant.scope = other_scope;
+        assert!(
+            other
+                .listed(
+                    &other_grant,
+                    "operator",
+                    "",
+                    &rows(&database, &other, &other_grant, "")
+                )
+                .unwrap()
+                .records
+                .is_empty()
+        );
+    }
+    #[test]
+    fn list_authority_and_untrusted_projection_are_checked_independently() {
+        let (binding, mut grant) = fixture();
+        assert_eq!(binding.list(&grant, "foreign", ""), Err(Error::Denied));
+        grant.operations.clear();
+        assert_eq!(binding.list(&grant, "operator", ""), Err(Error::Denied));
+        grant.operations.insert(AdminOperation::List);
+        for forged in [
+            json!([["foreign", 1, 1, "present"]]),
+            json!([["key-01", 1, 2, "present"]]),
+            json!([["key-01", 1, 1, "present", "payload"]]),
+            json!([["key-01", 1, 1, "present"], ["key-01", 1, 1, "present"]]),
+        ] {
+            assert_eq!(
+                binding.listed(
+                    &grant,
+                    "operator",
+                    "",
+                    &json!({"results":[{"rows":forged}]})
+                ),
+                Err(Error::Integrity)
+            );
+        }
     }
 }

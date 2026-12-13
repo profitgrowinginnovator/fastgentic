@@ -9,6 +9,7 @@ publish = false
 # The isolated native Rig SDK already uses this backend. Keep it opt-in so
 # the default workspace and signed P3 providers retain their existing features.
 native-sdk-tls = ["rustls/aws_lc_rs"]
+signed-key-route = ["dep:fastgentic-kernel", "dep:tempfile", "dep:tokio-util", "tokio/sync"]
 
 [dependencies]
 fastgentic-provider-contracts = { path = "../provider-contracts" }
@@ -20,6 +21,10 @@ base64.workspace = true
 hex.workspace = true
 ring = "=0.17.14"
 zeroize = "=1.9.2"
+tokio = { workspace = true, features = ["time"] }
+fastgentic-kernel = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+tokio-util = { workspace = true, optional = true }
 
 [dev-dependencies]
 ed25519-dalek.workspace = true

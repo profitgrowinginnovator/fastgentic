@@ -21,12 +21,12 @@ jobs:
       - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
       - name: Check scoped model and value-secret provider contracts
         run: |
-          cargo clippy --locked -p fastgentic-provider-contracts -p fastgentic-model-adapter-provider --all-targets -- -D warnings
+          cargo clippy --locked -p fastgentic-provider-contracts -p fastgentic-model-adapter-provider -p fastgentic-envelope-key-provider --all-targets -- -D warnings
           cargo test --locked -p fastgentic-provider-contracts --lib
       - name: Check real scoped development secret storage and CLI processes
         run: |
-          cargo clippy --locked -p fastgentic-local-values -p fastgentic-value-secrets --all-targets -- -D warnings
-          cargo test --locked -p fastgentic-local-values -p fastgentic-value-secrets
+          cargo clippy --locked -p fastgentic-local-values -p fastgentic-value-secrets --features fastgentic-value-secrets/signed-key-route --all-targets -- -D warnings
+          cargo test --locked -p fastgentic-local-values -p fastgentic-value-secrets --features fastgentic-value-secrets/signed-key-route
           cargo test --locked -p fastgentic --test local_values_cli --test local_configuration_cli
       - name: Check the genuine native Rig boundary against local protocol fixtures
         run: |

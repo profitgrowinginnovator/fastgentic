@@ -1,7 +1,9 @@
 //! Native Vault JWT bootstrap. Assertion delivery and Vault's issuer/audience/
 //! subject policies are operator-owned; no assertion enters a worker or SQL.
+mod projected;
 use crate::{Envelope, Error, Grant, Operation, VaultTransit, wipe_strings};
 use fastgentic_provider_contracts::{identifier, value_secrets::Metadata};
+pub use projected::ProjectedAssertion;
 use std::time::{Duration, Instant};
 use zeroize::Zeroizing;
 

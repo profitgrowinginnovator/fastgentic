@@ -1075,6 +1075,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastgentic-envelope-key-provider"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "fastgentic-provider-contracts",
+ "httparse",
+ "rustls",
+ "serde",
+ "serde_json",
+ "wit-bindgen 0.64.0",
+ "zeroize",
+]
+
+[[package]]
 name = "fastgentic-host"
 version = "0.1.0"
 dependencies = [
@@ -1260,6 +1274,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "zeroize",
 ]
 
 [[package]]
@@ -1340,6 +1355,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "tokio-util",
  "zeroize",
 ]
 

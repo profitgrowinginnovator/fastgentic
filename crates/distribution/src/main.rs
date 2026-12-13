@@ -71,6 +71,11 @@ enum Action {
         entropy_archive: PathBuf,
         output: PathBuf,
     },
+    /// Build the internal envelope-key provider with the existing audited P3 entropy binding.
+    BuildEnvelopeKey {
+        entropy_archive: PathBuf,
+        output: PathBuf,
+    },
     /// Admit one adequate-memory native website job with a run-specific label.
     RunIsolatedWebsiteGate {
         run_id: u64,
@@ -324,6 +329,10 @@ fn main() -> Result<()> {
             entropy_archive,
             output,
         } => vault_build::build(&entropy_archive, &output),
+        Action::BuildEnvelopeKey {
+            entropy_archive,
+            output,
+        } => vault_build::build_envelope(&entropy_archive, &output),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,

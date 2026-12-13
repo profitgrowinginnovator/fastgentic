@@ -19,6 +19,21 @@ pub fn permission(scope: &Scope, name: &str) -> Result<String, Error> {
         hex::encode(ring::digest::digest(&ring::digest::SHA256, &encoded).as_ref())
     ))
 }
+/// Administrative authority never implies runtime value or signing-key access.
+pub fn admin_permission(
+    scope: &Scope,
+    name: &str,
+    operation: fastgentic_provider_contracts::value_secrets::AdminOperation,
+) -> Result<String, Error> {
+    scope.validate().map_err(|_| Error::InvalidInput)?;
+    identifier(name).map_err(|_| Error::InvalidInput)?;
+    let encoded = serde_json::to_vec(&("fastgentic.value-secret.admin.v1", scope, name, operation))
+        .map_err(|_| Error::InvalidInput)?;
+    Ok(format!(
+        "value-secret:admin:{}",
+        hex::encode(ring::digest::digest(&ring::digest::SHA256, &encoded).as_ref())
+    ))
+}
 fn now() -> Result<u64, Error> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -41,6 +56,31 @@ pub(crate) struct Lease {
     deadline: Instant,
 }
 impl Lease {
+    pub(crate) fn checked_permissions(
+        actor: &str,
+        scope: &Scope,
+        expected: &[String],
+        reply: serde_json::Value,
+    ) -> Result<Self, Error> {
+        let first = expected
+            .first()
+            .filter(|_| expected.len() <= 64)
+            .ok_or(Error::Denied)?;
+        let granted = reply["scopes"]
+            .as_array()
+            .filter(|scopes| scopes.len() <= 128)
+            .ok_or(Error::Denied)?;
+        if expected.iter().any(|expected| {
+            expected.is_empty()
+                || expected.len() > 256
+                || !granted
+                    .iter()
+                    .any(|scope| scope.as_str() == Some(expected.as_str()))
+        }) {
+            return Err(Error::Denied);
+        }
+        Self::checked_permission(actor, scope, first, reply)
+    }
     pub(crate) fn checked(
         actor: &str,
         scope: &Scope,
@@ -113,6 +153,22 @@ mod tests {
         };
         let allowed = permission(&scope, "model-key").unwrap();
         assert!(allowed.len() < 256);
+        let admin = admin_permission(
+            &scope,
+            "model-key",
+            fastgentic_provider_contracts::value_secrets::AdminOperation::List,
+        )
+        .unwrap();
+        assert_ne!(allowed, admin);
+        assert_ne!(
+            admin,
+            admin_permission(
+                &scope,
+                "model-key",
+                fastgentic_provider_contracts::value_secrets::AdminOperation::Update
+            )
+            .unwrap()
+        );
         let reply = json!({"contract_version":1,"actor":"native-model","tenant":"firm-a","scopes":[allowed],"expires_unix_ms":now().unwrap()+60_000});
         Lease::checked("native-model", &scope, "model-key", reply.clone())
             .unwrap()

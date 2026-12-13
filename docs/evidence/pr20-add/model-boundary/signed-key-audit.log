@@ -1,0 +1,12 @@
+      Loaded 1641 security advisories (from /Users/maarten/.cargo/advisory-db)
+warning: couldn't open crates.io index: I/O operation failed: failed to obtain lock file '/Users/maarten/.cargo/.package-cache'
+    Scanning Cargo.lock for vulnerabilities (487 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+
+warning: 1 allowed warning found

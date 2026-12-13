@@ -65,6 +65,21 @@ impl<'a> Identity<'a> {
         let required = permission(&scope, &name).unwrap();
         let model_permission =
             fastgentic_value_secrets::model::permission(&scope, "model.review", "review").unwrap();
+        let admin_permissions: Vec<String> = [
+            fastgentic_provider_contracts::value_secrets::AdminOperation::Add,
+            fastgentic_provider_contracts::value_secrets::AdminOperation::Update,
+            fastgentic_provider_contracts::value_secrets::AdminOperation::Remove,
+            fastgentic_provider_contracts::value_secrets::AdminOperation::List,
+        ]
+        .into_iter()
+        .map(|operation| {
+            fastgentic_value_secrets::identity::admin_permission(&scope, &name, operation).unwrap()
+        })
+        .collect();
+        let max_grants: Vec<String> = [required.clone(), model_permission.clone()]
+            .into_iter()
+            .chain(admin_permissions.iter().cloned())
+            .collect();
         let actor = "native-secret-service";
         let template =
             json!({"tenant":scope.tenant,"actor":actor,"grants":[required,model_permission]})
@@ -121,7 +136,7 @@ impl<'a> Identity<'a> {
             "ca.der",
             CertificateDer::from_pem_slice(ca).unwrap().as_ref(),
         );
-        write(files.path(),"config.json",json!({"endpoint":address,"server_name":"localhost","issuer":format!("{base}/v1/identity/oidc"),"audience":role["data"]["client_id"],"subject":subject,"actor":actor,"tenant":scope.tenant,"max_grants":[required,model_permission]}).to_string().as_bytes());
+        write(files.path(),"config.json",json!({"endpoint":address,"server_name":"localhost","issuer":format!("{base}/v1/identity/oidc"),"audience":role["data"]["client_id"],"subject":subject,"actor":actor,"tenant":scope.tenant,"max_grants":max_grants}).to_string().as_bytes());
         let key = SigningKey::from_bytes(&[93; 32]);
         let kernel = Kernel::new(
             [(
@@ -141,7 +156,7 @@ impl<'a> Identity<'a> {
             },
         )
         .unwrap();
-        let scopes: std::collections::BTreeSet<String> = [
+        let mut scopes: std::collections::BTreeSet<String> = [
             "invoke:identity".into(),
             "identity:validate".into(),
             "fs:identity".into(),
@@ -150,6 +165,7 @@ impl<'a> Identity<'a> {
             model_permission,
         ]
         .into();
+        scopes.extend(admin_permissions);
         super::signed_sql::register(
             &kernel,
             &key,
@@ -234,7 +250,22 @@ impl<'a> Identity<'a> {
         )
         .await;
     }
+    pub async fn permissions(&self, permissions: &[String]) {
+        let template =
+            json!({"tenant":self.scope.tenant,"actor":self.principal.actor,"grants":permissions})
+                .to_string();
+        super::admin(
+            self.client,
+            self.base,
+            self.root,
+            "identity/oidc/role/fastgentic-values",
+            json!({"key":"fastgentic-values","ttl":"300s","template":template}),
+        )
+        .await;
+        self.issue().await;
+    }
     pub async fn authorize(&self, request: Value) -> Result<Value, Error> {
+        let requested = request["scopes"].as_array().cloned().unwrap_or_default();
         match self
             .kernel
             .invoke(
@@ -248,7 +279,16 @@ impl<'a> Identity<'a> {
             .await
         {
             StepResult::Completed(bytes) => {
-                serde_json::from_slice(&bytes).map_err(|_| Error::Integrity)
+                let reply: Value = serde_json::from_slice(&bytes).map_err(|_| Error::Integrity)?;
+                let granted = reply["scopes"].as_array().cloned().unwrap_or_default();
+                if requested.iter().any(|scope| !granted.contains(scope)) {
+                    eprintln!(
+                        "identity fixture: requested authority absent from verified projection (requested={}, granted={})",
+                        requested.len(),
+                        granted.len()
+                    );
+                }
+                Ok(reply)
             }
             StepResult::Failed(f) if f.code == ErrorCode::Denied => Err(Error::Denied),
             _ => Err(Error::Unavailable),

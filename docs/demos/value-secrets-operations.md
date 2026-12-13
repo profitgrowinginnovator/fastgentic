@@ -3,7 +3,7 @@
 This describes the implemented envelope and signed SQL profiles in the model,
 configuration and secrets bundle. Real two-process SQLite/PostgreSQL cache
 coherence and signed OIDC expiry/revocation are qualified. Public CLI backend
-selection and automatic production workload-token delivery remain in progress.
+selection and packaged production deployment remain in progress.
 Cold SQLite/PostgreSQL and persistent Vault file-backend restore are qualified
 in disposable local fixtures. Production deployment qualification remains open.
 
@@ -35,8 +35,12 @@ conservatively from login start. Expired sessions fail closed. Revocation remain
 enforced by Vault on unwrap. Signature/subject refusal, revocation, expiry and
 fresh-assertion reauthentication pass against real disposable TLS Vault; see the
 [workload qualification](../evidence/pr20-add/model-boundary/workload-jwt.md).
-The assertion issuer/delivery, automatic production identity renewal and packaged
-CLI/adapter selection must still be integrated and qualified by the deployment.
+On Unix, `workload::ProjectedAssertion` can read an operator-projected private JWT
+file afresh for each login. It supports atomic file replacement or symlink
+rotation inside its bound root, rejects unsafe permissions and escapes, and
+fails closed when a replacement is missing or malformed. Configure the issuer
+and projection outside Fastgentic; this reader does not mint or renew assertions.
+Windows ACL delivery and packaged CLI/adapter selection remain unqualified.
 The disposable test's dev root token is fixture setup only. Do not use a Vault
 dev server or root token for an application deployment.
 
@@ -51,12 +55,30 @@ advances the record revision while preserving value version, nonce, ciphertext
 and authenticated metadata. Record progress by row and committed revision so a
 stopped migration can resume without assuming every row changed.
 
+With the optional `signed-key-route` feature, trusted native deployment code can
+construct `KeyRoute::from_signed_provider` from trust roots, the signed
+envelope-key artifact/release, `SignedKeyBinding` and the Vault CA. Attach it with
+`VaultTransit::with_key_route`. Use only the isolated loader: application workers
+and durable effect journals must never carry raw data keys or these credentials.
+The loader mounts a private, read-only credential slot for one bounded operation
+at a time and cancels/cleans up on drop. Failure cannot select native HTTP as a
+fallback. The signed binding must explicitly grant each key, record and operation.
+
+Secret administration uses independent add/update/remove/list identity
+permissions. `records::StoreBinding::mutate_with_identity` authorizes before
+preparing encryption, applies transactional revision checks, and distinguishes
+an applied receipt, CAS conflict, known rejection and uncertain write.
+`list_with_identity` returns bounded metadata pages for explicitly granted names.
+Neither administrator permission nor a secret reference grants runtime unwrap.
+
 For actual secret-value rotation, first coordinate the external credential's
 validity window. Encrypt the replacement with fresh randomness, advance its value
 version and commit using exact current record/value revisions. Dependent clients
 must discard the old credential and reconnect. The required multi-instance
-invalidation behavior remains an open acceptance gate; do not promise immediate
-revocation from this storage slice. Removal commits a tombstone and an atomic
+invalidation behavior is qualified with two independent runtime processes and
+dropped/duplicate events: every read checks the primary revision, even on a
+cache hit. Network partitions fail closed; do not promise immediate revocation
+at an already-connected external service. Removal commits a tombstone and an atomic
 metadata audit event rather than erasing the revision history.
 
 ## Backup, restore and key retention

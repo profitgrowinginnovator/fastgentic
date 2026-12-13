@@ -55,3 +55,9 @@ For each deployment of new functionality, increment the last numeric component o
 Publish each new functionality release to crates.io through the required release qualification gates so `cargo binstall fastgentic` discovers it. A GitHub-only preview is not a crates.io release. If a gate or credential blocks Cargo publication, report that precisely and do not claim the new version is available through crates.io. Preserve release gates rather than bypassing them.
 
 Finish the current `0.3.0` release repair as one delivery bundle. Implement PR-20-add-2, PR-20-add-3, PR-20-add-4 and PR-20-add-5 incrementally as the next unified model/configuration/secrets bundle on its own branch, continuing useful work while release CI runs. Increment the patch version for each deployed functionality bundle, rather than for every milestone file or commit.
+
+The unified PR-20 addenda bundle targets `0.3.1`. Finish and qualify all remaining
+addenda before that release, then align the manifest, lockfile, install metadata,
+GitHub assets/tag and crates.io publication. Keep completed brief moves visible
+in the user's primary workspace as well as the feature checkout; verify that a
+local brief has no changed requirements before synchronizing its archive move.

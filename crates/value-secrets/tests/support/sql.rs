@@ -304,17 +304,88 @@ pub async fn qualify(
         .await,
     );
     assert_eq!(result["version"], 1);
-    let added = value(
+    if let Some(identity) = identity {
+        use fastgentic_value_secrets::records::admin::{Change, Outcome};
+        let denied = binding
+            .mutate_with_identity(
+                (&admin, actor),
+                (name, AdminOperation::Add),
+                || async { panic!("runtime identity prepared an admin write") },
+                |_| async { panic!("runtime identity dispatched an admin write") },
+                |request| identity.authorize(request),
+            )
+            .await;
+        assert_eq!(
+            denied,
+            Outcome::Rejected {
+                code: fastgentic_value_secrets::Error::Denied
+            }
+        );
+        let required = fastgentic_value_secrets::identity::admin_permission(
+            &first.metadata.scope,
+            name,
+            AdminOperation::Add,
+        )
+        .unwrap();
+        identity.permissions(&[required]).await;
+        let applied = binding
+            .mutate_with_identity(
+                (&admin, actor),
+                (name, AdminOperation::Add),
+                || async {
+                    Ok(Change::Add {
+                        envelope: first.clone(),
+                    })
+                },
+                |request| async {
+                    Ok(value(
+                        invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                |request| identity.authorize(request),
+            )
+            .await;
+        assert_eq!(
+            applied,
+            Outcome::Applied {
+                record: fastgentic_value_secrets::records::RecordMetadata {
+                    name: name.clone(),
+                    record_revision: 1,
+                    value_version: 1,
+                    state: State::Present
+                }
+            }
+        );
+        identity.lifetime("300s").await;
+    } else {
+        let added = value(
+            invoke(
+                &kernel,
+                &store,
+                tenant,
+                scopes.clone(),
+                binding.add(&admin, actor, first).unwrap(),
+            )
+            .await,
+        );
+        assert_eq!(added["results"][0]["rows"], json!([[1, 1, "present"]]));
+    }
+    let listed = value(
         invoke(
             &kernel,
             &store,
             tenant,
             scopes.clone(),
-            binding.add(&admin, actor, first).unwrap(),
+            binding.list(&admin, actor, "").unwrap(),
         )
         .await,
     );
-    assert_eq!(added["results"][0]["rows"], json!([[1, 1, "present"]]));
+    let page = binding.listed(&admin, actor, "", &listed).unwrap();
+    assert_eq!(page.records.len(), 1);
+    assert_eq!(page.records[0].name, *name);
+    assert_eq!(page.records[0].record_revision, 1);
+    assert_eq!(page.records[0].value_version, 1);
+    assert!(!serde_json::to_string(&page).unwrap().contains("ciphertext"));
     let duplicate = value(
         invoke(
             &kernel,
@@ -359,6 +430,57 @@ pub async fn qualify(
         .unwrap();
     assert_eq!(resolved.as_slice(), plaintexts[0].as_bytes());
     if let Some(identity) = identity {
+        assert!(matches!(
+            binding
+                .list_with_identity(
+                    &admin,
+                    actor,
+                    "",
+                    |_| async { panic!("runtime read authority reached admin enumeration SQL") },
+                    |request| identity.authorize(request)
+                )
+                .await,
+            Err(fastgentic_value_secrets::Error::Denied)
+        ));
+        let list_permission = fastgentic_value_secrets::identity::admin_permission(
+            &first.metadata.scope,
+            name,
+            AdminOperation::List,
+        )
+        .unwrap();
+        identity.permissions(&[list_permission]).await;
+        let page = binding
+            .list_with_identity(
+                &admin,
+                actor,
+                "",
+                |request| async {
+                    Ok(value(
+                        invoke(&kernel, &store, tenant, scopes.clone(), request).await,
+                    ))
+                },
+                |request| identity.authorize(request),
+            )
+            .await
+            .unwrap();
+        assert_eq!(page.records.len(), 1);
+        assert_eq!(page.records[0].name, *name);
+        assert!(matches!(
+            binding
+                .resolve_with_identity(
+                    actor,
+                    name,
+                    (&runtime, &decryption),
+                    (vault.0, || panic!(
+                        "metadata admin requested a value credential"
+                    )),
+                    |_| async { panic!("metadata admin reached runtime value SQL") },
+                    |request| identity.authorize(request)
+                )
+                .await,
+            Err(fastgentic_value_secrets::Error::Denied)
+        ));
+        identity.lifetime("300s").await;
         if let Some(workload) = workload {
             // The preceding static-token read warmed the ciphertext cache.
             // Both reads must still perform signed authorization and fresh JWT
