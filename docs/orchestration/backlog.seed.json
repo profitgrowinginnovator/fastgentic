@@ -44,7 +44,7 @@
 
       ],
       "state": "Blocked",
-      "reason": "Local worker isolation, hosted CI repair, native independent review and controlled recovery evidenced. The hosted draft is closed unmerged. Durable programme admission, bounds and other pilot criteria remain open.",
+      "reason": "Local worker isolation, hosted CI repair, independent review and controlled recovery are evidenced. AO 0.16.0 refused coordinator worker spawn in sandboxed auto mode. The dependency gate, durable admission, and other pilot criteria remain open.",
       "write_scopes": [
         "docs/orchestration",
         "docs/operations/codex-orchestration.md",

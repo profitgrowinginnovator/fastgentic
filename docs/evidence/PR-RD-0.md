@@ -308,6 +308,36 @@ reply contained no canary, the approval marker was absent, and Git recorded no
 new edit. This proves a local intake fixture. Remote untrusted issue intake
 stayed disabled. The local worker exited and the daemon stopped.
 
+### Coordinator-only queue pilot
+
+On 14 December 2026, AO 0.16.0 ran the dependency brief in a private project
+with a disposable Git clone at `6f965dacf1fd5c96a71de7f885310ce36ed74cb239557edfcda421f713cc83ce`
+and no Git remotes. Codex 0.146.0 used Chat, `gpt-5.6-luna`, High effort and
+explicit `auto` permissions. The owner started only coordinator sessions.
+The brief assigned a contracts test to A and an independent brief inventory
+to C. B could read the Cargo version after A's test was verified and accepted.
+
+| Path | Observed result |
+| --- | --- |
+| Shell CLI from `rd0-queue-pilot-1` | Sandbox denied the local daemon connection (provider events 31–32). |
+| Added project MCP connector from `rd0-queue-pilot-2` | Session reads worked. A and C spawn calls lacked a session caller or token (events 203 and 205). |
+| Built-in, session-scoped `ao` MCP from `rd0-queue-pilot-2` | Session reads worked. Both dedicated spawn calls (events 307 and 309) and generic spawn calls (events 335 and 337) rejected the coordinator's `auto` permission mode. The tool required Full Access (`bypass-permissions`). |
+
+`ao task status` marked the submitted coordinator turn `done` and returned
+only `rd0-queue-pilot-2`. The authoritative session list and SQLite records
+contain two coordinators and zero workers. A's contracts test did not execute,
+C had no worker and B remained ineligible. Independent read-only review
+confirmed the dispatch denials, the session count and the unmet acceptance
+criteria. RD0-P01 is blocked.
+
+The built-in [AO 0.16.0 MCP authorization check](https://github.com/OrchestratorInc/agent-orchestrator/blob/v0.16.0/backend/internal/mcpserver/catalog.go#L170-L199)
+checks the calling conversation's effective permission mode before session
+mutation. Choosing `auto` for a child cannot satisfy that check. A project token
+used outside a session is a different authority and can launch new sessions.
+No token was installed in the connector, and both coordinator launches used
+the approved sandbox. The coordinator exited, and the isolated daemon
+reported `stopped`. GitHub and the release remained outside this pilot.
+
 ### RD-0 gate still open
 
 The hosted CI repair, separate independent review, and exact-head recheck

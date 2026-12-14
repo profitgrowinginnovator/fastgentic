@@ -6,26 +6,28 @@
       "id": "RD0-P01",
       "name": "dependency-gate",
       "brief_sha256": "c2ee095fbb28c55dd051b7adaf478c32e9bb05e8f9bc6f7d859b9f351705902d",
-      "state": "Not run",
+      "state": "Blocked",
       "required_observed_result": "B waits for actual accepted A; unrelated C progresses",
-      "vendor_version": null,
-      "config_sha256": null,
-      "base": null,
-      "head": null,
-      "task_id": null,
+      "vendor_version": "0.16.0",
+      "config_sha256": "96fdceeeb95372cd7574eeeb53b69f8432043d0273cbdc2cafffcb993a06e9eb",
+      "base": "6f965dacf1fd5c96a71de7f885310ce36ed74cb239557edfcda421f713cc83ce",
+      "head": "6f965dacf1fd5c96a71de7f885310ce36ed74cb239557edfcda421f713cc83ce",
+      "task_id": "rd0-queue-pilot-2:ba5ac5d4-9380-46bd-ab27-78c2ae82a712",
       "worker_id": null,
-      "started_at_utc": null,
-      "completed_at_utc": null,
-      "command": null,
+      "started_at_utc": "2026-12-14T10:21:05.680367Z",
+      "completed_at_utc": "2026-12-14T10:25:17.568842Z",
+      "command": "ao task start <dependency brief> --project rd0-queue-pilot --wait --timeout 35s --json",
       "exit_status": null,
       "observed_transitions": [
-
+        "Coordinator received the brief. The added MCP connector lacked a session caller.",
+        "The built-in MCP refused the A and C spawn attempts under auto permissions.",
+        "The coordinator turn completed with zero worker sessions. B remained ineligible."
       ],
       "artifacts": [
-
+        "docs/evidence/PR-RD-0.md#coordinator-only-queue-pilot"
       ],
-      "reviewer": null,
-      "notes": "Native subagent preflight and baseline tests do not qualify this vendor case"
+      "reviewer": "independent read-only queue evidence review",
+      "notes": "Built-in MCP events 307, 309, 335 and 337 refused session spawn. No worker started or ran a command."
     },
     {
       "id": "RD0-P02",

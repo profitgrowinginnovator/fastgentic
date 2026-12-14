@@ -84,6 +84,13 @@ to orchestrator, worker and reviewer startup. Keep the daemon loopback-only. Nev
 8. The CLI's full JSON configuration path can silently ignore unknown fields.
    Validate effective configuration through the strict supported API; do not
    invent effort, tracker or permissions keys. Never expose credential values.
+9. AO 0.16.0 accepted a task for an `auto` Chat coordinator but refused native
+   worker spawn through its built-in MCP. The tool requires Full Access on the
+   calling coordinator. Keep the verified sandbox and treat autonomous worker
+   dispatch as blocked. `ao task status` can report `done` for the coordinator
+   turn alone. Verify actual session IDs, parent linkage, worker execution
+   results, and prerequisite acceptance before treating a queue as advanced.
+   See the [coordinator-only pilot](../evidence/PR-RD-0.md#coordinator-only-queue-pilot).
 
 ## Backlog and resource policy
 
