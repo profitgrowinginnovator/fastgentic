@@ -575,6 +575,9 @@ async fn authenticated_stream_wire_preserves_partial_trace_and_checks_identity_b
         assert!(size <= 1024 * 1024);
         let mut bytes = vec![0; size];
         socket.read_exact(&mut bytes).await.unwrap();
+        if bytes.len() > 1024 * 1024 {
+            panic!("oversized streaming fixture reply");
+        }
         let reply: StreamReply = rig_core::serde_json::from_slice(&bytes).unwrap();
         reply.validate(&scope, "review").unwrap();
         match (scenario, reply) {

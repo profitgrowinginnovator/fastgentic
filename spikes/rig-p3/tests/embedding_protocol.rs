@@ -369,6 +369,9 @@ async fn authenticated_embedding_route_refreshes_profile_before_credentials_and_
         assert!(length < 8192);
         let mut bytes = vec![0; length];
         socket.read_exact(&mut bytes).await.unwrap();
+        if bytes.len() > 8192 {
+            panic!("oversized embedding fixture reply");
+        }
         let reply: EmbeddingReply = rig_core::serde_json::from_slice(&bytes).unwrap();
         match scenario {
             0 => {

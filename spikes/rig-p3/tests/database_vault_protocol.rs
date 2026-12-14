@@ -379,6 +379,9 @@ async fn real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens() 
             assert!(size <= 1024 * 1024);
             let mut bytes = vec![0; size];
             stream.read_exact(&mut bytes).await.unwrap();
+            if bytes.len() > 1024 * 1024 {
+                panic!("oversized Vault fixture reply");
+            }
             rig_core::serde_json::from_slice::<ChatReply>(&bytes).unwrap()
         };
         let (served, result) = tokio::join!(serving, calling);

@@ -289,6 +289,9 @@ async fn structured_wire_enforces_named_schema_and_own_grant_before_lookup() {
         let mut bytes = vec![0; size];
         stream.read_exact(&mut bytes).await.unwrap();
         assert!(!String::from_utf8_lossy(&bytes).contains("private-invalid-content"));
+        if bytes.len() > 65536 {
+            panic!("oversized structured fixture reply");
+        }
         let reply: StructuredReply = rig_core::serde_json::from_slice(&bytes).unwrap();
         match (scenario, reply) {
             (

@@ -99,6 +99,9 @@ async fn chat_only_database_wire_refuses_other_modes_before_the_backend() {
             assert!(size < 1024);
             let mut bytes = vec![0; size as usize];
             stream.read_exact(&mut bytes).await.unwrap();
+            if bytes.len() > 1024 {
+                panic!("oversized database fixture reply");
+            }
             let reply: Value = rig_core::serde_json::from_slice(&bytes).unwrap();
             assert_eq!(reply["kind"], "rejected");
             assert_eq!(reply["code"], expected);
@@ -320,6 +323,9 @@ async fn database_profiles_reauthorize_refresh_and_share_inference_deadline() {
             assert!(size <= 1024 * 1024);
             let mut bytes = vec![0; size];
             stream.read_exact(&mut bytes).await.unwrap();
+            if bytes.len() > 1024 * 1024 {
+                panic!("oversized database fixture reply");
+            }
             rig_core::serde_json::from_slice::<ChatReply>(&bytes).unwrap()
         };
         let (served, outcome) = tokio::join!(serving, calling);
