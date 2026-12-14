@@ -1,5 +1,9 @@
 # Start a Fastgentic demo
 
+This page is for prepared websites. For a small JSON application that builds
+and runs without a model or website download, use the [offline application
+tutorial](../tutorials/deterministic-flow.md) first.
+
 The prepared websites use Fastgentic 0.3.0 on Apple Silicon macOS. Use a Chromium-based browser for document signing. The CLI itself has native installers for macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Install the CLI

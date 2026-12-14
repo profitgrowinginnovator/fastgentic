@@ -1,5 +1,10 @@
 # Authoring and operating prepared demos
 
+New to Fastgentic? Start with the [tutorial map](../tutorials/README.md). It
+separates the offline signed Travel flow from the prepared websites and
+the source-checkout workflows for models, retrieval, human work and records.
+For a prepared website, follow the [demo setup](getting-started.md).
+
 The five prepared websites are qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
 
 ## Author a consumer
