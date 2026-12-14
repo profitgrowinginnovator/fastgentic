@@ -60,9 +60,22 @@
     },
     {
       "kind": "orphan_assets",
-      "status": "unmeasured",
-      "evidence": [],
-      "finding": "RD-2 does not infer orphan status from filenames. A future asset-retirement pass must trace references from manifests, build recipes, tests, release packages, and documentation before proposing removal."
+      "status": "bounded_reference_check",
+      "evidence": [
+        "examples/house-buying/portal/app.jsx",
+        "examples/house-buying/portal/willow-avenue.jpg",
+        "examples/house-buying/portal/legal-browser-check.mjs",
+        "examples/house-buying/buyerlegal/documents/original.docx",
+        "examples/house-buying/buyerlegal/documents/reviewed.docx",
+        "examples/house-buying/demo.json",
+        "examples/travel/demo.json",
+        "examples/demo-models/all-minilm-22m.manifest",
+        "examples/demo-models/gemma3-latest.manifest",
+        "examples/demo-models/blobs/sha256-548455b7265836afeea130cfc8919fa3311af2a55b9fec3cbd04e811bb600ee8",
+        "examples/demo-models/blobs/sha256-b6ae5839783f2ba248e65e4b960ab15f9c4b7118db285827dba6cba9754759e2",
+        "scripts/demos/model-metadata.mjs"
+      ],
+      "finding": "At the admission commit, the three tracked example images and DOCX files and both demo-model manifests each have a positive reference. The House Buying portal imports the listing photo and its browser test uses both DOCX files. The House Buying and Travel demo manifests select the model metadata; their config digests resolve to both retained blobs read and verified by the metadata loader. A wider trace of dynamic assets and release packages remains a retirement gate."
     },
     {
       "kind": "variant_level_launch_map",

@@ -71,10 +71,11 @@
           "paths": [
             "examples/house-buying/demo.json",
             "scripts/demos/conveyancing-source.mjs",
-            "scripts/demos/catalog.json"
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
           ],
           "commands": [
-            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/house-buying/demo.json",
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/house-buying/demo.json",
             "fastgentic demo run house-buying"
           ]
         },
@@ -164,10 +165,11 @@
           "paths": [
             "examples/travel/demo.json",
             "scripts/demos/travel-source-package.mjs",
-            "scripts/demos/catalog.json"
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
           ],
           "commands": [
-            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/travel/demo.json",
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/travel/demo.json",
             "fastgentic demo run travel"
           ]
         },
@@ -335,10 +337,14 @@
           ],
           "commands": [
             "fastgentic init trip --example travel",
+            "cd trip",
             "fastgentic build application.json -o application.wasm",
             "fastgentic run application.wasm --profile local",
-            "fastgentic invoke travel.choose --input choose-flight.json"
-          ]
+            "fastgentic invoke travel.open_case --input case.json",
+            "fastgentic invoke travel.choose --input choose-flight.json",
+            "fastgentic invoke travel.case_status --input lookup.json"
+          ],
+          "instructions": "Run the invoke commands in another terminal in the same trip directory while the local service is running."
         }
       ],
       "services": {
@@ -402,10 +408,11 @@
           "paths": [
             "examples/network/demo.json",
             "scripts/demos/network.mjs",
-            "scripts/demos/catalog.json"
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
           ],
           "commands": [
-            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/network/demo.json",
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/network/demo.json",
             "fastgentic demo run network"
           ]
         },
@@ -569,10 +576,11 @@
           "paths": [
             "examples/invoice/demo.json",
             "scripts/demos/invoice.mjs",
-            "scripts/demos/catalog.json"
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
           ],
           "commands": [
-            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/invoice/demo.json",
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/invoice/demo.json",
             "fastgentic demo run invoice"
           ]
         },
@@ -748,8 +756,10 @@
           "commands": [
             "node examples/build.mjs mcp-server",
             "node examples/invoice/serve-mcp.mjs demo-mcp-server",
+            "cd demo-mcp-server",
             "node ../examples/invoice/mcp-client.mjs"
-          ]
+          ],
+          "instructions": "Run the printed service and invocation commands in separate terminals inside demo-mcp-server before starting the MCP client. See the repository examples guide for the source build prerequisites."
         }
       ],
       "services": {
@@ -1383,10 +1393,11 @@
           "paths": [
             "examples/explorer/demo.json",
             "scripts/demos/explorer.mjs",
-            "scripts/demos/catalog.json"
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
           ],
           "commands": [
-            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@main:examples/explorer/demo.json",
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/explorer/demo.json",
             "fastgentic demo run explorer"
           ]
         },
