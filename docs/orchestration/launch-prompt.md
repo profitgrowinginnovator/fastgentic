@@ -6,17 +6,14 @@ WORKFLOW.md, ORCHESTRATION.md and the assigned canonical brief. Verify their
 recorded hashes and the actual GitHub base/head, pending PRs, task leases,
 worktrees, installed vendor/Codex versions and resource headroom.
 
-Start by reconciling RD-0. Orchestrator.inc 0.16.0 has been installed through
-Homebrew with owner approval. The local pilot ran two isolated Codex Chat
-workers and recovered a session after a controlled daemon restart. Hosted CI,
-vendor review and the live programme tracker are pending. RD-1–16 wait for accepted RD-0 evidence.
+Start by qualifying the pinned OpenAI Symphony replacement in RD-0. The
+historic Orchestrator.inc result remains in the evidence, and RD-1–16 wait for
+accepted Symphony results. Reconcile GitHub Issues before mapping tasks.
 
-Verify the installed version and choose one supported
-execution mode, force the explicit workspace-write sandbox and qualified
-approval review, keep reviewers independently read-only, and verify high/xhigh
-effort support without changing the model. Disable optional remote telemetry,
-issue auto-intake and any merge/release/deployment automation. Do not assume
-vendor defaults or unverified flags enforce the policy.
+Use the checked-in Symphony workflow with workspace-write, approved sandbox
+and no automatic approval. Use a separate read-only review session. Inspect
+effective App Server settings and keep tracker mutation, protected merges,
+publishing and deployment outside worker authority.
 
 Qualify every case in docs/orchestration/pilot-cases.json through the real
 selected vendor. Bind results to task/session/branch/head/config identifiers and

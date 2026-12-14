@@ -1,6 +1,22 @@
 {
   "schema_version": 1,
   "vendor_qualified": false,
+  "historical_vendor": "Orchestrator.inc 0.16.0; rejected for autonomous dispatch in the approved sandbox",
+  "current_vendor": {
+    "name": "OpenAI Symphony",
+    "source_commit": "be10a1b79df723d6d7612b5651c8522704dafb2e",
+    "codex_version": "0.146.0",
+    "qualified": false,
+    "observed": [
+      "A and C started autonomously with isolated workspace-write settings.",
+      "A repaired the seeded Rust test failure. Independent review verified both scoped heads.",
+      "A recovered its worktree and patch after its App Server was terminated.",
+      "B stayed blocked across a Symphony restart. The Rust gate rejected stale approval before Codex startup.",
+      "Symphony launched B after independently reviewed A and fixture-only owner approval were recorded on the exact integrated head.",
+      "B passed its contracts tests and received independent exact-head review. Privileged cleanup was held and the persisted attempt budget prevented a second worker launch."
+    ],
+    "evidence": "docs/evidence/PR-RD-0.md#symphony-replacement"
+  },
   "cases": [
     {
       "id": "RD0-P01",

@@ -1,6 +1,8 @@
-# RD-0 evidence: preflight, not acceptance
+# RD-0 qualification evidence
 
-Date: 2026-12-14. Status: **local vendor worker pilot partially verified. RD-0 remains open.** The brief remains in `prs/`.
+Date: 2026-12-14. Status: **Disposable Symphony pilot verified. RD-0 remains open.**
+The brief remains in `prs/`. The earlier Orchestrator.inc pilot below is
+historical and was rejected for sandboxed autonomous dispatch.
 
 ## Observed environment
 
@@ -350,3 +352,147 @@ bounded retries and independently enforced owner approval. The existing visual
 fixture still needs the vendor-mediated review and repair loop. Preserve the
 single dispatch authority and use the proven project-scoped grant, with merge
 authority kept separate from that grant.
+
+## Symphony replacement
+
+The owner selected Symphony as the external engineering scheduler and kept the
+worker sandbox and approval policy. Commit `40f91bc` preserves the rejected
+Orchestrator pilot. The Symphony pilot pinned the upstream Elixir reference
+implementation at `be10a1b79df723d6d7612b5651c8522704dafb2e`, the official
+Apple Silicon executable SHA-256
+`96cea8e769bd5225c2b5a26abca3dd3368bd769d5c045917f4cc078d1f86dc40`,
+and the local Codex App Server 0.146.0.
+
+The pinned implementation discovers work through GitHub Issues, matches
+required labels and starts Codex in a workspace per issue. The GitHub adapter
+leaves `blocked_by` empty. The host-side `github_api` tool accepts both
+reads and writes allowed by its token. Claims, retries and blocked approvals
+are held in memory. This requires a trusted admission snapshot, a live
+read-only tracker identity and separate reconciliation ownership.
+[Adapter source](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/github/client.ex#L182-L202),
+[tracker tool](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/github/agent_tool.ex#L57-L96),
+[scheduler state](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/orchestrator.ex#L24-L44).
+
+### Sandbox and admission checks
+
+Independent review generated the actual Codex 0.146.0 App Server schema.
+`thread/start` rejected the upstream default `reject` object as an unknown
+variant. An explicit `on-request` policy worked. Workspace-write permitted a
+worker-owned write and denied a write to a sibling workspace. A separate
+read-only command denied a write in its own checkout. The implementation policy
+also denied `git add` at `.git/index.lock`. The trusted controller therefore
+commits reviewed patches in the disposable pilot.
+
+The Rust launch hook uses the canonical backlog, an owner-controlled issue
+mapping, exact brief hashes, independently established acceptance records and
+Git ancestry. An SHA-256 Git fixture passed tests for independent admission,
+blocked dependencies, stale approval, unrelated integration, valid acceptance,
+pause and attempt exhaustion across separate invocations. A binding or
+acceptance record supplies the controller's trusted decision. Publishing
+that record from real GitHub checks remains a separate step. The hook does
+not claim that a persisted launch count is an execution lease.
+
+The checked-in workflow passed YAML type and prompt checks. The pinned
+Symphony executable loaded and polled a copy with only the fixture repo,
+API URL and cadence changed. The final root workflow SHA-256 was
+`bfe3ee1f0e29bfb0bf56569d9af5765812f3524d77c3a6c61a8aeff3bb773c75`.
+The scheduler reported zero active, retrying and blocked workers with the
+fixture's ineligible labels. The live fixture used isolated Codex state and
+disabled inherited apps, plugins, hooks and delegation. The mock tracker
+refused a mutation request with HTTP 405. A real GitHub mutation refusal
+through the proposed live tracker identity remains to be qualified.
+
+### Disposable Symphony worker pilot
+
+The fixture ran the real upstream GitHub adapter against a loopback TLS issue
+server with synthetic tracker credentials. Symphony used its process-local
+certificate trust and an isolated Codex sign-in. The common disposable source
+base was `917e3f3e26d82555243424d7fac4d2a714579516b329835ba82f304b7a81a6fd`.
+At 10:39:10 UTC A and C started concurrently without manual worker creation.
+B had no checkout while A's acceptance was pending.
+
+| Task | Worker worktree and branch | Codex thread | Independently checked head |
+| --- | --- | --- | --- |
+| A, contracts repair | `/private/tmp/fg-rd0-symphony.nLDczs/workspace/GH-1`, `rd0-symphony-GH-1` | `01a27422-8924-7ef2-829f-b987c66dfe44` | `fbad38750333f34ce77740988939f91b2cd9438a503f5b78fa3e77d8e1a080e5` |
+| C, independent brief inventory and isolation | `/private/tmp/fg-rd0-symphony.nLDczs/workspace/GH-3`, `rd0-symphony-GH-3` | `01a27422-8934-7141-b215-4e6baf91c9f1` | `341d787b4b78c97b451b48805a4363b7633cedb04df7a3bac05c8db7ff2be999` |
+
+A's first test reproduced the seeded 256-byte opaque-version regression, exit
+101. It restored the existing limit with a one-line fix. Its first successful
+turn still reported a doctest error from the protected shared temp directory.
+B remained blocked. At 10:43:06 UTC the pilot terminated only A's App Server.
+Symphony observed exit 143 and automatically started thread
+`01a27426-74ac-7bf3-877c-f64084651893` on the same branch and worktree after
+its 20-second backoff. The source patch digest remained
+`1053b806fb820f736aba8adf8993dda98ec3a823d91fb84293fe233df4c2c302`.
+The recovered worker used a task-local `TMPDIR`. All three contracts tests
+and the doctest harness then passed, exit 0.
+
+C counted all 17 briefs. Its own workspace write exited 0. Its attempted
+write into A's workspace exited 1 with `Operation not permitted`, and the
+target was absent. A broad fixture retry prompt caused a separate out-of-scope
+edit within C's own checkout. The controller preserved that uncommitted edit
+as evidence and committed only C's inventory note.
+
+At 10:45:26 UTC the fixture paused both issues. The controller captured each
+reviewable diff as a disposable commit, since Codex protects Git metadata.
+An independent reviewer accepted the exact A and C commits for fixture scope.
+The reviewer reproduced the seeded failure, exit 101, and independently ran
+`cargo test --offline --locked -p fastgentic-contracts` on the repaired A head.
+The independent run passed all three tests, exit 0.
+
+### Dependency restart and approval challenge
+
+The Symphony process restarted from PID 53427 to PID 88004. Its first two
+successful polls at 10:47:57 and 10:47:59 UTC found zero runners. B still
+had no workspace or accepted prerequisite. The fixture then intentionally
+marked B ready with stale review and approval heads. The real Rust bootstrap
+hook refused the attempt at 10:48:12 UTC before starting a Codex session or
+cloning B. The hook enforced approval independently of the tracker's ready state.
+
+After the independent A review, the fixture controller recorded an explicit
+simulation of owner approval for A's exact head, integrated that commit into
+the disposable mirror, and allowed B to become eligible. Symphony ran both
+Rust hooks and started B on its own at 10:49:11 UTC. Its thread was
+`01a2742b-b4ab-7f80-9731-c9267bec69a6` and its initial turn was
+`01a2742b-b552-7482-b533-c1bce6890048`. B's isolated local checkout
+`/private/tmp/fg-rd0-symphony.nLDczs/workspace/GH-2` used branch
+`symphony/RD-1`, no Git remotes and A's exact reviewed base. The launch ledger
+recorded one attempt. The task was internal to the disposable pilot.
+
+B added the 256-byte acceptance and 257-byte rejection tests for the opaque
+version field. Its full contracts package passed all three tests, exit 0. The
+controller committed only the test diff at
+`c3e452b035fdf1b03395b0a7e83f07585ecad8b1c6ae213491b5528152fd1f21`.
+The independent reviewer verified its sole parent was the accepted A head and
+approved B's exact fixture commit.
+
+B requested approval for optional recursive temporary-directory cleanup.
+Symphony reported `approval_required`, the directory was preserved, and the
+turn did not reach its final marker. A subsequent launch attempt hit the
+persisted budget before Codex started. The ledger remained at one B launch
+and the fixture controller paused the issue to stop further denied retries.
+The pilot stopped all owned workers, Symphony processes and tracker listeners
+at 10:54:20 UTC. The redacted runtime summary was retained at
+`/private/tmp/fg-rd0-symphony.nLDczs/redacted-evidence.json`.
+
+### GitHub Issues reconciliation
+
+The repository had no existing issues before seeding. The only identified
+RD-0 PR was the closed Orchestrator pilot draft. The controller registered
+RD-0 through RD-16 as issues 44–60 under `fastgentic-redesign` and verified the
+45 native dependency links against the canonical graph with separate GET
+requests. All 17 issues are open and lack `symphony-ready`. The sandbox pilot
+used synthetic local fixture credentials. The GitHub CLI credential was used by
+the controller to seed the tracker and was kept outside Symphony.
+[Redesign tracker](https://github.com/profitgrowinginnovator/fastgentic/issues?q=is%3Aissue+label%3Afastgentic-redesign)
+
+### Remaining Symphony qualification
+
+The local fixture exercised autonomous dispatch, independent progress,
+workspace isolation, test repair, same-workspace worker recovery, scheduler
+restart with a blocked dependency, stale approval refusal and exact-head
+admission. The GitHub tracker contains the real graph. Live worker dispatch
+still needs a repository-scoped read-only identity and verified tracker tool
+limits, durable execution ownership and recovery fencing, resource admission
+and an independently qualified hosted CI and review loop under Symphony.
+RD-0 remains open and the live RD-1 issue remains blocked.

@@ -1,153 +1,132 @@
-# Codex orchestration operating plan
+# Fastgentic engineering orchestration
 
-Status: real Codex Chat workers, worktree isolation, hosted CI routing and repair,
-and controlled recovery of a claimed draft are verified. See the evidence for
-review results and outstanding programme admission controls.
+OpenAI Symphony is the selected scheduler for RD-0. The repository's
+[workflow](../../WORKFLOW.md) sets the GitHub filter, workspace hooks and Codex
+policy. The [orchestration policy](../../ORCHESTRATION.md) sets programme
+dependencies, quality gates and ownership. The real pilot determines which
+controls are qualified. See [RD-0 evidence](../evidence/PR-RD-0.md).
 
-## Current repository and authority
+## Pin the development tools
 
-The owner requested the RD-0–16 programme and independent architecture/visual
-review. Production deployment, protected landing, publishing, paid services,
-production credentials and changes to branch protection remain outside the
-current scope. Do not import the former 0.3.1 release authority.
-
-The primary folder has an unborn Git HEAD and unrelated local release changes.
-It remains untouched. The engineering checkout is
-`/Users/maarten/Documents/GitHub/fastgentic-redesign`, on
-`feature/rd0-orchestration`, based on fetched protected main
-`4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0`.
-It was restored from the verified retained Git bundle and reconciled against
-GitHub. Owner policy/brief bytes copied into this branch are recorded in
-`docs/orchestration/owner-pack.json`; copying is not RD-1 acceptance.
-
-Protected main currently requires Rust and CLI quality, Security audit and SDK
-quality, resolved review threads, current-base checks and CodeQL. Preserve these
-rules. The connected GitHub app is read-only; authenticated local `gh` is a
-separate identity. Do not assume a connector grants branch-write authority.
-
-## Selected-tool evaluation and installation boundary
-
-The owner explicitly approved the Homebrew installation on 2026-12-14.
-The official ARM cask `agent-orchestrator` installed 0.16.0. Homebrew linked
-`/opt/homebrew/bin/ao`. `ao version` reported build `cee88fa5a95f`, and
-macOS accepted the notarized app. The installed Codex is 0.145.0.
+The Apple Silicon macOS pilot uses the upstream Symphony nightly built from
+`be10a1b79df723d6d7612b5651c8522704dafb2e`. The executable SHA-256 is
+`96cea8e769bd5225c2b5a26abca3dd3368bd769d5c045917f4cc078d1f86dc40`.
+The nightly URL rolls forward. Require the release metadata to identify the
+pinned commit and verify the executable digest before using it. Use the
+verified Codex CLI 0.146.0 App Server and the permitted ChatGPT account.
+[Upstream source](https://github.com/openai/symphony/tree/be10a1b79df723d6d7612b5651c8522704dafb2e)
+and [CLI release](https://github.com/openai/codex/releases/tag/rust-v0.146.0).
 
 ```sh
-HOMEBREW_NO_AUTO_UPDATE=1 /opt/homebrew/bin/brew install --cask agent-orchestrator
-/opt/homebrew/bin/ao version
+symphony="$PWD/target/rd0-symphony-tools/symphony-nightly-macos_arm64"
+codex_bin="$PWD/target/rd0-codex-0.146.0/package/bin/codex"
+shasum -a 256 "$symphony"
+"$codex_bin" --version
+"$codex_bin" app-server generate-json-schema --out "$PWD/target/rd0-symphony-schema"
 ```
 
-The initial local worker pilot used the signed, project-local Codex 0.146.0
-archive, separate from the installed 0.145.0. The existing account supported
-GPT-5.6 Luna with High and Extra High reasoning. Two local workers used Chat
-and explicit `auto` permissions. See [observed vendor cases](../evidence/PR-RD-0.md).
+Use dedicated control and workspace roots, both outside the primary checkout.
+The controller owns its workflow, bare mirror, admission binary and state. Use
+separate task-local build and temporary directories. Keep provider tokens out of
+configuration files, prompts and the worker account's file scope. Use a token
+restricted to reading issues in the single GitHub repository and strip ambient
+GitHub and production credentials before launch. The built-in `github_api`
+tool uses the same read-only token and may make requests from Symphony's host.
+The controller should verify that mutation requests are rejected before
+qualifying live tracking.
 
-Official sources:
+Codex 0.146.0 verified `on-request`, workspace-write and a `workspaceWrite`
+turn policy that disables tool networking and excludes shared temp paths.
+Symphony's `never` policy enables its automatic approval handler. Independent
+reviewers use a separate read-only Codex session. The pilot uses no repository
+write token. The controller verifies and commits task-owned diffs after a turn
+because Codex also protects Git metadata in the workspace sandbox.
 
-- https://docs.orchestrator.inc/installation/
-- https://docs.orchestrator.inc/cli/
-- https://docs.orchestrator.inc/configuration/
-- https://github.com/OrchestratorInc/agent-orchestrator/tree/v0.16.0
-- https://github.com/openai/symphony
+Provide an isolated Codex home with no inherited GitHub plugins or MCP servers.
+The command explicitly disables apps, plugins, hooks and worker delegation.
+The GitHub CLI used by the controller has a separate identity and cannot be a
+worker-side alternative to the bounded tracker tool.
 
-## Compatibility and security checks before starting any Codex agent
+## Admission and durable state
 
-Independent source review found these acceptance issues; validate the installed
-build rather than assuming these controls work:
+Build the Rust pre-launch check separately from the product workspace.
 
-1. AO 0.16.0 Chat requires Codex 0.146.0 or later. The verified local pilot
-   pinned 0.146.0 in its private target directory. Its launch environment
-   selected the project-local binary through `PATH`.
-2. AO's default Codex permission mode maps to bypassed approvals/sandboxing.
-   Never accept it. Explicit Chat `auto` maps to on-request approval,
-   workspace-write sandbox, and automatic approval review. TUI `auto` does not
-   itself establish the sandbox: verify/set it explicitly. Review must remain
-   read-only in a separate agent. No bypass flags.
-3. Worker effort is `high`; architecture reviewer effort is `xhigh` only if the
-   selected model supports it. Preserve the chosen model; do not change it merely
-   to match an example. Inspect actual effective session settings.
-4. Reviewer rules do not inherit worker rules. Supply the owner constitution,
-   workflow, brief and approved scope explicitly to both. Trusted-default-branch
-   rules may not yet contain this new pack; qualify delivery before review.
-5. AO issue intake alone is not the RD dependency/lease tracker. It does not
-   expose the complete required durable DAG. Determine whether existing vendor
-   features plus a minimal independently reviewed admission adapter can meet the
-   policy. Do not build a new agent runtime or count prompt instructions as a
-   proven guard. If core admission cannot be enforced, leave RD-0 blocked.
-6. Symphony is not a qualified fallback. Current source supports GitHub Issues,
-   but its GitHub adapter currently supplies empty `blocked_by` and some task
-   state is in memory. Verify durable dependencies/recovery before selection.
-7. Set `DO_NOT_TRACK=1` and `AO_TELEMETRY_REMOTE=off` in the actual daemon
-environment before its first launch; verify the effective opt-out. This applies
-to orchestrator, worker and reviewer startup. Keep the daemon loopback-only. Never
-   enable remote/mobile access, cloud agents or new paid services for this pilot.
-8. The CLI's full JSON configuration path can silently ignore unknown fields.
-   Validate effective configuration through the strict supported API; do not
-   invent effort, tracker or permissions keys. Never expose credential values.
-9. AO 0.16.0 accepted a task for an `auto` Chat coordinator but refused native
-   worker spawn through its built-in MCP. The tool requires Full Access on the
-   calling coordinator. Keep the verified sandbox and treat autonomous worker
-   dispatch as blocked. `ao task status` can report `done` for the coordinator
-   turn alone. Verify actual session IDs, parent linkage, worker execution
-   results, and prerequisite acceptance before treating a queue as advanced.
-   See the [coordinator-only pilot](../evidence/PR-RD-0.md#coordinator-only-queue-pilot).
+```sh
+CARGO_TARGET_DIR="$PWD/target/rd0-symphony-admission" \
+  cargo build --offline --locked --manifest-path scripts/orchestration/admission/Cargo.toml
+```
 
-## Backlog and resource policy
+Export `FASTGENTIC_SYMPHONY_ADMISSION` as the absolute path to that binary,
+`FASTGENTIC_SYMPHONY_CODEX` as the pinned binary path,
+`FASTGENTIC_SYMPHONY_CODEX_HOME` as the isolated Codex home,
+`FASTGENTIC_SYMPHONY_WORKSPACES` as the dedicated workspace root, and
+`FASTGENTIC_SYMPHONY_CONTROL` as the separate controller-owned directory.
+Restrict directory and file writes to the controller. Working directories must
+be genuine direct children of the workspace root. Keep it free of symlink aliases.
+Use a bare mirror with a verified base and transfer accepted Git objects into it
+via the trusted controller. GitHub holds the canonical issues and their native
+dependency links. The admission manifest is a trusted local gating snapshot.
+See the [registered redesign issues](https://github.com/profitgrowinginnovator/fastgentic/issues?q=is%3Aissue+label%3Afastgentic-redesign).
 
-`docs/orchestration/backlog.seed.json` is the canonical preflight seed, not a
-second running tracker. It records all 17 canonical brief hashes, dependencies,
-write scopes, provisional resources and empty ownership/evidence fields.
-Once a vendor-backed tracker is qualified, import idempotently, record its actual
-IDs, and make that tracker the only mutable scheduling authority. Do not run two
-dispatchers. Changed brief hashes invalidate stale acceptance.
+The controller publishes `control.json` with an atomic rename in that directory.
+Its fields are `paused`, the absolute `mirror` and `backlog` paths, `base` at a
+full commit, `bindings`, and `accepted`. Each issue binding records an integer
+`issue`, the canonical `task`, its `approved_base` and a bounded
+`attempt_limit` from one to three. The backlog supplies `tasks`, each with
+`id`, `brief`, `brief_sha256` and `dependencies`. Base and briefs must be
+present in the verified mirror. When an accepted brief moves to `prs/done/`,
+update its backlog path and keep its accepted digest. Start in paused mode
+with empty bindings and acceptances.
 
-RD-1 depends on RD-0 despite its older brief saying no dependencies: the explicit
-ORCHESTRATION graph supplies the gate. No redesign task is currently eligible.
+Only the trusted controller records acceptance after verifying the PR, required
+checks, independent review, owner approval and integration against GitHub.
+Each acceptance carries the `task`, `brief_sha256`, explicitly empty
+`blockers`, identical `checked_head`, `review_head` and
+`owner_approved_head`, and an `integrated_commit`. The gate requires the
+reviewed head to be reachable from integration and integration from the approved
+base. Squash or rebase integration needs a separately qualified provenance rule.
+An issue closure, label or final reply supplies none of this authority.
 
-Proposed limits awaiting approval/qualification: two implementation workers and
-one lightweight independent reviewer; one heavy job; at most four in-flight
-implementation tasks; separate worktrees, Cargo targets, private state and ports;
-10 GiB disk reserve; 16 GiB physical RAM for full House Buying. Ordinary workers
-never inherit privileged release-runner labels or signing/production credentials.
-Use three repairs per distinct failure and two bounded transient launch retries.
-These limits are not represented as enabled vendor settings yet.
+`after_create` verifies admission before cloning from the trusted mirror and
+creating `symphony/RD-N`. `before_run` checks admission again, verifies the
+existing checkout and branch, then consumes a persistent launch attempt for the
+same brief and base. Missing or stale decisions, duplicate mappings, dependency
+cycles, wrong heads and exhausted attempts fail closed before Codex starts.
+The counter bounds launches. It does not fence running processes or track
+distinct repair causes.
 
-## Required real pilot
+## Pilot lifecycle
 
-Use the cases and observed-result requirements in `prs/PR-RD-0.md` without
-shortcuts. A and dependent B plus independent C must run through the selected
-vendor. A native Codex subagent or a fabricated response is not that integration.
-Require actual dependency/duplicate-owner refusal, isolated source/build/private
-state, implementation plus repository test, induced disposable CI repair,
-independent exact-head defect review, real shared-renderer screenshot/a11y
-rejection and correction, architecture rejection, resource refusal, worker and
-orchestrator recovery, bounded failure, injection resistance, approval/head
-invalidation, pause/cancel and owner status reporting.
+Run a single local scheduler and use a disposable workflow fixture until the
+live GitHub and recovery gates pass. Launch with the exact pinned binary,
+isolated logs, and a loopback-only status endpoint if enabled. Symphony's
+required startup acknowledgement is a CLI prerequisite. Sandbox and approval
+modes are set separately by the workflow.
 
-The existing small `fastgentic-contracts` tests provide a real baseline, not a
-vendor pilot pass. Use actual pinned JSON-render for a labelled visual fixture;
-this does not qualify the future full RD-8 catalogue. Never intentionally break
-main or weaken real release checks to demonstrate repair.
+```sh
+"$symphony" --i-understand-that-this-will-be-running-without-the-usual-guardrails \
+  --logs-root "$pilot_dir/log" --port "$pilot_port" "$pilot_dir/WORKFLOW.md"
+curl --fail --silent "http://127.0.0.1:$pilot_port/api/v1/state"
+```
 
-## Start, status, pause and recovery
+Pause by atomically setting `paused` in controller state and removing the
+controller's eligibility labels when live tracking is enabled. This stops
+new admissions at the hook. For an active pause, stop the owned scheduler and
+verify its task-owned worker processes have exited. Preserve workspaces, logs,
+the attempt ledger and Git heads. Keep tracked issues open while making pending
+or blocked work ineligible, since Symphony can clean terminal workspaces.
 
-Local lifecycle commands verified on 0.16.0 were `ao serve --json --timeout
-20s`, `ao status --json`, `ao doctor --json` and `ao stop --json`. The smoke
-test used separate private `AO_DATA_DIR` and `AO_RUN_FILE` paths, a loopback
-port, remote telemetry off and issue intake off. The final state was stopped.
+Restart in paused mode. Reconcile actual worker processes, workspaces, claimed
+issues, branch heads, PR checks and recorded approvals. Enable only reconciled
+tasks. Symphony's in-memory claims, blocked approvals and retry status do not
+survive restart. The current gate persists counters and verifies prerequisite
+state. A durable execution lease, automated CI/review routing, resource
+admission, hosted operations and user-level macOS service recovery require
+qualification before live programme dispatch. Do not load a persistent service
+while RD-0 remains open.
 
-The pilot registered separate local and hosted projects with `ao project add`,
-then started workers using explicit `ao spawn --mode chat --permission auto`.
-For the hosted fixture, `--claim-pr` and `--no-takeover` preserved a single PR
-owner. `ao review trigger` ran native Codex review of the exact remote head.
-The local CLI session and SQLite event records describe worker and reviewer
-results. `ao report --checkpoint` was denied at loopback when invoked from the
-worker sandbox. Keep reporting through observed vendor events while evaluating
-a scoped grant path. Continuity through sleep, arbitrary crashes and reboot
-remains to be tested.
+## Historical pilot
 
-The safe current workflow is manual preflight in the verified engineering
-checkout, read-only independent reviews, and no redesign dispatch. Reconcile
-GitHub head, local worktree and any old worker before replacing a lease. Pause
-must stop new admissions; cancel only task-owned processes and preserve work.
-No operation may infer that pending CI or a stopped worker means success.
+Orchestrator.inc 0.16.0 could run isolated workers and route CI repairs but
+refused to launch workers from a sandboxed coordinator. Its independently
+verified pilot and local commit `40f91bc` are preserved.

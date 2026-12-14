@@ -4,13 +4,16 @@
 
 Run the redesign as a dependency-aware engineering programme rather than sixteen manually supervised Codex sessions. The owner directs product intent and exceptional decisions; the orchestrator coordinates work, evidence, review and bounded repair. GitHub remains the authoritative source for commits, PR status and required checks; the chosen task tracker records scheduling and milestone acceptance. Never maintain two independent dispatchers for the same backlog.
 
-**Recommended pilot:** Orchestrator.inc, using local Codex workers, Git worktrees, review routing and CI feedback. **Alternative:** OpenAI Symphony with a supported task tracker and Codex app-server, if a headless long-running service better fits the environment. Do not install both for the same programme. The policy is portable, not a promise that either tool natively enforces every rule; qualify the exact installed build and record gaps. Use existing capabilities and a minimal external adapter only if needed; do not build another coding-agent runtime inside Fastgentic.
+**Selected scheduler:** OpenAI Symphony, using the Elixir reference service to start sandboxed Codex App Server workers. GitHub Issues in `profitgrowinginnovator/fastgentic` is the preferred control plane. The Orchestrator.inc 0.16.0 pilot was rejected because native worker dispatch requires Full Access on the coordinator. Its verified results remain in [RD-0 evidence](docs/evidence/PR-RD-0.md#coordinator-only-queue-pilot).
+
+Pin the exact Symphony source revision, executable digest and compatible Codex release. Use the scheduler's native polling, workspaces and Codex lifecycle. Keep deterministic dependency, approval and restart state in trusted engineering tooling outside the product. Evaluate the Linear adapter only if GitHub cannot safely meet the requirements.
 
 Upstream references (verify installed versions before using commands):
-- https://github.com/OrchestratorInc/agent-orchestrator
-- https://docs.orchestrator.inc/
 - https://github.com/openai/symphony
 - https://github.com/openai/symphony/blob/main/SPEC.md
+- https://github.com/openai/symphony/blob/main/elixir/README.md
+- https://github.com/openai/symphony/blob/main/elixir/WORKFLOW.md
+- https://openai.com/index/open-source-codex-orchestration-symphony/
 - https://developers.openai.com/codex/app-server/
 
 ## Responsibilities
@@ -31,6 +34,13 @@ Roles describe responsibility, not a requirement to run eight agents concurrentl
 ## Backlog and dependency graph
 
 Seed tasks idempotently using the existing `prs/PR-RD-N.md` as canonical brief, with stable ID RD-N and brief revision/hash. Reconcile with active work including PR-20 addenda and release repair; do not duplicate or overwrite it. Add RD-0 as prerequisite to RD-1 for this programme. Use the following graph from the redesign README (transitive prerequisites still apply). Where a brief omits a transitive dependency, the graph is conservative; any actual conflict must be reconciled before scheduling.
+
+Use `fastgentic-redesign` to identify programme issues and the controller-owned
+`symphony-ready` label to narrow discovery. Bind every issue number to a single
+stable RD ID outside the workers' write scope. A fresh trusted decision must
+verify scope, prerequisites, exact-head checks and independent review, integrated
+base, blockers, owner approvals and resources before launching a worker.
+GitHub open/closed state and the ready label alone cannot grant admission.
 
 | ID | Work | Required accepted predecessors | Suggested owner |
 |---|---|---|---|

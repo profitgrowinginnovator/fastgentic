@@ -1,35 +1,35 @@
 # PR-RD-0: Qualify autonomous Codex engineering orchestration
 
-**Status:** Proposed implementation brief. **Dependencies:** None. **Blocks:** RD-1 and new redesign dispatch (does not automatically stop unrelated previously authorised work).
+**Status:** Symphony replacement in progress. **Dependencies:** None. **Blocks:** RD-1 and new redesign dispatch until independent qualification (does not stop unrelated authorised work).
 
 ## Objective
 
 Enable the owner to manage Fastgentic's product direction rather than manually starting Codex sessions, issuing repeated continue prompts, repairing CI and supervising every branch. Establish a small, secure, reproducible engineering orchestration workflow that executes the RD backlog according to dependencies, permanent design principles and actual acceptance evidence.
 
-Do not implement a new orchestration product or add runtime dependencies to Fastgentic. This milestone is engineering tooling only. Prefer local Orchestrator.inc with Codex workers for the first pilot; Symphony is an alternative if the verified tracker/workflow/headless deployment fits better. Choose one after inspecting the current machine and tool capabilities. Do not infer owner approval to install software, create issues, push branches, spend money or merge merely from this brief; obtain one clear scope approval if missing, then execute routine actions within it without repetitive prompts.
+Use OpenAI Symphony's reference implementation as the external engineering scheduler. Its Elixir runtime is independent of Fastgentic's Rust production architecture. Orchestrator.inc 0.16.0 is rejected for this programme because the sandboxed coordinator could not launch workers. Preserve local commit `40f91bc` and its independent observations. Keep sandboxing and existing approval boundaries.
 
-## 1. Inspect and choose
+## 1. Review and pin Symphony
 
 - Inspect actual repository, current branch, dirty files, active worktrees/PRs, existing AGENTS.md and release/CI rules, installed Codex/CLI, Git/GitHub authentication, OS, available RAM/disk and runner availability. Preserve unrelated changes.
 - Read WORKFLOW.md, ORCHESTRATION.md and RD briefs; reconcile provisional documents with existing security and release policy. Record exact versions and source references.
-- Evaluate Orchestrator.inc local project, worker/reviewer, CI feedback, restart/recovery and queue capabilities against the policy. For Symphony evaluate the installed implementation's actual supported tracker adapter, workflow schema and app-server compatibility. Do not assume Linear is required or GitHub Issues supported without checking the selected implementation.
-- Select one dispatcher and one canonical tracker. Prefer GitHub-based tracking if supported and already available; avoid unnecessary new paid accounts/services. Record decision, operational tradeoffs, unsupported features, minimal mitigations and stop conditions. If core dependency scheduling, single ownership, review or safe approval control cannot be enforced, report blocker before real backlog dispatch.
+- Review the [repository](https://github.com/openai/symphony), [specification](https://github.com/openai/symphony/blob/main/SPEC.md), [Elixir implementation](https://github.com/openai/symphony/blob/main/elixir/README.md), [example workflow](https://github.com/openai/symphony/blob/main/elixir/WORKFLOW.md), and [OpenAI engineering write-up](https://openai.com/index/open-source-codex-orchestration-symphony/). Pin the exact Symphony commit and compatible Codex App Server version. Record the validated schema and stop conditions.
+- Prefer GitHub Issues in the existing Fastgentic repository as the control plane. Reconcile existing tasks and use a dedicated redesign label and scheduler-controlled eligibility. Evaluate the Linear adapter if GitHub cannot support the required controls. New paid services require owner approval.
 
 ## 2. Setup and configuration
 
-For Orchestrator.inc, use the official installation docs and the verified local version (macOS upstream currently documents `brew install --cask agent-orchestrator`; confirm before executing). Add the Fastgentic repository, select Codex for workers and an independent reviewer, and configure existing CI/review handling. Supply the repository policy explicitly to the orchestrator and each worker; verify discovery rather than assuming WORKFLOW.md is automatically read. `ao` command options must come from installed `ao --help` and current official documentation. Do not put tokens in prompts or config committed to Git.
+Run Symphony as an external service that discovers admitted tasks and starts Codex App Server workers. `WORKFLOW.md` contains actual YAML front matter and the agent prompt. Validate loading and template rendering with the pinned implementation and verify approval and sandbox settings against the installed App Server schema. Require explicit workspace-write for implementation, read-only access for review wherever practical, bounded network access, isolated checkouts and build directories, and denial of privileged operations. Keep credentials out of prompts and worker-readable configuration. Inspect host-executed tracker tools and prevent workers from changing their eligibility, accepting work, merging or releasing.
 
-For Symphony, use the selected implementation's official setup and pinned Codex app-server contract. WORKFLOW.md is the prompt body; generate and validate the real YAML front matter for the chosen tracker/workspace/hooks/agent/codex fields. Use actual tracker states, environment/secret references, safe checkout hooks and supported sandbox settings. Verify template rendering and rejection of invalid configuration. Do not invent universal tracker keys or assume a reference implementation supports all adapters. Retain portable policy separately if a generated workflow file is needed.
-
-In either case: one task lease/branch/worktree, separate build directories, least privilege, bounded concurrency and retries, explicit stop/pause, recoverable queue, no privilege escalation or production secret access. Configure real checks and existing protected-branch rules without weakening them. Keep the orchestration integration out of the Fastgentic native host, SDK, application compiler and business examples. Use vendor-supported tooling, not a new Python daemon or sprawling custom scripts; any essential glue must be minimal, reviewed and outside runtime paths.
+Begin with a maximum of two concurrent implementation workers, subject to measured RAM, disk and CPU and the single-heavy-job rule. Preserve one task lease, branch and workspace, bounded retries, a global pause, and recoverable ownership. Route CI failures and independent architecture, security and applicable visual findings back to the same worker. Document start, status, stop, pause, resume and restart reconciliation. Verify user-level macOS service operation if supported. Keep any essential deterministic integration small, reviewed and outside the Fastgentic runtime, preferably Rust.
 
 ## 3. Prepare the backlog
 
-Create or reconcile a task for each RD-0 through RD-16, using stable identifiers and canonical brief hashes. Record dependencies from ORCHESTRATION.md, acceptance gates, scope/owner, resource class and relevant write scopes. Mark RD-1 blocked until RD-0 passes; admit no duplicate task if an existing issue/PR covers it. Detect dependency cycles, missing briefs and overlapping shared-contract writes. Use a serial path where necessary. Store durable links to PRs and checks. Document how changes to a brief invalidate stale work/acceptance and how the owner pauses, cancels or reprioritises safely.
+Reconcile a unique GitHub Issue for each RD-0 through RD-16 using stable IDs and canonical brief hashes. Use this repository's Markdown briefs as the implementation authority. Record dependencies from `ORCHESTRATION.md`, scope, ownership, resource class, write scopes, retry counts and durable PR, review, checks and approval evidence.
+
+Enforce admission programmatically. Admit only work whose prerequisites have independently verified exact-head checks and reviews, required integration in the new base revision, no unresolved architectural or security blockers, and all applicable owner approvals. Detect missing or ambiguous dependencies, cycles, duplicate ownership and overlapping write scopes. Fail closed. Closing an issue, completing an agent turn or adding a label cannot establish milestone acceptance. Prevent workers from granting their own eligibility. On restart reconcile previous leases, workers, branches, PR heads, checks and outstanding approvals before launching replacements. Keep RD-1 blocked until RD-0 passes.
 
 ## 4. Run a bounded, real pilot before the redesign
 
-Use a disposable owner-approved task branch/worktree or test repository with representative protected checks; no production deployment or publishing. Do not intentionally break main or actual release gates. Use safe synthetic fixtures for induced failure and distinguish fixture checks from real Fastgentic checks.
+Use a disposable owner-approved task branch/worktree or test repository with representative protected checks. Symphony must discover A and independent C without manual worker creation. A makes a real repository change and repairs a deliberately failing disposable test. C can make progress concurrently. Restart the scheduler while B is waiting for A and verify B stays blocked. Kill a worker and reconcile its existing workspace before retry. Independently review actual results before permitting B, and challenge the owner-approval and workspace boundaries. Keep main, production and publication outside the pilot.
 
 | Pilot case | Required observed result |
 |---|---|
@@ -50,7 +50,7 @@ Use a disposable owner-approved task branch/worktree or test repository with rep
 | Pause/cancel | New dispatch stops, task-owned processes are handled safely and work/evidence survives |
 | Owner digest | Actual status/evidence/next decision presented succinctly; no false completion claims |
 
-For each test record command/config version, task ID, timestamps, observed state transitions, links/head/check IDs, exit status and redacted evidence. If external CI or selected vendor is unavailable, label that test unqualified and leave RD-0 incomplete. Do not substitute a simulated orchestrator response for the claimed integration.
+For each test record the tool and config versions, worker and thread IDs, workspace, branch, exact head, timestamps, exits, dependency decisions and independent review. Redact credentials and sensitive values. Keep every unavailable gate unqualified and leave RD-0 incomplete. Record which pilot checks exercise real repository functionality.
 
 ## 5. Codex memory and permanent instructions
 
