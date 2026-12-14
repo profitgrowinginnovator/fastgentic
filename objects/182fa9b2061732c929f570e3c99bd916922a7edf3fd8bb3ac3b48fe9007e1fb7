@@ -1,0 +1,1 @@
+{"identities":{},"routes":{"history":{"component":"infrastructure.wasm","files":[{"guest_path":"/data","path":"{{session}}/init-oRyqgQ/state","read_only":true,"scope":"fs:history"}],"infrastructure":true,"release":"history.release.json"}},"trust_roots":{"development":{"public_key":"{{key:key-0:public-hex}}","revoked":false,"valid_until_unix_ms":"{{expires_unix_ms}}"}}}

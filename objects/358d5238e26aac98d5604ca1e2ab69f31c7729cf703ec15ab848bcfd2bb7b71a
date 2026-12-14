@@ -1,0 +1,1 @@
+{"identities":{},"routes":{"a2a":{"capability":"a2a","contract":"adapter.a2a@1","max_grants":["http:token-sha256:{{sha256:secret-2}}","cancel:itinerary","control-children:a2a","delegate:itinerary","fs:task-control","tcp:listen:127.0.0.1:{{port:p49315}}"],"files":[{"scope":"fs:task-control","path":"{{session}}/init-oRyqgQ/state","guest_path":"/data","read_only":false}]}}}
