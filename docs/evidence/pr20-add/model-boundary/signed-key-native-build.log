@@ -1,0 +1,65 @@
+   Compiling fastgentic-distribution v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/distribution)
+    Finished `dev` profile [unoptimized] target(s) in 4.23s
+     Running `target/debug/fastgentic-distribution build-envelope-key /Users/maarten/.cargo/registry/cache/index.crates.io-1949cf8c6b5b557f/getrandom-0.2.17.crate target/pr20-envelope-key-qualified`
+{"passed":true,"stage":"qualified-source-pins"}
+{"event":"started","stage":"build-isolated-p3-signing","timeout_seconds":300}
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling syn v3.0.10
+   Compiling foldhash v0.2.0
+   Compiling serde_json v1.0.157
+   Compiling hashbrown v0.17.2
+   Compiling equivalent v1.0.3
+   Compiling anyhow v1.0.105
+   Compiling indexmap v2.14.2
+   Compiling semver v1.0.28
+   Compiling bitflags v2.13.2
+   Compiling wasmparser v0.264.0
+   Compiling serde_derive v1.0.229
+   Compiling serde v1.0.229
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling id-arena v2.3.0
+   Compiling prettyplease v0.3.0
+   Compiling leb128fmt v0.1.0
+   Compiling log v0.4.35
+   Compiling wit-parser v0.264.0
+   Compiling wasm-encoder v0.264.0
+   Compiling wasm-metadata v0.264.0
+   Compiling heck v0.5.0
+   Compiling wit-bindgen-rust v0.64.0
+   Compiling wit-component v0.264.0
+   Compiling wit-bindgen-core v0.64.0
+   Compiling macro-string v0.3.0
+   Compiling wit-bindgen v0.64.0
+   Compiling find-msvc-tools v0.1.17
+   Compiling shlex v2.0.1
+   Compiling cc v1.13.0
+   Compiling wit-bindgen-rust-macro v0.64.0
+   Compiling ring v0.17.14
+   Compiling wasip3 v0.11.0+wasi-0.3.2
+   Compiling wasi v0.11.1+wasi-snapshot-preview1
+   Compiling cfg-if v1.0.5
+   Compiling zeroize v1.9.2
+   Compiling getrandom v0.2.17 (/private/tmp/fastgentic-model-config-bundle/target/pr20-envelope-key-qualified/getrandom-0.2.17)
+   Compiling untrusted v0.9.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling httparse v1.10.1
+   Compiling rustls v0.23.48
+   Compiling rustls-webpki v0.103.17
+   Compiling subtle v2.6.1
+   Compiling once_cell v1.21.4
+   Compiling hex v0.4.3
+   Compiling fastgentic-envelope-key-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/target/pr20-envelope-key-qualified)
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/target/pr20-envelope-key-qualified/provider-contracts)
+   Compiling base64 v0.22.1
+    Finished `release` profile [optimized] target(s) in 28.32s
+{"duration_ms":28723,"event":"passed","stage":"build-isolated-p3-signing"}
+{"event":"started","stage":"validate-isolated-signing","timeout_seconds":60}
+{"duration_ms":220,"event":"passed","stage":"validate-isolated-signing"}
+{"event":"started","stage":"inspect-isolated-signing-imports","timeout_seconds":60}
+{"duration_ms":109,"event":"passed","stage":"inspect-isolated-signing-imports"}
+{"p3_imports":19,"passed":true,"provider":"envelope-key","sha256":"6cedf0c9f1541190287f281e6ea4ef3ab4609030fe341345710cbcaaae638f0a","stage":"isolated-p3-signing-build","wasm":"/private/tmp/fastgentic-model-config-bundle/target/pr20-envelope-key-qualified/target/wasm32-wasip3/release/fastgentic-envelope-key-provider.wasm"}

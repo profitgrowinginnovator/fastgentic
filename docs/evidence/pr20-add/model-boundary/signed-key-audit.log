@@ -1,0 +1,23 @@
+      Loaded 1641 security advisories (from /Users/maarten/.cargo/advisory-db)
+    Scanning Cargo.lock for vulnerabilities (487 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+
+Crate:     serde
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_core
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_derive
+Version:   1.0.229
+Warning:   yanked
+
+warning: 4 allowed warnings found

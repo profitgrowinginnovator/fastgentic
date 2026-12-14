@@ -1,0 +1,24 @@
+   Compiling fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `test` profile [unoptimized] target(s) in 4.09s
+     Running tests/vault.rs (target/debug/deps/vault-b55c8f874c0e047b)
+
+running 1 test
+cold recovery: persistent TLS Vault initialized and unsealed
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+cold recovery: consistent SQL and stopped Vault backups scanned
+cold recovery: fresh Vault process recovered initialized sealed state
+test sqlite_and_persistent_vault_restore_into_a_fresh_sealed_process has been running for over 60 seconds
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+cold SQL + initialized persistent Vault restore: sealed fresh process, retained KEK versions 1/2, decrypt-only authority, tombstone/revisions/audit, scope denial, token revocation and plaintext scans passed
+test sqlite_and_persistent_vault_restore_into_a_fresh_sealed_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 77.48s
+

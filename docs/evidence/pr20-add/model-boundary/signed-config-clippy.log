@@ -1,0 +1,28 @@
+   Compiling indexmap v2.14.2
+   Compiling prettyplease v0.3.0
+   Compiling macro-string v0.3.0
+    Checking fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+    Checking fastgentic-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/contracts)
+   Compiling fastgentic-config-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/components/providers/config)
+   Compiling wasmparser v0.263.0
+   Compiling wasmparser v0.264.0
+   Compiling wasm-encoder v0.264.0
+   Compiling wit-parser v0.264.0
+   Compiling wasm-encoder v0.263.0
+   Compiling wit-parser v0.263.0
+   Compiling wasm-metadata v0.264.0
+   Compiling wasm-metadata v0.263.0
+   Compiling wit-component v0.263.0
+   Compiling wit-component v0.264.0
+   Compiling wit-bindgen-core v0.64.0
+   Compiling wasmtime-internal-wit-bindgen v51.0.1
+   Compiling wit-bindgen-rust v0.64.0
+   Compiling wasmtime-internal-component-macro v51.0.1
+   Compiling wit-bindgen-rust-macro v0.64.0
+    Checking wasmtime v51.0.1
+    Checking wit-bindgen v0.64.0
+    Checking wasmtime-wasi-io v51.0.1
+    Checking wasmtime-wasi v51.0.1
+    Checking wasmtime-wasi-http v51.0.1
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/kernel)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.86s

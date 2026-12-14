@@ -1,0 +1,13 @@
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+   Compiling fastgentic-local-values v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/local-values)
+   Compiling fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `test` profile [unoptimized] target(s) in 9.21s
+     Running tests/structured_protocol.rs (target/debug/deps/structured_protocol-4e06fa044bd99256)
+
+running 2 tests
+test genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema ... ok
+test structured_wire_enforces_named_schema_and_own_grant_before_lookup ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+

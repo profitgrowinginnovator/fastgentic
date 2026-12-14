@@ -1,0 +1,5 @@
+    Checking fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Checking fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Checking fastgentic-local-values v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/local-values)
+    Finished `dev` profile [unoptimized] target(s) in 5.34s

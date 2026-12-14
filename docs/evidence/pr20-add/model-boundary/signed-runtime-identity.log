@@ -1,0 +1,480 @@
+   Compiling fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.07s
+     Running tests/vault.rs (target/debug/deps/vault-b95817315ee34a88)
+
+running 1 test
+test signed_oidc_identity_gates_cached_value_reads_expiry_refresh_and_revocation has been running for over 60 seconds
+encrypted SQL stage: migration
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_add
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_add
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+unchanged signed OIDC provider: scoped value read, expired token denial, fresh delivered-token recovery and revoked session denial before SQL/Vault passed
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_rewrap
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_rewrap
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_change
+encrypted SQL stage: values_change
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_change
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_get
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+encrypted SQL stage: values_revision
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+two independent native credential processes: missed/duplicate invalidation, primary revision checks, changed/removed values, injected SQL transport outage and revoked caller denial passed
+encrypted SQL stage: values_events
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":1}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+real signed SQL + SQLite execution journal: encrypted-only migration/add/rewrap/CAS concurrency/tombstone/audit passed; persisted files contain no fixture plaintext
+real TLS Vault: AEAD roundtrip, swapped-name/version and nonce tampering, DEK rewrap, retained old-key restore, signing separation and revocation passed
+test signed_oidc_identity_gates_cached_value_reads_expiry_refresh_and_revocation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 135.58s
+

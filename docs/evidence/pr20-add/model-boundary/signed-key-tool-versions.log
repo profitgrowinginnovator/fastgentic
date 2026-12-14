@@ -1,0 +1,7 @@
+cargo 1.97.0 (c980f4866 2026-06-30)
+Vault v1.20.2 (824d12909d5b596ddd3f34d9c8f169b4f9701a0c), built 2025-08-05T19:05:39Z
+8.30.1
+v1.7.7
+installed by building from source
+built with go1.23.4 compiler for darwin/arm64
+cargo-audit-audit 0.22.2

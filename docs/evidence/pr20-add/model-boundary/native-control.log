@@ -1,0 +1,14 @@
+   Compiling aws-lc-sys v0.48.0
+   Compiling aws-lc-rs v1.20.0
+   Compiling rustls v0.23.49
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.13.5
+   Compiling rig-reqwest v0.44.0
+   Compiling rig-core v0.44.0
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 23.44s
+     Running `spikes/rig-p3/target/debug/fastgentic-rig-p3-probe`
+{"model":null,"chat_history":[{"role":"user","content":[{"type":"text","text":"compatibility probe"}]}],"documents":[],"tools":[],"temperature":null,"max_tokens":null,"tool_choice":null,"additional_params":null,"output_schema":null}

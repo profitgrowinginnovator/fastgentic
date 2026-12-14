@@ -1,0 +1,23 @@
+    Finished `test` profile [unoptimized] target(s) in 1.84s
+     Running tests/vault.rs (target/debug/deps/vault-b55c8f874c0e047b)
+
+running 1 test
+cold recovery: persistent TLS Vault initialized and unsealed
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+cold recovery: consistent SQL and stopped Vault backups scanned
+cold recovery: fresh Vault process recovered initialized sealed state
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+independent PostgreSQL table and 1 actual WAL segment scans contained no fixture plaintext
+cold SQL + initialized persistent Vault restore: sealed fresh process, retained KEK versions 1/2, decrypt-only authority, tombstone/revisions/audit, scope denial, token revocation and plaintext scans passed
+test postgresql_and_persistent_vault_restore_into_a_fresh_sealed_process ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 42.55s
+

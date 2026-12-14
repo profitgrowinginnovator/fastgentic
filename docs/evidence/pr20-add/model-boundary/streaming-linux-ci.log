@@ -1,0 +1,7 @@
+2026-12-13T06:12:14.9063232Z running 4 tests
+2026-12-13T06:12:14.9631195Z test native_transport::tests::streaming_transport_bounds_declared_and_actual_bytes_before_delivery ... ok
+2026-12-13T06:12:15.0414041Z test native_transport::tests::actual_rig_streams_are_incremental_cancel_and_refuse_truncated_success ... ok
+2026-12-13T06:12:15.0414922Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+2026-12-13T06:12:15.0443233Z running 4 tests
+2026-12-13T06:12:15.7596235Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+2026-12-13T06:12:15.9398202Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s

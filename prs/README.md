@@ -2,4 +2,20 @@
 
 PR-00 through PR-20 have passed their recorded acceptance gates. [Completed milestones](done/) contain their briefs and the archived conveyancing design pack. PR-21 onward remain here until implemented and qualified.
 
-The [full runtime-backed conveyancing website](../README.md#buy-a-house-run-the-full-conveyancing-website) replaces the archived pack’s historical standalone prototype.
+The [House Buying website](../README.md#buy-a-house) replaces the archived pack's historical standalone prototype.
+
+PR-20 addendum 3 is complete for the documented local-development scope; its
+[brief](done/PR-20-add-3-Config-Local-Secrets.md) and
+[acceptance record](../docs/evidence/pr20-add/addendum-3-completion.md) are archived.
+PR-20 addendum 2's architecture/contracts and small real signed integration slice
+are also complete; its [brief](done/PR-20-add-2-Architecture-and-Contracts.md) and
+[acceptance record](../docs/evidence/pr20-add/addendum-2-completion.md) are archived.
+The [production-secrets backend brief](done/PR-20-add-4-Cloud-Secrets-and-Coherence.md)
+is complete and archived, with its
+[acceptance review](../docs/evidence/pr20-add/addendum-4-acceptance.md).
+The [model workflows](done/PR-20-add-5-Rig-Multi-Provider-Models.md) addendum is
+complete for its documented source-adapter scope; its
+[acceptance record](../docs/evidence/pr20-add/addendum-5-acceptance.md) includes
+the real signed tool, continuation, streaming and embedding qualifications.
+All PR-20 addenda are archived. Release 0.3.1 still requires its own GitHub and
+crates.io publication gates.

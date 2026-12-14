@@ -1,0 +1,15 @@
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "Exact public SHA-256 source inventory entries, verified against their Rust files"
+condition = "AND"
+paths = ['''(^|/)scripts/binstall/guest-source\.json$''']
+regexTarget = "secret"
+regexes = [
+  '''^f2a24927c12d9b6ed9438c273f88308027c9f9fd4765013c688173fe2d06996a$''',
+  '''^ea4126413d528df0f53d1f6e2ad642a7f76a96556592ea8900fb1afefa99256c$''',
+]

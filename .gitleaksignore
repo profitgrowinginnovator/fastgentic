@@ -3,3 +3,6 @@
 # constructs those same constant markers with concat! to avoid that ambiguity.
 # Keep all other commits, paths and actual credential material under scanning.
 6cf52c60d1f152785a97e15e9713df7927120e81bcc0199665273877a9fa559d:crates/distribution/src/demo_publication.rs:private-key:25
+# Exact historical false positive: the SHA-256 of value_secrets.rs in the
+# immutable guest-source inventory. It is a source digest, not a credential.
+1516f9e96db7cb5084366072e8216ee6fd3d3048269d14f3f167bb23e538b0fd:scripts/binstall/guest-source.json:generic-api-key:120

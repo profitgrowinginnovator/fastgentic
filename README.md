@@ -115,6 +115,8 @@ Fastgentic is useful when a business process combines judgment, rules and respon
 
 [Application authoring](docs/application-authoring.md) · [Human work](HUMAN_WORK.md) · [Infrastructure profiles](docs/infrastructure.md) · [Deployment guide](docs/deploy/gcp-cloud-run.md).
 
+Choose models with [scoped named profiles](docs/configuration-and-secrets.md#use-a-named-model-profile): keep credentials in the secrets backend and select an approved Ollama or OpenAI-compatible endpoint in configuration. The source adapter supports [streaming](docs/demos/model-streaming.md), [validated JSON](docs/demos/structured-model-output.md), [tools with approval](docs/demos/model-tools.md) and [embedding-backed retrieval](docs/demos/rig-embeddings.md). Follow the [adapter setup guide](docs/demos/signed-model-backend.md) to try these integrations alongside the prepared website demos.
+
 ## Build your first application
 
 The CLI includes the compiler and composition tools. Start with a small echo application:

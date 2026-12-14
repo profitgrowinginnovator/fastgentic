@@ -1,0 +1,9 @@
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.54s
+     Running tests/database_vault_protocol.rs (spikes/rig-p3/target/debug/deps/database_vault_protocol-82d579e12eec6407)
+
+running 1 test
+test real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+

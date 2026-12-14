@@ -22,6 +22,10 @@ Group related milestone instructions into a substantial, coherent functionality 
 
 Push concrete, reviewable bundle changes and start CI while continuing the next independent bundle in a separate branch/worktree. Do not spend an hour idle waiting for workflows when authorized implementation, tests or review remain. Monitor running checks asynchronously, incorporate failures into their owning branch, and preserve unrelated work. Keep release-pipeline repairs separate from the next model/configuration/secrets functionality bundle.
 
+Keep a separate Cargo target directory for each worktree. Build maintainer commands from their owning checkout and verify the expected command/version before using them; do not reuse an executable produced from a different checkout merely because its filename matches. A deliberately preserved runner controller must retain its recorded SHA-256 identity.
+
+Reserve at least 10 GiB free disk for an active isolated release runner. Do not run heavy local Rust builds concurrently with website/production qualification when that reserve cannot be maintained. Pause feature compilation first; reclaim only task-owned generated caches after their jobs finish, preserving source, private cases, pinned WASMs, required executables and recorded results. Use non-incremental builds and reduced native debug information for development experiments when needed, recording those flags separately from release qualification.
+
 Make release stages independently resumable. Persist public build artifacts and explicit source/build/test fingerprints so a small validation or publication fix can rerun the affected stage. Reuse a passed result only when its relevant inputs match; rebuild or requalify changed inputs. A cache hit is not a test pass. Keep signature verification, provenance, native dependency/digest checks, real model/WASM tests and production qualification gates intact.
 
 For a final signing/Binstall validation repair, dispatch `publish-main.yml` on the repair branch with `publication_from_run=COMPLETED_MAIN_RUN` and `website_only=true`. This read-only replay requires all six native builds plus public demo and production/packaging success, compares build/qualification fingerprints, downloads the original artifacts and validates both manifests with real Binstall on all six targets. It cannot publish a release or crate and does not replace final-main production gates. Do not rerun the entire pipeline to diagnose this stage. Keep crates.io Trusted Publishing bound to this repository, `publish-main.yml` and the `release` environment; report account-configuration failures separately from passed runtime qualification.
@@ -51,3 +55,9 @@ For each deployment of new functionality, increment the last numeric component o
 Publish each new functionality release to crates.io through the required release qualification gates so `cargo binstall fastgentic` discovers it. A GitHub-only preview is not a crates.io release. If a gate or credential blocks Cargo publication, report that precisely and do not claim the new version is available through crates.io. Preserve release gates rather than bypassing them.
 
 Finish the current `0.3.0` release repair as one delivery bundle. Implement PR-20-add-2, PR-20-add-3, PR-20-add-4 and PR-20-add-5 incrementally as the next unified model/configuration/secrets bundle on its own branch, continuing useful work while release CI runs. Increment the patch version for each deployed functionality bundle, rather than for every milestone file or commit.
+
+The unified PR-20 addenda bundle targets `0.3.1`. Finish and qualify all remaining
+addenda before that release, then align the manifest, lockfile, install metadata,
+GitHub assets/tag and crates.io publication. Keep completed brief moves visible
+in the user's primary workspace as well as the feature checkout; verify that a
+local brief has no changed requirements before synchronizing its archive move.

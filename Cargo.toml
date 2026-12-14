@@ -1,7 +1,7 @@
 [package]
 license.workspace = true
 name = "fastgentic"
-version = "0.3.0"
+version = "0.3.1"
 default-run = "fastgentic"
 edition = "2024"
 publish = false
@@ -39,12 +39,14 @@ ed25519-dalek = { workspace = true, features = ["pem"] }
 clap.workspace = true
 clap_complete.workspace = true
 fastgentic-kernel.workspace = true
+fastgentic-provider-contracts = { path = "crates/provider-contracts" }
+fastgentic-local-values = { path = "crates/local-values" }
 serde.workspace = true
 serde_json.workspace = true
 tokio = { workspace = true, features = ["process", "io-util", "net", "signal"] }
 
 [target.'cfg(unix)'.dependencies]
-rustix = { workspace = true, features = ["fs"] }
+rustix = { workspace = true, features = ["fs", "termios"] }
 
 [target.'cfg(windows)'.dependencies]
 hmac.workspace = true
@@ -60,14 +62,21 @@ members = [
     "components/fixtures/scale",
     "components/infrastructure/local",
     "components/providers/identity",
+    "components/providers/config",
+    "components/providers/envelope-key",
     "components/providers/jetstream",
     "components/providers/model",
+    "components/providers/model-adapter",
+    "components/providers/policy-index",
     "components/providers/postgres",
     "components/providers/sqlite",
     "components/providers/vault",
     "components/router",
     "crates/compiler",
     "crates/contracts",
+    "crates/provider-contracts",
+    "crates/local-values",
+    "crates/value-secrets",
     "crates/host",
     "crates/kernel",
     "crates/release-installer",

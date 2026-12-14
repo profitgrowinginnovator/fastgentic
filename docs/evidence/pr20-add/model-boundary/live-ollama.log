@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.62s
+     Running tests/live_ollama.rs (spikes/rig-p3/target/debug/deps/live_ollama-96b88e31b7e1d112)
+
+running 1 test
+actual pinned local Gemma inference through genuine Rig Ollama passed; output_tokens=Some(4)
+test actual_local_gemma_inference_uses_the_rig_ollama_profile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.28s
+

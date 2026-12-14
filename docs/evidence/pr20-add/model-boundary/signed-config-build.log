@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+   Compiling fastgentic-config-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/components/providers/config)
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 23.73s

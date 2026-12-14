@@ -356,6 +356,8 @@ fn verify_guest_sources() -> Result<()> {
         "--name-only",
         "HEAD",
         "components",
+        "crates/provider-contracts/Cargo.toml",
+        "crates/provider-contracts/src",
     ]))?)?;
     let paths: BTreeSet<&str> = listed.lines().collect();
     if paths != files.keys().map(String::as_str).collect() {
@@ -389,6 +391,7 @@ pub(super) fn check_sources() -> Result<()> {
     ]))?;
     verify_guest_sources()?;
     verify_windows_overlay()?;
+    println!("{}", json!({"stage":"qualified-source-pins","passed":true}));
     Ok(())
 }
 

@@ -1,0 +1,26 @@
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/kernel)
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+    Finished `test` profile [unoptimized] target(s) in 5.72s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_provider_contracts-a4d2e596cc1f30ad)
+
+running 17 tests
+test model::protocol::tests::continuation_requires_protected_lookup_and_exact_scope_profile_expiry ... ok
+test model::protocol::tests::tool_arguments_are_not_debug_output_and_unknown_wire_fields_are_rejected ... ok
+test model::protocol::tests::ordered_partial_stream_is_terminal_after_failure_and_never_replayable ... ok
+test key_provider::tests::internal_key_material_is_exactly_bounded_redacted_and_not_a_signing_operation ... ok
+test model::protocol::tests::tool_ids_remain_exact_and_duplicate_proposals_are_rejected ... ok
+test model::protocol::tests::stream_budgets_and_rejected_events_cannot_advance_the_cursor ... ok
+test model::tests::discovery_distinguishes_declarations_from_authorized_implemented_modes ... ok
+test model::protocol::tests::malformed_and_oversized_tool_payloads_fail_before_use ... ok
+test model::tests::discovery_rejects_foreign_identity_schema_and_injected_fields ... ok
+test model::tests::named_profile_authority_never_crosses_actor_scope_or_handle ... ok
+test tests::ambiguity_and_secret_designated_values_fail_safely ... ok
+test model::tests::unsupported_features_and_worker_endpoint_injection_fail_closed ... ok
+test tests::authorization_and_tenant_isolation_apply_before_resolution ... ok
+test tests::scoped_override_tombstone_and_absence_have_distinct_meanings ... ok
+test value_secrets::tests::cache_reads_reauthorize_and_never_inherit_admin_or_signing_rights ... ok
+test value_secrets::tests::exact_cas_and_tombstones_prevent_lost_updates_and_version_reset ... ok
+test value_secrets::tests::aad_binds_all_scope_fields_name_version_and_tombstone_state ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

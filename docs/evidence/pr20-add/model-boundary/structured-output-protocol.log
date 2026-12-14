@@ -1,0 +1,27 @@
+   Compiling fastgentic-rig-p3-probe v0.1.0 (/private/tmp/fastgentic-model-config-bundle/spikes/rig-p3)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.11s
+     Running unittests src/lib.rs (spikes/rig-p3/target/debug/deps/fastgentic_rig_p3_probe-5c08e7b94f4b3264)
+
+running 2 tests
+test native::tests::endpoint_policy_rejects_injection_and_unapproved_plaintext_routes ... ok
+test structured::tests::schemas_cannot_load_references_or_run_regex_and_have_explicit_budgets ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/native_protocol.rs (spikes/rig-p3/target/debug/deps/native_protocol-33f79bef30c211b3)
+
+running 4 tests
+test endpoint_registry_rejects_duplicate_names_and_cross_wired_provider_credentials ... ok
+test real_rig_ollama_dialect_uses_scoped_profile_without_a_credential ... ok
+test asynchronous_profile_lookup_shares_the_credential_and_inference_deadline ... ok
+test real_rig_transport_maps_openai_request_and_response ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
+     Running tests/structured_protocol.rs (spikes/rig-p3/target/debug/deps/structured_protocol-5f23946ac9f894ed)
+
+running 1 test
+test genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

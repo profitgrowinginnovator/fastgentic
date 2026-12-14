@@ -1,0 +1,4 @@
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+   Compiling fastgentic-model-adapter-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/components/providers/model-adapter)
+   Compiling fastgentic-config-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/components/providers/config)
+    Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 2.48s

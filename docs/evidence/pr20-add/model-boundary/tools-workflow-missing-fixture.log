@@ -1,0 +1,19 @@
+   Compiling fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+    Finished `test` profile [unoptimized] target(s) in 4.91s
+     Running tests/signed_model.rs (target/debug/deps/signed_model-7218825d3ac8bb87)
+
+running 1 test
+test signed_tools::signed_tools_require_checkpointed_approval_and_never_repeat_durable_effects ... 
+thread 'signed_tools::signed_tools_require_checkpointed_approval_and_never_repeat_durable_effects' (20122624) panicked at crates/provider-contracts/tests/support/signed_tools.rs:124:72:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    signed_tools::signed_tools_require_checkpointed_approval_and_never_repeat_durable_effects
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 42.65s
+
+error: test failed, to rerun pass `-p fastgentic-provider-contracts --test signed_model`

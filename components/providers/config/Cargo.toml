@@ -1,0 +1,13 @@
+[package]
+name = "fastgentic-config-provider"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+build = "../../fixtures/kernel/build.rs"
+
+[dependencies]
+fastgentic-provider-contracts = { path = "../../../crates/provider-contracts" }
+serde.workspace = true
+serde_json.workspace = true
+wit-bindgen.workspace = true

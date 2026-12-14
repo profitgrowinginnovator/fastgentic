@@ -1,0 +1,3 @@
+    Checking fastgentic-provider-contracts v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/provider-contracts)
+   Compiling fastgentic-model-adapter-provider v0.1.0 (/private/tmp/fastgentic-model-config-bundle/components/providers/model-adapter)
+    Finished `dev` profile [unoptimized] target(s) in 3.04s

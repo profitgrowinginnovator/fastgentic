@@ -1,0 +1,16 @@
+   Compiling fastgentic-value-secrets v0.1.0 (/private/tmp/fastgentic-model-config-bundle/crates/value-secrets)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.88s
+     Running tests/vault.rs (target/debug/deps/vault-b4772962c5947a60)
+
+running 1 test
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+{"event":"invocation-finished","depth":0}
+signed unchanged P3 Ed25519: resolve, verified signature, pinned-version rotation, scope/tenant denial, separate value/signing roles and revoked token passed
+real TLS Vault: AEAD roundtrip, swapped-name/version and nonce tampering, DEK rewrap, retained old-key restore, signing separation and revocation passed
+test envelope_operations_preserve_existing_signed_ed25519_provider ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 20.62s
+

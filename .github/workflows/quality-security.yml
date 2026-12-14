@@ -19,6 +19,19 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings
       - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
+      - name: Check scoped model and value-secret provider contracts
+        run: |
+          cargo clippy --locked -p fastgentic-provider-contracts -p fastgentic-model-adapter-provider -p fastgentic-envelope-key-provider --all-targets -- -D warnings
+          cargo test --locked -p fastgentic-provider-contracts --lib
+      - name: Check real scoped development secret storage and CLI processes
+        run: |
+          cargo clippy --locked -p fastgentic-local-values -p fastgentic-value-secrets --features fastgentic-value-secrets/signed-key-route --all-targets -- -D warnings
+          cargo test --locked -p fastgentic-local-values -p fastgentic-value-secrets --features fastgentic-value-secrets/signed-key-route
+          cargo test --locked -p fastgentic --test local_values_cli --test local_configuration_cli
+      - name: Check the genuine native Rig boundary against local protocol fixtures
+        run: |
+          cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
+          cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls
       - run: cargo test --locked -p fastgentic-distribution
       - run: cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
@@ -57,6 +70,7 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --log-opts="HEAD" --redact=100 .
       - run: cargo install cargo-audit --locked --version 0.22.2
       - run: cargo audit --file Cargo.lock
+      - run: cargo audit --file spikes/rig-p3/Cargo.lock
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24

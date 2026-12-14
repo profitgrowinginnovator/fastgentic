@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized] target(s) in 2.49s
+     Running tests/database_vault_protocol.rs (target/debug/deps/database_vault_protocol-0865f4b613678253)
+
+running 1 test
+test real_vault_credentials_rotate_into_genuine_rig_without_inline_tokens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.16s
+
