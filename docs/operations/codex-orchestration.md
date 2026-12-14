@@ -27,13 +27,27 @@ shasum -a 256 "$symphony"
 
 Use dedicated control and workspace roots, both outside the primary checkout.
 The controller owns its workflow, bare mirror, admission binary and state. Use
-separate task-local build and temporary directories. Keep provider tokens out of
-configuration files, prompts and the worker account's file scope. Use a token
-restricted to reading issues in the single GitHub repository and strip ambient
-GitHub and production credentials before launch. The built-in `github_api`
-tool uses the same read-only token and may make requests from Symphony's host.
-The controller should verify that mutation requests are rejected before
-qualifying live tracking.
+separate task-local build and temporary directories. Keep GitHub and production
+credentials out of the service and worker environments.
+
+The public Fastgentic tracker uses the loopback HTTPS helper at
+`scripts/orchestration/public-tracker.mjs`. It reads one credential-free
+snapshot of the 17 registered GitHub issues at most every two minutes, serves
+only scoped list and detail GETs, and rejects mutations locally. The snapshot
+expires even when an upstream refresh fails. A local control pause applied
+through `publish` takes effect independently of the tracker cache. The stock
+Symphony GitHub adapter requires a token-shaped configuration field, so set
+`FASTGENTIC_SYMPHONY_TRACKER_PLACEHOLDER` to `public-loopback` for this HTTPS
+endpoint.
+
+Run the helper on 127.0.0.1 with a local certificate for that address. Configure
+only the Symphony process to trust the issuer using Erlang's
+`public_key.cacerts_path`. Keep the key outside the repository.
+
+```sh
+node scripts/orchestration/public-tracker.mjs docs/orchestration/backlog.seed.json \
+  "$tracker_cert" "$tracker_key" 43189
+```
 
 Codex 0.146.0 verified `on-request`, workspace-write and a `workspaceWrite`
 turn policy that disables tool networking and excludes shared temp paths.
@@ -147,10 +161,10 @@ published pause and the recorded App Server group's departure.
 ```
 
 Enable only reconciled tasks. Symphony's in-memory state remains separate
-from the lease and attempt ledger. Fully automated containment of task
-descendants, hosted CI and review routing, scoped tracker access and
-user-level service recovery require qualification before live programme
-dispatch.
+from the lease and attempt ledger. On 14 December the owner approved the
+verified controller reconciliation path for RD-1 on macOS. Keep interrupted
+leases reserved while the controller verifies detached task processes.
+An ordinary completed run continues through the existing scheduler flow.
 
 ## Historical pilot
 
