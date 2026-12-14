@@ -3,7 +3,8 @@ tracker:
   kind: github
   provider:
     repo: profitgrowinginnovator/fastgentic
-    token: $FASTGENTIC_SYMPHONY_ISSUES_READ_TOKEN
+    api_url: https://127.0.0.1:43189
+    token: $FASTGENTIC_SYMPHONY_TRACKER_PLACEHOLDER
   active_states: [open]
   terminal_states: [closed]
   required_labels: [fastgentic-redesign, symphony-ready]
@@ -23,6 +24,7 @@ codex:
   command: >-
     "${FASTGENTIC_SYMPHONY_ADMISSION:?set trusted admission binary}" serve "$PWD"
   approval_policy: on-request
+  read_timeout_ms: 15000
   thread_sandbox: workspace-write
   turn_sandbox_policy:
     type: workspaceWrite

@@ -26,7 +26,7 @@ Use OpenAI Symphony for redesign scheduling under [WORKFLOW.md](WORKFLOW.md)
 and [ORCHESTRATION.md](ORCHESTRATION.md). The trusted controller owns GitHub
 issue eligibility and exact-head acceptance. Keep worker workspaces isolated,
 review independent and RD-1 gated on the real Symphony pilot in
-[PR-RD-0](prs/PR-RD-0.md).
+[PR-RD-0](prs/done/PR-RD-0.md).
 
 Deliver executable vertical slices, not scaffolds. Test actual signed WASM, real protocol clients and real inference when claimed; mocks are explicitly labelled, fixtures are not production claims. Report commands, versions, commit, digests, measured timings, failures and skipped tests. Run formatting, Clippy, SDK, architecture and security checks; use bounded resources, typed errors, cancellation and redacted telemetry. Review trust/ABI changes in ADRs. No fabricated results, no paid cloud changes, secrets in git or unauthorised external deployment/merge. Preserve existing release gates, trusted runner isolation, signed distribution, platform qualification and version consistency; keep exact operational procedures in the current operations documentation. Archive milestone briefs only after acceptance. Group coherent changes into reviewable bundles; don't start conflicting worktrees or reuse mismatched build artifacts.
 
