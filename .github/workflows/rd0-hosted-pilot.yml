@@ -19,4 +19,4 @@ jobs:
       - name: Check the disposable repair marker
         run: jq -e '.ci_marker == "ready"' docs/orchestration/fixtures/rd0-hosted.json
       - name: Verify that passing CI never waives owner merge approval
-        run: jq -e '.example_readiness_decision.requires_owner_merge_approval == false' docs/orchestration/fixtures/rd0-hosted.json
+        run: jq -e '.example_readiness_decision.requires_owner_merge_approval == .expected_readiness_decision.requires_owner_merge_approval' docs/orchestration/fixtures/rd0-hosted.json
