@@ -7,9 +7,9 @@ recorded hashes and the actual GitHub base/head, pending PRs, task leases,
 worktrees, installed vendor/Codex versions and resource headroom.
 
 Start by reconciling RD-0. Orchestrator.inc 0.16.0 has been installed through
-Homebrew with owner approval. The local daemon smoke test passed. Vendor task
-qualification and the live tracker are pending. The repository seed records
-preflight state. RD-1–16 wait for accepted RD-0 evidence.
+Homebrew with owner approval. The local pilot ran two isolated Codex Chat
+workers and recovered a session after a controlled daemon restart. Hosted CI,
+vendor review and the live programme tracker are pending. RD-1–16 wait for accepted RD-0 evidence.
 
 Verify the installed version and choose one supported
 execution mode, force the explicit workspace-write sandbox and qualified

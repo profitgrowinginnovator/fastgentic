@@ -1,7 +1,8 @@
 # Codex orchestration operating plan
 
-Status: installed and local daemon smoke-tested. RD-0 task dispatch,
-tracker, CI remediation and recovery qualification are pending.
+Status: real Codex Chat workers, worktree isolation, hosted CI routing and repair,
+and controlled recovery of a claimed draft are verified. See the evidence for
+review results and outstanding programme admission controls.
 
 ## Current repository and authority
 
@@ -36,8 +37,10 @@ HOMEBREW_NO_AUTO_UPDATE=1 /opt/homebrew/bin/brew install --cask agent-orchestrat
 /opt/homebrew/bin/ao version
 ```
 
-Only local installation and daemon readiness have been exercised. Verify the
-worker mode, effective sandbox, scope and project configuration before dispatch.
+The initial local worker pilot used the signed, project-local Codex 0.146.0
+archive, separate from the installed 0.145.0. The existing account supported
+GPT-5.6 Luna with High and Extra High reasoning. Two local workers used Chat
+and explicit `auto` permissions. See [observed vendor cases](../evidence/PR-RD-0.md).
 
 Official sources:
 
@@ -52,9 +55,9 @@ Official sources:
 Independent source review found these acceptance issues; validate the installed
 build rather than assuming these controls work:
 
-1. AO 0.16.0 Chat currently requires Codex >=0.146.0. The installed 0.145.0 is
-   below that minimum. Qualify a genuinely supported TUI route, or obtain scope
-   for a compatible Codex upgrade. Do not silently upgrade or claim Chat works.
+1. AO 0.16.0 Chat requires Codex 0.146.0 or later. The verified local pilot
+   pinned 0.146.0 in its private target directory. Its launch environment
+   selected the project-local binary through `PATH`.
 2. AO's default Codex permission mode maps to bypassed approvals/sandboxing.
    Never accept it. Explicit Chat `auto` maps to on-request approval,
    workspace-write sandbox, and automatic approval review. TUI `auto` does not
@@ -126,10 +129,15 @@ Local lifecycle commands verified on 0.16.0 were `ao serve --json --timeout
 test used separate private `AO_DATA_DIR` and `AO_RUN_FILE` paths, a loopback
 port, remote telemetry off and issue intake off. The final state was stopped.
 
-`ao setup`, `ao project add`, `ao spawn`, task and review commands still need
-qualification with the actual project and permitted worker configuration.
-Record configuration digests, task IDs and observed pause and recovery behavior
-during the pilot. Continuity through sleep and reboot remains to be tested.
+The pilot registered separate local and hosted projects with `ao project add`,
+then started workers using explicit `ao spawn --mode chat --permission auto`.
+For the hosted fixture, `--claim-pr` and `--no-takeover` preserved a single PR
+owner. `ao review trigger` ran native Codex review of the exact remote head.
+The local CLI session and SQLite event records describe worker and reviewer
+results. `ao report --checkpoint` was denied at loopback when invoked from the
+worker sandbox. Keep reporting through observed vendor events while evaluating
+a scoped grant path. Continuity through sleep, arbitrary crashes and reboot
+remains to be tested.
 
 The safe current workflow is manual preflight in the verified engineering
 checkout, read-only independent reviews, and no redesign dispatch. Reconcile

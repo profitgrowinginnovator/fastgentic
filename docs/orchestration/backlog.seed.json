@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "mode": "preflight-only; installed daemon passed isolated lifecycle smoke test and is stopped",
+  "mode": "historical seed; local and hosted pilot have live evidence; no redesign dispatcher admitted",
   "repository": "profitgrowinginnovator/fastgentic",
   "canonical_base": "4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0",
-  "scope_approval": "Homebrew installation explicitly approved and complete; verify pilot worker and GitHub scopes separately",
-  "selected_vendor": "Orchestrator.inc 0.16.0 installed; Codex worker compatibility and admission controls still require qualification",
+  "scope_approval": "Homebrew installation, local pilot, and only temporary draft PR 43 approved for CI and independent review. Protected merge and release remain outside scope.",
+  "selected_vendor": "Orchestrator.inc 0.16.0 with project-local Codex 0.146.0 validated for sandboxed Chat tasks",
   "canonical_live_tracker": null,
   "proposed_limits": {
     "implementation_workers": 2,
@@ -44,7 +44,7 @@
 
       ],
       "state": "Blocked",
-      "reason": "Installation and local daemon smoke test passed. Vendor task pilot awaits a compatible, verified Codex worker configuration and admission controls.",
+      "reason": "Local worker isolation, hosted CI repair, native independent review and controlled recovery evidenced. The hosted draft is closed unmerged. Durable programme admission, bounds and other pilot criteria remain open.",
       "write_scopes": [
         "docs/orchestration",
         "docs/operations/codex-orchestration.md",
@@ -56,16 +56,17 @@
       "lease": null,
       "worktree": null,
       "branch": "feature/rd0-orchestration",
-      "base": "4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0",
-      "head": null,
+      "base": "a896209f5b85f5001f8d428d320c20567a8c4946c05a18d05a5f0381fbc05a34",
+      "head": "c59a77bbaab4ae957d03e2f0a47e161e8017fd58bbd1721b933df41476cbd8d1",
       "attempt": 0,
       "heartbeat_utc": null,
-      "pr_url": null,
+      "pr_url": "https://github.com/profitgrowinginnovator/fastgentic/pull/43",
       "checks": [
-
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49257555655/job/151542968160",
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49260438060/job/151552756706"
       ],
       "reviews": [
-
+        "https://github.com/profitgrowinginnovator/fastgentic/pull/43#pullrequestreview-6328351623"
       ],
       "evidence": [
         "docs/evidence/PR-RD-0.md"
