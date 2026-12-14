@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "milestone": "RD-2",
+  "status": "baseline_only",
+  "scope": "tracked repository files and current example variants",
+  "rules": [
+    {
+      "path": "examples/**",
+      "classification": "delete_after_parity",
+      "exceptions": ["definition_or_fixture_data -> replace_with_json", "qualification_or_security_test -> test_only", "infrastructure_profile -> genericise", "operator_documentation -> keep", "qualified_model_manifests_and_blobs -> keep"],
+      "target": "shared signed JSON application, JSON-render catalogue, gateway, and registered capabilities",
+      "owner": "RD-8/RD-9/RD-12–RD-16",
+      "exit_criterion": "same behavior, authorization, tenant isolation, recovery, and applicable visual evidence pass through the unchanged platform",
+      "required_checks": ["application_behavioral_parity", "server_action_authorization", "cross_tenant_isolation", "durable_restart_resume", "visual_regression"]
+    },
+    {
+      "path": "sdk/**",
+      "classification": "genericise",
+      "target": "shared webchat, catalogue, React/React Native, and protocol clients",
+      "owner": "RD-7–RD-10",
+      "exit_criterion": "client contract, accessibility, protocol, and visual regression gates pass",
+      "required_checks": ["catalogue_contract", "protocol_parity", "unsupported_client_fallback", "accessibility", "visual_regression"]
+    },
+    {
+      "path": "scripts/**",
+      "classification": "justified_exception_or_test_only",
+      "target": "scoped Rust CLI and trusted qualification tooling",
+      "owner": "RD-11/RD-16",
+      "exit_criterion": "an accepted replacement reproduces the protected release or qualification gate",
+      "required_checks": ["signed_artifact_verification", "provenance_integrity", "offline_reproduction", "rollback"]
+    },
+    {
+      "path": "crates/**, components/**, src/**, wit/**",
+      "classification": "genericise",
+      "target": "five-abstraction platform and registered extension boundary",
+      "owner": "platform owner",
+      "exit_criterion": "architecture, security, compatibility, and recovery review accepts the change",
+      "required_checks": ["architecture_boundary", "signature_and_revocation", "tenant_isolation", "stale_version_rejection", "crash_recovery"]
+    },
+    {
+      "path": "prs/done/**, docs/evidence/**",
+      "classification": "keep",
+      "target": "historical evidence and rollback provenance",
+      "owner": "repository owner / release operator",
+      "exit_criterion": "retain; never delete as part of source simplification"
+    }
+  ],
+  "deletion_policy": "No source, fixture, signed artifact, or user/business data is deleted by RD-2. Each future deletion must cite replacement parity, authorization, recovery, and owner acceptance evidence."
+}

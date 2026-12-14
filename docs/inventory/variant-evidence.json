@@ -1,0 +1,2064 @@
+{
+  "schema_version": 1,
+  "inspection": {
+    "commit": "cc60db3ae305cdb480014326a9e3bb122655c51f399b6c54d9e1efd7dfdf0e18",
+    "canonical_variant_notes": "docs/demos/status.md",
+    "scope": "Tracked source inspection and historical evidence only. Acceptance entries identify existing harnesses or starting points for migration tests. Listing them does not assert proposed gates have passed."
+  },
+  "historical_baselines": {
+    "prepared": {
+      "report": "docs/evidence/pr20-add/README.md",
+      "log": "docs/evidence/pr20-add/public-five-main160.log",
+      "commit": "160a0fb3d879ce4d806ce3efeafcacf44886126d2c953a3e97c4a872304b4664",
+      "platform": "Apple Silicon macOS 26.1, 16 GiB RAM. Local Rust maintainer controller with native CLI and source checkout access disabled.",
+      "units": "Milliseconds elapsed for recorded initial prepare, verified-cache repeat prepare and browser journey. Prepare can include network/model transfer; browser elapsed includes actions and provider waits. The optional doctor timing verifies pinned artifacts after resume. No readiness timing is recorded.",
+      "command_durations": {
+        "house_buying": {
+          "initial_prepare": 222807,
+          "repeat_prepare": 3871,
+          "browser_journey": 19749
+        },
+        "travel": {
+          "initial_prepare": 15007,
+          "repeat_prepare": 440,
+          "browser_journey": 243950,
+          "doctor_post_resume": 324,
+          "browser_case_open": 92019
+        },
+        "network": {
+          "initial_prepare": 3978,
+          "repeat_prepare": 535,
+          "browser_journey": 12758,
+          "doctor_post_resume": 110
+        },
+        "explorer": {
+          "initial_prepare": 15498,
+          "repeat_prepare": 1068,
+          "browser_journey": 14896,
+          "doctor_post_resume": 219
+        },
+        "invoice": {
+          "initial_prepare": 3184,
+          "repeat_prepare": 323,
+          "browser_journey": 12060,
+          "doctor_post_resume": 205
+        }
+      },
+      "controller": "crates/distribution/src/public_smoke.rs"
+    },
+    "kernel": {
+      "path": "docs/evidence/pr-06a/benchmark.json",
+      "platform": "Apple M3, arm64 macOS 26.1, 8 logical CPUs, 16 GiB RAM",
+      "scope": "Historical component compile, instantiation/invocation and memory sampling. Distinct from end-to-end demo timing."
+    },
+    "unmeasured_at_inspection_commit": [
+      "Controlled startup and warm latency distributions by variant",
+      "Comparable peak process count and RSS by variant",
+      "Verified signed package artifact sizes by variant/platform",
+      "Current operator steps, browsers, accessibility and desktop/mobile light/dark screenshots"
+    ]
+  },
+  "variants": [
+    {
+      "id": "house-buying",
+      "inventory_paths": [
+        "examples/house-buying"
+      ],
+      "scenario": "Browser property purchase with buyer/estate actions, six signed workspaces, verified DOCX review, real cited advice and independent firm handoff.",
+      "launch": [
+        {
+          "mode": "prepared",
+          "paths": [
+            "examples/house-buying/demo.json",
+            "scripts/demos/conveyancing-source.mjs",
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
+          ],
+          "commands": [
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/house-buying/demo.json",
+            "fastgentic demo run house-buying"
+          ]
+        },
+        {
+          "mode": "source",
+          "paths": [
+            "examples/house-buying/start.mjs",
+            "docs/demos/source-development.md"
+          ],
+          "commands": [
+            "node examples/house-buying/start.mjs target/my-house",
+            "node examples/house-buying/start.mjs target/my-house --resume"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Native factory and model launcher (bin/fastgentic), website bin/conveyancing-worker, role-scoped signed gateways, approved-fact carrier and read-only observer.",
+        "paths": [
+          "examples/house-buying/demo.json",
+          "src/operations/demo_factory.rs",
+          "scripts/demos/conveyancing-source.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Shared signed case/workforce/document/signing capabilities and JSON-render workspace. Consolidate per-role facade and genericize firm handoff.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG-CONV-001",
+          "path": "examples/house-buying/flagship.json",
+          "impact": "Seeded case value"
+        },
+        {
+          "value": "p49273",
+          "path": "examples/house-buying/demo.json",
+          "impact": "Legacy port-derived service name, dynamically allocated destination"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Execute independently authenticated offer, DOCX review, signed exchange, payment safety and completion.",
+          "test_sources": [
+            "scripts/demos/conveyancing-native-browser.mjs",
+            "scripts/demos/conveyancing-deep-browser.mjs",
+            "scripts/demos/conveyancing-full-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject cross-firm claim, wrong role or mismatched attestation/document digest.",
+          "test_sources": [
+            "scripts/demos/conveyancing-deep-browser.mjs",
+            "examples/house-buying/transport-replay-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Restart waiting review and key handover, preserving pinned case and original receipt.",
+          "test_sources": [
+            "examples/house-buying/restart-check.mjs",
+            "examples/house-buying/resume-check.mjs",
+            "scripts/demos/conveyancing-full-check.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr20-add/house-buying-sale.png",
+        "docs/evidence/pr20-add/conveyancing-completed-resume.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/public-five-main160.log",
+        "docs/evidence/pr20-add/conveyancing-full-continuation.log"
+      ],
+      "gaps": [
+        "Historical public smoke covers a first browser slice. Full continuation and scope have separate records."
+      ]
+    },
+    {
+      "id": "travel-operations-centre",
+      "inventory_paths": [
+        "examples/travel"
+      ],
+      "scenario": "Browser alternatives and manager/specialist authority with verified policy retrieval, simulated separate MCP suppliers and SQLite booking.",
+      "launch": [
+        {
+          "mode": "prepared",
+          "paths": [
+            "examples/travel/demo.json",
+            "scripts/demos/travel-source-package.mjs",
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
+          ],
+          "commands": [
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/travel/demo.json",
+            "fastgentic demo run travel"
+          ]
+        },
+        {
+          "mode": "source",
+          "paths": [
+            "examples/travel/centre/start.sh",
+            "examples/travel/centre/README.md"
+          ],
+          "commands": [
+            "examples/travel/approval/demo.sh prepare",
+            "examples/travel/centre/start.sh"
+          ]
+        }
+      ],
+      "services": {
+        "description": "fastgentic-travel-demo compiles from src/bin/fastgentic-travel-demo.rs and packages as bin/travel-worker for website and simulated research/booking MCP processes. bin/fastgentic provides factory and models. Source uses Node centre with step host calls.",
+        "paths": [
+          "src/bin/fastgentic-travel-demo.rs",
+          ".github/workflows/demo-build.yml",
+          "examples/travel/demo.json",
+          "examples/travel/centre/server.mjs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-13",
+        "target": "One signed travel JSON, generic case UI, retrieval and workforce intake/actions. Keep simulated MCP fixture under independent test boundary.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "p49312,p49313,p49314",
+          "path": "examples/travel/demo.json",
+          "impact": "Port-derived manifest service IDs without fixed prepared session destination"
+        },
+        {
+          "value": "49312–49316 and Amsterdam presets",
+          "path": "examples/travel/centre/README.md",
+          "impact": "Fixed source ports and fixture vocabulary"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Check in-policy rail, flight approval/rejection, sold-out and specialist paths against independent booking ledger.",
+          "test_sources": [
+            "scripts/demos/travel-native-browser.mjs",
+            "examples/travel/centre/check.mjs",
+            "examples/travel/centre/README.md"
+          ]
+        },
+        "security": {
+          "required": "Deny traveller manager action, stale revision and wrong booking credential.",
+          "test_sources": [
+            "scripts/demos/travel-native-browser.mjs",
+            "examples/travel/centre/check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Preserve task/case/revision after restart and reconcile post-commit supplier crash with no duplicate reservation.",
+          "test_sources": [
+            "examples/travel/centre/recovery-check.mjs",
+            "examples/travel/centre/reconcile.mjs",
+            "scripts/demos/travel-native-browser.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr20-add/travel-policy-completed.png",
+        "docs/evidence/pr-16/approval.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/public-five-main160.log",
+        "docs/evidence/pr20-add/travel-policy-recovery.log"
+      ],
+      "gaps": [
+        "Browser selector simulates participant authentication. Source README reports 7–32 seconds for historical individual resume commands, independent of prepared website timings."
+      ]
+    },
+    {
+      "id": "travel-approval-console",
+      "inventory_paths": [
+        "examples/travel"
+      ],
+      "scenario": "CLI/A2A cancelled flight with separately scoped traveller/manager decisions, embedding policy and independent simulated bookings.",
+      "launch": [
+        {
+          "mode": "source",
+          "paths": [
+            "examples/travel/approval/demo.sh",
+            "examples/travel/approval/README.md"
+          ],
+          "commands": [
+            "examples/travel/approval/demo.sh prepare",
+            "examples/travel/approval/demo.sh run",
+            "examples/travel/approval/demo.sh test"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Console invokes signed WASM via A2A per operation, with compiled simulated MCP suppliers.",
+        "paths": [
+          "examples/travel/approval/console.mjs",
+          "examples/travel/approval/application.json",
+          "examples/travel/approval/supplier.rs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-13",
+        "target": "Reuse signed action adapter, durable human wait and calendar/booking providers with same travel application.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG101, train-1840, flight-1930, ports 49312–49315",
+          "path": "examples/travel/approval/README.md",
+          "impact": "Scripted offers and loopback fixture protocols"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Complete train, approved flight and rejected flight with persisted booking check.",
+          "test_sources": [
+            "examples/travel/approval/demo.sh",
+            "examples/travel/approval/console.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject wrong producer, expired instruction and unauthorized cancellation.",
+          "test_sources": [
+            "examples/travel/approval/application.json",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Reopen same bookmarked execution and reconcile unknown booking before retry.",
+          "test_sources": [
+            "examples/travel/approval/README.md",
+            "examples/travel/centre/recovery-check.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/pr-16/journeys.log"
+      ],
+      "gaps": [
+        "No distinct website or independently recorded screenshot."
+      ]
+    },
+    {
+      "id": "travel-disruption-cli",
+      "inventory_paths": [
+        "examples/travel"
+      ],
+      "scenario": "Offline fare assessment, case creation, choice record and status.",
+      "launch": [
+        {
+          "mode": "cli",
+          "paths": [
+            "examples/travel/README.md",
+            "examples/travel/application.json",
+            "examples/travel/case.json"
+          ],
+          "commands": [
+            "fastgentic init trip --example travel",
+            "cd trip",
+            "fastgentic build application.json -o application.wasm",
+            "fastgentic run application.wasm --profile local",
+            "fastgentic invoke travel.open_case --input case.json",
+            "fastgentic invoke travel.choose --input choose-flight.json",
+            "fastgentic invoke travel.case_status --input lookup.json"
+          ],
+          "instructions": "Run the invoke commands in another terminal in the same trip directory while the local service is running."
+        }
+      ],
+      "services": {
+        "description": "Native CLI/host and local travel records.",
+        "paths": [
+          "crates/host/src/main.rs",
+          "examples/travel/schema.sql",
+          "examples/travel/application.json"
+        ]
+      },
+      "migration": {
+        "owner": "RD-13",
+        "target": "Retain fast offline CLI scenario against shared signed travel definition.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "choose-flight.json and choose-train.json",
+          "path": "examples/travel/README.md",
+          "impact": "Prepared fixture values editable as record input"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Assess, choose, then export and rebuild canonical definition.",
+          "test_sources": [
+            "examples/travel/README.md"
+          ]
+        },
+        "security": {
+          "required": "Deny invalid choice and missing signed grant.",
+          "test_sources": [
+            "examples/travel/application.json",
+            "crates/kernel/tests/signed_runtime.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Reopen persisted case/status and reject duplicated stale choice.",
+          "test_sources": [
+            "examples/travel/schema.sql",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [],
+      "gaps": [
+        "Does not exercise independent workforce approval or browser."
+      ]
+    },
+    {
+      "id": "network-desk",
+      "inventory_paths": [
+        "examples/network",
+        "examples/embedded-react"
+      ],
+      "scenario": "React assistant and topology lookup, onboarding/dispatch assets and owner-scoped history.",
+      "launch": [
+        {
+          "mode": "prepared",
+          "paths": [
+            "examples/network/demo.json",
+            "scripts/demos/network.mjs",
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
+          ],
+          "commands": [
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/network/demo.json",
+            "fastgentic demo run network"
+          ]
+        },
+        {
+          "mode": "source-sdk",
+          "paths": [
+            "docs/sdk/release-quickstart.md",
+            "examples/embedded-react/app.jsx"
+          ],
+          "commands": [
+            "fastgentic sdk serve fastgentic-sdk --token-file demo-token"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Prepared bin/fastgentic native SDK HTTP service and signed host. React consumes signed workspace.",
+        "paths": [
+          "examples/network/demo.json",
+          "scripts/demos/network.mjs",
+          "src/operations/sdk_server.rs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-13",
+        "target": "Shared JSON topology/incident catalogue and authenticated signed network actions with history.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "edge-a and field-tech",
+          "path": "scripts/demos/network-browser-check.mjs",
+          "impact": "Expected synthetic topology and engineer values"
+        },
+        {
+          "value": "edge-a",
+          "path": "examples/embedded-react/app.jsx",
+          "impact": "Bespoke default UI prompt"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Read topology and complete signed direct and delegated lookup.",
+          "test_sources": [
+            "scripts/demos/network-browser-check.mjs",
+            "examples/network/lookup.mjs",
+            "sdk/tests/delegation.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject wrong bearer and cross-owner or elevated delegation.",
+          "test_sources": [
+            "scripts/demos/network-browser-check.mjs",
+            "sdk/tests/identity.mjs",
+            "sdk/tests/delegation.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Reopen signed workspace and retain owner-scoped history thread.",
+          "test_sources": [
+            "sdk/tests/restart.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr20-add/network-desk.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/public-five-main160.log",
+        "docs/evidence/pr20-add/network-browser.log"
+      ],
+      "gaps": [
+        "No incident, calendar or independent field engineer qualification in the prepared desk run."
+      ]
+    },
+    {
+      "id": "network-incident-mcp",
+      "inventory_paths": [
+        "examples/network"
+      ],
+      "scenario": "CLI signed incident with indexed policy retrieval, scoped engineer follow-up and simulated MCP calendar.",
+      "launch": [
+        {
+          "mode": "source-protocol",
+          "paths": [
+            "examples/README.md",
+            "examples/network/incident.mjs",
+            "examples/network/incident.rs"
+          ],
+          "commands": [
+            "npm ci --prefix examples/travel/mcp --ignore-scripts",
+            "node examples/build.mjs network",
+            "node examples/network/incident.mjs edge-incident"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Driver seeds SQLite, model/policy data and calendar MCP independent fixture. Signed network profile and host carry business step.",
+        "paths": [
+          "examples/network/incident.mjs",
+          "examples/network/incident.rs",
+          "examples/network/profile.json",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-13",
+        "target": "Converge desk/incident in one signed app with generic scope, policy/index and calendar provider config.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "edge-a, field-tech, field-edge-a",
+          "path": "examples/network/incident.mjs",
+          "impact": "Synthetic SQL seed, identity and fixed subscription"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Exercise policy, calendar MCP and durable field choice.",
+          "test_sources": [
+            "examples/network/incident.mjs",
+            "sdk/tests/protocol-audit.test.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny unrelated identity/invalid grant and credential mismatches.",
+          "test_sources": [
+            "examples/network/incident.mjs",
+            "examples/network/profile.json",
+            "sdk/tests/identity.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Preserve incident wait on restart and reconcile ambiguous calendar outcome once.",
+          "test_sources": [
+            "examples/network/incident.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/pr-17/network-regression.txt",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Full incident preparation needs provider/index and simulated calendar provisioning. No independent prepared incident service or browser capture."
+      ]
+    },
+    {
+      "id": "invoice-validation",
+      "inventory_paths": [
+        "examples/invoice"
+      ],
+      "scenario": "React and CLI caller-boolean validation backed by signed invoice WASM.",
+      "launch": [
+        {
+          "mode": "prepared",
+          "paths": [
+            "examples/invoice/demo.json",
+            "scripts/demos/invoice.mjs",
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
+          ],
+          "commands": [
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/invoice/demo.json",
+            "fastgentic demo run invoice"
+          ]
+        },
+        {
+          "mode": "source-sdk",
+          "paths": [
+            "examples/README.md",
+            "examples/invoice/approval-workspace.mjs",
+            "examples/invoice/approval.html",
+            "examples/invoice/approval.jsx"
+          ],
+          "commands": [
+            "node examples/invoice/approval-workspace.mjs demo-invoice invoice-workspace",
+            "fastgentic sdk serve invoice-workspace --web-assets invoice-workspace/web --token-file invoice-workspace/operator.token"
+          ]
+        },
+        {
+          "mode": "cli",
+          "paths": [
+            "examples/invoice/application.json",
+            "examples/invoice/input.json"
+          ],
+          "commands": [
+            "fastgentic invoke invoice.validate --input input.json"
+          ]
+        }
+      ],
+      "services": {
+        "description": "bin/fastgentic prepared factory and authenticated workspace gateway. Source React approval page reuses SDK gateway and host.",
+        "paths": [
+          "examples/invoice/demo.json",
+          "src/operations/sdk_server.rs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Replace bespoke approval view with generic validation form and label boolean fixture. Consolidate with signed invoice application.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "approved=true",
+          "path": "examples/invoice/input.json",
+          "impact": "Caller input, cannot attest human approval"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Require missing flag fails and true completes.",
+          "test_sources": [
+            "scripts/demos/invoice-native-browser.mjs",
+            "crates/kernel/tests/invoice.rs"
+          ]
+        },
+        "security": {
+          "required": "Return 401 for incorrect bearer and reject insufficient grant with flag supplied.",
+          "test_sources": [
+            "scripts/demos/invoice-native-browser.mjs",
+            "crates/kernel/tests/invoice.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Reopen SQLite and preserve transaction without duplicate mutation.",
+          "test_sources": [
+            "crates/kernel/tests/invoice.rs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr20-add/invoice-validation.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/public-five-main160.log",
+        "docs/evidence/pr20-add/invoice-browser.log"
+      ],
+      "gaps": [
+        "Separate human workforce authorization and real model review are out of this fixture's scope."
+      ]
+    },
+    {
+      "id": "invoice-ai",
+      "inventory_paths": [
+        "examples/invoice"
+      ],
+      "scenario": "CLI real inference, indexed policy assessment and durable review records.",
+      "launch": [
+        {
+          "mode": "source-cli",
+          "paths": [
+            "examples/README.md",
+            "examples/invoice/application-ai.json",
+            "examples/prepare.mjs",
+            "examples/models.mjs"
+          ],
+          "commands": [
+            "node examples/build.mjs invoice-ai",
+            "node examples/models.mjs both",
+            "node examples/prepare.mjs invoice-ai demo-assess"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Signed AI invoice providers use scoped model and indexed retrieval. Local preparation seeds workspace and prints model-backed run/invoke commands.",
+        "paths": [
+          "examples/invoice/application-ai.json",
+          "examples/prepare.mjs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Model config and secret/provider binding, real independent human claim and review in shared catalogue.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "document:finance",
+          "path": "examples/invoice/application-ai.json",
+          "impact": "Declared collection scope"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Run actual model and retrieval; qualify both real approval/rejection as separate reviewer in replacement.",
+          "test_sources": [
+            "crates/kernel/tests/invoice_ai.rs",
+            "sdk/tests/workforce.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny private retrieval and forged/stale reviewer grant.",
+          "test_sources": [
+            "crates/kernel/tests/invoice_ai.rs",
+            "sdk/tests/workforce.mjs",
+            "sdk/tests/identity.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Preserve pinned model/input/review state and reauthorize completion after restart.",
+          "test_sources": [
+            "crates/kernel/tests/execution_store.rs",
+            "sdk/tests/restart.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/pr-17/invoice-regression.jsonl",
+        "docs/evidence/pr-13/signed-ai-tests.log"
+      ],
+      "gaps": [
+        "No separate complete browser or prepared Invoice-AI service."
+      ]
+    },
+    {
+      "id": "invoice-mcp",
+      "inventory_paths": [
+        "examples/invoice",
+        "examples/federation"
+      ],
+      "scenario": "Independent plain MCP tool and separate qualified invoice MCP Apps client.",
+      "launch": [
+        {
+          "mode": "source-protocol",
+          "paths": [
+            "examples/README.md",
+            "examples/invoice/serve-mcp.mjs",
+            "examples/invoice/mcp-client.mjs",
+            "examples/invoice/application-mcp.json"
+          ],
+          "commands": [
+            "node examples/build.mjs mcp-server",
+            "node examples/invoice/serve-mcp.mjs demo-mcp-server",
+            "cd demo-mcp-server",
+            "node ../examples/invoice/mcp-client.mjs"
+          ],
+          "instructions": "Run the printed service and invocation commands in separate terminals inside demo-mcp-server before starting the MCP client. See the repository examples guide for the source build prerequisites."
+        }
+      ],
+      "services": {
+        "description": "Signed invoice MCP listener, independent plain client and federation Apps test host.",
+        "paths": [
+          "examples/invoice/serve-mcp.mjs",
+          "examples/invoice/mcp-client.mjs",
+          "examples/federation/invoice-apps-check.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "RD-10 generic MCP and negotiated Apps exposure of same signed invoice domain definition.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "49408",
+          "path": "examples/README.md",
+          "impact": "Loopback protocol fixture port"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Initialize/list/call signed validator and read catalogue resource through independent clients.",
+          "test_sources": [
+            "examples/invoice/mcp-client.mjs",
+            "examples/federation/invoice-apps-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny wrong scope and malformed tool input; preserve typed authorized presentation.",
+          "test_sources": [
+            "examples/federation/invoice-apps-check.mjs",
+            "sdk/tests/protocol-audit.test.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Reconnect independent client without repeating completed action.",
+          "test_sources": [
+            "examples/invoice/mcp-client.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "No production or third-party client claim."
+      ]
+    },
+    {
+      "id": "house-buying-legal-review",
+      "inventory_paths": [
+        "examples/house-buying",
+        "examples/federation"
+      ],
+      "scenario": "Qualified reviewer claims signed real DOCX, redlines and independently countersigns with evidence version.",
+      "launch": [
+        {
+          "mode": "shared-source",
+          "paths": [
+            "examples/house-buying/README.md",
+            "examples/house-buying/portal/legal-prepare.mjs"
+          ],
+          "commands": [
+            "node examples/house-buying/start.mjs target/my-house"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Role-scoped portal and signed review capabilities with authenticated document workspace bridge.",
+        "paths": [
+          "examples/house-buying/portal/legal-prepare.mjs",
+          "examples/house-buying/workspace/workspace.js"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Reusable workforce, document versioning, qualified editor and signed independent review.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG-CONV-001",
+          "path": "examples/house-buying/flagship.json",
+          "impact": "Synthetic legal-review case"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Prove actual tracked DOCX changes, artifact digest and independent signature.",
+          "test_sources": [
+            "examples/house-buying/portal/legal-browser-check.mjs",
+            "scripts/demos/conveyancing-deep-browser.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject cross-firm claim, stale document and wrong principal.",
+          "test_sources": [
+            "examples/house-buying/portal/legal-browser-check.mjs",
+            "examples/federation/task-control-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Restart waiting review with version and claim intact.",
+          "test_sources": [
+            "examples/house-buying/restart-check.mjs",
+            "scripts/demos/conveyancing-deep-browser.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-18/independent-contract-review.png",
+        "docs/evidence/pr-18/verified-contract-version.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/conveyancing-deep-browser.log"
+      ],
+      "gaps": [
+        "Included within flagship, no separate prepared review journey."
+      ]
+    },
+    {
+      "id": "house-buying-buyer-funding",
+      "inventory_paths": [
+        "examples/house-buying",
+        "examples/federation"
+      ],
+      "scenario": "Funding breakdown and altered offer from revised settlement.",
+      "launch": [
+        {
+          "mode": "source",
+          "paths": [
+            "examples/house-buying/buyerfunding/README.md",
+            "examples/house-buying/portal/funding-prepare.mjs"
+          ],
+          "commands": [
+            "fastgentic init willow --example buyerfunding"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Shared flagship sessions and native bounded workspace ingress. Source scripts prepare scoped role state.",
+        "paths": [
+          "examples/house-buying/demo.json",
+          "examples/house-buying/portal/workbench.mjs",
+          "examples/house-buying/portal/funding-prepare.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Shared authenticated workspace with generic record, price/evidence and decision catalogue, scoped providers and retained firm handoff.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG-CONV-001",
+          "path": "examples/house-buying/flagship.json",
+          "impact": "Fixture value shared across portal role scenarios"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Funding breakdown and altered offer from revised settlement.",
+          "test_sources": [
+            "examples/house-buying/portal/funding-browser-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Verify independent role and deny private record/action disclosure.",
+          "test_sources": [
+            "examples/house-buying/portal/instruction-browser-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Retain role workspace with same assigned case and scope after restart.",
+          "test_sources": [
+            "examples/house-buying/resume-check.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-18/buyer-funding.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/conveyancing-full-continuation.log",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Shared portal or CLI capability, without independent prepared website or visual/runtime measurement."
+      ]
+    },
+    {
+      "id": "house-buying-seller-firm",
+      "inventory_paths": [
+        "examples/house-buying",
+        "examples/federation"
+      ],
+      "scenario": "Seller firm responds to scoped missing certificate enquiry.",
+      "launch": [
+        {
+          "mode": "source",
+          "paths": [
+            "examples/house-buying/sellerfirm/README.md",
+            "examples/house-buying/sellerfirm/check.mjs"
+          ],
+          "commands": [
+            "node examples/house-buying/sellerfirm/check.mjs"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Shared flagship sessions and native bounded workspace ingress. Source scripts prepare scoped role state.",
+        "paths": [
+          "examples/house-buying/demo.json",
+          "examples/house-buying/portal/workbench.mjs",
+          "examples/house-buying/sellerfirm/check.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Shared authenticated workspace with generic record, price/evidence and decision catalogue, scoped providers and retained firm handoff.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG-CONV-001",
+          "path": "examples/house-buying/flagship.json",
+          "impact": "Fixture value shared across portal role scenarios"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Seller firm responds to scoped missing certificate enquiry.",
+          "test_sources": [
+            "examples/house-buying/portal/seller-browser-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Verify independent role and deny private record/action disclosure.",
+          "test_sources": [
+            "examples/federation/seller-task-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Retain role workspace with same assigned case and scope after restart.",
+          "test_sources": [
+            "examples/federation/recover-response.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-18/seller-firm-enquiry.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/conveyancing-full-continuation.log",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Shared portal or CLI capability, without independent prepared website or visual/runtime measurement."
+      ]
+    },
+    {
+      "id": "house-buying-estate-portfolio",
+      "inventory_paths": [
+        "examples/house-buying",
+        "examples/federation"
+      ],
+      "scenario": "Estate agent receives and circulates an authorized offer.",
+      "launch": [
+        {
+          "mode": "source",
+          "paths": [
+            "examples/federation/README.md",
+            "examples/house-buying/portal/portfolio-prepare.mjs"
+          ],
+          "commands": [
+            "node examples/house-buying/portal/portfolio-prepare.mjs willow-estate --federated-inbox"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Shared flagship sessions and native bounded workspace ingress. Source scripts prepare scoped role state.",
+        "paths": [
+          "examples/house-buying/demo.json",
+          "examples/house-buying/portal/workbench.mjs",
+          "examples/house-buying/portal/portfolio-prepare.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Shared authenticated workspace with generic record, price/evidence and decision catalogue, scoped providers and retained firm handoff.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG-CONV-001",
+          "path": "examples/house-buying/flagship.json",
+          "impact": "Fixture value shared across portal role scenarios"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Estate agent receives and circulates an authorized offer.",
+          "test_sources": [
+            "examples/house-buying/portal/portfolio-browser-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Verify independent role and deny private record/action disclosure.",
+          "test_sources": [
+            "examples/federation/estate-consent-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Retain role workspace with same assigned case and scope after restart.",
+          "test_sources": [
+            "examples/house-buying/transport-replay-check.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-18/estate-portfolio.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/conveyancing-full-continuation.log",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Shared portal or CLI capability, without independent prepared website or visual/runtime measurement."
+      ]
+    },
+    {
+      "id": "house-buying-cited-advice",
+      "inventory_paths": [
+        "examples/house-buying",
+        "examples/federation"
+      ],
+      "scenario": "Buyer and buyer-firm receive distinct scoped citations from real model and embeddings.",
+      "launch": [
+        {
+          "mode": "source",
+          "paths": [
+            "examples/house-buying/README.md",
+            "examples/house-buying/portal/advice-browser-check.mjs"
+          ],
+          "commands": [
+            "node examples/house-buying/start.mjs target/my-house"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Shared flagship sessions and native bounded workspace ingress. Source scripts prepare scoped role state.",
+        "paths": [
+          "examples/house-buying/demo.json",
+          "examples/house-buying/portal/workbench.mjs",
+          "examples/house-buying/portal/advice-browser-check.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Shared authenticated workspace with generic record, price/evidence and decision catalogue, scoped providers and retained firm handoff.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "FG-CONV-001",
+          "path": "examples/house-buying/flagship.json",
+          "impact": "Fixture value shared across portal role scenarios"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Buyer and buyer-firm receive distinct scoped citations from real model and embeddings.",
+          "test_sources": [
+            "examples/house-buying/portal/advice-browser-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Verify independent role and deny private record/action disclosure.",
+          "test_sources": [
+            "examples/house-buying/portal/advice-browser-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Retain role workspace with same assigned case and scope after restart.",
+          "test_sources": [
+            "examples/house-buying/restart-check.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr20-add/conveyancing-cited-advice.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/conveyancing-full-continuation.log",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Shared portal or CLI capability, without independent prepared website or visual/runtime measurement."
+      ]
+    },
+    {
+      "id": "contract-review-iframe",
+      "inventory_paths": [
+        "examples/house-buying"
+      ],
+      "scenario": "Authenticated caller case view and typed action bridge hosted in portal.",
+      "launch": [
+        {
+          "mode": "parent-hosted",
+          "paths": [
+            "docs/demos/status.md",
+            "examples/house-buying/workspace/index.html",
+            "examples/house-buying/workspace/host.js",
+            "examples/house-buying/workspace/workspace.js"
+          ],
+          "commands": []
+        }
+      ],
+      "services": {
+        "description": "Iframe presentation and parent-host bridge to signed authorizations.",
+        "paths": [
+          "examples/house-buying/workspace/host.js",
+          "examples/house-buying/workspace/workspace.js"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Reuse shared document/case catalogue and RD-10 negotiated secure host bridge.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Read scoped review version and send typed action through authenticated host.",
+          "test_sources": [
+            "examples/house-buying/portal/legal-browser-check.mjs",
+            "sdk/tests/catalogue-browser.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny unexpected origin and stale or unauthorized action context.",
+          "test_sources": [
+            "examples/house-buying/workspace/host.js",
+            "examples/house-buying/workspace/workspace.js"
+          ]
+        },
+        "recovery": {
+          "required": "Reload and reauthorize new host session without leaking previous private state.",
+          "test_sources": [
+            "examples/house-buying/workspace/host.js",
+            "sdk/tests/restart.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-18/completed-contract-review.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Screenshot is broader legal review. No independent anonymous website or exact isolated iframe qualification."
+      ]
+    },
+    {
+      "id": "federation-mcp-apps-catalogue",
+      "inventory_paths": [
+        "examples/federation"
+      ],
+      "scenario": "Signed scoped price/date catalogue UI in independent MCP Apps host.",
+      "launch": [
+        {
+          "mode": "source-parent",
+          "paths": [
+            "examples/federation/README.md",
+            "examples/federation/catalogue-app.jsx",
+            "examples/federation/catalogue-apps-check.mjs"
+          ],
+          "commands": [
+            "node examples/build.mjs federation",
+            "node examples/federation/catalogue-apps-check.mjs BUYER_PORTAL price",
+            "node examples/federation/catalogue-apps-check.mjs SELLER_PORTAL date"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Signed catalogue resources plus independent MCP client parent bridge.",
+        "paths": [
+          "examples/federation/application.json",
+          "examples/federation/apps-host.mjs",
+          "examples/federation/catalogue-app.jsx"
+        ]
+      },
+      "migration": {
+        "owner": "RD-10",
+        "target": "Shared negotiated catalogue, signed typed actions, safe plain protocol fallback.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "49552 and 49554",
+          "path": "examples/federation/catalogue-apps-check.mjs",
+          "impact": "Independent fixture origins, not generic authority"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Load hashed bounded resource and take only declared seller date action.",
+          "test_sources": [
+            "examples/federation/catalogue-apps-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Validate CSP, resource limits, context, scope and origin.",
+          "test_sources": [
+            "examples/federation/catalogue-apps-check.mjs",
+            "examples/federation/apps-host.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Reopen authorized parent and deduplicate delivered date event.",
+          "test_sources": [
+            "examples/federation/human-date-check.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-19/price-catalogue.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Compatible transport required. Third-party client qualification is separate."
+      ]
+    },
+    {
+      "id": "federated-firm-handoff",
+      "inventory_paths": [
+        "examples/federation",
+        "examples/house-buying"
+      ],
+      "scenario": "Signed three-firm price/date negotiation, readiness, evidence and cross-firm receipt.",
+      "launch": [
+        {
+          "mode": "source-protocol",
+          "paths": [
+            "examples/federation/README.md",
+            "examples/federation/receive-enquiries.mjs"
+          ],
+          "commands": [
+            "node examples/build.mjs federation",
+            "node examples/federation/receive-enquiries.mjs willow-seller 2"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Signed independent peer/receiver with source and packaged transport variants.",
+        "paths": [
+          "examples/federation/peer-client.mjs",
+          "examples/federation/receive-enquiries.mjs",
+          "examples/house-buying/transport-worker.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-14",
+        "target": "Generic signed organisation handoff with independently held trust, provider authorization and bounded receipt verification.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "willow-seller",
+          "path": "examples/federation/README.md",
+          "impact": "Synthetic fixture workspace"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Round trip enquiry, price/date, milestone and receipt across independently attributed organisations.",
+          "test_sources": [
+            "examples/federation/enquiry-roundtrip-check.mjs",
+            "examples/federation/three-firm-check.mjs",
+            "examples/federation/milestone-delivery-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny wrong organisation, grant, signer and duplicate message.",
+          "test_sources": [
+            "examples/federation/estate-consent-check.mjs",
+            "examples/house-buying/transport-replay-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Interrupt listener and reconcile retained receipt once.",
+          "test_sources": [
+            "examples/federation/interrupt-seller-listener.mjs",
+            "examples/federation/recover-seller-task.mjs",
+            "examples/house-buying/transport-ack-check.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr-19/seller-firm-authorisation.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/conveyancing-full-continuation.log"
+      ],
+      "gaps": [
+        "Do not infer prepared carrier parity from source relay pass."
+      ]
+    },
+    {
+      "id": "execution-explorer",
+      "inventory_paths": [
+        "examples/explorer"
+      ],
+      "scenario": "Read-only browser projects actual signed invoice and network executions, also a flagship observer consumer.",
+      "launch": [
+        {
+          "mode": "prepared",
+          "paths": [
+            "examples/explorer/demo.json",
+            "scripts/demos/explorer.mjs",
+            "scripts/demos/catalog.json",
+            "docs/demos/getting-started.md"
+          ],
+          "commands": [
+            "fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/explorer/demo.json",
+            "fastgentic demo run explorer"
+          ]
+        },
+        {
+          "mode": "source-observer",
+          "paths": [
+            "examples/explorer/README.md",
+            "examples/explorer/prepare.mjs",
+            "examples/explorer/adapter.mjs",
+            "examples/explorer/check.mjs"
+          ],
+          "commands": []
+        }
+      ],
+      "services": {
+        "description": "Prepared native factory and bin/explorer-worker, signed read-only observer and React assets.",
+        "paths": [
+          "examples/explorer/demo.json",
+          "examples/explorer/adapter.mjs",
+          "scripts/demos/explorer.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-15",
+        "target": "Generic scoped execution graph, effects, events, record projections and standard inspector catalogue.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "invoice and network synthetic sources",
+          "path": "examples/explorer/fixture.mjs",
+          "impact": "Authorized source configuration and seeded applications"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Inspect real signed and delegated traces and bounded actual fields.",
+          "test_sources": [
+            "scripts/demos/explorer-native-browser.mjs",
+            "examples/explorer/live-check.mjs",
+            "examples/explorer/metadata-check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny wrong bearer, cross-tenant source or mutations and redact payloads.",
+          "test_sources": [
+            "scripts/demos/explorer-native-browser.mjs",
+            "examples/explorer/visitor-isolation-check.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Reconnect same retained source, clear transient private state and deny completed resume.",
+          "test_sources": [
+            "examples/explorer/restore-check.mjs",
+            "examples/explorer/error-check.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [
+        "docs/evidence/pr20-add/execution-explorer.png",
+        "docs/evidence/pr-20/screenshots/mobile-explorer.png"
+      ],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/public-five-main160.log",
+        "docs/evidence/pr20-add/explorer-browser.log"
+      ],
+      "gaps": [
+        "Separate independent visual baseline for redesigned shared workspace remains pending."
+      ]
+    },
+    {
+      "id": "embedded-headless",
+      "inventory_paths": [
+        "examples/embedded-headless"
+      ],
+      "scenario": "Node SDK independent headless client opens a signed network stream.",
+      "launch": [
+        {
+          "mode": "sdk",
+          "paths": [
+            "docs/sdk/release-quickstart.md",
+            "examples/embedded-headless/run.mjs"
+          ],
+          "commands": [
+            "fastgentic sdk serve fastgentic-sdk --token-file demo-token",
+            "FASTGENTIC_TOKEN_FILE=demo-token node fastgentic-sdk/headless.mjs edge-a"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Native SDK gateway shared with React and device clients.",
+        "paths": [
+          "src/operations/sdk_server.rs",
+          "examples/embedded-headless/run.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Keep small generic SDK integration using RD-10 stream and typed actions.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "network thread and edge-a prompt",
+          "path": "examples/embedded-headless/run.mjs",
+          "impact": "Local default fixture values"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Consume typed signed stream to completion.",
+          "test_sources": [
+            "sdk/tests/client.test.mjs",
+            "examples/embedded-headless/run.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny foreign identity and unauthorized session.",
+          "test_sources": [
+            "sdk/tests/identity.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Reconnect retained stream context without replaying accepted action.",
+          "test_sources": [
+            "sdk/tests/restart.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/PR-14.md"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "embedded-react-native",
+      "inventory_paths": [
+        "examples/embedded-react-native"
+      ],
+      "scenario": "iOS/Android starter and native signed topology client.",
+      "launch": [
+        {
+          "mode": "sdk-mobile",
+          "paths": [
+            "docs/sdk/release-quickstart.md",
+            "examples/embedded-react-native/App.jsx",
+            "examples/embedded-react-native/NativeApp.jsx",
+            "examples/embedded-react-native/StarterApp.jsx"
+          ],
+          "commands": [
+            "fastgentic sdk init my-mobile --target react-native --packages fastgentic-sdk/packages"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Native clients use same signed workspace through authenticated SDK HTTP endpoint.",
+        "paths": [
+          "src/operations/sdk_server.rs",
+          "sdk/tests/bundle-native.cjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-10",
+        "target": "Shared logical catalogue, authorized fallback and separate real device conformance.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "edge-a and network thread",
+          "path": "examples/embedded-react-native/App.jsx",
+          "impact": "Starter uses seeded network action"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Qualify same typed signed action and app-specific bundle in independent device clients.",
+          "test_sources": [
+            "sdk/tests/bundle-native.cjs",
+            "sdk/tests/mobile-simulation.cjs"
+          ]
+        },
+        "security": {
+          "required": "Reject stale or foreign session and protect token.",
+          "test_sources": [
+            "sdk/tests/identity.mjs",
+            "sdk/tests/mobile-simulation.cjs"
+          ]
+        },
+        "recovery": {
+          "required": "Restore/reconnect after process interruption without duplicate action.",
+          "test_sources": [
+            "sdk/tests/mobile-simulation.cjs",
+            "sdk/tests/restart.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/PR-14.md"
+      ],
+      "gaps": [
+        "Bundles and simulation are separate from current actual device qualification."
+      ]
+    },
+    {
+      "id": "hello",
+      "inventory_paths": [
+        "examples/"
+      ],
+      "scenario": "Generated deterministic clean-install project.",
+      "launch": [
+        {
+          "mode": "cli",
+          "paths": [
+            "examples/README.md",
+            "src/main.rs"
+          ],
+          "commands": [
+            "fastgentic init hello",
+            "fastgentic build application.json -o application.wasm",
+            "fastgentic run application.wasm --profile local"
+          ]
+        }
+      ],
+      "services": {
+        "description": "CLI generates project and invokes signed native host without example-specific service.",
+        "paths": [
+          "src/main.rs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Minimal teaching app on canonical JSON and signed CLI. No special website.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Initialize and build from fresh install.",
+          "test_sources": [
+            "examples/README.md",
+            "src/main.rs"
+          ]
+        },
+        "security": {
+          "required": "Reject tampered artifact or grant mismatch.",
+          "test_sources": [
+            "crates/kernel/tests/signed_runtime.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Reopen existing project after stopped runner and keep signed artifact pin.",
+          "test_sources": [
+            "crates/host/src/main.rs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [],
+      "gaps": [
+        "Generated template, no tracked examples/hello directory."
+      ]
+    },
+    {
+      "id": "onboarding",
+      "inventory_paths": [
+        "examples/onboarding"
+      ],
+      "scenario": "Customer onboarding CLI and signed asset served by network workspace.",
+      "launch": [
+        {
+          "mode": "cli",
+          "paths": [
+            "examples/README.md",
+            "examples/onboarding/application.json",
+            "examples/onboarding/input.json"
+          ],
+          "commands": [
+            "fastgentic init demo-onboarding --example onboarding",
+            "fastgentic invoke onboarding.start --input input.json"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Native signed application also packaged by Network Desk recipe.",
+        "paths": [
+          "examples/onboarding/application.json",
+          "scripts/demos/network.mjs",
+          "crates/host/src/main.rs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Shared JSON form, durable worker handoff and independently authorized onboarding task.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Run onboarding start and qualify durable signed record/task transition.",
+          "test_sources": [
+            "examples/onboarding/application.json",
+            "sdk/tests/workforce.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject wrong-role and stale action.",
+          "test_sources": [
+            "sdk/tests/workforce.mjs",
+            "sdk/tests/identity.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Restore waiting task and complete once.",
+          "test_sources": [
+            "sdk/tests/restart.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [],
+      "gaps": [
+        "No standalone prepared onboarding browser or onboarding-specific new task matrix."
+      ]
+    },
+    {
+      "id": "toy-extension",
+      "inventory_paths": [
+        "examples/toy"
+      ],
+      "scenario": "Qualified extension registry and typed fixture input.",
+      "launch": [
+        {
+          "mode": "fixture",
+          "paths": [
+            "examples/README.md",
+            "examples/toy/application.json",
+            "examples/toy/extension.json"
+          ],
+          "commands": [
+            "node examples/build.mjs toy",
+            "fastgentic build application.json -o application.wasm"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Native host uses configured registry and signed extension.",
+        "paths": [
+          "crates/host/src/main.rs",
+          "examples/toy/local-config.json",
+          "examples/toy/extension.json"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Keep technical fixture for manifest-driven extension. Remove redundant setup after generic CLI parity.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Resolve and invoke typed extension.",
+          "test_sources": [
+            "examples/toy/application.json",
+            "examples/toy/extension.json"
+          ]
+        },
+        "security": {
+          "required": "Reject incompatible or tampered component configuration.",
+          "test_sources": [
+            "crates/kernel/tests/signed_runtime.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Preserve current approved extension/artifact on incompatible update.",
+          "test_sources": [
+            "crates/kernel/tests/signed_runtime.rs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [],
+      "gaps": [
+        "CLI fixture has no website."
+      ]
+    },
+    {
+      "id": "infrastructure-fixtures",
+      "inventory_paths": [
+        "examples/infrastructure"
+      ],
+      "scenario": "Signed local, enterprise and PostgreSQL profile/provider compositions.",
+      "launch": [
+        {
+          "mode": "fixture",
+          "paths": [
+            "examples/infrastructure/README.md",
+            "examples/infrastructure/local.wac",
+            "examples/infrastructure/postgres-durable.json"
+          ],
+          "commands": [
+            "node examples/build.mjs infrastructure",
+            "fastgentic invoke local.artifacts --input input.json"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Host consumes signed profile and qualified provider definitions.",
+        "paths": [
+          "crates/host/src/main.rs",
+          "examples/infrastructure/local.json",
+          "examples/infrastructure/postgres-durable.wac"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Keep smallest provider and profile fixtures with distinct trust/recovery boundaries.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Package and invoke profile against authoritative digest/byte result.",
+          "test_sources": [
+            "examples/infrastructure/README.md",
+            "crates/kernel/tests/local_profile.rs"
+          ]
+        },
+        "security": {
+          "required": "Reject foreign tenant, inaccessible path and tampered bundle.",
+          "test_sources": [
+            "crates/kernel/tests/signed_runtime.rs",
+            "crates/kernel/tests/scoped_files.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Restart signed persisted store and retain profile/artifact version.",
+          "test_sources": [
+            "crates/kernel/tests/local_profile.rs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [],
+      "gaps": [
+        "Provider-specific measurements require qualified matching backend."
+      ]
+    },
+    {
+      "id": "parallel-fixture",
+      "inventory_paths": [
+        "examples/parallel"
+      ],
+      "scenario": "Signed delegated child fan-out/join and cancellation fixture.",
+      "launch": [
+        {
+          "mode": "fixture",
+          "paths": [
+            "examples/federation/README.md",
+            "examples/parallel/check.mjs",
+            "examples/parallel/extension.json"
+          ],
+          "commands": [
+            "node examples/build.mjs parallel",
+            "node examples/parallel/check.mjs"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Native host and signed parallel extension compose persisted child/parent execution.",
+        "paths": [
+          "crates/host/src/main.rs",
+          "examples/parallel/check.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-12",
+        "target": "Retain generic bounded delegation and cancellation harness.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Run children and join signed outputs.",
+          "test_sources": [
+            "examples/parallel/check.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject malformed request without spawning child and reauthorize grants.",
+          "test_sources": [
+            "examples/parallel/check.mjs",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        },
+        "recovery": {
+          "required": "Recover persisted parent/child after restart or cancellation.",
+          "test_sources": [
+            "crates/kernel/tests/execution_store.rs",
+            "examples/parallel/check.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/pr-17/parallel.txt"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "scenario-fixtures",
+      "inventory_paths": [
+        "examples/scenarios"
+      ],
+      "scenario": "Reusable authenticated invoice/network manifest execution and read-only recorded replay.",
+      "launch": [
+        {
+          "mode": "fixture",
+          "paths": [
+            "docs/evidence/PR-20.md",
+            "examples/scenarios/check.mjs",
+            "examples/scenarios/invoice.json",
+            "examples/scenarios/network.json"
+          ],
+          "commands": [
+            "node examples/scenarios/check.mjs target/pr-20/scenario-qualification"
+          ]
+        }
+      ],
+      "services": {
+        "description": "SDK scenario engine invokes native signed workspace and journals synthetic commands.",
+        "paths": [
+          "src/operations/sdk_server.rs",
+          "examples/scenarios/check.mjs"
+        ]
+      },
+      "migration": {
+        "owner": "RD-15",
+        "target": "Generic bounded operator qualification and replay harness.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [],
+      "acceptance": {
+        "parity": {
+          "required": "Run signed invoice and network manifest and validate terminal state.",
+          "test_sources": [
+            "examples/scenarios/check.mjs",
+            "sdk/tests/scenario.test.mjs"
+          ]
+        },
+        "security": {
+          "required": "Deny wrong scope, unsupported operation and excess budget.",
+          "test_sources": [
+            "sdk/tests/scenario.test.mjs",
+            "sdk/tests/identity.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Stop on uncertainty and replay records without invocation.",
+          "test_sources": [
+            "examples/scenarios/check.mjs",
+            "sdk/tests/scenario.test.mjs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/pr-20/scenario-integration.log",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": []
+    },
+    {
+      "id": "build-and-model-support",
+      "inventory_paths": [
+        "examples/",
+        "examples/demo-models"
+      ],
+      "scenario": "Developer tooling and signed model metadata, qualified digests and provider/toolchain setup used by separate demos.",
+      "launch": [
+        {
+          "mode": "support",
+          "paths": [
+            "examples/demo-models/README.md",
+            "examples/models.mjs",
+            "examples/build.mjs",
+            "examples/toolchain.sh",
+            "examples/prepare.mjs",
+            "examples/services.mjs",
+            "examples/demo-budget.mjs",
+            "examples/demo-endpoint.mjs",
+            "examples/scoped-invocation.mjs",
+            "examples/protocol-audit.mjs"
+          ],
+          "commands": [
+            "node examples/models.mjs both"
+          ]
+        }
+      ],
+      "services": {
+        "description": "Node tools provision verified external model snapshots and compile signed P3 assets for qualifying independent demos.",
+        "paths": [
+          "examples/models.mjs",
+          "examples/toolchain.sh",
+          "examples/build.mjs",
+          "scripts/demos/catalog.json"
+        ]
+      },
+      "migration": {
+        "owner": "RD-11",
+        "target": "Reusable Rust development/build/provisioning CLI, RD-5 generic providers/config/secrets. Preserve fixture assertions and metadata.",
+        "retirement_gate": "Keep existing sources, fixtures and signed artifacts through replacement parity, scoped authorization and recovery qualification."
+      },
+      "fixed_identifiers": [
+        {
+          "value": "gemma3-latest.manifest and all-minilm-22m.manifest",
+          "path": "examples/demo-models/README.md",
+          "impact": "Historical pinned metadata, not universal provider requirements"
+        }
+      ],
+      "acceptance": {
+        "parity": {
+          "required": "Rebuild signed inputs and use actual configured retrieval across unrelated demos.",
+          "test_sources": [
+            "examples/models.mjs",
+            "crates/kernel/tests/invoice_ai.rs",
+            "scripts/demos/conveyancing-deep-browser.mjs"
+          ]
+        },
+        "security": {
+          "required": "Reject digest mismatch, unavailable verified revision and unqualified endpoints.",
+          "test_sources": [
+            "examples/models.mjs",
+            "examples/demo-endpoint.mjs",
+            "examples/demo-budget.mjs"
+          ]
+        },
+        "recovery": {
+          "required": "Retain prior verified compatible inputs if preparation/build fails.",
+          "test_sources": [
+            "examples/models.mjs",
+            "examples/toolchain.sh",
+            "crates/kernel/tests/execution_store.rs"
+          ]
+        }
+      },
+      "historical_screenshots": [],
+      "historical_evidence": [
+        "docs/evidence/pr20-add/README.md",
+        "docs/evidence/PR-20.md"
+      ],
+      "gaps": [
+        "Support scripts and weights are separate. Source build needs matching P3 toolchain."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "milestone": "RD-2",
+  "status": "observed_baseline",
+  "observations": [
+    {
+      "kind": "prepared_native_demo_path",
+      "status": "observed",
+      "evidence": ["docs/demos/status.md", "scripts/demos/build.mjs", "scripts/demos/publication.mjs", "src/operations/demo.rs", "src/operations/image.rs"],
+      "finding": "Prepared artifacts and their authenticated inventory are assembled by the distribution operations and demo publication paths; source demos remain separate and are not claimed equivalent."
+    },
+    {
+      "kind": "source_demo_launch_paths",
+      "status": "observed",
+      "evidence": ["examples/prepare.mjs", "examples/services.mjs", "examples/travel/centre/start.sh", "examples/travel/centre/server.mjs", "examples/house-buying/start.mjs", "examples/house-buying/deploy.mjs", "examples/invoice/serve-mcp.mjs"],
+      "finding": "Source examples contain multiple launch/build helpers and service entrypoints; these are migration candidates, not shared platform contracts."
+    },
+    {
+      "kind": "duplicate_runner_families",
+      "status": "observed",
+      "evidence": ["examples/prepare.mjs", "examples/build.mjs", "examples/services.mjs", "scripts/demos/build.mjs", "scripts/reference-examples/prepare.py", "scripts/pr14/demo.py"],
+      "finding": "There are overlapping prepared, source, reference-example, and historical runner families. Retirement requires accepted generic parity and protected-gate equivalence."
+    },
+    {
+      "kind": "direct_database_or_record_access",
+      "status": "observed",
+      "evidence": ["examples/invoice/statements", "examples/travel/centre/schema.sql", "examples/house-buying/coordinator/statements", "examples/house-buying/portal/*.sql", "examples/house-buying/sellerfirm/statements"],
+      "finding": "Example-owned SQL, schemas, records, and projections are present. They must move behind the generic typed record/provider boundary before any source deletion."
+    },
+    {
+      "kind": "protocol_specific_routing",
+      "status": "observed",
+      "evidence": ["examples/invoice/mcp-client.mjs", "examples/invoice/serve-mcp.mjs", "examples/federation", "examples/travel/mcp", "examples/network/lookup.mjs"],
+      "finding": "MCP, federation, and network lookup example paths contain protocol-specific adapters. Business outcomes must remain in the signed application contract and use the same authorization context."
+    },
+    {
+      "kind": "per_role_or_workspace_processes",
+      "status": "observed",
+      "evidence": ["docs/demos/status.md", "examples/house-buying/coordinator", "examples/house-buying/portal", "examples/house-buying/buyerfunding", "examples/house-buying/buyerlegal", "examples/house-buying/sellerfirm"],
+      "finding": "The accepted house-buying source journey documents multiple role/workspace processes. RD-2 records this as a retirement candidate; no process is removed before shared gateway, isolation, recovery, and visual evidence pass."
+    },
+    {
+      "kind": "hard_coded_identifiers_and_addresses",
+      "status": "observed",
+      "evidence": ["examples/house-buying/coordinator/session.mjs", "examples/house-buying/portal/seller-statement.mjs", "examples/travel/centre/server.mjs", "examples/network/lookup.mjs"],
+      "finding": "Source helpers bind a synthetic case identifier and loopback addresses. Replacement code must derive business identifiers from the signed definition and session state and use injected service discovery.",
+      "required_checks": ["alternate_case_identifier", "parallel_dynamic_port_startup", "shared_runtime_reuse"]
+    },
+    {
+      "kind": "fixture_assumptions",
+      "status": "observed",
+      "evidence": ["examples/demo-models", "examples/house-buying/knowledge/documents", "examples/house-buying/knowledge/holdout.json", "examples/travel/approval/travel-fares.txt", "docs/evidence"],
+      "finding": "Qualified model manifests and content-addressed inputs are retained. Synthetic documents, holdouts, and fares remain distinct from production records and approved model assets."
+    },
+    {
+      "kind": "nested_constitutions",
+      "status": "measured_empty",
+      "evidence": ["AGENTS.md"],
+      "finding": "The tracked checkout has one root AGENTS.md and no nested AGENTS.md files."
+    },
+    {
+      "kind": "orphan_assets",
+      "status": "bounded_reference_check",
+      "evidence": [
+        "examples/house-buying/portal/app.jsx",
+        "examples/house-buying/portal/willow-avenue.jpg",
+        "examples/house-buying/portal/legal-browser-check.mjs",
+        "examples/house-buying/buyerlegal/documents/original.docx",
+        "examples/house-buying/buyerlegal/documents/reviewed.docx",
+        "examples/house-buying/demo.json",
+        "examples/travel/demo.json",
+        "examples/demo-models/all-minilm-22m.manifest",
+        "examples/demo-models/gemma3-latest.manifest",
+        "examples/demo-models/blobs/sha256-548455b7265836afeea130cfc8919fa3311af2a55b9fec3cbd04e811bb600ee8",
+        "examples/demo-models/blobs/sha256-b6ae5839783f2ba248e65e4b960ab15f9c4b7118db285827dba6cba9754759e2",
+        "scripts/demos/model-metadata.mjs"
+      ],
+      "finding": "At the admission commit, the three tracked example images and DOCX files and both demo-model manifests each have a positive reference. The House Buying portal imports the listing photo and its browser test uses both DOCX files. The House Buying and Travel demo manifests select the model metadata; their config digests resolve to both retained blobs read and verified by the metadata loader. A wider trace of dynamic assets and release packages remains a retirement gate."
+    },
+    {
+      "kind": "variant_level_launch_map",
+      "status": "generated",
+      "evidence": ["docs/inventory/repository.json", "scripts/inventory/main.rs"],
+      "finding": "The inventory emits one deterministic map per example variant with scenario, startup, service, and executable candidates. These are observations of tracked paths, not claims that every path is a supported public launcher.",
+      "required_checks": ["clean_room_startup", "signed_artifact_verification", "service_readiness", "executable_provenance"]
+    },
+    {
+      "kind": "historical_evidence_provenance",
+      "status": "retained",
+      "evidence": ["docs/inventory/repository.json", "docs/evidence/pr20-add", "docs/evidence/pr-20", "docs/evidence/pr-06a", "docs/evidence/pr-13"],
+      "finding": "Retained browser logs, visual captures, startup records, and benchmark files are listed with their original paths and labelled as historical evidence. RD-2 does not rerun them or present them as a generic current performance baseline.",
+      "required_checks": ["provenance_integrity", "reproducible_workload_definition", "performance_baseline"]
+    }
+  ]
+}

@@ -4,8 +4,8 @@ The candidate is on `symphony/RD-1`, based on
 `0e347502ded5e424c0468114de84b31a682a4cba8de7b606b3ac90991647b0f7`.
 The brief's SHA-256 is
 `67987e346acaa3eee7ee6bf4bda931cdf11faf548b6e741a83070f72dfd9177c`.
-The candidate commit, reviews and hosted results belong in the controller's
-exact-head record. RD-1 remains open until acceptance.
+The exact reviewed and accepted head was `a2b92c0155fee65743f868e2457db32b9922588d03255e6b0a6a2cbf61f75cab`.
+[PR #61](https://github.com/profitgrowinginnovator/fastgentic/pull/61) landed on protected main as `a620c8ae8955beb52490a214a2eec6eb8835073a70f391e2e97ab84420c2a825`.
 
 ## Constitution and compatibility
 
@@ -49,7 +49,14 @@ cargo-audit 0.22.2.
 
 The preliminary architecture review found missing CI checks, contradictions
 about presentation and the historical roadmap, and overbroad wording about
-unqualified PR-20 work. The candidate addresses those findings. Independent
-architecture and security review of the candidate commit and hosted checks
-remain required. No new runtime or UI behavior is claimed. The full signed
+unqualified PR-20 work. The candidate addresses those findings. Independent architecture and security reviews passed on the initial candidate.
+The final revision added a root Cargo manifest filter to automatic publication,
+and the same reviewers verified that exact revision. No new runtime or UI behavior is claimed. The full signed
 application, deployment, SDK and browser suites were not run for this change.
+
+## Hosted acceptance
+
+- Rust and CLI quality and Security audit passed on the approved head. [Quality and security workflow](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294888831).
+- SDK quality passed. [Embedded SDK workflow](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294888801).
+- Rust CodeQL uploaded PR analysis 2393610489 with no analysis error. The aggregate reported no new alerts. [Rust analysis](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294876775/job/151671502044), [aggregate check](https://github.com/profitgrowinginnovator/fastgentic/runs/151671819827).
+- The draft publication workflow passed its version preflight and skipped the downstream publication jobs. [Draft publication workflow](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294889096).
