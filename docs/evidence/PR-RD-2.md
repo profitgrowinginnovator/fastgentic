@@ -52,6 +52,8 @@ The report also contains 1,420 resolved package records sourced directly from th
 
 The generated report indexes 104 visual captures, 30 browser runs, five startup records and one benchmark by original tracked path. The [PR-20 demo record](PR-20.md) and [demo status](../demos/status.md) document existing browser journeys and source/packaging boundaries. The [prepared visitor startup](PR-18.md) records an actual standalone start/stop and six separate credential audiences. The [PR-06A benchmark](PR-06A.md) records p50/p95 invocation and RSS for a different workload. The [PR-13 startup log](pr-13/dec08-startup.log) records socket readiness in its original environment.
 
+The [variant evidence map](../inventory/variant-evidence.json) covers 27 executable and support variants across all 16 inventory prefixes. It ties existing launch paths, test entry points and historical captures to owners and parity, security and recovery gates. Historical preparation, browser and doctor timings retain their recorded stages and platform.
+
 Comparable demo cold start, latency percentiles, process count, peak RSS, and signed artifact size remain unmeasured on a common workload. Historical timings have different workloads, hardware, and dependencies. RD-8, RD-11 and RD-16 own shared-runtime, packaging and full journey qualification. The inventory regenerated historical evidence references from Git. Browser, model and deployment qualification was outside this inventory change.
 
 ## Local checks
