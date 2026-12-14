@@ -13,7 +13,10 @@
       "A recovered its worktree and patch after its App Server was terminated.",
       "B stayed blocked across a Symphony restart. The Rust gate rejected stale approval before Codex startup.",
       "Symphony launched B after independently reviewed A and fixture-only owner approval were recorded on the exact integrated head.",
-      "B passed its contracts tests and received independent exact-head review. Privileged cleanup was held and the persisted attempt budget prevented a second worker launch."
+      "B passed its contracts tests and received independent exact-head review. Privileged cleanup was held and the persisted attempt budget prevented a second worker launch.",
+      "A later Symphony pilot launched Codex through a durable App Server lease and denied a concurrent heavy candidate before a launch attempt.",
+      "The resource regression checked duplicate claims, write-scope conflicts, capacity and host thresholds. A paused reconciliation refused an active process group.",
+      "After a real App Server interruption, Symphony refused replacement until the controller independently verified task processes had drained and reconciled the lease. Symphony then resumed the original workspace and branch."
     ],
     "evidence": "docs/evidence/PR-RD-0.md#symphony-replacement"
   },

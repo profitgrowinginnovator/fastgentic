@@ -49,7 +49,7 @@ worker-side alternative to the bounded tracker tool.
 
 ## Admission and durable state
 
-Build the Rust pre-launch check separately from the product workspace.
+Build the Rust admission wrapper separately from the product workspace.
 
 ```sh
 CARGO_TARGET_DIR="$PWD/target/rd0-symphony-admission" \
@@ -68,15 +68,27 @@ via the trusted controller. GitHub holds the canonical issues and their native
 dependency links. The admission manifest is a trusted local gating snapshot.
 See the [registered redesign issues](https://github.com/profitgrowinginnovator/fastgentic/issues?q=is%3Aissue+label%3Afastgentic-redesign).
 
-The controller publishes `control.json` with an atomic rename in that directory.
-Its fields are `paused`, the absolute `mirror` and `backlog` paths, `base` at a
-full commit, `bindings`, and `accepted`. Each issue binding records an integer
-`issue`, the canonical `task`, its `approved_base` and a bounded
-`attempt_limit` from one to three. The backlog supplies `tasks`, each with
-`id`, `brief`, `brief_sha256` and `dependencies`. Base and briefs must be
-present in the verified mirror. When an accepted brief moves to `prs/done/`,
-update its backlog path and keep its accepted digest. Start in paused mode
-with empty bindings and acceptances.
+Publish controller state using the same lock that protects App Server spawn.
+
+```sh
+"$FASTGENTIC_SYMPHONY_ADMISSION" publish "$controller_snapshot"
+```
+
+The state records `paused`, absolute `mirror` and `backlog` paths, the
+`backlog_sha256`, a full commit `base`, `resources`, `bindings` and
+`accepted`. The resource fields are `max_workers` (one or two),
+`min_cpu_threads`, `min_ram_bytes` and `min_free_disk_bytes`. The pilot uses
+two workers, at least two available CPU threads, 16 GiB of physical RAM and
+10 GiB of free workspace disk. These are host admission thresholds.
+
+Each binding records an integer `issue`, canonical `task`, `approved_base`,
+`attempt_limit` from one to three, `heavy`, and the worker's declared
+repository-relative `write_scopes`. The backlog supplies `id`, `brief`,
+`brief_sha256`, `dependencies` and `resource_class` for each task. A task
+classified as `browser-or-heavy-build` reserves the single heavy slot.
+Base and briefs must be present in the verified mirror. When an accepted
+brief moves to `prs/done/`, update its backlog path and keep its accepted
+digest. Start in paused mode with empty bindings and acceptances.
 
 Only the trusted controller records acceptance after verifying the PR, required
 checks, independent review, owner approval and integration against GitHub.
@@ -88,12 +100,20 @@ base. Squash or rebase integration needs a separately qualified provenance rule.
 An issue closure, label or final reply supplies none of this authority.
 
 `after_create` verifies admission before cloning from the trusted mirror and
-creating `symphony/RD-N`. `before_run` checks admission again, verifies the
-existing checkout and branch, then consumes a persistent launch attempt for the
-same brief and base. Missing or stale decisions, duplicate mappings, dependency
-cycles, wrong heads and exhausted attempts fail closed before Codex starts.
-The counter bounds launches. It does not fence running processes or track
-distinct repair causes.
+creating `symphony/RD-N`. Symphony starts the Rust `serve` wrapper as the
+Codex command. It checks the workspace, branch, exact brief and current control
+snapshot, consumes a persistent launch attempt, and records a per-task lease
+before starting Codex in the wrapper's process group. The wrapper clears
+ambient credentials before spawning the pinned App Server. A duplicate issue,
+task or workspace, overlapping declared scopes, another heavy worker, or a
+host below the resource thresholds prevents launch. The controller must still
+enforce the declared scopes when it accepts a patch.
+
+Treat `clean_exit` as process state. After a clean App Server exit and the
+departure of its group, the next admission can release the reservation.
+Keep an abnormal lease until reconciliation. Codex can start tool commands
+in separate process groups on macOS. A cleared App Server group does not
+establish that the entire task has stopped.
 
 ## Pilot lifecycle
 
@@ -109,21 +129,28 @@ modes are set separately by the workflow.
 curl --fail --silent "http://127.0.0.1:$pilot_port/api/v1/state"
 ```
 
-Pause by atomically setting `paused` in controller state and removing the
-controller's eligibility labels when live tracking is enabled. This stops
-new admissions at the hook. For an active pause, stop the owned scheduler and
-verify its task-owned worker processes have exited. Preserve workspaces, logs,
-the attempt ledger and Git heads. Keep tracked issues open while making pending
-or blocked work ineligible, since Symphony can clean terminal workspaces.
+Pause by publishing `paused: true` and removing the controller's eligibility
+labels when live tracking is enabled. This stops new App Server launches.
+For an active pause, stop the owned scheduler and independently verify its
+App Servers and detached task processes have exited. Preserve workspaces,
+logs, leases, the attempt ledger and Git heads. Keep blocked issues open
+because Symphony can clean terminal workspaces.
 
-Restart in paused mode. Reconcile actual worker processes, workspaces, claimed
-issues, branch heads, PR checks and recorded approvals. Enable only reconciled
-tasks. Symphony's in-memory claims, blocked approvals and retry status do not
-survive restart. The current gate persists counters and verifies prerequisite
-state. A durable execution lease, automated CI/review routing, resource
-admission, hosted operations and user-level macOS service recovery require
-qualification before live programme dispatch. Do not load a persistent service
-while RD-0 remains open.
+Restart in paused mode. Reconcile the lease, detached task processes,
+workspace, claimed issue, branch head, PR checks and recorded approvals.
+Only after confirming the entire task has drained, clear the interrupted
+reservation using the controller's `reconcile` command. It verifies the
+published pause and the recorded App Server group's departure.
+
+```sh
+"$FASTGENTIC_SYMPHONY_ADMISSION" reconcile RD-0
+```
+
+Enable only reconciled tasks. Symphony's in-memory state remains separate
+from the lease and attempt ledger. Fully automated containment of task
+descendants, hosted CI and review routing, scoped tracker access and
+user-level service recovery require qualification before live programme
+dispatch.
 
 ## Historical pilot
 

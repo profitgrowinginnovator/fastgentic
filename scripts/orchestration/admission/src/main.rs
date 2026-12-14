@@ -1,3 +1,5 @@
+mod worker;
+
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
@@ -13,9 +15,13 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Control {
+    #[serde(skip)]
+    revision: [u8; 32],
     paused: bool,
+    resources: worker::Resources,
     mirror: PathBuf,
     backlog: PathBuf,
+    backlog_sha256: String,
     base: String,
     bindings: Vec<Binding>,
     accepted: Vec<Acceptance>,
@@ -28,6 +34,8 @@ struct Binding {
     task: String,
     approved_base: String,
     attempt_limit: u64,
+    heavy: bool,
+    write_scopes: Vec<PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +61,15 @@ struct Task {
     brief: String,
     brief_sha256: String,
     dependencies: Vec<String>,
+    resource_class: ResourceClass,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum ResourceClass {
+    BoundedRust,
+    BrowserOrHeavyBuild,
+    EngineeringPilot,
 }
 
 fn require(condition: bool, reason: &str) -> Result<()> {
@@ -171,12 +188,32 @@ fn track_attempt(state: &Path, binding: &Binding, task: &Task) -> Result<()> {
     Ok(())
 }
 
-fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
+fn control_directory() -> Result<PathBuf> {
     let location =
         std::env::var_os("FASTGENTIC_SYMPHONY_CONTROL").ok_or("missing control directory")?;
+    Ok(fs::canonicalize(location)?)
+}
+
+fn read_control(state: &Path) -> Result<Control> {
+    let bytes = fs::read(state.join("control.json"))?;
+    let mut control: Control = serde_json::from_slice(&bytes)?;
+    control.revision = Sha256::digest(bytes).into();
+    Ok(control)
+}
+
+fn read_backlog(control: &Control) -> Result<Backlog> {
+    let bytes = fs::read(&control.backlog)?;
+    require(
+        format!("{:x}", Sha256::digest(&bytes)) == control.backlog_sha256,
+        "backlog snapshot digest mismatch",
+    )?;
+    Ok(serde_json::from_slice(&bytes)?)
+}
+
+fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
+    let state = control_directory()?;
     let root =
         std::env::var_os("FASTGENTIC_SYMPHONY_WORKSPACES").ok_or("missing workspace root")?;
-    let state = fs::canonicalize(location)?;
     let root = fs::canonicalize(root)?;
     let canonical = fs::canonicalize(workspace)?;
     require(
@@ -200,7 +237,7 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
         "invalid issue identity",
     )?;
 
-    let mut control: Control = serde_json::from_reader(File::open(state.join("control.json"))?)?;
+    let mut control = read_control(&state)?;
     require(
         !control.paused && commit_id(&control.base),
         "admission paused or no verified base",
@@ -228,7 +265,7 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
         binding.approved_base == control.base && (1..=3).contains(&binding.attempt_limit),
         "scope not approved for this base or invalid attempt limit",
     )?;
-    let backlog: Backlog = serde_json::from_reader(File::open(&control.backlog)?)?;
+    let backlog = read_backlog(&control)?;
     let graph: HashMap<_, _> = backlog
         .tasks
         .iter()
@@ -239,6 +276,10 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
         "duplicate task ID in backlog",
     )?;
     let task = graph.get(binding.task.as_str()).ok_or("unknown task")?;
+    require(
+        binding.heavy || !matches!(task.resource_class, ResourceClass::BrowserOrHeavyBuild),
+        "heavy milestone requires a heavy worker reservation",
+    )?;
     let accepted: HashMap<_, _> = control
         .accepted
         .iter()
@@ -264,6 +305,7 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
 
     match mode.to_str() {
         Some("bootstrap") => {
+            control.resources.verify_host(&workspace)?;
             git(
                 &workspace,
                 &[
@@ -290,7 +332,7 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
                 ],
             )?;
         }
-        Some("check") => {
+        Some("check" | "serve") => {
             let top = git(
                 &workspace,
                 &["rev-parse".as_ref(), "--show-toplevel".as_ref()],
@@ -320,9 +362,11 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
                     head.as_ref(),
                 ],
             )?;
-            track_attempt(&state, binding, task)?;
+            if mode == "serve" {
+                worker::serve(&state, &workspace, &control, binding, task)?;
+            }
         }
-        _ => return Err("expected bootstrap or check".into()),
+        _ => return Err("expected bootstrap, check or serve".into()),
     }
     Ok(())
 }
@@ -330,8 +374,14 @@ fn run(mode: &OsStr, workspace: &Path) -> Result<()> {
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let result = match args.as_slice() {
+        [mode, source] if mode == "publish" => {
+            control_directory().and_then(|state| worker::publish(&state, Path::new(source)))
+        }
+        [mode, task] if mode == "reconcile" => control_directory().and_then(|state| {
+            worker::reconcile(&state, task.to_str().ok_or("invalid task ID")?)
+        }),
         [mode, workspace] => run(mode, Path::new(workspace)),
-        _ => Err("usage: fastgentic-symphony-admission bootstrap|check WORKSPACE".into()),
+        _ => Err("usage: fastgentic-symphony-admission bootstrap|check|serve WORKSPACE, publish CONTROL_FILE, or reconcile TASK".into()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

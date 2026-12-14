@@ -486,6 +486,71 @@ used synthetic local fixture credentials. The GitHub CLI credential was used by
 the controller to seed the tracker and was kept outside Symphony.
 [Redesign tracker](https://github.com/profitgrowinginnovator/fastgentic/issues?q=is%3Aissue+label%3Afastgentic-redesign)
 
+### App Server leases and resource admission
+
+The Codex command now runs through the Rust admission wrapper. It acquires a
+controller lock, validates the approved control and backlog snapshot, persists
+its lease and attempt, and starts the App Server before releasing the lock.
+Control publication uses the same lock. A competing process is refused while
+the issue, task or workspace has a lease. Two disjoint workers can run together
+when host thresholds pass, with at most one heavy worker. Declared write-scope
+prefixes also prevent conflicting admissions.
+
+The macOS regression test used real wrapper and fixture processes. It verified
+duplicate refusal, a competing heavy worker, overlapping write scopes, the
+two-worker cap, and CPU, physical RAM and workspace disk refusals. It killed
+one wrapper, observed its worker group survive, and verified that the persisted
+lease still blocked a new wrapper. Reconciliation refused the active group,
+then succeeded under a published pause after the fixture group drained.
+`cargo test --offline --locked` and Clippy with `-D warnings` both exited 0
+for the admission crate. An independent Linux target check exited 0.
+
+The follow-up disposable Symphony pilot ran on a host with 16 GiB RAM, eight
+CPU threads and 122 GiB free. At 11:06:37 UTC the pinned scheduler started
+thread `01a2743b-aaf8-7d40-a4c8-a0e98fe557b7` and turn
+`01a2743b-abc0-7682-b669-6f473078a19e` on fixture base
+`2b654a6df67af5cb69992fb6f47857a03405288c7268df71a6babb8dbac8a1cd`.
+The lease recorded the wrapper's process group 58152. OS inspection showed the
+App Server, PID 58163, in that group. At 11:06:56 Symphony's second heavy
+candidate was refused before Codex started, with no new lease or launch
+attempt. At 11:07:50 the paused controller refused to reconcile the still-live
+group and its lease was unchanged. The worker's effective configuration
+retained workspace-write, on-request approval, disabled tool networking and
+both shared temporary-directory exclusions. The worker ran
+`cargo test --offline --locked -p fastgentic-contracts` with checkout-local
+temporary and build directories. Both contracts integration tests passed,
+and the doctest harness exited successfully. The wrapper persisted a clean
+exit at 11:08:50 UTC. A fresh scheduler attempt under the published pause
+started no Codex session. The controller independently checked the checkout
+and group, stopped the owned scheduler and tracker, and reconciled the lease
+at 11:09:29 UTC. See the redacted runtime evidence at
+`/private/tmp/fg-rd0-symphony-lease.czxZ7Y/redacted-evidence.json`.
+
+An independent macOS probe confirmed that Codex 0.146.0 can put a sandboxed
+shell command in a separate process group. Its harmless timed command was
+still present and reparented to PID 1 after the App Server and its own group
+both returned `ESRCH`. The timed command then exited on its own after
+3.47 seconds. App Server lease ownership is demonstrated. Recovering a workspace after interruption
+still requires trusted reconciliation of detached task processes.
+[Codex 0.146.0 process-group implementation](https://github.com/openai/codex/blob/rust-v0.146.0/codex-rs/utils/pty/src/process_group.rs#L41-L70)
+
+A separate wrapped Symphony run interrupted only the exact fixture App Server,
+PID 82638, at 11:13:40 UTC. Its abnormal lease survived unchanged. At 11:13:50
+the scheduler attempted replacement and was refused before a second Codex
+session started. The controller published a pause, checked the recorded
+wrapper, App Server, helper and timed tool PIDs independently of the group,
+and verified the workspace process inventory was empty. Test output, exit
+record and note digests were retained. It then cleared the reconciled lease
+and reopened admission at 11:14:53. Symphony redispatched the same checkout
+on branch `symphony/RD-0` at the same head, with a new thread
+`01a27443-4602-7d10-8e5d-8d54037d3423` and group 88836 at 11:14:55 UTC.
+The worker verified its retained marker and test result. The launch ledger
+advanced from two to three only on the valid resume. The controller confirmed
+an empty process inventory and stopped the fixture services at 11:16:00 UTC.
+This verifies controller-mediated recovery of the disposable worker. The
+redacted summary is at
+`/private/tmp/fg-rd0-symphony-lease.czxZ7Y/recovery/redacted-evidence.json`.
+
 ### Remaining Symphony qualification
 
 The local fixture exercised autonomous dispatch, independent progress,
@@ -493,6 +558,12 @@ workspace isolation, test repair, same-workspace worker recovery, scheduler
 restart with a blocked dependency, stale approval refusal and exact-head
 admission. The GitHub tracker contains the real graph. Live worker dispatch
 still needs a repository-scoped read-only identity and verified tracker tool
-limits, durable execution ownership and recovery fencing, resource admission
-and an independently qualified hosted CI and review loop under Symphony.
+limits, a qualified unattended policy for interrupted task processes, and
+an independently qualified hosted CI and review loop under Symphony.
 RD-0 remains open and the live RD-1 issue remains blocked.
+
+The live GitHub tracker again returned all 17 registered milestones and no
+`symphony-ready` labels. The authenticated CLI advertised `repo` and
+`workflow` scopes, so it was kept out of Symphony. The pinned adapter requires
+a configured GitHub token and brokers its authority to the tracker tool.
+[GitHub adapter token handling](https://github.com/openai/symphony/blob/be10a1b79df723d6d7612b5651c8522704dafb2e/elixir/lib/symphony_elixir/github/client.ex#L285-L297)

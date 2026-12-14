@@ -14,8 +14,6 @@ workspace:
 hooks:
   after_create: |
     exec "${FASTGENTIC_SYMPHONY_ADMISSION:?set trusted admission binary}" bootstrap "$PWD"
-  before_run: |
-    exec "${FASTGENTIC_SYMPHONY_ADMISSION:?set trusted admission binary}" check "$PWD"
   timeout_ms: 60000
 agent:
   max_concurrent_agents: 2
@@ -23,11 +21,7 @@ agent:
   max_retry_backoff_ms: 120000
 codex:
   command: >-
-    /usr/bin/env CODEX_HOME="${FASTGENTIC_SYMPHONY_CODEX_HOME:?set isolated Codex home}"
-    "${FASTGENTIC_SYMPHONY_CODEX:?set pinned Codex binary}"
-    -c 'model="gpt-5.6-luna"' -c 'model_reasoning_effort="high"'
-    -c features.apps=false -c features.plugins=false
-    -c features.hooks=false -c features.multi_agent=false app-server
+    "${FASTGENTIC_SYMPHONY_ADMISSION:?set trusted admission binary}" serve "$PWD"
   approval_policy: on-request
   thread_sandbox: workspace-write
   turn_sandbox_policy:
