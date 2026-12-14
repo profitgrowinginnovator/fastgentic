@@ -41,6 +41,7 @@
     },
     "evidence": "docs/evidence/PR-RD-0.md#symphony-replacement"
   },
+  "cases_scope": "Historical Orchestrator.inc observations. Current Symphony outcomes are recorded under current_vendor.case_results.",
   "cases": [
     {
       "id": "RD0-P01",

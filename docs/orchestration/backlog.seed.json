@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "mode": "Symphony qualification; live redesign dispatch disabled",
+  "mode": "RD-0 locally qualified; RD-1 isolated stacked implementation authorized",
   "repository": "profitgrowinginnovator/fastgentic",
   "canonical_base": "4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0",
-  "scope_approval": "Symphony replacement and disposable pilot authorised. Existing protected merges, releases and external deployments require separate approval.",
+  "scope_approval": "The owner approved draft PR 43 reuse, verified controller reconciliation on macOS, and local RD-1 startup. Protected merges, releases and external deployments require separate approval.",
   "selected_vendor": "OpenAI Symphony Elixir reference implementation be10a1b79df723d6d7612b5651c8522704dafb2e with Codex App Server 0.146.0",
   "preferred_live_tracker": "GitHub Issues in profitgrowinginnovator/fastgentic",
   "canonical_live_tracker": "https://github.com/profitgrowinginnovator/fastgentic/issues?q=is%3Aissue+label%3Afastgentic-redesign",
@@ -40,13 +40,13 @@
       "id": "RD-0",
       "github_issue": "https://github.com/profitgrowinginnovator/fastgentic/issues/44",
       "title": "Qualify autonomous Codex engineering orchestration",
-      "brief": "prs/PR-RD-0.md",
+      "brief": "prs/done/PR-RD-0.md",
       "brief_sha256": "7401864d3afe003b41b256e2391db5c78f533ea0712fd8ebeb7fbf3b95a1fd6e",
       "dependencies": [
 
       ],
-      "state": "Blocked",
-      "reason": "The disposable Symphony pilot verified sandboxed dispatch, exact-head dependency admission, durable App Server leases, heavy-job admission and controller-mediated recovery. Live tracker authority, unattended detached-process recovery and hosted CI and review qualification are open.",
+      "state": "Done",
+      "reason": "Independently accepted in the approved local operating scope. The disposable hosted repair and review ran on PR 43, which was closed unmerged.",
       "write_scopes": [
         "docs/orchestration",
         "docs/operations/codex-orchestration.md",
@@ -59,11 +59,12 @@
       "worktree": null,
       "branch": "feature/rd0-orchestration",
       "base": "a896209f5b85f5001f8d428d320c20567a8c4946c05a18d05a5f0381fbc05a34",
-      "head": "c59a77bbaab4ae957d03e2f0a47e161e8017fd58bbd1721b933df41476cbd8d1",
+      "head": "793f5969b6baa3cabff550628d7fc2df3ab25f6919077a84fa4acb7a7b5385fe",
       "attempt": 0,
       "heartbeat_utc": null,
       "pr_url": "https://github.com/profitgrowinginnovator/fastgentic/pull/43",
       "checks": [
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49280407147/job/151621439818",
         "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49257555655/job/151542968160",
         "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49260438060/job/151552756706"
       ],
@@ -73,7 +74,7 @@
       "evidence": [
         "docs/evidence/PR-RD-0.md"
       ],
-      "accepted_commit": null
+      "accepted_commit": "793f5969b6baa3cabff550628d7fc2df3ab25f6919077a84fa4acb7a7b5385fe"
     },
     {
       "id": "RD-1",
@@ -84,11 +85,12 @@
       "dependencies": [
         "RD-0"
       ],
-      "state": "Backlog",
-      "reason": "Required predecessors have no accepted outcomes",
+      "state": "Ready",
+      "reason": "RD-0 is accepted for the local redesign branch. The owner requested an isolated local stack for RD-1.",
       "write_scopes": [
         "AGENTS.md",
         "VISION.md",
+        "CATALOGUE.md",
         "ARCHITECTURE.md",
         "CONTRACTS.md",
         "IMPLEMENTATION.md",
