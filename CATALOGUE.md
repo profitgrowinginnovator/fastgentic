@@ -1,0 +1,24 @@
+# First-class JSON-render catalogue
+
+Use the installed/upgraded, explicitly pinned Vercel JSON-render core and platform renderers. Confirm their actual API in the checkout; do not create an incompatible parallel schema. A shared versioned catalogue describes props, data binding, child slots, supported actions, platform renderers, accessibility, resource budgets and fallback. App definitions may choose approved components, configure them and compose trees. Runtime-generated specs use the same contracts. Theme tokens, typography, responsive spacing and design system belong to the reusable renderer; no arbitrary remote scripts, CSS or HTML.
+
+| Group | First-class reusable components |
+|---|---|
+| Layout/content | Stack, Grid, Card, Tabs, Accordion, Heading, Markdown (sanitised), StatusBadge |
+| Data | DataTable (paging, sort, filters), RecordDetail, SearchableList, MasterDetail, KeyValue |
+| Analytics | KPI, BarChart, LineChart, Pie/Donut, FinancialBreakdown |
+| Process | ProcessTimeline, MilestoneTracker, Kanban, ExecutionStatus |
+| Documents | DocumentViewer, DocumentVersionHistory, DocumentComparison, DocumentEditor, FileUpload |
+| Signatures | SignatureRequest, SigningReview, SignatureReceipt (real authenticated provider or labelled test) |
+| Human work | TaskInbox, TaskDetail, ApprovalRequest, DelegationPanel, Assignment |
+| Commercial | Quote/Invoice summary, OfferComparison, PriceBreakdown, DateNegotiator |
+| Knowledge/AI | CitationList, EvidencePanel, RiskAssessment, Recommendation, ToolProgress |
+| Forms | DynamicForm, DatePicker, Select, Confirmation, Error/Empty/Loading states |
+| Collaboration | Conversation, Comments, ParticipantList, Notifications |
+| Operations | NetworkTopology, IncidentSummary, ExecutionGraph, TraceTimeline, ArtifactInspector, ProtocolInspector, MetricsSummary |
+
+Implement in batches driven by examples; reuse existing SDK components, not a wholesale rewrite. Use upstream primitives where appropriate. All data has authorised source and schema; avoid materialising entire databases; page on server. Every mutation uses a typed action reference with server-issued context, principal, idempotency key and expected revision. Signing binds exact document digest and user intent; the frontend never invents a receipt. Sensitive content never streams to a client before authorisation. Specs may contain safe data bindings and nested slots, not arbitrary expressions or callable code. Validate depth, node count, bytes, URLs, data types and action declarations, fail safely to plain text/structured fallback. No inference required to render deterministic specs.
+
+Contract tests cover nested composition, partial updates, reconnect/replay, malformed specs, unsupported versions, cross-platform fallback, accessibility (keyboard, screen reader, contrast, reduced motion), mobile layouts, dark/light themes, localisation and error states. Maintain a generic gallery with real rendering and safe fixture data; visual regression screenshots for representative business experiences. React Native uses the same logical catalogue; complex editors may open an authorised secure browser workspace. MCP Apps uses the same catalogue where negotiated; plain MCP clients receive structured/text fallback. No domain-specific frontend is needed for any standard application.
+
+See DESIGN.md for the mandatory shared visual system, responsive and accessibility targets, screenshot matrix and release gates. Catalogue changes must not require domain-specific styling.

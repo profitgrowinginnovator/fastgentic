@@ -1,0 +1,685 @@
+{
+  "schema_version": 1,
+  "mode": "preflight-only; no vendor dispatcher running",
+  "repository": "profitgrowinginnovator/fastgentic",
+  "canonical_base": "4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0",
+  "scope_approval": "pending explicit installation/pilot response",
+  "selected_vendor": "Orchestrator.inc preferred; compatibility and hard admission gates not yet qualified",
+  "canonical_live_tracker": null,
+  "proposed_limits": {
+    "implementation_workers": 2,
+    "independent_reviewers": 1,
+    "heavy_jobs": 1,
+    "max_inflight_implementation_tasks": 4,
+    "min_free_disk_gib": 10,
+    "physical_ram_bytes": 17179869184,
+    "repair_attempts_per_failure": 3,
+    "transient_launch_retries": 2
+  },
+  "forbidden_operations": [
+    "protected merge",
+    "release or crate publication",
+    "production deployment",
+    "paid services",
+    "production secret access",
+    "branch-protection changes"
+  ],
+  "dependency_reconciliation": [
+    {
+      "task": "RD-1",
+      "brief_dependencies": "None",
+      "effective_dependencies": [
+        "RD-0"
+      ],
+      "authority": "ORCHESTRATION.md explicitly adds RD-0 before RD-1"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "RD-0",
+      "title": "Qualify autonomous Codex engineering orchestration",
+      "brief": "prs/PR-RD-0.md",
+      "brief_sha256": "c2ee095fbb28c55dd051b7adaf478c32e9bb05e8f9bc6f7d859b9f351705902d",
+      "dependencies": [
+
+      ],
+      "state": "Blocked",
+      "reason": "Explicit local installation/pilot scope approval pending after automatic approval rejection; vendor pilot not run",
+      "write_scopes": [
+        "docs/orchestration",
+        "docs/operations/codex-orchestration.md",
+        "docs/evidence/PR-RD-0.md",
+        "approved pilot worktrees only"
+      ],
+      "resource_class": "engineering-pilot",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": "feature/rd0-orchestration",
+      "base": "4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0",
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-1",
+      "title": "Product constitution and architecture alignment",
+      "brief": "prs/PR-RD-1.md",
+      "brief_sha256": "67987e346acaa3eee7ee6bf4bda931cdf11faf548b6e741a83070f72dfd9177c",
+      "dependencies": [
+        "RD-0"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "AGENTS.md",
+        "VISION.md",
+        "ARCHITECTURE.md",
+        "CONTRACTS.md",
+        "IMPLEMENTATION.md",
+        "docs/adr",
+        "docs/operations"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-2",
+      "title": "Inventory, simplification baseline and migration map",
+      "brief": "prs/PR-RD-2.md",
+      "brief_sha256": "02b00032239c52f5ffec95cc959e4e4e3841dcea937d8c32790bb907b16df894",
+      "dependencies": [
+        "RD-1"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "docs/inventory",
+        "docs/evidence/PR-RD-2.md",
+        "generic inventory tooling"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-3",
+      "title": "Canonical JSON application contract and compositional compiler",
+      "brief": "prs/PR-RD-3.md",
+      "brief_sha256": "c5642ff0dbbfaeab74c4badb32cde3f77c19a72d6d160b3af1afdc64e846601a",
+      "dependencies": [
+        "RD-1",
+        "RD-2"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "crates/compiler",
+        "crates/contracts",
+        "schemas",
+        "compiler conformance tests"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-4",
+      "title": "Persistent runtime and unified authenticated gateway",
+      "brief": "prs/PR-RD-4.md",
+      "brief_sha256": "096b7efb36ee5dbe6512977a22f5bb0772497fb7ee2f06b2a5523c67063ee88b",
+      "dependencies": [
+        "RD-1",
+        "RD-2",
+        "RD-3"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "crates/host",
+        "crates/kernel",
+        "crates/ingress",
+        "gateway tests"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-5",
+      "title": "Generic declarative business capabilities and provider gap closure",
+      "brief": "prs/PR-RD-5.md",
+      "brief_sha256": "2e20afdfd3434c696161a90b768585e2c4db1400945c7e74e5fa5579470f2411",
+      "dependencies": [
+        "RD-3",
+        "RD-4"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "components/capabilities",
+        "components/providers",
+        "provider conformance tests"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-6",
+      "title": "Signed application registry, activation and rollback",
+      "brief": "prs/PR-RD-6.md",
+      "brief_sha256": "e26fe3df7cef1f7e1d9d11dc8ed771df7a678967c6009bb819c137a4fee64831",
+      "dependencies": [
+        "RD-3",
+        "RD-4"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "application registry",
+        "activation and rollback tests"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-7",
+      "title": "Canonical conversation, state, streaming and action contract",
+      "brief": "prs/PR-RD-7.md",
+      "brief_sha256": "6c0aab167f0961c756ae911b02b30714f41c6eca6665e4b8c1099a73b2745b6b",
+      "dependencies": [
+        "RD-3",
+        "RD-4"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "shared conversation and action contracts",
+        "sdk/packages/client"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-8",
+      "title": "First-class Vercel JSON-render catalogue and shared design system",
+      "brief": "prs/PR-RD-8.md",
+      "brief_sha256": "f7efefb9e53242e2e01c9aa25fbdbe24b7386d99d3a068cf52b095f26bb06a75",
+      "dependencies": [
+        "RD-7"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "sdk/packages/react shared catalogue",
+        "sdk/packages/react-native shared catalogue",
+        "shared design system"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-9",
+      "title": "Beautiful universal embeddable webchat and React SDK",
+      "brief": "prs/PR-RD-9.md",
+      "brief_sha256": "e20aa3efda3970bc36d5b7151a820736c83ee0136844862dad4e88a1fa48cd15",
+      "dependencies": [
+        "RD-7",
+        "RD-8"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "shared webchat",
+        "React embed",
+        "webchat tests"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-10",
+      "title": "React Native, REST, MCP and A2A parity",
+      "brief": "prs/PR-RD-10.md",
+      "brief_sha256": "97309e7a84bc7114507adffe48e6de3d24d5f6056fd94ab40d6c73d9c5d525e8",
+      "dependencies": [
+        "RD-4",
+        "RD-7",
+        "RD-8",
+        "RD-9"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "React Native",
+        "protocol adapters",
+        "independent protocol clients"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-11",
+      "title": "Single CLI, dev/watch, publish and operate",
+      "brief": "prs/PR-RD-11.md",
+      "brief_sha256": "6e954a4c613649aa9849f04606d7afece65aca9f976f024712d223f9040c2eb3",
+      "dependencies": [
+        "RD-5",
+        "RD-6",
+        "RD-9"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "native CLI",
+        "distribution",
+        "development lifecycle"
+      ],
+      "resource_class": "bounded-rust",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-12",
+      "title": "Hello, invoice, onboarding and technical fixtures",
+      "brief": "prs/PR-RD-12.md",
+      "brief_sha256": "8b458b8c0b3eb1362d7630a8daa851bbed9da685480c57f07d8fff80a41338e1",
+      "dependencies": [
+        "RD-5",
+        "RD-9",
+        "RD-11"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "examples/hello",
+        "invoice examples",
+        "onboarding examples",
+        "technical fixtures"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-13",
+      "title": "Network and travel example migration",
+      "brief": "prs/PR-RD-13.md",
+      "brief_sha256": "28483cd0a092fa34209df39cef122c0cb076b9f7b1360caa2666518537db5d36",
+      "dependencies": [
+        "RD-5",
+        "RD-9",
+        "RD-10",
+        "RD-11"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "examples/network",
+        "examples/travel",
+        "associated parity tests"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-14",
+      "title": "House buying declarative flagship and independent organisations",
+      "brief": "prs/PR-RD-14.md",
+      "brief_sha256": "950affb36f85ad10b5a590b21cb826a79f22f4600f1441beaa5b469a18e7e8c4",
+      "dependencies": [
+        "RD-5",
+        "RD-9",
+        "RD-10",
+        "RD-11",
+        "RD-13"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "examples/house-buying",
+        "associated parity tests"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-15",
+      "title": "Generic execution explorer, cloud, security and performance",
+      "brief": "prs/PR-RD-15.md",
+      "brief_sha256": "af586245b0f39fdb5b47eb4b1e41e32e8872ae65a528e42146a3c6ca1a66d6ca",
+      "dependencies": [
+        "RD-6",
+        "RD-10",
+        "RD-11",
+        "RD-12",
+        "RD-13",
+        "RD-14"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "generic explorer",
+        "security and performance suites",
+        "approved cloud qualification"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    },
+    {
+      "id": "RD-16",
+      "title": "Final JSON-only challenge, cleanup and release",
+      "brief": "prs/PR-RD-16.md",
+      "brief_sha256": "7e78269243a38af73255fca47e061e8654fd8133f7bdb4599a597e96218ce5b3",
+      "dependencies": [
+        "RD-12",
+        "RD-13",
+        "RD-14",
+        "RD-15"
+      ],
+      "state": "Backlog",
+      "reason": "Required predecessors have no accepted outcomes",
+      "write_scopes": [
+        "approved deletion ledger",
+        "final challenge",
+        "release preparation"
+      ],
+      "resource_class": "browser-or-heavy-build",
+      "owner": null,
+      "lease": null,
+      "worktree": null,
+      "branch": null,
+      "base": null,
+      "head": null,
+      "attempt": 0,
+      "heartbeat_utc": null,
+      "pr_url": null,
+      "checks": [
+
+      ],
+      "reviews": [
+
+      ],
+      "evidence": [
+
+      ],
+      "accepted_commit": null
+    }
+  ]
+}

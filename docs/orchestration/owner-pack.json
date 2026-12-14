@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "source": "owner-authored primary workspace pack",
+  "copied_at_utc": "2026-12-14T09:07:34Z",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "6fcec3fec5795fb86805d5baae4355ff6b638cfdd4c479de41e9f37417efc6f6"
+    },
+    {
+      "path": "VISION.md",
+      "sha256": "98d34e338e3785b26755bc088cf547de1d18846fe3ca9238b888a1151432f435"
+    },
+    {
+      "path": "DESIGN.md",
+      "sha256": "409999a118572a1d18fe87ebb800ef7b474a9c11756ccb2386379d2ad9fd5726"
+    },
+    {
+      "path": "CATALOGUE.md",
+      "sha256": "cf249b10acfbed745dd301d8385a73df03f63ba687b11d0d074f5ada87a3cdb8"
+    },
+    {
+      "path": "ORCHESTRATION.md",
+      "sha256": "c4aae918628e7dc20f4a5afd0e8ab506459cce7f8a5a3dbbbe14305f68b4292d"
+    },
+    {
+      "path": "WORKFLOW.md",
+      "sha256": "c60b3c15243ddd180a047fc651bd14b23624a2060255381081a2a06531917548"
+    },
+    {
+      "path": "prs/PR-RD-0.md",
+      "sha256": "c2ee095fbb28c55dd051b7adaf478c32e9bb05e8f9bc6f7d859b9f351705902d"
+    },
+    {
+      "path": "prs/PR-RD-1.md",
+      "sha256": "67987e346acaa3eee7ee6bf4bda931cdf11faf548b6e741a83070f72dfd9177c"
+    },
+    {
+      "path": "prs/PR-RD-2.md",
+      "sha256": "02b00032239c52f5ffec95cc959e4e4e3841dcea937d8c32790bb907b16df894"
+    },
+    {
+      "path": "prs/PR-RD-3.md",
+      "sha256": "c5642ff0dbbfaeab74c4badb32cde3f77c19a72d6d160b3af1afdc64e846601a"
+    },
+    {
+      "path": "prs/PR-RD-4.md",
+      "sha256": "096b7efb36ee5dbe6512977a22f5bb0772497fb7ee2f06b2a5523c67063ee88b"
+    },
+    {
+      "path": "prs/PR-RD-5.md",
+      "sha256": "2e20afdfd3434c696161a90b768585e2c4db1400945c7e74e5fa5579470f2411"
+    },
+    {
+      "path": "prs/PR-RD-6.md",
+      "sha256": "e26fe3df7cef1f7e1d9d11dc8ed771df7a678967c6009bb819c137a4fee64831"
+    },
+    {
+      "path": "prs/PR-RD-7.md",
+      "sha256": "6c0aab167f0961c756ae911b02b30714f41c6eca6665e4b8c1099a73b2745b6b"
+    },
+    {
+      "path": "prs/PR-RD-8.md",
+      "sha256": "f7efefb9e53242e2e01c9aa25fbdbe24b7386d99d3a068cf52b095f26bb06a75"
+    },
+    {
+      "path": "prs/PR-RD-9.md",
+      "sha256": "e20aa3efda3970bc36d5b7151a820736c83ee0136844862dad4e88a1fa48cd15"
+    },
+    {
+      "path": "prs/PR-RD-10.md",
+      "sha256": "97309e7a84bc7114507adffe48e6de3d24d5f6056fd94ab40d6c73d9c5d525e8"
+    },
+    {
+      "path": "prs/PR-RD-11.md",
+      "sha256": "6e954a4c613649aa9849f04606d7afece65aca9f976f024712d223f9040c2eb3"
+    },
+    {
+      "path": "prs/PR-RD-12.md",
+      "sha256": "8b458b8c0b3eb1362d7630a8daa851bbed9da685480c57f07d8fff80a41338e1"
+    },
+    {
+      "path": "prs/PR-RD-13.md",
+      "sha256": "28483cd0a092fa34209df39cef122c0cb076b9f7b1360caa2666518537db5d36"
+    },
+    {
+      "path": "prs/PR-RD-14.md",
+      "sha256": "950affb36f85ad10b5a590b21cb826a79f22f4600f1441beaa5b469a18e7e8c4"
+    },
+    {
+      "path": "prs/PR-RD-15.md",
+      "sha256": "af586245b0f39fdb5b47eb4b1e41e32e8872ae65a528e42146a3c6ca1a66d6ca"
+    },
+    {
+      "path": "prs/PR-RD-16.md",
+      "sha256": "7e78269243a38af73255fca47e061e8654fd8133f7bdb4599a597e96218ce5b3"
+    }
+  ]
+}

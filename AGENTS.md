@@ -1,63 +1,40 @@
-# Codex engineering instructions
+# Fastgentic engineering constitution
 
-Full House Buying qualification needs at least 16 GiB physical RAM. Standard
-GitHub-hosted ARM macOS has 7 GB and must not run that full journey. Use the
-native one-job website controller with only `fastgentic-house-RUN_ID` and
-`--no-default-labels`, exact trusted branch/head/job admission, and a fresh
-private runner/home. Never give it `fastgentic-release` or `fastgentic-p3` labels;
-the production gate remains separate. Inspect the actual GitHub job conclusion.
-Read ARCHITECTURE.md, CONTRACTS.md, HUMAN_WORK.md and IMPLEMENTATION.md before editing. This pack supersedes earlier architecture proposals, not existing code or user data. Inventory repository, branches, tests and existing design; preserve working functionality and unrelated changes. Do not delete legacy code or migrate production data without approval. If existing implementation conflicts, write migration ADR and propose incremental replacement.
+Read `VISION.md`, `ARCHITECTURE.md`, `CONTRACTS.md`, `HUMAN_WORK.md`, `CATALOGUE.md`, `SECURITY.md` and current milestone briefs before changes. Inspect nested AGENTS.md, current branch, working tree, active PRs, tests and existing implementation. Follow the current owner-approved vision over historical milestone details; resolve contradictions in a reviewed ADR, not by silently weakening security or compatibility. Keep release/runner procedures in operations docs and current delivery details in active briefs; do not hard-code obsolete milestone numbers into permanent instructions.
 
-Implement one milestone at a time. Start with PR-00 and PR-01. Do not scaffold the entire platform with empty interfaces. Each milestone must deliver executable vertical slice, tests and evidence. Use real WASM components; mocks permitted for isolated tests but never substitute for required integration tests. No fabricated results, no silent P2 fallback, no fake document redlining, no placeholder provider advertised as production ready. Report blockers precisely. No production credentials or paid services required for core tests. Do not commit secrets. Do not deploy externally or merge without approval.
+## Product acceptance
 
-## Rust execution paths
+Fastgentic must be beautiful, easy to change/deploy/operate, fast and secure. Do not satisfy the letter of a brief at the expense of the product. Every standard business app must be defined in JSON and built into a signed WASM release using the shared platform. Use a single reusable JSON-render webchat and component catalogue. Do not create application-specific React views, CSS, gateways, servers, SQL glue, launchers, polling/relay daemons, authentication flows or business logic outside the signed application just to pass a demo. A branded external shell, reusable extension/provider, synthetic fixture or test-only independent client is acceptable only with a documented boundary; a native protocol transport must not decide business outcomes.
 
-Use Rust for project-owned CLI, deployment, release/install, demo supervision and qualification orchestration. Do not introduce Python scripts, inline Python workflow steps, or Python runtime dependencies for these paths. Do not move Python to another directory and call that a migration. Frontend JavaScript/TypeScript and browser automation may use the browser tooling they require; the native orchestration around them must be Rust.
+If a JSON definition cannot express a required feature, identify the missing platform capability. Implement it once in the appropriate generic capability, provider or adapter (or raise an explicit blocker). Prove reuse by a second unrelated application. No example-specific kernel/compiler branches, no hard-coded domain IDs, roles, schemas, ports or route names in generic runtime. Keep the five core abstractions and minimal native kernel. Native Rust for backend, CLI, release/deployment, supervision and qualification orchestration. TypeScript for reusable frontend/SDK and browser tooling; no new Python production runtime or orchestration. Keep WASI P3 and reviewed ABI; no silent P2 or native bypass.
 
-Replace existing active Python release and qualification runners incrementally with compiled Rust commands, typed errors, bounded subprocesses, cancellation and structured stage results. Compile, lint and exercise each replacement through the real integration path before retiring its predecessor. Preserve historical records and unrelated legacy helpers until their replacements are qualified. Rust does not eliminate runtime failures: investigate model, protocol, timeout and durable-effect errors directly, and never hide an uncertain effect behind a retry or successful test report.
+## UI and interfaces
 
-## Delivery bundles and asynchronous CI
+Vercel JSON-render is the first-class presentation system. Use approved versioned catalogue, composable nested specs, bounded data binding and typed action references, not arbitrary generated HTML/JS/CSS or a parallel ad-hoc renderer. A shared style system and accessible responsive design apply across all examples. Server authorises and validates every action, current record revision, artifact, task and principal; a UI schema or hidden button is never access control. Agents may propose UI and actions, never grant permissions or bypass deterministic gates. React Native and MCP/A2A clients use the same business contract, negotiated rendering and safe fallback. Do not claim third-party client support without conformance evidence.
 
-Group related milestone instructions into a substantial, coherent functionality bundle on one feature branch and one pull request towards `main`. Implement and verify the milestones incrementally within that bundle; do not create a separate release or tiny pull request for each instruction file or repair. Archive each instruction only after its own acceptance is actually satisfied.
+## Execution and delivery
 
-Push concrete, reviewable bundle changes and start CI while continuing the next independent bundle in a separate branch/worktree. Do not spend an hour idle waiting for workflows when authorized implementation, tests or review remain. Monitor running checks asynchronously, incorporate failures into their owning branch, and preserve unrelated work. Keep release-pipeline repairs separate from the next model/configuration/secrets functionality bundle.
+Use a persistent runtime and one logical authenticated gateway; isolate trusts/stores/services where justified, not per UI role. New compatible application releases activate without a frontend/host/container rebuild. Preserve execution digest pins, durable waits/effects, old artifacts, migration compatibility, and explicit rollback. Never rerun unknown external effects blindly. Credentials, mutable business data and knowledge indexes stay outside WASM definitions. Fail closed and test tenant separation, delegated grants, signatures, replay, malicious content, revoked access, stale actions and cancellation.
 
-Keep a separate Cargo target directory for each worktree. Build maintainer commands from their owning checkout and verify the expected command/version before using them; do not reuse an executable produced from a different checkout merely because its filename matches. A deliberately preserved runner controller must retain its recorded SHA-256 identity.
+## Simplify continuously
 
-Reserve at least 10 GiB free disk for an active isolated release runner. Do not run heavy local Rust builds concurrently with website/production qualification when that reserve cannot be maintained. Pause feature compilation first; reclaim only task-owned generated caches after their jobs finish, preserving source, private cases, pinned WASMs, required executables and recorded results. Use non-incremental builds and reduced native debug information for development experiments when needed, recording those flags separately from release qualification.
+Inventory first; prefer replacing obsolete paths to adding wrappers. For owner-approved migration scopes, delete superseded example source, launchers and packages once equivalent real behaviour, security and recovery tests pass; move reusable logic into platform only if demonstrably generic. Retain relevant tests, historical evidence, signed released artifacts and supported data migration paths. Do not keep a second active demo for sentimental compatibility. Do not delete unrelated work or production data. If a path cannot be retired safely, name its owner, reason, exit criterion and issue; do not hide it in an archive or move it to another language.
 
-Make release stages independently resumable. Persist public build artifacts and explicit source/build/test fingerprints so a small validation or publication fix can rerun the affected stage. Reuse a passed result only when its relevant inputs match; rebuild or requalify changed inputs. A cache hit is not a test pass. Keep signature verification, provenance, native dependency/digest checks, real model/WASM tests and production qualification gates intact.
+## Evidence and workflow
 
-For a final signing/Binstall validation repair, dispatch `publish-main.yml` on the repair branch with `publication_from_run=COMPLETED_MAIN_RUN` and `website_only=true`. This read-only replay requires all six native builds plus public demo and production/packaging success, compares build/qualification fingerprints, downloads the original artifacts and validates both manifests with real Binstall on all six targets. It cannot publish a release or crate and does not replace final-main production gates. Do not rerun the entire pipeline to diagnose this stage. Keep crates.io Trusted Publishing bound to this repository, `publish-main.yml` and the `release` environment; report account-configuration failures separately from passed runtime qualification.
+Deliver executable vertical slices, not scaffolds. Test actual signed WASM, real protocol clients and real inference when claimed; mocks are explicitly labelled, fixtures are not production claims. Report commands, versions, commit, digests, measured timings, failures and skipped tests. Run formatting, Clippy, SDK, architecture and security checks; use bounded resources, typed errors, cancellation and redacted telemetry. Review trust/ABI changes in ADRs. No fabricated results, no paid cloud changes, secrets in git or unauthorised external deployment/merge. Preserve existing release gates, trusted runner isolation, signed distribution, platform qualification and version consistency; keep exact operational procedures in the current operations documentation. Archive milestone briefs only after acceptance. Group coherent changes into reviewable bundles; don't start conflicting worktrees or reuse mismatched build artifacts.
 
-For a Linux production-packaging repair, first dispatch `Publish Fastgentic` on the repair branch with `packaging_from_run` set to a main run whose production fixture passed and `website_only=true` to skip unrelated installer jobs. This replay validates prior immutable artifacts against the candidate packaging code without publishing. Verify the actual replay job conclusion before landing. Stable publication still requires the final main run's own isolated production fixture and packaging gate; never promote a replay as that gate.
+## Mandatory questions at every PR review
 
-Use the dedicated `fastgentic-release` custom label for the isolated ephemeral production runner, alongside its native OS/architecture labels. Do not also give it the legacy `fastgentic-p3` label: older CLI acceptance jobs must not consume the release runner. Admit only the exact current-main production fixture with its verified assets and no competing eligible job; check the actual GitHub result after the one-job runner exits.
+1. Can a user change the business behaviour and presentation by JSON alone?
+2. Is the implementation reusable across unrelated apps without code changes?
+3. Does the unchanged frontend and gateway discover the new capability?
+4. Is this simpler to develop, deploy, operate and recover than the prior path?
+5. Have the performance, security and durable version boundaries been tested?
+6. Which obsolete code was removed, and what remaining complexity is justified?
 
-## Demo platform support
+If any answer is no, describe the actual limitation and follow-up acceptance criterion. Do not label the feature done merely because tests pass in a bespoke demo.
 
-The prepared website demo target is all six native platforms: macOS, Windows and Ubuntu/GNU Linux, each on Intel/x86-64 and ARM64. CLI installer availability alone does not establish demo support. Build the platform's actual signed demo workers and qualify its browser experience, real WASM/model path, scoped credentials and durable restart/resume before advertising that platform as supported.
+## Visual quality is a release gate
 
-Keep README installation support and prepared-demo availability distinct until the full matrix passes. Record exact upstream platform blockers and implement a tested replacement where needed; do not claim support from cross-compilation alone or silently substitute emulation, P2, mocked WASM or fake inference. Use the unified configuration/secrets and named-model-profile work to avoid a demo-specific Ollama setup or mandatory paid model service.
-
-Keep a practical local-to-cloud walkthrough at the end of README.md, using supported native CLI commands and linking the production profile, identity, secrets, network and rollback setup. Distinguish a local demo from a production deployment and report live-cloud qualification limits honestly; documentation work does not authorize creating paid cloud resources.
-
-Use normal protected merges for fully checked bundle heads. Honor explicit standing user authorization for the current task without repeatedly requesting the same approval; these instructions do not grant approval for unrelated future merges or external deployments.
-
-Keep native kernel dependency allowlist and digest checks. No capability-specific branches in kernel or generic compiler. Prefer simple Rust, typed errors, bounded async operations, cancellation, structured logs. Avoid unsafe Rust unless justified and reviewed. Pin dependencies after compatibility tests. Run formatting, clippy, tests, security checks and relevant integration suites; record commands, versions, exit status and skipped tests. Maintain ADRs for deviations. Do not introduce additional core abstractions without owner approval.
-
-When a PR milestone is done, move its instruction file from `prs/` to `prs/done/`. Leave blocked or incomplete milestones in `prs/`.
-
-## Release versioning
-
-For each deployment of new functionality, increment the last numeric component of the public CLI version in the root `Cargo.toml`: `0.3.0` → `0.3.1` → `0.3.2`, and so on. Update the matching `Cargo.lock` entry and versioned installation metadata, including `docs/demos/native-cli.Cargo.toml`. The executable version, GitHub tag/assets and published crate version must agree. Commits alone do not create a new release version; never reuse or move an already published version for different functionality.
-
-Publish each new functionality release to crates.io through the required release qualification gates so `cargo binstall fastgentic` discovers it. A GitHub-only preview is not a crates.io release. If a gate or credential blocks Cargo publication, report that precisely and do not claim the new version is available through crates.io. Preserve release gates rather than bypassing them.
-
-Finish the current `0.3.0` release repair as one delivery bundle. Implement PR-20-add-2, PR-20-add-3, PR-20-add-4 and PR-20-add-5 incrementally as the next unified model/configuration/secrets bundle on its own branch, continuing useful work while release CI runs. Increment the patch version for each deployed functionality bundle, rather than for every milestone file or commit.
-
-The unified PR-20 addenda bundle targets `0.3.1`. Finish and qualify all remaining
-addenda before that release, then align the manifest, lockfile, install metadata,
-GitHub assets/tag and crates.io publication. Keep completed brief moves visible
-in the user's primary workspace as well as the feature checkout; verify that a
-local brief has no changed requirements before synchronizing its archive move.
+Read `DESIGN.md` before UI work. A standard business app must look polished with no app-specific CSS or React. Use one premium shared design system, accessible responsive catalogue and chat/workspace. Every UI-affecting milestone supplies real browser screenshots at desktop/mobile sizes, light/dark, automated accessibility and visual regression results plus human design review. Verify loading, error, empty, reconnect and complex action states. Never substitute a static mockup for a working app. A demo that looks like a developer console or hard-coded website fails product acceptance even if its functional tests pass. JSON-only changes must remain visually coherent with the same frontend digest.
