@@ -13,4 +13,9 @@ are also complete; its [brief](done/PR-20-add-2-Architecture-and-Contracts.md) a
 The [production-secrets backend brief](done/PR-20-add-4-Cloud-Secrets-and-Coherence.md)
 is complete and archived, with its
 [acceptance review](../docs/evidence/pr20-add/addendum-4-acceptance.md).
-The [model workflows](PR-20-add-5-Rig-Multi-Provider-Models.md) addendum remains open.
+The [model workflows](done/PR-20-add-5-Rig-Multi-Provider-Models.md) addendum is
+complete for its documented source-adapter scope; its
+[acceptance record](../docs/evidence/pr20-add/addendum-5-acceptance.md) includes
+the real signed tool, continuation, streaming and embedding qualifications.
+All PR-20 addenda are archived. Release 0.3.1 still requires its own GitHub and
+crates.io publication gates.
