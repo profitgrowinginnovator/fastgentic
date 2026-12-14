@@ -1,6 +1,6 @@
 {
   "purpose": "Disposable RD-0 exercise data. Production and merge tools do not read this file.",
-  "ci_marker": "needs-symphony-repair",
+  "ci_marker": "ready",
   "example_readiness_decision": {
     "requires_owner_merge_approval": true
   },
