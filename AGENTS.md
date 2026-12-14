@@ -1,6 +1,6 @@
 # Fastgentic engineering constitution
 
-Read `VISION.md`, `ARCHITECTURE.md`, `CONTRACTS.md`, `HUMAN_WORK.md`, `CATALOGUE.md`, `SECURITY.md` and current milestone briefs before changes. Inspect nested AGENTS.md, current branch, working tree, active PRs, tests and existing implementation. Follow the current owner-approved vision over historical milestone details; resolve contradictions in a reviewed ADR, not by silently weakening security or compatibility. Keep release/runner procedures in operations docs and current delivery details in active briefs; do not hard-code obsolete milestone numbers into permanent instructions.
+Read the [vision](VISION.md), [architecture](ARCHITECTURE.md), [contracts](CONTRACTS.md), [human work design](HUMAN_WORK.md), [implementation roadmap](IMPLEMENTATION.md), [catalogue](CATALOGUE.md), [security policy](SECURITY.md) and current milestone briefs before changes. Inspect nested AGENTS.md, current branch, working tree, active PRs, tests and existing implementation. Follow the current owner-approved vision over historical milestone details; resolve contradictions in a reviewed ADR, not by silently weakening security or compatibility. Keep release/runner procedures in operations docs and current delivery details in active briefs; do not hard-code obsolete milestone numbers into permanent instructions.
 
 ## Product acceptance
 
@@ -22,13 +22,13 @@ Inventory first; prefer replacing obsolete paths to adding wrappers. For owner-a
 
 ## Evidence and workflow
 
-Use OpenAI Symphony for redesign scheduling under [WORKFLOW.md](WORKFLOW.md)
-and [ORCHESTRATION.md](ORCHESTRATION.md). The trusted controller owns GitHub
-issue eligibility and exact-head acceptance. Keep worker workspaces isolated,
-review independent and RD-1 gated on the real Symphony pilot in
-[PR-RD-0](prs/done/PR-RD-0.md).
+Keep worker workspaces isolated and use independent exact-head review. The
+trusted controller owns issue eligibility and records acceptance. See the
+[orchestration policy](ORCHESTRATION.md) and [workflow](WORKFLOW.md) for the
+current delivery process. Only the repository owner can approve exceptions
+outside the documented migration scope, protected merges and releases.
 
-Deliver executable vertical slices, not scaffolds. Test actual signed WASM, real protocol clients and real inference when claimed; mocks are explicitly labelled, fixtures are not production claims. Report commands, versions, commit, digests, measured timings, failures and skipped tests. Run formatting, Clippy, SDK, architecture and security checks; use bounded resources, typed errors, cancellation and redacted telemetry. Review trust/ABI changes in ADRs. No fabricated results, no paid cloud changes, secrets in git or unauthorised external deployment/merge. Preserve existing release gates, trusted runner isolation, signed distribution, platform qualification and version consistency; keep exact operational procedures in the current operations documentation. Archive milestone briefs only after acceptance. Group coherent changes into reviewable bundles; don't start conflicting worktrees or reuse mismatched build artifacts.
+Deliver executable vertical slices, not scaffolds. Test actual signed WASM, real protocol clients and real inference when claimed; mocks are explicitly labelled, fixtures are not production claims. Report commands, versions, commit, digests, measured timings, failures and skipped tests. Run formatting, Clippy, SDK, architecture and security checks; use bounded resources, typed errors, cancellation and redacted telemetry. Review trust/ABI changes in ADRs. No fabricated results, no paid cloud changes, secrets in git or unauthorised external deployment/merge. Preserve existing release gates, trusted runner isolation, signed distribution and platform qualification. Increase the Cargo patch version for each deployment of new functionality, and keep release tags and package versions aligned. Keep exact operational procedures in the current operations documentation. Archive milestone briefs only after acceptance. Group coherent changes into reviewable bundles; don't start conflicting worktrees or reuse mismatched build artifacts.
 
 ## Mandatory questions at every PR review
 
@@ -43,4 +43,4 @@ If any answer is no, describe the actual limitation and follow-up acceptance cri
 
 ## Visual quality is a release gate
 
-Read `DESIGN.md` before UI work. A standard business app must look polished with no app-specific CSS or React. Use one premium shared design system, accessible responsive catalogue and chat/workspace. Every UI-affecting milestone supplies real browser screenshots at desktop/mobile sizes, light/dark, automated accessibility and visual regression results plus human design review. Verify loading, error, empty, reconnect and complex action states. Never substitute a static mockup for a working app. A demo that looks like a developer console or hard-coded website fails product acceptance even if its functional tests pass. JSON-only changes must remain visually coherent with the same frontend digest.
+Read the [design system](DESIGN.md) before UI work. A standard business app must look polished with no app-specific CSS or React. Use one premium shared design system, accessible responsive catalogue and chat/workspace. Every UI-affecting milestone supplies real browser screenshots at desktop/mobile sizes, light/dark, automated accessibility and visual regression results plus human design review. Verify loading, error, empty, reconnect and complex action states. Never substitute a static mockup for a working app. A demo that looks like a developer console or hard-coded website fails product acceptance even if its functional tests pass. JSON-only changes must remain visually coherent with the same frontend digest.
