@@ -1,8 +1,7 @@
 # Codex orchestration operating plan
 
-Status: RD-0 preflight only. No vendor daemon, autonomous dispatcher, live tracker,
-CI remediation or redesign delivery has been qualified. Do not use this document
-as evidence that the pilot passed.
+Status: installed and local daemon smoke-tested. RD-0 task dispatch,
+tracker, CI remediation and recovery qualification are pending.
 
 ## Current repository and authority
 
@@ -27,27 +26,18 @@ separate identity. Do not assume a connector grants branch-write authority.
 
 ## Selected-tool evaluation and installation boundary
 
-Orchestrator.inc is the preferred pilot candidate. Local ARM Homebrew reports
-0.16.0; installed Codex is 0.145.0. No `ao` binary or AO data directory existed.
-The official documentation's checked version differs from the current release:
-verify actual installed help and source before applying configuration.
-
-The attempted official installation was rejected by automatic approval review
-as a system-level change requiring explicit operating-scope approval. No install
-was executed. An explicit request for the local installation and bounded pilot
-scope is pending. Do not retry or install through another mechanism while that
-approval is absent.
-
-After approval, the documented installation candidate is:
+The owner explicitly approved the Homebrew installation on 2026-12-14.
+The official ARM cask `agent-orchestrator` installed 0.16.0. Homebrew linked
+`/opt/homebrew/bin/ao`. `ao version` reported build `cee88fa5a95f`, and
+macOS accepted the notarized app. The installed Codex is 0.145.0.
 
 ```sh
 HOMEBREW_NO_AUTO_UPDATE=1 /opt/homebrew/bin/brew install --cask agent-orchestrator
+/opt/homebrew/bin/ao version
 ```
 
-This command is **not yet successfully executed**. Locate the bundled CLI, then
-inspect `ao version`, `ao --help`, `ao doctor --help`, `ao project --help`,
-`ao spawn --help`, `ao review --help` and the actual configuration schema.
-Do not treat upstream examples below as locally verified commands.
+Only local installation and daemon readiness have been exercised. Verify the
+worker mode, effective sandbox, scope and project configuration before dispatch.
 
 Official sources:
 
@@ -131,12 +121,15 @@ main or weaken real release checks to demonstrate repair.
 
 ## Start, status, pause and recovery
 
-The upstream CLI documents `ao setup`, `ao status`, `ao session ls`, `ao task
-start`, `ao task status`, `ao review` and `ao stop`. Until installation and the
-pilot are complete, these are discovery candidates, **not a verified runbook**.
-The final runbook must replace this paragraph with the exact tested commands,
-configuration hashes, task IDs and actual pause/recovery behavior. Do not claim
-background continuity across sleep, reboot or this chat ending until proven.
+Local lifecycle commands verified on 0.16.0 were `ao serve --json --timeout
+20s`, `ao status --json`, `ao doctor --json` and `ao stop --json`. The smoke
+test used separate private `AO_DATA_DIR` and `AO_RUN_FILE` paths, a loopback
+port, remote telemetry off and issue intake off. The final state was stopped.
+
+`ao setup`, `ao project add`, `ao spawn`, task and review commands still need
+qualification with the actual project and permitted worker configuration.
+Record configuration digests, task IDs and observed pause and recovery behavior
+during the pilot. Continuity through sleep and reboot remains to be tested.
 
 The safe current workflow is manual preflight in the verified engineering
 checkout, read-only independent reviews, and no redesign dispatch. Reconcile

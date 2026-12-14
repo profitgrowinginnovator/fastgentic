@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "mode": "preflight-only; no vendor dispatcher running",
+  "mode": "preflight-only; installed daemon passed isolated lifecycle smoke test and is stopped",
   "repository": "profitgrowinginnovator/fastgentic",
   "canonical_base": "4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0",
-  "scope_approval": "pending explicit installation/pilot response",
-  "selected_vendor": "Orchestrator.inc preferred; compatibility and hard admission gates not yet qualified",
+  "scope_approval": "Homebrew installation explicitly approved and complete; verify pilot worker and GitHub scopes separately",
+  "selected_vendor": "Orchestrator.inc 0.16.0 installed; Codex worker compatibility and admission controls still require qualification",
   "canonical_live_tracker": null,
   "proposed_limits": {
     "implementation_workers": 2,
@@ -44,7 +44,7 @@
 
       ],
       "state": "Blocked",
-      "reason": "Explicit local installation/pilot scope approval pending after automatic approval rejection; vendor pilot not run",
+      "reason": "Installation and local daemon smoke test passed. Vendor task pilot awaits a compatible, verified Codex worker configuration and admission controls.",
       "write_scopes": [
         "docs/orchestration",
         "docs/operations/codex-orchestration.md",
@@ -68,7 +68,7 @@
 
       ],
       "evidence": [
-
+        "docs/evidence/PR-RD-0.md"
       ],
       "accepted_commit": null
     },

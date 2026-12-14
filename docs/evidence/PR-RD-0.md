@@ -1,7 +1,6 @@
 # RD-0 evidence: preflight, not acceptance
 
-Date: 2026-12-14. Status: **incomplete; installation approval and real vendor
-qualification pending**. The brief remains in `prs/`.
+Date: 2026-12-14. Status: **installed and smoke-tested. Vendor task qualification pending.** The brief remains in `prs/`.
 
 ## Observed environment
 
@@ -16,8 +15,7 @@ qualification pending**. The brief remains in `prs/`.
   `4a8bbe4154b85b8ac21db18169b78105c679ed65388bfa4fabf81f9208726ef0`.
 - GitHub main is protected. No open issues or PRs were listed at inspection.
   Local gh identity is the repository owner; connected GitHub app is read-only.
-- ARM Homebrew reports Agent Orchestrator 0.16.0 as available; `ao` and AO's
-  application/data directory were absent. No vendor worker/daemon was started.
+- ARM Homebrew installed Orchestrator.inc 0.16.0 after owner approval. The\n  daemon passed the isolated lifecycle smoke test recorded below.
 
 ## Executed work and results
 
@@ -49,11 +47,22 @@ qualification pending**. The brief remains in `prs/`.
    `normalize_both_prior_shapes_and_keep_opaque_versions` and
    `versioned_health_readiness_and_strict_shape`. Library/doc tests contain zero
    cases. This is a baseline run by the current agent, not a vendor worker test.
-6. Attempted the official Homebrew installation command. **Automatic approval
-   review rejected it before execution**, citing a system software change and
-   RD-0's requirement for explicit operating-scope approval. No installation was
-   performed. An explicit request for the exact installation/pilot scope is
-   pending; no alternative installer or bypass was attempted.
+6. The first Homebrew attempt was rejected for lack of explicit system software
+   approval. After the owner expressly approved the Homebrew installation, the
+   same official cask command completed with exit 0. The installed version was
+   0.16.0, build `cee88fa5a95f`. The ARM archive SHA-256 matched Homebrew metadata
+   (`3abf949afda44423cc7ec3cbb4a0d94f9cd569a37955ad35984575f3f54ba603`).
+   `codesign --verify --deep --strict` and Gatekeeper assessment passed when run
+   with access to macOS trust services. The initial workspace sandbox returned
+   a verification error. Homebrew temporarily enabled developer mode during
+   cask inspection. Its previous disabled setting was restored and verified.
+7. The real installed daemon started on `127.0.0.1:43189` with fresh private
+   state under `target/rd0-ao-install.CsTKpG`. Remote telemetry and issue intake
+   were disabled. `ao status --json` reported `ready`. `ao doctor --json` exited
+   0 with zero failing checks, including SQLite, daemon, Codex discovery and
+   Codex launch flags. `ao stop --json` and a final `ao status --json` confirmed
+   that the process stopped. The smoke test started no project workers and
+   demonstrated daemon lifecycle only.
 
 ## Open qualification gaps
 

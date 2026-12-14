@@ -6,14 +6,12 @@ WORKFLOW.md, ORCHESTRATION.md and the assigned canonical brief. Verify their
 recorded hashes and the actual GitHub base/head, pending PRs, task leases,
 worktrees, installed vendor/Codex versions and resource headroom.
 
-First reconcile RD-0: there is currently no qualified vendor dispatcher or live
-tracker. The repository seed is preflight only. Installation was rejected by
-automatic approval review and an explicit operating-scope response is pending.
-Do not install by an alternative route, start vendor workers, or admit RD-1–16
-until the actual missing approval and pilot gates are satisfied. A baseline test
-or a native Codex subagent is not vendor acceptance.
+Start by reconciling RD-0. Orchestrator.inc 0.16.0 has been installed through
+Homebrew with owner approval. The local daemon smoke test passed. Vendor task
+qualification and the live tracker are pending. The repository seed records
+preflight state. RD-1–16 wait for accepted RD-0 evidence.
 
-After approval, install/inspect the selected actual version, choose one supported
+Verify the installed version and choose one supported
 execution mode, force the explicit workspace-write sandbox and qualified
 approval review, keep reviewers independently read-only, and verify high/xhigh
 effort support without changing the model. Disable optional remote telemetry,
