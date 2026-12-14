@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "milestone": "RD-2",
+  "status": "baseline_only",
+  "scope": "tracked repository files and current example variants",
+  "rules": [
+    {
+      "path": "examples/**",
+      "classification": "delete_after_parity",
+      "exceptions": ["definition_or_fixture_data -> replace_with_json", "qualification_or_security_test -> test_only", "infrastructure_profile -> genericise", "operator_documentation -> keep"],
+      "target": "shared signed JSON application, JSON-render catalogue, gateway, and registered capabilities",
+      "owner": "RD-8/RD-9/RD-12–RD-16",
+      "exit_criterion": "same behavior, authorization, tenant isolation, recovery, and applicable visual evidence pass through the unchanged platform"
+    },
+    {
+      "path": "sdk/**",
+      "classification": "genericise",
+      "target": "shared webchat, catalogue, React/React Native, and protocol clients",
+      "owner": "RD-7–RD-10",
+      "exit_criterion": "client contract, accessibility, protocol, and visual regression gates pass"
+    },
+    {
+      "path": "scripts/**",
+      "classification": "justified_exception_or_test_only",
+      "target": "scoped Rust CLI and trusted qualification tooling",
+      "owner": "RD-11/RD-16",
+      "exit_criterion": "an accepted replacement reproduces the protected release or qualification gate"
+    },
+    {
+      "path": "crates/**, components/**, src/**, wit/**",
+      "classification": "genericise",
+      "target": "five-abstraction platform and registered extension boundary",
+      "owner": "platform owner",
+      "exit_criterion": "architecture, security, compatibility, and recovery review accepts the change"
+    },
+    {
+      "path": "prs/done/**, docs/evidence/**",
+      "classification": "keep",
+      "target": "historical evidence and rollback provenance",
+      "owner": "repository owner / release operator",
+      "exit_criterion": "retain; never delete as part of source simplification"
+    }
+  ],
+  "deletion_policy": "No source, fixture, signed artifact, or user/business data is deleted by RD-2. Each future deletion must cite replacement parity, authorization, recovery, and owner acceptance evidence."
+}

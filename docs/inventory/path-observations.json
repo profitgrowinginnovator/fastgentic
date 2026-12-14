@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "milestone": "RD-2",
+  "status": "observed_baseline",
+  "observations": [
+    {
+      "kind": "prepared_native_demo_path",
+      "status": "observed",
+      "evidence": ["docs/demos/status.md", "scripts/demos/build.mjs", "scripts/demos/publication.mjs", "src/operations/demo.rs", "src/operations/image.rs"],
+      "finding": "Prepared artifacts and their authenticated inventory are assembled by the distribution operations and demo publication paths; source demos remain separate and are not claimed equivalent."
+    },
+    {
+      "kind": "source_demo_launch_paths",
+      "status": "observed",
+      "evidence": ["examples/prepare.mjs", "examples/services.mjs", "examples/travel/centre/start.sh", "examples/travel/centre/server.mjs", "examples/house-buying/start.mjs", "examples/house-buying/deploy.mjs", "examples/invoice/serve-mcp.mjs"],
+      "finding": "Source examples contain multiple launch/build helpers and service entrypoints; these are migration candidates, not shared platform contracts."
+    },
+    {
+      "kind": "duplicate_runner_families",
+      "status": "observed",
+      "evidence": ["examples/prepare.mjs", "examples/build.mjs", "examples/services.mjs", "scripts/demos/build.mjs", "scripts/reference-examples/prepare.py", "scripts/pr14/demo.py"],
+      "finding": "There are overlapping prepared, source, reference-example, and historical runner families. Retirement requires accepted generic parity and protected-gate equivalence."
+    },
+    {
+      "kind": "direct_database_or_record_access",
+      "status": "observed",
+      "evidence": ["examples/invoice/statements", "examples/travel/centre/schema.sql", "examples/house-buying/coordinator/statements", "examples/house-buying/portal/*.sql", "examples/house-buying/sellerfirm/statements"],
+      "finding": "Example-owned SQL, schemas, records, and projections are present. They must move behind the generic typed record/provider boundary before any source deletion."
+    },
+    {
+      "kind": "protocol_specific_routing",
+      "status": "observed",
+      "evidence": ["examples/invoice/mcp-client.mjs", "examples/invoice/serve-mcp.mjs", "examples/federation", "examples/travel/mcp", "examples/network/lookup.mjs"],
+      "finding": "MCP, federation, and network lookup example paths contain protocol-specific adapters. Business outcomes must remain in the signed application contract and use the same authorization context."
+    },
+    {
+      "kind": "per_role_or_workspace_processes",
+      "status": "observed",
+      "evidence": ["docs/demos/status.md", "examples/house-buying/coordinator", "examples/house-buying/portal", "examples/house-buying/buyerfunding", "examples/house-buying/buyerlegal", "examples/house-buying/sellerfirm"],
+      "finding": "The accepted house-buying source journey documents multiple role/workspace processes. RD-2 records this as a retirement candidate; no process is removed before shared gateway, isolation, recovery, and visual evidence pass."
+    },
+    {
+      "kind": "fixture_assumptions",
+      "status": "observed",
+      "evidence": ["examples/demo-models", "examples/house-buying/knowledge/documents", "examples/house-buying/knowledge/holdout.json", "examples/travel/approval/travel-fares.txt", "docs/evidence"],
+      "finding": "Synthetic models, documents, holdouts, fares, and historical evidence are mixed across examples. Fixtures remain test-only or historical; they are not production data and are not deleted by RD-2."
+    },
+    {
+      "kind": "nested_constitutions",
+      "status": "measured_empty",
+      "evidence": ["AGENTS.md"],
+      "finding": "The tracked checkout has one root AGENTS.md and no nested AGENTS.md files."
+    },
+    {
+      "kind": "orphan_assets",
+      "status": "unmeasured",
+      "evidence": [],
+      "finding": "RD-2 does not infer orphan status from filenames. A future asset-retirement pass must trace references from manifests, build recipes, tests, release packages, and documentation before proposing removal."
+    }
+  ]
+}
