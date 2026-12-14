@@ -41,6 +41,8 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - name: Check engineering constitution and documentation links
+        run: node scripts/orchestration/check-constitution.mjs
       - name: Check recorded worker constraints and browser syntax
         run: |
           rustc --test examples/travel/approval/preferences.rs -o "$RUNNER_TEMP/travel-preferences"

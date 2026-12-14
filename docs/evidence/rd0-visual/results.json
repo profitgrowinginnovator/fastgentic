@@ -1,0 +1,72 @@
+{
+  "recordedAt": "2026-12-14T09:19:01.785Z",
+  "browser": "158.0.8127.109",
+  "node": "v24.18.0",
+  "inputSha256": {
+    "docs/orchestration/fixtures/visual.mjs": "efc8a6b9c53617019e59fc91faa99bfd36f0eca4360c4d335759a9601727c1bb",
+    "sdk/packages/react/src/timeline.tsx": "2fe00fea5f0337f51f0571713de5897a38623c1fe1aefc26216208d08d7ebf76",
+    "sdk/package-lock.json": "babc37f99cec232f5ac47ffc485060e5001117b19de4dfeaa468338fd512d99b"
+  },
+  "reports": [
+    {
+      "name": "seeded-defect-mobile",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "defect": true,
+      "overflowPx": 170,
+      "minContrast": 1.596379433969279,
+      "screenshot": "seeded-defect-mobile.png"
+    },
+    {
+      "name": "desktop-light",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "defect": false,
+      "overflowPx": 0,
+      "minContrast": 6.41378181274659,
+      "screenshot": "desktop-light.png"
+    },
+    {
+      "name": "compact-dark",
+      "width": 1024,
+      "height": 768,
+      "theme": "dark",
+      "defect": false,
+      "overflowPx": 0,
+      "minContrast": 6.767662259119296,
+      "screenshot": "compact-dark.png"
+    },
+    {
+      "name": "mobile-light",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "defect": false,
+      "overflowPx": 0,
+      "minContrast": 6.41378181274659,
+      "screenshot": "mobile-light.png"
+    },
+    {
+      "name": "mobile-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "defect": false,
+      "overflowPx": 0,
+      "minContrast": 6.767662259119296,
+      "screenshot": "mobile-dark.png"
+    },
+    {
+      "name": "reflow-light",
+      "width": 320,
+      "height": 700,
+      "theme": "light",
+      "defect": false,
+      "overflowPx": 0,
+      "minContrast": 6.41378181274659,
+      "screenshot": "reflow-light.png"
+    }
+  ]
+}

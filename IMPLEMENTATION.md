@@ -1,5 +1,47 @@
 # Implementation roadmap and gates
-Each PR must be independently reviewable. Record evidence in docs/evidence/PR-XX.md. A blocked gate remains blocked; do not mark complete based on mocks. Dependencies are sequential unless explicitly independent.
+
+The [redesign dependency graph](ORCHESTRATION.md#backlog-and-dependency-graph) and
+[registered brief index](docs/orchestration/backlog.seed.json) drive current
+work. Each PR must be independently reviewable. Record evidence in
+`docs/evidence/PR-RD-N.md`. Keep any gate requiring real integration open until
+that integration passes. The target is one declarative
+application definition compiled to a signed WASM artifact and served through
+the shared runtime, catalogue and logical gateway; existing qualified paths are
+not removed merely because the target architecture is now adopted.
+
+## Compatibility and migration boundary
+
+Reuse the PR-20 provider-neutral contracts, scoped secret references, signed
+model carrier, envelope-key boundary and versioned policy index. [Addendum
+4](docs/evidence/pr20-add/addendum-4-acceptance.md) qualified workload JWT,
+revocation and multiprocess coherence with real SQLite, PostgreSQL and Vault.
+[Addendum 5](docs/evidence/pr20-add/addendum-5-acceptance.md) qualified signed Rig
+streaming, tool workflows and private continuations for the source adapter.
+Cloud KMS, live cloud deployment, Windows private storage and further prepared
+website platforms have separate qualification limits. New work uses the five
+abstractions in [the architecture](ARCHITECTURE.md). Keep domain logic in the
+application definition or its explicitly registered reusable extensions.
+
+The approved redesign scope covers retirement of the following paths once their
+replacements pass the listed gates. The repository owner approves changes beyond
+that scope. RD-1 leaves the current implementations in place.
+
+| Existing path | Why it remains | Retirement owner and exit criterion |
+|---|---|---|
+| `examples/*` application-specific JSX, HTML and relay/supervision scripts | Preserves the accepted PR-20 demos and their historical evidence while the shared JSON-render path is built | RD-8/RD-9/RD-12–16; remove each duplicate only after the same scenario runs from JSON through the unchanged renderer/gateway with authorization, recovery and visual evidence |
+| `scripts/**/*.py` release, qualification and historical example tooling | Some release and qualification gates still depend on it; deleting it now would weaken evidence or leave an unqualified replacement | RD-11/RD-16; replace by scoped Rust tooling and rerun the affected release/security/recovery gates before removal |
+| `prs/done/**`, `docs/evidence/**` and signed released artifacts | Immutable historical evidence, rollback inputs and provenance | Repository owner/release operator; retain indefinitely or under an explicit retention policy, never as part of source simplification |
+
+The reusable provider and contract paths under `components/providers/`,
+`crates/provider-contracts/` and `crates/value-secrets/` are not deletion
+candidates; they are platform work and must be retired only through a reviewed
+compatibility decision. No RD-1 change migrates data, rotates keys, changes an
+ABI, or deletes an active application path.
+
+## Historical implementation sequence
+
+These milestones record the original build order and acceptance criteria. Use
+the redesign dependency graph above for current scheduling.
 
 | PR | Deliverable | Required acceptance evidence |
 |---|---|---|
@@ -29,7 +71,7 @@ Each PR must be independently reviewable. Record evidence in docs/evidence/PR-XX
 - Real protocol/client tests distinguish verified, unsupported and untested. Document external access blockers.
 
 ## First reference applications
-Invoice: intake, extraction, validation, fraud agent, policy RAG, invoice/supplier SoR, human exception work, dashboard. Conveyancing: HUMAN_WORK.md; real document artifacts and professional workflow. Network: topology SoR, playbook RAG, incident triage agent, deterministic diagnostics, field engineer task, external MCP integration. Use synthetic datasets; no customer confidential data.
+Invoice: intake, extraction, validation, fraud agent, policy RAG, invoice/supplier SoR, human exception work, dashboard. House Buying: see the [human work design](HUMAN_WORK.md) for real document artifacts and the professional workflow. Network: topology SoR, playbook RAG, incident triage agent, deterministic diagnostics, field engineer task, external MCP integration. Use synthetic datasets; no customer confidential data.
 
 ## Definition of done
 Working code, tests, reproducible commands, documentation, migration/rollback considerations, security review, evidence of architectural invariants. Report remaining risks and next milestone. Do not claim production readiness until enterprise, recovery, security and operational gates pass.

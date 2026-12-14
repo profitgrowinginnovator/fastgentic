@@ -20,6 +20,9 @@ on:
         default: false
   push:
     branches: [main]
+    # The root manifest carries the version for automatic publication.
+    paths:
+      - "Cargo.toml"
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
