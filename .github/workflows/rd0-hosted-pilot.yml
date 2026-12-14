@@ -1,0 +1,20 @@
+name: RD-0 hosted pilot
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/rd0-hosted-pilot.yml
+      - docs/orchestration/fixtures/rd0-hosted.json
+permissions:
+  contents: read
+jobs:
+  repair-fixture:
+    if: github.event.pull_request.draft && github.head_ref == 'pilot/rd0-ci-review-20261214' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the disposable repair marker
+        run: jq -e '.ci_marker == "ready"' docs/orchestration/fixtures/rd0-hosted.json
