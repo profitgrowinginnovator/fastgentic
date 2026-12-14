@@ -1,19 +1,21 @@
 //! Reproducible source and migration inventory for the redesign programme.
 //!
-//! This deliberately uses only the Rust standard library so it can be compiled
-//! from a clean checkout without adding a product dependency. It inventories
-//! tracked files (rather than the filesystem), records source-size facts, and
-//! applies transparent path-shape rules to the migration ledger. The rules are
-//! generic: they do not know application identifiers, roles, schemas, ports or
-//! routes.
+//! Reads immutable Git blobs and applies migration rules using a standalone
+//! tool crate outside the product workspace.
+
+mod dependencies;
+mod repository;
 
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::ExitCode;
 
-const TOOL_VERSION: &str = "1";
+use repository::git;
+
+const TOOL_VERSION: &str = "2";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Classification {
@@ -74,139 +76,72 @@ fn run() -> Result<(), String> {
     let args = Args::parse(env::args().skip(1))?;
     let root = fs::canonicalize(&args.root)
         .map_err(|error| format!("cannot resolve root {}: {error}", args.root.display()))?;
-    ensure_clean_tracked_worktree(&root)?;
-    let commit = git(&root, &["rev-parse", "HEAD"])?;
-    let tracked = git_bytes(&root, &["ls-files", "-z"])?;
-    let paths = tracked
-        .split(|byte| *byte == 0)
-        .filter(|path| !path.is_empty())
-        .map(|path| String::from_utf8(path.to_vec()).map_err(|error| error.to_string()))
-        .collect::<Result<Vec<_>, _>>()?;
-
-    let mut entries = Vec::with_capacity(paths.len());
-    for path in paths {
-        entries.push(inventory_entry(&root, &path)?);
-    }
-
-    let document = render_document(&commit, &entries);
-    match args.output {
-        Some(output) => {
-            let destination = if output.is_absolute() {
-                output
-            } else {
-                root.join(output)
-            };
-            if let Some(parent) = destination.parent() {
-                fs::create_dir_all(parent)
-                    .map_err(|error| format!("cannot create {}: {error}", parent.display()))?;
-            }
-            fs::write(&destination, document)
-                .map_err(|error| format!("cannot write {}: {error}", destination.display()))?;
-        }
-        None => print!("{document}"),
-    }
-    Ok(())
+    ensure_repository_root(&root)?;
+    let revision = format!("{}^{{commit}}", args.revision);
+    let commit = git(
+        &root,
+        &["rev-parse", "--verify", "--end-of-options", &revision],
+    )?;
+    let files = repository::tracked_files(&root, &commit)?;
+    let mut entries = Vec::with_capacity(files.len());
+    let mut dependencies = dependencies::Inventory::default();
+    repository::read_blobs(&root, files, |path, bytes| {
+        dependencies.observe(&path, &bytes)?;
+        entries.push(inventory_entry(path, &bytes));
+        Ok(())
+    })?;
+    let document = render_document(&commit, &entries, &dependencies);
+    io::stdout()
+        .lock()
+        .write_all(document.as_bytes())
+        .map_err(|error| format!("could not write inventory: {error}"))
 }
 
-fn ensure_clean_tracked_worktree(root: &Path) -> Result<(), String> {
-    let diff_commands: &[&[&str]] = &[
-        &["diff", "--quiet", "HEAD", "--"],
-        &["diff", "--cached", "--quiet", "HEAD", "--"],
-    ];
-    for diff_args in diff_commands {
-        let output = Command::new("git")
-            .args([
-                "-C",
-                root.to_str()
-                    .ok_or_else(|| "root is not UTF-8".to_owned())?,
-            ])
-            .args(*diff_args)
-            .output()
-            .map_err(|error| format!("could not inspect tracked worktree: {error}"))?;
-        if !output.status.success() {
-            if output.status.code() == Some(1) {
-                return Err(
-                    "tracked worktree changes found; inventory requires an exact HEAD baseline"
-                        .to_owned(),
-                );
-            }
-            return Err(format!(
-                "git {} failed: {}",
-                diff_args.join(" "),
-                String::from_utf8_lossy(&output.stderr).trim()
-            ));
-        }
+fn ensure_repository_root(root: &Path) -> Result<(), String> {
+    let git_root = fs::canonicalize(git(root, &["rev-parse", "--show-toplevel"])?)
+        .map_err(|error| format!("cannot resolve the Git repository root: {error}"))?;
+    if git_root != root {
+        return Err(format!(
+            "--root must be the repository root {}; partial roots such as {} are not supported",
+            git_root.display(),
+            root.display()
+        ));
     }
     Ok(())
 }
 
 struct Args {
     root: PathBuf,
-    output: Option<PathBuf>,
+    revision: String,
 }
 
 impl Args {
     fn parse(mut args: impl Iterator<Item = String>) -> Result<Self, String> {
         let mut root = PathBuf::from(".");
-        let mut output = None;
+        let mut revision = "HEAD".to_owned();
         while let Some(arg) = args.next() {
             match arg.as_str() {
                 "--root" => {
-                    root = PathBuf::from(
-                        args.next()
-                            .ok_or_else(|| "--root requires a path".to_owned())?,
-                    );
+                    root = PathBuf::from(args.next().ok_or("--root requires a path")?);
                 }
-                "--output" => {
-                    output = Some(PathBuf::from(
-                        args.next()
-                            .ok_or_else(|| "--output requires a path".to_owned())?,
-                    ));
+                "--revision" => {
+                    revision = args.next().ok_or("--revision requires a commit or ref")?;
                 }
                 "--help" | "-h" => {
                     println!(
-                        "usage: inventory [--root PATH] [--output PATH]\n\nInventory tracked files and emit JSON."
+                        "usage: fastgentic-inventory [--root PATH] [--revision COMMIT]\n\nEmit a Git commit's tracked inventory as JSON on stdout."
                     );
                     std::process::exit(0);
                 }
                 other => return Err(format!("unknown argument {other}")),
             }
         }
-        Ok(Self { root, output })
+        Ok(Self { root, revision })
     }
 }
 
-fn git(root: &Path, args: &[&str]) -> Result<String, String> {
-    let bytes = git_bytes(root, args)?;
-    let value =
-        String::from_utf8(bytes).map_err(|error| format!("git output is not UTF-8: {error}"))?;
-    Ok(value.trim().to_owned())
-}
-
-fn git_bytes(root: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
-    let output = Command::new("git")
-        .args([
-            "-C",
-            root.to_str()
-                .ok_or_else(|| "root is not UTF-8".to_owned())?,
-        ])
-        .args(args)
-        .output()
-        .map_err(|error| format!("could not run git: {error}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "git {} failed: {}",
-            args.join(" "),
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    Ok(output.stdout)
-}
-
-fn inventory_entry(root: &Path, path: &str) -> Result<Entry, String> {
-    let full_path = root.join(path);
-    let bytes = fs::read(&full_path).map_err(|error| format!("cannot read {path}: {error}"))?;
-    let is_text = !bytes.contains(&0) && std::str::from_utf8(&bytes).is_ok();
+fn inventory_entry(path: String, bytes: &[u8]) -> Entry {
+    let is_text = !bytes.contains(&0) && std::str::from_utf8(bytes).is_ok();
     let lines = is_text.then(|| {
         if bytes.is_empty() {
             0
@@ -215,19 +150,19 @@ fn inventory_entry(root: &Path, path: &str) -> Result<Entry, String> {
                 + u64::from(!bytes.ends_with(b"\n"))
         }
     });
-    let (classification, purpose, target, evidence, owner, exit_criterion) = classify(path);
-    Ok(Entry {
-        path: path.to_owned(),
+    let (classification, purpose, target, evidence, owner, exit_criterion) = classify(&path);
+    Entry {
+        language: language(&path, is_text),
+        path,
         bytes: bytes.len() as u64,
         lines,
-        language: language(path, is_text),
         purpose,
         classification,
         target,
         evidence,
         owner,
         exit_criterion,
-    })
+    }
 }
 
 fn language(path: &str, is_text: bool) -> &'static str {
@@ -277,6 +212,18 @@ fn classify(
         );
     }
     if path.starts_with("examples/") {
+        if path.starts_with("examples/demo-models/")
+            && (path.ends_with(".manifest") || path.starts_with("examples/demo-models/blobs/"))
+        {
+            return (
+                Classification::Keep,
+                "manifest or content-addressed model input used by a qualified demo profile",
+                "qualified model profile and authenticated release inventory",
+                "model provenance, digest, licence, and reproducible demo publication",
+                "model/provider owner",
+                "retain until an equivalent signed model-profile provider is accepted",
+            );
+        }
         if is_example_test(path) {
             return (
                 Classification::TestOnly,
@@ -340,6 +287,16 @@ fn classify(
         );
     }
     if path.starts_with("scripts/") {
+        if path == "scripts/demos/build.mjs" {
+            return (
+                Classification::JustifiedException,
+                "prepared demo release and publication build tool",
+                "scoped Rust CLI and protected demo publication tooling",
+                "signed artifact, provenance, and clean-room publication checks",
+                "RD-11/RD-16 / operations owner",
+                "retire only after the Rust replacement reproduces the protected publication gate",
+            );
+        }
         if path.starts_with("scripts/orchestration/")
             || path.starts_with("scripts/distribution/")
             || path.starts_with("scripts/binstall/")
@@ -360,6 +317,16 @@ fn classify(
             "test equivalence and operator reproducibility",
             "RD-11/RD-16",
             "retain until the replacement gate is qualified, then remove the obsolete helper",
+        );
+    }
+    if path == "spikes/rig-p3/src/bin/rig-adapter.rs" {
+        return (
+            Classification::JustifiedException,
+            "qualified external model/provider adapter executable",
+            "registered provider adapter with the reviewed model contract",
+            "signed provider, credential isolation, protocol, and recovery qualification",
+            "model/provider owner",
+            "retire only after a compatible registered provider passes the existing Rig evidence",
         );
     }
     if path.starts_with("tests/") || path.starts_with("spikes/") {
@@ -413,6 +380,10 @@ fn classify(
 
 fn is_example_test(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
+    let tokens = lower
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .collect::<Vec<_>>();
     [
         "test",
         "check",
@@ -429,10 +400,17 @@ fn is_example_test(path: &str) -> bool {
         "transport-ack",
     ]
     .iter()
-    .any(|marker| lower.contains(marker))
+    .any(|marker| {
+        tokens.iter().any(|token| token == marker)
+            || (marker.contains('-') && lower.contains(marker))
+    })
 }
 
-fn render_document(commit: &str, entries: &[Entry]) -> String {
+fn render_document(
+    commit: &str,
+    entries: &[Entry],
+    dependencies: &dependencies::Inventory,
+) -> String {
     let mut stats = Stats::default();
     let mut classifications = [(0_u64, 0_u64, 0_u64); 6];
     let mut languages = Vec::<(&str, u64, u64, u64)>::new();
@@ -455,17 +433,19 @@ fn render_document(commit: &str, entries: &[Entry]) -> String {
             entry.bytes,
             entry.lines.unwrap_or(0),
         );
-        if let Some(variant) = example_variant(&entry.path) {
-            if !variants.iter().any(|seen| seen == &variant) {
-                variants.push(variant);
-            }
+        if let Some(variant) = example_variant(&entry.path)
+            && !variants.contains(&variant)
+        {
+            variants.push(variant);
         }
     }
     variants.sort();
     languages.sort_by(|left, right| left.0.cmp(right.0));
+    let variant_map = variant_inventory(entries);
+    let historical_evidence = historical_evidence(entries);
 
     let mut out = String::new();
-    out.push_str("{\n  \"schema_version\": 1,\n");
+    out.push_str("{\n  \"schema_version\": 2,\n");
     field(&mut out, "tool_version", TOOL_VERSION, 2);
     field(&mut out, "commit", commit, 2);
     field(&mut out, "root", ".", 2);
@@ -519,7 +499,13 @@ fn render_document(commit: &str, entries: &[Entry]) -> String {
         }
         out.push_str(&quote(variant));
     }
-    out.push_str("],\n  \"files\": [\n");
+    out.push_str("],\n");
+    render_dependency_rows(&mut out, "declared_dependencies", &dependencies.declared);
+    render_dependency_rows(&mut out, "resolved_dependencies", &dependencies.resolved);
+    render_variant_map(&mut out, &variant_map);
+    render_historical_evidence(&mut out, &historical_evidence);
+    render_measurements(&mut out, &historical_evidence);
+    out.push_str("  \"files\": [\n");
     for (index, entry) in entries.iter().enumerate() {
         if index > 0 {
             out.push_str(",\n");
@@ -544,6 +530,216 @@ fn render_document(commit: &str, entries: &[Entry]) -> String {
     }
     out.push_str("\n  ]\n}\n");
     out
+}
+
+#[derive(Debug, Default)]
+struct VariantInventory {
+    variant: String,
+    scenario: Vec<String>,
+    startup: Vec<String>,
+    service: Vec<String>,
+    executable: Vec<String>,
+}
+
+fn variant_inventory(entries: &[Entry]) -> Vec<VariantInventory> {
+    let mut variants = Vec::<VariantInventory>::new();
+    for entry in entries {
+        let Some(variant) = example_variant(&entry.path) else {
+            continue;
+        };
+        let index = if let Some(index) = variants.iter().position(|item| item.variant == variant) {
+            index
+        } else {
+            variants.push(VariantInventory {
+                variant: variant.clone(),
+                ..VariantInventory::default()
+            });
+            variants.len() - 1
+        };
+        let lower = entry.path.to_ascii_lowercase();
+        if scenario_path(&lower) {
+            variants[index].scenario.push(entry.path.clone());
+        }
+        if startup_path(&lower) {
+            variants[index].startup.push(entry.path.clone());
+        }
+        if service_path(&lower) {
+            variants[index].service.push(entry.path.clone());
+        }
+        if executable_path(&lower) {
+            variants[index].executable.push(entry.path.clone());
+        }
+    }
+    variants.sort_by(|left, right| left.variant.cmp(&right.variant));
+    variants
+}
+
+fn path_tokens(path: &str) -> Vec<&str> {
+    path.split(|character: char| !character.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty())
+        .collect()
+}
+
+fn has_path_token(path: &str, token: &str) -> bool {
+    path_tokens(path).contains(&token)
+}
+
+fn scenario_path(path: &str) -> bool {
+    [
+        "scenario",
+        "case",
+        "flow",
+        "journey",
+        "application",
+        "demo",
+        "input",
+        "lookup",
+        "task",
+        "workflow",
+    ]
+    .iter()
+    .any(|token| has_path_token(path, token))
+}
+
+fn startup_path(path: &str) -> bool {
+    [
+        "start", "serve", "run", "launch", "deploy", "prepare", "build", "runtime", "host",
+    ]
+    .iter()
+    .any(|token| has_path_token(path, token))
+}
+
+fn service_path(path: &str) -> bool {
+    [
+        "service", "server", "worker", "adapter", "mcp", "gateway", "centre",
+    ]
+    .iter()
+    .any(|token| has_path_token(path, token))
+}
+
+fn executable_path(path: &str) -> bool {
+    let extension = Path::new(path).extension().and_then(OsStr::to_str);
+    matches!(extension, Some("rs" | "mjs" | "js" | "py" | "sh"))
+        && (path.contains("/bin/")
+            || startup_path(path)
+            || service_path(path)
+            || has_path_token(path, "cli"))
+}
+
+fn historical_evidence(entries: &[Entry]) -> Vec<(String, &'static str)> {
+    let mut evidence = entries
+        .iter()
+        .filter(|entry| entry.path.starts_with("docs/evidence/"))
+        .filter_map(|entry| {
+            let lower = entry.path.to_ascii_lowercase();
+            let kind =
+                if lower.ends_with(".png") || lower.ends_with(".jpg") || lower.ends_with(".webp") {
+                    "visual_capture"
+                } else if lower.contains("browser") {
+                    "browser_run"
+                } else if lower.contains("benchmark") || lower.contains("performance") {
+                    "benchmark"
+                } else if lower.contains("startup") || lower.contains("timing") {
+                    "startup_record"
+                } else {
+                    return None;
+                };
+            Some((entry.path.clone(), kind))
+        })
+        .collect::<Vec<_>>();
+    evidence.sort_by(|left, right| left.0.cmp(&right.0));
+    evidence
+}
+
+fn render_dependency_rows(out: &mut String, name: &str, dependencies: &[serde_json::Value]) {
+    out.push_str(&format!("  {}: [\n", quote(name)));
+    for (index, dependency) in dependencies.iter().enumerate() {
+        if index > 0 {
+            out.push_str(",\n");
+        }
+        out.push_str("    ");
+        out.push_str(&dependency.to_string());
+    }
+    out.push_str("\n  ],\n");
+}
+
+fn render_variant_map(out: &mut String, variants: &[VariantInventory]) {
+    out.push_str("  \"variant_map\": [\n");
+    for (index, variant) in variants.iter().enumerate() {
+        if index > 0 {
+            out.push_str(",\n");
+        }
+        out.push_str(&format!("    {{\"variant\": {},", quote(&variant.variant)));
+        render_string_array(out, "\"scenario_files\": ", &variant.scenario);
+        out.push_str(", ");
+        render_string_array(out, "\"startup_files\": ", &variant.startup);
+        out.push_str(", ");
+        render_string_array(out, "\"service_files\": ", &variant.service);
+        out.push_str(", ");
+        render_string_array(out, "\"executable_files\": ", &variant.executable);
+        out.push('}');
+    }
+    out.push_str("\n  ],\n");
+}
+
+fn render_historical_evidence(out: &mut String, evidence: &[(String, &'static str)]) {
+    out.push_str("  \"historical_evidence\": [\n");
+    for (index, (path, kind)) in evidence.iter().enumerate() {
+        if index > 0 {
+            out.push_str(",\n");
+        }
+        out.push_str(&format!(
+            "    {{\"path\": {}, \"kind\": {}, \"provenance\": {}}}",
+            quote(path),
+            quote(kind),
+            quote("retained historical evidence from the admitted Git revision"),
+        ));
+    }
+    out.push_str("\n  ],\n");
+}
+
+fn render_measurements(out: &mut String, evidence: &[(String, &'static str)]) {
+    let references = evidence
+        .iter()
+        .filter(|(_, kind)| matches!(*kind, "benchmark" | "startup_record"))
+        .map(|(path, _)| path.clone())
+        .collect::<Vec<_>>();
+    out.push_str("  \"baseline_measurements\": [\n");
+    for (index, metric) in [
+        "cold_start",
+        "latency_percentiles",
+        "process_count",
+        "memory_rss",
+        "artifact_size",
+    ]
+    .iter()
+    .enumerate()
+    {
+        if index > 0 {
+            out.push_str(",\n");
+        }
+        out.push_str(&format!(
+            "    {{\"metric\": {}, \"status\": \"unmeasured\", \"reason\": {}, \"follow_up\": {}, ",
+            quote(metric),
+            quote("RD-2 has no single generic workload or persistent runtime path across the historical demos"),
+            quote("RD-8/RD-11/RD-16 will qualify a representative shared-runtime workload"),
+        ));
+        render_string_array(out, "\"historical_measurement_sources\": ", &references);
+        out.push('}');
+    }
+    out.push_str("\n  ],\n");
+}
+
+fn render_string_array(out: &mut String, prefix: &str, values: &[String]) {
+    out.push_str(prefix);
+    out.push('[');
+    for (index, value) in values.iter().enumerate() {
+        if index > 0 {
+            out.push_str(", ");
+        }
+        out.push_str(&quote(value));
+    }
+    out.push(']');
 }
 
 fn field(out: &mut String, name: &str, value: &str, indent: usize) {
@@ -650,6 +846,26 @@ mod tests {
             classify("examples/infrastructure/local.json").0,
             Classification::Genericise
         );
+        assert_eq!(
+            classify("scripts/demos/build.mjs").0,
+            Classification::JustifiedException
+        );
+        assert_eq!(
+            classify("spikes/rig-p3/src/bin/rig-adapter.rs").0,
+            Classification::JustifiedException
+        );
+        assert_eq!(
+            classify("examples/demo-models/gemma3-latest.manifest").0,
+            Classification::Keep
+        );
+        assert_eq!(
+            classify("examples/demo-models/all-minilm-22m.manifest").0,
+            Classification::Keep
+        );
+        assert_eq!(
+    classify("examples/demo-models/blobs/sha256-548455b7265836afeea130cfc8919fa3311af2a55b9fec3cbd04e811bb600ee8").0,
+    Classification::Keep
+);
     }
 
     #[test]

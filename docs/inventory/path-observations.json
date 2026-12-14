@@ -40,10 +40,17 @@
       "finding": "The accepted house-buying source journey documents multiple role/workspace processes. RD-2 records this as a retirement candidate; no process is removed before shared gateway, isolation, recovery, and visual evidence pass."
     },
     {
+      "kind": "hard_coded_identifiers_and_addresses",
+      "status": "observed",
+      "evidence": ["examples/house-buying/coordinator/session.mjs", "examples/house-buying/portal/seller-statement.mjs", "examples/travel/centre/server.mjs", "examples/network/lookup.mjs"],
+      "finding": "Source helpers bind a synthetic case identifier and loopback addresses. Replacement code must derive business identifiers from the signed definition and session state and use injected service discovery.",
+      "required_checks": ["alternate_case_identifier", "parallel_dynamic_port_startup", "shared_runtime_reuse"]
+    },
+    {
       "kind": "fixture_assumptions",
       "status": "observed",
       "evidence": ["examples/demo-models", "examples/house-buying/knowledge/documents", "examples/house-buying/knowledge/holdout.json", "examples/travel/approval/travel-fares.txt", "docs/evidence"],
-      "finding": "Synthetic models, documents, holdouts, fares, and historical evidence are mixed across examples. Fixtures remain test-only or historical; they are not production data and are not deleted by RD-2."
+      "finding": "Qualified model manifests and content-addressed inputs are retained. Synthetic documents, holdouts, and fares remain distinct from production records and approved model assets."
     },
     {
       "kind": "nested_constitutions",
@@ -56,6 +63,20 @@
       "status": "unmeasured",
       "evidence": [],
       "finding": "RD-2 does not infer orphan status from filenames. A future asset-retirement pass must trace references from manifests, build recipes, tests, release packages, and documentation before proposing removal."
+    },
+    {
+      "kind": "variant_level_launch_map",
+      "status": "generated",
+      "evidence": ["docs/inventory/repository.json", "scripts/inventory/main.rs"],
+      "finding": "The inventory emits one deterministic map per example variant with scenario, startup, service, and executable candidates. These are observations of tracked paths, not claims that every path is a supported public launcher.",
+      "required_checks": ["clean_room_startup", "signed_artifact_verification", "service_readiness", "executable_provenance"]
+    },
+    {
+      "kind": "historical_evidence_provenance",
+      "status": "retained",
+      "evidence": ["docs/inventory/repository.json", "docs/evidence/pr20-add", "docs/evidence/pr-20", "docs/evidence/pr-06a", "docs/evidence/pr-13"],
+      "finding": "Retained browser logs, visual captures, startup records, and benchmark files are listed with their original paths and labelled as historical evidence. RD-2 does not rerun them or present them as a generic current performance baseline.",
+      "required_checks": ["provenance_integrity", "reproducible_workload_definition", "performance_baseline"]
     }
   ]
 }
