@@ -130,6 +130,19 @@ fn output(result: StepResult) -> Value {
 #[tokio::test]
 async fn real_composition_roundtrip_and_reproducible_build() {
     let (dir, source, registry) = setup("roundtrip");
+    let mut application = json::parse(&std::fs::read(&source).unwrap()).unwrap();
+    application["records"] = value!({"example": {"schema": "record-v1"}});
+    application["actions"] = value!({"preview": {"capability": "main"}});
+    application["ui"] = value!({
+        "main": {"spec": {"root":"screen","elements": {
+            "screen": {
+                "type":"RecordDetail",
+                "props":{"title":"Example","rows":[{"label":"Text","value":"Hello Ada"}]},
+                "on":{"select":{"action":"preview"}}
+            }
+        }}}
+    });
+    std::fs::write(&source, serde_json::to_vec(&application).unwrap()).unwrap();
     let first = compile(&source, &registry, &dir.join("first"), &Tools::qualified())
         .await
         .unwrap();
@@ -156,6 +169,10 @@ async fn real_composition_roundtrip_and_reproducible_build() {
         exported, first.definition,
         "canonical JSON bytes must round-trip through actual WASM"
     );
+    let canonical = json::parse(&exported).unwrap();
+    assert_eq!(canonical["records"], application["records"]);
+    assert_eq!(canonical["actions"], application["actions"]);
+    assert_eq!(canonical["ui"], application["ui"]);
     assert_eq!(output(result), value!({"text":"Hello Ada"}));
     assert_eq!(first.lock.sources.len(), 3);
     let canonical_source = dir.join("canonical-source.json");
@@ -186,6 +203,164 @@ async fn real_composition_roundtrip_and_reproducible_build() {
         Err(Error::Digest)
     ));
 }
+#[tokio::test]
+async fn unsupported_application_version_reports_a_migration() {
+    let dir = work("application-version");
+    let source = dir.join("application.json");
+    let definition = value!({
+        "schema_version":"0.1", "application_id":"test", "version":"1.0.0",
+        "capabilities":{"main":{}}
+    });
+    std::fs::write(&source, serde_json::to_vec(&definition).unwrap()).unwrap();
+    assert!(matches!(
+        compile(
+            &source,
+            &dir.join("unused-registry"),
+            &dir.join("output"),
+            &Tools::qualified()
+        )
+        .await,
+        Err(Error::Invalid(
+            "unsupported application schema version; migrate to 1.0"
+        ))
+    ));
+}
+
+#[tokio::test]
+async fn repeated_includes_are_idempotent_and_deterministic() {
+    let (dir, source, registry) = setup("repeated-includes");
+    std::fs::write(
+        &source,
+        br#"{"$include":["base.json","base.json","capabilities.json"]}"#,
+    )
+    .unwrap();
+    let product = compile(&source, &registry, &dir.join("output"), &Tools::qualified())
+        .await
+        .unwrap();
+    assert_eq!(product.lock.sources.len(), 3);
+}
+
+#[tokio::test]
+async fn catalogue_and_action_references_fail_closed() {
+    let (dir, source, registry) = setup("catalogue-validation");
+    let mut definition = json::parse(&std::fs::read(&source).unwrap()).unwrap();
+    definition["actions"] = value!({"preview": {"capability": "missing"}});
+    std::fs::write(&source, serde_json::to_vec(&definition).unwrap()).unwrap();
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("action"), &Tools::qualified()).await,
+        Err(Error::Invalid("unresolved action capability"))
+    ));
+
+    definition["actions"] = value!({"preview": {"capability": "main"}});
+    definition["ui"] = value!({
+        "main": {"spec": {"component":"NotInstalled@1"}}
+    });
+    std::fs::write(&source, serde_json::to_vec(&definition).unwrap()).unwrap();
+    assert!(matches!(
+        compile(
+            &source,
+            &registry,
+            &dir.join("component"),
+            &Tools::qualified()
+        )
+        .await,
+        Err(Error::Schema)
+    ));
+
+    definition["ui"] = value!({
+        "main": {"spec": {"component":"RecordDetail@1","path":"../outside"}}
+    });
+    std::fs::write(&source, serde_json::to_vec(&definition).unwrap()).unwrap();
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("path"), &Tools::qualified()).await,
+        Err(Error::Invalid("forbidden UI resource"))
+    ));
+}
+
+#[tokio::test]
+async fn render_tree_rejects_unresolved_events_repeated_children_and_orphans() {
+    let (dir, source, registry) = setup("render-tree");
+    let mut application = json::parse(&std::fs::read(&source).unwrap()).unwrap();
+    for (spec, message) in [
+        (
+            value!({"root":"view","elements":{"view":{
+                "type":"Answer","props":{"text":"ok"},"on":{"select":{"action":"unknown"}}
+            }}}),
+            "unresolved action",
+        ),
+        (
+            value!({"root":"view","elements":{
+                "view":{"type":"Answer","props":{"text":"ok"},"children":["leaf","leaf"]},
+                "leaf":{"type":"Answer","props":{"text":"leaf"}}
+            }}),
+            "UI cycle or repeated child",
+        ),
+        (
+            value!({"root":"view","elements":{
+                "view":{"type":"Answer","props":{"text":"ok"}},
+                "leaf":{"type":"Answer","props":{"text":"leaf"}}
+            }}),
+            "unreachable UI element",
+        ),
+    ] {
+        application["ui"] = value!({"main":{"spec":spec}});
+        std::fs::write(&source, serde_json::to_vec(&application).unwrap()).unwrap();
+        assert!(matches!(
+            compile(&source, &registry, &dir.join("output"), &Tools::qualified()).await,
+            Err(Error::Invalid(actual)) if actual == message
+        ));
+    }
+}
+
+#[tokio::test]
+async fn existing_signed_resource_and_mcp_form_descriptors_still_compile() {
+    let (dir, source, registry) = setup("compatible-presentation");
+    let mut application = json::parse(&std::fs::read(&source).unwrap()).unwrap();
+    let house = json::parse(include_bytes!(
+        "../../../examples/house-buying/application.json"
+    ))
+    .unwrap();
+    let invoice = json::parse(include_bytes!(
+        "../../../examples/invoice/application-mcp.json"
+    ))
+    .unwrap();
+    application["ui"] =
+        value!({"review":house["ui"]["review"],"validate":invoice["ui"]["validate"]});
+    std::fs::write(&source, serde_json::to_vec(&application).unwrap()).unwrap();
+    let compiled = compile(&source, &registry, &dir.join("output"), &Tools::qualified())
+        .await
+        .unwrap();
+    assert_eq!(
+        json::parse(&compiled.definition).unwrap()["ui"],
+        application["ui"]
+    );
+}
+
+#[tokio::test]
+async fn dependency_cycles_are_rejected_before_composition() {
+    let (dir, source, registry) = setup("dependency-cycle");
+    let bytes = component("text.wasm");
+    let mut first = extension("example.first@1", "text.wasm", &bytes);
+    let mut second = extension("example.second@1", "text.wasm", &bytes);
+    first.requires.insert(second.id.clone());
+    second.requires.insert(first.id.clone());
+    write_entry(&registry, &first);
+    std::fs::write(
+        registry.join("second.extension.json"),
+        serde_json::to_vec(&second).unwrap(),
+    )
+    .unwrap();
+    std::fs::write(
+        source.parent().unwrap().join("capabilities.json"),
+        br#"{"capabilities":{"main":{"kind":"example.first@1","config":{"prefix":"Hello "}}}}"#,
+    )
+    .unwrap();
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("output"), &Tools::qualified()).await,
+        Err(Error::Invalid("component cycle"))
+    ));
+}
+
 #[tokio::test]
 async fn new_extension_without_host_or_compiler_rebuild() {
     let (dir, source, registry) = setup("extension");

@@ -182,31 +182,262 @@ fn schema(schema: &Value, value: Option<&Value>) -> Result<(), Error> {
     }
     Ok(())
 }
+fn application_schema() -> Value {
+    serde_json::from_str(include_str!("../../../schemas/application.schema.json"))
+        .expect("checked-in application schema must be valid JSON")
+}
+
+fn validate_render_spec(
+    spec: &Value,
+    actions: &serde_json::Map<String, Value>,
+) -> Result<(), Error> {
+    if let Some(fields) = spec.get("fields").and_then(Value::as_array) {
+        let mut names = BTreeSet::new();
+        if fields
+            .iter()
+            .any(|field| !names.insert(field["field"].as_str()))
+        {
+            return Err(Error::Invalid("duplicate UI record field"));
+        }
+    }
+    let Some(elements) = spec.get("elements").and_then(Value::as_object) else {
+        // The other variants are the installed record descriptor and bounded
+        // legacy resource/form descriptors.
+        return Ok(());
+    };
+    let root = spec["root"].as_str().ok_or(Error::Invalid("UI root"))?;
+    fn visit<'a>(
+        id: &'a str,
+        depth: usize,
+        elements: &'a serde_json::Map<String, Value>,
+        visited: &mut BTreeSet<&'a str>,
+    ) -> Result<(), Error> {
+        if depth > 16 {
+            return Err(Error::Invalid("UI depth"));
+        }
+        if !visited.insert(id) {
+            return Err(Error::Invalid("UI cycle or repeated child"));
+        }
+        let element = elements
+            .get(id)
+            .ok_or(Error::Invalid("UI child reference"))?;
+        if let Some(children) = element.get("children").and_then(Value::as_array) {
+            for child in children {
+                let id = child.as_str().ok_or(Error::Invalid("UI child reference"))?;
+                visit(id, depth + 1, elements, visited)?;
+            }
+        }
+        Ok(())
+    }
+    let mut visited = BTreeSet::new();
+    visit(root, 1, elements, &mut visited)?;
+    if visited.len() != elements.len() {
+        return Err(Error::Invalid("unreachable UI element"));
+    }
+    for element in elements.values() {
+        if let Some(events) = element.get("on").and_then(Value::as_object) {
+            for event in events.values() {
+                let handlers = event
+                    .as_array()
+                    .map_or(std::slice::from_ref(event), Vec::as_slice);
+                for handler in handlers {
+                    if handler["action"]
+                        .as_str()
+                        .is_none_or(|action| !actions.contains_key(action))
+                    {
+                        return Err(Error::Invalid("unresolved action"));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_ui(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
+    fn reject_unsafe_keys(value: &Value) -> Result<(), Error> {
+        match value {
+            Value::Object(map) => {
+                for (key, value) in map {
+                    if matches!(
+                        key.as_str(),
+                        "__proto__"
+                            | "prototype"
+                            | "constructor"
+                            | "path"
+                            | "file"
+                            | "file_path"
+                            | "filesystem_path"
+                            | "html"
+                            | "script"
+                            | "javascript"
+                            | "css"
+                    ) {
+                        return Err(Error::Invalid("forbidden UI resource"));
+                    }
+                    reject_unsafe_keys(value)?;
+                }
+            }
+            Value::Array(values) => {
+                for value in values {
+                    reject_unsafe_keys(value)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    reject_unsafe_keys(value)?;
+    let views = value.as_object().ok_or(Error::Invalid("UI"))?;
+    let catalogue: Value =
+        serde_json::from_str(include_str!("../../../schemas/json-render.schema.json"))
+            .expect("checked-in JSON-render schema must be valid JSON");
+    let validator = jsonschema::options()
+        .with_draft(jsonschema::Draft::Draft202012)
+        .build(&catalogue)
+        .map_err(|_| Error::Schema)?;
+    for view in views.values() {
+        let spec = if let Some(spec) = view.get("spec") {
+            if view.as_object().is_none_or(|fields| fields.len() != 1) {
+                return Err(Error::Invalid("UI spec wrapper"));
+            }
+            spec
+        } else {
+            view
+        };
+        if !validator.is_valid(spec) {
+            return Err(Error::Schema);
+        }
+        validate_render_spec(spec, actions)?;
+    }
+    Ok(())
+}
+
+fn validate_action_references(
+    value: &Value,
+    capabilities: &serde_json::Map<String, Value>,
+) -> Result<(), Error> {
+    let empty_actions = serde_json::Map::new();
+    let actions = value
+        .get("actions")
+        .map(|actions| actions.as_object().ok_or(Error::Invalid("actions")))
+        .transpose()?
+        .unwrap_or(&empty_actions);
+    for action in actions.values() {
+        let capability = action
+            .get("capability")
+            .and_then(Value::as_str)
+            .ok_or(Error::Invalid("action capability"))?;
+        if !capabilities.contains_key(capability) {
+            return Err(Error::Invalid("unresolved action capability"));
+        }
+    }
+    fn walk(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
+        match value {
+            Value::Object(map) => {
+                for (key, value) in map {
+                    if matches!(key.as_str(), "action" | "action_id") {
+                        let action = value.as_str().ok_or(Error::Invalid("action reference"))?;
+                        if !actions.contains_key(action) {
+                            return Err(Error::Invalid("unresolved action"));
+                        }
+                    } else if key == "actions" {
+                        let actions_list = value.as_array().ok_or(Error::Invalid("action list"))?;
+                        if actions_list.iter().any(|action| {
+                            action
+                                .as_str()
+                                .is_none_or(|action| !actions.contains_key(action))
+                        }) {
+                            return Err(Error::Invalid("unresolved action"));
+                        }
+                    }
+                    walk(value, actions)?;
+                }
+            }
+            Value::Array(values) => {
+                for value in values {
+                    walk(value, actions)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    if let Some(ui) = value.get("ui") {
+        validate_ui(ui, actions)?;
+    }
+    for key in ["flows", "agents", "human", "rag", "queries", "commands"] {
+        if let Some(section) = value.get(key) {
+            walk(section, actions)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_application(definition: &Value) -> Result<(), Error> {
+    if definition
+        .get("schema_version")
+        .is_some_and(|version| version != &value!("1.0"))
+    {
+        return Err(Error::Invalid(
+            "unsupported application schema version; migrate to 1.0",
+        ));
+    }
+    schema(&application_schema(), Some(definition))?;
+    let capabilities = definition["capabilities"]
+        .as_object()
+        .ok_or(Error::Invalid("capabilities"))?;
+    validate_action_references(definition, capabilities)
+}
+
 fn merge(left: &mut Value, right: Value) -> Result<(), Error> {
     let (Value::Object(left), Value::Object(right)) = (left, right) else {
         return Err(Error::Invalid("modules must be objects"));
     };
     for (key, value) in right {
         if let Some(prior) = left.get_mut(&key) {
-            merge(prior, value)?;
+            if prior.is_object() && value.is_object() {
+                merge(prior, value)?;
+            } else if prior != &value {
+                return Err(Error::Invalid("conflicting module values"));
+            }
         } else {
             left.insert(key, value);
         }
     }
     Ok(())
 }
+#[derive(Clone)]
+struct Module {
+    definition: Value,
+    depth: usize,
+}
+
 fn source(
     root: &Path,
     path: &Path,
     stack: &mut BTreeSet<PathBuf>,
     sources: &mut BTreeMap<String, String>,
-) -> Result<Value, Error> {
-    if stack.len() >= 16 {
+    cache: &mut BTreeMap<PathBuf, Module>,
+) -> Result<Module, Error> {
+    const MAX_DEPTH: usize = 16;
+    const MAX_MODULES: usize = 32;
+
+    let full = local(root, path)?;
+    if let Some(module) = cache.get(&full) {
+        if stack.len() + module.depth > MAX_DEPTH {
+            return Err(Error::Invalid("module depth"));
+        }
+        return Ok(module.clone());
+    }
+    if stack.len() >= MAX_DEPTH {
         return Err(Error::Invalid("module depth"));
     }
-    let full = local(root, path)?;
     if !stack.insert(full.clone()) {
         return Err(Error::Invalid("module cycle"));
+    }
+    if sources.len() >= MAX_MODULES {
+        return Err(Error::Invalid("module count"));
     }
     let bytes = read(&full, MAX_PAYLOAD)?;
     sources.insert(
@@ -216,17 +447,19 @@ fn source(
             .into_owned(),
         artifact::digest(&bytes),
     );
-    if sources.len() > 32 {
-        return Err(Error::Invalid("module count"));
-    }
     let mut value = json::parse(&bytes)?;
     let includes = value
         .as_object_mut()
         .ok_or(Error::Invalid("application must be object"))?
         .remove("$include");
-    let mut result = value!({});
+    let mut definition = value!({});
+    let mut depth = 1;
     if let Some(includes) = includes {
-        for include in includes.as_array().ok_or(Error::Invalid("include list"))? {
+        let includes = includes.as_array().ok_or(Error::Invalid("include list"))?;
+        if includes.len() > MAX_MODULES {
+            return Err(Error::Invalid("include count"));
+        }
+        for include in includes {
             let include = include.as_str().ok_or(Error::Invalid("include path"))?;
             let relative = full
                 .parent()
@@ -234,12 +467,16 @@ fn source(
                 .strip_prefix(root)
                 .map_err(|_| Error::Invalid("module root"))?
                 .join(include);
-            merge(&mut result, source(root, &relative, stack, sources)?)?;
+            let module = source(root, &relative, stack, sources, cache)?;
+            depth = depth.max(1 + module.depth);
+            merge(&mut definition, module.definition)?;
         }
     }
-    merge(&mut result, value)?;
+    merge(&mut definition, value)?;
     stack.remove(&full);
-    Ok(result)
+    let module = Module { definition, depth };
+    cache.insert(full, module.clone());
+    Ok(module)
 }
 fn registry(root: &Path) -> Result<BTreeMap<String, (Extension, String)>, Error> {
     let mut registry = BTreeMap::new();
@@ -449,12 +686,11 @@ pub async fn compile(
         ),
         &mut BTreeSet::new(),
         &mut sources,
-    )?;
+        &mut BTreeMap::new(),
+    )?
+    .definition;
     no_remote_or_secrets(&definition)?;
-    schema(
-        &value!({"type":"object","required":["schema_version","application_id","version","capabilities"],"additionalProperties":false,"properties":{"schema_version":{"const":"1.0"},"application_id":{"type":"string","minLength":1,"maxLength":128},"version":{"type":"string","minLength":1},"capabilities":{"type":"object","minProperties":1},"exports":{"type":"object"},"schemas":{"type":"object"},"ui":{"type":"object"},"policies":{"type":"object"},"dependencies":{"type":"object"},"triggers":{"type":"object"},"tests":{"type":"object"}}}),
-        Some(&definition),
-    )?;
+    validate_application(&definition)?;
     let caps = definition["capabilities"]
         .as_object()
         .ok_or(Error::Invalid("capabilities"))?;
