@@ -1,0 +1,15 @@
+[package]
+name = "fastgentic-benchmarks"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+fastgentic-compiler = { path = "../../crates/compiler" }
+fastgentic-kernel = { path = "../../crates/kernel" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "process", "sync", "time"] }
+tokio-util = "0.7"
