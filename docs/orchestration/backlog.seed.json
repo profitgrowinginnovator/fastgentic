@@ -80,13 +80,13 @@
       "id": "RD-1",
       "github_issue": "https://github.com/profitgrowinginnovator/fastgentic/issues/45",
       "title": "Product constitution and architecture alignment",
-      "brief": "prs/PR-RD-1.md",
+      "brief": "prs/done/PR-RD-1.md",
       "brief_sha256": "67987e346acaa3eee7ee6bf4bda931cdf11faf548b6e741a83070f72dfd9177c",
       "dependencies": [
         "RD-0"
       ],
-      "state": "Ready",
-      "reason": "RD-0 is accepted for the local redesign branch. The owner requested an isolated local stack for RD-1.",
+      "state": "Done",
+      "reason": "Exact-head review and required checks passed. The owner-approved revision landed on main.",
       "write_scopes": [
         "AGENTS.md",
         "VISION.md",
@@ -103,20 +103,22 @@
       "worktree": null,
       "branch": null,
       "base": null,
-      "head": null,
+      "head": "a2b92c0155fee65743f868e2457db32b9922588d03255e6b0a6a2cbf61f75cab",
       "attempt": 0,
       "heartbeat_utc": null,
-      "pr_url": null,
+      "pr_url": "https://github.com/profitgrowinginnovator/fastgentic/pull/61",
       "checks": [
-
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294888831",
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294888801",
+        "https://github.com/profitgrowinginnovator/fastgentic/runs/151671819827",
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294876775/job/151671502044",
+        "https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49294889096"
       ],
-      "reviews": [
-
-      ],
+      "reviews": [],
       "evidence": [
-
+        "docs/evidence/PR-RD-1.md"
       ],
-      "accepted_commit": null
+      "accepted_commit": "a2b92c0155fee65743f868e2457db32b9922588d03255e6b0a6a2cbf61f75cab"
     },
     {
       "id": "RD-2",
@@ -127,12 +129,12 @@
       "dependencies": [
         "RD-1"
       ],
-      "state": "Backlog",
-      "reason": "Required predecessors have no accepted outcomes",
+      "state": "Ready",
+      "reason": "RD-1 passed exact-head acceptance and landed on main.",
       "write_scopes": [
         "docs/inventory",
         "docs/evidence/PR-RD-2.md",
-        "generic inventory tooling"
+        "scripts/inventory"
       ],
       "resource_class": "bounded-rust",
       "owner": null,
@@ -144,15 +146,9 @@
       "attempt": 0,
       "heartbeat_utc": null,
       "pr_url": null,
-      "checks": [
-
-      ],
-      "reviews": [
-
-      ],
-      "evidence": [
-
-      ],
+      "checks": [],
+      "reviews": [],
+      "evidence": [],
       "accepted_commit": null
     },
     {
