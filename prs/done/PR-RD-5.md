@@ -1,6 +1,9 @@
 # PR-RD-5: Generic declarative business capabilities and provider gap closure
 
-**Status:** Proposed implementation brief. **Dependencies:** RD-3, RD-4.
+**Status:** Accepted locally. **Dependencies:** RD-3, RD-4.
+
+[Acceptance evidence](../../docs/evidence/PR-RD-5.md) records the signed
+qualification and remaining capability gaps.
 
 ## Intent
 

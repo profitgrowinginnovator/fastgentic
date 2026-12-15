@@ -1,8 +1,8 @@
 # RD-5 declarative business capability qualification
 
-The [active brief](../../prs/PR-RD-5.md) builds on the accepted resident
+The [accepted brief](../../prs/done/PR-RD-5.md) builds on the accepted resident
 gateway. This record describes the local implementation and evidence
-as it becomes available. The milestone remains active.
+as it becomes available. The signed local composition passed acceptance.
 
 ## Reuse and gaps
 
@@ -130,3 +130,8 @@ and unknown-effect recovery through two unrelated apps before receiving a
 production parity claim. Document controls require exact-digest and
 authenticated-intent qualification through the shared interaction paths.
 No source retirement was required by this slice.
+
+The provider-outage rerun also passed. Stopping the isolated completion adapter
+left the child waiting on an unknown effect. Authenticated cancellation fenced
+the child, retained the unknown effect in the journal and left the business
+table at its previous row count.

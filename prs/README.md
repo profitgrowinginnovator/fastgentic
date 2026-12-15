@@ -29,3 +29,8 @@ the remaining shared catalogue work under RD-8.
 runtime, authenticated gateway, durable recovery and tenant isolation.
 The [acceptance evidence](../docs/evidence/PR-RD-4.md) records the reviewed
 code, signed runs and Linux measurements.
+
+[RD-5](done/PR-RD-5.md) passed signed local qualification for declarative
+flows, Rig-backed retrieval and completion, independent approval, records,
+and scoped cancellation. The [acceptance evidence](../docs/evidence/PR-RD-5.md)
+records the two fixture domains and remaining capability gaps.
