@@ -117,6 +117,21 @@ struct Entry {
     admission: Arc<Semaphore>,
     route: String,
 }
+impl Entry {
+    fn version_key(&self) -> (String, String, String) {
+        (
+            self.route.clone(),
+            self.manifest.tenant.clone(),
+            self.manifest.sha256.clone(),
+        )
+    }
+}
+
+pub struct PreparedApplication {
+    kernel: Kernel,
+    entry: Entry,
+}
+
 struct Inner {
     engine: Engine,
     roots: RwLock<TrustRoots>,
@@ -275,10 +290,65 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
     ) -> Result<String, LoadError> {
+        let entry = self
+            .prepare_entry(route.clone(), bytes, release, files, transport, None)
+            .await?;
+        let digest = entry.manifest.sha256.clone();
+        if entry.files.is_none() && entry.transport.is_none() {
+            self.0
+                .versions
+                .write()
+                .await
+                .insert(entry.version_key(), entry.clone());
+        }
+        self.0
+            .compiled
+            .write()
+            .await
+            .insert(digest.clone(), entry.component.clone());
+        self.0.routes.write().await.insert(route, entry);
+        Ok(digest)
+    }
+
+    /// Verify a candidate without publishing its code, routes, or retained versions.
+    pub async fn stage_application(
+        &self,
+        route: String,
+        bytes: Vec<u8>,
+        release: Vec<u8>,
+        baseline: &Manifest,
+    ) -> Result<PreparedApplication, LoadError> {
+        let entry = self
+            .prepare_entry(route, bytes, release, vec![], None, Some(baseline))
+            .await?;
+        Ok(PreparedApplication {
+            kernel: self.clone(),
+            entry,
+        })
+    }
+
+    async fn prepare_entry(
+        &self,
+        route: String,
+        bytes: Vec<u8>,
+        release: Vec<u8>,
+        files: Vec<crate::FileGrant>,
+        transport: Option<ProviderTransport>,
+        baseline: Option<&Manifest>,
+    ) -> Result<Entry, LoadError> {
         if route.is_empty() || route.len() > 256 {
             return Err(LoadError::Manifest);
         }
         let manifest = artifact::verify(&bytes, &release, &*self.0.roots.read().await, now())?;
+        if let Some(baseline) = baseline
+            && (self.0.resources.is_infrastructure(&route)
+                || manifest.tenant != baseline.tenant
+                || manifest.capability != baseline.capability
+                || manifest.contract != baseline.contract
+                || !manifest.max_grants.is_subset(&baseline.max_grants))
+        {
+            return Err(LoadError::Manifest);
+        }
         if let Some(binding) = &transport
             && (!self.0.resources.is_infrastructure(&route)
                 || binding.route != route
@@ -326,36 +396,76 @@ impl Kernel {
         crate::resources::inspect(&component, counts, &pool.policy)
             .await
             .map_err(|_| LoadError::Resource)?;
-        self.0
-            .compiled
-            .write()
-            .await
-            .insert(manifest.sha256.clone(), component.clone());
         let admission = Arc::new(Semaphore::new(if owned.is_some() {
             1
         } else {
             Semaphore::MAX_PERMITS
         }));
-        let digest = manifest.sha256.clone();
-        let entry = Entry {
+        Ok(Entry {
             transport,
-            route: route.clone(),
+            route,
             component,
             manifest,
             bytes: Arc::new(bytes),
             files: owned,
             admission,
             release: Arc::new(release),
-        };
-        if entry.files.is_none() && entry.transport.is_none() {
-            self.0.versions.write().await.insert(
-                (route.clone(), entry.manifest.tenant.clone(), digest.clone()),
-                entry.clone(),
-            );
-        }
-        self.0.routes.write().await.insert(route, entry);
-        Ok(digest)
+        })
     }
+
+    /// Switch a batch of application routes together. Existing executions keep their pins.
+    pub async fn activate_applications(
+        &self,
+        changes: &[(String, Manifest, String)],
+        prepared: Vec<PreparedApplication>,
+    ) -> Result<(), LoadError> {
+        let mut versions = self.0.versions.write().await;
+        let roots = self.0.roots.read().await;
+        let mut new_versions = BTreeMap::new();
+        for candidate in prepared {
+            if !Arc::ptr_eq(&self.0, &candidate.kernel.0) {
+                return Err(LoadError::Manifest);
+            }
+            let entry = candidate.entry;
+            artifact::verify(&entry.bytes, &entry.release, &roots, now())?;
+            let key = entry.version_key();
+            if versions
+                .get(&key)
+                .is_some_and(|previous| previous.release != entry.release)
+                || new_versions.insert(key, entry).is_some()
+            {
+                return Err(LoadError::Manifest);
+            }
+        }
+        let mut selected = BTreeMap::new();
+        for (route, baseline, digest) in changes {
+            if self.0.resources.is_infrastructure(route) {
+                return Err(LoadError::Manifest);
+            }
+            let key = (route.clone(), baseline.tenant.clone(), digest.clone());
+            let entry = new_versions
+                .get(&key)
+                .or_else(|| versions.get(&key))
+                .ok_or(LoadError::Manifest)?;
+            let manifest = artifact::verify(&entry.bytes, &entry.release, &roots, now())?;
+            if manifest.capability != baseline.capability
+                || manifest.contract != baseline.contract
+                || !manifest.max_grants.is_subset(&baseline.max_grants)
+                || selected.insert(route.clone(), entry.clone()).is_some()
+            {
+                return Err(LoadError::Manifest);
+            }
+        }
+        let mut routes = self.0.routes.write().await;
+        let mut compiled = self.0.compiled.write().await;
+        for entry in new_versions.values() {
+            compiled.insert(entry.manifest.sha256.clone(), entry.component.clone());
+        }
+        versions.extend(new_versions);
+        routes.extend(selected);
+        Ok(())
+    }
+
     pub async fn invoke(
         &self,
         principal: Principal,
@@ -479,6 +589,54 @@ impl Kernel {
         }
         Ok(entry)
     }
+    async fn retained_entry(&self, route: &str, tenant: &str, digest: &str) -> Option<Entry> {
+        self.0
+            .versions
+            .read()
+            .await
+            .get(&(route.to_owned(), tenant.to_owned(), digest.to_owned()))
+            .cloned()
+    }
+
+    async fn dependency_entry(
+        &self,
+        route: &str,
+        tenant: &str,
+        origin_digest: &str,
+    ) -> Result<Entry, ErrorCode> {
+        let Some(entry) = self.retained_entry(route, tenant, origin_digest).await else {
+            return self.entry(route, tenant).await;
+        };
+        artifact::verify(
+            &entry.bytes,
+            &entry.release,
+            &*self.0.roots.read().await,
+            now(),
+        )
+        .map_err(|_| ErrorCode::Denied)?;
+        Ok(entry)
+    }
+
+    pub(crate) async fn delegated_application_manifest(
+        &self,
+        principal: &Principal,
+        route: &str,
+        contract: &str,
+        origin_digest: &str,
+    ) -> Result<Manifest, ErrorCode> {
+        if !principal.scopes.contains(&format!("invoke:{route}")) {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self
+            .dependency_entry(route, &principal.tenant, origin_digest)
+            .await?;
+        if entry.files.is_some() || entry.transport.is_some() || entry.manifest.contract != contract
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        Ok(entry.manifest)
+    }
+
     /// Invoke the signed application version recorded in a claimed execution.
     pub(crate) async fn resume_step(
         &self,
@@ -566,14 +724,8 @@ impl Kernel {
                 return StepResult::failed(ErrorCode::Denied);
             }
             let (resolved, checkpoint) = if let Some((digest, checkpoint)) = resume {
-                let entry = self
-                    .0
-                    .versions
-                    .read()
-                    .await
-                    .get(&(route.clone(), context.tenant.clone(), digest))
-                    .cloned();
-                let Some(entry) = entry else {
+                let Some(entry) = self.retained_entry(&route, &context.tenant, &digest).await
+                else {
                     return StepResult::failed(ErrorCode::Unavailable);
                 };
                 if artifact::verify(
@@ -805,7 +957,10 @@ impl Kernel {
                         {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
-                        let callee = match kernel.entry(&target, &context.tenant).await {
+                        let callee = match kernel
+                            .dependency_entry(&target, &context.tenant, &origin.manifest.sha256)
+                            .await
+                        {
                             Ok(entry) => entry,
                             Err(code) => return Ok((StepResult::failed(code),)),
                         };
@@ -815,6 +970,8 @@ impl Kernel {
                         if callee.files.is_some() && journal.is_none() {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
+                        let pin = (callee.files.is_none() && callee.transport.is_none())
+                            .then_some((callee.manifest.sha256, None));
                         let child = kernel.clone();
                         let mut task = tokio::spawn(async move {
                             let action = child.call(
@@ -825,7 +982,7 @@ impl Kernel {
                                 contract.clone(),
                                 input.clone(),
                                 journal.as_ref().map(|j| j.child(&effect)),
-                                None,
+                                pin,
                             );
                             if let Some(journal) = journal {
                                 journal
@@ -883,7 +1040,16 @@ impl Kernel {
                         }
                         let mut task = tokio::spawn(async move {
                             journal
-                                .spawn(&kernel, context, target, contract, input, scopes, effect)
+                                .spawn(
+                                    &kernel,
+                                    context,
+                                    target,
+                                    contract,
+                                    input,
+                                    scopes,
+                                    effect,
+                                    &origin.manifest.sha256,
+                                )
                                 .await
                         });
                         let _abort = Abort(task.abort_handle());

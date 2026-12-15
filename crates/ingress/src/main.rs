@@ -216,9 +216,13 @@ impl Service {
         }
         let deployment = active.path().join(name);
         fs::write(&deployment, serde_json::to_vec(&config)?)?;
-        let host = ResidentHost::load(&deployment)
-            .await
-            .map_err(|error| format!("deployment host initialization failed: {error}"))?;
+        let host = if config.get("application_registry").is_some() {
+            ResidentHost::load_relocated(&deployment, Path::new("/run/fastgentic-applications"))
+                .await
+        } else {
+            ResidentHost::load(&deployment).await
+        }
+        .map_err(|error| format!("deployment host initialization failed: {error}"))?;
         let max_concurrency = public["gateway"]["max_concurrency"].as_u64().unwrap_or(32);
         if !(1..=256).contains(&max_concurrency) {
             return Err("invalid gateway concurrency limit".into());

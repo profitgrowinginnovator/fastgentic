@@ -145,6 +145,7 @@ struct Server {
     guest: u16,
     token: String,
     workspace_identities: Value,
+    registry_base: Option<PathBuf>,
     credentials: Credentials,
     sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Session>>,
     authority: String,
@@ -175,6 +176,7 @@ impl Server {
             "http:token-sha256:{}",
             hex::encode(Sha256::digest(token.as_bytes()))
         );
+        let mut registry_base = None;
         if let Some(deployment) = profile.get("workspace_deployment") {
             if state.is_some() || profile.get("profiles").is_some() {
                 return Err(
@@ -193,7 +195,10 @@ impl Server {
             }
             // The signed host validates the original release envelopes and file grants on every call.
             // Existing deployments use absolute local asset paths; preserve the manifest unchanged.
-            let workspace = read(file)?;
+            let workspace = read(&file)?;
+            if workspace.get("application_registry").is_some() {
+                registry_base = file.parent().map(Path::to_path_buf);
+            }
             if workspace["identities"]
                 .get(string(&profile, "actor")?)
                 .is_none()
@@ -324,6 +329,7 @@ impl Server {
         let workspace = read(root.join("workspace.json"))?;
         Ok(Self {
             workspace_identities: workspace["identities"].clone(),
+            registry_base,
             adapter_host: OnceCell::new(),
             workspace_host: OnceCell::new(),
             observation_host: OnceCell::new(),
@@ -366,7 +372,12 @@ impl Server {
     ) -> std::result::Result<&'a ResidentHost, String> {
         resident
             .get_or_try_init(|| async {
-                ResidentHost::load(&self.work.path().join(format!("{configuration}.json"))).await
+                let path = self.work.path().join(format!("{configuration}.json"));
+                if let Some(base) = &self.registry_base {
+                    ResidentHost::load_relocated(&path, base).await
+                } else {
+                    ResidentHost::load(&path).await
+                }
             })
             .await
     }

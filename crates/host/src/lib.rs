@@ -1,3 +1,5 @@
+mod application_registry;
+
 use fastgentic_contracts::execution::{Request, Response};
 use fastgentic_kernel::{
     ExecutionStoreBinding, Kernel, Limits, Principal,
@@ -25,6 +27,7 @@ struct Deployment {
     execution_stores: BTreeMap<String, StoreConfig>,
     #[serde(default)]
     revocation_file: Option<PathBuf>,
+    application_registry: Option<PathBuf>,
     execution_limits: Option<ExecutionLimits>,
     resource_policy: Option<fastgentic_kernel::resources::ResourcePolicy>,
 }
@@ -154,6 +157,7 @@ pub struct ResidentHost {
     deployment: Deployment,
     kernel: Kernel,
     revocation_file: Option<PathBuf>,
+    application_registry: Option<application_registry::Registry>,
 }
 
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
@@ -173,6 +177,19 @@ impl ResidentHost {
     /// Load and verify a deployment once, retaining its Wasmtime engine and
     /// compiled components for subsequent requests.
     pub async fn load(path: &Path) -> Result<Self, String> {
+        Self::load_deployment(path, None, false).await
+    }
+
+    /// Load a frozen deployment copy while resolving the registry from its original directory.
+    pub async fn load_relocated(path: &Path, registry_base: &Path) -> Result<Self, String> {
+        Self::load_deployment(path, Some(registry_base), false).await
+    }
+
+    async fn load_deployment(
+        path: &Path,
+        registry_base: Option<&Path>,
+        application_validation: bool,
+    ) -> Result<Self, String> {
         let mut deployment: Deployment =
             serde_json::from_slice(&read(path, 1_048_576)?).map_err(|_| "invalid deployment")?;
         if deployment.trust_roots.len() > 64
@@ -245,7 +262,24 @@ impl ResidentHost {
                 return Err("identity verifier requires a signed infrastructure route".into());
             }
         }
+        let registry_directory = deployment
+            .application_registry
+            .as_deref()
+            .map(|directory| relative_operator_file(registry_base.unwrap_or(base), directory))
+            .transpose()?;
+        let mut baselines = BTreeMap::new();
         for (name, route) in &mut deployment.routes {
+            let registry_application = !route.infrastructure
+                && route.files.is_empty()
+                && route.provider_transport.is_none()
+                && !deployment
+                    .execution_store
+                    .iter()
+                    .chain(deployment.execution_stores.values())
+                    .any(|config| config.route == *name);
+            if application_validation && !registry_application {
+                continue;
+            }
             if route.retained.len() > 16 || (!route.retained.is_empty() && !route.files.is_empty())
             {
                 return Err("invalid retained application list".into());
@@ -270,6 +304,13 @@ impl ResidentHost {
             }
             let component = read(&base.join(&route.component), 32 * 1024 * 1024)?;
             let release = read(&base.join(&route.release), 65_536)?;
+            if registry_directory.is_some() && registry_application {
+                let envelope: fastgentic_kernel::artifact::SignedRelease =
+                    serde_json::from_slice(&release).map_err(|_| "invalid application release")?;
+                let baseline = serde_json::from_str(&envelope.manifest)
+                    .map_err(|_| "invalid application manifest")?;
+                baselines.insert(name.clone(), baseline);
+            }
             kernel
                 .register_with_transport(
                     name.clone(),
@@ -281,11 +322,44 @@ impl ResidentHost {
                 .await
                 .map_err(|e| e.to_string())?;
         }
+        let application_registry = registry_directory
+            .map(|directory| application_registry::Registry::new(directory, baselines));
+        if let Some(registry) = &application_registry {
+            registry.refresh(&kernel, !application_validation).await?;
+        }
         Ok(Self {
             deployment,
             kernel,
             revocation_file,
+            application_registry,
         })
+    }
+
+    /// Validate an operator candidate using a separate host before committing its index.
+    pub async fn validate_application_index(
+        deployment: &Path,
+        expected_revision: u64,
+        candidate: &[u8],
+    ) -> Result<u64, String> {
+        let validator = Self::load_deployment(deployment, None, true).await?;
+        let registry = validator
+            .application_registry
+            .as_ref()
+            .ok_or("deployment has no application registry")?;
+        registry
+            .validate_update(&validator.kernel, expected_revision, candidate)
+            .await
+    }
+
+    async fn refresh_applications(&self) {
+        if let Some(registry) = &self.application_registry
+            && registry.refresh(&self.kernel, true).await.is_err()
+        {
+            eprintln!(
+                "{}",
+                json!({"event":"application-registry-update-rejected"})
+            );
+        }
     }
 
     /// Authenticate and execute one request without spawning a host process.
@@ -320,6 +394,7 @@ impl ResidentHost {
         (principal, actor_expiry): (Principal, Option<tokio::time::Instant>),
         operation: HostOperation,
     ) -> Result<Vec<u8>, String> {
+        self.refresh_applications().await;
         let store_config = if self.deployment.execution_stores.is_empty() {
             self.deployment.execution_store.as_ref()
         } else {
@@ -518,6 +593,7 @@ impl ResidentHost {
         {
             return Err("missing execution store for tenant".into());
         }
+        self.refresh_applications().await;
         let mut available = BTreeSet::new();
         for (alias, capability) in public {
             if capability
@@ -968,11 +1044,13 @@ mod tests {
                 execution_store: None,
                 execution_stores: BTreeMap::new(),
                 revocation_file: None,
+                application_registry: None,
                 execution_limits: None,
                 resource_policy: None,
             },
             kernel: Kernel::new(TrustRoots::new(), Limits::default()).unwrap(),
             revocation_file: None,
+            application_registry: None,
         }
     }
 

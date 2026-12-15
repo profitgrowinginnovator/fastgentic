@@ -457,6 +457,16 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
     if let Action::PackageProfile { options } = &cli.command {
         return Ok(Some(profile::package(options)?));
     }
+    if let Action::ActivateApplications {
+        deployment,
+        candidate_index,
+        expected_revision,
+    } = &cli.command
+    {
+        return Ok(Some(
+            site::activate_applications(deployment, candidate_index, *expected_revision).await?,
+        ));
+    }
     if let Action::Site { directory, action } = &cli.command {
         return Ok(Some(site::operate(lib, directory, action).await?));
     }

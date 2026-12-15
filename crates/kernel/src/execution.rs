@@ -85,6 +85,7 @@ impl Journal {
         input: Vec<u8>,
         scopes: Vec<String>,
         effect: String,
+        origin_digest: &str,
     ) -> Result<String, ErrorCode> {
         if effect.is_empty() || effect.len() > 128 || scopes.len() > 128 || input.len() > 12_000 {
             return Err(ErrorCode::InvalidInput);
@@ -98,7 +99,7 @@ impl Journal {
             scopes: context.scopes.into_iter().collect(),
         };
         let manifest = kernel
-            .application_manifest(&principal, &target, &contract)
+            .delegated_application_manifest(&principal, &target, &contract, origin_digest)
             .await?;
         let invoke = format!("invoke:{target}");
         let mut grants = std::collections::BTreeSet::from([invoke]);

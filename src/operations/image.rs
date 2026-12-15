@@ -220,8 +220,23 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
             "trust_roots",
             "resource_policy",
             "execution_limits",
+            "application_registry",
         ],
     )?;
+    if let Some(registry) = cfg.get("application_registry") {
+        let path = Path::new(
+            registry
+                .as_str()
+                .ok_or("invalid application registry path")?,
+        );
+        if path.as_os_str().is_empty()
+            || path
+                .components()
+                .any(|part| !matches!(part, std::path::Component::Normal(_)))
+        {
+            return Err("invalid application registry path".into());
+        }
+    }
     for k in ["resource_policy", "execution_limits"] {
         if cfg[k].as_object().is_none_or(|v| v.is_empty()) {
             return Err("production resource limits required".into());
