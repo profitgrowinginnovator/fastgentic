@@ -56,3 +56,20 @@ test("malformed patches and unsupported signed presentation structures fail clos
   unknown.elements.summary.type = "Answer@999";
   assert.equal(updateSignedPresentation(unknown), null);
 });
+
+test("malformed presentation inputs and action paths cannot cross the catalogue boundary", () => {
+  let seed = 0x5f3759df;
+  const values = [null, false, {}, [], 17, "replace", "__proto__", "constructor"];
+  const tokens = ["..", "~1", "~0", "on", "children", "0", "value", "props", "action"];
+  for (let index = 0; index < 128; index++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const path = `/elements/invoice/${tokens[seed % tokens.length]}/${seed >>> 16}`;
+    const value = values[(seed >>> 8) % values.length];
+    assert.equal(updateSignedPresentation(original, [{ op: "replace", path, value }]), null);
+  }
+  const tooLarge = structuredClone(original);
+  tooLarge.elements.invoice.props.rows = Array.from({ length: 32 }, () => ({
+    label: "Row", value: "世".repeat(1000),
+  }));
+  assert.equal(updateSignedPresentation(tooLarge), null);
+});
