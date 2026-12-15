@@ -13,15 +13,19 @@ producer identity, checkpoints or effect inputs.
 
 Execution-state reads, journal reads and keyed submission replays never
 resume execution or repeat an application mutation. Keyed identity remains
-scoped by tenant, actor, route and contract. The host compares parsed JSON
-when transport encodings differ, while preserving original execution input
-bytes. Existing signed stores can serve execution snapshots. Journal pages
-require a store that implements the new additive request.
+scoped by tenant, actor, route and contract. The host ignores formatting
+whitespace between JSON tokens when transport encodings differ, while
+preserving original execution input bytes. Existing signed stores can serve
+execution snapshots. Journal pages require a store that implements the new
+additive request.
 
 The existing execution record has no receipt-specific grant snapshot.
 Saved output is therefore returned only if the current actor holds every
 grant admitted by the pinned artifact. Readers with fewer grants may
-recover lifecycle metadata. Full resource-level authorization for saved
+recover lifecycle metadata. A state read at the same execution revision
+returns a replacement redacted snapshot when it withholds existing output,
+so a client using the canonical endpoint can replace its cached content.
+The older standalone observation profile retains its existing policy. Full resource-level authorization for saved
 content will require immutable resource references or receipt-specific
 authorization.
 

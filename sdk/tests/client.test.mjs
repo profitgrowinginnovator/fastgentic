@@ -307,6 +307,10 @@ test("execution state checks the cursor and execution identity without a mutatin
     client.executionState("case", 8),
     /Invalid execution state/,
   );
+  reply = { ...response, redacted: true };
+  assert.equal((await client.executionState("case", 9)).snapshot.output_json, null);
+  reply = { ...reply, snapshot: { ...snapshot, output_json: "{}" } };
+  await assert.rejects(client.executionState("case", 9), /identity mismatch/);
   reply = { ...response, snapshot: { ...snapshot, execution: "other" } };
   await assert.rejects(client.executionState("case"), /identity mismatch/);
 });
@@ -386,4 +390,49 @@ test("journal subscriptions retain the versioned cursor and use read-only pages"
     pages.map((page) => page.events),
     [[event]],
   );
+});
+
+test("a journal subscription rejects a different artifact on the next page", async () => {
+  let call = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async () => {
+      const revision = ++call;
+      const event = { id: `case:${revision}:transition`, kind: "transition", revision };
+      return Response.json({
+        version: 1,
+        application_digest: (revision === 1 ? "a" : "b").repeat(64),
+        snapshot: {
+          execution: "case",
+          status: "completed",
+          revision: 2,
+          output_json: null,
+          subscription: null,
+          failure: null,
+        },
+        cursor: event.id,
+        events: [event],
+        more: revision === 1,
+        reset: false,
+      });
+    },
+  });
+  const journal = client.subscribe("case", { source: "journal" });
+  assert.equal((await journal.next()).value.cursor, "case:1:transition");
+  await assert.rejects(journal.next(), /artifact changed/);
+});
+
+test("presentation reads preserve compatibility with wrapped signed specs", async () => {
+  const spec = { root: "answer", elements: {} };
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async () => Response.json({
+      execution: "case",
+      application_digest: "a".repeat(64),
+      spec: { spec },
+    }),
+  });
+  assert.deepEqual((await client.presentation("case")).spec, spec);
 });

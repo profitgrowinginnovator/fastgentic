@@ -64,3 +64,20 @@ successful run used the repository's P3-only native TLS build command
 
 Conversation and message history, a complete streaming envelope, generic
 server-issued action references, and human design review remain open.
+
+## Independent review follow-up
+
+The canonical state endpoint returns a replacement snapshot with cleared
+output when a caller loses a data grant, even if the caller presents the
+current revision. The signed browser fixture passed that same-cursor case
+with host SHA-256
+`3f331f95dc4a541052f91dcc9ca236c817e862f445a128030c2d2d69dfe411da`.
+The SDK reads legacy wrapped presentations and rejects an artifact digest
+change across journal pages. All 54 SDK tests passed.
+
+The final host unit tests also verified that idempotent replay accepts
+transport formatting differences while distinguishing duplicate keys,
+different numeric tokens, and whitespace inside strings. All six host tests
+passed, along with native CLI and ingress Clippy. Legacy observation profiles
+still use their own output policy. PostgreSQL polling at production load
+remains unqualified.

@@ -756,22 +756,24 @@ impl ResidentHost {
                         "cursor":page.cursor,"events":page.events,"more":page.more,"reset":page.reset})
                 }
                 HostOperation::ExecutionState { execution, after } => {
-                    let state = self
+                    let (state, redacted) = self
                         .kernel
-                        .authorized_execution_state(&binding, &principal, &execution)
+                        .authorized_execution_state_with_visibility(
+                            &binding, &principal, &execution,
+                        )
                         .await
                         .map_err(|error| format!("execution state unavailable {error:?}"))?;
                     if after.is_some_and(|cursor| cursor > state.revision) {
                         return Err("execution cursor is ahead of durable state".into());
                     }
-                    let snapshot = if after == Some(state.revision) {
+                    let snapshot = if !redacted && after == Some(state.revision) {
                         serde_json::Value::Null
                     } else {
                         receipt_value(&state)
                     };
                     json!({"version":1,"execution":state.id,
                         "application_digest":state.application_digest,
-                        "cursor":state.revision,"snapshot":snapshot})
+                        "cursor":state.revision,"snapshot":snapshot,"redacted":redacted})
                 }
                 HostOperation::Presentation { execution } => {
                     let (record, definition) = self
@@ -1025,12 +1027,32 @@ impl ResidentHost {
 }
 
 fn same_json_input(original: &str, incoming: &str) -> bool {
+    fn without_formatting(input: &str) -> impl Iterator<Item = u8> + '_ {
+        let mut quoted = false;
+        let mut escaped = false;
+        input.bytes().filter(move |&byte| {
+            if quoted {
+                if escaped {
+                    escaped = false;
+                } else if byte == b'\\' {
+                    escaped = true;
+                } else if byte == b'"' {
+                    quoted = false;
+                }
+                true
+            } else {
+                quoted = byte == b'"';
+                !matches!(byte, b' ' | b'\n' | b'\r' | b'\t')
+            }
+        })
+    }
+
+    // SDK and ingress serialize parsed input with different whitespace.
+    // Preserve exact tokens because the signed guest receives the original bytes.
     original == incoming
-        || matches!(
-            (serde_json::from_str::<serde_json::Value>(original),
-             serde_json::from_str::<serde_json::Value>(incoming)),
-            (Ok(left), Ok(right)) if left == right
-        )
+        || (serde_json::from_str::<serde_json::Value>(incoming).is_ok()
+            && serde_json::from_str::<serde_json::Value>(original).is_ok()
+            && without_formatting(original).eq(without_formatting(incoming)))
 }
 
 fn idempotent_id(principal: &Principal, route: &str, contract: &str, key: &str) -> String {
@@ -1191,12 +1213,16 @@ mod tests {
     fn keyed_input_matches_across_json_encodings() {
         assert!(same_json_input(
             "{\n  \"invoice\": \"case\",\n  \"approved\": true\n}\n",
-            r#"{"approved":true,"invoice":"case"}"#
+            r#"{"invoice":"case","approved":true}"#
         ));
         assert!(!same_json_input(
             r#"{"approved":true,"invoice":"case"}"#,
             r#"{"approved":false,"invoice":"case"}"#
         ));
+        assert!(!same_json_input(r#"{"n":1,"n":2}"#, r#"{"n":2}"#));
+        assert!(!same_json_input("1.0000000000000001", "1.0000000000000002"));
+        assert!(!same_json_input(r#"{"x":"a b"}"#, r#"{"x":"ab"}"#));
+        assert!(!same_json_input("1 2", "12"));
     }
 
     #[test]

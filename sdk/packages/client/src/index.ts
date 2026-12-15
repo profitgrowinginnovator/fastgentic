@@ -219,14 +219,17 @@ export class FastgenticClient {
       typeof value.cursor !== "number" ||
       !Number.isSafeInteger(value.cursor) ||
       value.cursor < (after ?? 0) ||
-      (value.snapshot === null) !== (after === value.cursor)
+      (value.redacted !== undefined && typeof value.redacted !== "boolean") ||
+      (value.snapshot === null) !== (after === value.cursor && value.redacted !== true)
     )
       throw new FastgenticError("Invalid execution state");
     const snapshot =
       value.snapshot === null ? null : executionResult(value.snapshot);
     if (
       snapshot &&
-      (snapshot.execution !== execution || snapshot.revision !== value.cursor)
+      (snapshot.execution !== execution ||
+        snapshot.revision !== value.cursor ||
+        (value.redacted === true && snapshot.output_json !== null))
     )
       throw new FastgenticError("Execution state identity mismatch");
     return {
@@ -271,7 +274,7 @@ export class FastgenticClient {
       throw new FastgenticError("Invalid execution presentation patch");
     return {
       applicationDigest: value.application_digest,
-      spec: value.spec,
+      spec: record(value.spec) && record(value.spec.spec) ? value.spec.spec : value.spec,
       revision,
       patches: patches ?? [],
     };
@@ -502,6 +505,7 @@ export class FastgenticClient {
     } = {},
   ) {
     let cursor = after;
+    let applicationDigest: string | undefined;
     let failures = 0;
     while (!signal?.aborted) {
       try {
@@ -509,6 +513,11 @@ export class FastgenticClient {
           source === "journal"
             ? await this.executionTransitions(execution, cursor, signal)
             : await this.history(execution, cursor, signal);
+        if (source === "journal") {
+          if (applicationDigest !== undefined && applicationDigest !== page.applicationDigest)
+            throw new FastgenticError("Execution transition artifact changed");
+          applicationDigest = page.applicationDigest;
+        }
         failures = 0;
         cursor = page.cursor;
         yield page;

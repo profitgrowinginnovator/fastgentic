@@ -547,8 +547,19 @@ impl Kernel {
         principal: &Principal,
         id: &str,
     ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
+        self.authorized_execution_state_with_visibility(binding, principal, id)
+            .await
+            .map(|(record, _)| record)
+    }
+
+    pub async fn authorized_execution_state_with_visibility(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+    ) -> Result<(fastgentic_contracts::execution::Execution, bool), ErrorCode> {
         let record = self.execution_status(binding, principal, id).await?;
-        self.authorized_saved_receipt(principal, record).await
+        self.saved_receipt_visibility(principal, record).await
     }
 
     /// Existing executions do not record the original data grants. Limit saved
@@ -556,8 +567,18 @@ impl Kernel {
     pub async fn authorized_saved_receipt(
         &self,
         principal: &Principal,
-        mut record: fastgentic_contracts::execution::Execution,
+        record: fastgentic_contracts::execution::Execution,
     ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
+        self.saved_receipt_visibility(principal, record)
+            .await
+            .map(|(record, _)| record)
+    }
+
+    async fn saved_receipt_visibility(
+        &self,
+        principal: &Principal,
+        mut record: fastgentic_contracts::execution::Execution,
+    ) -> Result<(fastgentic_contracts::execution::Execution, bool), ErrorCode> {
         if record.actor != principal.actor
             || record.tenant != principal.tenant
             || !principal
@@ -567,10 +588,9 @@ impl Kernel {
             return Err(ErrorCode::Denied);
         }
         let entry = self.authorized_execution_entry(principal, &record).await?;
-        if !entry.manifest.max_grants.is_subset(&principal.scopes) {
-            record.output_json = None;
-        }
-        Ok(record)
+        let redacted = !entry.manifest.max_grants.is_subset(&principal.scopes)
+            && record.output_json.take().is_some();
+        Ok((record, redacted))
     }
 
     async fn authorized_execution_entry(
