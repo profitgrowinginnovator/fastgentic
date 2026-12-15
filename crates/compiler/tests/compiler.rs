@@ -241,6 +241,30 @@ async fn repeated_includes_are_idempotent_and_deterministic() {
 }
 
 #[tokio::test]
+async fn modular_definitions_scale_beyond_the_runtime_payload_limit() {
+    let (dir, source, registry) = setup("large-definition");
+    std::fs::write(
+        &source,
+        br#"{"$include":["base.json","capabilities.json","large-a.json","large-b.json"]}"#,
+    )
+    .unwrap();
+    for (name, key) in [("large-a.json", "a"), ("large-b.json", "b")] {
+        std::fs::write(
+            source.parent().unwrap().join(name),
+            serde_json::to_vec(&value!({"tests": {key: "x".repeat(40_000)}})).unwrap(),
+        )
+        .unwrap();
+    }
+    let product = compile(&source, &registry, &dir.join("output"), &Tools::qualified())
+        .await
+        .unwrap();
+    assert!(product.definition.len() > 65_536);
+    assert!(product.definition.len() <= 32 * 65_536);
+    assert_eq!(product.lock.sources.len(), 5);
+    assert!(dir.join("output/application.wasm").is_file());
+}
+
+#[tokio::test]
 async fn catalogue_and_action_references_fail_closed() {
     let (dir, source, registry) = setup("catalogue-validation");
     let mut definition = json::parse(&std::fs::read(&source).unwrap()).unwrap();
@@ -326,6 +350,7 @@ async fn existing_signed_resource_and_mcp_form_descriptors_still_compile() {
     .unwrap();
     application["ui"] =
         value!({"review":house["ui"]["review"],"validate":invoice["ui"]["validate"]});
+    application["actions"] = value!({"preview": {"capability": "main"}});
     std::fs::write(&source, serde_json::to_vec(&application).unwrap()).unwrap();
     let compiled = compile(&source, &registry, &dir.join("output"), &Tools::qualified())
         .await

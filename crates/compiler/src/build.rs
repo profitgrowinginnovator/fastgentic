@@ -13,6 +13,13 @@ use std::{
     process::Command,
 };
 
+// Authored files and runtime inputs retain the 64 KiB execution contract. A
+// modular definition is allowed to grow with the bounded include graph; the
+// resulting canonical bytes are carried by the definition component and are
+// capped by the same finite module budget.
+const MAX_MODULES: usize = 32;
+const MAX_DEFINITION_BYTES: usize = MAX_PAYLOAD * MAX_MODULES;
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Artifact {
@@ -332,14 +339,28 @@ fn validate_action_references(
             return Err(Error::Invalid("unresolved action capability"));
         }
     }
-    fn walk(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
+    fn walk(
+        value: &Value,
+        actions: &serde_json::Map<String, Value>,
+        allow_ui_action_descriptors: bool,
+    ) -> Result<(), Error> {
         match value {
             Value::Object(map) => {
                 for (key, value) in map {
                     if matches!(key.as_str(), "action" | "action_id") {
-                        let action = value.as_str().ok_or(Error::Invalid("action reference"))?;
-                        if !actions.contains_key(action) {
-                            return Err(Error::Invalid("unresolved action"));
+                        match value {
+                            Value::String(action) => {
+                                if !actions.contains_key(action) {
+                                    return Err(Error::Invalid("unresolved action"));
+                                }
+                            }
+                            Value::Object(_) if key == "action" && allow_ui_action_descriptors => {
+                                // Legacy JSON-render/MCP forms use an action
+                                // descriptor object (for example, a submit
+                                // button) rather than an application action
+                                // reference. The UI schema validates it.
+                            }
+                            _ => return Err(Error::Invalid("action reference")),
                         }
                     } else if key == "actions" {
                         let actions_list = value.as_array().ok_or(Error::Invalid("action list"))?;
@@ -351,12 +372,12 @@ fn validate_action_references(
                             return Err(Error::Invalid("unresolved action"));
                         }
                     }
-                    walk(value, actions)?;
+                    walk(value, actions, allow_ui_action_descriptors)?;
                 }
             }
             Value::Array(values) => {
                 for value in values {
-                    walk(value, actions)?;
+                    walk(value, actions, allow_ui_action_descriptors)?;
                 }
             }
             _ => {}
@@ -365,10 +386,11 @@ fn validate_action_references(
     }
     if let Some(ui) = value.get("ui") {
         validate_ui(ui, actions)?;
+        walk(ui, actions, true)?;
     }
     for key in ["flows", "agents", "human", "rag", "queries", "commands"] {
         if let Some(section) = value.get(key) {
-            walk(section, actions)?;
+            walk(section, actions, false)?;
         }
     }
     Ok(())
@@ -421,7 +443,6 @@ fn source(
     cache: &mut BTreeMap<PathBuf, Module>,
 ) -> Result<Module, Error> {
     const MAX_DEPTH: usize = 16;
-    const MAX_MODULES: usize = 32;
 
     let full = local(root, path)?;
     if let Some(module) = cache.get(&full) {
@@ -628,9 +649,13 @@ fn tool(path: &Path, args: &[String], directory: &Path) -> Result<(), Error> {
 }
 /// Embed a canonical definition behind the existing WIT data interface.
 pub fn embed_definition(input: &Path, out: &Path) -> Result<(), Error> {
-    let value = json::parse(&read(input, MAX_PAYLOAD)?)?;
+    let bytes = read(input, MAX_DEFINITION_BYTES)?;
+    let value = json::parse_bounded(&bytes, MAX_DEFINITION_BYTES)?;
     no_remote_or_secrets(&value)?;
     let canonical = json::canonical(&value)?;
+    if canonical.len() > MAX_DEFINITION_BYTES {
+        return Err(Error::Invalid("definition size"));
+    }
     std::fs::write(out, data_component(&canonical, &canonical))?;
     Ok(())
 }
@@ -823,7 +848,7 @@ pub async fn compile(
     let mut lowered_definition = definition;
     lowered_definition["capabilities"] = Value::Object(lowered_caps);
     let lowered = json::canonical(&lowered_definition)?;
-    if canonical.len() > MAX_PAYLOAD || lowered.len() > MAX_PAYLOAD {
+    if canonical.len() > MAX_DEFINITION_BYTES || lowered.len() > MAX_DEFINITION_BYTES {
         return Err(Error::Invalid("definition size"));
     }
     std::fs::create_dir_all(work)?;

@@ -31,10 +31,18 @@ paths are forbidden.
 
 Each include is resolved relative to its module inside the source directory.
 The compiler reuses a resolved module when referenced again, retains its source
-digest, and rejects cycles and conflicting values. A source file and the
-resolved payload each retain the 64 KiB execution contract limit. Split source
-files for reuse and review. Larger resolved definitions need a future reviewed
-composition and ABI change.
+digest, and rejects cycles and conflicting values. Each authored source file is
+bounded to 64 KiB and the include graph to 32 modules. The resolved authored
+and lowered definitions have a separate 2 MiB compiler budget, so composition
+scales beyond one execution payload without becoming unbounded. Split source
+files for reuse and review; a definition over either bound fails early.
+
+The 64 KiB runtime contract still applies to invocation input, step output and
+the current `export-definition` host call. The compiler's larger composition
+budget therefore qualifies scalable artifact construction; exporting a larger
+definition through a running application remains a platform follow-up for the
+reviewed resource/streaming ABI and is not silently treated as a runtime
+round-trip.
 
 The hello example uses a typed flow with a branch that rejects an empty message. A step can also invoke another signed capability. The runtime records effects and checkpoints between steps. The local test contract accepts a tests object keyed by test name; each supplied case specifies capability, input and expected JSON. Use operators' actual service bindings when qualifying model, database or human work. The basic hello runner uses a local execution store.
 
