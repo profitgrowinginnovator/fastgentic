@@ -1,6 +1,8 @@
 # PR-RD-7: Canonical conversation, state, streaming and action contract
 
-**Status:** Proposed implementation brief. **Dependencies:** RD-3, RD-4.
+**Status:** Accepted locally. **Dependencies:** RD-3, RD-4.
+
+See the [local acceptance evidence](../../docs/evidence/PR-RD-7.md) and [execution observation ADR](../../docs/adr/0040-versioned-execution-observation.md).
 
 ## Intent
 

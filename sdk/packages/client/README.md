@@ -18,3 +18,20 @@ operation to `inspect_effects` and strips privileged fields before returning JSO
 The existing observation profile and owner/tenant checks apply; this endpoint
 is unavailable on workspace-deployment profiles. The free `inspectEffects`
 collector remains available for other authorised history transports.
+
+Use the first execution's identifier as the conversation reference.
+`client.submitTurn(conversation, alias, key, input, signal?)` starts a
+turn on the signed release that owns that conversation. Reuse the key for a
+retry of the same input. Read the ordered turn index with
+`client.conversation(conversation, after?, signal?)` and resolve an authorized
+message with `client.conversationMessage(conversation, reference, signal?)`.
+
+`client.observeExecution(execution, { after, signal })` follows a durable
+journal cursor and yields versioned frames. The final frame pairs the
+authorized structured result with a signed JSON-render presentation from the
+same execution revision. `client.presentationActions(execution, signal?)`
+lists references assigned to the current reviewer.
+`client.performPresentationAction(execution, reference, signal?)` submits an
+issued reference through the gateway. If a response is interrupted, read
+the current action list and execution revision before attempting a new
+action.

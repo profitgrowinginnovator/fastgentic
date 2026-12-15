@@ -36,3 +36,8 @@ and scoped cancellation. The [acceptance evidence](../docs/evidence/PR-RD-5.md)
 records the two fixture domains and remaining capability gaps.
 
 [RD-6](done/PR-RD-6.md) passed signed local activation, pinned approval, restart and rollback on an unchanged gateway, frontend and Linux image. [Acceptance evidence](../docs/evidence/PR-RD-6.md) records the gates carried into RD-15.
+
+[RD-7](done/PR-RD-7.md) passed signed local acceptance for durable
+conversations and message references, versioned observation, and
+revision-bound presentation actions. The [acceptance evidence](../docs/evidence/PR-RD-7.md)
+records the browser, SQLite, PostgreSQL and review results.

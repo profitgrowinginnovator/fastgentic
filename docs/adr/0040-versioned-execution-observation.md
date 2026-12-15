@@ -1,6 +1,6 @@
 # ADR 0040 — Versioned execution observation
 
-Status: proposed for RD-7.
+Status: accepted for RD-7 local qualification.
 
 Continue using the existing execution record and transactionally written
 outbox for recovery. A client may ask for the current execution snapshot
