@@ -985,6 +985,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn revoked_identity_cannot_use_operator_dispatch_or_discovery() {
+        let host = host(Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+            authorization: None,
+            bearer_sha256: None,
+            expires_unix_ms: None,
+            revoked: true,
+        });
+        let operation = HostOperation::Status {
+            execution: "fixture".into(),
+        };
+        assert_eq!(
+            host.dispatch("user", operation).await.unwrap_err(),
+            "identity revoked"
+        );
+        assert_eq!(
+            host.discover_as("user", &BTreeMap::new())
+                .await
+                .unwrap_err(),
+            "identity revoked"
+        );
+    }
+
+    #[tokio::test]
     async fn tenant_store_deployment_rejects_an_unmapped_identity() {
         let mut host = host(Identity {
             tenant: "unmapped".into(),

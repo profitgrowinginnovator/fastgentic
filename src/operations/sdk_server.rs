@@ -633,7 +633,7 @@ impl Server {
             let public = routes
                 .iter()
                 .filter_map(|(alias, route)| {
-                    if !self.permits_public(&actor, route) {
+                    if !self.permits_public(actor, route) {
                         return None;
                     }
                     Some((
@@ -650,7 +650,7 @@ impl Server {
                 let host = self
                     .resident_host("workspace", &self.workspace_host)
                     .await?;
-                host.discover_as(&actor, &public).await
+                host.discover_as(actor, &public).await
             };
             return Ok(
                 match tokio::time::timeout(Duration::from_secs(180), discover).await? {
