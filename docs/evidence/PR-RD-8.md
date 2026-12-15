@@ -64,3 +64,29 @@ acceptance remain open.
 The original checkout keeps the report and screenshots in
 `target/rd-3-recovery/rd8-first-catalogue`. The input JSON and Chromium
 qualification scripts are in `target/rd-3-recovery/rd8-qualification`.
+
+## Analytics and feedback batch
+
+Implementation commit `4bc558c` adds BarChart, KPI and presentation feedback
+states to the same signed catalogue. The chart exposes source values as
+text on web and Native. The review found that locale-default rounding
+could display a valid fractional value as zero. Both renderers now preserve
+the supplied numeric value and the SDK test covers 0.0004. All 60 SDK tests
+and compiler Clippy passed.
+
+The signed browser run activated a JSON definition containing the chart,
+KPI and empty state using the same frontend and gateway as the previous
+definition in that run. It verified accessible chart labels and values,
+compact reflow, and the existing reviewer approval round trip.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Signed application v2 | `fe9f674e556e5e0b0b457f43ba514ed9bb1fe00afd286ec80f039b3cc9b77040` |
+| Unchanged gateway | `472efdcfb1db87f5b79b614f753d670aad9472ace7e8cf50dd41212775a9994c` |
+| Browser bundle | `186378d7db7466fe892f4f96182c76228f8c580cb9ce508c886f47315cb12358` |
+| Stylesheet | `d155dd7e2b373bf431ded149f79fb5a3c5435a4e38901f6602f2097c13258654` |
+
+The original checkout holds the final run and screenshots in
+`target/rd-3-recovery/rd8-analytics`. The fixture uses synthetic signed
+values and exercises the empty-state presentation. The remaining feedback
+states, forms, signing and full gallery still require qualification.
