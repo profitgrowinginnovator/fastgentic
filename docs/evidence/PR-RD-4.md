@@ -186,3 +186,29 @@ warnings denied passed, alongside formatting, native dependency and WIT
 boundaries, and the constitution check. Hosted checks were not started for
 this local batch. Full resident HTTP, identity exchange, streaming, restart
 and performance qualification remain open.
+
+### Signed one-shot host smoke
+
+On local source commit `ce0fdf8`, two synthetic tenant identities completed
+different signed WASI P3 capabilities using `fastgentic-host run`, with the
+same deployment and separate mounted SQLite storage. Neither tenant store
+route set the explicit infrastructure flag. The per-tenant store policy
+registered them from their bindings. The greeting returned `HELLO ADA`;
+the echo returned `42`. Read-only SQLite inspection found only the owning
+tenant's completed execution in each database. A cross-tenant
+`fastgentic-host resume` returned `Unavailable` with no response payload.
+
+The smoke used retained SQLite provider WASM signed locally with a public
+synthetic test key, plus the signed greeting and rebuilt kernel echo test
+artifact. The first output assertion expected mixed case but the greeting
+fixture deliberately uppercases its output. Checking the correct case on the
+recorded result passed. Each CLI invocation started its own process. This
+qualifies signed route and tenant-store selection; the resident HTTP gateway,
+OIDC, streaming, durable wait/recovery, concurrency and performance gates
+still need separate evidence.
+
+| Fixture | SHA-256 |
+| --- | --- |
+| Greeting | `0c88b538281ecbea9de06c220b7d25640cbc556bba0b518b34179a67216d8eeb` |
+| Echo | `a1571fd72755a439f71987142c78e40c86fca2dbb55e2e497654ee52d064575c` |
+| SQLite provider, same WASM signed separately for each tenant | `cec51baec8fa3d449c284339a5f3e68a4d08c2c11d155d670726d99c3285c474` |
