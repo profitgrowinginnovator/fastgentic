@@ -24,3 +24,8 @@ crates.io publication gates.
 signed export and live flow-to-record browser slice. Its
 [acceptance evidence](../docs/evidence/PR-RD-3.md) records the review and
 the remaining shared catalogue work under RD-8.
+
+[RD-4](done/PR-RD-4.md) passed local acceptance for the persistent signed
+runtime, authenticated gateway, durable recovery and tenant isolation.
+The [acceptance evidence](../docs/evidence/PR-RD-4.md) records the reviewed
+code, signed runs and Linux measurements.

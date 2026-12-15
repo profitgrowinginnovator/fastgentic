@@ -1,8 +1,8 @@
-# RD-4 resident host extraction — bounded development slice
+# RD-4 resident gateway qualification
 
-## Candidate and scope
+## Historical development slices
 
-This is the bounded first development slice for [PR-RD-4](../../prs/PR-RD-4.md),
+This is the bounded first development slice for [PR-RD-4](../../prs/done/PR-RD-4.md),
 brief revision present in the checkout at `096b7efb36ee5dbe6512977a22f5bb0772497fb7ee2f06b2a5523c67063ee88b`.
 The exact base is `5cb8c0ff2491712706600bb32a7d94eff1163e71c063de9a54c550bc7031c06c`.
 The `symphony/RD-4` handoff was preserved in an isolated Git checkpoint at
@@ -326,3 +326,100 @@ A stale resume was rejected. Under concurrent Linux cross-build load, the
 same 20-request replay measurement was p50 193.56 ms and p95 347.13 ms,
 with resident RSS 63120 KiB. These debug samples vary with build load and
 process memory pressure. A controlled release-mode baseline remains open.
+
+## Resident gateway acceptance candidate
+
+The local code candidate is `35f56f77274c7931b09875d1a48905ca77ae81709441c5d1f47fd725ab52c9dc`.
+It includes the repairs from independent reviews of `57c1c4d` and
+`446d205`. The production listener reaps completed tasks while accepting
+connections and bounds pre-header sockets. Bearer requests have a global
+admission budget and a stable authenticated identity budget. Invocation,
+discovery and replay check current signed grants. Configured revocation
+also applies to the SDK and durable-store service identities.
+
+| Qualification | Result |
+| --- | --- |
+| Signed SQLite HTTP | Greeting and fixture echo used one listener and separate tenant stores. Concurrent invocation, discovery, streamed receipts, durable hard restart, idempotent replay, conflict, wrong route, cancellation, stale revision, expiry and revocation passed. An independently authenticated producer woke a waiting execution; the owner resumed it and received the persisted event. An out-of-tenant producer with the same delivery scope and an owner without the delivery scope were denied. The signed wait fixture SHA-256 is `7aa753f9be4d5f1f30d4ee51570c51349d1e5275744155a4be37fd2020df0761`. |
+| Signed Vault issuer | Vault 1.20.2 issued assertions for two tenants. The signed WASI P3 verifier checked subject, audience, issuer, session and grants. Renewal preserved an admitted replay. An assertion with reduced grants could neither discover the saved capability nor read its previous receipt. Tampering, wrong binding, expiry and issuer-session revocation were denied. Provider SHA-256 `b82cfcdcfc0296eb2abe7f6020f803c5a16f481208999ba9992cb8088c6ddecc`. |
+| Linux and PostgreSQL | The Linux amd64 musl ingress SHA-256 `b306c72ccf5d1b79c24832d3cea0119dbb30a20d91d4632081eceb4bb0d839ae` booted in local Docker with a packaged ingress inventory, mounted test credentials, and two PostgreSQL 16.16 databases over TLS and SCRAM. Both application signatures and both store health checks passed. Two unrelated applications ran concurrently. After a hard container stop, the original replay matched byte-for-byte and the other tenant's checkpoint completed with `42`. Independent SQL queries counted 21 execution rows for Acme and one for the other tenant. |
+| Linux performance | Twenty fresh invocations measured p50 1041.02 ms and p95 1097.85 ms. Twenty warmed replays measured p50 259.72 ms and p95 267.43 ms. Docker reported one ingress process and 94996 KiB RSS. The local x86-64 container ran under emulation on an Apple Silicon host. The sample includes repeated PostgreSQL TLS and SCRAM connections. |
+| Signed SDK and browser | The SDK uses cached resident hosts for workspace, observation, workforce and streaming profiles. Chromium 159.0.8154.6 repeated the signed Travel case through the existing browser bundle, including authorized discovery, denied discovery, stale-state clearing, keyboard, contrast and reflow. Eight light and dark screenshots used the same browser bundle SHA-256 `caba03947e0d8fed51aff31e1511ba46fc06fe860b25f35243b2e29534ecdf92`. Two successive real signed AG-UI runs on the same SDK listener returned `edge-a` through the retained network adapter and nested SQLite topology lookup. |
+| SDK | Node 24.18.0 ARM64 built the unchanged SDK and passed all 47 tests. |
+
+The container test runs the production ingress entry point on a scratch test
+image with temporary writable state and fixture certificates. Its final run
+used the release build from `4831878`. The subsequent commit changes an SDK
+borrow and adds a unit test. Local fixture setup first exposed a read-only
+`/tmp` issue and then PostgreSQL's loopback trust rule, which the signed
+provider rejected. The SCRAM rerun passed. One earlier live sample stopped
+during measurement after the host slept. The controlled rerun completed
+all 40 requests. The dated log retains receipt summaries and independent
+per-tenant row counts. The fixture removed its temporary containers and
+databases after sampling.
+
+The ordinary guest-target build of the Vault provider imported Preview 2
+through the pinned TLS implementation and failed ABI admission. The
+existing checksum-pinned `scripts/pr10/build-native-tls.py --identity`
+build passed with 19 WASI P3 imports after bringing its isolated base64 lock
+in line with the workspace. The kernel's P3-only gate remained active.
+
+Qualification used Rust and Cargo 1.97.0. Run `cargo fmt --all -- --check`,
+`cargo clippy --offline --locked -p fastgentic -p fastgentic-host
+-p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets
+-- -D warnings`, `node scripts/orchestration/check-constitution.mjs`,
+`python3 scripts/check-native-boundary.py` with the pinned P3 tools, and
+`npm test` from `sdk`. Signed HTTP tests use the ignored native ingress test
+and a provisioned signed fixture. The native suite also passed with local
+loopback access after the default sandbox denied three test listeners.
+The logs, fixture scripts and browser
+captures are retained in the local workspace under `target/rd-3-recovery`.
+
+The shared gateway discovers and runs signed definitions without
+application-specific native changes. The browser uses the same Travel
+definition and presentation digest, and the runtime exercised two unrelated
+routes without a kernel change between invocations. The SDK removed native
+subprocess creation and per-request JSON files for execution operations.
+The file-based one-shot CLI remains a supported operator path. RD-7 owns the
+canonical conversation and action stream, RD-8 the shared presentation
+catalogue and RD-10 independent protocol-client parity.
+
+### Final readiness and review
+
+The independent local reviewer accepted `35f56f7` after verifying the
+current grant and replay checks, bounded connection handling, SDK discovery
+and dispatch, configured revocation, and single-resident readiness. The
+legacy Linux image initially exposed an exclusive-resource conflict between
+the execution host and its second health host. The repair uses the
+execution host for typed store readiness and removes the duplicate
+deployment from new images. Legacy readiness requires healthy and ready.
+Per-tenant readiness retains its ready check. Both use the signed provider
+response and schema checks.
+
+The final single-store build context with a signed fixture actor verifier
+has release stamp `44ee2a135a9eb4e0651485fcd3586a472915c29d579dd237883adc713b6d45d4`.
+It booted under local Docker using Linux ingress SHA-256
+`4068df9245a230f168561b2d1683c042b6e13dabd206f5b1df7e25949a97fd21`.
+The typed PostgreSQL health check returned ready and the authenticated
+greeting completed. The signed SQLite matrix also passed after the
+single-resident readiness repair in 113.09 s. The final Chromium replay
+at `4e15476` verified the SDK discovery changes. The readiness commits
+after that revision change ingress and store probing only.
+
+On 15 December 2026 the owner confirmed automated Cloud Run scheduling
+across multiple principals in RD-15. The current cloud job resumes
+executions owned by its configured caller. RD-4 qualifies durable
+wake, resume and recovery through authenticated ingress. Hosted checks,
+protected merge and cloud deployment remain separate.
+
+The same final Linux ingress booted a two-tenant image
+`sha256:61a48bba0ccb6503887861755fef83c227f45491bd99d95c57f35149e0412874`.
+Concurrent invocation, both readiness probes, hard restart, wrong-tenant
+status denial, durable replay and checkpoint completion passed again.
+Fresh calls measured p50 1061.36 ms and p95 1138.42 ms. Replay measured
+p50 268.54 ms and p95 273.63 ms. Each sample comprised 20 requests.
+The single process used 94868 KiB RSS. Independent SQL reads again found
+21 execution rows for Acme and one for the other tenant.
+
+The final native suite, formatting, Clippy, native dependency boundary,
+vendored WIT, constitution links and redacted secret scan passed. The
+candidate is accepted locally.
