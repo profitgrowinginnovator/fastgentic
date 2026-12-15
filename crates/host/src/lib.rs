@@ -370,30 +370,39 @@ impl ResidentHost {
         ))
     }
 
-    /// Check per-tenant stores via the same signed provider path as execution.
-    /// Legacy profiles use the separately configured health route.
-    pub async fn tenant_stores_ready(&self) -> Option<bool> {
-        let stores = &self.deployment.execution_stores;
-        if stores.is_empty() {
-            return None;
-        }
-        for (tenant, config) in stores {
-            let Ok((binding, expiry)) = self.store_binding(config, tenant).await else {
+    /// Probe each configured store through the same signed resident provider as execution.
+    pub async fn stores_ready(&self) -> Option<bool> {
+        if self.deployment.execution_stores.is_empty() {
+            let config = self.deployment.execution_store.as_ref()?;
+            let Some(service) = self.deployment.identities.get(&config.identity) else {
                 return Some(false);
             };
-            let check = self.kernel.require_ready_store(&binding);
-            let result = match expiry {
-                Some(expiry) => tokio::time::timeout_at(expiry, check)
-                    .await
-                    .unwrap_or(Err(fastgentic_kernel::contracts::ErrorCode::Timeout)),
-                None => check.await,
-            };
-            if let Err(error) = result {
-                eprintln!("{}", json!({"event":"gateway-store-unready","code":error}));
+            return Some(self.store_ready(config, &service.tenant).await);
+        }
+        for (tenant, config) in &self.deployment.execution_stores {
+            if !self.store_ready(config, tenant).await {
                 return Some(false);
             }
         }
         Some(true)
+    }
+
+    async fn store_ready(&self, config: &StoreConfig, tenant: &str) -> bool {
+        let Ok((binding, expiry)) = self.store_binding(config, tenant).await else {
+            return false;
+        };
+        let check = self.kernel.require_ready_store(&binding);
+        let result = match expiry {
+            Some(expiry) => tokio::time::timeout_at(expiry, check)
+                .await
+                .unwrap_or(Err(fastgentic_kernel::contracts::ErrorCode::Timeout)),
+            None => check.await,
+        };
+        if let Err(error) = result {
+            eprintln!("{}", json!({"event":"gateway-store-unready","code":error}));
+            return false;
+        }
+        true
     }
 
     /// Authenticate a request bearer token against operator-provisioned token
@@ -1021,7 +1030,7 @@ mod tests {
             expires_unix_ms: None,
             revoked: false,
         });
-        assert_eq!(host.tenant_stores_ready().await, None);
+        assert_eq!(host.stores_ready().await, None);
         host.deployment.execution_stores.insert(
             "mapped".into(),
             StoreConfig {
@@ -1044,7 +1053,7 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error, "missing execution store for tenant");
-        assert_eq!(host.tenant_stores_ready().await, Some(false));
+        assert_eq!(host.stores_ready().await, Some(false));
     }
 
     #[test]

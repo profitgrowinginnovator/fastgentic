@@ -63,11 +63,8 @@ const HEALTH_REQUEST_LIMIT: u64 = 65_536;
 struct Service {
     // The deployed providers can reopen their projected secret files on each request.
     _active: tempfile::TempDir,
-    config: Value,
     public: Value,
     host: ResidentHost,
-    health_host: Option<ResidentHost>,
-    health_request: Vec<u8>,
     concurrency: Arc<Semaphore>,
     rate: Arc<Mutex<RateState>>,
 }
@@ -133,11 +130,10 @@ impl Service {
     async fn prepare(root: PathBuf) -> Result<Self> {
         let read = |n| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(n))?)?) };
         let public = read("ingress.json")?;
-        let config = read("deployment.json")?;
         let inventory = public["files"]
             .as_object()
             .ok_or("missing image inventory")?;
-        let mut health_request = None;
+        let mut health_request_verified = false;
         for (n, v) in inventory {
             let source = file(&root, n)?;
             let bytes = if n == HEALTH_REQUEST_PATH {
@@ -156,11 +152,15 @@ impl Service {
                 return Err("image payload digest mismatch".into());
             }
             if n == HEALTH_REQUEST_PATH {
-                health_request = Some(bytes);
+                if serde_json::from_slice::<Value>(&bytes)? != json!({"op":"health"}) {
+                    return Err("unsupported health request".into());
+                }
+                health_request_verified = true;
             }
         }
-        let health_request =
-            health_request.ok_or("health request is absent from image inventory")?;
+        if !health_request_verified {
+            return Err("health request is absent from image inventory".into());
+        }
         let active = tempfile::tempdir()?;
         for n in public["secret_paths"]
             .as_array()
@@ -186,56 +186,39 @@ impl Service {
             }
             opts.open(dst)?.write_all(&v)?;
         }
-        let tenant_stores = config["execution_stores"]
-            .as_object()
-            .is_some_and(|stores| !stores.is_empty());
-        let deployments = if tenant_stores {
-            &["deployment.json"][..]
-        } else {
-            &["deployment.json", "health-deployment.json"][..]
-        };
-        for &n in deployments {
-            if !inventory.contains_key(n) {
-                return Err("deployment is absent from image inventory".into());
-            }
-            let mut cfg = read(n)?;
-            for r in cfg["routes"]
-                .as_object_mut()
-                .ok_or("missing routes")?
-                .values_mut()
-            {
-                for k in ["component", "release"] {
-                    let name = text(r, k)?;
-                    if !inventory.contains_key(name) {
-                        return Err("unsigned image member".into());
-                    }
-                    r[k] = json!(file(&root, name)?);
-                }
-                if let Some(files) = r.get_mut("files").and_then(Value::as_array_mut) {
-                    for f in files {
-                        f["path"] = json!(
-                            active
-                                .path()
-                                .join("secrets")
-                                .join(secret(text(f, "path")?)?)
-                        );
-                    }
-                }
-            }
-            fs::write(active.path().join(n), serde_json::to_vec(&cfg)?)?;
+        let name = "deployment.json";
+        if !inventory.contains_key(name) {
+            return Err("deployment is absent from image inventory".into());
         }
-        let host = ResidentHost::load(&active.path().join("deployment.json"))
+        let mut config = read(name)?;
+        for route in config["routes"]
+            .as_object_mut()
+            .ok_or("missing routes")?
+            .values_mut()
+        {
+            for field in ["component", "release"] {
+                let asset = text(route, field)?;
+                if !inventory.contains_key(asset) {
+                    return Err("unsigned image member".into());
+                }
+                route[field] = json!(file(&root, asset)?);
+            }
+            if let Some(files) = route.get_mut("files").and_then(Value::as_array_mut) {
+                for binding in files {
+                    binding["path"] = json!(
+                        active
+                            .path()
+                            .join("secrets")
+                            .join(secret(text(binding, "path")?)?)
+                    );
+                }
+            }
+        }
+        let deployment = active.path().join(name);
+        fs::write(&deployment, serde_json::to_vec(&config)?)?;
+        let host = ResidentHost::load(&deployment)
             .await
             .map_err(|error| format!("deployment host initialization failed: {error}"))?;
-        let health_host = if tenant_stores {
-            None
-        } else {
-            Some(
-                ResidentHost::load(&active.path().join("health-deployment.json"))
-                    .await
-                    .map_err(|error| format!("health host initialization failed: {error}"))?,
-            )
-        };
         let max_concurrency = public["gateway"]["max_concurrency"].as_u64().unwrap_or(32);
         if !(1..=256).contains(&max_concurrency) {
             return Err("invalid gateway concurrency limit".into());
@@ -248,11 +231,8 @@ impl Service {
         }
         Ok(Self {
             _active: active,
-            config,
             public,
             host,
-            health_host,
-            health_request,
             concurrency: Arc::new(Semaphore::new(max_concurrency as usize)),
             rate: Arc::new(Mutex::new(RateState {
                 window: Instant::now(),
@@ -295,41 +275,10 @@ impl Service {
         Ok(())
     }
     async fn health(&self) -> bool {
-        match timeout(Duration::from_secs(120), self.host.tenant_stores_ready()).await {
-            Ok(Some(ready)) => return ready,
-            Ok(None) => {}
-            Err(_) => return false,
-        }
-        let Some(health_host) = &self.health_host else {
-            return false;
-        };
-        let store = &self.config["execution_store"];
-        let check = async {
-            let v: Value = serde_json::from_slice(
-                &timeout(
-                    Duration::from_secs(120),
-                    health_host.dispatch(
-                        text(store, "identity")?,
-                        HostOperation::Run {
-                            route: text(store, "route")?.into(),
-                            contract: text(store, "contract")?.into(),
-                            input: self.health_request.clone(),
-                            idempotency_key: None,
-                        },
-                    ),
-                )
-                .await??,
-            )?;
-            let h = &v["value"];
-            Ok::<_, Box<dyn Error + Send + Sync>>(
-                v["type"] == "health"
-                    && h["ready"] == true
-                    && h["health"] == "healthy"
-                    && h["contract_version"] == 1
-                    && h["schema"] == 1,
-            )
-        };
-        check.await.unwrap_or(false)
+        matches!(
+            timeout(Duration::from_secs(120), self.host.stores_ready()).await,
+            Ok(Some(true))
+        )
     }
     async fn handle(
         self: Arc<Self>,

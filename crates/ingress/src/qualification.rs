@@ -135,14 +135,11 @@ async fn resident_gateway_child() {
     let ready = PathBuf::from(std::env::var_os("FASTGENTIC_RD4_CHILD_READY").unwrap());
     let service = Arc::new(Service {
         _active: tempfile::tempdir_in(deployment.parent().unwrap()).unwrap(),
-        config: json!({}),
         public: json!({"routes":{
             "greet":["greet","example.text@1"],
             "echo":["echo","example.echo@1"]
         }}),
         host: ResidentHost::load(&deployment).await.unwrap(),
-        health_host: None,
-        health_request: Vec::new(),
         concurrency: Arc::new(Semaphore::new(8)),
         rate: Arc::new(Mutex::new(RateState {
             window: Instant::now(),

@@ -14,7 +14,7 @@ Place a `gcp` object in fastgentic.json. The executable configuration example is
 | secrets | Guest binding source paths under /secrets mapped to numbered Secret Manager versions, including CA, connection configuration and password |
 | network, subnet | Private route from the candidate to the external store |
 | max_instances, vpc_egress | Required bounded service-wide maximum and optional VPC egress routing. The dedicated qualification sets max_instances to 1 and vpc_egress to all-traffic on its private subnet. The CLI includes the exact flags in its dry run. |
-| scheduler_job, scheduler_target | Enabled regional OIDC job and expected HTTPS dispatcher URL. The external dispatcher must discover due executions and deliver their IDs to /resume. |
+| scheduler_job, scheduler_target | Enabled regional OIDC job and expected HTTPS dispatcher URL. The existing job resumes executions owned by its configured application principal. Multi-principal scheduling is qualified under RD-15. |
 | smoke_invoker, smoke | Internal caller with invoker access, capability, input and expected result |
 | state_schema | Persistent execution-store schema version (currently 1) |
 
@@ -25,7 +25,8 @@ external PostgreSQL profile. List each public application route explicitly
 in `gcp.public`. At least one route must point to the input artifact. The
 packager verifies the signed routes and excludes infrastructure routes
 from the public map. The legacy single-store image continues to take its
-public routes from the input artifact alone.
+public routes from the input artifact alone. Both forms check readiness
+through the execution host and its signed store bindings.
 
 Provide execution limits and resource policy in the deployment. Give the store its own principal and TLS-enabled PostgreSQL binding. Restrict the smoke caller to the service. Restrict the runtime service account to the configured secret versions and network access. The build identity needs access to push to the selected repository and deploy as the runtime identity. The read-only inventory uses Cloud Run, Artifact Registry, IAM and Cloud Scheduler list access.
 

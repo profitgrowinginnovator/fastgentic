@@ -344,24 +344,6 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     ] {
         inventory.insert(name.into(), linux_binary(g, name, key, lib, &dir)?);
     }
-    if let Some(store_route) = stores.legacy_route.as_deref() {
-        let mut health = cfg.clone();
-        health.as_object_mut().unwrap().remove("execution_store");
-        let service = string(&cfg["execution_store"], "identity")?;
-        health["identities"] = json!({service:cfg["identities"][service]});
-        health["routes"] = json!({store_route:cfg["routes"][store_route]});
-        if let Some(verifier) = cfg["identities"][service]["authorization"]["route"].as_str() {
-            health["routes"][verifier] = cfg["routes"]
-                .get(verifier)
-                .ok_or("missing health store identity verifier")?
-                .clone();
-        }
-        write(dir.join("health-deployment.json"), &health)?;
-        inventory.insert(
-            "health-deployment.json".into(),
-            digest(dir.join("health-deployment.json"))?,
-        );
-    }
     for (n, v) in [
         ("deployment.json", cfg),
         ("health-request.json", json!({"op":"health"})),

@@ -32,10 +32,11 @@ public map. Each store uses the existing qualified PostgreSQL profile pin.
 Its configured service identity and verified transport metadata must bind
 the same tenant, route and contract. Per-tenant and legacy stores cannot be
 combined in one package. A legacy image retains its single-application
-route restriction and separate health deployment.
+route restriction.
 
-Per-tenant ingress checks readiness through its resident host and each
-tenant's signed provider. Existing production resource limits, external
+Both deployment forms check readiness through the resident host and the
+configured signed store providers. This gives each provider one owner of
+its exclusive resource handles. Existing production resource limits, external
 store requirement, secret projections, pinned Linux executables and base
 image checks remain in force.
 
