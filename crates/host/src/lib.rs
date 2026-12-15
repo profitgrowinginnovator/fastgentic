@@ -69,7 +69,16 @@ struct Identity {
 struct Authorization {
     route: String,
     contract: String,
+    #[serde(default)]
+    accept_oidc_assertion: bool,
 }
+struct BearerBinding<'a> {
+    name: &'a str,
+    identity: &'a Identity,
+    assertion: Option<&'a str>,
+    expiry: Option<tokio::time::Instant>,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct GrantDecision {
@@ -213,6 +222,14 @@ impl ResidentHost {
             }
         }
         for identity in deployment.identities.values() {
+            if identity
+                .authorization
+                .as_ref()
+                .is_some_and(|binding| binding.accept_oidc_assertion)
+                && (identity.bearer_sha256.is_some() || identity.expires_unix_ms.is_some())
+            {
+                return Err("OIDC assertion bindings cannot provision a static bearer".into());
+            }
             if let Some(binding) = &identity.authorization
                 && !deployment
                     .routes
@@ -276,7 +293,16 @@ impl ResidentHost {
             .identities
             .get(identity)
             .ok_or("unknown authenticated identity")?;
-        let (principal, actor_expiry) = authenticate(&self.kernel, identity).await?;
+        self.dispatch_identity(identity, None, operation).await
+    }
+
+    async fn dispatch_identity(
+        &self,
+        identity: &Identity,
+        assertion: Option<&str>,
+        operation: HostOperation,
+    ) -> Result<Vec<u8>, String> {
+        let (principal, actor_expiry) = authenticate(&self.kernel, identity, assertion).await?;
         let store_config = if self.deployment.execution_stores.is_empty() {
             self.deployment.execution_store.as_ref()
         } else {
@@ -313,7 +339,7 @@ impl ResidentHost {
             .identities
             .get(&config.identity)
             .ok_or("missing execution store identity")?;
-        let (principal, expiry) = authenticate(&self.kernel, service).await?;
+        let (principal, expiry) = authenticate(&self.kernel, service, None).await?;
         if principal.tenant != tenant {
             return Err("execution store tenant mismatch".into());
         }
@@ -338,12 +364,20 @@ impl ResidentHost {
             let Ok((binding, expiry)) = self.store_binding(config, tenant).await else {
                 return Some(false);
             };
-            let check = self.kernel.require_ready_store(&binding);
-            let ready = match expiry {
-                Some(expiry) => matches!(tokio::time::timeout_at(expiry, check).await, Ok(Ok(()))),
-                None => check.await.is_ok(),
+            let check = async {
+                self.kernel
+                    .require_ready_store(&binding)
+                    .await
+                    .map_err(|error| format!("{error:?}"))
             };
-            if !ready {
+            let result = match expiry {
+                Some(expiry) => tokio::time::timeout_at(expiry, check)
+                    .await
+                    .unwrap_or(Err("Timeout".to_owned())),
+                None => check.await,
+            };
+            if let Err(error) = result {
+                eprintln!("{}", json!({"event":"gateway-store-unready","code":error}));
                 return Some(false);
             }
         }
@@ -352,32 +386,136 @@ impl ResidentHost {
 
     /// Authenticate a request bearer token against operator-provisioned token
     /// digests, then run the same per-request provider authorization used by
-    /// the CLI. Raw bearer values are never stored in the deployment or sent
-    /// to a guest. A configured revocation file is read for every request so
+    /// the CLI. An opted-in signed identity verifier may exchange an incoming
+    /// OIDC assertion for a request grant. A revocation file is read per request so
     /// operators can revoke a token without restarting the resident host.
     pub async fn dispatch_bearer(
         &self,
         bearer: &str,
+        identity_hint: Option<&str>,
         operation: HostOperation,
     ) -> Result<Vec<u8>, String> {
-        let identity = self.identity_for_bearer(bearer)?;
-        self.dispatch(&identity, operation).await
+        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let action = match &operation {
+            HostOperation::Run { .. } => "invoke",
+            HostOperation::Resume { .. } => "resume",
+            HostOperation::Status { .. } => "status",
+            HostOperation::Deliver { .. } => "deliver",
+            HostOperation::Cancel { .. } => "cancel",
+        };
+        let dispatch = self.dispatch_identity(binding.identity, binding.assertion, operation);
+        let result = if let Some(expiry) = binding.expiry {
+            tokio::time::timeout_at(expiry, dispatch)
+                .await
+                .unwrap_or_else(|_| Err("bearer token expired".to_owned()))
+        } else {
+            dispatch.await
+        };
+        eprintln!(
+            "{}",
+            json!({
+                "event": "gateway-operation",
+                "identity": hex::encode(Sha256::digest(binding.name.as_bytes())),
+                "action": action,
+                "outcome": if result.is_ok() { "receipt" } else { "rejected" }
+            })
+        );
+        result
     }
 
-    fn identity_for_bearer(&self, bearer: &str) -> Result<String, String> {
+    /// Filter the operator's public aliases using the same verified scopes as dispatch.
+    pub async fn discover_bearer(
+        &self,
+        bearer: &str,
+        identity_hint: Option<&str>,
+        public: &BTreeMap<String, (String, String)>,
+    ) -> Result<BTreeSet<String>, String> {
+        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let discover = self.discover(binding.identity, binding.assertion, public);
+        if let Some(expiry) = binding.expiry {
+            tokio::time::timeout_at(expiry, discover)
+                .await
+                .map_err(|_| "bearer token expired".to_owned())?
+        } else {
+            discover.await
+        }
+    }
+
+    async fn discover(
+        &self,
+        identity: &Identity,
+        assertion: Option<&str>,
+        public: &BTreeMap<String, (String, String)>,
+    ) -> Result<BTreeSet<String>, String> {
+        let (principal, grant_expiry) = authenticate(&self.kernel, identity, assertion).await?;
+        if !self.deployment.execution_stores.is_empty()
+            && !self
+                .deployment
+                .execution_stores
+                .contains_key(&principal.tenant)
+        {
+            return Err("missing execution store for tenant".into());
+        }
+        let mut available = BTreeSet::new();
+        for (alias, (route, contract)) in public {
+            if self
+                .kernel
+                .application_available(&principal, route, contract)
+                .await
+            {
+                available.insert(alias.clone());
+            }
+        }
+        if grant_expiry.is_some_and(|expiry| tokio::time::Instant::now() >= expiry) {
+            return Err("identity grant expired".into());
+        }
+        Ok(available)
+    }
+
+    fn check_bearer(&self, bearer: &str, digest: &str) -> Result<(), String> {
         if !(16..=8192).contains(&bearer.len())
             || !bearer.bytes().all(|byte| byte.is_ascii_graphic())
         {
             return Err("invalid bearer token".into());
         }
-        let digest = hex::encode(Sha256::digest(bearer.as_bytes()));
         if let Some(path) = &self.revocation_file {
             let revoked: BTreeSet<String> = serde_json::from_slice(&read(path, 1_048_576)?)
                 .map_err(|_| "invalid revocation list")?;
-            if revoked.len() > 4096 || revoked.contains(&digest) {
+            if revoked.len() > 4096 || revoked.contains(digest) {
                 return Err("bearer token revoked".into());
             }
         }
+        Ok(())
+    }
+
+    fn bearer_binding<'a>(
+        &'a self,
+        bearer: &'a str,
+        identity_hint: Option<&str>,
+    ) -> Result<BearerBinding<'a>, String> {
+        let digest = hex::encode(Sha256::digest(bearer.as_bytes()));
+        self.check_bearer(bearer, &digest)?;
+        if let Some(hint) = identity_hint {
+            let (name, identity) = self
+                .deployment
+                .identities
+                .get_key_value(hint)
+                .filter(|(_, identity)| {
+                    !identity.revoked
+                        && identity
+                            .authorization
+                            .as_ref()
+                            .is_some_and(|authorization| authorization.accept_oidc_assertion)
+                })
+                .ok_or("invalid bearer token binding")?;
+            return Ok(BearerBinding {
+                name,
+                identity,
+                assertion: Some(bearer),
+                expiry: None,
+            });
+        }
+        let admitted_at = tokio::time::Instant::now();
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|_| "invalid clock")?
@@ -389,17 +527,25 @@ impl ResidentHost {
             };
             if identity.revoked
                 || identity.bearer_sha256.as_deref() != Some(digest.as_str())
-                || expires <= now as u64
+                || u128::from(expires) <= now
             {
                 continue;
             }
-            if matched.replace(name).is_some() {
+            if matched.replace((name.as_str(), expires)).is_some() {
                 return Err("ambiguous bearer identity".into());
             }
         }
-        matched
-            .cloned()
-            .ok_or_else(|| "invalid bearer token".into())
+        let (name, expires) = matched.ok_or("invalid bearer token")?;
+        let remaining = expires - now as u64;
+        let expiry = admitted_at
+            .checked_add(std::time::Duration::from_millis(remaining))
+            .ok_or("invalid bearer token expiry")?;
+        Ok(BearerBinding {
+            name,
+            identity: &self.deployment.identities[name],
+            assertion: None,
+            expiry: Some(expiry),
+        })
     }
 
     async fn execute(
@@ -673,6 +819,7 @@ fn worker_id() -> String {
 async fn authenticate(
     kernel: &Kernel,
     identity: &Identity,
+    assertion: Option<&str>,
 ) -> Result<(Principal, Option<tokio::time::Instant>), String> {
     let mut principal = Principal {
         tenant: identity.tenant.clone(),
@@ -687,8 +834,12 @@ async fn authenticate(
         actor: principal.actor.clone(),
         scopes: [format!("invoke:{}", auth.route), "identity:validate".into()].into(),
     };
-    let request = serde_json::to_vec(&json!({"op":"authorize","scopes":principal.scopes}))
-        .map_err(|_| "bad scope request")?;
+    let request = if let Some(assertion) = assertion {
+        json!({"op":"exchange","scopes":principal.scopes,"assertion":assertion})
+    } else {
+        json!({"op":"authorize","scopes":principal.scopes})
+    };
+    let request = serde_json::to_vec(&request).map_err(|_| "bad scope request")?;
     let reply = kernel
         .invoke(
             verifier,
@@ -766,8 +917,8 @@ mod tests {
             expires_unix_ms: Some(u64::MAX),
             revoked: false,
         });
-        assert_eq!(h.identity_for_bearer(token).unwrap(), "user");
-        assert!(h.identity_for_bearer("wrong-token-1234").is_err());
+        assert_eq!(h.bearer_binding(token, None).unwrap().name, "user");
+        assert!(h.bearer_binding("wrong-token-1234", None).is_err());
     }
 
     #[test]
@@ -783,10 +934,10 @@ mod tests {
             expires_unix_ms: Some(0),
             revoked: false,
         };
-        assert!(host(identity.clone()).identity_for_bearer(token).is_err());
+        assert!(host(identity.clone()).bearer_binding(token, None).is_err());
         identity.expires_unix_ms = Some(u64::MAX);
         identity.revoked = true;
-        assert!(host(identity).identity_for_bearer(token).is_err());
+        assert!(host(identity).bearer_binding(token, None).is_err());
     }
 
     #[tokio::test]

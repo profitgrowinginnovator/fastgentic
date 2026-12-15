@@ -33,7 +33,17 @@ Provide execution limits and resource policy in the deployment. Give the store i
 
 From the configured project, generate the context with `fastgentic package application.wasm --target cloud-run -o image`. Inspect the plan with `fastgentic deploy application.wasm --target gcp --dry-run`. Both commands verify signed components and run without cloud credentials.
 
-For an approved live change, the same deploy command with `--yes` invokes Docker Buildx and calls Google APIs directly. Run inside the private ingress network, with Google Application Default Credentials, Docker buildx and permission to obtain an audience-bound ID token. The candidate returns its revision, tagged endpoint and immutable image digest after the smoke invocation. Each service maps callers admitted by Cloud Run IAM to one configured application principal. Isolate distinct authorities in separate services.
+For an approved live change, the same deploy command with `--yes` invokes Docker Buildx and calls Google APIs directly. Run inside the private ingress network, with Google Application Default Credentials, Docker buildx and permission to obtain an audience-bound ID token. The candidate returns its revision, tagged endpoint and immutable image digest after the smoke invocation. Cloud Run IAM admits callers to the transport. Gateway credentials select
+independent application principals and tenant stores on the same service.
+Configure `FASTGENTIC_GATEWAY_BEARER_FILE` for the direct smoke caller and in
+the existing smoke job or execution dispatcher environment. The file contains
+the current gateway bearer as bytes with no trailing newline. Give the
+caller access only to its own secret and scopes. The job and direct smoke
+send the Cloud Run ID token in `X-Serverless-Authorization` and the
+application credential in `Authorization`. For a signed OIDC verifier,
+set `FASTGENTIC_GATEWAY_IDENTITY` to its configured gateway identity name.
+Refresh that assertion through its issuer and replace the mounted credential
+through the existing secret-delivery mechanism.
 
 Use `fastgentic status --target gcp` to read the latest ready revision, and `fastgentic logs --target gcp` for timestamp, severity, revision and HTTP status. Rollback takes an exact revision name. Inspect `fastgentic rollback --revision REVISION --dry-run` first. Executing with `--yes` requires ready revisions of the same service and compatible schema labels. Keep an earlier ready revision and its image digest for the rollback window.
 

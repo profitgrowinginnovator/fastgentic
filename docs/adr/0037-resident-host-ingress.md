@@ -56,3 +56,31 @@ error. This read uses the same tenant, actor and route checks as resume.
 existing revision-checked durable cancellation operation and requires its
 existing route-specific cancellation scope. Status and cancellation return
 JSON receipts.
+
+`GET /capabilities` exposes public aliases filtered by the current
+authenticated principal. It uses the same signed application admission
+checks as durable invocation, including verified version, tenant, scope
+and contract. It returns alias names only and executes no application step.
+Authenticated operation receipts and admission failures after bearer
+resolution produce structured events on stderr with a digest of the
+configured identity name. Credentials, execution payloads and raw provider
+errors are excluded. The deployment log sink owns storage and retention.
+
+## OIDC assertion exchange
+
+An identity with `authorization.accept_oidc_assertion` binds a signed
+infrastructure verifier and cannot also configure a static bearer digest
+or static expiry. Clients send the public binding name as
+`Fastgentic-Identity` and their audience-bound assertion as the bearer.
+The name selects a verifier configuration and grants no authority.
+
+The gateway sends the assertion only to that signed verifier, using the
+existing identity contract with an explicit `exchange` operation. The
+Vault verifier uses its protected subject session for TLS introspection,
+then checks the issuer, audience, subject, tenant, actor, expiry and grant
+ceiling. The returned per-request grant expires at the earlier of the
+assertion or the issuer session. A replacement assertion for the same
+binding can be exchanged without restarting the gateway or changing any
+signed business release. The issuer controls renewal and revocation. The
+gateway retains neither assertions nor refresh credentials, and repeats
+exchange during each request and streamed continuation.

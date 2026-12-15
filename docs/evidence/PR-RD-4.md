@@ -318,3 +318,11 @@ The subsequent revision adds stale-cursor protection, execution status and
 revision-checked cancellation. Their signed HTTP qualification is reported
 separately. See the [resident host ADR](../adr/0037-resident-host-ingress.md)
 for the receipt contract.
+
+The signed HTTP test passed on `c4b190e` in 243.10 s. A foreign
+tenant could neither read nor cancel the target execution. Its owner could
+read the unchanged runnable receipt and cancel at its current revision.
+A stale resume was rejected. Under concurrent Linux cross-build load, the
+same 20-request replay measurement was p50 193.56 ms and p95 347.13 ms,
+with resident RSS 63120 KiB. These debug samples vary with build load and
+process memory pressure. A controlled release-mode baseline remains open.

@@ -534,6 +534,25 @@ pub(super) async fn deploy(
     if !yes {
         return Err("inspect --dry-run and pass --yes to deploy".into());
     }
+    let gateway_credential = if g["smoke_job"].is_string() {
+        None
+    } else {
+        let path = std::env::var_os("FASTGENTIC_GATEWAY_BEARER_FILE")
+            .ok_or("configure the gateway bearer secret file")?;
+        let mut credential = String::new();
+        {
+            use std::io::Read;
+            std::fs::File::open(path)?
+                .take(8193)
+                .read_to_string(&mut credential)?;
+        }
+        if !(16..=8192).contains(&credential.len())
+            || !credential.bytes().all(|byte| byte.is_ascii_graphic())
+        {
+            return Err("invalid gateway bearer secret file".into());
+        }
+        Some(credential)
+    };
     let api = Api::new(project)?;
     let parent = format!("projects/{project}/locations/{region}");
     let resource = format!("{parent}/services/{service}");
@@ -738,15 +757,23 @@ pub(super) async fn deploy(
             return Err("configure a bound smoke_invoker service account".into());
         }
         let id=api.request(Method::POST,format!("https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{caller}:generateIdToken"),Some(json!({"audience":aud,"includeEmail":true}))).await?;
-        let mut response = api
+        let fingerprint =
+            fastgentic_kernel::artifact::digest(&serde_json::to_vec(&(ready, &smoke["input"]))?);
+        let mut request = api
             .http
             .post(format!("{dest}/invoke/{alias}"))
             .timeout(Duration::from_secs(200))
-            .bearer_auth(string(&id, "token")?)
-            .json(&smoke["input"])
-            .send()
-            .await?
-            .error_for_status()?;
+            .header(
+                "X-Serverless-Authorization",
+                format!("Bearer {}", string(&id, "token")?),
+            )
+            .bearer_auth(gateway_credential.ok_or("missing direct smoke credential")?)
+            .header("idempotency-key", format!("cloud-smoke-{fingerprint}"))
+            .json(&smoke["input"]);
+        if let Ok(identity) = std::env::var("FASTGENTIC_GATEWAY_IDENTITY") {
+            request = request.header("Fastgentic-Identity", identity);
+        }
+        let mut response = request.send().await?.error_for_status()?;
         let mut data = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             if data.len() + chunk.len() > 65536 {

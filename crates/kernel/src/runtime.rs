@@ -378,6 +378,18 @@ impl Kernel {
         self.call(context, 0, cancel, route, contract, input, None, None)
             .await
     }
+    /// Check whether this principal may invoke the current signed application.
+    pub async fn application_available(
+        &self,
+        principal: &Principal,
+        route: &str,
+        contract: &str,
+    ) -> bool {
+        self.application_manifest(principal, route, contract)
+            .await
+            .is_ok()
+    }
+
     pub(crate) async fn application_manifest(
         &self,
         principal: &Principal,

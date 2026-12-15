@@ -56,6 +56,18 @@ fn ready_ids(output: &[u8]) -> Result<Vec<&str>> {
     }
     Ok(rows)
 }
+fn gateway_bearer(path: std::ffi::OsString) -> Result<String> {
+    use std::io::Read;
+    let mut value = String::new();
+    std::fs::File::open(path)?
+        .take(8193)
+        .read_to_string(&mut value)?;
+    if !(16..=8192).contains(&value.len()) || !value.bytes().all(|byte| byte.is_ascii_graphic()) {
+        return Err("invalid gateway bearer secret file".into());
+    }
+    Ok(value)
+}
+
 struct Job {
     api: Client,
     metadata: Client,
@@ -96,17 +108,20 @@ impl Job {
     async fn call(&self, url: &str, aud: &str, path: &str, body: Value) -> Result<Value> {
         let token = self.token(audience(aud)?).await?;
         let request_digest = hex::encode(Sha256::digest(serde_json::to_vec(&body)?));
-        Ok(serde_json::from_slice(
-            &read(
-                self.api
-                    .post(format!("{}{path}", audience(url)?))
-                    .bearer_auth(token)
-                    .header("idempotency-key", format!("cloud-job-{request_digest}"))
-                    .json(&body),
-                65536,
-            )
-            .await?,
-        )?)
+        let file = std::env::var_os("FASTGENTIC_GATEWAY_BEARER_FILE")
+            .ok_or("configure the gateway bearer secret file")?;
+        let credential = gateway_bearer(file)?;
+        let mut request = self
+            .api
+            .post(format!("{}{path}", audience(url)?))
+            .header("X-Serverless-Authorization", format!("Bearer {token}"))
+            .bearer_auth(credential)
+            .header("idempotency-key", format!("cloud-job-{request_digest}"))
+            .json(&body);
+        if let Ok(identity) = std::env::var("FASTGENTIC_GATEWAY_IDENTITY") {
+            request = request.header("Fastgentic-Identity", identity);
+        }
+        Ok(serde_json::from_slice(&read(request, 65536).await?)?)
     }
     async fn tick(&self, url: &str) -> Result<usize> {
         let raw = timeout(

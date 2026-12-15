@@ -225,6 +225,21 @@ async fn signed_resident_http_replay_isolation_and_restart() {
         gateway.request("GET", "/health", "", "", "").await,
         (200, json!({"ready":true}))
     );
+    assert_eq!(
+        gateway.request("GET", "/capabilities", ACME, "", "").await,
+        (200, json!({"capabilities":["greet"]}))
+    );
+    assert_eq!(
+        gateway.request("GET", "/capabilities", OTHER, "", "").await,
+        (200, json!({"capabilities":["echo"]}))
+    );
+    assert_eq!(
+        gateway
+            .request("GET", "/capabilities", EXPIRED, "", "")
+            .await
+            .0,
+        401
+    );
     let greet = r#"{"text":"Ada"}"#;
     let checkpoint = r#"{"test":"checkpoint"}"#;
     let (greeting, waiting) = tokio::join!(

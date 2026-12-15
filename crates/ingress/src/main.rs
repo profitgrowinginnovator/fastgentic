@@ -97,13 +97,37 @@ fn secret(path: &str) -> Result<&Path> {
     Ok(rel)
 }
 fn bearer_token(headers: &hyper::HeaderMap) -> Option<String> {
-    let value = headers.get("authorization")?.to_str().ok()?;
+    let values = headers.get_all("authorization");
+    let mut values = values.iter();
+    let value = values.next()?.to_str().ok()?;
+    if values.next().is_some() {
+        return None;
+    }
     let (scheme, token) = value.split_once(char::is_whitespace)?;
     (scheme.eq_ignore_ascii_case("bearer")
-        && !token.is_empty()
+        && (16..=8192).contains(&token.len())
         && token.bytes().all(|byte| byte.is_ascii_graphic()))
     .then(|| token.to_owned())
 }
+fn identity_hint(headers: &hyper::HeaderMap) -> Result<Option<String>> {
+    let values = headers.get_all("fastgentic-identity");
+    let mut values = values.iter();
+    let Some(value) = values.next() else {
+        return Ok(None);
+    };
+    let invalid = "invalid identity hint";
+    let hint = value.to_str().map_err(|_| invalid)?;
+    if values.next().is_some()
+        || !(1..=128).contains(&hint.len())
+        || !hint
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+    {
+        return Err(invalid.into());
+    }
+    Ok(Some(hint.to_owned()))
+}
+
 impl Service {
     async fn prepare(root: PathBuf) -> Result<Self> {
         let read = |n| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(n))?)?) };
@@ -295,8 +319,29 @@ impl Service {
         permit: OwnedSemaphorePermit,
     ) -> Result<Response<GatewayBody>> {
         let path = req.uri().path().to_owned();
+        let identity = identity_hint(req.headers())?;
         if req.uri().query().is_some() {
             return Ok(json_response(404, json!({})));
+        }
+        if req.method() == "GET" && path == "/capabilities" {
+            let bearer = bearer_token(req.headers()).ok_or("missing bearer authentication")?;
+            if !self.allow_request(&bearer).await {
+                return Err("rate limit exceeded".into());
+            }
+            let public = serde_json::from_value(self.public["routes"].clone())?;
+            return Ok(
+                match timeout(
+                    EXECUTION_DEADLINE,
+                    self.host
+                        .discover_bearer(&bearer, identity.as_deref(), &public),
+                )
+                .await
+                {
+                    Ok(Ok(aliases)) => json_response(200, json!({"capabilities": aliases})),
+                    Ok(Err(_)) => json_response(401, json!({"error":"authentication denied"})),
+                    Err(_) => json_response(504, json!({"error":"discovery deadline exceeded"})),
+                },
+            );
         }
         if req.method() == "GET" {
             let (status, output) = match path.as_str() {
@@ -402,7 +447,13 @@ impl Service {
             return Ok(json_response(404, json!({})));
         };
         let deadline = tokio::time::Instant::now() + EXECUTION_DEADLINE;
-        match timeout_at(deadline, self.host.dispatch_bearer(&bearer, operation)).await {
+        match timeout_at(
+            deadline,
+            self.host
+                .dispatch_bearer(&bearer, identity.as_deref(), operation),
+        )
+        .await
+        {
             Err(_) => Ok(json_response(
                 504,
                 json!({"error":"execution deadline exceeded"}),
@@ -410,7 +461,7 @@ impl Service {
             Ok(Ok(output)) => {
                 let receipt = serde_json::from_slice(&output)?;
                 if stream_requested && !matches!(path.as_str(), "/cancel" | "/status") {
-                    Ok(self.stream_receipts(receipt, bearer, deadline, permit))
+                    Ok(self.stream_receipts(receipt, bearer, identity, deadline, permit))
                 } else {
                     Ok(json_response(200, receipt))
                 }
@@ -423,6 +474,7 @@ impl Service {
         self: Arc<Self>,
         receipt: Value,
         bearer: String,
+        identity: Option<String>,
         deadline: tokio::time::Instant,
         permit: OwnedSemaphorePermit,
     ) -> Response<GatewayBody> {
@@ -432,15 +484,27 @@ impl Service {
         let next = runnable_cursor(&receipt);
         let first = stream::once(async move { receipt_frame(&receipt) });
         let subsequent = stream::unfold(
-            (self, bearer, next, MAX_STREAM_RECEIPTS - 1, permit),
-            move |(service, bearer, next, remaining, permit)| async move {
+            (
+                self,
+                bearer,
+                identity,
+                next,
+                MAX_STREAM_RECEIPTS - 1,
+                permit,
+            ),
+            move |(service, bearer, identity, next, remaining, permit)| async move {
                 let (execution, revision) = next.filter(|_| remaining > 0)?;
                 let operation = HostOperation::Resume {
                     execution,
                     expected_revision: Some(revision),
                 };
-                let result =
-                    timeout_at(deadline, service.host.dispatch_bearer(&bearer, operation)).await;
+                let result = timeout_at(
+                    deadline,
+                    service
+                        .host
+                        .dispatch_bearer(&bearer, identity.as_deref(), operation),
+                )
+                .await;
                 let (value, next) = match result {
                     Ok(Ok(bytes)) => match serde_json::from_slice(&bytes) {
                         Ok(receipt) => {
@@ -454,7 +518,7 @@ impl Service {
                 };
                 Some((
                     receipt_frame(&value),
-                    (service, bearer, next, remaining - 1, permit),
+                    (service, bearer, identity, next, remaining - 1, permit),
                 ))
             },
         );
@@ -554,14 +618,14 @@ mod tests {
             headers
         };
         assert_eq!(
-            bearer_token(&headers("Bearer abc123")),
-            Some("abc123".into())
+            bearer_token(&headers("Bearer synthetic-token-123")),
+            Some("synthetic-token-123".into())
         );
         assert_eq!(
-            bearer_token(&headers("bEaReR abc123")),
-            Some("abc123".into())
+            bearer_token(&headers("bEaReR synthetic-token-123")),
+            Some("synthetic-token-123".into())
         );
-        assert!(bearer_token(&headers("Basic abc123")).is_none());
+        assert!(bearer_token(&headers("Basic synthetic-token-123")).is_none());
         assert!(bearer_token(&headers("Bearer")).is_none());
         assert!(bearer_token(&headers("Bearer a b")).is_none());
     }

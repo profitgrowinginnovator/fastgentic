@@ -24,6 +24,29 @@ fn validate_identity(identity: &Value) -> Result<()> {
             "revoked",
         ],
     )?;
+    if let Some(authorization) = identity
+        .get("authorization")
+        .filter(|value| !value.is_null())
+    {
+        keys(
+            authorization,
+            &["route", "contract", "accept_oidc_assertion"],
+        )?;
+        string(authorization, "route")?;
+        string(authorization, "contract")?;
+        if authorization
+            .get("accept_oidc_assertion")
+            .is_some_and(|value| !value.is_boolean())
+        {
+            return Err("invalid OIDC assertion binding".into());
+        }
+        if authorization["accept_oidc_assertion"] == true
+            && (identity.get("bearer_sha256").is_some()
+                || identity.get("expires_unix_ms").is_some())
+        {
+            return Err("OIDC assertion bindings cannot provision a static bearer".into());
+        }
+    }
     if let Some(digest) = identity.get("bearer_sha256") {
         if digest.as_str().is_none_or(|digest| {
             digest.len() != 64
