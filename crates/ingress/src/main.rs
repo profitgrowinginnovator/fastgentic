@@ -30,7 +30,7 @@ struct Service {
     config: Value,
     public: Value,
     host: ResidentHost,
-    health_host: ResidentHost,
+    health_host: Option<ResidentHost>,
     health_request: Vec<u8>,
     concurrency: Arc<Semaphore>,
     rate: Arc<Mutex<RateState>>,
@@ -125,7 +125,18 @@ impl Service {
             }
             opts.open(dst)?.write_all(&v)?;
         }
-        for n in ["deployment.json", "health-deployment.json"] {
+        let tenant_stores = config["execution_stores"]
+            .as_object()
+            .is_some_and(|stores| !stores.is_empty());
+        let deployments = if tenant_stores {
+            &["deployment.json"][..]
+        } else {
+            &["deployment.json", "health-deployment.json"][..]
+        };
+        for &n in deployments {
+            if !inventory.contains_key(n) {
+                return Err("deployment is absent from image inventory".into());
+            }
             let mut cfg = read(n)?;
             for r in cfg["routes"]
                 .as_object_mut()
@@ -155,9 +166,15 @@ impl Service {
         let host = ResidentHost::load(&active.path().join("deployment.json"))
             .await
             .map_err(|error| format!("deployment host initialization failed: {error}"))?;
-        let health_host = ResidentHost::load(&active.path().join("health-deployment.json"))
-            .await
-            .map_err(|error| format!("health host initialization failed: {error}"))?;
+        let health_host = if tenant_stores {
+            None
+        } else {
+            Some(
+                ResidentHost::load(&active.path().join("health-deployment.json"))
+                    .await
+                    .map_err(|error| format!("health host initialization failed: {error}"))?,
+            )
+        };
         let max_concurrency = config["gateway"]["max_concurrency"].as_u64().unwrap_or(32);
         if !(1..=256).contains(&max_concurrency) {
             return Err("invalid gateway concurrency limit".into());
@@ -205,12 +222,15 @@ impl Service {
             Ok(None) => {}
             Err(_) => return false,
         }
+        let Some(health_host) = &self.health_host else {
+            return false;
+        };
         let store = &self.config["execution_store"];
         let check = async {
             let v: Value = serde_json::from_slice(
                 &timeout(
                     Duration::from_secs(120),
-                    self.health_host.dispatch(
+                    health_host.dispatch(
                         text(store, "identity")?,
                         HostOperation::Run {
                             route: text(store, "route")?.into(),

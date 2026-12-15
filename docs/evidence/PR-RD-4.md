@@ -255,3 +255,47 @@ production image packager still selects public routes from a single input
 application and requires its existing qualified external durable-store
 profile. A signed multi-application image and independent review remain
 open.
+
+### Multi-application image and process restart
+
+The native CLI staged a Cloud Run build context offline with signed greeting
+and echo application routes, two separately signed provider routes with the
+qualified PostgreSQL profile digest `ab611cc85c019eec24f5a5a1a449daa0ff13319aaae8c2aaac95d1c13fbb0ce3`,
+and two tenant-specific store bindings. Both explicit public aliases and
+all staged file hashes matched the generated inventory. The context release
+stamp was `4a3bd8fb7269f2667066e355a5801298897b235054b9043f67502ec489d38cdf`.
+A negative packaging attempt redirected the second tenant to the first
+tenant's binding. It was rejected before creating an output directory.
+The single-store compatibility case staged its legacy health deployment
+and all inventory hashes matched.
+
+Commands used the local Rust 1.97.0 CLI and
+`fastgentic package greet.wasm --target cloud-run -o <context>`.
+The context contains retained pinned Linux binaries, with synthetic
+operations roots and no real cloud credentials. Staging does not qualify
+those binaries against a live PostgreSQL service. No image was deployed.
+
+The loopback fixture test now runs the resident handler in a child process,
+kills it after writing a durable checkpoint and receipt, and starts a new
+child against the same tenant databases. The new process returned the
+original replay receipt and completed the checkpoint. Both tenants, signed
+store readiness, concurrent requests, route denial, expiry, revocation,
+cross-tenant denial and replay-conflict tests passed in 153.64s including
+both cold starts. The harness uses signed WASI P3 fixtures and actual HTTP
+requests with synthetic credentials. It bypasses the production image
+startup and secret projection.
+
+```sh
+FASTGENTIC_RD4_FIXTURE_DIR=/path/to/rd4-signed-http-fixture \
+  cargo test --offline --locked -p fastgentic-ingress \
+  --features fastgentic-ingress/cloud-jobs --bin fastgentic-ingress \
+  signed_resident_http_replay_isolation_and_restart -- --ignored
+```
+
+The local CLI, host and ingress suite passed 23 CLI unit tests, two Travel
+unit tests, five CLI integration tests, and seven host and ingress unit
+tests. The signed loopback test ran separately. Formatting, Clippy,
+native architecture, vendored WIT and constitution checks passed.
+Streaming, production identity exchange, live deployed image qualification,
+audit retention, a measured warm performance baseline and independent
+review remain open.

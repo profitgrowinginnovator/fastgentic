@@ -18,6 +18,15 @@ Place a `gcp` object in fastgentic.json. The executable configuration example is
 | smoke_invoker, smoke | Internal caller with invoker access, capability, input and expected result |
 | state_schema | Persistent execution-store schema version (currently 1) |
 
+For offline packaging of a multi-application gateway, use a nonempty
+`execution_stores` map keyed by tenant instead of `execution_store`. Give each
+binding a tenant-matched service identity and a transport for the pinned
+external PostgreSQL profile. List each public application route explicitly
+in `gcp.public`. At least one route must point to the input artifact. The
+packager verifies the signed routes and excludes infrastructure routes
+from the public map. The legacy single-store image continues to take its
+public routes from the input artifact alone.
+
 Provide execution limits and resource policy in the deployment. Give the store its own principal and TLS-enabled PostgreSQL binding. Restrict the smoke caller to the service. Restrict the runtime service account to the configured secret versions and network access. The build identity needs access to push to the selected repository and deploy as the runtime identity. The read-only inventory uses Cloud Run, Artifact Registry, IAM and Cloud Scheduler list access.
 
 ## Plan and operate

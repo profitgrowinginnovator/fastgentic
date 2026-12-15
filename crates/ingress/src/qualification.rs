@@ -3,7 +3,7 @@ use super::*;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::{TcpListener, TcpStream},
-    task::JoinHandle,
+    process::{Child, Command},
 };
 
 const ACME: &str = "synthetic-acme-bearer";
@@ -12,62 +12,42 @@ const EXPIRED: &str = "synthetic-expired-bearer";
 
 struct Gateway {
     address: std::net::SocketAddr,
-    server: JoinHandle<()>,
+    child: Child,
 }
 
 impl Gateway {
     async fn start(deployment: &Path) -> Self {
-        let service = Arc::new(Service {
-            _active: tempfile::tempdir().unwrap(),
-            config: json!({}),
-            public: json!({"routes":{
-                "greet":["greet","example.text@1"],
-                "echo":["echo","example.echo@1"]
-            }}),
-            host: ResidentHost::load(deployment).await.unwrap(),
-            health_host: ResidentHost::load(&deployment.with_file_name("empty.json"))
-                .await
-                .unwrap(),
-            health_request: Vec::new(),
-            concurrency: Arc::new(Semaphore::new(8)),
-            rate: Arc::new(Mutex::new(RateState {
-                window: Instant::now(),
-                counts: BTreeMap::new(),
-                max_per_second: 32,
-            })),
-        });
-        let endpoint = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = endpoint.local_addr().unwrap();
-        let server = tokio::spawn(async move {
-            let mut connections = JoinSet::new();
+        let ready = tempfile::NamedTempFile::new_in(deployment.parent().unwrap()).unwrap();
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "qualification::resident_gateway_child",
+                "--exact",
+                "--ignored",
+                "--nocapture",
+            ])
+            .env("FASTGENTIC_RD4_CHILD_DEPLOYMENT", deployment)
+            .env("FASTGENTIC_RD4_CHILD_READY", ready.path())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let address = timeout(Duration::from_secs(180), async {
             loop {
-                tokio::select! {
-                    socket = endpoint.accept() => {
-                        let (stream, _) = socket.unwrap();
-                        let service = service.clone();
-                        connections.spawn(async move {
-                            http1::Builder::new()
-                                .keep_alive(false)
-                                .serve_connection(
-                                    TokioIo::new(stream),
-                                    service_fn(move |request| service.clone().reply(request)),
-                                )
-                                .await
-                                .unwrap();
-                        });
-                    }
-                    result = connections.join_next(), if !connections.is_empty() => {
-                        result.unwrap().unwrap();
-                    }
+                if let Some(status) = child.try_wait().unwrap() {
+                    panic!("gateway exited before readiness: {status}");
                 }
+                if let Ok(address) = fs::read_to_string(ready.path()).unwrap().parse() {
+                    break address;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
             }
-        });
-        Self { address, server }
+        })
+        .await
+        .expect("gateway startup deadline");
+        Self { address, child }
     }
 
-    async fn stop(self) {
-        self.server.abort();
-        assert!(self.server.await.unwrap_err().is_cancelled());
+    async fn stop(mut self) {
+        self.child.kill().await.unwrap();
     }
 
     async fn post(&self, path: &str, bearer: &str, key: &str, body: &str) -> (u16, Value) {
@@ -101,6 +81,60 @@ impl Gateway {
     }
 }
 
+#[tokio::test]
+#[ignore = "child process of the resident gateway qualification"]
+async fn resident_gateway_child() {
+    let Some(deployment) = std::env::var_os("FASTGENTIC_RD4_CHILD_DEPLOYMENT").map(PathBuf::from)
+    else {
+        return;
+    };
+    let ready = PathBuf::from(std::env::var_os("FASTGENTIC_RD4_CHILD_READY").unwrap());
+    let service = Arc::new(Service {
+        _active: tempfile::tempdir_in(deployment.parent().unwrap()).unwrap(),
+        config: json!({}),
+        public: json!({"routes":{
+            "greet":["greet","example.text@1"],
+            "echo":["echo","example.echo@1"]
+        }}),
+        host: ResidentHost::load(&deployment).await.unwrap(),
+        health_host: None,
+        health_request: Vec::new(),
+        concurrency: Arc::new(Semaphore::new(8)),
+        rate: Arc::new(Mutex::new(RateState {
+            window: Instant::now(),
+            counts: BTreeMap::new(),
+            max_per_second: 32,
+        })),
+    });
+    let endpoint = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = endpoint.local_addr().unwrap();
+    fs::write(ready, address.to_string()).unwrap();
+    {
+        let mut connections = JoinSet::new();
+        loop {
+            tokio::select! {
+                socket = endpoint.accept() => {
+                    let (stream, _) = socket.unwrap();
+                    let service = service.clone();
+                    connections.spawn(async move {
+                        http1::Builder::new()
+                            .keep_alive(false)
+                            .serve_connection(
+                                TokioIo::new(stream),
+                                service_fn(move |request| service.clone().reply(request)),
+                            )
+                            .await
+                            .unwrap();
+                    });
+                }
+                result = connections.join_next(), if !connections.is_empty() => {
+                    result.unwrap().unwrap();
+                }
+            }
+        }
+    }
+}
+
 fn deployment(source: &Path, work: &Path) -> PathBuf {
     let mut config: Value =
         serde_json::from_slice(&fs::read(source.join("deployment.json")).unwrap()).unwrap();
@@ -126,11 +160,6 @@ fn deployment(source: &Path, work: &Path) -> PathBuf {
     config["identities"]["expired"] = expired;
     config["revocation_file"] = json!("revoked.json");
     fs::write(work.join("revoked.json"), "[]").unwrap();
-    fs::write(
-        work.join("empty.json"),
-        r#"{"trust_roots":{},"identities":{},"routes":{}}"#,
-    )
-    .unwrap();
     let path = work.join("deployment.json");
     fs::write(&path, serde_json::to_vec(&config).unwrap()).unwrap();
     path
@@ -138,7 +167,7 @@ fn deployment(source: &Path, work: &Path) -> PathBuf {
 
 #[tokio::test]
 #[ignore = "requires signed greeting, echo and two SQLite store bindings"]
-async fn signed_resident_http_replay_isolation_and_reload() {
+async fn signed_resident_http_replay_isolation_and_restart() {
     let source = PathBuf::from(std::env::var_os("FASTGENTIC_RD4_FIXTURE_DIR").unwrap())
         .canonicalize()
         .unwrap();

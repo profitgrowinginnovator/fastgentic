@@ -21,3 +21,20 @@ or an equivalent qualified identity exchange still an RD-4 acceptance item.
 The legacy one-shot CLI remains available during qualification. Independent
 review must cover tenant isolation, revocation and expiry, recovery, replay,
 and resource use before promoting the resident gateway.
+
+## Image boundary
+
+A deployment with a nonempty `execution_stores` map can publish explicitly
+mapped routes from multiple signed applications in one image. The CLI input
+artifact must still identify one public route in that image. The packager
+verifies each signed component and excludes infrastructure routes from the
+public map. Each store uses the existing qualified PostgreSQL profile pin.
+Its configured service identity and verified transport metadata must bind
+the same tenant, route and contract. Per-tenant and legacy stores cannot be
+combined in one package. A legacy image retains its single-application
+route restriction and separate health deployment.
+
+Per-tenant ingress checks readiness through its resident host and each
+tenant's signed provider. Existing production resource limits, external
+store requirement, secret projections, pinned Linux executables and base
+image checks remain in force.

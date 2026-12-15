@@ -98,6 +98,68 @@ fn linux_binary(g: &Value, name: &str, key: &str, lib: &Path, dest: &Path) -> Re
     fs::write(dest.join(name), b)?;
     Ok(hash)
 }
+struct StoreBindings {
+    legacy_route: Option<String>,
+    service_identities: BTreeSet<String>,
+    tenants: BTreeSet<String>,
+}
+
+fn store_bindings(cfg: &Value, parent: &Path, store_digest: &Value) -> Result<StoreBindings> {
+    let per_tenant = cfg
+        .get("execution_stores")
+        .map(|value| value.as_object().ok_or("invalid tenant store map"))
+        .transpose()?
+        .filter(|stores| !stores.is_empty());
+    let legacy = cfg.get("execution_store").filter(|store| !store.is_null());
+    let mut result = StoreBindings {
+        legacy_route: None,
+        service_identities: BTreeSet::new(),
+        tenants: BTreeSet::new(),
+    };
+    let mut validate = |store: &Value, tenant: Option<&str>| -> Result<String> {
+        keys(store, &["route", "contract", "identity", "policy_ref"])?;
+        let name = string(store, "route")?;
+        let route = &cfg["routes"][name];
+        if route["infrastructure"] != true
+            || !route["provider_transport"].is_object()
+            || *store_digest != digest(parent.join(string(route, "component")?))?
+        {
+            return Err("production requires the qualified external durable store".into());
+        }
+        let service = string(store, "identity")?;
+        let identity = cfg["identities"]
+            .get(service)
+            .ok_or("missing store service identity")?;
+        if let Some(tenant) = tenant {
+            let transport = &route["provider_transport"];
+            if identity["tenant"] != tenant
+                || transport["tenant"] != tenant
+                || transport["route"] != name
+                || string(transport, "contract")? != string(store, "contract")?
+                || transport["sha256"] != *store_digest
+            {
+                return Err(
+                    "store identity and qualified transport must bind the same tenant and route"
+                        .into(),
+                );
+            }
+        }
+        result.service_identities.insert(service.to_owned());
+        Ok(name.to_owned())
+    };
+    match (per_tenant, legacy) {
+        (Some(stores), None) => {
+            for (tenant, store) in stores {
+                validate(store, Some(tenant))?;
+                result.tenants.insert(tenant.to_owned());
+            }
+        }
+        (None, Some(store)) => result.legacy_route = Some(validate(store, None)?),
+        _ => return Err("configure either a legacy store or tenant-specific stores".into()),
+    }
+    Ok(result)
+}
+
 pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) -> Result<Value> {
     let app = app.canonicalize()?;
     let dep = Path::new(string(g, "deployment")?).canonicalize()?;
@@ -131,6 +193,7 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
             "routes",
             "identities",
             "execution_store",
+            "execution_stores",
             "trust_roots",
             "resource_policy",
             "execution_limits",
@@ -141,16 +204,8 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
             return Err("production resource limits required".into());
         }
     }
-    let store = cfg["execution_store"].clone();
-    let store_route = string(&store, "route")?;
-    let route = &cfg["routes"][store_route];
-    if route["infrastructure"] != true
-        || !route["provider_transport"].is_object()
-        || read(lib.join("profiles.json"))?["cloud"]["sha256"]
-            != digest(parent.join(string(route, "component")?))?
-    {
-        return Err("production requires the qualified external durable store".into());
-    }
+    let profiles = read(lib.join("profiles.json"))?;
+    let stores = store_bindings(&cfg, parent, &profiles["cloud"]["sha256"])?;
     for identity in cfg["identities"]
         .as_object()
         .ok_or("missing identities")?
@@ -159,8 +214,14 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
         validate_identity(identity)?;
     }
     let actor = string(g, "identity")?;
-    if cfg["identities"].get(actor).is_none() || store["identity"] == actor {
+    let actor_config = cfg["identities"]
+        .get(actor)
+        .ok_or("configure a separate application identity")?;
+    if stores.service_identities.contains(actor) {
         return Err("configure a separate application identity".into());
+    }
+    if stores.legacy_route.is_none() && !stores.tenants.contains(string(actor_config, "tenant")?) {
+        return Err("application identity requires a tenant store".into());
     }
     let base=g["runtime_base"].as_str().filter(|s|image_base(s)).ok_or("set runtime_base to a digest-pinned Python-free Linux base image and provide linux_ingress_sha256")?;
     let output = std::path::absolute(output)?;
@@ -177,6 +238,7 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
         .as_object()
         .filter(|p| !p.is_empty())
         .ok_or("missing public routes")?;
+    let mut anchor_is_public = false;
     for (name, r) in cfg["routes"].as_object_mut().ok_or("missing routes")? {
         keys(
             r,
@@ -203,12 +265,21 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
                 mounted.insert(path.to_owned());
             }
         }
-        if component == app {
-            for (alias, target) in public {
-                if target == name.as_str() {
-                    routes.insert(alias.clone(), json!([name, manifest.contract]));
-                }
+        for (alias, target) in public {
+            if target != name.as_str() {
+                continue;
             }
+            if r["infrastructure"] == true || !r["provider_transport"].is_null() {
+                return Err("infrastructure routes cannot be public".into());
+            }
+            if stores.legacy_route.is_some() && component != app {
+                return Err("legacy image public routes must use its input application".into());
+            }
+            if stores.legacy_route.is_none() && !stores.tenants.contains(&manifest.tenant) {
+                return Err("public application requires a store for its signed tenant".into());
+            }
+            anchor_is_public |= component == app;
+            routes.insert(alias.clone(), json!([name, manifest.contract]));
         }
         let filename = format!("{}.wasm", manifest.sha256);
         let envelope = format!("{name}.release.json");
@@ -219,7 +290,7 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
         r["component"] = json!(filename);
         r["release"] = json!(envelope);
     }
-    if routes.len() != public.len() {
+    if !anchor_is_public || routes.len() != public.len() {
         return Err("application or public routes differ from deployment".into());
     }
     let secret_paths = g["secrets"]
@@ -250,12 +321,18 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     ] {
         inventory.insert(name.into(), linux_binary(g, name, key, lib, &dir)?);
     }
-    let mut health = cfg.clone();
-    health.as_object_mut().unwrap().remove("execution_store");
-    health["routes"] = json!({store_route:cfg["routes"][store_route]});
+    if let Some(store_route) = stores.legacy_route.as_deref() {
+        let mut health = cfg.clone();
+        health.as_object_mut().unwrap().remove("execution_store");
+        health["routes"] = json!({store_route:cfg["routes"][store_route]});
+        write(dir.join("health-deployment.json"), &health)?;
+        inventory.insert(
+            "health-deployment.json".into(),
+            digest(dir.join("health-deployment.json"))?,
+        );
+    }
     for (n, v) in [
         ("deployment.json", cfg),
-        ("health-deployment.json", health),
         ("health-request.json", json!({"op":"health"})),
     ] {
         write(dir.join(n), &v)?;
@@ -294,6 +371,48 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn image_tenant_stores_require_separate_matching_signed_transport() {
+        let work = tempfile::tempdir().unwrap();
+        let component = work.path().join("provider.wasm");
+        fs::write(&component, b"provider pin fixture").unwrap();
+        let pin = json!(digest(&component).unwrap());
+        let mut cfg = json!({
+            "identities": {
+                "acme-service": {"tenant": "acme"},
+                "other-service": {"tenant": "other"}
+            },
+            "routes": {},
+            "execution_stores": {}
+        });
+        for tenant in ["acme", "other"] {
+            let route = format!("{tenant}-store");
+            cfg["routes"][&route] = json!({
+                "component":"provider.wasm",
+                "infrastructure":true,
+                "provider_transport": {
+                    "route": route, "tenant": tenant, "contract":"local.execution-store@1",
+                    "sha256": pin
+                }
+            });
+            cfg["execution_stores"][tenant] = json!({
+                "route": route,
+                "contract":"local.execution-store@1",
+                "identity":format!("{tenant}-service"),
+                "policy_ref":"test"
+            });
+        }
+        let stores = store_bindings(&cfg, work.path(), &pin).unwrap();
+        assert!(stores.legacy_route.is_none());
+        assert_eq!(stores.service_identities.len(), 2);
+        let legacy = cfg["execution_stores"]["acme"].clone();
+        cfg["execution_store"] = legacy.clone();
+        assert!(store_bindings(&cfg, work.path(), &pin).is_err());
+        cfg.as_object_mut().unwrap().remove("execution_store");
+        cfg["execution_stores"]["other"] = legacy;
+        assert!(store_bindings(&cfg, work.path(), &pin).is_err());
+    }
 
     #[test]
     fn image_identity_accepts_only_digest_bound_bearer_configuration() {
