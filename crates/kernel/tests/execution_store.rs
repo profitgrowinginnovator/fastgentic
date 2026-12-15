@@ -403,10 +403,16 @@ async fn actual_execution_store_contract() {
         effect_id: "embedding".into(),
         result_json,
     };
-    assert_eq!(
-        kernel.store_request(&binding, &receipt).await.unwrap_err(),
-        ErrorCode::InvalidInput
-    );
+    for oversized in ["x".repeat(48_000), "\\".repeat(20_000)] {
+        let json = serde_json::json!(oversized).to_string();
+        assert_eq!(
+            kernel
+                .store_request(&binding, &receipt(json))
+                .await
+                .unwrap_err(),
+            ErrorCode::InvalidInput
+        );
+    }
     assert!(matches!(
         kernel
             .store_request(&binding, &receipt(receipt_json.clone()))
