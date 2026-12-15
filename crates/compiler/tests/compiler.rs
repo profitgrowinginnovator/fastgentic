@@ -262,6 +262,26 @@ async fn modular_definitions_scale_beyond_the_runtime_payload_limit() {
     assert!(product.definition.len() <= 32 * 65_536);
     assert_eq!(product.lock.sources.len(), 5);
     assert!(dir.join("output/application.wasm").is_file());
+    let key = SigningKey::from_bytes(&[11; 32]);
+    let signed = product
+        .sign(
+            "public-test-key".into(),
+            &key,
+            "acme".into(),
+            "example.text@1".into(),
+            EXPIRY,
+        )
+        .unwrap();
+    let roots = [(
+        "public-test-key".into(),
+        TrustRoot {
+            key: key.verifying_key(),
+            valid_until_unix_ms: EXPIRY,
+            revoked: false,
+        },
+    )]
+    .into();
+    fastgentic_kernel::artifact::verify(&product.component, &signed, &roots, 1).unwrap();
 }
 
 #[tokio::test]

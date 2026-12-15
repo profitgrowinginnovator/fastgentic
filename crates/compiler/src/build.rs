@@ -103,7 +103,7 @@ impl Product {
         contract: String,
         expiry: u64,
     ) -> Result<Vec<u8>, Error> {
-        let def = json::parse(&self.definition)?;
+        let def = json::parse_bounded(&self.definition, MAX_DEFINITION_BYTES)?;
         let config = def["capabilities"]
             .get(entry)
             .ok_or(Error::Invalid("unknown capability"))?;

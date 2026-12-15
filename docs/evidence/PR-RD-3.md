@@ -63,3 +63,33 @@ work. The local service stopped after the test.
 | Flow receipt | `ae50a8f6c9fff3bf1956e08f7cc7ca7019ac5e05bae98533d9bf0a2a8cabc2a7` |
 | Rendered record HTML | `14648fb820fe3792b26bf0d7f07fad0330b8e4aeb7c4ff71a8af03ec128a59ed` |
 | Installed SDK record renderer | `a13ab2e75251fa5a2ea6472a2485435df1ca3cb6265936f62eb72d5267205af1` |
+
+## Crash recovery and rebuilt guests
+
+Recovery commit `95401897b1d765443bcc63769a3eaacb2e6e7df1ac83a67ea632b8f3e710508e`
+restores bounded composition for definitions up to 2 MiB and preserves existing
+legacy action descriptors. The signing follow-up uses the same definition
+budget when reading canonical capability grants. The runtime export and
+invocation contracts still retain their 64 KiB limits.
+
+On Apple Silicon macOS 26.1, the clean native compiler and kernel test build
+used Rust/Cargo 1.97.0. Rebuilding the guest fixtures used the pinned
+2026-12-05 WASI P3 nightly, verified WASI SDK 34, WAC 0.12.0 and wasm-tools
+1.264.0. With the newly built fixtures, all 13 compiler integration tests
+passed in 71.03s and all four signed kernel tests in 19.70s. The compiler
+unit and resource-policy tests also passed. Compiler and guest Clippy,
+formatting, the native architecture check and all 47 SDK tests passed.
+
+The signing follow-up adds signature verification to the existing large
+definition regression. That regression passed in 4.98s. The compiler CLI
+signed an 80,730-byte canonical definition using a disposable test key. The
+published Fastgentic 0.1.0 CLI exported the small signed fixture byte for byte
+and returned `InvalidInput` for the large signed artifact, without creating an
+output file. This isolates the remaining export gate to the existing kernel
+limit after signing succeeds.
+
+| Large signed fixture artifact | SHA-256 |
+| --- | --- |
+| Composed WASM | `4daab2b9dd1cbedd3dd45c2a0f7669971a14fa3f6d456e0a7719a8e3e197d124` |
+| Detached signed release | `7d65b3a1bf5798d4df0f34dd6a9d0937aa79d390f35e29848a9ae782a167e98c` |
+| Canonical JSON | `9961c98e171b59f3bf211270253ef1f75c80d080931e682f8c254913af798e7c` |
