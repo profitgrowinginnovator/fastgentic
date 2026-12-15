@@ -1,5 +1,5 @@
 use fastgentic_records::{
-    flow::{Action, Checkpoint, ChildWait, Flow},
+    flow::{Action, Checkpoint, Flow},
     *,
 };
 use serde_json::{Value, json};
@@ -254,14 +254,13 @@ async fn run(
         {
             return Err(fail(ErrorCode::Denied));
         }
-        let now = now_ms()?;
         if let Some(child) = state.child.take() {
-            if now >= child.deadline {
-                return Err(fail(ErrorCode::Timeout));
-            }
             let event: Value =
                 serde_json::from_slice(input).map_err(|_| fail(ErrorCode::Incompatible))?;
-            if event["type"] != "child-completed" || event["child"] != child.execution {
+            if event["type"] == "timer" {
+                return Err(fail(ErrorCode::Timeout));
+            }
+            if event["type"] != "child-completed" || event["child"] != child {
                 return Err(fail(ErrorCode::Denied));
             }
             if event["status"] != "completed" {
@@ -294,11 +293,8 @@ async fn run(
                 _ => return Err(fail(ErrorCode::Incompatible)),
             };
             let subscription = format!("child:{execution}");
-            let deadline = now.saturating_add(policy.timeout_ms);
-            state.child = Some(ChildWait {
-                execution,
-                deadline,
-            });
+            let deadline = now_ms()?.saturating_add(policy.timeout_ms);
+            state.child = Some(execution);
             return wait(&state, subscription, deadline);
         }
     } else {

@@ -117,7 +117,12 @@ fn lease(
     }
     Ok(())
 }
-fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()> {
+fn cancel_tree(
+    tx: &mut impl Transaction,
+    ctx: &Context,
+    key: &str,
+    cancel_root: bool,
+) -> Result<()> {
     get(tx, &ctx.tenant, key)?;
     let pending: Vec<(String,)> = rows(
         tx,
@@ -128,6 +133,9 @@ fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()
         return Err(ErrorCode::InvalidInput);
     }
     for (child,) in pending {
+        if !cancel_root && child == key {
+            continue;
+        }
         let mut record = get(tx, &ctx.tenant, &child)?;
         if !record.status.terminal() {
             let previous = record.revision;
@@ -140,6 +148,10 @@ fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()
             save(tx, &record, previous)?;
             tx.run(
                 "DELETE FROM timers WHERE tenant=$1 AND execution=$2",
+                params![ctx.tenant, child],
+            )?;
+            tx.run(
+                "UPDATE effects SET state='unknown' WHERE tenant=$1 AND execution=$2 AND state='intent'",
                 params![ctx.tenant, child],
             )?;
             event(tx, ctx, &record, "cancelled")?;
@@ -164,7 +176,7 @@ pub(super) fn cancel_owned(
     }
     let mut owner = ctx.clone();
     owner.actor = actor.to_owned();
-    cancel_tree(tx, &owner, key)?;
+    cancel_tree(tx, &owner, key, true)?;
     get(tx, &ctx.tenant, key)
 }
 fn wake_parent(tx: &mut impl Transaction, ctx: &Context, child: &Execution) -> Result<()> {
@@ -386,7 +398,7 @@ pub(crate) fn transition<T: Transaction>(
             record.subscription = None;
             let mut timer = None;
             if matches!(outcome, Outcome::Cancelled) {
-                cancel_tree(tx, ctx, &key)?;
+                cancel_tree(tx, ctx, &key, true)?;
                 let response = Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?));
                 if encode(&response)?.len() > 64_000 {
                     return Err(ErrorCode::InvalidInput);
@@ -547,6 +559,11 @@ pub(crate) fn transition<T: Transaction>(
             for (key, revision, payload) in pending {
                 let mut record = get(tx, &ctx.tenant, &key)?;
                 if record.status == Status::Waiting && record.revision == revision {
+                    let child = record
+                        .subscription
+                        .as_deref()
+                        .and_then(|subscription| subscription.strip_prefix("child:"))
+                        .map(str::to_owned);
                     record.status = Status::Runnable;
                     record.revision += 1;
                     record.event_cursor += 1;
@@ -554,6 +571,14 @@ pub(crate) fn transition<T: Transaction>(
                     record.next_input_json = payload;
                     save(tx, &record, revision)?;
                     event(tx, ctx, &record, "timer-ready")?;
+                    if let Some(child) = child {
+                        let child = get(tx, &ctx.tenant, &child)?;
+                        if child.parent.as_deref() != Some(&record.id) {
+                            return Err(ErrorCode::Denied);
+                        }
+                        // The timer's transition wins the join before cancellation can wake it.
+                        cancel_tree(tx, ctx, &key, false)?;
+                    }
                     ids.push(key.clone());
                 }
                 tx.run(
@@ -569,7 +594,7 @@ pub(crate) fn transition<T: Transaction>(
             revision,
         } => Response::Execution(Box::new(cancel_owned(tx, ctx, &key, &actor, revision)?)),
         Request::Cancel { id: key } => {
-            cancel_tree(tx, ctx, &key)?;
+            cancel_tree(tx, ctx, &key, true)?;
             Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?))
         }
         Request::EffectIntent {

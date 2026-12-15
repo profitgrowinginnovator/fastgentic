@@ -472,6 +472,133 @@ async fn actual_execution_store_contract() {
     assert_eq!(ready_parent.status, Status::Runnable);
     assert_eq!(ready_parent.checkpoint_hex, Some("7b7d".into()));
     assert_eq!(ready_parent.application_digest, created.application_digest);
+    for timer_first in [false, true] {
+        let parent_id = format!("timed-parent-{timer_first}");
+        let child_id = format!("timed-child-{timer_first}");
+        let sibling_id = format!("timed-sibling-{timer_first}");
+        let mut claimed = Vec::new();
+        for (id, parent) in [
+            (&parent_id, None),
+            (&child_id, Some(parent_id.as_str())),
+            (&sibling_id, Some(parent_id.as_str())),
+        ] {
+            kernel
+                .store_request(
+                    &binding,
+                    &Request::Create {
+                        execution: spec(id, parent),
+                    },
+                )
+                .await
+                .unwrap();
+            claimed.push(record(
+                kernel
+                    .store_request(
+                        &binding,
+                        &Request::Claim {
+                            id: id.clone(),
+                            revision: 0,
+                            owner: "timer-worker".into(),
+                            now: 610,
+                            lease_ms: 100,
+                        },
+                    )
+                    .await
+                    .unwrap(),
+            ));
+        }
+        let [parent, child, sibling] = claimed.as_slice() else {
+            unreachable!();
+        };
+        let commit = |execution: &Execution, now, outcome| Request::Commit {
+            id: execution.id.clone(),
+            revision: execution.revision,
+            fence: execution.fence,
+            owner: "timer-worker".into(),
+            now,
+            outcome,
+        };
+        kernel
+            .store_request(
+                &binding,
+                &commit(
+                    parent,
+                    611,
+                    Outcome::Waiting {
+                        checkpoint_hex: None,
+                        subscription: format!("child:{child_id}"),
+                        deadline: Some(630),
+                    },
+                ),
+            )
+            .await
+            .unwrap();
+        let complete = commit(
+            child,
+            if timer_first { 631 } else { 629 },
+            Outcome::Completed {
+                output_json: "42".into(),
+            },
+        );
+        if timer_first {
+            kernel
+                .store_request(
+                    &binding,
+                    &Request::EffectIntent {
+                        id: sibling_id.clone(),
+                        fence: sibling.fence,
+                        owner: "timer-worker".into(),
+                        now: 612,
+                        effect_id: "pending".into(),
+                        target: "counter".into(),
+                        input_digest: "12".repeat(32),
+                    },
+                )
+                .await
+                .unwrap();
+        } else {
+            kernel.store_request(&binding, &complete).await.unwrap();
+        }
+        let Response::Ids(woken) = kernel
+            .store_request(&binding, &Request::WakeTimers { now: 630 })
+            .await
+            .unwrap()
+        else {
+            panic!("expected timer wake IDs");
+        };
+        let get = async |id: &str| {
+            record(
+                kernel
+                    .store_request(&binding, &Request::Get { id: id.into() })
+                    .await
+                    .unwrap(),
+            )
+        };
+        let ready = get(&parent_id).await;
+        assert_eq!(ready.status, Status::Runnable);
+        let event: serde_json::Value = serde_json::from_str(&ready.next_input_json).unwrap();
+        if timer_first {
+            assert_eq!(woken, vec![parent_id]);
+            assert_eq!(event["type"], "timer");
+            assert_eq!(get(&child_id).await.status, Status::Cancelled);
+            let cancelled = get(&sibling_id).await;
+            assert_eq!(cancelled.status, Status::Cancelled);
+            assert!(cancelled.fence > sibling.fence);
+            assert_eq!(
+                kernel.store_request(&binding, &complete).await.unwrap_err(),
+                ErrorCode::Conflict
+            );
+            assert!(matches!(
+                kernel.store_request(&binding, &Request::PendingEffects { id: sibling_id }).await.unwrap(),
+                Response::PendingEffects(effects) if effects.len() == 1 && effects[0].state == "unknown"
+            ));
+        } else {
+            assert!(woken.is_empty());
+            assert_eq!(event["type"], "child-completed");
+            assert_eq!(event["output_json"], "42");
+            assert_eq!(get(&sibling_id).await.status, Status::Running);
+        }
+    }
     kernel
         .store_request(
             &binding,

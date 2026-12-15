@@ -70,7 +70,11 @@ the top level of the flow. The caller needs both invocation and delegation
 grants for the target. The signed runtime verifies the current grants
 when creating the child and again before consuming its result. The
 existing execution store journals child creation, wakes the parent on
-completion and supports cancellation of the execution tree.
+completion and supports cancellation of the execution tree. Completion and
+timeout are ordered by the store's durable transitions. When a join timer
+fires first, the store fences and cancels the remaining children and their descendants. A completion
+that already won the join can still be read after a delayed resume.
+The store preserves in-flight intents as unknown for explicit reconciliation.
 
 Call outputs can use a top-level field name or a bounded JSON Pointer.
 For example, `"/citations/0/text":"evidence"` selects text from the first

@@ -63,26 +63,23 @@ pub struct ChildPolicy {
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ChildWait {
-    pub execution: String,
-    pub deadline: u64,
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct Checkpoint {
     pub step: usize,
     pub vars: Vars,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_until: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub child: Option<ChildWait>,
+    pub child: Option<String>,
 }
 fn output_selector(value: &str) -> bool {
     identifier(value)
         || (value.starts_with('/')
             && value.len() <= 256
             && value.split('/').count() <= 9
+            && value
+                .split('~')
+                .skip(1)
+                .all(|token| token.starts_with(['0', '1']))
             && !value.chars().any(char::is_control))
 }
 
@@ -227,6 +224,38 @@ impl Flow {
 mod tests {
     use super::Flow;
     use serde_json::{Value, json};
+
+    #[test]
+    fn durable_calls_require_a_bounded_top_level_wait_and_valid_output_selectors() {
+        let call = json!({
+            "op":"call","target":"retrieve","contract":"knowledge.retrieve@1",
+            "input":{"query":"query"},
+            "output":{"/citations/0/text":"evidence"},
+            "child":{"scopes":["document:public"],"timeout_ms":1000}
+        });
+        let mut config = json!({
+            "fields":{"query":"text","evidence":"text"},
+            "inputs":["query"],
+            "steps":[call],
+            "outputs":{"evidence":"evidence"}
+        });
+        let validate = |value: &Value| {
+            serde_json::from_value::<Flow>(value.clone())
+                .unwrap()
+                .validate()
+        };
+        assert!(validate(&config));
+        config["steps"][0]["output"] = json!({"/citations/~2/text":"evidence"});
+        assert!(!validate(&config));
+        config["steps"][0]["output"] = json!({"evidence":"evidence"});
+        assert!(validate(&config));
+        config["steps"][0]["child"]["timeout_ms"] = json!(0);
+        assert!(!validate(&config));
+        config["steps"] = json!([{
+            "op":"branch","field":"query","equals":"q","yes":[call],"no":[call]
+        }]);
+        assert!(!validate(&config));
+    }
 
     #[test]
     fn conditional_human_task_requires_a_typed_condition_and_a_default_answer() {
