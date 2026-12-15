@@ -212,3 +212,46 @@ still need separate evidence.
 | Greeting | `0c88b538281ecbea9de06c220b7d25640cbc556bba0b518b34179a67216d8eeb` |
 | Echo | `a1571fd72755a439f71987142c78e40c86fca2dbb55e2e497654ee52d064575c` |
 | SQLite provider, same WASM signed separately for each tenant | `cec51baec8fa3d449c284339a5f3e68a4d08c2c11d155d670726d99c3285c474` |
+
+### Resident HTTP qualification
+
+The opt-in ingress test used the real Hyper request handler, a single
+loopback listener per host lifetime and the signed greeting, echo and
+SQLite artifacts above. It constructed the host from disposable operating
+configuration with separately mounted tenant stores and synthetic bearer
+digests. It did not use Cloud Run image preparation or a third-party
+identity service.
+
+The test first confirmed that `/health` checked signed readiness of both
+tenant stores. Concurrent authenticated HTTP calls returned a completed
+greeting and a runnable echo checkpoint. The same idempotency key produced
+different tenant execution IDs, a replay returned the original receipt, and
+the same key with different input was rejected. The gateway rejected a
+cross-tenant resume, a wrong route and an expired bearer. Recreating the
+gateway and resident Wasmtime host over the same databases preserved the
+greeting receipt and the echo checkpoint. Resuming the echo returned
+`42`. Adding the token digest to the live revocation file blocked further
+calls. The test took 120.44s including both cold host initializations. It
+does not establish process-restart, streaming or latency percentiles.
+
+Reproduce with an operator-signed two-tenant deployment containing
+`greet`, `echo`, and the two store bindings. The local fixture copy is in
+`target/rd-3-recovery/rd4-signed-http-fixture` in the original workspace.
+The test rewrites file grants to fresh directories and starts its own
+ephemeral loopback listener.
+
+```sh
+FASTGENTIC_RD4_FIXTURE_DIR=/path/to/rd4-signed-http-fixture \
+  cargo test --offline --locked -p fastgentic-ingress \
+  --features fastgentic-ingress/cloud-jobs --bin fastgentic-ingress \
+  signed_resident_http_replay_isolation_and_reload -- --ignored
+```
+
+The default workspace sandbox denied loopback binding. The test passed with
+local loopback access. The full native CLI suite also passed all 22 tests
+with loopback access. The image configuration validator now accepts
+digest-and-expiry bearer bindings and rejects a raw bearer field. The
+production image packager still selects public routes from a single input
+application and requires its existing qualified external durable-store
+profile. A signed multi-application image and independent review remain
+open.

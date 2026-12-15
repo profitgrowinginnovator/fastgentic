@@ -200,6 +200,11 @@ impl Service {
         }
     }
     async fn health(&self) -> bool {
+        match timeout(Duration::from_secs(120), self.host.tenant_stores_ready()).await {
+            Ok(Some(ready)) => return ready,
+            Ok(None) => {}
+            Err(_) => return false,
+        }
         let store = &self.config["execution_store"];
         let check = async {
             let v: Value = serde_json::from_slice(
@@ -438,3 +443,6 @@ mod tests {
         assert!(bearer_token(&headers("Bearer a b")).is_none());
     }
 }
+
+#[cfg(test)]
+mod qualification;

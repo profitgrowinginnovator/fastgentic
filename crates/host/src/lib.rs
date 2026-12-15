@@ -1,6 +1,6 @@
 use fastgentic_contracts::execution::{Request, Response};
 use fastgentic_kernel::{
-    Kernel, Limits, Principal,
+    ExecutionStoreBinding, Kernel, Limits, Principal,
     artifact::{TrustRoot, TrustRoots},
     contracts::StepResult,
 };
@@ -284,13 +284,8 @@ impl ResidentHost {
             )
         };
         let (store, service_expiry) = if let Some(config) = store_config {
-            let service = self
-                .deployment
-                .identities
-                .get(&config.identity)
-                .ok_or("missing execution store identity")?;
-            let (principal, expiry) = authenticate(&self.kernel, service).await?;
-            (Some((config.clone(), principal)), expiry)
+            let (binding, expiry) = self.store_binding(config, &principal.tenant).await?;
+            (Some((binding, config.policy_ref.clone())), expiry)
         } else {
             (None, None)
         };
@@ -302,6 +297,53 @@ impl ResidentHost {
         } else {
             command.await
         }
+    }
+
+    async fn store_binding(
+        &self,
+        config: &StoreConfig,
+        tenant: &str,
+    ) -> Result<(ExecutionStoreBinding, Option<tokio::time::Instant>), String> {
+        let service = self
+            .deployment
+            .identities
+            .get(&config.identity)
+            .ok_or("missing execution store identity")?;
+        let (principal, expiry) = authenticate(&self.kernel, service).await?;
+        if principal.tenant != tenant {
+            return Err("execution store tenant mismatch".into());
+        }
+        Ok((
+            ExecutionStoreBinding {
+                route: config.route.clone(),
+                contract: config.contract.clone(),
+                principal,
+            },
+            expiry,
+        ))
+    }
+
+    /// Check per-tenant stores via the same signed provider path as execution.
+    /// Legacy profiles use the separately configured health route.
+    pub async fn tenant_stores_ready(&self) -> Option<bool> {
+        let stores = &self.deployment.execution_stores;
+        if stores.is_empty() {
+            return None;
+        }
+        for (tenant, config) in stores {
+            let Ok((binding, expiry)) = self.store_binding(config, tenant).await else {
+                return Some(false);
+            };
+            let check = self.kernel.require_ready_store(&binding);
+            let ready = match expiry {
+                Some(expiry) => matches!(tokio::time::timeout_at(expiry, check).await, Ok(Ok(()))),
+                None => check.await.is_ok(),
+            };
+            if !ready {
+                return Some(false);
+            }
+        }
+        Some(true)
     }
 
     /// Authenticate a request bearer token against operator-provisioned token
@@ -359,18 +401,10 @@ impl ResidentHost {
     async fn execute(
         &self,
         operation: HostOperation,
-        store: Option<(StoreConfig, Principal)>,
+        store: Option<(ExecutionStoreBinding, String)>,
         principal: Principal,
     ) -> Result<Vec<u8>, String> {
-        if let Some((config, service)) = store {
-            let binding = fastgentic_kernel::ExecutionStoreBinding {
-                route: config.route,
-                contract: config.contract,
-                principal: service,
-            };
-            if binding.principal.tenant != principal.tenant {
-                return Err("execution store tenant mismatch".into());
-            }
+        if let Some((binding, policy_ref)) = store {
             self.kernel
                 .require_ready_store(&binding)
                 .await
@@ -456,7 +490,7 @@ impl ResidentHost {
                             route.clone(),
                             contract.clone(),
                             input.clone(),
-                            config.policy_ref,
+                            policy_ref,
                         )
                         .await
                     {
@@ -750,6 +784,7 @@ mod tests {
             expires_unix_ms: None,
             revoked: false,
         });
+        assert_eq!(host.tenant_stores_ready().await, None);
         host.deployment.execution_stores.insert(
             "mapped".into(),
             StoreConfig {
@@ -772,6 +807,7 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error, "missing execution store for tenant");
+        assert_eq!(host.tenant_stores_ready().await, Some(false));
     }
 
     #[test]

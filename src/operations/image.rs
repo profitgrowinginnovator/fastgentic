@@ -11,6 +11,44 @@ fn keys(value: &Value, allowed: &[&str]) -> Result<()> {
     }
     Ok(())
 }
+fn validate_identity(identity: &Value) -> Result<()> {
+    keys(
+        identity,
+        &[
+            "tenant",
+            "actor",
+            "scopes",
+            "authorization",
+            "bearer_sha256",
+            "expires_unix_ms",
+            "revoked",
+        ],
+    )?;
+    if let Some(digest) = identity.get("bearer_sha256") {
+        if digest.as_str().is_none_or(|digest| {
+            digest.len() != 64
+                || !digest
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        }) {
+            return Err("expected a lowercase SHA-256 bearer digest".into());
+        }
+        if identity["expires_unix_ms"]
+            .as_u64()
+            .is_none_or(|expiry| expiry == 0)
+        {
+            return Err("bearer binding requires an expiry".into());
+        }
+    }
+    if identity
+        .get("revoked")
+        .is_some_and(|value| !value.is_boolean())
+    {
+        return Err("invalid bearer revocation flag".into());
+    }
+    Ok(())
+}
+
 fn mount(s: &str) -> bool {
     s.strip_prefix("/secrets/").is_some_and(|p| {
         !p.is_empty()
@@ -118,7 +156,7 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
         .ok_or("missing identities")?
         .values()
     {
-        keys(identity, &["tenant", "actor", "scopes", "authorization"])?;
+        validate_identity(identity)?;
     }
     let actor = string(g, "identity")?;
     if cfg["identities"].get(actor).is_none() || store["identity"] == actor {
@@ -251,4 +289,29 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     )?);
     publish_directory(&dir, &output)?;
     Ok(json!({"context":output,"release":stamp}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn image_identity_accepts_only_digest_bound_bearer_configuration() {
+        let mut identity = json!({
+            "tenant": "tenant",
+            "actor": "owner",
+            "scopes": ["invoke:app"]
+        });
+        assert!(validate_identity(&identity).is_ok());
+        identity["bearer_sha256"] = json!("a".repeat(64));
+        assert!(validate_identity(&identity).is_err());
+        identity["expires_unix_ms"] = json!(4_102_444_800_000_u64);
+        identity["revoked"] = json!(false);
+        assert!(validate_identity(&identity).is_ok());
+        identity["bearer_token"] = json!("a raw bearer must never be packaged");
+        assert!(validate_identity(&identity).is_err());
+        identity.as_object_mut().unwrap().remove("bearer_token");
+        identity["bearer_sha256"] = json!("z".repeat(64));
+        assert!(validate_identity(&identity).is_err());
+    }
 }
