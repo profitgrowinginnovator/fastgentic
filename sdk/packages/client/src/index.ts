@@ -155,6 +155,24 @@ export class FastgenticClient {
       throw new FastgenticError("Execution identity mismatch");
     return result;
   }
+  async presentation(execution: string, signal?: AbortSignal) {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    const value = await this.postJson("presentation", { execution }, signal);
+    if (
+      !record(value) ||
+      value.execution !== execution ||
+      typeof value.application_digest !== "string" ||
+      !/^[0-9a-f]{64}$/.test(value.application_digest) ||
+      (value.spec !== null && !record(value.spec))
+    )
+      throw new FastgenticError("Invalid execution presentation");
+    return {
+      applicationDigest: value.application_digest,
+      spec: value.spec,
+    };
+  }
+
   async delegate(scopes: readonly string[], signal?: AbortSignal) {
     if (
       !scopes.length ||

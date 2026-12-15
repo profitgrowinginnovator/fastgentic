@@ -137,6 +137,9 @@ pub enum HostOperation {
     Status {
         execution: String,
     },
+    Presentation {
+        execution: String,
+    },
     Deliver {
         execution: String,
         revision: u64,
@@ -305,11 +308,14 @@ impl ResidentHost {
             let component = read(&base.join(&route.component), 32 * 1024 * 1024)?;
             let release = read(&base.join(&route.release), 65_536)?;
             if registry_directory.is_some() && registry_application {
-                let envelope: fastgentic_kernel::artifact::SignedRelease =
-                    serde_json::from_slice(&release).map_err(|_| "invalid application release")?;
-                let baseline = serde_json::from_str(&envelope.manifest)
-                    .map_err(|_| "invalid application manifest")?;
+                let (baseline, trusted) = kernel
+                    .inspect_application_metadata(&component, &release)
+                    .await
+                    .map_err(|error| error.to_string())?;
                 baselines.insert(name.clone(), baseline);
+                if !trusted {
+                    continue;
+                }
             }
             kernel
                 .register_with_transport(
@@ -516,6 +522,7 @@ impl ResidentHost {
             HostOperation::Run { .. } => "invoke",
             HostOperation::Resume { .. } => "resume",
             HostOperation::Status { .. } => "status",
+            HostOperation::Presentation { .. } => "presentation",
             HostOperation::Deliver { .. } => "deliver",
             HostOperation::Cancel { .. } => "cancel",
         };
@@ -703,6 +710,16 @@ impl ResidentHost {
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
             let result = match operation {
+                HostOperation::Presentation { execution } => {
+                    let (digest, capability, definition) = self
+                        .kernel
+                        .export_execution_definition(&binding, principal, &execution)
+                        .await
+                        .map_err(|error| format!("presentation unavailable {error:?}"))?;
+                    let definition: serde_json::Value = serde_json::from_slice(&definition)
+                        .map_err(|_| "invalid execution presentation")?;
+                    json!({"execution":execution,"application_digest":digest,"spec":definition["ui"][&capability]})
+                }
                 HostOperation::Status { execution } => {
                     let record = self
                         .kernel

@@ -1,10 +1,11 @@
 //! An operator-approved application index and immutable signed release objects.
-use super::read;
 use fastgentic_kernel::{Kernel, artifact::Manifest};
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap, BTreeSet},
+    io::Read,
     path::{Path, PathBuf},
+    time::{Duration, Instant},
 };
 use tokio::sync::Mutex;
 
@@ -33,7 +34,7 @@ struct Current {
     digest: String,
     retained: BTreeMap<String, BTreeSet<String>>,
     release_digests: BTreeMap<String, BTreeMap<String, String>>,
-    rejected: Option<String>,
+    rejected: Option<(String, Instant)>,
     retained_bytes: usize,
 }
 
@@ -58,12 +59,14 @@ impl Registry {
         };
         let bytes = approved_index(&self.directory)?;
         let digest = fastgentic_kernel::artifact::digest(&bytes);
-        if current.rejected.as_ref() == Some(&digest) {
+        if current.rejected.as_ref().is_some_and(|(rejected, at)| {
+            rejected == &digest && at.elapsed() < Duration::from_secs(2)
+        }) {
             return Ok(());
         }
         let result = self.apply(kernel, &mut current, &bytes, audit).await;
         if result.is_err() {
-            current.rejected = Some(digest);
+            current.rejected = Some((digest, Instant::now()));
         }
         result
     }
@@ -192,6 +195,15 @@ impl Registry {
                 if fastgentic_kernel::artifact::digest(&release) != *envelope_digest {
                     return Err("application release envelope digest mismatch".into());
                 }
+                if current.revision == 0 && expected != &selection.active {
+                    let (_, trusted) = kernel
+                        .inspect_application_metadata(&component, &release)
+                        .await
+                        .map_err(|error| error.to_string())?;
+                    if !trusted {
+                        continue;
+                    }
+                }
                 prepared.push(
                     kernel
                         .stage_application(route.clone(), component, release, baseline)
@@ -282,4 +294,42 @@ fn approved_index(directory: &Path) -> Result<Vec<u8>, String> {
     } else {
         read(&directory.join("active.json"), 65_536)
     }
+}
+
+fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
+    #[cfg(unix)]
+    let file = {
+        use rustix::fs::{Mode, OFlags, open};
+        let descriptor = open(
+            path,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+            Mode::empty(),
+        )
+        .map_err(|_| "cannot open application registry file")?;
+        std::fs::File::from(descriptor)
+    };
+    #[cfg(not(unix))]
+    let file = {
+        if !path
+            .symlink_metadata()
+            .is_ok_and(|metadata| metadata.is_file())
+        {
+            return Err("invalid application registry file".into());
+        }
+        std::fs::File::open(path).map_err(|_| "cannot open application registry file")?
+    };
+    if !file
+        .metadata()
+        .is_ok_and(|metadata| metadata.is_file() && metadata.len() <= limit)
+    {
+        return Err("invalid application registry file".into());
+    }
+    let mut bytes = Vec::new();
+    file.take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "cannot read application registry file")?;
+    if bytes.len() as u64 > limit {
+        return Err("application registry file exceeds limit".into());
+    }
+    Ok(bytes)
 }

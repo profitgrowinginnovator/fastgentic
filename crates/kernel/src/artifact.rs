@@ -58,13 +58,31 @@ pub fn verify(
     roots: &TrustRoots,
     now: u64,
 ) -> Result<Manifest, LoadError> {
+    verify_manifest(bytes, release, roots, Some(now))
+}
+
+/// Verify the signature and integrity of retained metadata without authorizing execution.
+pub(crate) fn verify_historical_metadata(
+    bytes: &[u8],
+    release: &[u8],
+    roots: &TrustRoots,
+) -> Result<Manifest, LoadError> {
+    verify_manifest(bytes, release, roots, None)
+}
+
+fn verify_manifest(
+    bytes: &[u8],
+    release: &[u8],
+    roots: &TrustRoots,
+    now: Option<u64>,
+) -> Result<Manifest, LoadError> {
     if bytes.len() > 32 * 1024 * 1024 || release.len() > 65_536 {
         return Err(LoadError::Size);
     }
     let release: SignedRelease =
         serde_json::from_slice(release).map_err(|_| LoadError::Manifest)?;
     let root = roots.get(&release.key_id).ok_or(LoadError::Signature)?;
-    if root.revoked || root.valid_until_unix_ms <= now {
+    if now.is_some_and(|now| root.revoked || root.valid_until_unix_ms <= now) {
         return Err(LoadError::Signature);
     }
     let signature = hex::decode(&release.signature).map_err(|_| LoadError::Signature)?;
@@ -86,7 +104,7 @@ pub fn verify(
             .max_grants
             .iter()
             .any(|g| g.is_empty() || g.len() > 256)
-        || manifest.valid_until_unix_ms <= now
+        || now.is_some_and(|now| manifest.valid_until_unix_ms <= now)
     {
         return Err(LoadError::Manifest);
     }

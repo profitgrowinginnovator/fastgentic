@@ -13,3 +13,6 @@ serde.workspace = true
 tokio-util.workspace = true
 sha2.workspace = true
 hex.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["fs"] }

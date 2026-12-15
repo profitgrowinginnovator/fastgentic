@@ -497,6 +497,7 @@ impl Server {
             "/logout",
             "/session",
             "/resume",
+            "/presentation",
         ]
         .contains(&path.as_str())
             || (path == "/deliver" && self.profile["event_delivery"].is_array())
@@ -857,9 +858,15 @@ impl Server {
                 (
                     "workspace",
                     &self.workspace_host,
-                    HostOperation::Resume {
-                        execution: execution.into(),
-                        expected_revision: None,
+                    if path == "/presentation" {
+                        HostOperation::Presentation {
+                            execution: execution.into(),
+                        }
+                    } else {
+                        HostOperation::Resume {
+                            execution: execution.into(),
+                            expected_revision: None,
+                        }
                     },
                 )
             }

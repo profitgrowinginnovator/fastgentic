@@ -37,3 +37,27 @@ dependencies and migration of incompatible state are outside this initial
 activation contract. The local registry also has a finite retained-artifact
 budget. Pruning requires proof that retained executions and actions have
 drained or were explicitly migrated.
+
+The registry reader does not compile historical artifacts whose signer is
+revoked or whose release has expired. An otherwise valid active release can
+still start after a superseded key is revoked. Historical signatures from
+known keys authenticate baseline metadata only. They cannot admit an
+invocation or presentation.
+
+The authenticated presentation endpoint exports only the signed presentation
+associated with the caller's recorded execution digest. It uses the existing
+execution owner and invocation-grant checks. An artifact digest supplied by
+the client cannot select an execution's UI. Approval writes continue through
+the existing revision-checked delivery endpoint.
+
+Cloud Run can provision the same read-only registry with
+`gcp.application_registry_bucket` and the deployment's relative
+`application_registry` path. The deployment requests the second-generation
+environment and a read-only mount. The service identity needs only object
+reading and listing. Operators validate and approve each index locally,
+publish its immutable objects first, then create the revision's approval object
+with a generation-match precondition of zero. Bucket IAM must separate the
+artifact publisher, approval writer and service reader.
+[Cloud Run volume fields](https://docs.cloud.google.com/run/docs/reference/rest/v2/Volume)
+and [Cloud Storage generation preconditions](https://docs.cloud.google.com/storage/docs/request-preconditions)
+define the backend behavior.

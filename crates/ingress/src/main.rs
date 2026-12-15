@@ -388,7 +388,7 @@ impl Service {
         let payload: Value = serde_json::from_slice(&body)?;
         let operation = if matches!(
             path.as_str(),
-            "/resume" | "/cancel" | "/status" | "/deliver"
+            "/resume" | "/cancel" | "/status" | "/deliver" | "/presentation"
         ) {
             let id = text(&payload, "execution")?;
             if id.is_empty()
@@ -413,6 +413,9 @@ impl Service {
                         .get("payload")
                         .ok_or("missing event payload")?
                         .to_string(),
+                },
+                "/presentation" => HostOperation::Presentation {
+                    execution: id.into(),
                 },
                 "/status" => HostOperation::Status {
                     execution: id.into(),

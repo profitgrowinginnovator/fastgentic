@@ -310,6 +310,19 @@ impl Kernel {
         Ok(digest)
     }
 
+    /// Bind verified historical metadata for admission policy only. Revocation and
+    /// expiry still apply to every compilation, invocation and presentation read.
+    pub async fn inspect_application_metadata(
+        &self,
+        bytes: &[u8],
+        release: &[u8],
+    ) -> Result<(Manifest, bool), LoadError> {
+        let roots = self.0.roots.read().await;
+        let manifest = artifact::verify_historical_metadata(bytes, release, &roots)?;
+        let currently_trusted = artifact::verify(bytes, release, &roots, now()).is_ok();
+        Ok((manifest, currently_trusted))
+    }
+
     /// Verify a candidate without publishing its code, routes, or retained versions.
     pub async fn stage_application(
         &self,
@@ -525,10 +538,45 @@ impl Kernel {
         if !principal.scopes.contains(&format!("invoke:{route}")) {
             return Err(ErrorCode::Denied);
         }
+        self.export_entry_definition(principal, entry).await
+    }
+
+    pub async fn export_execution_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: Principal,
+        id: &str,
+    ) -> Result<(String, String, Vec<u8>), ErrorCode> {
+        let record = self.execution_status(binding, &principal, id).await?;
+        let entry = self
+            .retained_entry(&record.route, &principal.tenant, &record.application_digest)
+            .await
+            .ok_or(ErrorCode::Unavailable)?;
+        artifact::verify(
+            &entry.bytes,
+            &entry.release,
+            &*self.0.roots.read().await,
+            now(),
+        )
+        .map_err(|_| ErrorCode::Denied)?;
+        if entry.manifest.contract != record.contract
+            || entry.manifest.capability != record.capability
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        let definition = self.export_entry_definition(principal, entry).await?;
+        Ok((record.application_digest, record.capability, definition))
+    }
+
+    async fn export_entry_definition(
+        &self,
+        principal: Principal,
+        entry: Entry,
+    ) -> Result<Vec<u8>, ErrorCode> {
         let _slot = self
             .0
             .resources
-            .pool(&route)
+            .pool(&entry.route)
             .reserve(&principal.tenant)
             .ok_or(ErrorCode::Exhausted)?;
         let ctx = Context {
