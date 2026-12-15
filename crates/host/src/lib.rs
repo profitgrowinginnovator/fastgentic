@@ -766,6 +766,9 @@ impl ResidentHost {
                     else {
                         return Err("invalid execution transitions".into());
                     };
+                    let head = page
+                        .head_revision
+                        .ok_or("execution journal revision unavailable")?;
                     let (state, presentation) = if include_presentation && !page.more {
                         let (state, definition) = self
                             .kernel
@@ -782,7 +785,7 @@ impl ResidentHost {
                             .map_err(|_| "execution unavailable")?;
                         (state, Value::Null)
                     };
-                    if page.head_revision.is_some_and(|head| head > state.revision)
+                    if head > state.revision
                         || page
                             .events
                             .iter()
@@ -793,7 +796,7 @@ impl ResidentHost {
                     json!({"version":1,"application_digest":state.application_digest,"snapshot":receipt_value(&state),
                         "cursor":page.cursor,"events":page.events,"more":page.more,"reset":page.reset,
                         "presentation":presentation,
-                        "caught_up":page.head_revision.is_none_or(|head| head == state.revision)})
+                        "caught_up":head == state.revision})
                 }
                 HostOperation::ExecutionState { execution, after } => {
                     let (state, redacted) = self
@@ -1009,6 +1012,13 @@ impl ResidentHost {
                         .map_err(|_| "event delivery unavailable")?;
                     let definition: Value = serde_json::from_slice(&definition)
                         .map_err(|_| "invalid delivery contract")?;
+                    if !definition.is_object()
+                        || definition
+                            .get("actions")
+                            .is_some_and(|actions| !actions.is_object())
+                    {
+                        return Err("invalid delivery contract".into());
+                    }
                     if definition["actions"].as_object().is_some_and(|actions| {
                         actions.values().any(|action| {
                             action["capability"] == capability.as_str()
