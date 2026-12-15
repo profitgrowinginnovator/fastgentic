@@ -18,7 +18,12 @@ const workspace = {
     detail: { type: "RecordDetail", props: { title: "Request details", rows: [{ label: "Requester", value: "Operations" }] } },
     table: { type: "RecordTable", props: { title: "Review checklist", headers: ["Item", "Status"], rows: [{ id: "evidence", cells: ["Evidence", "Available"] }] } },
     guidance: { type: "Accordion", props: { title: "Review guidance" }, children: ["answer"] },
-    answer: { type: "Answer", props: { text: "Review the evidence before deciding." } },
+    answer: {
+      type: "Answer",
+      props: {
+        text: "Review the evidence before deciding. If the supporting document has a different revision, reopen the request and compare the submitted version with the version recorded in the review. Example reference " + "A".repeat(96),
+      },
+    },
     decision: { type: "ActionButton", props: { actionId: "approve", confirmation: "I reviewed the fixture" }, on: { press: { action: "approve" } } },
   },
 };

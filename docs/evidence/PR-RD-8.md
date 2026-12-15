@@ -130,3 +130,19 @@ form submissions, signing, device and human design reviews remain open.
 
 Evidence is under `target/rd-3-recovery/rd8-actions` and
 `target/rd-3-recovery/rd8-gallery` in the original checkout.
+
+## Closure check
+
+The gallery now exercises a long unbroken reference inside an expanded
+disclosure. Chromium verified page reflow and at least 4.5:1 contrast for
+sampled presentation surfaces, badges, feedback text and enabled buttons
+in light and dark at 1440, 1024, 390 and 320 CSS pixels. These checks cover
+the sampled gallery elements.
+
+The fixed approval form has a signed round trip. Variable-input forms,
+server-paged table actions and a signing round trip remain open. The
+workforce peer-approval endpoint attests to a reviewed document revision.
+A separate signing workflow and verifiable receipt still require
+qualification. This checkout has neither `simctl` nor `adb` available
+for the required Native device captures. The full visual design review
+remains open.

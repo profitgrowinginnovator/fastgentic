@@ -23,7 +23,7 @@ try {
     assert.match(await page.locator("figure").ariaSnapshot(), /In review/);
     assert.equal(await page.getByRole("alert").count(), 1);
     await page.getByText("Review guidance", { exact: true }).click();
-    await page.getByText("Review the evidence before deciding.", { exact: true }).waitFor();
+    await page.getByText(/^Review the evidence before deciding\./).waitFor();
     await page.getByRole("button", { name: "Try fixture approval" }).click();
     assert.equal(await page.getByText("Fixture action received.", { exact: true }).count(), 0);
     const acknowledgement = page.getByRole("checkbox", { name: "I reviewed the fixture" });
@@ -37,6 +37,33 @@ try {
       await page.getByLabel("Appearance").selectOption(theme);
       assert.equal(await page.locator("main").getAttribute("data-theme"), theme);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const contrast = await page.locator(".fg-presentation").evaluateAll((surfaces) => {
+        function luminance(color) {
+          const channels = color.match(/\d+\.?\d*/g).slice(0, 3).map((channel) => {
+            const value = Number(channel) / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          });
+          return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+        }
+        function backgroundOf(element) {
+          while (element) {
+            const color = getComputedStyle(element).backgroundColor;
+            if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent") return color;
+            element = element.parentElement;
+          }
+          return "rgb(255, 255, 255)";
+        }
+        return surfaces.flatMap((surface) => {
+          const samples = [surface, ...surface.querySelectorAll(
+            ".fg-badge, .fg-metric p, .fg-feedback strong, .fg-feedback p, button:not(:disabled)",
+          )];
+          return samples.map((sample) => {
+            const values = [luminance(getComputedStyle(sample).color), luminance(backgroundOf(sample))];
+            return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+          });
+        });
+      });
+      assert.ok(contrast.every((ratio) => ratio >= 4.5), `text contrast at ${width} in ${theme}`);
       await page.screenshot({ path: resolve(screenshots, `${width}-${theme}.png`), fullPage: true });
     }
     assert.deepEqual(errors, []);
