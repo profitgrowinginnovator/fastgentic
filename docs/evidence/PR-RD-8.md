@@ -146,3 +146,22 @@ A separate signing workflow and verifiable receipt still require
 qualification. This checkout has neither `simctl` nor `adb` available
 for the required Native device captures. The full visual design review
 remains open.
+
+## Variable-input form
+
+Commit `3f42a44` qualified a signed review note through Chromium, the local
+gateway and the signed WASI P3 flow. The reviewer submitted text alongside the
+fixed approval. The flow persisted the text in its output after the approval.
+The older fixed-action release also completed. The gateway rejected missing,
+blank, oversized and caller-supplied payloads before delivery. It rejected
+replay after delivery. The signed declaration bounds the input size and
+reserves the fixed payload fields.
+
+The run passed all 61 SDK tests and both Rust presentation contract tests.
+The signed browser log and screenshots are under
+`target/rd-3-recovery/rd8-form`. The tested gateway digest was
+`bf5abc83004b3e50e0aeae266f2f254827d01ddeef64caaafeaa15302afab890`
+and the signed form application digest was
+`99588e7ac3b8c506187019c7e384f3eed1d01c31ed3080479826e64e2c194a90`.
+
+The owner deferred iOS and Android device runs until GitHub testing.
