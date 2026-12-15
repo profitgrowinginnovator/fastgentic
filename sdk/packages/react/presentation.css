@@ -102,3 +102,20 @@
   font-weight: 650;
 }
 .fg-presentation button:disabled { opacity: 0.65; }
+
+.fg-bar-chart { margin: 0; }
+.fg-bar-chart figcaption { font-weight: 650; }
+.fg-bar-chart ul { display: grid; gap: 0.625rem; list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.fg-bar-chart li { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); align-items: center; }
+.fg-bar-chart meter { width: 100%; height: 1rem; accent-color: var(--fg-accent); }
+.fg-bar-chart li > :last-child { text-align: end; font-variant-numeric: tabular-nums; }
+
+.fg-metric, .fg-feedback {
+  padding: 0.875rem 1rem;
+  border-radius: 0.625rem;
+  background: var(--fg-subtle);
+}
+.fg-metric dl, .fg-metric dd, .fg-metric p, .fg-feedback p { margin: 0; }
+.fg-metric dd { font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.fg-metric p, .fg-feedback p { color: var(--fg-muted); }
+.fg-feedback[data-kind="error"] strong { color: var(--fg-danger); }

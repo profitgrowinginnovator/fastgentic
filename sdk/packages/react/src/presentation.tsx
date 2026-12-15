@@ -8,7 +8,7 @@ import { z } from "zod";
 import { recordDetailRegistry } from "./records.js";
 import { recordTableRegistry } from "./table.js";
 
-import { signedPresentationTheme, updateSignedPresentation } from "./presentation-contract.js";
+import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "./presentation-contract.js";
 export { updateSignedPresentation } from "./presentation-contract.js";
 
 const actionSchema = z.array(z.strictObject({
@@ -26,6 +26,35 @@ export const answerRegistry = {
 };
 
 const registry = {
+  BarChart: ({ element: { props } }: ComponentRenderProps<ChartProps>) => {
+    const maximum = Math.max(1, ...props.series.map(({ value }) => value));
+    return (
+      <figure className="fg-bar-chart">
+        <figcaption>{props.title}</figcaption>
+        <ul>
+          {props.series.map(({ label, value }, index) => (
+            <li key={index}>
+              <span>{label}</span>
+              <meter aria-hidden="true" min={0} max={maximum} value={value} />
+              <span>{String(value)} {props.unit}</span>
+            </li>
+          ))}
+        </ul>
+      </figure>
+    );
+  },
+  KPI: ({ element: { props } }: ComponentRenderProps<MetricProps>) => (
+    <div className="fg-metric">
+      <dl><dt>{props.label}</dt><dd>{props.value}</dd></dl>
+      {props.detail && <p>{props.detail}</p>}
+    </div>
+  ),
+  PresentationState: ({ element: { props } }: ComponentRenderProps<FeedbackProps>) => (
+    <div className="fg-feedback" data-kind={props.kind} role={props.kind === "error" ? "alert" : "status"}>
+      <strong>{props.title}</strong>
+      {props.detail && <p>{props.detail}</p>}
+    </div>
+  ),
   ...answerRegistry,
   ...recordDetailRegistry,
   ...recordTableRegistry,

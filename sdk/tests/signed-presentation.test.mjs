@@ -111,3 +111,29 @@ test("mixed catalogue nodes share the signed validator and render as one tree", 
   invalid.elements.status.children = ["table"];
   assert.equal(shared(invalid), null);
 });
+
+test("signed analytics render their source values with a text alternative", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const spec = {
+    root: "cards",
+    elements: {
+      cards: { type: "Stack", props: {}, children: ["metric", "chart", "feedback"] },
+      metric: { type: "KPI", props: { label: "Open items", value: "2" } },
+      chart: { type: "BarChart", props: { title: "Cases", unit: "items", series: [{ label: "Open", value: 0.0004 }] } },
+      feedback: { type: "PresentationState", props: { kind: "reconnecting", title: "Reconnecting" } },
+    },
+  };
+  const html = renderToStaticMarkup(createElement(FastgenticSignedPresentation, { spec }));
+  assert.match(html, /<figcaption>Cases<\/figcaption>/);
+  assert.match(html, />Open<\/span>/);
+  assert.match(html, />0\.0004 items<\/span>/);
+  assert.match(html, /aria-hidden="true"/);
+  assert.match(html, /role="status"><strong>Reconnecting/);
+  for (const value of [-1, Infinity, 1_000_000_001]) {
+    const invalid = structuredClone(spec);
+    invalid.elements.chart.props.series[0].value = value;
+    assert.equal(updateSignedPresentation(invalid), null);
+  }
+});

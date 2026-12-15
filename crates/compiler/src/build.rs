@@ -241,10 +241,12 @@ fn validate_render_spec(
     }
     for element in elements.values() {
         let kind = element["type"].as_str().ok_or(Error::Invalid("UI type"))?;
-        if matches!(kind, "Heading" | "StatusBadge" | "RecordTable")
-            && element["children"]
-                .as_array()
-                .is_some_and(|children| !children.is_empty())
+        if matches!(
+            kind,
+            "Heading" | "StatusBadge" | "RecordTable" | "BarChart" | "KPI" | "PresentationState"
+        ) && element["children"]
+            .as_array()
+            .is_some_and(|children| !children.is_empty())
         {
             return Err(Error::Invalid("UI leaf children"));
         }

@@ -44,6 +44,25 @@ const table = z.strictObject({
   rows.every(({ cells }) => cells.length === headers.length),
 );
 
+const chart = z.strictObject({
+  title: label,
+  unit: boundedText(24).optional(),
+  series: z.array(z.strictObject({
+    label,
+    value: z.number().min(0).max(1_000_000_000),
+  })).min(1).max(32),
+});
+const metric = z.strictObject({ label, value: label, detail: boundedText(300).optional() });
+const feedback = z.strictObject({
+  kind: z.enum(["loading", "empty", "error", "permission-denied", "reconnecting"]),
+  title: label,
+  detail: boundedText(300).optional(),
+});
+
+export type ChartProps = z.infer<typeof chart>;
+export type MetricProps = z.infer<typeof metric>;
+export type FeedbackProps = z.infer<typeof feedback>;
+
 const themeSchema = z.strictObject({
   mode: z.enum(["light", "dark", "system"]).optional(),
   accent: z.enum(["indigo", "teal"]).optional(),
@@ -65,6 +84,9 @@ const specSchema = z.strictObject({
       node("Answer", z.strictObject({ text: boundedText(2000) })),
       node("RecordDetail", z.strictObject({ title: label, rows: z.array(row).max(32) })),
       node("RecordTable", table),
+      node("BarChart", chart),
+      node("KPI", metric),
+      node("PresentationState", feedback),
       node("Stack", z.strictObject({ gap })),
       node("Grid", z.strictObject({
         gap,
@@ -115,7 +137,7 @@ export function updateSignedPresentation(
     visited.add(key);
     const element = elements[key];
     const descendants = element.children ?? [];
-    if (descendants.length && ["Heading", "StatusBadge", "RecordTable"].includes(element.type))
+    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState"].includes(element.type))
       return false;
     return descendants.every((child) =>
       visit(child, depth + 1),

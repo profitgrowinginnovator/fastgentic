@@ -1,8 +1,25 @@
 import { Text, View } from "react-native";
 import { JSONUIProvider, Renderer, type ComponentRenderProps } from "@json-render/react-native";
-import { updateSignedPresentation } from "@fastgentic/react/presentation-contract";
+import { updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "@fastgentic/react/presentation-contract";
 
 const registry = {
+  BarChart: ({ element: { props } }: ComponentRenderProps<ChartProps>) => (
+    <View>
+      <Text accessibilityRole="header">{props.title}</Text>
+      {props.series.map(({ label, value }, index) => (
+        <Text key={index}>{label} {value} {props.unit}</Text>
+      ))}
+    </View>
+  ),
+  KPI: ({ element: { props } }: ComponentRenderProps<MetricProps>) => (
+    <View><Text>{props.label}</Text><Text>{props.value}</Text>{props.detail && <Text>{props.detail}</Text>}</View>
+  ),
+  PresentationState: ({ element: { props } }: ComponentRenderProps<FeedbackProps>) => (
+    <View accessibilityLiveRegion="polite">
+      <Text accessibilityRole={props.kind === "error" ? "alert" : undefined}>{props.title}</Text>
+      {props.detail && <Text>{props.detail}</Text>}
+    </View>
+  ),
   Answer: ({ element, children }: ComponentRenderProps<{ text: string }>) => (
     <View><Text accessibilityLiveRegion="polite">{element.props.text}</Text>{children}</View>
   ),
