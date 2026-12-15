@@ -334,28 +334,14 @@ fn validate_action_references(
             return Err(Error::Invalid("unresolved action capability"));
         }
     }
-    fn walk(
-        value: &Value,
-        actions: &serde_json::Map<String, Value>,
-        allow_ui_action_descriptors: bool,
-    ) -> Result<(), Error> {
+    fn walk(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
         match value {
             Value::Object(map) => {
                 for (key, value) in map {
                     if matches!(key.as_str(), "action" | "action_id") {
-                        match value {
-                            Value::String(action) => {
-                                if !actions.contains_key(action) {
-                                    return Err(Error::Invalid("unresolved action"));
-                                }
-                            }
-                            Value::Object(_) if key == "action" && allow_ui_action_descriptors => {
-                                // Legacy JSON-render/MCP forms use an action
-                                // descriptor object (for example, a submit
-                                // button) rather than an application action
-                                // reference. The UI schema validates it.
-                            }
-                            _ => return Err(Error::Invalid("action reference")),
+                        let action = value.as_str().ok_or(Error::Invalid("action reference"))?;
+                        if !actions.contains_key(action) {
+                            return Err(Error::Invalid("unresolved action"));
                         }
                     } else if key == "actions" {
                         let actions_list = value.as_array().ok_or(Error::Invalid("action list"))?;
@@ -367,12 +353,12 @@ fn validate_action_references(
                             return Err(Error::Invalid("unresolved action"));
                         }
                     }
-                    walk(value, actions, allow_ui_action_descriptors)?;
+                    walk(value, actions)?;
                 }
             }
             Value::Array(values) => {
                 for value in values {
-                    walk(value, actions, allow_ui_action_descriptors)?;
+                    walk(value, actions)?;
                 }
             }
             _ => {}
@@ -381,11 +367,10 @@ fn validate_action_references(
     }
     if let Some(ui) = value.get("ui") {
         validate_ui(ui, actions)?;
-        walk(ui, actions, true)?;
     }
     for key in ["flows", "agents", "human", "rag", "queries", "commands"] {
         if let Some(section) = value.get(key) {
-            walk(section, actions, false)?;
+            walk(section, actions)?;
         }
     }
     Ok(())

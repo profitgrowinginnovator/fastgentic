@@ -142,11 +142,11 @@ async fn real_composition_roundtrip_and_reproducible_build() {
     application["records"] = value!({"example": {"schema": "record-v1"}});
     application["actions"] = value!({"preview": {"capability": "main"}});
     application["ui"] = value!({
-        "main": {"spec": {"root":"screen","elements": {
-            "screen": {
+        "main": {"spec": {"root":"actions","elements": {
+            "actions": {
                 "type":"RecordDetail",
                 "props":{"title":"Example","rows":[{"label":"Text","value":"Hello Ada"}]},
-                "on":{"select":{"action":"preview"}}
+                "on":{"select":{"action":"preview","params":{"action":"literal action value","actions":"literal"}}}
             }
         }}}
     });

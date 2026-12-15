@@ -73,7 +73,7 @@ export function FastgenticWorkspace({
     useWorkspace(onExecution);
   let record: unknown = null;
   const showRecord =
-    recordSpec !== undefined && execution?.status === "completed";
+    !error && recordSpec !== undefined && execution?.status === "completed";
   if (showRecord && execution.output_json) {
     try {
       record = JSON.parse(execution.output_json);
@@ -113,13 +113,13 @@ export function FastgenticWorkspace({
       )}
       {showRecord ? (
         <FastgenticRecordDetail spec={recordSpec} record={record} />
-      ) : (
+      ) : !error ? (
         <output aria-live="polite">
           {recordSpec === undefined
             ? (execution?.output_json ?? execution?.status)
             : execution?.status}
         </output>
-      )}
+      ) : null}
     </section>
   );
 }

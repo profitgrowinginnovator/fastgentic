@@ -36,19 +36,27 @@ try {
   await build({
     stdin: {
       contents: `
-        import React from "react";
+        import React, { useEffect, useState } from "react";
         import { createRoot } from "react-dom/client";
         import { FastgenticProvider, FastgenticWorkspace } from "@fastgentic/react";
         const { token, application, capability, input, missing, spec } = globalThis.fixture;
         const getAccessToken = async () => token;
-        const request = globalThis.fixtureMissing ? missing : input;
-        createRoot(document.getElementById("root")).render(<main>
-          <h1>Case workspace</h1>
-          <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={getAccessToken}>
-            <FastgenticWorkspace application={application} capability={capability}
-              input={request} recordSpec={spec} label="Read case" />
-          </FastgenticProvider>
-        </main>);
+        function Fixture() {
+          const [request, setRequest] = useState(input);
+          useEffect(() => {
+            const selectMissing = () => setRequest(missing);
+            addEventListener("fixture:missing", selectMissing);
+            return () => removeEventListener("fixture:missing", selectMissing);
+          }, []);
+          return <main>
+            <h1>Case workspace</h1>
+            <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={getAccessToken}>
+              <FastgenticWorkspace application={application} capability={capability}
+                input={request} recordSpec={spec} label="Read case" />
+            </FastgenticProvider>
+          </main>;
+        }
+        createRoot(document.getElementById("root")).render(<Fixture />);
       `,
       resolveDir: sdk,
       loader: "tsx",
@@ -221,10 +229,7 @@ try {
   }
   const accessibility = await panel.ariaSnapshot();
   assert.match(accessibility, /heading/);
-  await page.addInitScript(() => {
-    globalThis.fixtureMissing = true;
-  });
-  await page.reload();
+  await page.evaluate(() => dispatchEvent(new Event("fixture:missing")));
   await button.click();
   await page.getByRole("alert").waitFor();
   assert.equal(await panel.count(), 0);
