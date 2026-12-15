@@ -90,3 +90,43 @@ The original checkout holds the final run and screenshots in
 `target/rd-3-recovery/rd8-analytics`. The fixture uses synthetic signed
 values and exercises the empty-state presentation. The remaining feedback
 states, forms, signing and full gallery still require qualification.
+
+## Nested actions, confirmation and gallery
+
+Implementation commit `bda08ea` adds signed ActionButton placement and
+Accordion. A placed action renders only when the gateway offers its ID.
+Duplicate IDs or references fail closed. Signed handlers are stripped
+before rendering. Older views without placement continue to show their
+offered actions in the footer.
+
+A signed confirmation form gates the fixed approval action in the browser.
+The form submits only the existing opaque action reference. It resets its
+checkbox when the offer reference, label, or confirmation text changes.
+Native renders the information and uses its existing read-only action
+fallback. Independent review verified the offer and confirmation changes.
+
+The signed Chromium run used two actual WASI P3 releases. The mounted
+Accordion stayed open while an authorized approval patched the decision
+in the record and table. An unchecked confirmation left the execution
+waiting. Checking it submitted the signed approval, and replay was denied.
+The compiler also rejected an ActionButton handler with a caller-supplied
+payload. All 61 SDK tests passed.
+
+`cd sdk && npm run gallery && npm run gallery:check` builds and checks the
+reusable fixture gallery. Chromium passed keyboard focus, themes, reflow,
+chart labels, confirmation reset on offer reissue, and the explicitly
+synthetic fixture action at 1440×900, 1024×768, 390×844 and 320×844.
+The gallery covers all components currently available in the signed
+renderer. The broader catalogue, paged table interactions, variable-input
+form submissions, signing, device and human design reviews remain open.
+
+| Signed browser artifact | SHA-256 |
+| --- | --- |
+| Application v1 | `2705ce10d080460f5a6a3c1678caec89a11b06c67be3503bcf750f2754397313` |
+| Application v2 | `2f760b623cba13981fa391f298427f4f2c7e0a27cea76a634d2898cfc55d86f0` |
+| Gateway | `472efdcfb1db87f5b79b614f753d670aad9472ace7e8cf50dd41212775a9994c` |
+| Browser bundle | `a777e82b11caac4ed4605ec372d1baa6ad13cd9fb9e49ce0f6e7b4e5c5ebfa21` |
+| Stylesheet | `85272e686b92e054b539f531d8a97231fb228fc7eacc9367f5312b129b0c740b` |
+
+Evidence is under `target/rd-3-recovery/rd8-actions` and
+`target/rd-3-recovery/rd8-gallery` in the original checkout.
