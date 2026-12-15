@@ -108,7 +108,9 @@ export function FastgenticWorkspace({
           {resumeLabel}
         </button>
       )}
-      {error && <p role="alert">{errorLabel}</p>}
+      {(error || execution?.status === "failed") && (
+        <p role="alert">{errorLabel}</p>
+      )}
       {showRecord ? (
         <FastgenticRecordDetail spec={recordSpec} record={record} />
       ) : (

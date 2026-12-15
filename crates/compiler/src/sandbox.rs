@@ -97,44 +97,64 @@ pub async fn check_abi(bytes: &[u8]) -> Result<Requirements, Error> {
         .await
         .map_err(|_| Error::Incompatible)
 }
-pub async fn lower(bytes: &[u8], input: Vec<u8>) -> Result<Vec<u8>, Error> {
-    // The execution deadline covers guest initialization and invocation. Native JIT
-    // compilation is synchronous and precedes that deadline.
-    let (engine, component, policy, _) = compile(bytes)?;
-    let task = async {
-        let (mut store, instance) = instantiate(&engine, &component, policy).await?;
-        let iface = instance
-            .get_export(&mut store, None, ABI)
-            .ok_or(Error::Incompatible)?
-            .1;
-        let index = instance
-            .get_export(&mut store, Some(&iface), "step")
-            .ok_or(Error::Incompatible)?
-            .1;
-        let function = instance
-            .get_typed_func::<(Context, Vec<u8>, Option<Vec<u8>>), (StepResult,)>(&mut store, index)
-            .map_err(|_| Error::Incompatible)?;
-        let context = Context {
-            tenant: "compiler".into(),
-            actor: "compiler".into(),
-            execution: "lowering".into(),
-            capability: "lowering".into(),
-            deadline_unix_ms: 0,
-            trace: String::new(),
-            idempotency: String::new(),
-            scopes: vec![],
+/// Two independently instantiated runs can reuse the same compiled code.
+pub(crate) struct Lowerer {
+    engine: Engine,
+    component: Component,
+    policy: StorePolicy,
+}
+
+impl Lowerer {
+    pub(crate) fn new(bytes: &[u8]) -> Result<Self, Error> {
+        let (engine, component, policy, _) = compile(bytes)?;
+        Ok(Self {
+            engine,
+            component,
+            policy,
+        })
+    }
+
+    pub(crate) async fn lower(&self, input: Vec<u8>) -> Result<Vec<u8>, Error> {
+        // Native compilation precedes this deadline. Each run gets a fresh
+        // store and instance, including fresh fuel and resource budgets.
+        let task = async {
+            let (mut store, instance) =
+                instantiate(&self.engine, &self.component, self.policy.clone()).await?;
+            let iface = instance
+                .get_export(&mut store, None, ABI)
+                .ok_or(Error::Incompatible)?
+                .1;
+            let index = instance
+                .get_export(&mut store, Some(&iface), "step")
+                .ok_or(Error::Incompatible)?
+                .1;
+            let function = instance
+                .get_typed_func::<(Context, Vec<u8>, Option<Vec<u8>>), (StepResult,)>(
+                    &mut store, index,
+                )
+                .map_err(|_| Error::Incompatible)?;
+            let context = Context {
+                tenant: "compiler".into(),
+                actor: "compiler".into(),
+                execution: "lowering".into(),
+                capability: "lowering".into(),
+                deadline_unix_ms: 0,
+                trace: String::new(),
+                idempotency: String::new(),
+                scopes: vec![],
+            };
+            let (result,) = store
+                .run_concurrent(async |a| function.call_concurrent(a, (context, input, None)).await)
+                .await
+                .map_err(|_| Error::Lowering)?
+                .map_err(|_| Error::Lowering)?;
+            match result {
+                StepResult::Completed(value) if value.len() <= 65_536 => Ok(value),
+                _ => Err(Error::Lowering),
+            }
         };
-        let (result,) = store
-            .run_concurrent(async |a| function.call_concurrent(a, (context, input, None)).await)
+        tokio::time::timeout(Duration::from_secs(3), task)
             .await
             .map_err(|_| Error::Lowering)?
-            .map_err(|_| Error::Lowering)?;
-        match result {
-            StepResult::Completed(value) if value.len() <= 65_536 => Ok(value),
-            _ => Err(Error::Lowering),
-        }
-    };
-    tokio::time::timeout(Duration::from_secs(3), task)
-        .await
-        .map_err(|_| Error::Lowering)?
+    }
 }

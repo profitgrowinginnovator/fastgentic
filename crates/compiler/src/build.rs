@@ -735,6 +735,22 @@ pub async fn compile(
             return Err(Error::Incompatible);
         }
         schema(&extension.definition_schema, Some(&cap))?;
+        let grants = if let Some(permissions) = cap.get("permissions") {
+            let declared: Vec<String> = serde_json::from_value(permissions.clone())?;
+            let count = declared.len();
+            let grants: BTreeSet<_> = declared.into_iter().collect();
+            if grants.len() != count {
+                return Err(Error::Invalid("duplicate capability permission"));
+            }
+            cap["permissions"] = serde_json::to_value(&grants)?;
+            grants
+        } else {
+            extension.permissions.clone()
+        };
+        if !grants.is_subset(&extension.permissions) {
+            return Err(Error::Invalid("permission exceeds registered ceiling"));
+        }
+        check_binding_permissions(extension, &grants, &registry)?;
         let mut authored_cap = cap.clone();
         if let Some(lowering) = &extension.lowering {
             if lowering.world != ABI {
@@ -742,8 +758,9 @@ pub async fn compile(
             }
             let bytes = artifact(&registry_path, lowering)?;
             let input = json::canonical(&cap)?;
-            let first = sandbox::lower(&bytes, input.clone()).await?;
-            let second = sandbox::lower(&bytes, input).await?;
+            let lowerer = sandbox::Lowerer::new(&bytes)?;
+            let first = lowerer.lower(input.clone()).await?;
+            let second = lowerer.lower(input).await?;
             if first != second {
                 return Err(Error::Lowering);
             }
@@ -753,14 +770,6 @@ pub async fn compile(
             }
             schema(&extension.definition_schema, Some(&cap))?;
         }
-        let grants: BTreeSet<String> = match authored_cap.get("permissions") {
-            Some(v) => serde_json::from_value(v.clone())?,
-            None => extension.permissions.clone(),
-        };
-        if !grants.is_subset(&extension.permissions) {
-            return Err(Error::Invalid("permission exceeds registered ceiling"));
-        }
-        check_binding_permissions(extension, &grants, &registry)?;
         let contract = |key: &str, fallback: &Value| -> Result<Value, Error> {
             if !extension.derived_contracts {
                 return Ok(fallback.clone());
