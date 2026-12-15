@@ -45,3 +45,22 @@ in the signed execution path. No new Rust model dependency was added.
   lowerer built for the qualified WASI P3 toolchain. The native dependency
   and vendored WIT boundary checks passed with the existing execution WIT
   copied into the flow guest's import set.
+
+
+At `3bb6c127b68ccd7c0a964b47612e3a8ef903ce1b74f0aae91f46f8695a4962e7`,
+the signed SQLite provider passed completion-first and timer-first child joins,
+stale child commits, and parent failure with a running sibling. The store
+atomically fenced unfinished descendants and preserved pending external effect
+intents as unknown. The qualified P3 release provider was tested with
+`cargo test --offline --locked -p fastgentic-kernel --test execution_store actual_execution_store_contract`
+in 62.64 s. The independent local reviewer accepted the lifecycle changes on
+that commit. This run covers SQLite. PostgreSQL shares the lifecycle code and
+retains the per-tenant transaction lock.
+
+The targeted native and P3 Clippy runs passed with `-D warnings`, and
+`P3_DEV_ROOT="$PWD/target/p3-tools" python3 scripts/check-native-boundary.py`
+passed the native dependency and canonical WIT checks. The first integrated
+Rig run used debug components and hit the startup timeout before invoking an
+application. The older invoice CLI harness also exceeded its decision deadline
+during repeated cold launches. Its same-owner denial and first wait were
+observable, but that run did not qualify the concurrent decision path.
