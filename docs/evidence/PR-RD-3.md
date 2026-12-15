@@ -115,3 +115,103 @@ resource budget.
 
 Compiler and kernel Clippy, formatting, the native dependency allowlists, and
 the vendored WIT and constitution checks passed locally.
+
+## Local acceptance candidate
+
+Independent local code review approved source and test head
+`9e867e8cfb6da31f32bd49755a0b2bd4bbf94a6947f84db20fc1811da40c4d5d`.
+The first review identified two defects. A recursive UI walk interpreted
+literal action parameters and element identifiers as action references.
+The compiler now checks the defined JSON-render handler positions and the
+round-trip regression includes literal parameters named `action` and
+`actions`. A failed read also left the previous result visible beside the
+error. The SDK now suppresses the stale result; the browser regression
+tests a real HTTP 401 while the same workspace remains mounted.
+
+The compiler treats capability permissions as a bounded set. Input order
+no longer changes canonical definition or WASM bytes. Duplicate grants and
+grants above the registered ceiling fail. Native compilation of a lowerer
+is reused for its two deterministic passes. Each pass instantiates a fresh
+isolated store and retains the same fuel, authority and timeout policy.
+
+On Rust 1.97.0 with the rebuilt WASI P3 guests, all 15 compiler integration
+tests, the compiler unit and resource-policy tests, and four signed runtime
+tests passed locally. A targeted signed compiler rerun passed the additional
+oversized source-module rejection and the review's literal-parameter case.
+All 47 SDK tests passed using Node 24.18.0 and npm 12.0.2. Formatting,
+compiler/kernel Clippy, vendored WIT, dependency allowlists, constitution and
+the redacted secret scan passed. The current local acceptance commits were
+not pushed individually.
+
+The Travel proof composes the existing flow and record runtimes and reads
+the synthetic case from the signed SQLite provider. One JSON-only iteration
+adds a human-readable status field to the same signed application. Portable
+WASM changed from `ceb5d8d68d6976e7582fd240fabe40dc0303d71d5b895b8ffa24c447f27ddeaa`
+to `07942d8187307d5302c15f681c220bf42e62095ee341f6286a999f32c49fe420`.
+The new verified canonical export SHA-256 is
+`a52d8f490c74176544e849b5cae6cc63ccf9f780d37d6316cb6fe130e91703d5`.
+The native host SHA-256 stayed
+`20bfd87b1fc015c9850e3e8e40f5b78587aff369c0e0e61994666ca20f940dbe`.
+
+The browser harness is test-only. The browser uses the existing React SDK
+and live authenticated gateway with no intercepted responses. It receives
+the verified signed SDK record descriptor as fixture data and uses the
+shared JSON-render registry. Authenticated capability discovery advertises
+the alias; unauthorized discovery is denied. Automatic signed view
+discovery and the full product catalogue and shared shell remain RD-8
+acceptance items under DESIGN.md. The compiler contract does not claim
+an unchanged gateway already discovers render trees.
+
+No production path was retired. The obsolete schema-ambiguous UI walk
+was removed from the typed UI path, and the duplicate native lowerer
+compilation was removed from each paired deterministic check. Cross-release
+activation and durable execution pinning remain within their respective
+runtime and registry milestones.
+
+### Live browser result
+
+The final single-step Travel flow reads the persisted case and maps the
+returned status to a user-facing label inside the signed definition.
+The canonical definition for this last JSON-only iteration is
+`ae3438559ddf31e09fec774634a816afa87225eb6d05b6569fc1654693fadc52`
+and its portable WASM is
+`3ce9bf6fbfae3600da19ecca9ec92f0f479911017d861c4433f359c5f57c7c31`.
+It used the same native host digest above. Chromium 159.0.8154.6 invoked
+`travel.case_summary` through the authenticated SDK gateway. Execution
+`local-71334-1797332009712863000` completed at revision 2 and returned case
+`TRIP1`, raw status `awaiting_choice` and displayed status
+“Awaiting your choice”. The earlier real signed `open_case` invocation
+created and committed `TRIP1` in SQLite before the final browser run.
+
+The gateway browser test passed at source/test head `9e867e8` with the
+reused signed SQLite fixture and test-only shell. It captured eight
+light/dark screenshots at 1440, 1024, 390 and 320 CSS px. Named regions,
+heading and definition-list semantics, keyboard activation and visible
+focus, text contrast and width reflow checks passed. An in-place read with
+an invalid credential returned HTTP 401, displayed an accessible alert
+and hid the previous record. The earlier working browser baseline and
+final capture differ only in the expected status label and button focus
+ring. This is the thin compiler slice review. The full shell, rich state
+gallery and nested component visual qualification are tracked under RD-8.
+
+The local evidence directory is
+`target/rd-3-recovery/rd3-signed-browser-final` in the original workspace.
+The tested bundle SHA-256 is
+`caba03947e0d8fed51aff31e1511ba46fc06fe860b25f35243b2e29534ecdf92`.
+The signed descriptor is supplied to that bundle as data. The browser
+report SHA-256 is
+`3c9a8f2aa559edfdb44ef8af9ef705337808276f3657bfe0726a4c1be4d24c52`.
+The screenshot difference report SHA-256 is
+`9bc5f8bea76e6126bb77b91c28eacb29e187da57e97865337bd5810d152fbe7d`.
+
+```sh
+FASTGENTIC_CLI=/path/to/fastgentic \
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chrome-headless-shell \
+node sdk/tests/signed-record-browser.mjs \
+  /path/to/workspace-profile /path/to/signed-export.json \
+  /path/to/browser-scenario.json /path/to/evidence
+```
+
+The default Chromium executable expected by the installed Playwright version
+was missing. The recorded browser executable was already installed locally.
+The follow-up browser run uses that executable explicitly.
