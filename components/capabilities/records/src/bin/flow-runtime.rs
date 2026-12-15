@@ -199,6 +199,7 @@ async fn run(
         subscription,
         choices,
         into,
+        note_into,
         timeout_ms,
     } = op
     {
@@ -227,11 +228,32 @@ async fn run(
                         && e["event_id"].as_str().is_some_and(|s| !s.is_empty())
                 })
                 .and_then(|e| e["payload"].as_object())
-                .filter(|p| p.len() == 1)
-                .and_then(|p| p.get("choice")?.as_str())
-                .filter(|s| choices.contains(*s));
-            if let Some(choice) = answer {
+                .and_then(|payload| {
+                    let choice = payload.get("choice")?.as_str()?;
+                    if !choices.contains(choice)
+                        || payload.len() != 1 + usize::from(note_into.is_some())
+                    {
+                        return None;
+                    }
+                    let note = if note_into.is_some() {
+                        let text = payload.get("note")?.as_str()?;
+                        if text.trim().is_empty()
+                            || text.len() > 512
+                            || text.chars().any(char::is_control)
+                        {
+                            return None;
+                        }
+                        Some(text)
+                    } else {
+                        None
+                    };
+                    Some((choice, note))
+                });
+            if let Some((choice, note)) = answer {
                 state.vars.insert(into.clone(), json!(choice));
+                if let (Some(field), Some(note)) = (note_into, note) {
+                    state.vars.insert(field.clone(), json!(note));
+                }
                 state.waiting_until = None;
             } else {
                 return wait(&state, subscription.clone(), deadline);

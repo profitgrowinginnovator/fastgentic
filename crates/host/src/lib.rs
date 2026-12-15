@@ -963,6 +963,10 @@ impl ResidentHost {
                                 && can_redeem_action(&record, action, &principal)
                         })
                         .ok_or("presentation action unavailable")?;
+                    let subscription = action.subscription.clone();
+                    let payload = action
+                        .payload_with_text(query.text)
+                        .ok_or("invalid action input")?;
                     let record = self
                         .kernel
                         .deliver_event(
@@ -970,9 +974,9 @@ impl ResidentHost {
                             &principal,
                             record.id,
                             record.revision,
-                            action.subscription,
+                            subscription,
                             format!("presentation-{}", query.reference),
-                            action.payload.to_string(),
+                            payload.to_string(),
                         )
                         .await
                         .map_err(|_| "presentation action unavailable")?;
@@ -1282,7 +1286,13 @@ fn authorized_presentation_actions(
     presentation_actions(record, definition)
         .into_iter()
         .filter(|(_, _, action)| can_redeem_action(record, action, principal))
-        .map(|(id, reference, action)| json!({"id":id,"label":action.label,"reference":reference}))
+        .map(|(id, reference, action)| {
+            let mut offer = json!({"id":id,"label":action.label,"reference":reference});
+            if let Some(field) = action.text_input {
+                offer["text_input"] = json!(field);
+            }
+            offer
+        })
         .collect()
 }
 

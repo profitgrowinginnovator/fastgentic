@@ -82,6 +82,14 @@ fn safe_key(key: &str) -> bool {
         && !matches!(key, "__proto__" | "constructor" | "prototype")
 }
 
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActionTextInput {
+    pub name: String,
+    pub label: String,
+    pub max_length: usize,
+}
+
 /// A signed action that supplies an application-defined input to a durable wait.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -90,6 +98,7 @@ pub struct EventAction {
     pub actor: Option<String>,
     pub subscription: String,
     pub payload: Value,
+    pub text_input: Option<ActionTextInput>,
 }
 
 impl EventAction {
@@ -102,6 +111,32 @@ impl EventAction {
             && !matches!(self.subscription.as_str(), "effects" | "retry")
             && self.payload.is_object()
             && self.payload.to_string().len() <= 2000
+            && self.text_input.as_ref().is_none_or(|field| {
+                safe_key(&field.name)
+                    && self.payload.get(&field.name).is_none()
+                    && !field.label.trim().is_empty()
+                    && field.label.len() <= 120
+                    && !field.label.chars().any(char::is_control)
+                    && (1..=512).contains(&field.max_length)
+            })
+    }
+
+    pub fn payload_with_text(self, text: Option<String>) -> Option<Value> {
+        let mut payload = self.payload;
+        match (self.text_input, text) {
+            (None, None) => Some(payload),
+            (Some(field), Some(text))
+                if !text.trim().is_empty()
+                    && text.len() <= field.max_length
+                    && !text.chars().any(char::is_control) =>
+            {
+                payload
+                    .as_object_mut()?
+                    .insert(field.name, Value::String(text));
+                Some(payload)
+            }
+            _ => None,
+        }
     }
 }
 
@@ -110,6 +145,7 @@ impl EventAction {
 pub struct PresentationActionQuery {
     pub execution: String,
     pub reference: String,
+    pub text: Option<String>,
 }
 
 impl PresentationActionQuery {
@@ -202,6 +238,31 @@ mod tests {
             binding
                 .project(&spec, &json!({"title":"𠮷".repeat(120)}))
                 .is_some()
+        );
+    }
+
+    #[test]
+    fn variable_text_cannot_replace_a_fixed_action_value() {
+        let action = |name: &str| -> EventAction {
+            serde_json::from_value(json!({
+                "label": "Approve",
+                "subscription": "approval",
+                "payload": {"choice": "approve"},
+                "text_input": {"name": name, "label": "Note", "max_length": 8},
+            }))
+            .unwrap()
+        };
+        assert!(!action("choice").valid());
+        assert!(action("note").valid());
+        assert!(action("note").payload_with_text(None).is_none());
+        assert!(
+            action("note")
+                .payload_with_text(Some("界".repeat(3)))
+                .is_none()
+        );
+        assert_eq!(
+            action("note").payload_with_text(Some("Reviewed".into())),
+            Some(json!({"choice": "approve", "note": "Reviewed"})),
         );
     }
 }

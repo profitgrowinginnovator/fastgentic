@@ -15,12 +15,17 @@ const actionSchema = z.array(z.strictObject({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   label: z.string().min(1).max(120),
   reference: z.string().regex(/^[0-9a-f]{64}$/),
+  text_input: z.strictObject({
+    name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    label: z.string().min(1).max(120),
+    max_length: z.number().int().min(1).max(512),
+  }).optional(),
 })).max(32);
 type OfferedAction = z.infer<typeof actionSchema>[number];
 type ActionControls = {
   offered: Map<string, OfferedAction>;
   disabled: (reference: string) => boolean;
-  submit: (reference: string) => Promise<void>;
+  submit: (reference: string, text?: string) => Promise<void>;
 };
 const ActionContext = createContext<ActionControls | null>(null);
 
@@ -34,16 +39,32 @@ function IssuedActionButton({
   const context = useContext(ActionContext);
   const action = context?.offered.get(actionId);
   if (!context || !action) return null;
-  if (confirmation) {
+  if (confirmation || action.text_input) {
     return (
       <form key={JSON.stringify([action.reference, action.label, confirmation])}
         className="fg-confirmation" onSubmit={(event) => {
         event.preventDefault();
-        if (new FormData(event.currentTarget).get("confirm") === "yes") {
-          void context.submit(action.reference);
+        const values = new FormData(event.currentTarget);
+        const text = values.get("action-text");
+        if ((!confirmation || values.get("confirm") === "yes") &&
+            (!action.text_input || (typeof text === "string" && text.trim() &&
+              new TextEncoder().encode(text).length <= action.text_input.max_length))) {
+          void context.submit(action.reference, typeof text === "string" ? text : undefined);
         }
       }}>
-        <label><input name="confirm" type="checkbox" value="yes" required />{confirmation}</label>
+        {action.text_input && (
+          <label>{action.text_input.label}
+            <input name="action-text" type="text" maxLength={action.text_input.max_length} required
+              onChange={({ currentTarget }) => {
+                const length = new TextEncoder().encode(currentTarget.value).length;
+                currentTarget.setCustomValidity(
+                  !currentTarget.value.trim() ? "Enter a value." :
+                    length > (action.text_input?.max_length ?? 0) ? "Use shorter text." : "",
+                );
+              }} />
+          </label>
+        )}
+        {confirmation && <label><input name="confirm" type="checkbox" value="yes" required />{confirmation}</label>}
         <button type="submit" disabled={context.disabled(action.reference)}>{action.label}</button>
       </form>
     );
@@ -142,7 +163,7 @@ export function FastgenticSignedPresentation({
   theme?: "light" | "dark" | "system";
   accent?: "indigo" | "teal";
   actions?: unknown;
-  onAction?: (reference: string) => Promise<void>;
+  onAction?: (reference: string, text?: string) => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
   const submitted = useRef(new Set<string>());
@@ -170,7 +191,7 @@ export function FastgenticSignedPresentation({
   const controls: ActionControls = {
     offered: issued,
     disabled: (reference) => pending || submitted.current.has(reference),
-    async submit(reference) {
+    async submit(reference, text) {
       if (!onAction || active.current || submitted.current.has(reference)) return;
       active.current = true;
       submitted.current.add(reference);
@@ -181,7 +202,7 @@ export function FastgenticSignedPresentation({
       setPending(true);
       setFailed(false);
       try {
-        await onAction(reference);
+        await onAction(reference, text);
       } catch {
         setFailed(true);
       } finally {

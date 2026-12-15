@@ -20,6 +20,12 @@ Inspect pinned upstream JSON-render APIs, migrate one-off single-node specs and 
 
 Render mixed nested backend JSON on web, patch subtrees without resetting unaffected state. Gallery covers every approved component with screenshots in light/dark and mobile/desktop, accessibility checks and malicious spec rejection. Real action round trips for table, form, task and signing (labelled sandbox if applicable); cross-platform schema tests. Visual design review passes DESIGN.md; no per-demo style files or separate renderer.
 
+## Device qualification
+
+The owner approved running iOS and Android device tests after RD-8 is
+finished locally and pushed to GitHub for testing. Shared Native schema
+checks remain part of local qualification.
+
 ## Evidence and cleanup
 
 Record exact commit/ref, commands, tests and actual outcomes (including skipped or failed checks), architecture and security review, before/after complexity and any obsolete files removed or explicitly deferred. For UI-affecting changes provide real browser screenshots, accessibility and responsive checks per DESIGN.md. No mocked execution or screenshot-only implementation counts as end-to-end. Document supported versions and blockers. Do not merge, publish or deploy externally without appropriate owner authorisation. Archive this brief only after acceptance; preserve prior historical evidence and user/business data.

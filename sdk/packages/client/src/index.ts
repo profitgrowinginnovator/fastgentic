@@ -133,7 +133,7 @@ function executionResult(value: unknown): Execution {
 }
 
 function presentationActions(offered: unknown) {
-  const actions: Array<{ id: string; label: string; reference: string }> = [];
+  const actions: Array<{ id: string; label: string; reference: string; text_input?: unknown }> = [];
   if (!Array.isArray(offered) || offered.length > 32)
     throw new FastgenticError("Invalid presentation actions");
   const ids = new Set<string>();
@@ -152,7 +152,9 @@ function presentationActions(offered: unknown) {
     )
       throw new FastgenticError("Invalid presentation action");
     ids.add(action.id);
-    actions.push({ id: action.id, label: action.label, reference: action.reference });
+    actions.push({ id: action.id, label: action.label, reference: action.reference,
+      ...(action.text_input === undefined ? {} : { text_input: action.text_input }),
+    });
   }
   return actions;
 }
@@ -406,12 +408,13 @@ export class FastgenticClient {
     execution: string,
     reference: string,
     signal?: AbortSignal,
+    text?: string,
   ): Promise<Execution> {
     if (!executionId.test(execution) || !/^[0-9a-f]{64}$/.test(reference))
       throw new FastgenticError("Invalid presentation action reference");
     const result = await this.executionPost(
       "presentation-action",
-      { execution, reference },
+      { execution, reference, ...(text === undefined ? {} : { text }) },
       signal,
     );
     if (result.execution !== execution)

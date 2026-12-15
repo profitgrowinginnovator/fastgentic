@@ -50,6 +50,8 @@ pub enum Action {
         subscription: String,
         choices: BTreeSet<String>,
         into: String,
+        #[serde(default)]
+        note_into: Option<String>,
         timeout_ms: u64,
     },
     Reject,
@@ -187,6 +189,7 @@ impl Flow {
                     subscription,
                     choices,
                     into,
+                    note_into,
                     timeout_ms,
                     ..
                 } => {
@@ -205,7 +208,13 @@ impl Flow {
                             .iter()
                             .all(|choice| !choice.is_empty() && choice.len() <= 128)
                         && self.fields.get(into) == Some(&Ty::Text)
+                        && note_into.as_ref().is_none_or(|note| {
+                            note != into
+                                && self.fields.get(note) == Some(&Ty::Text)
+                                && (when.is_none() || known.contains(note))
+                        })
                         && {
+                            known.extend(note_into.iter().cloned());
                             known.insert(into.clone());
                             true
                         }
