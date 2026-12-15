@@ -22,7 +22,10 @@ A timer that wins the join fences unfinished descendants. A terminal parent
 failure also fences unfinished descendants. Both preserve in-flight effect
 intents as unknown for operator reconciliation. An already completed child is
 preserved. Pending results and checkpoint data remain subject to existing
-execution-store bounds.
+execution-store bounds. Effect receipts retain their existing byte-array
+encoding and may hold up to 48,000 bytes of valid JSON. Every receipt must
+also fit in the existing 64,000-byte replay envelope. Execution input, output
+and delivery limits are unchanged.
 
 Independent human choices compare the signed assignment with the execution
 owner. The execution store checks the authenticated delivery principal's grant

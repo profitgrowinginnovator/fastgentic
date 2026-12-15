@@ -49,6 +49,20 @@ fn json_input(value: &str) -> Result<()> {
         Ok(())
     }
 }
+fn effect_receipt(value: &str) -> Result<()> {
+    // A completed effect encodes bytes as JSON integers. Keep the existing
+    // representation and bound the size of both the receipt and its replay.
+    if value.len() > 48_000 || serde_json::from_str::<serde_json::Value>(value).is_err() {
+        return Err(ErrorCode::InvalidInput);
+    }
+    let replay = Response::Effect(Effect::Receipt {
+        result_json: value.to_owned(),
+    });
+    if encode(&replay)?.len() > 64_000 {
+        return Err(ErrorCode::InvalidInput);
+    }
+    Ok(())
+}
 fn checkpoint(value: &Option<String>) -> Result<()> {
     if value.as_ref().is_some_and(|v| {
         v.len() > 16_384 || v.len() % 2 != 0 || !v.bytes().all(|b| b.is_ascii_hexdigit())
@@ -648,7 +662,7 @@ pub(crate) fn transition<T: Transaction>(
             effect_id,
             result_json,
         } => {
-            json_input(&result_json)?;
+            effect_receipt(&result_json)?;
             let record = get(tx, &ctx.tenant, &key)?;
             lease(&record, None, fence, &owner, now)?;
             let changed=tx.run("UPDATE effects SET state='receipt',receipt=$1 WHERE tenant=$2 AND execution=$3 AND effect_id=$4 AND state='intent' RETURNING 1",params![result_json,ctx.tenant,key,effect_id])?;
@@ -672,7 +686,7 @@ pub(crate) fn transition<T: Transaction>(
                 return Err(ErrorCode::Denied);
             }
             id(&attestation)?;
-            json_input(&result_json)?;
+            effect_receipt(&result_json)?;
             let changed=tx.run("UPDATE effects SET state='receipt',receipt=$1,resolved_by=$2 WHERE tenant=$3 AND execution=$4 AND effect_id=$5 AND input_digest=$6 AND state='unknown' RETURNING 1",params![result_json,encode(&json!({"actor":ctx.actor,"attestation":attestation}))?,ctx.tenant,key,effect_id,input_digest])?;
             if changed.len() != 1 {
                 return Err(ErrorCode::Conflict);

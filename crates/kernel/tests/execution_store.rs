@@ -375,6 +375,49 @@ async fn actual_execution_store_contract() {
         kernel.store_request(&binding, &intent).await.unwrap(),
         Response::Effect(Effect::Receipt { .. })
     ));
+    let embedding = serde_json::json!({ "vectors": [vec![0.012345678901234_f64; 384]] });
+    let receipt_json =
+        serde_json::json!({ "completed": embedding.to_string().as_bytes() }).to_string();
+    assert!(receipt_json.len() > 12_000);
+    let embedding_intent = Request::EffectIntent {
+        id: "parent".into(),
+        fence: claimed.fence,
+        owner: "w".into(),
+        now: 602,
+        effect_id: "embedding".into(),
+        target: "model".into(),
+        input_digest: "34".repeat(32),
+    };
+    assert!(matches!(
+        kernel
+            .store_request(&binding, &embedding_intent)
+            .await
+            .unwrap(),
+        Response::Effect(Effect::New)
+    ));
+    let receipt = |result_json| Request::EffectReceipt {
+        id: "parent".into(),
+        fence: claimed.fence,
+        owner: "w".into(),
+        now: 602,
+        effect_id: "embedding".into(),
+        result_json,
+    };
+    assert_eq!(
+        kernel.store_request(&binding, &receipt).await.unwrap_err(),
+        ErrorCode::InvalidInput
+    );
+    assert!(matches!(
+        kernel
+            .store_request(&binding, &receipt(receipt_json.clone()))
+            .await
+            .unwrap(),
+        Response::Ack
+    ));
+    assert!(matches!(
+        kernel.store_request(&binding, &embedding_intent).await.unwrap(),
+        Response::Effect(Effect::Receipt { result_json }) if result_json == receipt_json
+    ));
     // Transaction rollback: a wait on a non-child must not commit a state/outbox update.
     let bad = kernel
         .store_request(
