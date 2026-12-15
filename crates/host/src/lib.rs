@@ -293,16 +293,15 @@ impl ResidentHost {
             .identities
             .get(identity)
             .ok_or("unknown authenticated identity")?;
-        self.dispatch_identity(identity, None, operation).await
+        let actor = authenticate(&self.kernel, identity, None).await?;
+        self.dispatch_authenticated(actor, operation).await
     }
 
-    async fn dispatch_identity(
+    async fn dispatch_authenticated(
         &self,
-        identity: &Identity,
-        assertion: Option<&str>,
+        (principal, actor_expiry): (Principal, Option<tokio::time::Instant>),
         operation: HostOperation,
     ) -> Result<Vec<u8>, String> {
-        let (principal, actor_expiry) = authenticate(&self.kernel, identity, assertion).await?;
         let store_config = if self.deployment.execution_stores.is_empty() {
             self.deployment.execution_store.as_ref()
         } else {
@@ -364,16 +363,11 @@ impl ResidentHost {
             let Ok((binding, expiry)) = self.store_binding(config, tenant).await else {
                 return Some(false);
             };
-            let check = async {
-                self.kernel
-                    .require_ready_store(&binding)
-                    .await
-                    .map_err(|error| format!("{error:?}"))
-            };
+            let check = self.kernel.require_ready_store(&binding);
             let result = match expiry {
                 Some(expiry) => tokio::time::timeout_at(expiry, check)
                     .await
-                    .unwrap_or(Err("Timeout".to_owned())),
+                    .unwrap_or(Err(fastgentic_kernel::contracts::ErrorCode::Timeout)),
                 None => check.await,
             };
             if let Err(error) = result {
@@ -394,6 +388,7 @@ impl ResidentHost {
         bearer: &str,
         identity_hint: Option<&str>,
         operation: HostOperation,
+        admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<Vec<u8>, String> {
         let binding = self.bearer_binding(bearer, identity_hint)?;
         let action = match &operation {
@@ -403,7 +398,11 @@ impl ResidentHost {
             HostOperation::Deliver { .. } => "deliver",
             HostOperation::Cancel { .. } => "cancel",
         };
-        let dispatch = self.dispatch_identity(binding.identity, binding.assertion, operation);
+        let dispatch = async {
+            let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
+            admit(binding.name)?;
+            self.dispatch_authenticated(actor, operation).await
+        };
         let result = if let Some(expiry) = binding.expiry {
             tokio::time::timeout_at(expiry, dispatch)
                 .await
@@ -429,9 +428,14 @@ impl ResidentHost {
         bearer: &str,
         identity_hint: Option<&str>,
         public: &BTreeMap<String, (String, String)>,
+        admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<BTreeSet<String>, String> {
         let binding = self.bearer_binding(bearer, identity_hint)?;
-        let discover = self.discover(binding.identity, binding.assertion, public);
+        let discover = async {
+            let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
+            admit(binding.name)?;
+            self.discover(actor, public).await
+        };
         if let Some(expiry) = binding.expiry {
             tokio::time::timeout_at(expiry, discover)
                 .await
@@ -443,11 +447,9 @@ impl ResidentHost {
 
     async fn discover(
         &self,
-        identity: &Identity,
-        assertion: Option<&str>,
+        (principal, grant_expiry): (Principal, Option<tokio::time::Instant>),
         public: &BTreeMap<String, (String, String)>,
     ) -> Result<BTreeSet<String>, String> {
-        let (principal, grant_expiry) = authenticate(&self.kernel, identity, assertion).await?;
         if !self.deployment.execution_stores.is_empty()
             && !self
                 .deployment
@@ -608,6 +610,9 @@ impl ResidentHost {
                     input,
                     idempotency_key,
                 } => {
+                    if !principal.scopes.contains(&format!("invoke:{route}")) {
+                        return Err("invocation scope denied".into());
+                    }
                     let input =
                         String::from_utf8(bounded_input(input, 12_000).map_err(|e| e.to_string())?)
                             .map_err(|_| "invalid input")?;

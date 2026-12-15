@@ -19,11 +19,11 @@ use std::{
     fs,
     io::{Read, Write},
     path::{Component, Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 use tokio::{
-    sync::{Mutex, OwnedSemaphorePermit, Semaphore},
+    sync::{OwnedSemaphorePermit, Semaphore},
     task::JoinSet,
     time::{timeout, timeout_at},
 };
@@ -74,6 +74,7 @@ struct Service {
 struct RateState {
     window: Instant,
     counts: BTreeMap<String, u32>,
+    total: u32,
     max_per_second: u32,
 }
 fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
@@ -235,11 +236,11 @@ impl Service {
                     .map_err(|error| format!("health host initialization failed: {error}"))?,
             )
         };
-        let max_concurrency = config["gateway"]["max_concurrency"].as_u64().unwrap_or(32);
+        let max_concurrency = public["gateway"]["max_concurrency"].as_u64().unwrap_or(32);
         if !(1..=256).contains(&max_concurrency) {
             return Err("invalid gateway concurrency limit".into());
         }
-        let max_per_second = config["gateway"]["max_requests_per_second"]
+        let max_per_second = public["gateway"]["max_requests_per_second"]
             .as_u64()
             .unwrap_or(128);
         if !(1..=10_000).contains(&max_per_second) {
@@ -256,25 +257,42 @@ impl Service {
             rate: Arc::new(Mutex::new(RateState {
                 window: Instant::now(),
                 counts: BTreeMap::new(),
+                total: 0,
                 max_per_second: max_per_second as u32,
             })),
         })
     }
-    async fn allow_request(&self, bearer: &str) -> bool {
-        let digest = hex::encode(Sha256::digest(bearer.as_bytes()));
-        let mut rate = self.rate.lock().await;
+    fn rate_window(&self) -> Result<std::sync::MutexGuard<'_, RateState>> {
+        let mut rate = self.rate.lock().map_err(|_| "rate admission unavailable")?;
         if rate.window.elapsed() >= Duration::from_secs(1) {
             rate.window = Instant::now();
             rate.counts.clear();
+            rate.total = 0;
         }
+        Ok(rate)
+    }
+
+    fn admit_attempt(&self) -> Result<()> {
+        let mut rate = self.rate_window()?;
+        if rate.total >= rate.max_per_second.saturating_mul(32) {
+            return Err("rate limit exceeded".into());
+        }
+        rate.total += 1;
+        Ok(())
+    }
+
+    fn admit_identity(&self, identity: &str) -> std::result::Result<(), String> {
+        let mut rate = self.rate_window().map_err(|error| error.to_string())?;
         let max_per_second = rate.max_per_second;
-        let count = rate.counts.entry(digest).or_default();
-        if *count >= max_per_second {
-            false
-        } else {
-            *count += 1;
-            true
+        if rate.counts.len() >= 4096 && !rate.counts.contains_key(identity) {
+            return Err("rate limit exceeded".into());
         }
+        let count = rate.counts.entry(identity.to_owned()).or_default();
+        if *count >= max_per_second {
+            return Err("rate limit exceeded".into());
+        }
+        *count += 1;
+        Ok(())
     }
     async fn health(&self) -> bool {
         match timeout(Duration::from_secs(120), self.host.tenant_stores_ready()).await {
@@ -325,19 +343,22 @@ impl Service {
         }
         if req.method() == "GET" && path == "/capabilities" {
             let bearer = bearer_token(req.headers()).ok_or("missing bearer authentication")?;
-            if !self.allow_request(&bearer).await {
-                return Err("rate limit exceeded".into());
-            }
+            self.admit_attempt()?;
             let public = serde_json::from_value(self.public["routes"].clone())?;
             return Ok(
                 match timeout(
                     EXECUTION_DEADLINE,
                     self.host
-                        .discover_bearer(&bearer, identity.as_deref(), &public),
+                        .discover_bearer(&bearer, identity.as_deref(), &public, |name| {
+                            self.admit_identity(name)
+                        }),
                 )
                 .await
                 {
                     Ok(Ok(aliases)) => json_response(200, json!({"capabilities": aliases})),
+                    Ok(Err(error)) if error == "rate limit exceeded" => {
+                        json_response(429, json!({"error":"rate limit exceeded"}))
+                    }
                     Ok(Err(_)) => json_response(401, json!({"error":"authentication denied"})),
                     Err(_) => json_response(504, json!({"error":"discovery deadline exceeded"})),
                 },
@@ -358,9 +379,7 @@ impl Service {
             return Ok(json_response(405, json!({})));
         }
         let bearer = bearer_token(req.headers()).ok_or("missing bearer authentication")?;
-        if !self.allow_request(&bearer).await {
-            return Err("rate limit exceeded".into());
-        }
+        self.admit_attempt()?;
         if req
             .headers()
             .get("content-type")
@@ -400,7 +419,10 @@ impl Service {
             return Ok(json_response(400, json!({"error":"invalid request"})));
         }
         let payload: Value = serde_json::from_slice(&body)?;
-        let operation = if matches!(path.as_str(), "/resume" | "/cancel" | "/status") {
+        let operation = if matches!(
+            path.as_str(),
+            "/resume" | "/cancel" | "/status" | "/deliver"
+        ) {
             let id = text(&payload, "execution")?;
             if id.is_empty()
                 || id.len() > 160
@@ -414,6 +436,16 @@ impl Service {
                 "/cancel" => HostOperation::Cancel {
                     execution: id.into(),
                     revision: payload["revision"].as_u64().ok_or("invalid revision")?,
+                },
+                "/deliver" => HostOperation::Deliver {
+                    execution: id.into(),
+                    revision: payload["revision"].as_u64().ok_or("invalid revision")?,
+                    subscription: text(&payload, "subscription")?.into(),
+                    event_id: text(&payload, "event_id")?.into(),
+                    payload: payload
+                        .get("payload")
+                        .ok_or("missing event payload")?
+                        .to_string(),
                 },
                 "/status" => HostOperation::Status {
                     execution: id.into(),
@@ -450,7 +482,9 @@ impl Service {
         match timeout_at(
             deadline,
             self.host
-                .dispatch_bearer(&bearer, identity.as_deref(), operation),
+                .dispatch_bearer(&bearer, identity.as_deref(), operation, |name| {
+                    self.admit_identity(name)
+                }),
         )
         .await
         {
@@ -460,12 +494,13 @@ impl Service {
             )),
             Ok(Ok(output)) => {
                 let receipt = serde_json::from_slice(&output)?;
-                if stream_requested && !matches!(path.as_str(), "/cancel" | "/status") {
+                if stream_requested && (path == "/resume" || path.starts_with("/invoke/")) {
                     Ok(self.stream_receipts(receipt, bearer, identity, deadline, permit))
                 } else {
                     Ok(json_response(200, receipt))
                 }
             }
+            Ok(Err(error)) if error == "rate limit exceeded" => Err(error.into()),
             _ => Ok(json_response(422, json!({"error":"invocation rejected"}))),
         }
     }
@@ -502,7 +537,9 @@ impl Service {
                     deadline,
                     service
                         .host
-                        .dispatch_bearer(&bearer, identity.as_deref(), operation),
+                        .dispatch_bearer(&bearer, identity.as_deref(), operation, |name| {
+                            service.admit_identity(name)
+                        }),
                 )
                 .await;
                 let (value, next) = match result {
@@ -514,6 +551,9 @@ impl Service {
                         Err(_) => (json!({"error":"invalid execution receipt"}), None),
                     },
                     Err(_) => (json!({"error":"execution deadline exceeded"}), None),
+                    Ok(Err(error)) if error == "rate limit exceeded" => {
+                        (json!({"error":"rate limit exceeded"}), None)
+                    }
                     Ok(Err(_)) => (json!({"error":"invocation rejected"}), None),
                 };
                 Some((
@@ -555,39 +595,20 @@ impl Service {
     }
 }
 
-#[tokio::main(flavor = "current_thread")]
-async fn main() -> Result<()> {
-    let service = Arc::new(Service::prepare(std::env::current_dir()?).await?);
-    let port = std::env::var("PORT")
-        .unwrap_or_else(|_| "8080".into())
-        .parse::<u16>()?;
-    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::UNSPECIFIED, port)).await?;
-    #[cfg(unix)]
-    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+async fn serve(
+    listener: tokio::net::TcpListener,
+    service: Arc<Service>,
+    shutdown: impl Future<Output = ()>,
+) -> Result<()> {
+    let max_connections = service.concurrency.available_permits() * 2;
     let mut connections = JoinSet::new();
-    #[cfg(unix)]
+    tokio::pin!(shutdown);
     loop {
         let socket = tokio::select! {
-            _ = term.recv() => break,
-            accepted = listener.accept() => accepted?.0,
+            _ = &mut shutdown => break,
+            _ = connections.join_next(), if !connections.is_empty() => continue,
+            accepted = listener.accept(), if connections.len() < max_connections => accepted?.0,
         };
-        let service = Arc::clone(&service);
-        connections.spawn(async move {
-            let _ = http1::Builder::new()
-                .keep_alive(false)
-                .max_buf_size(32768)
-                .timer(TokioTimer::new())
-                .header_read_timeout(Duration::from_secs(10))
-                .serve_connection(
-                    TokioIo::new(socket),
-                    service_fn(move |r| Arc::clone(&service).reply(r)),
-                )
-                .await;
-        });
-    }
-    #[cfg(not(unix))]
-    loop {
-        let (socket, _) = listener.accept().await?;
         let service = Arc::clone(&service);
         connections.spawn(async move {
             let _ = http1::Builder::new()
@@ -604,6 +625,24 @@ async fn main() -> Result<()> {
     }
     while connections.join_next().await.is_some() {}
     Ok(())
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    let service = Arc::new(Service::prepare(std::env::current_dir()?).await?);
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "8080".into())
+        .parse::<u16>()?;
+    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::UNSPECIFIED, port)).await?;
+    #[cfg(unix)]
+    let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    serve(listener, service, async {
+        #[cfg(unix)]
+        term.recv().await;
+        #[cfg(not(unix))]
+        let _ = tokio::signal::ctrl_c().await;
+    })
+    .await
 }
 
 #[cfg(test)]

@@ -43,12 +43,16 @@ fn lock_file(path: &Path, busy: &'static str) -> Result<fs::File> {
 fn read(path: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
-fn write(path: impl AsRef<Path>, value: &Value) -> Result<()> {
+fn json_file_bytes(value: &Value) -> Result<Vec<u8>> {
     let mut bytes = serde_json::to_vec_pretty(value)?;
     bytes.push(b'\n');
-    fs::write(path, bytes)?;
+    Ok(bytes)
+}
+fn write(path: impl AsRef<Path>, value: &Value) -> Result<()> {
+    fs::write(path, json_file_bytes(value)?)?;
     Ok(())
 }
+
 fn string<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
     v[key]
         .as_str()
@@ -649,7 +653,6 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 },
         } => {
             sdk_server::serve(
-                lib,
                 directory,
                 *port,
                 token_file,

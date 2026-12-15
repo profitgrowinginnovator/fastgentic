@@ -8,6 +8,7 @@ use tokio::{
 
 const ACME: &str = "synthetic-acme-bearer";
 const OTHER: &str = "synthetic-other-bearer";
+const PRODUCER: &str = "synthetic-producer-bearer";
 const EXPIRED: &str = "synthetic-expired-bearer";
 
 struct Gateway {
@@ -146,36 +147,16 @@ async fn resident_gateway_child() {
         rate: Arc::new(Mutex::new(RateState {
             window: Instant::now(),
             counts: BTreeMap::new(),
+            total: 0,
             max_per_second: 32,
         })),
     });
     let endpoint = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = endpoint.local_addr().unwrap();
     fs::write(ready, address.to_string()).unwrap();
-    {
-        let mut connections = JoinSet::new();
-        loop {
-            tokio::select! {
-                socket = endpoint.accept() => {
-                    let (stream, _) = socket.unwrap();
-                    let service = service.clone();
-                    connections.spawn(async move {
-                        http1::Builder::new()
-                            .keep_alive(false)
-                            .serve_connection(
-                                TokioIo::new(stream),
-                                service_fn(move |request| service.clone().reply(request)),
-                            )
-                            .await
-                            .unwrap();
-                    });
-                }
-                result = connections.join_next(), if !connections.is_empty() => {
-                    result.unwrap().unwrap();
-                }
-            }
-        }
-    }
+    serve(endpoint, service, std::future::pending())
+        .await
+        .unwrap();
 }
 
 fn deployment(source: &Path, work: &Path) -> PathBuf {
@@ -201,6 +182,15 @@ fn deployment(source: &Path, work: &Path) -> PathBuf {
         .as_array_mut()
         .unwrap()
         .push(json!("cancel:echo"));
+    config["identities"]["acme"]["scopes"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("deliver:fixture-event"));
+    config["identities"]["event-producer"] = json!({
+        "tenant":"other", "actor":"event-producer", "scopes":["deliver:fixture-event"],
+        "expires_unix_ms":4_102_444_800_000_u64,
+        "bearer_sha256":hex::encode(Sha256::digest(PRODUCER))
+    });
     let mut expired = config["identities"]["acme"].clone();
     expired["bearer_sha256"] = json!(hex::encode(Sha256::digest(EXPIRED)));
     expired["expires_unix_ms"] = json!(1);
@@ -317,6 +307,40 @@ async fn signed_resident_http_replay_isolation_and_restart() {
     assert_eq!(cancelled.0, 200, "{cancelled:?}");
     assert_eq!(cancelled.1["status"], "cancelled");
     assert_eq!(gateway.post("/resume", OTHER, "", &cancel).await.0, 422);
+
+    let suspended = gateway
+        .post(
+            "/invoke/echo",
+            OTHER,
+            "external-wait",
+            r#"{"test":"durable-wait"}"#,
+        )
+        .await;
+    assert_eq!(suspended.0, 200, "{suspended:?}");
+    assert_eq!(suspended.1["status"], "waiting");
+    let event = json!({
+        "execution": suspended.1["execution"],
+        "revision": suspended.1["revision"],
+        "subscription": suspended.1["subscription"],
+        "event_id": "fixture-wake-1",
+        "payload": {"source":"test"}
+    })
+    .to_string();
+    assert_eq!(gateway.post("/deliver", ACME, "", &event).await.0, 422);
+    assert_eq!(gateway.post("/deliver", OTHER, "", &event).await.0, 422);
+    let woke = gateway.post("/deliver", PRODUCER, "", &event).await;
+    assert_eq!(woke.0, 200, "{woke:?}");
+    assert_eq!(woke.1["status"], "runnable");
+    assert_eq!(gateway.post("/deliver", PRODUCER, "", &event).await, woke);
+    let wake_cursor =
+        json!({"execution":woke.1["execution"],"revision":woke.1["revision"]}).to_string();
+    let completed = gateway.post("/resume", OTHER, "", &wake_cursor).await;
+    assert_eq!(completed.0, 200, "{completed:?}");
+    assert_eq!(completed.1["status"], "completed");
+    assert_eq!(
+        serde_json::from_str::<Value>(completed.1["output_json"].as_str().unwrap()).unwrap(),
+        json!({"event_id":"fixture-wake-1","producer":"event-producer","payload":{"source":"test"}})
+    );
 
     // Measure an already warm listener and persisted idempotency entry.
     let mut replay_ms = Vec::with_capacity(20);

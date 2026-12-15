@@ -1,6 +1,7 @@
 //! Authenticated loopback transport for a packaged SDK profile.
 use super::*;
 use bytes::Bytes;
+use fastgentic_host::{HostOperation, ResidentHost};
 use futures_util::stream;
 use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
 use hyper::{
@@ -12,7 +13,7 @@ use hyper::{
 use hyper_util::rt::{TokioIo, TokioTimer};
 use sha2::{Digest, Sha256};
 use std::{convert::Infallible, io, rc::Rc};
-use tokio::sync::Semaphore;
+use tokio::sync::{OnceCell, Semaphore};
 type Body = UnsyncBoxBody<Bytes, io::Error>;
 
 fn body(status: u16, mime: &str, bytes: Vec<u8>) -> Response<Body> {
@@ -135,7 +136,10 @@ fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> R
 
 struct Server {
     work: tempfile::TempDir,
-    host: PathBuf,
+    adapter_host: OnceCell<Rc<ResidentHost>>,
+    workspace_host: OnceCell<ResidentHost>,
+    observation_host: OnceCell<ResidentHost>,
+    workforce_host: OnceCell<ResidentHost>,
     web: PathBuf,
     profile: Value,
     guest: u16,
@@ -149,7 +153,6 @@ struct Server {
 
 impl Server {
     fn prepare(
-        lib: &Path,
         source: &Path,
         web: Option<&Path>,
         state: Option<&Path>,
@@ -321,7 +324,10 @@ impl Server {
         let workspace = read(root.join("workspace.json"))?;
         Ok(Self {
             workspace_identities: workspace["identities"].clone(),
-            host: tool(lib, "fastgentic-host"),
+            adapter_host: OnceCell::new(),
+            workspace_host: OnceCell::new(),
+            observation_host: OnceCell::new(),
+            workforce_host: OnceCell::new(),
             web: web.unwrap_or(&source).canonicalize()?,
             credentials: credentials(principal_digests, &workspace, string(&profile, "actor")?)?,
             profile,
@@ -353,26 +359,37 @@ impl Server {
             }
     }
 
-    fn host(&self, op: &str, profile: &str, actor: &str) -> Command {
-        let mut c = Command::new(&self.host);
-        c.arg(op)
-            .arg(self.work.path().join(format!("{profile}.json")))
-            .arg(actor)
-            .env("RAYON_NUM_THREADS", "2")
-            .stdin(Stdio::null())
-            .kill_on_drop(true);
-        c
-    }
     async fn agent(
         &self,
         data: &Value,
         permit: tokio::sync::OwnedSemaphorePermit,
     ) -> Result<Response<Body>> {
-        let mut cmd = self.host("run", "adapter", string(&self.profile, "adapter_identity")?);
-        cmd.arg(string(&self.profile, "adapter_route")?)
-            .arg(string(&self.profile, "adapter_contract")?)
-            .arg(self.work.path().join("listen.json"));
-        let mut worker = cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+        let adapter = tokio::time::timeout(
+            Duration::from_secs(100),
+            self.adapter_host.get_or_try_init(|| async {
+                ResidentHost::load(&self.work.path().join("adapter.json"))
+                    .await
+                    .map(Rc::new)
+            }),
+        )
+        .await??
+        .clone();
+        let identity = string(&self.profile, "adapter_identity")?.to_owned();
+        let operation = HostOperation::Run {
+            route: string(&self.profile, "adapter_route")?.into(),
+            contract: string(&self.profile, "adapter_contract")?.into(),
+            input: fs::read(self.work.path().join("listen.json"))?,
+            idempotency_key: None,
+        };
+        struct Worker(tokio::task::JoinHandle<()>);
+        impl Drop for Worker {
+            fn drop(&mut self) {
+                self.0.abort();
+            }
+        }
+        let worker = Worker(tokio::task::spawn_local(async move {
+            let _ = adapter.dispatch(&identity, operation).await;
+        }));
         #[allow(deprecated)] // Use the workspace TLS provider even for the loopback-only client.
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
@@ -382,7 +399,7 @@ impl Server {
             .build()?;
         let fetch = async {
             loop {
-                if worker.try_wait()?.is_some() {
+                if worker.0.is_finished() {
                     return Err("signed streaming adapter exited before binding".into());
                 }
                 match client
@@ -642,12 +659,11 @@ impl Server {
             }
             return Ok(reply(426, json!({"error":"upgrade required"})));
         }
-        let file = tempfile::NamedTempFile::new_in(self.work.path())?;
         let observe = matches!(
             path.as_str(),
             "/history" | "/effects" | "/snapshot" | "/share-reference"
         );
-        let mut cmd = if matches!(
+        let (configuration, resident, operation) = if matches!(
             path.as_str(),
             "/workforce/review" | "/workforce/document" | "/workforce/import"
         ) {
@@ -655,8 +671,7 @@ impl Server {
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
-            let mut c = self.host("run", "workforce", actor);
-            if path == "/workforce/document" || path == "/workforce/import" {
+            let input = if path == "/workforce/document" || path == "/workforce/import" {
                 let upload = path == "/workforce/import";
                 if data.as_object().is_none_or(|o| {
                     o.len() != if upload { 4 } else { 3 }
@@ -672,29 +687,38 @@ impl Server {
                 } else {
                     json!({"op":"download_original"})
                 };
-                write(
-                    file.path(),
-                    &json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action}),
-                )?;
+                json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action})
             } else {
-                write(file.path(), &data)?;
-            }
-
-            c.arg(route[0].as_str().ok_or("missing workforce route")?)
-                .arg(route[1].as_str().ok_or("missing workforce contract")?)
-                .arg(file.path());
-            c
+                data
+            };
+            (
+                "workforce",
+                &self.workforce_host,
+                HostOperation::Run {
+                    route: route[0].as_str().ok_or("missing workforce route")?.into(),
+                    contract: route[1]
+                        .as_str()
+                        .ok_or("missing workforce contract")?
+                        .into(),
+                    input: json_file_bytes(&input)?,
+                    idempotency_key: None,
+                },
+            )
         } else if let Some(alias) = path.strip_prefix("/invoke/") {
             let route = &self.profile["public"][alias];
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
-            let mut c = self.host("run", "workspace", actor);
-            write(file.path(), &data)?;
-            c.arg(route[0].as_str().ok_or("missing route")?)
-                .arg(route[1].as_str().ok_or("missing contract")?)
-                .arg(file.path());
-            c
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::Run {
+                    route: route[0].as_str().ok_or("missing route")?.into(),
+                    contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    input: json_file_bytes(&data)?,
+                    idempotency_key: None,
+                },
+            )
         } else {
             let Some(execution) = data["execution"].as_str().filter(|s| {
                 (1..=160).contains(&s.len())
@@ -708,12 +732,16 @@ impl Server {
                 let Some(query) = observation_query(&path, &data, execution) else {
                     return Ok(reply(400, json!({})));
                 };
-                write(file.path(), &query)?;
-                let mut c = self.host("run", "observation", actor);
-                c.arg(string(&self.profile, "history_route")?)
-                    .arg(string(&self.profile, "history_contract")?)
-                    .arg(file.path());
-                c
+                (
+                    "observation",
+                    &self.observation_host,
+                    HostOperation::Run {
+                        route: string(&self.profile, "history_route")?.into(),
+                        contract: string(&self.profile, "history_contract")?.into(),
+                        input: json_file_bytes(&query)?,
+                        idempotency_key: None,
+                    },
+                )
             } else if path == "/deliver" {
                 let id = |key: &str| {
                     data[key].as_str().filter(|s| {
@@ -741,14 +769,23 @@ impl Server {
                 {
                     return Ok(reply(403, json!({})));
                 }
-                write(file.path(), &data["payload"])?;
-                let mut c = self.host("deliver", "workspace", actor);
-                c.arg(execution)
-                    .arg(revision.to_string())
-                    .arg(subscription)
-                    .arg(event)
-                    .arg(file.path());
-                c
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Deliver {
+                        execution: execution.into(),
+                        revision,
+                        subscription: subscription.into(),
+                        event_id: event.into(),
+                        payload: {
+                            let bytes = json_file_bytes(&data["payload"])?;
+                            if bytes.len() > 12000 {
+                                return Ok(reply(422, json!({"error":"request rejected"})));
+                            }
+                            String::from_utf8(bytes)?
+                        },
+                    },
+                )
             } else if path == "/cancel" {
                 let Some(rev) = data["revision"]
                     .as_u64()
@@ -756,36 +793,55 @@ impl Server {
                 else {
                     return Ok(reply(400, json!({})));
                 };
-                let mut c = self.host("cancel", "workspace", actor);
-                c.arg(execution).arg(rev.to_string());
-                c
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Cancel {
+                        execution: execution.into(),
+                        revision: rev,
+                    },
+                )
             } else {
                 if fields != 1 {
                     return Ok(reply(400, json!({})));
                 }
-                let mut c = self.host("resume", "workspace", actor);
-                c.arg(execution);
-                c
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Resume {
+                        execution: execution.into(),
+                        expected_revision: None,
+                    },
+                )
             }
         };
-        let result = tokio::time::timeout(Duration::from_secs(180), cmd.output()).await??;
-        if !result.status.success() {
-            let message = String::from_utf8_lossy(&result.stderr);
-            let status = if observe {
-                if message.contains("\"code\":\"denied\"") {
-                    404
+        let dispatch = async {
+            let resident = resident
+                .get_or_try_init(|| async {
+                    ResidentHost::load(&self.work.path().join(format!("{configuration}.json")))
+                        .await
+                })
+                .await?;
+            resident.dispatch(actor, operation).await
+        };
+        let output = match tokio::time::timeout(Duration::from_secs(180), dispatch).await? {
+            Ok(output) => output,
+            Err(message) => {
+                let status = if observe {
+                    if message.contains("\"code\":\"denied\"") {
+                        404
+                    } else {
+                        503
+                    }
+                } else if path == "/cancel" && message == "cancel failed Conflict" {
+                    409
                 } else {
-                    503
-                }
-            } else if path == "/cancel" && message.lines().last() == Some("cancel failed Conflict")
-            {
-                409
-            } else {
-                422
-            };
-            return Ok(reply(status, json!({"error":"request rejected"})));
-        }
-        let mut data: Value = serde_json::from_slice(&result.stdout)?;
+                    422
+                };
+                return Ok(reply(status, json!({"error":"request rejected"})));
+            }
+        };
+        let mut data: Value = serde_json::from_slice(&output)?;
         if path == "/effects" {
             data = redacted_effect_page(&data).ok_or("invalid effect page")?;
         }
@@ -802,7 +858,6 @@ impl Server {
 }
 
 pub(crate) async fn serve(
-    lib: &Path,
     source: &Path,
     port: u16,
     token_file: &Path,
@@ -813,7 +868,6 @@ pub(crate) async fn serve(
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
     let server = Rc::new(Server::prepare(
-        lib,
         source,
         web,
         state,

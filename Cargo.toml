@@ -38,6 +38,7 @@ getrandom.workspace = true
 ed25519-dalek = { workspace = true, features = ["pem"] }
 clap.workspace = true
 clap_complete.workspace = true
+fastgentic-host = { path = "crates/host" }
 fastgentic-kernel.workspace = true
 fastgentic-provider-contracts = { path = "crates/provider-contracts" }
 fastgentic-local-values = { path = "crates/local-values" }

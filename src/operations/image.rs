@@ -347,7 +347,15 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     if let Some(store_route) = stores.legacy_route.as_deref() {
         let mut health = cfg.clone();
         health.as_object_mut().unwrap().remove("execution_store");
+        let service = string(&cfg["execution_store"], "identity")?;
+        health["identities"] = json!({service:cfg["identities"][service]});
         health["routes"] = json!({store_route:cfg["routes"][store_route]});
+        if let Some(verifier) = cfg["identities"][service]["authorization"]["route"].as_str() {
+            health["routes"][verifier] = cfg["routes"]
+                .get(verifier)
+                .ok_or("missing health store identity verifier")?
+                .clone();
+        }
         write(dir.join("health-deployment.json"), &health)?;
         inventory.insert(
             "health-deployment.json".into(),
@@ -361,9 +369,23 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
         write(dir.join(n), &v)?;
         inventory.insert(n.into(), digest(dir.join(n))?);
     }
+    let gateway = g.get("gateway").cloned().unwrap_or_else(|| json!({}));
+    keys(&gateway, &["max_concurrency", "max_requests_per_second"])?;
+    for (name, maximum) in [
+        ("max_concurrency", 256),
+        ("max_requests_per_second", 10_000),
+    ] {
+        if gateway.get(name).is_some_and(|value| {
+            value
+                .as_u64()
+                .is_none_or(|value| !(1..=maximum).contains(&value))
+        }) {
+            return Err("invalid gateway admission limit".into());
+        }
+    }
     write(
         dir.join("ingress.json"),
-        &json!({"routes":routes,"files":inventory,"identity":actor,"secret_paths":secret_paths}),
+        &json!({"routes":routes,"files":inventory,"identity":actor,"secret_paths":secret_paths,"gateway":gateway}),
     )?;
     fs::write(
         dir.join("Dockerfile"),

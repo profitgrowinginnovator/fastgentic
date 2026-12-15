@@ -976,6 +976,7 @@ dependencies = [
  "clap",
  "clap_complete",
  "ed25519-dalek",
+ "fastgentic-host",
  "fastgentic-kernel",
  "fastgentic-local-values",
  "fastgentic-provider-contracts",

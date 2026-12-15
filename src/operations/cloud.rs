@@ -524,7 +524,8 @@ pub(super) async fn deploy(
         volumes.push(json!({"name":name,"secret":{"secret":secret,"items":[{"version":version,"path":"value"}]}}));
         mounts.push(json!({"name":name,"mountPath":format!("/run/fastgentic-volumes/{}",fastgentic_kernel::artifact::digest(path.as_bytes()))}));
     }
-    let mut template = json!({"serviceAccount":account,"labels":{"fastgentic-schema":"1"},"maxInstanceRequestConcurrency":1,
+    let concurrency = g["gateway"]["max_concurrency"].as_u64().unwrap_or(1);
+    let mut template = json!({"serviceAccount":account,"labels":{"fastgentic-schema":"1"},"maxInstanceRequestConcurrency":concurrency,
         "volumes":volumes,"containers":[{"image":tag,"volumeMounts":mounts,"resources":{"limits":{"cpu":"1","memory":"2Gi"}}}]});
     let flags = placement(g, max, &mut template)?;
     let plan = json!({"project":project,"region":region,"service":service,"application_sha256":digest(app)?,"release":release,"image":tag,"schema":1,"scheduler_job":scheduler,"ingress":"internal","service_account":account,"secret_files":secrets.keys().collect::<Vec<_>>(),"secret_versions":secrets,"scheduler_target":target,"network":g["network"],"subnet":g["subnet"],"initial_traffic":if first{100}else{0},"placement_flags":flags});
