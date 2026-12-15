@@ -38,3 +38,8 @@ profile, permission and provider checks described in
 The operator binds network endpoints and credentials at deployment. This
 allows completion and retrieval to use distinct Rig-backed profiles without
 adding a model SDK or expanding the guest ABI.
+
+A policy with an empty tool set declares a zero tool budget. It uses the same
+Rig request path for a single model response, with no permitted tool proposals
+or tool continuation. Existing tool-enabled policies retain their budgets and
+per-tool checks.

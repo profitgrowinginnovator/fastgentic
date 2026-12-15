@@ -46,7 +46,7 @@ impl ToolRequest {
             || self.prompt.trim().is_empty()
             || self.prompt.len() > 32768
             || !(1..=32768).contains(&self.max_output_tokens)
-            || self.tools.is_empty()
+            || self.tools.is_empty() && self.continuation.is_some()
             || self.tools.len() > 8
             || self.tools.iter().any(|name| identifier(name).is_err())
             || self.results.len() > 4

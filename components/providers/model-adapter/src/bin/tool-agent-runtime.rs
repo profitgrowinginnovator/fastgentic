@@ -236,9 +236,9 @@ async fn run(
         || fastgentic_provider_contracts::identifier(model_route).is_err()
         || fastgentic_provider_contracts::identifier(&policy.profile).is_err()
         || !(1..=4).contains(&policy.max_turns)
-        || !(1..=8).contains(&policy.max_tools)
+        || policy.max_tools > 8
+        || (policy.max_tools == 0) != policy.tools.is_empty()
         || !(1..=32768).contains(&policy.max_output_tokens)
-        || policy.tools.is_empty()
         || policy.tools.len() > 8
         || policy
             .schema_binding
