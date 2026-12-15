@@ -20,6 +20,9 @@
     "serde",
     "serde_json",
     "tokio",
-    "tokio-util"
+    "tokio-util",
+    "fastgentic-contracts",
+    "hex",
+    "sha2"
   ]
 }

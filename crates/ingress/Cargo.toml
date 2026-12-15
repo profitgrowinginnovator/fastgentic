@@ -14,6 +14,7 @@ hyper-util.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+fastgentic-host = { path = "../host" }
 tokio = { workspace = true, features = ["net", "process", "signal"] }
 
 [features]

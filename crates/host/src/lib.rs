@@ -1,0 +1,797 @@
+use fastgentic_contracts::execution::{Request, Response};
+use fastgentic_kernel::{
+    Kernel, Limits, Principal,
+    artifact::{TrustRoot, TrustRoots},
+    contracts::StepResult,
+};
+use serde::Deserialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::Read,
+    path::{Path, PathBuf},
+};
+use tokio_util::sync::CancellationToken;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Deployment {
+    trust_roots: BTreeMap<String, Root>,
+    identities: BTreeMap<String, Identity>,
+    routes: BTreeMap<String, Route>,
+    execution_store: Option<StoreConfig>,
+    #[serde(default)]
+    execution_stores: BTreeMap<String, StoreConfig>,
+    #[serde(default)]
+    revocation_file: Option<PathBuf>,
+    execution_limits: Option<ExecutionLimits>,
+    resource_policy: Option<fastgentic_kernel::resources::ResourcePolicy>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ExecutionLimits {
+    fuel: u64,
+    deadline_ms: u64,
+    dispatch_depth: u32,
+}
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoreConfig {
+    route: String,
+    contract: String,
+    identity: String,
+    policy_ref: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Root {
+    public_key: String,
+    valid_until_unix_ms: u64,
+    revoked: bool,
+}
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Identity {
+    tenant: String,
+    actor: String,
+    scopes: BTreeSet<String>,
+    authorization: Option<Authorization>,
+    #[serde(default)]
+    bearer_sha256: Option<String>,
+    #[serde(default)]
+    expires_unix_ms: Option<u64>,
+    #[serde(default)]
+    revoked: bool,
+}
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Authorization {
+    route: String,
+    contract: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GrantDecision {
+    contract_version: u32,
+    tenant: String,
+    actor: String,
+    scopes: BTreeSet<String>,
+    expires_unix_ms: u64,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ArchivedRelease {
+    component: PathBuf,
+    release: PathBuf,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Route {
+    #[serde(default)]
+    infrastructure: bool,
+    #[serde(default)]
+    provider_transport: Option<fastgentic_kernel::ProviderTransport>,
+    #[serde(default)]
+    retained: Vec<ArchivedRelease>,
+    #[serde(default)]
+    files: Vec<fastgentic_kernel::FileGrant>,
+    component: PathBuf,
+    release: PathBuf,
+}
+
+/// An authenticated operation handled by a resident host.
+///
+/// The operation contains only request data. Identity, artifact and execution
+/// authorization remain inside [`ResidentHost`] and are rechecked for every
+/// call, including resume and durable-store access.
+pub enum HostOperation {
+    Run {
+        route: String,
+        contract: String,
+        input: Vec<u8>,
+        idempotency_key: Option<String>,
+    },
+    Resume {
+        execution: String,
+    },
+    Deliver {
+        execution: String,
+        revision: u64,
+        subscription: String,
+        event_id: String,
+        payload: String,
+    },
+    Cancel {
+        execution: String,
+        revision: u64,
+    },
+}
+
+/// A loaded deployment whose verified components and Wasmtime engine live for
+/// the lifetime of the service. Cloning the underlying kernel is unnecessary:
+/// callers can share this value behind an `Arc` and dispatch concurrently.
+pub struct ResidentHost {
+    deployment: Deployment,
+    kernel: Kernel,
+    revocation_file: Option<PathBuf>,
+}
+
+fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
+    let mut bytes = vec![];
+    std::fs::File::open(path)
+        .map_err(|_| "cannot open operator file")?
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|_| "cannot read operator file")?;
+    if bytes.len() as u64 > limit {
+        return Err("operator file exceeds limit".into());
+    }
+    Ok(bytes)
+}
+
+impl ResidentHost {
+    /// Load and verify a deployment once, retaining its Wasmtime engine and
+    /// compiled components for subsequent requests.
+    pub async fn load(path: &Path) -> Result<Self, String> {
+        let mut deployment: Deployment =
+            serde_json::from_slice(&read(path, 1_048_576)?).map_err(|_| "invalid deployment")?;
+        if deployment.trust_roots.len() > 64
+            || deployment.identities.len() > 256
+            || deployment.routes.len() > 64
+        {
+            return Err("deployment exceeds limits".into());
+        }
+        let mut roots = TrustRoots::new();
+        for (name, root) in &deployment.trust_roots {
+            roots.insert(
+                name.clone(),
+                TrustRoot::from_hex(&root.public_key, root.valid_until_unix_ms, root.revoked)
+                    .map_err(|e| e.to_string())?,
+            );
+        }
+        let mut limits = Limits::default();
+        if let Some(execution) = &deployment.execution_limits {
+            limits.timeout = std::time::Duration::from_millis(execution.deadline_ms);
+            limits.fuel = execution.fuel;
+            limits.depth = execution.dispatch_depth;
+        }
+        let mut policy = deployment.resource_policy.clone().unwrap_or_else(|| {
+            fastgentic_kernel::resources::ResourcePolicy::local(limits.memory, limits.calls)
+        });
+        policy.infrastructure_routes.extend(
+            deployment
+                .routes
+                .iter()
+                .filter(|(_, route)| route.infrastructure)
+                .map(|(name, _)| name.clone()),
+        );
+        policy.infrastructure_routes.extend(
+            deployment
+                .execution_store
+                .iter()
+                .chain(deployment.execution_stores.values())
+                .map(|binding| binding.route.clone()),
+        );
+        let kernel = Kernel::with_policy(roots, limits, policy)
+            .map_err(|e| format!("engine initialization failed: {e}"))?;
+        let base = path.parent().unwrap_or(Path::new("."));
+        let revocation_file = deployment
+            .revocation_file
+            .as_ref()
+            .map(|file| relative_operator_file(base, file))
+            .transpose()?;
+        for identity in deployment.identities.values() {
+            if let Some(digest) = &identity.bearer_sha256
+                && (digest.len() != 64 || hex::decode(digest).is_err())
+            {
+                return Err("invalid bearer identity digest".into());
+            }
+        }
+        for identity in deployment.identities.values() {
+            if let Some(binding) = &identity.authorization
+                && !deployment
+                    .routes
+                    .get(&binding.route)
+                    .is_some_and(|route| route.infrastructure)
+            {
+                return Err("identity verifier requires a signed infrastructure route".into());
+            }
+        }
+        for (name, route) in &mut deployment.routes {
+            if route.retained.len() > 16 || (!route.retained.is_empty() && !route.files.is_empty())
+            {
+                return Err("invalid retained application list".into());
+            }
+            if route.provider_transport.is_some()
+                && (!route.infrastructure || !route.retained.is_empty())
+            {
+                return Err("provider transport requires a current infrastructure route".into());
+            }
+            for archived in &route.retained {
+                kernel
+                    .register(
+                        name.clone(),
+                        read(&base.join(&archived.component), 32 * 1024 * 1024)?,
+                        read(&base.join(&archived.release), 65_536)?,
+                    )
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+            for file in &mut route.files {
+                file.path = base.join(&file.path);
+            }
+            let component = read(&base.join(&route.component), 32 * 1024 * 1024)?;
+            let release = read(&base.join(&route.release), 65_536)?;
+            kernel
+                .register_with_transport(
+                    name.clone(),
+                    component,
+                    release,
+                    std::mem::take(&mut route.files),
+                    route.provider_transport.clone(),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(Self {
+            deployment,
+            kernel,
+            revocation_file,
+        })
+    }
+
+    /// Authenticate and execute one request without spawning a host process.
+    pub async fn dispatch(
+        &self,
+        identity: &str,
+        operation: HostOperation,
+    ) -> Result<Vec<u8>, String> {
+        let identity = self
+            .deployment
+            .identities
+            .get(identity)
+            .ok_or("unknown authenticated identity")?;
+        let (principal, actor_expiry) = authenticate(&self.kernel, identity).await?;
+        let store_config = if self.deployment.execution_stores.is_empty() {
+            self.deployment.execution_store.as_ref()
+        } else {
+            Some(
+                self.deployment
+                    .execution_stores
+                    .get(&principal.tenant)
+                    .ok_or("missing execution store for tenant")?,
+            )
+        };
+        let (store, service_expiry) = if let Some(config) = store_config {
+            let service = self
+                .deployment
+                .identities
+                .get(&config.identity)
+                .ok_or("missing execution store identity")?;
+            let (principal, expiry) = authenticate(&self.kernel, service).await?;
+            (Some((config.clone(), principal)), expiry)
+        } else {
+            (None, None)
+        };
+        let command = self.execute(operation, store, principal);
+        if let Some(expiry) = actor_expiry.into_iter().chain(service_expiry).min() {
+            tokio::time::timeout_at(expiry, command)
+                .await
+                .map_err(|_| "identity grant expired")?
+        } else {
+            command.await
+        }
+    }
+
+    /// Authenticate a request bearer token against operator-provisioned token
+    /// digests, then run the same per-request provider authorization used by
+    /// the CLI. Raw bearer values are never stored in the deployment or sent
+    /// to a guest. A configured revocation file is read for every request so
+    /// operators can revoke a token without restarting the resident host.
+    pub async fn dispatch_bearer(
+        &self,
+        bearer: &str,
+        operation: HostOperation,
+    ) -> Result<Vec<u8>, String> {
+        let identity = self.identity_for_bearer(bearer)?;
+        self.dispatch(&identity, operation).await
+    }
+
+    fn identity_for_bearer(&self, bearer: &str) -> Result<String, String> {
+        if !(16..=8192).contains(&bearer.len())
+            || !bearer.bytes().all(|byte| byte.is_ascii_graphic())
+        {
+            return Err("invalid bearer token".into());
+        }
+        let digest = hex::encode(Sha256::digest(bearer.as_bytes()));
+        if let Some(path) = &self.revocation_file {
+            let revoked: BTreeSet<String> = serde_json::from_slice(&read(path, 1_048_576)?)
+                .map_err(|_| "invalid revocation list")?;
+            if revoked.len() > 4096 || revoked.contains(&digest) {
+                return Err("bearer token revoked".into());
+            }
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| "invalid clock")?
+            .as_millis();
+        let mut matched = None;
+        for (name, identity) in &self.deployment.identities {
+            let Some(expires) = identity.expires_unix_ms else {
+                continue;
+            };
+            if identity.revoked
+                || identity.bearer_sha256.as_deref() != Some(digest.as_str())
+                || expires <= now as u64
+            {
+                continue;
+            }
+            if matched.replace(name).is_some() {
+                return Err("ambiguous bearer identity".into());
+            }
+        }
+        matched
+            .cloned()
+            .ok_or_else(|| "invalid bearer token".into())
+    }
+
+    async fn execute(
+        &self,
+        operation: HostOperation,
+        store: Option<(StoreConfig, Principal)>,
+        principal: Principal,
+    ) -> Result<Vec<u8>, String> {
+        if let Some((config, service)) = store {
+            let binding = fastgentic_kernel::ExecutionStoreBinding {
+                route: config.route,
+                contract: config.contract,
+                principal: service,
+            };
+            if binding.principal.tenant != principal.tenant {
+                return Err("execution store tenant mismatch".into());
+            }
+            self.kernel
+                .require_ready_store(&binding)
+                .await
+                .map_err(|e| format!("store activation failed {e:?}"))?;
+            let worker = worker_id();
+            let result = match operation {
+                HostOperation::Cancel {
+                    execution,
+                    revision,
+                } => {
+                    let record = self
+                        .kernel
+                        .cancel_execution(&binding, &principal, execution, revision)
+                        .await
+                        .map_err(|e| format!("cancel failed {e:?}"))?;
+                    json!({"execution":record.id,"status":record.status,"revision":record.revision})
+                }
+                HostOperation::Deliver {
+                    execution,
+                    revision,
+                    subscription,
+                    event_id,
+                    payload,
+                } => {
+                    let record = self
+                        .kernel
+                        .deliver_event(
+                            &binding,
+                            &principal,
+                            execution,
+                            revision,
+                            subscription,
+                            event_id,
+                            payload,
+                        )
+                        .await
+                        .map_err(|e| format!("event delivery failed {e:?}"))?;
+                    json!({"execution":record.id,"status":record.status,"revision":record.revision})
+                }
+                HostOperation::Run {
+                    route,
+                    contract,
+                    input,
+                    idempotency_key,
+                } => {
+                    let input =
+                        String::from_utf8(bounded_input(input, 12_000).map_err(|e| e.to_string())?)
+                            .map_err(|_| "invalid input")?;
+                    let keyed = idempotency_key.is_some();
+                    let execution = if let Some(key) = idempotency_key {
+                        let id = idempotent_id(&principal, &route, &contract, &key);
+                        match self
+                            .kernel
+                            .store_request(&binding, &Request::Get { id: id.clone() })
+                            .await
+                        {
+                            Ok(Response::Execution(record)) => {
+                                if record.actor != principal.actor
+                                    || record.route != route
+                                    || record.contract != contract
+                                    || record.input_json != input
+                                {
+                                    return Err("idempotency key conflict".into());
+                                }
+                                return execution_receipt(&record);
+                            }
+                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) => {}
+                            Err(error) => {
+                                return Err(format!("idempotency lookup failed {error:?}"));
+                            }
+                            Ok(_) => return Err("incompatible idempotency response".into()),
+                        }
+                        id
+                    } else {
+                        worker.clone()
+                    };
+                    let record = match self
+                        .kernel
+                        .start_execution(
+                            &binding,
+                            &principal,
+                            execution.clone(),
+                            route.clone(),
+                            contract.clone(),
+                            input.clone(),
+                            config.policy_ref,
+                        )
+                        .await
+                    {
+                        Ok(record) => record,
+                        Err(error) if keyed => {
+                            match self
+                                .kernel
+                                .store_request(
+                                    &binding,
+                                    &Request::Get {
+                                        id: execution.clone(),
+                                    },
+                                )
+                                .await
+                            {
+                                Ok(Response::Execution(record))
+                                    if record.actor == principal.actor
+                                        && record.route == route
+                                        && record.contract == contract
+                                        && record.input_json == input =>
+                                {
+                                    return execution_receipt(&record);
+                                }
+                                _ => return Err(format!("create failed {error:?}")),
+                            }
+                        }
+                        Err(error) => return Err(format!("create failed {error:?}")),
+                    };
+                    let state = self
+                        .kernel
+                        .drive_step(
+                            &binding,
+                            principal,
+                            record.id,
+                            worker,
+                            CancellationToken::new(),
+                        )
+                        .await
+                        .map_err(|e| format!("step failed {e:?}"))?;
+                    return serde_json::to_vec(&json!({
+                        "execution":state.id,
+                        "status":state.status,
+                        "revision":state.revision,
+                        "subscription":state.subscription,
+                        "output_json":state.output_json,
+                        "failure":state.failure
+                    }))
+                    .map_err(|_| "encoding error".into());
+                }
+                HostOperation::Resume { execution } => {
+                    let state = self
+                        .kernel
+                        .drive_step(
+                            &binding,
+                            principal,
+                            execution,
+                            worker,
+                            CancellationToken::new(),
+                        )
+                        .await
+                        .map_err(|e| format!("step failed {e:?}"))?;
+                    return serde_json::to_vec(&json!({
+                        "execution":state.id,
+                        "status":state.status,
+                        "revision":state.revision,
+                        "subscription":state.subscription,
+                        "output_json":state.output_json,
+                        "failure":state.failure
+                    }))
+                    .map_err(|_| "encoding error".into());
+                }
+            };
+            return serde_json::to_vec(&result).map_err(|_| "encoding error".into());
+        }
+
+        let HostOperation::Run {
+            route,
+            contract,
+            input,
+            idempotency_key: _,
+        } = operation
+        else {
+            return Err("operation requires an execution store".into());
+        };
+        match self
+            .kernel
+            .invoke(
+                principal,
+                route,
+                contract,
+                worker_id(),
+                bounded_input(input, 65_536)?,
+                CancellationToken::new(),
+            )
+            .await
+        {
+            StepResult::Completed(bytes) => Ok(bytes),
+            StepResult::Failed(error) => {
+                Err(serde_json::to_string(&error).map_err(|_| "encoding error")?)
+            }
+            other => serde_json::to_vec(&other).map_err(|_| "encoding error".into()),
+        }
+    }
+}
+
+fn idempotent_id(principal: &Principal, route: &str, contract: &str, key: &str) -> String {
+    let mut hash = Sha256::new();
+    hash.update(principal.tenant.as_bytes());
+    hash.update([0]);
+    hash.update(principal.actor.as_bytes());
+    hash.update([0]);
+    hash.update(route.as_bytes());
+    hash.update([0]);
+    hash.update(contract.as_bytes());
+    hash.update([0]);
+    hash.update(key.as_bytes());
+    format!("gateway-{}", hex::encode(hash.finalize()))
+}
+
+fn relative_operator_file(base: &Path, file: &Path) -> Result<PathBuf, String> {
+    if file.as_os_str().is_empty()
+        || file.is_absolute()
+        || file
+            .components()
+            .any(|component| !matches!(component, std::path::Component::Normal(_)))
+    {
+        return Err("invalid operator file path".into());
+    }
+    Ok(base.join(file))
+}
+
+fn execution_receipt(
+    record: &fastgentic_contracts::execution::Execution,
+) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(&json!({
+        "execution": record.id,
+        "status": record.status,
+        "revision": record.revision,
+        "subscription": record.subscription,
+        "output_json": record.output_json,
+        "failure": record.failure
+    }))
+    .map_err(|_| "encoding error".into())
+}
+
+fn bounded_input(input: Vec<u8>, limit: usize) -> Result<Vec<u8>, String> {
+    if input.len() > limit {
+        return Err("input exceeds limit".into());
+    }
+    Ok(input)
+}
+
+fn worker_id() -> String {
+    format!(
+        "resident-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_nanos())
+            .unwrap_or_default()
+    )
+}
+
+async fn authenticate(
+    kernel: &Kernel,
+    identity: &Identity,
+) -> Result<(Principal, Option<tokio::time::Instant>), String> {
+    let mut principal = Principal {
+        tenant: identity.tenant.clone(),
+        actor: identity.actor.clone(),
+        scopes: identity.scopes.clone(),
+    };
+    let Some(auth) = &identity.authorization else {
+        return Ok((principal, None));
+    };
+    let verifier = Principal {
+        tenant: principal.tenant.clone(),
+        actor: principal.actor.clone(),
+        scopes: [format!("invoke:{}", auth.route), "identity:validate".into()].into(),
+    };
+    let request = serde_json::to_vec(&json!({"op":"authorize","scopes":principal.scopes}))
+        .map_err(|_| "bad scope request")?;
+    let reply = kernel
+        .invoke(
+            verifier,
+            auth.route.clone(),
+            auth.contract.clone(),
+            "identity-check".into(),
+            request,
+            CancellationToken::new(),
+        )
+        .await;
+    let StepResult::Completed(bytes) = reply else {
+        return Err("identity verification denied".into());
+    };
+    let grant: GrantDecision =
+        serde_json::from_slice(&bytes).map_err(|_| "incompatible identity response")?;
+    if grant.contract_version != 1
+        || grant.tenant != principal.tenant
+        || grant.actor != principal.actor
+        || !grant.scopes.is_subset(&principal.scopes)
+    {
+        return Err("invalid identity grant".into());
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "invalid clock")?
+        .as_millis();
+    let ttl = u128::from(grant.expires_unix_ms)
+        .checked_sub(now)
+        .filter(|n| *n > 0)
+        .ok_or("identity grant expired")?;
+    principal.scopes = grant.scopes;
+    Ok((
+        principal,
+        Some(
+            tokio::time::Instant::now()
+                .checked_add(std::time::Duration::from_millis(
+                    ttl.try_into().map_err(|_| "invalid identity expiry")?,
+                ))
+                .ok_or("invalid identity expiry")?,
+        ),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn host(identity: Identity) -> ResidentHost {
+        ResidentHost {
+            deployment: Deployment {
+                trust_roots: BTreeMap::new(),
+                identities: BTreeMap::from([("user".into(), identity)]),
+                routes: BTreeMap::new(),
+                execution_store: None,
+                execution_stores: BTreeMap::new(),
+                revocation_file: None,
+                execution_limits: None,
+                resource_policy: None,
+            },
+            kernel: Kernel::new(TrustRoots::new(), Limits::default()).unwrap(),
+            revocation_file: None,
+        }
+    }
+
+    #[test]
+    fn bearer_digest_selects_only_an_active_identity() {
+        let token = "synthetic-bearer-token-1234";
+        let digest = hex::encode(Sha256::digest(token.as_bytes()));
+        let h = host(Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+            authorization: None,
+            bearer_sha256: Some(digest),
+            expires_unix_ms: Some(u64::MAX),
+            revoked: false,
+        });
+        assert_eq!(h.identity_for_bearer(token).unwrap(), "user");
+        assert!(h.identity_for_bearer("wrong-token-1234").is_err());
+    }
+
+    #[test]
+    fn expired_or_revoked_bearer_bindings_fail_closed() {
+        let token = "synthetic-bearer-token-1234";
+        let digest = hex::encode(Sha256::digest(token.as_bytes()));
+        let mut identity = Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+            authorization: None,
+            bearer_sha256: Some(digest),
+            expires_unix_ms: Some(0),
+            revoked: false,
+        };
+        assert!(host(identity.clone()).identity_for_bearer(token).is_err());
+        identity.expires_unix_ms = Some(u64::MAX);
+        identity.revoked = true;
+        assert!(host(identity).identity_for_bearer(token).is_err());
+    }
+
+    #[tokio::test]
+    async fn tenant_store_deployment_rejects_an_unmapped_identity() {
+        let mut host = host(Identity {
+            tenant: "unmapped".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+            authorization: None,
+            bearer_sha256: None,
+            expires_unix_ms: None,
+            revoked: false,
+        });
+        host.deployment.execution_stores.insert(
+            "mapped".into(),
+            StoreConfig {
+                route: "store".into(),
+                contract: "fastgentic.execution-store@1".into(),
+                identity: "service".into(),
+                policy_ref: "test-policy".into(),
+            },
+        );
+        let error = host
+            .dispatch(
+                "user",
+                HostOperation::Run {
+                    route: "test".into(),
+                    contract: "test.application@1".into(),
+                    input: b"{}".to_vec(),
+                    idempotency_key: None,
+                },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error, "missing execution store for tenant");
+    }
+
+    #[test]
+    fn idempotency_id_is_scoped_to_identity_and_operation() {
+        let alice = Principal {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+        };
+        let bob = Principal {
+            actor: "bob".into(),
+            ..alice.clone()
+        };
+        assert_eq!(
+            idempotent_id(&alice, "travel", "travel@1", "same"),
+            idempotent_id(&alice, "travel", "travel@1", "same")
+        );
+        assert_ne!(
+            idempotent_id(&alice, "travel", "travel@1", "same"),
+            idempotent_id(&bob, "travel", "travel@1", "same")
+        );
+    }
+}

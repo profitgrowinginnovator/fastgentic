@@ -1092,9 +1092,12 @@ dependencies = [
 name = "fastgentic-host"
 version = "0.1.0"
 dependencies = [
+ "fastgentic-contracts",
  "fastgentic-kernel",
+ "hex",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "tokio",
  "tokio-util",
 ]
@@ -1126,6 +1129,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "bytes",
+ "fastgentic-host",
  "hex",
  "http-body-util",
  "hyper",

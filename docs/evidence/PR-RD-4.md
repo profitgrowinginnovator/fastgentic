@@ -1,0 +1,188 @@
+# RD-4 resident host extraction — bounded development slice
+
+## Candidate and scope
+
+This is the bounded first development slice for [PR-RD-4](../../prs/PR-RD-4.md),
+brief revision present in the checkout at `096b7efb36ee5dbe6512977a22f5bb0772497fb7ee2f06b2a5523c67063ee88b`.
+The exact base is `5cb8c0ff2491712706600bb32a7d94eff1163e71c063de9a54c550bc7031c06c`.
+The `symphony/RD-4` handoff was preserved in an isolated Git checkpoint at
+`965f41760ee112bab4a45a74f52535eb62d3492d1917f21464120c2848393582`.
+The readiness correction and qualification source are at
+`e93dbee0ed754e046ef90cc13594a37fb0492fab27787cbf4adb0d3e3207cce3`.
+The write scope is `crates/host`, `crates/ingress`, `Cargo.lock` and this
+evidence file. The one-shot CLI remains an adapter over the existing kernel
+and deployment contracts.
+
+The current patch is uncommitted on branch `symphony/RD-4`; checks below are
+bound to base Git head
+`5cb8c0ff2491712706600bb32a7d94eff1163e71c063de9a54c550bc7031c06c` plus the
+working-tree diff. The controller must record the resulting commit and rerun
+all checks after committing.
+
+This checkout uses PR #74 as the pinned RD-3 development stack. The
+implementation is limited to the resident-host extraction plus a bounded
+gateway-authentication and replay slice. Full RD-4 OIDC/JWT provider
+qualification, concurrent signed Travel/Invoice qualification, streaming,
+restart recovery and performance acceptance remain open gates.
+
+## Implementation
+
+`crates/host/src/lib.rs` now owns the existing deployment loading, signature
+verification, route registration, per-request authentication and execution
+operations as `ResidentHost`. A loaded host retains one Wasmtime engine and
+verified component registry for its lifetime. `HostOperation` covers the
+existing run, resume, deliver and cancel command contract. The binary in
+`crates/host/src/main.rs` is a thin one-shot adapter over that API, so existing
+CLI behavior and process boundaries remain available.
+
+`fastgentic-ingress` loads resident hosts for the normal and health deployment
+at startup and dispatches HTTP requests directly. Ordinary `/invoke` and
+`/resume` requests no longer spawn `fastgentic-host`; Cloud Run's existing
+`fastgentic-cloud-job` binary and its scheduler subprocess behavior are
+unchanged. HTTP requests require a bearer credential whose SHA-256 digest is
+bound to an expiring deployment identity; optional revocation digests are read
+on every request. Provider identity authorization and tenant/store checks run
+for every request, including resume. Invocation requests require a bounded
+idempotency key, scoped to tenant, actor, route and contract, and map to a
+durable deterministic execution ID. Tenant-specific execution stores can be
+selected with `execution_stores`. Ingress reads the bounded readiness request
+from the image inventory and keeps the verified bytes alongside the resident
+health host. The temporary projection directory stays alive for provider
+secret files. Per-token request admission uses a bounded one-second rate
+window in addition to the concurrency semaphore.
+
+Process topology for this slice is therefore:
+
+| Path | Before | After |
+| --- | --- | --- |
+| ingress invocation | ingress + one host child per request | ingress + resident normal host, bounded concurrent connections |
+| readiness check | ingress + one host child per check | ingress + resident health host |
+| one-shot CLI | one host process per CLI command | unchanged |
+| Cloud Run scheduler job | job process, HTTP client and existing `psql` tick | unchanged |
+
+No obsolete supported launch path was removed. The large host implementation
+was moved from the binary into the reusable library. The one-shot adapter is
+70 lines versus 410 lines in the pre-change binary. The resident library is
+753 lines, including the generic authentication, replay and tests; it is one
+local reusable dependency of the ingress package. The ingress binary grew from
+299 to 440 lines because it now owns bounded connection admission, rate
+limiting and request authentication rather than a subprocess relay.
+
+## Worker checks
+
+Environment: Apple Silicon macOS checkout, Cargo 1.97.0, rustc 1.97.0,
+`CARGO_BUILD_JOBS=1`, `TMPDIR=$PWD/target/tmp`,
+`CARGO_TARGET_DIR=$PWD/target`, all dependency resolution offline.
+
+- `cargo fmt --all -- --check` — passed.
+- `cargo check --offline -p fastgentic-host -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs` — passed.
+- `cargo clippy --offline -p fastgentic-host -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings` — passed.
+- `cargo test --offline -p fastgentic-host -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs` — passed: 3 host tests, 1 ingress auth-parser test and 2 cloud-job tests.
+- `git diff --check` — passed.
+
+The first host/ingress test build took 4:08 with one build job. The subsequent
+Cloud Run feature test took 1:05. Execution timing, memory and CPU baselines
+remain open.
+
+## Prior isolated checkpoint qualification (historical, pre-authentication repair)
+
+The checks used Rust and Cargo 1.97.0 on macOS `aarch64`, one Cargo build job,
+and isolated target and temporary directories.
+
+The following signed-image hashes and HTTP receipts belong to the earlier
+resident-host checkpoint, not to this working-tree head. They are retained as
+historical evidence only and do not prove the new bearer/replay contract.
+
+- `cargo build --locked --offline -p fastgentic-host -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs` completed in 4m 01s.
+- `cargo test --locked --offline -p fastgentic-host -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs` ran both cloud-job tests. The other package test targets contain zero tests.
+- `cargo clippy --locked --offline -p fastgentic-host -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings` completed in 2m 08s.
+- `cargo fmt --all -- --check` and `git diff --check` passed.
+
+The native ingress binary SHA-256 was
+`c922631f5455d902fc2e7fb82d47daa89a34fc37faab96c1ec56a23241437b61`.
+The host binary SHA-256 was
+`ff633f04212316692e12e779d3f6460d938472be6b39258678a9b70e53a89e45`.
+
+A local HTTP client exercised the actual ingress binary with a synthetic,
+signed WASI P3 echo fixture from the RD-3 kernel qualification. The component
+SHA-256 was `81420562048259052a35b93323dc09f1b7191d33541f4fe6718ab36a877161ef`
+and its signed envelope SHA-256 was
+`ca1d35c9537212516af725b1a95e710d6e8515ff2d7904a0840a0781a1b15590`.
+The fixture echoes the readiness JSON supplied by the synthetic image, so the
+test exercises signed component verification, execution and HTTP readiness
+handling. PostgreSQL and cloud infrastructure qualification are pending.
+
+The image carried no host executable. `/live` returned 200 and `/health`
+returned 200 twice, including after the verified probe file was moved out of
+the image directory after startup. A degraded result returned 503. Startup
+rejected the omitted probe inventory entry, a changed probe using the original
+digest, and a 65,537-byte probe with a matching digest. The default sandbox
+denied local socket binding. This test used a scoped macOS execution that
+permitted temporary listeners, restricted outbound connections to localhost,
+and allowed writes within the isolated test directory. Its script and receipts
+are retained as `target/tmp/rd4-http-check.mjs` and
+`target/tmp/rd4-http-receipt.jsonl` in the qualification checkout.
+
+The signed Invoice fixture was invoked twice through the same resident ingress
+process. Both calls returned HTTP 200 and `{"approved":true}`. The portable
+component SHA-256 was
+`6cbb509b02c28a0c147c337feddba54c3789829e537fa602e02e616c1ddf66c7`.
+In a separate fixed-principal profile, the signed Travel fixture returned HTTP
+200 twice with identical runnable checkpoints for step 1 and `train-1840`.
+Its portable component SHA-256 was
+`9babc7e54f2b3df8ac2b057da74b31c6505402fcef1430021624248cb10665da`.
+Both fixture images used the same ingress binary and contained no host
+executable. The Travel check initially expected the wrong case for the
+response key. The focused rerun with the correct `runnable` key passed and
+its receipt is in `target/tmp/rd4-travel-http-receipt.jsonl`.
+
+## Security and acceptance status
+
+The resident API retains the configured CLI identity path for the one-shot
+adapter, while the HTTP path now requires an expiring digest-bound bearer
+identity and revalidates delegated grants, expiry, revocation and tenant
+matching per operation. Concurrent HTTP requests are admitted through a
+bounded semaphore and per-token rate window, then handled in separate resident
+tasks. Replay keys are
+durable through the execution store and mismatched input is rejected.
+
+The real OIDC/JWT exchange, two-tenant signed HTTP test, streaming, durable
+wait/resume, process restart recovery, wrong-resource and cross-tenant
+isolation tests remain open. The new unit tests are contract-level checks, not
+end-to-end signed application evidence. Current existing image fixtures do not
+yet carry `bearer_sha256`/expiry bindings or per-tenant execution stores, so
+they cannot be called qualified after this fail-closed change.
+An optional one-shot Travel and SQLite attempt reached its 45-second cold
+debug deadline before creating a database. It supplies no recovery evidence.
+Linux amd64 musl linking and the existing signed deployment image smoke still
+require execution against the ingress binary that now links the resident host.
+Audit persistence and a measured p50/p95 rate/performance baseline are also
+open; no synthetic timings are claimed. Independent review of the exact draft
+head is required. The visual gate is
+inapplicable to this code-only slice.
+
+## Rollback
+
+Rollback is a source-level revert of the host library dependency and ingress
+dispatch wiring. Existing deployment files and signed artifacts are unchanged.
+The one-shot CLI remains available as the compatibility fallback while the
+resident path is qualified.
+
+## Local recovery after RD-3 export
+
+The recovered resident host and ingress work was applied locally on
+`5b12126c89da836e6b33c8b7e1290c8c26fb21b21969886cbc0b8a6cdcb420d9`.
+The host now includes every configured per-tenant store in its infrastructure
+route policy and denies unmapped identities in per-tenant mode. A new host
+unit test confirms that unmapped identities cannot enter the ordinary
+invocation path. The [resident host ADR](../adr/0037-resident-host-ingress.md)
+records existing direct dependency use. The kernel and host resolved package
+inventories remain at 170 and 171 respectively.
+
+With Rust 1.97.0, the local locked/offline host and ingress test command
+with `fastgentic-ingress/cloud-jobs` passed four host tests, two cloud-job
+tests and one ingress test. The equivalent all-targets Clippy command with
+warnings denied passed, alongside formatting, native dependency and WIT
+boundaries, and the constitution check. Hosted checks were not started for
+this local batch. Full resident HTTP, identity exchange, streaming, restart
+and performance qualification remain open.

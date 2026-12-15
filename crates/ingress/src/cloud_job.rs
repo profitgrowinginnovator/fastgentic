@@ -6,6 +6,7 @@ use hyper::{Request, Response, body::Incoming, server::conn::http1, service::ser
 use hyper_util::rt::{TokioIo, TokioTimer};
 use reqwest::{Client, RequestBuilder, Url, redirect::Policy};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet, convert::Infallible, env, error::Error, process::Stdio, time::Duration,
 };
@@ -94,11 +95,13 @@ impl Job {
     }
     async fn call(&self, url: &str, aud: &str, path: &str, body: Value) -> Result<Value> {
         let token = self.token(audience(aud)?).await?;
+        let request_digest = hex::encode(Sha256::digest(serde_json::to_vec(&body)?));
         Ok(serde_json::from_slice(
             &read(
                 self.api
                     .post(format!("{}{path}", audience(url)?))
                     .bearer_auth(token)
+                    .header("idempotency-key", format!("cloud-job-{request_digest}"))
                     .json(&body),
                 65536,
             )
