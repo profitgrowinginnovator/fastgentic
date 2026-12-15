@@ -334,28 +334,14 @@ fn validate_action_references(
             return Err(Error::Invalid("unresolved action capability"));
         }
     }
-    fn walk(
-        value: &Value,
-        actions: &serde_json::Map<String, Value>,
-        allow_ui_action_descriptors: bool,
-    ) -> Result<(), Error> {
+    fn walk(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
         match value {
             Value::Object(map) => {
                 for (key, value) in map {
                     if matches!(key.as_str(), "action" | "action_id") {
-                        match value {
-                            Value::String(action) => {
-                                if !actions.contains_key(action) {
-                                    return Err(Error::Invalid("unresolved action"));
-                                }
-                            }
-                            Value::Object(_) if key == "action" && allow_ui_action_descriptors => {
-                                // Legacy JSON-render/MCP forms use an action
-                                // descriptor object (for example, a submit
-                                // button) rather than an application action
-                                // reference. The UI schema validates it.
-                            }
-                            _ => return Err(Error::Invalid("action reference")),
+                        let action = value.as_str().ok_or(Error::Invalid("action reference"))?;
+                        if !actions.contains_key(action) {
+                            return Err(Error::Invalid("unresolved action"));
                         }
                     } else if key == "actions" {
                         let actions_list = value.as_array().ok_or(Error::Invalid("action list"))?;
@@ -367,12 +353,12 @@ fn validate_action_references(
                             return Err(Error::Invalid("unresolved action"));
                         }
                     }
-                    walk(value, actions, allow_ui_action_descriptors)?;
+                    walk(value, actions)?;
                 }
             }
             Value::Array(values) => {
                 for value in values {
-                    walk(value, actions, allow_ui_action_descriptors)?;
+                    walk(value, actions)?;
                 }
             }
             _ => {}
@@ -381,11 +367,10 @@ fn validate_action_references(
     }
     if let Some(ui) = value.get("ui") {
         validate_ui(ui, actions)?;
-        walk(ui, actions, true)?;
     }
     for key in ["flows", "agents", "human", "rag", "queries", "commands"] {
         if let Some(section) = value.get(key) {
-            walk(section, actions, false)?;
+            walk(section, actions)?;
         }
     }
     Ok(())
@@ -735,6 +720,22 @@ pub async fn compile(
             return Err(Error::Incompatible);
         }
         schema(&extension.definition_schema, Some(&cap))?;
+        let grants = if let Some(permissions) = cap.get("permissions") {
+            let declared: Vec<String> = serde_json::from_value(permissions.clone())?;
+            let count = declared.len();
+            let grants: BTreeSet<_> = declared.into_iter().collect();
+            if grants.len() != count {
+                return Err(Error::Invalid("duplicate capability permission"));
+            }
+            cap["permissions"] = serde_json::to_value(&grants)?;
+            grants
+        } else {
+            extension.permissions.clone()
+        };
+        if !grants.is_subset(&extension.permissions) {
+            return Err(Error::Invalid("permission exceeds registered ceiling"));
+        }
+        check_binding_permissions(extension, &grants, &registry)?;
         let mut authored_cap = cap.clone();
         if let Some(lowering) = &extension.lowering {
             if lowering.world != ABI {
@@ -742,8 +743,9 @@ pub async fn compile(
             }
             let bytes = artifact(&registry_path, lowering)?;
             let input = json::canonical(&cap)?;
-            let first = sandbox::lower(&bytes, input.clone()).await?;
-            let second = sandbox::lower(&bytes, input).await?;
+            let lowerer = sandbox::Lowerer::new(&bytes)?;
+            let first = lowerer.lower(input.clone()).await?;
+            let second = lowerer.lower(input).await?;
             if first != second {
                 return Err(Error::Lowering);
             }
@@ -753,14 +755,6 @@ pub async fn compile(
             }
             schema(&extension.definition_schema, Some(&cap))?;
         }
-        let grants: BTreeSet<String> = match authored_cap.get("permissions") {
-            Some(v) => serde_json::from_value(v.clone())?,
-            None => extension.permissions.clone(),
-        };
-        if !grants.is_subset(&extension.permissions) {
-            return Err(Error::Invalid("permission exceeds registered ceiling"));
-        }
-        check_binding_permissions(extension, &grants, &registry)?;
         let contract = |key: &str, fallback: &Value| -> Result<Value, Error> {
             if !extension.derived_contracts {
                 return Ok(fallback.clone());

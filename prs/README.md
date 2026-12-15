@@ -19,3 +19,8 @@ complete for its documented source-adapter scope; its
 the real signed tool, continuation, streaming and embedding qualifications.
 All PR-20 addenda are archived. Release 0.3.1 still requires its own GitHub and
 crates.io publication gates.
+
+[RD-3](done/PR-RD-3.md) passed local acceptance for the canonical compiler,
+signed export and live flow-to-record browser slice. Its
+[acceptance evidence](../docs/evidence/PR-RD-3.md) records the review and
+the remaining shared catalogue work under RD-8.

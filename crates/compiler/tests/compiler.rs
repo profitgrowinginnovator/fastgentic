@@ -142,11 +142,11 @@ async fn real_composition_roundtrip_and_reproducible_build() {
     application["records"] = value!({"example": {"schema": "record-v1"}});
     application["actions"] = value!({"preview": {"capability": "main"}});
     application["ui"] = value!({
-        "main": {"spec": {"root":"screen","elements": {
-            "screen": {
+        "main": {"spec": {"root":"actions","elements": {
+            "actions": {
                 "type":"RecordDetail",
                 "props":{"title":"Example","rows":[{"label":"Text","value":"Hello Ada"}]},
-                "on":{"select":{"action":"preview"}}
+                "on":{"select":{"action":"preview","params":{"action":"literal action value","actions":"literal"}}}
             }
         }}}
     });
@@ -272,6 +272,18 @@ async fn modular_definitions_scale_beyond_the_runtime_payload_limit() {
     let (exported, result) = execute(&product).await;
     assert_eq!(exported, product.definition);
     assert_eq!(output(result), value!({"text": "Hello Ada"}));
+    let oversized = source.parent().unwrap().join("large-a.json");
+    std::fs::write(
+        oversized,
+        serde_json::to_vec(&value!({"tests": {"a": "x".repeat(MAX_PAYLOAD)}})).unwrap(),
+    )
+    .unwrap();
+    let rejected = dir.join("oversized");
+    assert!(matches!(
+        compile(&source, &registry, &rejected, &Tools::qualified()).await,
+        Err(Error::Invalid("file size limit"))
+    ));
+    assert!(!rejected.exists());
 }
 
 #[tokio::test]
@@ -640,6 +652,39 @@ async fn actual_lowering_and_ambient_authority_denial() {
 #[test]
 fn duplicate_keys_are_never_silently_overwritten() {
     assert!(json::parse(br#"{"capabilities":{"main":1,"main":2}}"#).is_err());
+}
+
+#[tokio::test]
+async fn declared_permission_order_does_not_change_signed_definition() {
+    let (dir, source, registry) = setup("permission-order");
+    let bytes = component("text.wasm");
+    let mut entry = extension("example.text@1", "text.wasm", &bytes);
+    entry.permissions = ["record:read".into(), "record:inspect".into()].into();
+    write_entry(&registry, &entry);
+    let module = source.parent().unwrap().join("capabilities.json");
+    let mut value = json::parse(&std::fs::read(&module).unwrap()).unwrap();
+    let tools = Tools::qualified();
+    let mut products = Vec::new();
+    for permissions in [
+        ["record:read", "record:inspect"],
+        ["record:inspect", "record:read"],
+    ] {
+        value["capabilities"]["main"]["permissions"] = value!(permissions);
+        std::fs::write(&module, serde_json::to_vec(&value).unwrap()).unwrap();
+        products.push(
+            compile(&source, &registry, &dir.join("out"), &tools)
+                .await
+                .unwrap(),
+        );
+    }
+    assert_eq!(products[0].definition, products[1].definition);
+    assert_eq!(products[0].component, products[1].component);
+    value["capabilities"]["main"]["permissions"] = value!(["record:read", "record:read"]);
+    std::fs::write(&module, serde_json::to_vec(&value).unwrap()).unwrap();
+    assert!(matches!(
+        compile(&source, &registry, &dir.join("duplicate"), &tools).await,
+        Err(Error::Invalid("duplicate capability permission"))
+    ));
 }
 
 #[tokio::test]
