@@ -36,27 +36,19 @@ try {
   await build({
     stdin: {
       contents: `
-        import React, { useEffect, useState } from "react";
+        import React from "react";
         import { createRoot } from "react-dom/client";
         import { FastgenticProvider, FastgenticWorkspace } from "@fastgentic/react";
-        const { token, application, capability, input, missing, spec } = globalThis.fixture;
-        const getAccessToken = async () => token;
-        function Fixture() {
-          const [request, setRequest] = useState(input);
-          useEffect(() => {
-            const selectMissing = () => setRequest(missing);
-            addEventListener("fixture:missing", selectMissing);
-            return () => removeEventListener("fixture:missing", selectMissing);
-          }, []);
-          return <main>
-            <h1>Case workspace</h1>
-            <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={getAccessToken}>
-              <FastgenticWorkspace application={application} capability={capability}
-                input={request} recordSpec={spec} label="Read case" />
-            </FastgenticProvider>
-          </main>;
-        }
-        createRoot(document.getElementById("root")).render(<Fixture />);
+        const { token, application, capability, input, spec } = globalThis.fixture;
+        const getAccessToken = async () => globalThis.fixtureDeny ? "revoked-fixture-token" : token;
+        createRoot(document.getElementById("root")).render(<main>
+          <h1>Case workspace</h1>
+          <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={getAccessToken}>
+            <FastgenticWorkspace application={application} capability={capability}
+              input={input} recordSpec={spec} label="Read case"
+              onExecution={(receipt) => { globalThis.fixtureReceipt = receipt; }} />
+          </FastgenticProvider>
+        </main>);
       `,
       resolveDir: sdk,
       loader: "tsx",
@@ -147,7 +139,7 @@ try {
     (fixture) => {
       globalThis.fixture = fixture;
     },
-    { token, application, capability, input, missing, spec },
+    { token, application, capability, input, spec },
   );
   await page.goto(address);
   await page.keyboard.press("Tab");
@@ -161,7 +153,9 @@ try {
       `/invoke/${application}.${capability}`,
   );
   await page.keyboard.press("Enter");
-  const receipt = await (await receiptPending).json();
+  assert.equal((await receiptPending).status(), 200);
+  await page.waitForFunction(() => globalThis.fixtureReceipt !== undefined);
+  const receipt = await page.evaluate(() => globalThis.fixtureReceipt);
   assert.equal(receipt.status, "completed", JSON.stringify(receipt));
   assert.deepEqual(JSON.parse(receipt.output_json), expected);
   const panel = page.getByRole("region", { name: spec.title });
@@ -229,8 +223,16 @@ try {
   }
   const accessibility = await panel.ariaSnapshot();
   assert.match(accessibility, /heading/);
-  await page.evaluate(() => dispatchEvent(new Event("fixture:missing")));
+  await page.evaluate(() => {
+    globalThis.fixtureDeny = true;
+  });
+  const deniedPending = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+      `/invoke/${application}.${capability}`,
+  );
   await button.click();
+  assert.equal((await deniedPending).status(), 401);
   await page.getByRole("alert").waitFor();
   assert.equal(await panel.count(), 0);
   assert.deepEqual(errors, []);
