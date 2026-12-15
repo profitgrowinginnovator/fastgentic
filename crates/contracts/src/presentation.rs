@@ -21,13 +21,30 @@ impl TextBinding {
         let segments: Vec<_> = self.target.split('/').collect();
         let target = match segments.as_slice() {
             ["", "elements", element, "props", "text"] => {
-                safe_key(element) && spec["elements"][*element]["type"] == "Answer"
+                safe_key(element)
+                    && matches!(
+                        spec["elements"][*element]["type"].as_str(),
+                        Some("Answer" | "Heading")
+                    )
+            }
+            [
+                "",
+                "elements",
+                element,
+                "props",
+                "rows",
+                row,
+                "cells",
+                column,
+            ] => {
+                safe_key(element)
+                    && bounded_index(row, 100)
+                    && bounded_index(column, 16)
+                    && spec["elements"][*element]["type"] == "RecordTable"
             }
             ["", "elements", element, "props", "rows", row, "value"] => {
                 safe_key(element)
-                    && row
-                        .parse::<usize>()
-                        .is_ok_and(|index| index < 32 && &index.to_string() == row)
+                    && bounded_index(row, 32)
                     && spec["elements"][*element]["type"] == "RecordDetail"
             }
             _ => false,
@@ -40,12 +57,21 @@ impl TextBinding {
             return None;
         }
         let value = output.get(&self.output)?.as_str()?;
-        (value.len() <= 2000).then_some(TextPatch {
+        let element = self.target.split('/').nth(2)?;
+        let heading = spec["elements"][element]["type"] == "Heading";
+        let valid = value.len() <= 2000 && (!heading || (1..=120).contains(&value.chars().count()));
+        valid.then_some(TextPatch {
             op: "replace",
             path: &self.target,
             value,
         })
     }
+}
+
+fn bounded_index(value: &str, upper: usize) -> bool {
+    value
+        .parse::<usize>()
+        .is_ok_and(|index| index < upper && index.to_string() == value)
 }
 
 fn safe_key(key: &str) -> bool {
@@ -151,5 +177,31 @@ impl ObservationBindings {
                 })
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn signed_heading_projection_keeps_the_original_for_invalid_output() {
+        let spec = json!({"elements":{"heading":{"type":"Heading","props":{"text":"Original"}}}});
+        let binding = TextBinding {
+            target: "/elements/heading/props/text".into(),
+            output: "title".into(),
+        };
+        assert!(binding.project(&spec, &json!({"title":""})).is_none());
+        assert!(
+            binding
+                .project(&spec, &json!({"title":"𠮷".repeat(121)}))
+                .is_none()
+        );
+        assert!(
+            binding
+                .project(&spec, &json!({"title":"𠮷".repeat(120)}))
+                .is_some()
+        );
     }
 }

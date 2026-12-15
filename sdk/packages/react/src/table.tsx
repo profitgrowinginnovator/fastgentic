@@ -25,9 +25,9 @@ type Grid = {
   headers: string[];
   rows: { id: string; cells: string[] }[];
 };
-const registry = {
+export const recordTableRegistry = {
   RecordTable: ({ element }: ComponentRenderProps<Grid>) => (
-    <div className="record-table">
+    <div className="record-table" role="region" tabIndex={0} aria-label={element.props.title}>
       <table>
         <caption>{element.props.title}</caption>
         <thead>
@@ -102,9 +102,9 @@ export function FastgenticRecordTable({
   }
   if (!rows.length) return <p role="status">No matching records.</p>;
   return (
-    <JSONUIProvider registry={registry}>
+    <JSONUIProvider registry={recordTableRegistry}>
       <Renderer
-        registry={registry}
+        registry={recordTableRegistry}
         spec={{
           root: "table",
           elements: {

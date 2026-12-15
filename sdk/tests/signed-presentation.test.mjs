@@ -73,3 +73,41 @@ test("malformed presentation inputs and action paths cannot cross the catalogue 
   }));
   assert.equal(updateSignedPresentation(tooLarge), null);
 });
+
+test("mixed catalogue nodes share the signed validator and render as one tree", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const { updateSignedPresentation: shared } = await import("@fastgentic/react/presentation-contract");
+  const spec = {
+    root: "layout",
+    elements: {
+      layout: { type: "Grid", props: { columns: 2 }, children: ["card", "table"] },
+      card: { type: "Card", props: { title: "Delivery" }, children: ["status"] },
+      status: { type: "StatusBadge", props: { label: "Awaiting review", tone: "warning" } },
+      table: { type: "RecordTable", props: {
+        title: "Checklist", headers: ["Item", "Status"],
+        rows: [{ id: "contract", cells: ["Contract", "Available"] }],
+      } },
+    },
+  };
+  assert.equal(shared, updateSignedPresentation);
+  const markup = renderToStaticMarkup(createElement(FastgenticSignedPresentation, { spec, theme: "dark" }));
+  assert.match(markup, /data-theme="dark"/);
+  assert.match(markup, /<h2>Delivery<\/h2>/);
+  assert.match(markup, /<caption>Checklist<\/caption>/);
+  const updated = shared(spec, [{
+    op: "replace", path: "/elements/table/props/rows/0/cells/1", value: "Verified",
+  }]);
+  assert.equal(updated.elements.table.props.rows[0].cells[1], "Verified");
+  assert.deepEqual(updated.elements.card, spec.elements.card);
+  assert.equal(spec.elements.table.props.rows[0].cells[1], "Available");
+  assert.equal(shared({ ...spec, catalogue: "fastgentic.presentation@2" }), null);
+  assert.equal(shared({ ...spec, theme: { accent: "url(https://example.invalid)" } }), null);
+  const invalid = structuredClone(spec);
+  invalid.elements.table.props.rows[0].cells.pop();
+  assert.equal(shared(invalid), null);
+  invalid.elements.table.props.rows[0].cells.push("Available");
+  invalid.elements.status.children = ["table"];
+  assert.equal(shared(invalid), null);
+});

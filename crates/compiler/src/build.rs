@@ -207,6 +207,9 @@ fn validate_render_spec(
         // legacy resource/form descriptors.
         return Ok(());
     };
+    if serde_json::to_vec(spec)?.len() > 65_536 {
+        return Err(Error::Invalid("UI presentation byte budget"));
+    }
     let root = spec["root"].as_str().ok_or(Error::Invalid("UI root"))?;
     fn visit<'a>(
         id: &'a str,
@@ -237,6 +240,32 @@ fn validate_render_spec(
         return Err(Error::Invalid("unreachable UI element"));
     }
     for element in elements.values() {
+        let kind = element["type"].as_str().ok_or(Error::Invalid("UI type"))?;
+        if matches!(kind, "Heading" | "StatusBadge" | "RecordTable")
+            && element["children"]
+                .as_array()
+                .is_some_and(|children| !children.is_empty())
+        {
+            return Err(Error::Invalid("UI leaf children"));
+        }
+        if kind == "RecordTable" {
+            let props = &element["props"];
+            let headers = props["headers"]
+                .as_array()
+                .ok_or(Error::Invalid("UI table headers"))?;
+            let rows = props["rows"]
+                .as_array()
+                .ok_or(Error::Invalid("UI table rows"))?;
+            let mut ids = BTreeSet::new();
+            if rows.iter().any(|row| {
+                row["id"].as_str().is_none_or(|id| !ids.insert(id))
+                    || row["cells"]
+                        .as_array()
+                        .is_none_or(|cells| cells.len() != headers.len())
+            }) {
+                return Err(Error::Invalid("UI table rows"));
+            }
+        }
         if let Some(events) = element.get("on").and_then(Value::as_object) {
             for event in events.values() {
                 let handlers = event
