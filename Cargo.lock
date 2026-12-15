@@ -1016,6 +1016,7 @@ name = "fastgentic-compiler"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
+ "fastgentic-contracts",
  "fastgentic-kernel",
  "hex",
  "jsonschema",

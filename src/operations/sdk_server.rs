@@ -499,6 +499,7 @@ impl Server {
             "/resume",
             "/presentation",
             "/execution-state",
+            "/execution-transitions",
         ]
         .contains(&path.as_str())
             || (path == "/deliver" && self.profile["event_delivery"].is_array())
@@ -811,6 +812,23 @@ impl Server {
                         contract: string(&self.profile, "history_contract")?.into(),
                         input: json_file_bytes(&query)?,
                         idempotency_key: None,
+                    },
+                )
+            } else if path == "/execution-transitions" {
+                let query =
+                    serde_json::from_value::<fastgentic_host::ExecutionTransitionsQuery>(data);
+                let Ok(query) = query else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ExecutionTransitions {
+                        execution: query.execution,
+                        after: query.after,
                     },
                 )
             } else if path == "/execution-state" {

@@ -300,8 +300,24 @@ fn validate_ui(value: &Value, actions: &serde_json::Map<String, Value>) -> Resul
         .map_err(|_| Error::Schema)?;
     for view in views.values() {
         let spec = if let Some(spec) = view.get("spec") {
-            if view.as_object().is_none_or(|fields| fields.len() != 1) {
+            let fields = view.as_object().ok_or(Error::Invalid("UI spec wrapper"))?;
+            if fields
+                .keys()
+                .any(|key| !matches!(key.as_str(), "spec" | "text_bindings"))
+            {
                 return Err(Error::Invalid("UI spec wrapper"));
+            }
+            if let Some(bindings) = fields.get("text_bindings") {
+                let bindings: Vec<fastgentic_contracts::presentation::TextBinding> =
+                    serde_json::from_value(bindings.clone())?;
+                let mut paths = BTreeSet::new();
+                if bindings.len() > 32
+                    || bindings
+                        .iter()
+                        .any(|binding| !binding.valid_for(spec) || !paths.insert(&binding.target))
+                {
+                    return Err(Error::Invalid("UI text binding"));
+                }
             }
             spec
         } else {

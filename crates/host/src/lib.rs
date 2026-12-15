@@ -1,5 +1,5 @@
 mod application_registry;
-pub use fastgentic_contracts::execution_state::ExecutionStateQuery;
+pub use fastgentic_contracts::execution_state::{ExecutionStateQuery, ExecutionTransitionsQuery};
 
 use fastgentic_contracts::execution::{Request, Response};
 use fastgentic_kernel::{
@@ -144,6 +144,10 @@ pub enum HostOperation {
     ExecutionState {
         execution: String,
         after: Option<u64>,
+    },
+    ExecutionTransitions {
+        execution: String,
+        after: Option<String>,
     },
     Deliver {
         execution: String,
@@ -529,6 +533,7 @@ impl ResidentHost {
             HostOperation::Status { .. } => "status",
             HostOperation::Presentation { .. } => "presentation",
             HostOperation::ExecutionState { .. } => "execution-state",
+            HostOperation::ExecutionTransitions { .. } => "execution-transitions",
             HostOperation::Deliver { .. } => "deliver",
             HostOperation::Cancel { .. } => "cancel",
         };
@@ -716,6 +721,40 @@ impl ResidentHost {
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
             let result = match operation {
+                HostOperation::ExecutionTransitions { execution, after } => {
+                    self.kernel
+                        .execution_status(&binding, &principal, &execution)
+                        .await
+                        .map_err(|error| format!("execution unavailable {error:?}"))?;
+                    let Response::Transitions(page) = self
+                        .kernel
+                        .store_request(
+                            &binding,
+                            &Request::Transitions {
+                                id: execution.clone(),
+                                after,
+                            },
+                        )
+                        .await
+                        .map_err(|error| format!("execution transitions unavailable {error:?}"))?
+                    else {
+                        return Err("invalid execution transitions".into());
+                    };
+                    let state = self
+                        .kernel
+                        .authorized_execution_state(&binding, &principal, &execution)
+                        .await
+                        .map_err(|error| format!("execution unavailable {error:?}"))?;
+                    if page
+                        .events
+                        .iter()
+                        .any(|transition| transition.revision > state.revision)
+                    {
+                        return Err("execution state is behind its transitions".into());
+                    }
+                    json!({"version":1,"application_digest":state.application_digest,"snapshot":receipt_value(&state),
+                        "cursor":page.cursor,"events":page.events,"more":page.more,"reset":page.reset})
+                }
                 HostOperation::ExecutionState { execution, after } => {
                     let state = self
                         .kernel
@@ -735,19 +774,46 @@ impl ResidentHost {
                         "cursor":state.revision,"snapshot":snapshot})
                 }
                 HostOperation::Presentation { execution } => {
-                    let (digest, capability, definition) = self
+                    let (record, definition) = self
                         .kernel
                         .export_execution_definition(&binding, principal, &execution)
                         .await
                         .map_err(|error| format!("presentation unavailable {error:?}"))?;
                     let definition: serde_json::Value = serde_json::from_slice(&definition)
                         .map_err(|_| "invalid execution presentation")?;
-                    json!({"execution":execution,"application_digest":digest,"spec":definition["ui"][&capability]})
+                    let view = &definition["ui"][&record.capability];
+                    let spec = if view.get("text_bindings").is_some() {
+                        view.get("spec")
+                            .ok_or("execution presentation spec missing")?
+                    } else {
+                        view
+                    };
+                    let bindings = match view.get("text_bindings") {
+                        Some(value) => serde_json::from_value::<
+                            Vec<fastgentic_contracts::presentation::TextBinding>,
+                        >(value.clone())
+                        .map_err(|_| "invalid execution presentation binding")?,
+                        None => Vec::new(),
+                    };
+                    if bindings.len() > 32 {
+                        return Err("execution presentation exceeds binding limits".into());
+                    }
+                    let output = record
+                        .output_json
+                        .as_deref()
+                        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
+                        .unwrap_or_default();
+                    let patches: Vec<_> = bindings
+                        .iter()
+                        .filter_map(|binding| binding.project(spec, &output))
+                        .collect();
+                    json!({"execution":execution,"application_digest":record.application_digest,
+                        "revision":record.revision,"spec":spec,"patches":patches})
                 }
                 HostOperation::Status { execution } => {
                     let record = self
                         .kernel
-                        .execution_status(&binding, &principal, &execution)
+                        .authorized_execution_state(&binding, &principal, &execution)
                         .await
                         .map_err(|e| format!("status failed {e:?}"))?;
                     return execution_receipt(&record);
@@ -809,12 +875,13 @@ impl ResidentHost {
                                 if record.actor != principal.actor
                                     || record.route != route
                                     || record.contract != contract
-                                    || record.input_json != input
+                                    || !same_json_input(&record.input_json, &input)
                                 {
                                     return Err("idempotency key conflict".into());
                                 }
-                                self.kernel
-                                    .check_execution_pin(&principal, &record)
+                                let record = self
+                                    .kernel
+                                    .authorized_saved_receipt(&principal, *record)
                                     .await
                                     .map_err(|error| {
                                         format!("idempotency receipt denied {error:?}")
@@ -860,10 +927,11 @@ impl ResidentHost {
                                     if record.actor == principal.actor
                                         && record.route == route
                                         && record.contract == contract
-                                        && record.input_json == input =>
+                                        && same_json_input(&record.input_json, &input) =>
                                 {
-                                    self.kernel
-                                        .check_execution_pin(&principal, &record)
+                                    let record = self
+                                        .kernel
+                                        .authorized_saved_receipt(&principal, *record)
                                         .await
                                         .map_err(|error| {
                                             format!("idempotency receipt denied {error:?}")
@@ -954,6 +1022,15 @@ impl ResidentHost {
             other => serde_json::to_vec(&other).map_err(|_| "encoding error".into()),
         }
     }
+}
+
+fn same_json_input(original: &str, incoming: &str) -> bool {
+    original == incoming
+        || matches!(
+            (serde_json::from_str::<serde_json::Value>(original),
+             serde_json::from_str::<serde_json::Value>(incoming)),
+            (Ok(left), Ok(right)) if left == right
+        )
 }
 
 fn idempotent_id(principal: &Principal, route: &str, contract: &str, key: &str) -> String {
@@ -1108,6 +1185,18 @@ mod tests {
             revocation_file: None,
             application_registry: None,
         }
+    }
+
+    #[test]
+    fn keyed_input_matches_across_json_encodings() {
+        assert!(same_json_input(
+            "{\n  \"invoice\": \"case\",\n  \"approved\": true\n}\n",
+            r#"{"approved":true,"invoice":"case"}"#
+        ));
+        assert!(!same_json_input(
+            r#"{"approved":true,"invoice":"case"}"#,
+            r#"{"approved":false,"invoice":"case"}"#
+        ));
     }
 
     #[test]

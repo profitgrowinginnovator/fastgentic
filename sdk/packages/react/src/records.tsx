@@ -24,9 +24,10 @@ export const recordDetailSchema = z
   );
 
 type Row = { label: string; value: string };
-const registry = {
+export const recordDetailRegistry = {
   RecordDetail: ({
     element,
+    children,
   }: ComponentRenderProps<{ title: string; rows: Row[] }>) => (
     <section aria-label={element.props.title}>
       <h2>{element.props.title}</h2>
@@ -38,6 +39,7 @@ const registry = {
           </div>
         ))}
       </dl>
+      {children}
     </section>
   ),
 };
@@ -78,9 +80,9 @@ export function FastgenticRecordDetail({
     rows.push({ label: f.label, value });
   }
   return (
-    <JSONUIProvider registry={registry}>
+    <JSONUIProvider registry={recordDetailRegistry}>
       <Renderer
-        registry={registry}
+        registry={recordDetailRegistry}
         spec={{
           root: "detail",
           elements: {

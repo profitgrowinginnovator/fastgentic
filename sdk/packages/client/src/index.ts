@@ -248,9 +248,32 @@ export class FastgenticClient {
       (value.spec !== null && !record(value.spec))
     )
       throw new FastgenticError("Invalid execution presentation");
+    const { revision, patches } = value;
+    if (
+      (revision !== undefined &&
+        (typeof revision !== "number" ||
+          !Number.isSafeInteger(revision) ||
+          revision < 0)) ||
+      (patches !== undefined &&
+        (revision === undefined ||
+          !Array.isArray(patches) ||
+          patches.length > 32 ||
+          !patches.every(
+            (patch) =>
+              record(patch) &&
+              patch.op === "replace" &&
+              typeof patch.path === "string" &&
+              patch.path.length <= 128 &&
+              typeof patch.value === "string" &&
+              new TextEncoder().encode(patch.value).length <= 2000,
+          )))
+    )
+      throw new FastgenticError("Invalid execution presentation patch");
     return {
       applicationDigest: value.application_digest,
       spec: value.spec,
+      revision,
+      patches: patches ?? [],
     };
   }
 
@@ -377,12 +400,34 @@ export class FastgenticClient {
     after: string | null = null,
     signal?: AbortSignal,
   ) {
+    return this.readTransitions("history", execution, after, signal);
+  }
+
+  async executionTransitions(
+    execution: string,
+    after: string | null = null,
+    signal?: AbortSignal,
+  ) {
+    return this.readTransitions(
+      "execution-transitions",
+      execution,
+      after,
+      signal,
+    );
+  }
+
+  private async readTransitions(
+    path: "history" | "execution-transitions",
+    execution: string,
+    after: string | null,
+    signal?: AbortSignal,
+  ) {
     if (
       !executionId.test(execution) ||
       (after !== null && (typeof after !== "string" || after.length > 256))
     )
       throw new FastgenticError("Invalid history cursor");
-    const page = await this.postJson("history", { execution, after }, signal);
+    const page = await this.postJson(path, { execution, after }, signal);
     if (
       !record(page) ||
       typeof page.more !== "boolean" ||
@@ -396,6 +441,14 @@ export class FastgenticClient {
       (page.reset && (page.events.length || page.more))
     )
       throw new FastgenticError("Invalid history page");
+    const digest = page.application_digest;
+    if (
+      path === "execution-transitions" &&
+      (page.version !== 1 ||
+        typeof digest !== "string" ||
+        !/^[0-9a-f]{64}$/.test(digest))
+    )
+      throw new FastgenticError("Invalid execution transition version");
     const snapshot = executionResult(page.snapshot);
     if (snapshot.execution !== execution)
       throw new FastgenticError("History identity mismatch");
@@ -430,6 +483,9 @@ export class FastgenticClient {
       cursor: page.cursor,
       more: page.more,
       reset: page.reset,
+      ...(path === "execution-transitions" && typeof digest === "string"
+        ? { applicationDigest: digest }
+        : {}),
     };
   }
 
@@ -438,13 +494,21 @@ export class FastgenticClient {
     {
       after = null,
       signal,
-    }: { after?: string | null; signal?: AbortSignal } = {},
+      source = "history",
+    }: {
+      after?: string | null;
+      signal?: AbortSignal;
+      source?: "history" | "journal";
+    } = {},
   ) {
     let cursor = after;
     let failures = 0;
     while (!signal?.aborted) {
       try {
-        const page = await this.history(execution, cursor, signal);
+        const page =
+          source === "journal"
+            ? await this.executionTransitions(execution, cursor, signal)
+            : await this.history(execution, cursor, signal);
         failures = 0;
         cursor = page.cursor;
         yield page;

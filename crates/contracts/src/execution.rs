@@ -179,6 +179,10 @@ pub enum Request {
     Outbox {
         limit: u32,
     },
+    Transitions {
+        id: String,
+        after: Option<String>,
+    },
     Ack {
         event_id: String,
     },
@@ -210,6 +214,23 @@ pub struct OutboxEvent {
     pub actor: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Transition {
+    pub id: String,
+    pub kind: String,
+    pub revision: u64,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TransitionPage {
+    pub execution: String,
+    pub cursor: Option<String>,
+    pub events: Vec<Transition>,
+    pub more: bool,
+    pub reset: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 pub enum Response {
     Health(#[serde(deserialize_with = "crate::health::decode")] crate::health::StoreHealth),
@@ -218,6 +239,7 @@ pub enum Response {
     PendingEffects(Vec<PendingEffect>),
     Ids(Vec<String>),
     Outbox(Vec<OutboxEvent>),
+    Transitions(TransitionPage),
     Ack,
 }
 
@@ -234,6 +256,32 @@ impl Response {
                 Request::Ack { .. } | Request::EffectReceipt { .. } | Request::EffectUnknown { .. },
                 Self::Ack,
             ) => true,
+            (Request::Transitions { id, after }, Self::Transitions(page)) => {
+                let mut seen = std::collections::BTreeSet::new();
+                let prefix = format!("{id}:");
+                page.execution == *id
+                    && page.events.len() <= 16
+                    && page
+                        .cursor
+                        .as_ref()
+                        .is_none_or(|id| id.starts_with(&prefix) && id.len() <= 256)
+                    && !(page.reset && (!page.events.is_empty() || page.more))
+                    && (!page.more || !page.events.is_empty())
+                    && (page.reset
+                        || page.events.last().map(|entry| &entry.id).or(after.as_ref())
+                            == page.cursor.as_ref())
+                    && page
+                        .events
+                        .windows(2)
+                        .all(|pair| pair[0].revision <= pair[1].revision)
+                    && page.events.iter().all(|event| {
+                        !event.kind.is_empty()
+                            && event.kind.len() <= 32
+                            && event.id == format!("{id}:{}:{}", event.revision, event.kind)
+                            && after.as_ref() != Some(&event.id)
+                            && seen.insert(&event.id)
+                    })
+            }
             (request, Self::Execution(record)) => {
                 let id = match request {
                     Request::Create { execution } | Request::Spawn { execution, .. } => {

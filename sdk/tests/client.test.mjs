@@ -344,3 +344,46 @@ test("accept one negotiated AG-UI snapshot and reject malformed state", async ()
     /Unexpected AG-UI state snapshot/,
   );
 });
+
+test("journal subscriptions retain the versioned cursor and use read-only pages", async () => {
+  const event = {
+    id: "case:2:event-delivered",
+    kind: "event-delivered",
+    revision: 2,
+  };
+  const cursor = "case:1:transition";
+  const requests = [];
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      requests.push([url.pathname, JSON.parse(init.body)]);
+      return Response.json({
+        version: 1,
+        application_digest: "a".repeat(64),
+        snapshot: {
+          execution: "case",
+          status: "completed",
+          revision: 2,
+          output_json: null,
+          subscription: null,
+          failure: null,
+        },
+        cursor: event.id,
+        events: [event],
+        more: false,
+        reset: false,
+      });
+    },
+  });
+  const pages = await Array.fromAsync(
+    client.subscribe("case", { after: cursor, source: "journal" }),
+  );
+  assert.deepEqual(requests, [
+    ["/execution-transitions", { execution: "case", after: cursor }],
+  ]);
+  assert.deepEqual(
+    pages.map((page) => page.events),
+    [[event]],
+  );
+});

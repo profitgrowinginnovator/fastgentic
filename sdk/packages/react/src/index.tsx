@@ -1,18 +1,11 @@
-import {
-  JSONUIProvider,
-  Renderer,
-  type ComponentRenderProps,
-} from "@json-render/react";
+import { JSONUIProvider, Renderer } from "@json-render/react";
 import { FastgenticRecordDetail } from "./records.js";
 import { useAssistant, useWorkspace } from "./hooks.js";
 import type { AgentInput } from "@fastgentic/client";
+import { answerRegistry } from "./presentation.js";
 export * from "./hooks.js";
 
-const registry = {
-  Answer: ({ element }: ComponentRenderProps<{ text: string }>) => (
-    <output aria-live="polite">{element.props.text}</output>
-  ),
-};
+const registry = answerRegistry;
 export function FastgenticAssistant({
   request,
   label = "Ask",
@@ -174,3 +167,8 @@ export {
   FastgenticProtocolInspector,
   FastgenticMetricsSummary,
 } from "./explorer.js";
+
+export {
+  FastgenticSignedPresentation,
+  updateSignedPresentation,
+} from "./presentation.js";

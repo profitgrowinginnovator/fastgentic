@@ -6,6 +6,7 @@ use serde_json::json;
 type Result<T> = std::result::Result<T, ErrorCode>;
 pub(crate) trait Transaction {
     const READY_SQL: &'static str;
+    const OUTBOX_EXECUTION: &'static str;
     fn run(&mut self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>>;
 }
 macro_rules! params {
@@ -32,6 +33,63 @@ fn one<T: DeserializeOwned>(
     }
     Ok(values.pop())
 }
+pub(super) fn transitions<T: Transaction>(
+    tx: &mut T,
+    tenant: &str,
+    execution: &str,
+    after: Option<String>,
+) -> Result<TransitionPage> {
+    if after.as_ref().is_some_and(|cursor| cursor.len() > 256) {
+        return Err(ErrorCode::InvalidInput);
+    }
+    let filter = T::OUTBOX_EXECUTION;
+    let start = if let Some(cursor) = &after {
+        one::<(i64,)>(
+            tx,
+            &format!("SELECT rowid FROM outbox WHERE tenant=$1 AND {filter}=$2 AND event_id=$3"),
+            params![tenant, execution, cursor],
+        )?
+        .map(|(row,)| row)
+    } else {
+        Some(0)
+    };
+    let mut page = TransitionPage {
+        execution: execution.into(),
+        cursor: after,
+        events: Vec::new(),
+        more: false,
+        reset: start.is_none(),
+    };
+    if let Some(start) = start {
+        let rows: Vec<(String,)> = rows(
+            tx,
+            &format!(
+                "SELECT payload FROM outbox WHERE tenant=$1 AND {filter}=$2 AND rowid>$3 ORDER BY rowid LIMIT 17"
+            ),
+            params![tenant, execution, start],
+        )?;
+        page.more = rows.len() > 16;
+        for (payload,) in rows.into_iter().take(16) {
+            let event: OutboxEvent =
+                serde_json::from_str(&payload).map_err(|_| ErrorCode::Incompatible)?;
+            page.events.push(Transition {
+                id: event.event_id,
+                kind: event.kind,
+                revision: event.revision,
+            });
+        }
+        if let Some(event) = page.events.last() {
+            page.cursor = Some(event.id.clone());
+        }
+    } else {
+        page.cursor = one::<(String,)>(
+            tx, &format!("SELECT event_id FROM outbox WHERE tenant=$1 AND {filter}=$2 ORDER BY rowid DESC LIMIT 1"),
+            params![tenant, execution],
+        )?.map(|(id,)| id);
+    }
+    Ok(page)
+}
+
 fn encode<T: serde::Serialize>(value: &T) -> Result<String> {
     serde_json::to_string(value).map_err(|_| ErrorCode::InvalidInput)
 }
@@ -725,6 +783,10 @@ pub(crate) fn transition<T: Transaction>(
                     })
                     .collect(),
             )
+        }
+        Request::Transitions { id: key, after } => {
+            get(tx, &ctx.tenant, &key)?;
+            Response::Transitions(transitions(tx, &ctx.tenant, &key, after)?)
         }
         Request::Outbox { limit } => {
             if !(1..=16).contains(&limit) {

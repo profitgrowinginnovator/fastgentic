@@ -388,7 +388,13 @@ impl Service {
         let payload: Value = serde_json::from_slice(&body)?;
         let operation = if matches!(
             path.as_str(),
-            "/resume" | "/cancel" | "/status" | "/deliver" | "/presentation" | "/execution-state"
+            "/resume"
+                | "/cancel"
+                | "/status"
+                | "/deliver"
+                | "/presentation"
+                | "/execution-state"
+                | "/execution-transitions"
         ) {
             let id = text(&payload, "execution")?;
             if id.is_empty()
@@ -414,6 +420,20 @@ impl Service {
                         .ok_or("missing event payload")?
                         .to_string(),
                 },
+                "/execution-transitions" => {
+                    let query: fastgentic_host::ExecutionTransitionsQuery =
+                        serde_json::from_value(payload)?;
+                    if !query.valid() {
+                        return Ok(json_response(
+                            400,
+                            json!({"error":"invalid execution history query"}),
+                        ));
+                    }
+                    HostOperation::ExecutionTransitions {
+                        execution: query.execution,
+                        after: query.after,
+                    }
+                }
                 "/execution-state" => {
                     let query: fastgentic_host::ExecutionStateQuery =
                         serde_json::from_value(payload)?;

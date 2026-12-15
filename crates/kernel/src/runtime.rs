@@ -548,15 +548,16 @@ impl Kernel {
         id: &str,
     ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
         let record = self.execution_status(binding, principal, id).await?;
-        self.check_execution_pin(principal, &record).await?;
-        Ok(record)
+        self.authorized_saved_receipt(principal, record).await
     }
 
-    pub async fn check_execution_pin(
+    /// Existing executions do not record the original data grants. Limit saved
+    /// output to callers who still hold every grant the artifact could use.
+    pub async fn authorized_saved_receipt(
         &self,
         principal: &Principal,
-        record: &fastgentic_contracts::execution::Execution,
-    ) -> Result<(), ErrorCode> {
+        mut record: fastgentic_contracts::execution::Execution,
+    ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
         if record.actor != principal.actor
             || record.tenant != principal.tenant
             || !principal
@@ -565,8 +566,11 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
-        self.authorized_execution_entry(principal, record).await?;
-        Ok(())
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        if !entry.manifest.max_grants.is_subset(&principal.scopes) {
+            record.output_json = None;
+        }
+        Ok(record)
     }
 
     async fn authorized_execution_entry(
@@ -598,11 +602,15 @@ impl Kernel {
         binding: &crate::ExecutionStoreBinding,
         principal: Principal,
         id: &str,
-    ) -> Result<(String, String, Vec<u8>), ErrorCode> {
+    ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
         let record = self.execution_status(binding, &principal, id).await?;
         let entry = self.authorized_execution_entry(&principal, &record).await?;
+        let mut record = record;
+        if !entry.manifest.max_grants.is_subset(&principal.scopes) {
+            record.output_json = None;
+        }
         let definition = self.export_entry_definition(principal, entry).await?;
-        Ok((record.application_digest, record.capability, definition))
+        Ok((record, definition))
     }
 
     async fn export_entry_definition(

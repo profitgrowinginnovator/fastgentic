@@ -46,3 +46,21 @@ SDK conformance covers invalid cursor or execution identity, duplicate
 snapshots, oversized values, nested values and prototype keys. The milestone
 remains active for conversation history, UI patches and server-issued action
 references.
+
+## Transition journal and signed presentation
+
+The browser exercised a signed nested JSON-render card and showed its
+decision row update after approval. The compiler and gateway constrain
+bindings to existing text properties. The SDK suite passed 52 tests.
+Native CLI, ingress and compiler Clippy passed with warnings denied.
+
+The signed PostgreSQL qualification recovered an execution pinned to v1
+after ingress restart and v2 activation. Its saved cursor returned the
+ordered later transitions. Rollback reused the same ingress image
+`sha256:79f69c4b16214f93bec3ed45cf13d42d0f8faca2b15eb0fc940c1677b3ffe5ff`.
+The ordinary PostgreSQL build was rejected for unsupported imports. The
+successful run used the repository's P3-only native TLS build command
+`python3 scripts/pr10/build-native-tls.py --postgres`.
+
+Conversation and message history, a complete streaming envelope, generic
+server-issued action references, and human design review remain open.
