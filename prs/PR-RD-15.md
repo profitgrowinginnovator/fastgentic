@@ -18,6 +18,8 @@ Qualify automated resume across multiple execution owners and tenants through
 the same authenticated ingress. Preserve scoped caller credentials and the
 kernel's existing ownership and tenant checks.
 
+Qualify the RD-6 registry on live Cloud Run with a read-only Cloud Storage mount, scoped publisher and approver IAM, and cold-start convergence. Qualify application-data migration approval, including compatibility with pinned executions and rollback that preserves business data.
+
 ## Mandatory acceptance
 
 Explorer same catalogue, operator denied to ordinary users, signed evidence download, no domain adapter; no per-invoke subprocess. Actual reproducible benchmarks report distributions, hardware, versions, workloads, failure rate and old/new comparison. Security tests pass; no unqualified production claim. Cloud paid verification only with explicit approval, otherwise record local/container and pending live gate. All visual states including error/slow/recovery and operator dashboard reviewed.

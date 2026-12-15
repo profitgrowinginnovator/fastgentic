@@ -1,6 +1,6 @@
 # RD-6 local qualification
 
-The [RD-6 brief](../../prs/PR-RD-6.md) covers application publication
+The [RD-6 brief](../../prs/done/PR-RD-6.md) covers application publication
 independently of infrastructure deployment. The
 [activation decision](../adr/0039-operator-approved-application-activation.md)
 records which authority can stage and approve a release.

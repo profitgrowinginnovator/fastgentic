@@ -1,7 +1,7 @@
 # ADR 0039 — Operator-approved application activation
 
 Status: proposed. The local qualification is tracked in
-[RD-6](../../prs/PR-RD-6.md).
+[RD-6](../../prs/done/PR-RD-6.md).
 
 A deployment may provision an application registry directory. Deployment
 routes establish the original application contract and maximum grants.
