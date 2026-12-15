@@ -540,23 +540,22 @@ async fn actual_execution_store_contract() {
                 output_json: "42".into(),
             },
         );
-        if timer_first {
-            kernel
-                .store_request(
-                    &binding,
-                    &Request::EffectIntent {
-                        id: sibling_id.clone(),
-                        fence: sibling.fence,
-                        owner: "timer-worker".into(),
-                        now: 612,
-                        effect_id: "pending".into(),
-                        target: "counter".into(),
-                        input_digest: "12".repeat(32),
-                    },
-                )
-                .await
-                .unwrap();
-        } else {
+        kernel
+            .store_request(
+                &binding,
+                &Request::EffectIntent {
+                    id: sibling_id.clone(),
+                    fence: sibling.fence,
+                    owner: "timer-worker".into(),
+                    now: 612,
+                    effect_id: "pending".into(),
+                    target: "counter".into(),
+                    input_digest: "12".repeat(32),
+                },
+            )
+            .await
+            .unwrap();
+        if !timer_first {
             kernel.store_request(&binding, &complete).await.unwrap();
         }
         let Response::Ids(woken) = kernel
@@ -597,6 +596,42 @@ async fn actual_execution_store_contract() {
             assert_eq!(event["type"], "child-completed");
             assert_eq!(event["output_json"], "42");
             assert_eq!(get(&sibling_id).await.status, Status::Running);
+            let resumed = record(
+                kernel
+                    .store_request(
+                        &binding,
+                        &Request::Claim {
+                            id: parent_id,
+                            revision: ready.revision,
+                            owner: "timer-worker".into(),
+                            now: 631,
+                            lease_ms: 100,
+                        },
+                    )
+                    .await
+                    .unwrap(),
+            );
+            let failed = record(
+                kernel
+                    .store_request(
+                        &binding,
+                        &commit(
+                            &resumed,
+                            632,
+                            Outcome::Failed {
+                                code: "unavailable".into(),
+                            },
+                        ),
+                    )
+                    .await
+                    .unwrap(),
+            );
+            assert_eq!(failed.status, Status::Failed);
+            assert_eq!(get(&sibling_id).await.status, Status::Cancelled);
+            assert!(matches!(
+                kernel.store_request(&binding, &Request::PendingEffects { id: sibling_id }).await.unwrap(),
+                Response::PendingEffects(effects) if effects.len() == 1 && effects[0].state == "unknown"
+            ));
         }
     }
     kernel

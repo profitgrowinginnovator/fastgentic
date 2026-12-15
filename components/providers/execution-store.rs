@@ -470,6 +470,9 @@ pub(crate) fn transition<T: Transaction>(
                 )?;
             }
             event(tx, ctx, &record, "transition")?;
+            if record.status == Status::Failed {
+                cancel_tree(tx, ctx, &key, false)?;
+            }
             if record.status.terminal() {
                 wake_parent(tx, ctx, &record)?;
             }
