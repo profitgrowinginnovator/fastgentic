@@ -41,3 +41,52 @@ field in the authorized execution output. The gateway derives only
 replacement patches for existing catalogue text fields and includes the
 execution revision. The shared JSON-render frontend applies the same
 bounds and keeps action wiring outside the patch surface.
+
+## Conversation and action references
+
+The first execution is the conversation anchor. Later turns use the same
+execution store and carry an optional anchor reference. Creation checks the
+anchor's tenant, owner, route, capability, contract, release digest and
+policy. This keeps old records readable and avoids a separate conversation
+database. The signed definition must opt in and name a current conversation
+grant. A submission must also pass the gateway's current public route
+authorization. It uses a caller key scoped to the owner and conversation.
+The existing execution revision and worker fence guard concurrent starts.
+
+The conversation page orders turns by durable creation order and uses
+execution identifiers as cursors. Message references resolve to the original
+input or committed output through an authenticated read of the pinned
+execution. That read verifies the signed release, conversation membership,
+current conversation grant and the release's data grant ceiling.
+
+A signed JSON-render action may bind a bounded input object to a wait on
+the same execution capability. The gateway hashes the tenant, execution,
+release digest, durable revision and action ID into a reference. The
+reference is an identifier. The gateway independently rechecks the current
+signed policy, actor and delivery grant on publication and redemption.
+An assigned actor may list available action references without access to
+the owner's presentation or output. The existing transaction checks the
+wait and revision before applying the signed input. A flow can then invoke
+another capability using its existing delegated grants. The API accepts no
+caller-selected target, payload or subscription during redemption.
+Raw delivery rejects waits declared by a signed presentation action.
+Unreadable or oversized signed definitions also fail closed.
+
+The signed presentation and structured fallback in a journal response
+come from the same authorized execution snapshot. The store reports the
+revision observed with the journal page, so subscribers keep polling if a
+new terminal state committed after that page was read.
+
+The SDK observation envelope uses version 1. It maps committed fallback
+output to the AG-UI text message lifecycle and lifecycle metadata to
+`STATE_SNAPSHOT`. It uses the standard `CUSTOM` event with
+`fastgentic.presentation.v1`, `fastgentic.transition.v1`,
+`fastgentic.action-result.v1`, `fastgentic.tool-activity.v1`,
+`fastgentic.human-task.v1`, `fastgentic.citations.v1`, and
+`fastgentic.notifications.v1`. The tool event contains only transition
+metadata. The action result marks durable delivery. Citations and
+notifications read signed, allowlisted output references with signed labels.
+The journal stores transitions and committed output. It reconstructs these
+projections on reconnect. Live model token deltas and external notification
+delivery are outside this journal.
+[AG-UI event reference](https://docs.ag-ui.com/sdk/js/core/events)

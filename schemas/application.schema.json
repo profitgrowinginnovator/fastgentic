@@ -22,6 +22,14 @@
     "rag": {"type": "object", "maxProperties": 256},
     "human": {"type": "object", "maxProperties": 256},
     "ui": {"type": "object", "maxProperties": 64},
+    "conversations": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": "object", "required": ["scope"], "additionalProperties": false,
+        "properties": {"scope": {"type": "string", "pattern": "^conversation:[A-Za-z0-9_-]{1,64}$"}}
+      }
+    },
     "actions": {"type": "object", "maxProperties": 256},
     "tests": {"type": "object", "maxProperties": 256},
     "policies": {"type": "object", "maxProperties": 256},

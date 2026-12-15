@@ -1,14 +1,19 @@
 mod application_registry;
+pub use fastgentic_contracts::conversation::{
+    ConversationMessageQuery, ConversationQuery, ConversationTurnInput,
+};
 pub use fastgentic_contracts::execution_state::{ExecutionStateQuery, ExecutionTransitionsQuery};
 
-use fastgentic_contracts::execution::{Request, Response};
+use fastgentic_contracts::execution::{Execution, Request, Response, Status};
+use fastgentic_contracts::presentation::EventAction;
+pub use fastgentic_contracts::presentation::PresentationActionQuery;
 use fastgentic_kernel::{
     ExecutionStoreBinding, Kernel, Limits, Principal,
     artifact::{TrustRoot, TrustRoots},
     contracts::StepResult,
 };
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -141,6 +146,17 @@ pub enum HostOperation {
     Presentation {
         execution: String,
     },
+    PresentationAction(PresentationActionQuery),
+    PresentationActions {
+        execution: String,
+    },
+    Conversation(ConversationQuery),
+    ConversationMessage(ConversationMessageQuery),
+    ConversationTurn {
+        query: ConversationTurnInput,
+        route: String,
+        contract: String,
+    },
     ExecutionState {
         execution: String,
         after: Option<u64>,
@@ -148,6 +164,7 @@ pub enum HostOperation {
     ExecutionTransitions {
         execution: String,
         after: Option<String>,
+        include_presentation: bool,
     },
     Deliver {
         execution: String,
@@ -532,6 +549,11 @@ impl ResidentHost {
             HostOperation::Resume { .. } => "resume",
             HostOperation::Status { .. } => "status",
             HostOperation::Presentation { .. } => "presentation",
+            HostOperation::PresentationAction(_) => "presentation-action",
+            HostOperation::PresentationActions { .. } => "presentation-actions",
+            HostOperation::Conversation(_) => "conversation",
+            HostOperation::ConversationMessage(_) => "conversation-message",
+            HostOperation::ConversationTurn { .. } => "conversation-turn",
             HostOperation::ExecutionState { .. } => "execution-state",
             HostOperation::ExecutionTransitions { .. } => "execution-transitions",
             HostOperation::Deliver { .. } => "deliver",
@@ -721,7 +743,11 @@ impl ResidentHost {
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
             let result = match operation {
-                HostOperation::ExecutionTransitions { execution, after } => {
+                HostOperation::ExecutionTransitions {
+                    execution,
+                    after,
+                    include_presentation,
+                } => {
                     self.kernel
                         .execution_status(&binding, &principal, &execution)
                         .await
@@ -740,20 +766,34 @@ impl ResidentHost {
                     else {
                         return Err("invalid execution transitions".into());
                     };
-                    let state = self
-                        .kernel
-                        .authorized_execution_state(&binding, &principal, &execution)
-                        .await
-                        .map_err(|error| format!("execution unavailable {error:?}"))?;
-                    if page
-                        .events
-                        .iter()
-                        .any(|transition| transition.revision > state.revision)
+                    let (state, presentation) = if include_presentation && !page.more {
+                        let (state, definition) = self
+                            .kernel
+                            .export_execution_definition(&binding, principal.clone(), &execution)
+                            .await
+                            .map_err(|_| "execution presentation unavailable")?;
+                        let view = presentation_value(&state, &definition, &principal)?;
+                        (state, view)
+                    } else {
+                        let state = self
+                            .kernel
+                            .authorized_execution_state(&binding, &principal, &execution)
+                            .await
+                            .map_err(|_| "execution unavailable")?;
+                        (state, Value::Null)
+                    };
+                    if page.head_revision.is_some_and(|head| head > state.revision)
+                        || page
+                            .events
+                            .iter()
+                            .any(|transition| transition.revision > state.revision)
                     {
                         return Err("execution state is behind its transitions".into());
                     }
                     json!({"version":1,"application_digest":state.application_digest,"snapshot":receipt_value(&state),
-                        "cursor":page.cursor,"events":page.events,"more":page.more,"reset":page.reset})
+                        "cursor":page.cursor,"events":page.events,"more":page.more,"reset":page.reset,
+                        "presentation":presentation,
+                        "caught_up":page.head_revision.is_none_or(|head| head == state.revision)})
                 }
                 HostOperation::ExecutionState { execution, after } => {
                     let (state, redacted) = self
@@ -778,39 +818,163 @@ impl ResidentHost {
                 HostOperation::Presentation { execution } => {
                     let (record, definition) = self
                         .kernel
-                        .export_execution_definition(&binding, principal, &execution)
+                        .export_execution_definition(&binding, principal.clone(), &execution)
                         .await
                         .map_err(|error| format!("presentation unavailable {error:?}"))?;
-                    let definition: serde_json::Value = serde_json::from_slice(&definition)
-                        .map_err(|_| "invalid execution presentation")?;
-                    let view = &definition["ui"][&record.capability];
-                    let spec = if view.get("text_bindings").is_some() {
-                        view.get("spec")
-                            .ok_or("execution presentation spec missing")?
-                    } else {
-                        view
-                    };
-                    let bindings = match view.get("text_bindings") {
-                        Some(value) => serde_json::from_value::<
-                            Vec<fastgentic_contracts::presentation::TextBinding>,
-                        >(value.clone())
-                        .map_err(|_| "invalid execution presentation binding")?,
-                        None => Vec::new(),
-                    };
-                    if bindings.len() > 32 {
-                        return Err("execution presentation exceeds binding limits".into());
+                    presentation_value(&record, &definition, &principal)?
+                }
+                HostOperation::ConversationMessage(query) => {
+                    let (execution, output) =
+                        query.message().ok_or("invalid conversation message")?;
+                    let content = self
+                        .kernel
+                        .conversation_message(
+                            &binding,
+                            &principal,
+                            &query.conversation,
+                            execution,
+                            output,
+                        )
+                        .await
+                        .map_err(|_| "conversation message unavailable")?;
+                    json!({"version":1,"conversation":query.conversation,"reference":query.reference,
+                        "content_json":content})
+                }
+                HostOperation::Conversation(query) => {
+                    if !query.valid() {
+                        return Err("invalid conversation".into());
                     }
-                    let output = record
-                        .output_json
-                        .as_deref()
-                        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
-                        .unwrap_or_default();
-                    let patches: Vec<_> = bindings
-                        .iter()
-                        .filter_map(|binding| binding.project(spec, &output))
-                        .collect();
-                    json!({"execution":execution,"application_digest":record.application_digest,
-                        "revision":record.revision,"spec":spec,"patches":patches})
+                    let anchor = self
+                        .kernel
+                        .authorized_execution_state(&binding, &principal, &query.conversation)
+                        .await
+                        .map_err(|_| "conversation unavailable")?;
+                    let Response::Conversation(page) = self
+                        .kernel
+                        .store_request(
+                            &binding,
+                            &Request::Conversation {
+                                id: query.conversation,
+                                after: query.after.clone(),
+                            },
+                        )
+                        .await
+                        .map_err(|_| "conversation unavailable")?
+                    else {
+                        return Err("invalid conversation page".into());
+                    };
+                    let turns: Vec<_> = page.turns.iter().map(|turn| {
+                        let output = (turn.status == Status::Completed).then(|| format!("{}:output", turn.execution));
+                        json!({"execution":turn.execution,"status":turn.status,"revision":turn.revision,
+                            "input_reference":format!("{}:input",turn.execution),"output_reference":output})
+                    }).collect();
+                    json!({"version":1,"conversation":page.conversation,"application_digest":anchor.application_digest,
+                        "cursor":page.turns.last().map(|turn| &turn.execution).or(query.after.as_ref()),"turns":turns,"more":page.more})
+                }
+                HostOperation::ConversationTurn {
+                    query,
+                    route,
+                    contract,
+                } => {
+                    if !query.valid() {
+                        return Err("invalid conversation turn".into());
+                    }
+                    let identity = json!([
+                        "fastgentic-conversation-turn@1",
+                        principal.tenant,
+                        principal.actor,
+                        query.conversation,
+                        query.key
+                    ]);
+                    let id = format!(
+                        "turn-{}",
+                        hex::encode(Sha256::digest(identity.to_string().as_bytes()))
+                    );
+                    let record = self
+                        .kernel
+                        .start_conversation_turn(
+                            &binding,
+                            &principal,
+                            &query.conversation,
+                            &route,
+                            &contract,
+                            id,
+                            query.input.to_string(),
+                        )
+                        .await
+                        .map_err(|_| "conversation turn unavailable")?;
+                    if record.revision != 0 {
+                        let saved = self
+                            .kernel
+                            .authorized_saved_receipt(&principal, record)
+                            .await
+                            .map_err(|_| "conversation turn unavailable")?;
+                        return execution_receipt(&saved);
+                    }
+                    let result = self
+                        .kernel
+                        .drive_step_at_revision(
+                            &binding,
+                            principal,
+                            record.id,
+                            worker,
+                            CancellationToken::new(),
+                            Some(0),
+                        )
+                        .await
+                        .map_err(|_| "conversation turn unavailable")?;
+                    return serde_json::to_vec(&json!({
+                        "execution":result.id,"status":result.status,"revision":result.revision,
+                        "subscription":result.subscription,"output_json":result.output_json,"failure":result.failure,
+                    })).map_err(|_| "encoding error".into());
+                }
+                HostOperation::PresentationActions { execution } => {
+                    let (record, definition) = self
+                        .kernel
+                        .resolve_delivery_definition(&binding, &principal, &execution)
+                        .await
+                        .map_err(|_| "presentation actions unavailable")?;
+                    let definition = serde_json::from_slice(&definition)
+                        .map_err(|_| "invalid execution presentation")?;
+                    let actions = authorized_presentation_actions(&record, &definition, &principal);
+                    if actions.is_empty() {
+                        return Err("presentation actions unavailable".into());
+                    }
+                    json!({"execution":execution,"revision":record.revision,"actions":actions})
+                }
+                HostOperation::PresentationAction(query) => {
+                    if !query.valid() {
+                        return Err("invalid presentation action".into());
+                    }
+                    let (record, definition) = self
+                        .kernel
+                        .resolve_delivery_definition(&binding, &principal, &query.execution)
+                        .await
+                        .map_err(|_| "presentation action unavailable")?;
+                    let definition = serde_json::from_slice(&definition)
+                        .map_err(|_| "invalid execution presentation")?;
+                    let (_, _, action) = presentation_actions(&record, &definition)
+                        .into_iter()
+                        .find(|(_, reference, action)| {
+                            *reference == query.reference
+                                && can_redeem_action(&record, action, &principal)
+                        })
+                        .ok_or("presentation action unavailable")?;
+                    let record = self
+                        .kernel
+                        .deliver_event(
+                            &binding,
+                            &principal,
+                            record.id,
+                            record.revision,
+                            action.subscription,
+                            format!("presentation-{}", query.reference),
+                            action.payload.to_string(),
+                        )
+                        .await
+                        .map_err(|_| "presentation action unavailable")?;
+                    json!({"execution":record.id,"status":record.status,"revision":record.revision,
+                        "subscription":null,"output_json":null,"failure":null})
                 }
                 HostOperation::Status { execution } => {
                     let record = self
@@ -838,6 +1002,22 @@ impl ResidentHost {
                     event_id,
                     payload,
                 } => {
+                    let (capability, definition) = self
+                        .kernel
+                        .raw_delivery_definition(&binding, &principal, &execution, &subscription)
+                        .await
+                        .map_err(|_| "event delivery unavailable")?;
+                    let definition: Value = serde_json::from_slice(&definition)
+                        .map_err(|_| "invalid delivery contract")?;
+                    if definition["actions"].as_object().is_some_and(|actions| {
+                        actions.values().any(|action| {
+                            action["capability"] == capability.as_str()
+                                && action["execution_event"]["subscription"]
+                                    == subscription.as_str()
+                        })
+                    }) {
+                        return Err("this execution wait requires a presentation action".into());
+                    }
                     let record = self
                         .kernel
                         .deliver_event(
@@ -1024,6 +1204,140 @@ impl ResidentHost {
             other => serde_json::to_vec(&other).map_err(|_| "encoding error".into()),
         }
     }
+}
+
+fn presentation_value(
+    record: &Execution,
+    definition: &[u8],
+    principal: &Principal,
+) -> Result<Value, String> {
+    let definition: serde_json::Value =
+        serde_json::from_slice(definition).map_err(|_| "invalid execution presentation")?;
+    let view = &definition["ui"][&record.capability];
+    let spec = if view.get("text_bindings").is_some() || view.get("observation_bindings").is_some()
+    {
+        view.get("spec")
+            .ok_or("execution presentation spec missing")?
+    } else {
+        view
+    };
+    let bindings =
+        match view.get("text_bindings") {
+            Some(value) => serde_json::from_value::<
+                Vec<fastgentic_contracts::presentation::TextBinding>,
+            >(value.clone())
+            .map_err(|_| "invalid execution presentation binding")?,
+            None => Vec::new(),
+        };
+    if bindings.len() > 32 {
+        return Err("execution presentation exceeds binding limits".into());
+    }
+    let output = record
+        .output_json
+        .as_deref()
+        .and_then(|value| serde_json::from_str::<serde_json::Value>(value).ok())
+        .unwrap_or_default();
+    let patches: Vec<_> = bindings
+        .iter()
+        .filter_map(|binding| binding.project(spec, &output))
+        .collect();
+    use fastgentic_contracts::presentation::ObservationBindings;
+    let mut citations = Vec::new();
+    let mut notifications = Vec::new();
+    let observation: Option<ObservationBindings> = view
+        .get("observation_bindings")
+        .map(|value| serde_json::from_value(value.clone()))
+        .transpose()
+        .map_err(|_| "invalid observation binding")?;
+    if let Some(bindings) = &observation {
+        if !bindings.valid() {
+            return Err("invalid observation binding".into());
+        }
+        citations = ObservationBindings::project(&bindings.citations, &output);
+        notifications = ObservationBindings::project(&bindings.notifications, &output);
+    }
+    let actions = authorized_presentation_actions(record, &definition, principal);
+    Ok(
+        json!({"execution":record.id,"application_digest":record.application_digest,
+        "revision":record.revision,"spec":spec,"patches":patches,"actions":actions,
+        "citations":citations,"notifications":notifications}),
+    )
+}
+
+fn authorized_presentation_actions(
+    record: &Execution,
+    definition: &Value,
+    principal: &Principal,
+) -> Vec<Value> {
+    presentation_actions(record, definition)
+        .into_iter()
+        .filter(|(_, _, action)| can_redeem_action(record, action, principal))
+        .map(|(id, reference, action)| json!({"id":id,"label":action.label,"reference":reference}))
+        .collect()
+}
+
+fn can_redeem_action(record: &Execution, action: &EventAction, principal: &Principal) -> bool {
+    action.actor.as_deref().unwrap_or(&record.actor) == principal.actor
+        && principal
+            .scopes
+            .contains(&format!("deliver:{}", action.subscription))
+}
+
+fn presentation_actions<'a>(
+    record: &Execution,
+    definition: &'a Value,
+) -> Vec<(&'a str, String, EventAction)> {
+    let Some(subscription) = record
+        .subscription
+        .as_deref()
+        .filter(|_| record.status == Status::Waiting)
+    else {
+        return Vec::new();
+    };
+    let view = &definition["ui"][&record.capability];
+    let spec = view.get("spec").unwrap_or(view);
+    let Some(elements) = spec["elements"].as_object() else {
+        return Vec::new();
+    };
+    let mut ids = BTreeSet::new();
+    for element in elements.values() {
+        if let Some(events) = element["on"].as_object() {
+            for value in events.values() {
+                let handlers = value
+                    .as_array()
+                    .map_or(std::slice::from_ref(value), Vec::as_slice);
+                ids.extend(
+                    handlers
+                        .iter()
+                        .filter_map(|handler| handler["action"].as_str()),
+                );
+            }
+        }
+    }
+    ids.into_iter()
+        .filter_map(|id| {
+            let declaration = &definition["actions"][id];
+            if declaration["capability"].as_str() != Some(record.capability.as_str()) {
+                return None;
+            }
+            let action: EventAction =
+                serde_json::from_value(declaration["execution_event"].clone()).ok()?;
+            if !action.valid() || action.subscription != subscription {
+                return None;
+            }
+            let envelope = json!([
+                "fastgentic-presentation-action@1",
+                record.tenant,
+                record.id,
+                record.application_digest,
+                record.revision,
+                id
+            ]);
+            let reference = hex::encode(Sha256::digest(envelope.to_string().as_bytes()));
+            Some((id, reference, action))
+        })
+        .take(32)
+        .collect()
 }
 
 fn same_json_input(original: &str, incoming: &str) -> bool {

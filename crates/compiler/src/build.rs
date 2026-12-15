@@ -301,10 +301,12 @@ fn validate_ui(value: &Value, actions: &serde_json::Map<String, Value>) -> Resul
     for view in views.values() {
         let spec = if let Some(spec) = view.get("spec") {
             let fields = view.as_object().ok_or(Error::Invalid("UI spec wrapper"))?;
-            if fields
-                .keys()
-                .any(|key| !matches!(key.as_str(), "spec" | "text_bindings"))
-            {
+            if fields.keys().any(|key| {
+                !matches!(
+                    key.as_str(),
+                    "spec" | "text_bindings" | "observation_bindings"
+                )
+            }) {
                 return Err(Error::Invalid("UI spec wrapper"));
             }
             if let Some(bindings) = fields.get("text_bindings") {
@@ -317,6 +319,13 @@ fn validate_ui(value: &Value, actions: &serde_json::Map<String, Value>) -> Resul
                         .any(|binding| !binding.valid_for(spec) || !paths.insert(&binding.target))
                 {
                     return Err(Error::Invalid("UI text binding"));
+                }
+            }
+            if let Some(bindings) = fields.get("observation_bindings") {
+                let bindings: fastgentic_contracts::presentation::ObservationBindings =
+                    serde_json::from_value(bindings.clone())?;
+                if !bindings.valid() {
+                    return Err(Error::Invalid("UI observation binding"));
                 }
             }
             spec
@@ -349,6 +358,20 @@ fn validate_action_references(
         if !capabilities.contains_key(capability) {
             return Err(Error::Invalid("unresolved action capability"));
         }
+        if let Some(event) = action.get("execution_event") {
+            let event: fastgentic_contracts::presentation::EventAction =
+                serde_json::from_value(event.clone())?;
+            if !event.valid() {
+                return Err(Error::Invalid("invalid execution event action"));
+            }
+        }
+    }
+    if let Some(conversations) = value.get("conversations").and_then(Value::as_object)
+        && conversations
+            .keys()
+            .any(|capability| !capabilities.contains_key(capability))
+    {
+        return Err(Error::Invalid("unresolved conversation capability"));
     }
     fn walk(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
         match value {

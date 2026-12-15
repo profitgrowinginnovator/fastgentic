@@ -6,6 +6,7 @@ use serde_json::json;
 type Result<T> = std::result::Result<T, ErrorCode>;
 pub(crate) trait Transaction {
     const READY_SQL: &'static str;
+    const CONVERSATION: &'static str;
     const OUTBOX_EXECUTION: &'static str;
     fn run(&mut self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>>;
 }
@@ -55,6 +56,7 @@ pub(super) fn transitions<T: Transaction>(
     };
     let mut page = TransitionPage {
         execution: execution.into(),
+        head_revision: None,
         cursor: after,
         events: Vec::new(),
         more: false,
@@ -88,6 +90,47 @@ pub(super) fn transitions<T: Transaction>(
         )?.map(|(id,)| id);
     }
     Ok(page)
+}
+
+fn conversation_page<T: Transaction>(
+    tx: &mut T,
+    tenant: &str,
+    root: &str,
+    after: Option<String>,
+) -> Result<ConversationPage> {
+    let anchor = get(tx, tenant, root)?;
+    if anchor.parent.is_some() || anchor.conversation.is_some() {
+        return Err(ErrorCode::InvalidInput);
+    }
+    let filter = T::CONVERSATION;
+    let start = match after {
+        None => 0,
+        Some(after) => one::<(i64,)>(
+            tx,
+            &format!("SELECT rowid FROM executions WHERE tenant=$1 AND parent IS NULL AND (id=$2 OR {filter}=$2) AND id=$3"),
+            params![tenant, root, after],
+        )?.ok_or(ErrorCode::InvalidInput)?.0,
+    };
+    let rows: Vec<(String, Status, u64)> = rows(
+        tx,
+        &format!(
+            "SELECT id,LOWER(status),revision FROM executions WHERE tenant=$1 AND parent IS NULL AND (id=$2 OR {filter}=$2) AND rowid>$3 ORDER BY rowid LIMIT 17"
+        ),
+        params![tenant, root, start],
+    )?;
+    Ok(ConversationPage {
+        conversation: root.into(),
+        more: rows.len() > 16,
+        turns: rows
+            .into_iter()
+            .take(16)
+            .map(|(execution, status, revision)| ConversationTurn {
+                execution,
+                status,
+                revision,
+            })
+            .collect(),
+    })
 }
 
 fn encode<T: serde::Serialize>(value: &T) -> Result<String> {
@@ -328,6 +371,7 @@ pub(crate) fn transition<T: Transaction>(
                     execution.deadline = parent.deadline;
                     execution.policy_ref = parent.policy_ref;
                     execution.trace_id = parent.trace_id;
+                    execution.conversation = None;
                     execution
                 }
                 Request::Create { execution } => execution,
@@ -357,6 +401,22 @@ pub(crate) fn transition<T: Transaction>(
                 return Err(ErrorCode::InvalidInput);
             }
             json_input(&spec.input_json)?;
+            if let Some(conversation) = &spec.conversation {
+                let anchor = get(tx, &ctx.tenant, conversation)?;
+                if anchor.id == spec.id
+                    || anchor.parent.is_some()
+                    || anchor.conversation.is_some()
+                    || spec.parent.is_some()
+                    || anchor.actor != spec.actor
+                    || anchor.route != spec.route
+                    || anchor.contract != spec.contract
+                    || anchor.capability != spec.capability
+                    || anchor.application_digest != spec.application_digest
+                    || anchor.policy_ref != spec.policy_ref
+                {
+                    return Err(ErrorCode::Denied);
+                }
+            }
             if let Some((stored,)) = one::<(String,)>(
                 tx,
                 "SELECT record FROM executions WHERE tenant=$1 AND id=$2",
@@ -373,6 +433,7 @@ pub(crate) fn transition<T: Transaction>(
                     || existing.policy_ref != spec.policy_ref
                     || existing.delegated_scopes != spec.delegated_scopes
                     || existing.parent != spec.parent
+                    || existing.conversation != spec.conversation
                     || existing.deadline != spec.deadline
                     || existing.max_attempts != spec.max_attempts
                     || existing.retry_delay_ms != spec.retry_delay_ms
@@ -407,6 +468,7 @@ pub(crate) fn transition<T: Transaction>(
                     lease_until: 0,
                     deadline: spec.deadline,
                     parent: spec.parent,
+                    conversation: spec.conversation,
                     delegated_scopes: spec.delegated_scopes,
                     subscription: None,
                     input_json: spec.input_json.clone(),
@@ -784,9 +846,14 @@ pub(crate) fn transition<T: Transaction>(
                     .collect(),
             )
         }
+        Request::Conversation { id, after } => {
+            Response::Conversation(conversation_page(tx, &ctx.tenant, &id, after)?)
+        }
         Request::Transitions { id: key, after } => {
-            get(tx, &ctx.tenant, &key)?;
-            Response::Transitions(transitions(tx, &ctx.tenant, &key, after)?)
+            let record = get(tx, &ctx.tenant, &key)?;
+            let mut page = transitions(tx, &ctx.tenant, &key, after)?;
+            page.head_revision = Some(record.revision);
+            Response::Transitions(page)
         }
         Request::Outbox { limit } => {
             if !(1..=16).contains(&limit) {

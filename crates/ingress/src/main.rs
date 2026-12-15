@@ -393,10 +393,25 @@ impl Service {
                 | "/status"
                 | "/deliver"
                 | "/presentation"
+                | "/presentation-action"
+                | "/presentation-actions"
+                | "/conversation"
+                | "/conversation-message"
+                | "/conversation-turn"
                 | "/execution-state"
                 | "/execution-transitions"
         ) {
-            let id = text(&payload, "execution")?;
+            let id = text(
+                &payload,
+                if matches!(
+                    path.as_str(),
+                    "/conversation" | "/conversation-turn" | "/conversation-message"
+                ) {
+                    "conversation"
+                } else {
+                    "execution"
+                },
+            )?;
             if id.is_empty()
                 || id.len() > 160
                 || !id
@@ -432,6 +447,7 @@ impl Service {
                     HostOperation::ExecutionTransitions {
                         execution: query.execution,
                         after: query.after,
+                        include_presentation: query.include_presentation,
                     }
                 }
                 "/execution-state" => {
@@ -447,6 +463,65 @@ impl Service {
                         execution: query.execution,
                         after: query.after,
                     }
+                }
+                "/conversation-message" => {
+                    let query: fastgentic_host::ConversationMessageQuery =
+                        serde_json::from_value(payload)?;
+                    if query.message().is_none() {
+                        return Ok(json_response(
+                            400,
+                            json!({"error":"invalid conversation message"}),
+                        ));
+                    }
+                    HostOperation::ConversationMessage(query)
+                }
+                "/conversation" => {
+                    let query: fastgentic_host::ConversationQuery =
+                        serde_json::from_value(payload)?;
+                    if !query.valid() {
+                        return Ok(json_response(400, json!({"error":"invalid conversation"})));
+                    }
+                    HostOperation::Conversation(query)
+                }
+                "/conversation-turn" => {
+                    let query: fastgentic_host::ConversationTurnInput =
+                        serde_json::from_value(payload)?;
+                    if !query.valid() {
+                        return Ok(json_response(
+                            400,
+                            json!({"error":"invalid conversation turn"}),
+                        ));
+                    }
+                    let Some(route) = self.public["routes"].get(&query.alias) else {
+                        return Ok(json_response(404, json!({})));
+                    };
+                    HostOperation::ConversationTurn {
+                        query,
+                        route: route[0].as_str().ok_or("missing route")?.into(),
+                        contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    }
+                }
+                "/presentation-actions" => {
+                    if payload.as_object().is_none_or(|fields| fields.len() != 1) {
+                        return Ok(json_response(
+                            400,
+                            json!({"error":"invalid presentation query"}),
+                        ));
+                    }
+                    HostOperation::PresentationActions {
+                        execution: id.into(),
+                    }
+                }
+                "/presentation-action" => {
+                    let query: fastgentic_host::PresentationActionQuery =
+                        serde_json::from_value(payload)?;
+                    if !query.valid() {
+                        return Ok(json_response(
+                            400,
+                            json!({"error":"invalid presentation action"}),
+                        ));
+                    }
+                    HostOperation::PresentationAction(query)
                 }
                 "/presentation" => HostOperation::Presentation {
                     execution: id.into(),

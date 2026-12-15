@@ -37,6 +37,8 @@ pub struct Execution {
     pub deadline: Option<u64>,
     pub parent: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_scopes: Option<std::collections::BTreeSet<String>>,
     pub subscription: Option<String>,
     pub input_json: String,
@@ -61,6 +63,8 @@ pub struct NewExecution {
     pub policy_ref: String,
     pub input_json: String,
     pub parent: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegated_scopes: Option<std::collections::BTreeSet<String>>,
     pub deadline: Option<u64>,
@@ -183,6 +187,10 @@ pub enum Request {
         id: String,
         after: Option<String>,
     },
+    Conversation {
+        id: String,
+        after: Option<String>,
+    },
     Ack {
         event_id: String,
     },
@@ -224,10 +232,28 @@ pub struct Transition {
 #[serde(deny_unknown_fields)]
 pub struct TransitionPage {
     pub execution: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head_revision: Option<u64>,
     pub cursor: Option<String>,
     pub events: Vec<Transition>,
     pub more: bool,
     pub reset: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversationPage {
+    pub conversation: String,
+    pub turns: Vec<ConversationTurn>,
+    pub more: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversationTurn {
+    pub execution: String,
+    pub status: Status,
+    pub revision: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -240,6 +266,7 @@ pub enum Response {
     Ids(Vec<String>),
     Outbox(Vec<OutboxEvent>),
     Transitions(TransitionPage),
+    Conversation(ConversationPage),
     Ack,
 }
 
@@ -262,6 +289,9 @@ impl Response {
                 page.execution == *id
                     && page.events.len() <= 16
                     && page
+                        .head_revision
+                        .is_none_or(|head| page.events.iter().all(|event| event.revision <= head))
+                    && page
                         .cursor
                         .as_ref()
                         .is_none_or(|id| id.starts_with(&prefix) && id.len() <= 256)
@@ -280,6 +310,17 @@ impl Response {
                             && event.id == format!("{id}:{}:{}", event.revision, event.kind)
                             && after.as_ref() != Some(&event.id)
                             && seen.insert(&event.id)
+                    })
+            }
+            (Request::Conversation { id, after }, Self::Conversation(page)) => {
+                let mut seen = std::collections::BTreeSet::new();
+                page.conversation == *id
+                    && page.turns.len() <= 16
+                    && (!page.more || page.turns.len() == 16)
+                    && page.turns.iter().all(|turn| {
+                        crate::execution_state::valid_execution_id(&turn.execution)
+                            && after.as_ref() != Some(&turn.execution)
+                            && seen.insert(&turn.execution)
                     })
             }
             (request, Self::Execution(record)) => {

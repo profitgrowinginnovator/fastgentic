@@ -633,6 +633,109 @@ impl Kernel {
         Ok((record, definition))
     }
 
+    pub async fn conversation_message(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        conversation: &str,
+        execution: &str,
+        output: bool,
+    ) -> Result<Option<String>, ErrorCode> {
+        let record = self.execution_status(binding, principal, execution).await?;
+        if record.parent.is_some()
+            || record.conversation.as_deref().unwrap_or(&record.id) != conversation
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        if !entry.manifest.max_grants.is_subset(&principal.scopes) {
+            return Err(ErrorCode::Denied);
+        }
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        let definition: serde_json::Value =
+            serde_json::from_slice(&definition).map_err(|_| ErrorCode::Incompatible)?;
+        if definition["conversations"][&record.capability]["scope"]
+            .as_str()
+            .is_none_or(|scope| {
+                !scope.starts_with("conversation:") || !principal.scopes.contains(scope)
+            })
+        {
+            return Err(ErrorCode::Denied);
+        }
+        Ok(if output {
+            record.output_json
+        } else {
+            Some(record.input_json)
+        })
+    }
+
+    /// Load the signed definition for an existing delivery grant. Callers use
+    /// this to resolve a submitted action and must not expose the definition.
+    pub async fn resolve_delivery_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+    ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
+        use fastgentic_contracts::execution::{Request, Response, Status};
+        if binding.principal.tenant != principal.tenant {
+            return Err(ErrorCode::Denied);
+        }
+        let Response::Execution(record) = self
+            .store_request(binding, &Request::Get { id: id.to_owned() })
+            .await?
+        else {
+            return Err(ErrorCode::Incompatible);
+        };
+        if record.tenant != principal.tenant
+            || record.status != Status::Waiting
+            || record.subscription.as_ref().is_none_or(|subscription| {
+                !principal
+                    .scopes
+                    .contains(&format!("deliver:{subscription}"))
+            })
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        Ok((*record, definition))
+    }
+
+    /// Resolve a pinned definition for a legacy raw producer. The host checks
+    /// the action declaration before admitting any caller-supplied payload.
+    pub async fn raw_delivery_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+        subscription: &str,
+    ) -> Result<(String, Vec<u8>), ErrorCode> {
+        use fastgentic_contracts::execution::{Request, Response};
+        if binding.principal.tenant != principal.tenant
+            || !principal
+                .scopes
+                .contains(&format!("deliver:{subscription}"))
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let Response::Execution(record) = self
+            .store_request(binding, &Request::Get { id: id.to_owned() })
+            .await?
+        else {
+            return Err(ErrorCode::Incompatible);
+        };
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        Ok((record.capability, definition))
+    }
+
     async fn export_entry_definition(
         &self,
         principal: Principal,

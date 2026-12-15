@@ -26,6 +26,7 @@ fn spec(id: &str, parent: Option<&str>) -> NewExecution {
         policy_ref: "test-policy@1".into(),
         input_json: r#"{"value":1}"#.into(),
         parent: parent.map(String::from),
+        conversation: None,
         delegated_scopes: parent.map(|_| ["invoke:app".to_owned()].into()),
         deadline: None,
         max_attempts: 3,

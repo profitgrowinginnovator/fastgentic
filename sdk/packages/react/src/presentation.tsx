@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { applySpecPatch, validateSpec, type Spec } from "@json-render/core";
 import {
   JSONUIProvider,
@@ -18,6 +19,13 @@ const row = z.strictObject({
   value: z.string().max(2000),
 });
 const children = z.array(safeKey).max(64).optional();
+const handler = z.strictObject({ action: safeKey, params: z.record(z.string(), z.unknown()).optional() });
+const on = z.record(safeKey, z.union([handler, z.array(handler).min(1).max(16)])).optional();
+const actionSchema = z.array(z.strictObject({
+  id: safeKey,
+  label: z.string().min(1).max(120),
+  reference: z.string().regex(/^[0-9a-f]{64}$/),
+})).max(32);
 const specSchema = z.strictObject({
   root: safeKey,
   elements: z.record(
@@ -27,6 +35,7 @@ const specSchema = z.strictObject({
         type: z.literal("Answer"),
         props: z.strictObject({ text: z.string().max(2000) }),
         children,
+        on,
       }),
       z.strictObject({
         type: z.literal("RecordDetail"),
@@ -35,6 +44,7 @@ const specSchema = z.strictObject({
           rows: z.array(row).max(32),
         }),
         children,
+        on,
       }),
     ]),
   ),
@@ -74,7 +84,11 @@ export function updateSignedPresentation(
   if (!visit(root, 1) || visited.size !== Object.keys(elements).length)
     return null;
 
-  let current: Spec = parsed.data;
+  // Action dispatch goes through the gateway's issued references.
+  const renderElements = Object.fromEntries(
+    Object.entries(elements).map(([key, { on: _handlers, ...element }]) => [key, element]),
+  );
+  let current: Spec = { root, elements: renderElements };
   for (const patch of updates.data) {
     const match =
       /^\/elements\/([A-Za-z0-9_-]{1,64})\/props\/(text|rows\/(0|[1-9][0-9]?)\/value)$/.exec(
@@ -111,15 +125,39 @@ const registry = { ...answerRegistry, ...recordDetailRegistry };
 export function FastgenticSignedPresentation({
   spec,
   patches,
+  actions,
+  onAction,
 }: {
   spec: unknown;
   patches?: unknown;
+  actions?: unknown;
+  onAction?: (reference: string) => Promise<void>;
 }) {
+  const [pending, setPending] = useState(false);
+  const [used, setUsed] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  const offered = actionSchema.safeParse(actions ?? []);
   const view = updateSignedPresentation(spec, patches);
   if (!view) return <p role="alert">Unsupported presentation.</p>;
   return (
     <JSONUIProvider registry={registry}>
       <Renderer spec={view} registry={registry} />
+      {onAction && offered.success && offered.data.map(({ id, label, reference }) => (
+        <button key={id} type="button" disabled={pending || used === reference}
+          onClick={async () => {
+            setPending(true);
+            setFailed(false);
+            setUsed(reference);
+            try {
+              await onAction(reference);
+            } catch {
+              setFailed(true);
+            } finally {
+              setPending(false);
+            }
+          }}>{label}</button>
+      ))}
+      {failed && <p role="alert">Action could not be confirmed. Refresh the execution before trying again.</p>}
     </JSONUIProvider>
   );
 }

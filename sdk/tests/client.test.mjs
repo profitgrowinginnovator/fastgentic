@@ -436,3 +436,73 @@ test("presentation reads preserve compatibility with wrapped signed specs", asyn
   });
   assert.deepEqual((await client.presentation("case")).spec, spec);
 });
+
+test("presentation actions submit only the issued reference and execution", async () => {
+  const reference = "a".repeat(64);
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      assert.equal(url.pathname, "/presentation-action");
+      assert.deepEqual(JSON.parse(init.body), { execution: "case", reference });
+      return Response.json({
+        execution: "case", revision: 3, status: "runnable",
+        subscription: null, failure: null, output_json: null,
+      });
+    },
+  });
+  await assert.rejects(client.performPresentationAction("case", "fake"), /reference/);
+  assert.equal((await client.performPresentationAction("case", reference)).revision, 3);
+});
+
+test("execution observation correlates an authorized presentation and durable result", async () => {
+  const digest = "a".repeat(64);
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      assert.equal(url.pathname, "/execution-transitions");
+      assert.equal(JSON.parse(init.body).include_presentation, true);
+      return Response.json({
+        version: 1, application_digest: digest, cursor: null, events: [], reset: false, more: false,
+        snapshot: {
+          execution: "case", revision: 2, status: "completed",
+          subscription: null, failure: null, output_json: '"ready"',
+        },
+        presentation: { execution: "case", application_digest: digest, revision: 2, spec: null, patches: [] },
+      });
+    },
+  });
+  const [page] = await Array.fromAsync(client.observeExecution("case"));
+  assert.equal(page.version, 1);
+  assert.equal(page.presentation.revision, 2);
+  assert.equal(page.fallback, '"ready"');
+  assert.deepEqual(page.events.map((event) => event.type), [
+    "TEXT_MESSAGE_START", "TEXT_MESSAGE_CONTENT", "TEXT_MESSAGE_END", "STATE_SNAPSHOT", "CUSTOM",
+  ]);
+});
+
+
+test("a terminal snapshot does not stop observation before the journal catches up", async () => {
+  let reads = 0;
+  const id = "case:2:transition";
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async () => {
+      const caughtUp = ++reads > 1;
+      return Response.json({
+        version: 1, application_digest: "a".repeat(64),
+        cursor: caughtUp ? id : null, reset: false, more: false, caught_up: caughtUp,
+        events: caughtUp ? [{ id, kind: "transition", revision: 2 }] : [],
+        snapshot: {
+          execution: "case", revision: 2, status: "completed",
+          subscription: null, failure: null, output_json: null,
+        },
+      });
+    },
+  });
+  const pages = await Array.fromAsync(client.subscribe("case", { source: "journal" }));
+  assert.equal(pages.length, 2);
+  assert.equal(pages[1].events[0].id, id);
+});

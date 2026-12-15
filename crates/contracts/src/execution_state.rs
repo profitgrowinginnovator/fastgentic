@@ -22,6 +22,8 @@ impl ExecutionStateQuery {
 pub struct ExecutionTransitionsQuery {
     pub execution: String,
     pub after: Option<String>,
+    #[serde(default)]
+    pub include_presentation: bool,
 }
 
 impl ExecutionTransitionsQuery {
@@ -33,7 +35,7 @@ impl ExecutionTransitionsQuery {
     }
 }
 
-fn valid_execution_id(value: &str) -> bool {
+pub(crate) fn valid_execution_id(value: &str) -> bool {
     (1..=160).contains(&value.len())
         && value
             .bytes()

@@ -124,6 +124,7 @@ impl Journal {
             policy_ref: String::new(),
             input_json: String::from_utf8(input).map_err(|_| ErrorCode::InvalidInput)?,
             parent: Some(self.id.clone()),
+            conversation: None,
             deadline: None,
             delegated_scopes: Some(grants),
             max_attempts: 1,
@@ -267,6 +268,7 @@ impl Kernel {
             policy_ref,
             input_json,
             parent: None,
+            conversation: None,
             delegated_scopes: None,
             deadline: None,
             max_attempts: 1,
@@ -277,6 +279,58 @@ impl Kernel {
                 .await?,
         )
     }
+    #[allow(clippy::too_many_arguments)]
+    pub async fn start_conversation_turn(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: &Principal,
+        conversation: &str,
+        route: &str,
+        contract: &str,
+        id: String,
+        input_json: String,
+    ) -> Result<Execution, ErrorCode> {
+        let (anchor, definition) = self
+            .export_execution_definition(binding, principal.clone(), conversation)
+            .await?;
+        let definition: serde_json::Value =
+            serde_json::from_slice(&definition).map_err(|_| ErrorCode::Incompatible)?;
+        if anchor.parent.is_some()
+            || anchor.conversation.is_some()
+            || anchor.route != route
+            || anchor.contract != contract
+            || definition["conversations"][&anchor.capability]["scope"]
+                .as_str()
+                .is_none_or(|scope| {
+                    !scope.starts_with("conversation:") || !principal.scopes.contains(scope)
+                })
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let new = fastgentic_contracts::execution::NewExecution {
+            state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
+            trace_id: id.clone(),
+            id,
+            application_digest: anchor.application_digest,
+            route: anchor.route,
+            contract: anchor.contract,
+            capability: anchor.capability,
+            actor: principal.actor.clone(),
+            policy_ref: anchor.policy_ref,
+            input_json,
+            parent: None,
+            conversation: Some(anchor.id),
+            delegated_scopes: None,
+            deadline: None,
+            max_attempts: 1,
+            retry_delay_ms: 0,
+        };
+        execution(
+            self.store_request(binding, &Request::Create { execution: new })
+                .await?,
+        )
+    }
+
     async fn has_pending_effects(
         &self,
         binding: &ExecutionStoreBinding,

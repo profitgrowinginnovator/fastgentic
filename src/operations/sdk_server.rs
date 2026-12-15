@@ -498,6 +498,11 @@ impl Server {
             "/session",
             "/resume",
             "/presentation",
+            "/presentation-action",
+            "/presentation-actions",
+            "/conversation",
+            "/conversation-message",
+            "/conversation-turn",
             "/execution-state",
             "/execution-transitions",
         ]
@@ -792,7 +797,15 @@ impl Server {
                 },
             )
         } else {
-            let Some(execution) = data["execution"].as_str().filter(|s| {
+            let identifier = if matches!(
+                path.as_str(),
+                "/conversation" | "/conversation-turn" | "/conversation-message"
+            ) {
+                "conversation"
+            } else {
+                "execution"
+            };
+            let Some(execution) = data[identifier].as_str().filter(|s| {
                 (1..=160).contains(&s.len())
                     && s.bytes()
                         .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
@@ -829,6 +842,7 @@ impl Server {
                     HostOperation::ExecutionTransitions {
                         execution: query.execution,
                         after: query.after,
+                        include_presentation: query.include_presentation,
                     },
                 )
             } else if path == "/execution-state" {
@@ -846,6 +860,83 @@ impl Server {
                         execution: query.execution,
                         after: query.after,
                     },
+                )
+            } else if path == "/conversation-message" {
+                let Ok(query) =
+                    serde_json::from_value::<fastgentic_host::ConversationMessageQuery>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if query.message().is_none() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ConversationMessage(query),
+                )
+            } else if path == "/conversation" {
+                let Ok(query) = serde_json::from_value::<fastgentic_host::ConversationQuery>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Conversation(query),
+                )
+            } else if path == "/conversation-turn" {
+                let Ok(query) =
+                    serde_json::from_value::<fastgentic_host::ConversationTurnInput>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                let Some(route) = self.profile["public"].get(&query.alias) else {
+                    return Ok(reply(404, json!({})));
+                };
+                if !self.permits_public(actor, route) {
+                    return Ok(reply(403, json!({})));
+                }
+                required_scope = route[2].as_str();
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ConversationTurn {
+                        query,
+                        route: route[0].as_str().ok_or("missing route")?.into(),
+                        contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    },
+                )
+            } else if path == "/presentation-actions" {
+                if fields != 1 {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::PresentationActions {
+                        execution: execution.into(),
+                    },
+                )
+            } else if path == "/presentation-action" {
+                let Ok(query) =
+                    serde_json::from_value::<fastgentic_host::PresentationActionQuery>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::PresentationAction(query),
                 )
             } else if path == "/deliver" {
                 let id = |key: &str| {
