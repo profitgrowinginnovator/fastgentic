@@ -64,3 +64,69 @@ Rig run used debug components and hit the startup timeout before invoking an
 application. The older invoice CLI harness also exceeded its decision deadline
 during repeated cold launches. Its same-owner denial and first wait were
 observable, but that run did not qualify the concurrent decision path.
+
+- The optimized resident CLI passed the signed invoice approval race. Exactly
+  one concurrently submitted answer won, authenticated replay returned the
+  same transition, and a new event using the stale revision was rejected.
+- The existing `scripts/probe-durable-crash.py after-effect` probe killed
+  the process between the external mutation and its receipt. The fsynced
+  counter stayed at one. An unauthorized reconciliation and a duplicate
+  reconciliation were denied, the approved operator recorded one receipt,
+  and the execution completed.
+- The first optimized composition reached the real embedding provider and
+  encountered an execution-store receipt limit. `150c2ca` keeps the
+  existing wire encoding with a separate receipt bound and checks the
+  escaped replay envelope before storage. The signed SQLite store suite
+  passed both bounds and exact replay in 47.78 s. The next composition
+  successfully indexed and retrieved real 384-dimensional embeddings.
+- Tool-enabled Llama 3.2 1B generated tool calls. The signed read-only
+  continuation executed one valid proposal, then rejected a later malformed
+  proposal. Other attempts hit the configured completion token limit or
+  produced an immediate invalid response. The runtime continued to enforce
+  the tool argument schema and budget. These attempts did not complete the
+  composed business flow.
+- Offline audits used the same cache of 1,641 advisories. The locked Rig
+  dependency audit passed without advisory findings. The workspace audit
+  exited successfully with the existing chrono maintenance warning
+  RUSTSEC-2026-0543. Both audits reported the restricted crates.io index lock.
+
+The optimized macOS gateway ran both signed Invoice and Maintenance fixture
+applications through the same flow, knowledge, model and record capabilities.
+The typed workflow rejected an integer in the case identifier before dispatch.
+It retrieved and named the indexed policy citation, consumed a durable Rig
+agent response, waited for an independent reviewer, and committed a record
+only after approval. Both fixture domains share the same operator-installed
+transaction templates. Model output never supplied the approval or decided
+what to write. The only differences in the business logic and content were
+in the JSON definitions and policy data.
+
+The positive runs completed in 12.48 s and 10.47 s on an Apple M3 with
+Ollama 0.40.22, pinned Rig 0.44.0, `all-minilm:22m` for retrieval, and
+`llama3.2:1b` for completion. The compiled signed-definition digests for
+that run were `f6d92b1d35ffc9e8e74c50f80c826f170e41463d0d24a97770dcdb278e699f5b`
+and `5dba6b951dbc40b0d88570429e87743e3236bddce78a0a5d4f827b466a78dcdf`.
+The gateway binary was
+`c66e0bf9a2bec1ab21f5b9944562017f0e5de7e2ea9bd5c295abec884b55c1b4`.
+The signed configuration selected a distinct model carrier and a zero
+tool budget for business advice. The existing frontend needed no changes.
+Approval, persistence and model access went through the resident gateway.
+
+The independent review accepted the zero-tool policy at
+`73ef8aef75372a4ccc524732335d9603fbad102cda2225ec3d36f96cd0a60c4c`.
+The provider contract suite includes acceptance of a tool-free first request
+and rejection of both a forged tool proposal and a continuation in that mode.
+Existing tool-capable deployments continue to use the same Rig adapter and
+require named permissions.
+
+## Deferred capability qualification
+
+The examples are signed qualification fixtures, with separately installed
+record tables and SQL bindings. Automatically deriving and migrating an entire
+record store from application JSON, generic compensation, configurable
+external-effect retries, and end-to-end document signing and escalation
+remain capability gaps. The normal retry default remains one attempt. Any
+general retry or compensation feature must demonstrate replay-safe authorization
+and unknown-effect recovery through two unrelated apps before receiving a
+production parity claim. Document controls require exact-digest and
+authenticated-intent qualification through the shared interaction paths.
+No source retirement was required by this slice.
