@@ -1,10 +1,8 @@
-# Fastgentic engineering orchestration
+# Historical Symphony orchestration pilot
 
-OpenAI Symphony is the selected scheduler for RD-0. The repository's
-[workflow](../../WORKFLOW.md) sets the GitHub filter, workspace hooks and Codex
-policy. The [orchestration policy](../../ORCHESTRATION.md) sets programme
-dependencies, quality gates and ownership. The real pilot determines which
-controls are qualified. See [RD-0 evidence](../evidence/PR-RD-0.md).
+Symphony has been retired from local Fastgentic delivery. Use the current
+[orchestration policy](../../ORCHESTRATION.md) for milestone work. The commands
+below document the historical pilot. See the [RD-0 evidence](../evidence/PR-RD-0.md).
 
 ## Pin the development tools
 

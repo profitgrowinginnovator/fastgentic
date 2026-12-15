@@ -15,7 +15,6 @@ const governingDocs = [
   "SECURITY.md",
   "DESIGN.md",
   "ORCHESTRATION.md",
-  "WORKFLOW.md",
 ];
 const nested = execFileSync("git", ["ls-files", "-z", "--", ":(glob)**/AGENTS.md"], {
   cwd: root,
