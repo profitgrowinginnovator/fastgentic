@@ -1,5 +1,6 @@
 // Browser qualification for an exported signed record definition and live SDK gateway.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import {
@@ -38,13 +39,14 @@ try {
         import React from "react";
         import { createRoot } from "react-dom/client";
         import { FastgenticProvider, FastgenticWorkspace } from "@fastgentic/react";
-        const token = async () => globalThis.fixtureToken;
-        const input = globalThis.fixtureMissing ? ${JSON.stringify(missing)} : ${JSON.stringify(input)};
+        const { token, application, capability, input, missing, spec } = globalThis.fixture;
+        const getAccessToken = async () => token;
+        const request = globalThis.fixtureMissing ? missing : input;
         createRoot(document.getElementById("root")).render(<main>
           <h1>Case workspace</h1>
-          <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={token}>
-            <FastgenticWorkspace application={${JSON.stringify(application)}} capability={${JSON.stringify(capability)}}
-              input={input} recordSpec={${JSON.stringify(spec)}} label="Read case" />
+          <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={getAccessToken}>
+            <FastgenticWorkspace application={application} capability={capability}
+              input={request} recordSpec={spec} label="Read case" />
           </FastgenticProvider>
         </main>);
       `,
@@ -117,18 +119,28 @@ try {
   );
   const unauthed = await fetch(address + "/discover", { method: "POST" });
   assert.equal(unauthed.status, 401);
-  const seeded = await post(`/invoke/${seed.alias}`, seed.input);
-  assert.equal(seeded.status, 200, await seeded.clone().text());
-  assert.equal((await seeded.json()).status, "completed");
+  browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+  });
+  let seedReceipt = null;
+  if (seed) {
+    const seeded = await post(`/invoke/${seed.alias}`, seed.input);
+    assert.equal(seeded.status, 200, await seeded.clone().text());
+    seedReceipt = await seeded.json();
+    assert.equal(seedReceipt.status, "completed");
+  }
 
-  browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   page.setDefaultTimeout(180000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript((token) => {
-    globalThis.fixtureToken = token;
-  }, token);
+  await page.addInitScript(
+    (fixture) => {
+      globalThis.fixture = fixture;
+    },
+    { token, application, capability, input, missing, spec },
+  );
   await page.goto(address);
   await page.keyboard.press("Tab");
   const button = page.getByRole("button", { name: "Read case" });
@@ -222,10 +234,15 @@ try {
     JSON.stringify(
       {
         chromium: browser.version(),
+        browserBundleSha256: createHash("sha256")
+          .update(readFileSync(join(work, "app.js")))
+          .digest("hex"),
         receipt,
+        seedReceipt,
         accessibility,
         screenshots,
         keyboard: true,
+        contrast: true,
         mobileReflow: true,
         errorState: true,
         discovery: true,
@@ -240,7 +257,7 @@ try {
     await browser?.close();
     if (gateway?.exitCode === null && gateway.pid) {
       const exited = once(gateway, "exit");
-      gateway.kill("SIGTERM");
+      gateway.kill("SIGINT");
       await Promise.race([
         exited,
         new Promise((resolve) => setTimeout(resolve, 5000).unref()),
