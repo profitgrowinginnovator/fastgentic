@@ -239,16 +239,31 @@ fn validate_render_spec(
     if visited.len() != elements.len() {
         return Err(Error::Invalid("unreachable UI element"));
     }
+    let mut placed_actions = BTreeSet::new();
     for element in elements.values() {
         let kind = element["type"].as_str().ok_or(Error::Invalid("UI type"))?;
         if matches!(
             kind,
-            "Heading" | "StatusBadge" | "RecordTable" | "BarChart" | "KPI" | "PresentationState"
+            "Heading"
+                | "StatusBadge"
+                | "RecordTable"
+                | "BarChart"
+                | "KPI"
+                | "PresentationState"
+                | "ActionButton"
         ) && element["children"]
             .as_array()
             .is_some_and(|children| !children.is_empty())
         {
             return Err(Error::Invalid("UI leaf children"));
+        }
+        if kind == "ActionButton" {
+            let id = element["props"]["actionId"]
+                .as_str()
+                .ok_or(Error::Invalid("UI action binding"))?;
+            if element["on"]["press"]["action"] != id || !placed_actions.insert(id) {
+                return Err(Error::Invalid("UI action binding"));
+            }
         }
         if kind == "RecordTable" {
             let props = &element["props"];

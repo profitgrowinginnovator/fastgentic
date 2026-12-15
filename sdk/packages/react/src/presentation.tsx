@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 import {
   JSONUIProvider,
   Renderer,
@@ -16,6 +16,46 @@ const actionSchema = z.array(z.strictObject({
   label: z.string().min(1).max(120),
   reference: z.string().regex(/^[0-9a-f]{64}$/),
 })).max(32);
+type OfferedAction = z.infer<typeof actionSchema>[number];
+type ActionControls = {
+  offered: Map<string, OfferedAction>;
+  disabled: (reference: string) => boolean;
+  submit: (reference: string) => Promise<void>;
+};
+const ActionContext = createContext<ActionControls | null>(null);
+
+function IssuedActionButton({
+  actionId,
+  confirmation,
+}: {
+  actionId: string;
+  confirmation?: string;
+}) {
+  const context = useContext(ActionContext);
+  const action = context?.offered.get(actionId);
+  if (!context || !action) return null;
+  if (confirmation) {
+    return (
+      <form key={JSON.stringify([action.reference, action.label, confirmation])}
+        className="fg-confirmation" onSubmit={(event) => {
+        event.preventDefault();
+        if (new FormData(event.currentTarget).get("confirm") === "yes") {
+          void context.submit(action.reference);
+        }
+      }}>
+        <label><input name="confirm" type="checkbox" value="yes" required />{confirmation}</label>
+        <button type="submit" disabled={context.disabled(action.reference)}>{action.label}</button>
+      </form>
+    );
+  }
+  return (
+    <button type="button" disabled={context.disabled(action.reference)}
+      onClick={() => void context.submit(action.reference)}>
+      {action.label}
+    </button>
+  );
+}
+
 export const answerRegistry = {
   Answer: ({ element, children }: ComponentRenderProps<{ text: string }>) => (
     <>
@@ -26,6 +66,15 @@ export const answerRegistry = {
 };
 
 const registry = {
+  Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (
+    <details className="fg-disclosure">
+      <summary>{element.props.title}</summary>
+      {children}
+    </details>
+  ),
+  ActionButton: ({ element }: ComponentRenderProps<{ actionId: string; confirmation?: string }>) => (
+    <IssuedActionButton {...element.props} />
+  ),
   BarChart: ({ element: { props } }: ComponentRenderProps<ChartProps>) => {
     const maximum = Math.max(1, ...props.series.map(({ value }) => value));
     return (
@@ -96,33 +145,64 @@ export function FastgenticSignedPresentation({
   onAction?: (reference: string) => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
-  const [used, setUsed] = useState<string>();
+  const submitted = useRef(new Set<string>());
+  const active = useRef(false);
   const [failed, setFailed] = useState(false);
   const offered = actionSchema.safeParse(actions ?? []);
   const view = updateSignedPresentation(spec, patches);
   if (!view) return <p role="alert">Unsupported presentation.</p>;
   const signedTheme = signedPresentationTheme(spec);
+  const issued = new Map<string, OfferedAction>();
+  if (onAction && offered.success) {
+    const references = new Set<string>();
+    for (const action of offered.data) {
+      if (issued.has(action.id) || references.has(action.reference)) {
+        issued.clear();
+        break;
+      }
+      references.add(action.reference);
+      issued.set(action.id, action);
+    }
+  }
+  const placed = new Set(Object.values(view.elements)
+    .filter((element) => element.type === "ActionButton")
+    .map((element) => element.props.actionId));
+  const controls: ActionControls = {
+    offered: issued,
+    disabled: (reference) => pending || submitted.current.has(reference),
+    async submit(reference) {
+      if (!onAction || active.current || submitted.current.has(reference)) return;
+      active.current = true;
+      submitted.current.add(reference);
+      if (submitted.current.size > 64) {
+        const oldest = submitted.current.values().next().value;
+        if (oldest !== undefined) submitted.current.delete(oldest);
+      }
+      setPending(true);
+      setFailed(false);
+      try {
+        await onAction(reference);
+      } catch {
+        setFailed(true);
+      } finally {
+        active.current = false;
+        setPending(false);
+      }
+    },
+  };
   return (
     <JSONUIProvider registry={registry}>
-      <div className="fg-presentation" data-theme={theme ?? signedTheme?.mode ?? "system"} data-accent={accent ?? signedTheme?.accent ?? "indigo"}>
-      <Renderer spec={view} registry={registry} />
-      {onAction && offered.success && offered.data.map(({ id, label, reference }) => (
-        <button key={id} type="button" disabled={pending || used === reference}
-          onClick={async () => {
-            setPending(true);
-            setFailed(false);
-            setUsed(reference);
-            try {
-              await onAction(reference);
-            } catch {
-              setFailed(true);
-            } finally {
-              setPending(false);
-            }
-          }}>{label}</button>
-      ))}
-      {failed && <p role="alert">Action could not be confirmed. Refresh the execution before trying again.</p>}
-      </div>
+      <ActionContext.Provider value={controls}>
+        <div className="fg-presentation"
+          data-theme={theme ?? signedTheme?.mode ?? "system"}
+          data-accent={accent ?? signedTheme?.accent ?? "indigo"}>
+          <Renderer spec={view} registry={registry} />
+          {placed.size === 0 && [...issued.keys()].map((id) => (
+            <IssuedActionButton key={id} actionId={id} />
+          ))}
+          {failed && <p role="alert">Action could not be confirmed. Refresh the execution before trying again.</p>}
+        </div>
+      </ActionContext.Provider>
     </JSONUIProvider>
   );
 }

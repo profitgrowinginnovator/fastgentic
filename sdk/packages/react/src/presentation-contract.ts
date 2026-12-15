@@ -86,6 +86,8 @@ const specSchema = z.strictObject({
       node("RecordTable", table),
       node("BarChart", chart),
       node("KPI", metric),
+      node("Accordion", z.strictObject({ title: label })),
+      node("ActionButton", z.strictObject({ actionId: safeKey, confirmation: label.optional() })),
       node("PresentationState", feedback),
       node("Stack", z.strictObject({ gap })),
       node("Grid", z.strictObject({
@@ -131,14 +133,23 @@ export function updateSignedPresentation(
   )
     return null;
   const visited = new Set<string>();
+  const placedActions = new Set<string>();
   function visit(key: string, depth: number): boolean {
     if (depth > 16 || visited.has(key) || !Object.hasOwn(elements, key))
       return false;
     visited.add(key);
     const element = elements[key];
     const descendants = element.children ?? [];
-    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState"].includes(element.type))
+    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState", "ActionButton"].includes(element.type))
       return false;
+    if (element.type === "ActionButton") {
+      const press = element.on?.press;
+      if (!press || Array.isArray(press) || press.params !== undefined ||
+          Object.keys(element.on ?? {}).length !== 1 ||
+          press.action !== element.props.actionId || placedActions.has(press.action))
+        return false;
+      placedActions.add(press.action);
+    }
     return descendants.every((child) =>
       visit(child, depth + 1),
     );

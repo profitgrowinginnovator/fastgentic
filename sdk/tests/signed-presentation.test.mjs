@@ -137,3 +137,28 @@ test("signed analytics render their source values with a text alternative", asyn
     assert.equal(updateSignedPresentation(invalid), null);
   }
 });
+
+test("action placement uses only gateway offers and rejects mismatched bindings", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const spec = {
+    root: "card",
+    elements: {
+      card: { type: "Card", props: { title: "Review" }, children: ["approve"] },
+      approve: { type: "ActionButton", props: { actionId: "approve", confirmation: "I reviewed the evidence" }, on: { press: { action: "approve" } } },
+    },
+  };
+  const onAction = async () => {};
+  const render = (actions) => renderToStaticMarkup(createElement(FastgenticSignedPresentation, { spec, actions, onAction }));
+  const offer = { id: "approve", label: "Approve", reference: "a".repeat(64) };
+  assert.doesNotMatch(render([]), /<button/);
+  assert.match(render([offer]), /<section[^>]*>.*<button[^>]*>Approve<\/button><\/form><\/section>/);
+  assert.doesNotMatch(render([offer]), new RegExp(offer.reference));
+  assert.doesNotMatch(render([offer, { ...offer, reference: "b".repeat(64) }]), /<button/);
+  assert.doesNotMatch(render([{ ...offer, id: "unplaced" }]), /<button/);
+  assert.doesNotMatch(render([offer, { ...offer, id: "different" }]), /<button/);
+  const mismatched = structuredClone(spec);
+  mismatched.elements.approve.on.press.action = "reject";
+  assert.equal(updateSignedPresentation(mismatched), null);
+});

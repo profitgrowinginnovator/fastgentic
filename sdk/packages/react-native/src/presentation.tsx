@@ -3,6 +3,10 @@ import { JSONUIProvider, Renderer, type ComponentRenderProps } from "@json-rende
 import { updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "@fastgentic/react/presentation-contract";
 
 const registry = {
+  Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (
+    <View><Text accessibilityRole="header">{element.props.title}</Text>{children}</View>
+  ),
+  ActionButton: () => null,
   BarChart: ({ element: { props } }: ComponentRenderProps<ChartProps>) => (
     <View>
       <Text accessibilityRole="header">{props.title}</Text>

@@ -1,0 +1,17 @@
+html, body { margin: 0; min-height: 100%; }
+.gallery {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: #fff;
+  color: #162038;
+  font: 1rem / 1.5 system-ui, sans-serif;
+  padding: clamp(1rem, 4vw, 3rem) max(clamp(1rem, 4vw, 3rem), calc((100% - 68rem) / 2));
+}
+.gallery[data-theme="dark"] { background: #182136; color: #edf2ff; color-scheme: dark; }
+.gallery-header { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 1rem; margin-block-end: 2rem; }
+.gallery-header h1, .gallery-header p { margin: 0; }
+.gallery-header label { display: grid; gap: 0.25rem; }
+.gallery-header select { min-height: 2.75rem; font: inherit; }
+.gallery-feedback { display: grid; gap: 0.75rem; margin-block-start: 2rem; }
+.gallery-feedback h2 { margin: 0; }
+.gallery select:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
