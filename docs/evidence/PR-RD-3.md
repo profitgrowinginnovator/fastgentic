@@ -2,7 +2,7 @@
 
 ## Candidate and scope
 
-[RD-3 brief](../../prs/PR-RD-3.md) SHA-256 `c5642ff0dbbfaeab74c4badb32cde3f77c19a72d6d160b3af1afdc64e846601a`. Protected base `1604332bd96e0e7620a77d13e8e34981cd6c35ac9e412d7df7c73450c66e11d5`. The six Symphony files were recovered verbatim at `33943439dff3f5ea1b1bf449883bcebe31c339c5478f1b5adc9ece69ea9b7b13`. The tested compiler and authoring changes are at `497e21325a159f3f58daf268b93745e8987caeadbf23d312e43ec8cb7ad995f8` in the isolated checkout.
+[RD-3 brief](../../prs/done/PR-RD-3.md) SHA-256 `c5642ff0dbbfaeab74c4badb32cde3f77c19a72d6d160b3af1afdc64e846601a`. Protected base `1604332bd96e0e7620a77d13e8e34981cd6c35ac9e412d7df7c73450c66e11d5`. The six Symphony files were recovered verbatim at `33943439dff3f5ea1b1bf449883bcebe31c339c5478f1b5adc9ece69ea9b7b13`. The tested compiler and authoring changes are at `497e21325a159f3f58daf268b93745e8987caeadbf23d312e43ec8cb7ad995f8` in the isolated checkout.
 
 The compiler validates the versioned JSON envelope and composes installed capability extensions. It resolves identical includes once, pins each source digest and rejects conflicting values, a cycle or a path outside the source root. The existing 64 KiB application payload and WASI P3 ABI still apply. The [authoring guide](../application-authoring.md) records the limit and how to split reusable source modules.
 
@@ -215,3 +215,19 @@ node sdk/tests/signed-record-browser.mjs \
 The default Chromium executable expected by the installed Playwright version
 was missing. The recorded browser executable was already installed locally.
 The follow-up browser run uses that executable explicitly.
+
+### Local acceptance
+
+The owner approved the reviewed desktop and mobile images on 15 December 2026.
+The independent technical reviewer approved the exact implementation and test
+head `9e867e8cfb6da31f32bd49755a0b2bd4bbf94a6947f84db20fc1811da40c4d5d`.
+The brief is archived for the local batch. Hosted checks and protected landing
+remain separate operations. The signed thin slice and its handoff to the
+shared catalogue are recorded above.
+
+The ignored local replay kit is under
+`target/rd-3-recovery/rd3-travel-proof/replay-kit` in the original workspace.
+Its `SHA256SUMS` digest is
+`9a000f081333ac6e82dbd1c657a90eb6cc0febb20e49b7dc38e400e327044cde`.
+The kit contains signed components, public trust and synthetic seed data,
+with no private signer or retained execution database.
