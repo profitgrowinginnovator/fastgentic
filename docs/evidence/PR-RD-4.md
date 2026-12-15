@@ -299,3 +299,22 @@ native architecture, vendored WIT and constitution checks passed.
 Streaming, production identity exchange, live deployed image qualification,
 audit retention, a measured warm performance baseline and independent
 review remain open.
+
+### Local receipt streaming
+
+On the local RD-4 integration branch after `d5906b5`, the signed loopback
+suite passed in 190.99 s, including two cold starts. A checkpoint emitted
+a runnable receipt and a completed receipt with the same execution ID,
+increasing revisions and output `42`. The same run exercised concurrent
+greeting and echo invocations, two isolated SQLite stores, process kill
+and restart, expiry, revocation, wrong route and replay conflict. Twenty
+warm idempotent JSON replays measured p50 25.92 ms and p95 28.48 ms. The
+resident process RSS was 103952 KiB after sampling. These Apple Silicon
+debug measurements cover local resident replay and its signed store
+lookups. Fresh execution and deployed PostgreSQL latency require
+separate measurements.
+
+The subsequent revision adds stale-cursor protection, execution status and
+revision-checked cancellation. Their signed HTTP qualification is reported
+separately. See the [resident host ADR](../adr/0037-resident-host-ingress.md)
+for the receipt contract.

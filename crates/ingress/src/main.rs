@@ -1,8 +1,14 @@
 //! Cloud Run HTTP ingress for many short-lived, operator-bound identities.
 use bytes::Bytes;
 use fastgentic_host::{HostOperation, ResidentHost};
-use http_body_util::{BodyExt, Full, Limited};
-use hyper::{Request, Response, body::Incoming, server::conn::http1, service::service_fn};
+use futures_util::{StreamExt, stream};
+use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
+use hyper::{
+    Request, Response,
+    body::{Frame, Incoming},
+    server::conn::http1,
+    service::service_fn,
+};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -17,11 +23,41 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::{
-    sync::{Mutex, Semaphore},
+    sync::{Mutex, OwnedSemaphorePermit, Semaphore},
     task::JoinSet,
-    time::timeout,
+    time::{timeout, timeout_at},
 };
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
+type GatewayBody = UnsyncBoxBody<Bytes, Infallible>;
+const NDJSON: &str = "application/x-ndjson";
+const MAX_STREAM_RECEIPTS: usize = 16;
+const EXECUTION_DEADLINE: Duration = Duration::from_secs(180);
+
+fn json_response(status: u16, value: Value) -> Response<GatewayBody> {
+    Response::builder()
+        .status(status)
+        .header("content-type", "application/json")
+        .header("cache-control", "no-store")
+        .body(Full::new(Bytes::from(value.to_string())).boxed_unsync())
+        .expect("static response headers")
+}
+
+fn receipt_frame(value: &Value) -> std::result::Result<Frame<Bytes>, Infallible> {
+    let mut encoded = value.to_string();
+    encoded.push('\n');
+    Ok(Frame::data(Bytes::from(encoded)))
+}
+
+fn runnable_cursor(receipt: &Value) -> Option<(String, u64)> {
+    if receipt["status"] != "runnable" {
+        return None;
+    }
+    Some((
+        receipt["execution"].as_str()?.to_owned(),
+        receipt["revision"].as_u64()?,
+    ))
+}
+
 const HEALTH_REQUEST_PATH: &str = "health-request.json";
 const HEALTH_REQUEST_LIMIT: u64 = 65_536;
 struct Service {
@@ -253,23 +289,28 @@ impl Service {
         };
         check.await.unwrap_or(false)
     }
-    async fn handle(&self, req: Request<Incoming>) -> Result<(u16, Value)> {
+    async fn handle(
+        self: Arc<Self>,
+        req: Request<Incoming>,
+        permit: OwnedSemaphorePermit,
+    ) -> Result<Response<GatewayBody>> {
         let path = req.uri().path().to_owned();
         if req.uri().query().is_some() {
-            return Ok((404, json!({})));
+            return Ok(json_response(404, json!({})));
         }
         if req.method() == "GET" {
-            return Ok(match path.as_str() {
+            let (status, output) = match path.as_str() {
                 "/live" => (200, json!({"live":true})),
                 "/health" => {
                     let ready = self.health().await;
                     (if ready { 200 } else { 503 }, json!({"ready":ready}))
                 }
                 _ => (404, json!({})),
-            });
+            };
+            return Ok(json_response(status, output));
         }
         if req.method() != "POST" {
-            return Ok((405, json!({})));
+            return Ok(json_response(405, json!({})));
         }
         let bearer = bearer_token(req.headers()).ok_or("missing bearer authentication")?;
         if !self.allow_request(&bearer).await {
@@ -282,7 +323,7 @@ impl Service {
             .and_then(|s| s.split(';').next())
             .is_none_or(|t| !t.trim().eq_ignore_ascii_case("application/json"))
         {
-            return Ok((415, json!({})));
+            return Ok(json_response(415, json!({})));
         }
         let len = req
             .headers()
@@ -291,8 +332,13 @@ impl Service {
             .and_then(|s| s.parse::<usize>().ok())
             .unwrap_or(0);
         if !(1..=65536).contains(&len) || req.headers().contains_key("transfer-encoding") {
-            return Ok((413, json!({})));
+            return Ok(json_response(413, json!({})));
         }
+        let stream_requested = req
+            .headers()
+            .get("accept")
+            .and_then(|value| value.to_str().ok())
+            == Some(NDJSON);
         let idempotency_key = req
             .headers()
             .get("idempotency-key")
@@ -306,10 +352,10 @@ impl Service {
         .map_err(|_| "invalid body")?
         .to_bytes();
         if body.len() != len {
-            return Ok((400, json!({"error":"invalid request"})));
+            return Ok(json_response(400, json!({"error":"invalid request"})));
         }
         let payload: Value = serde_json::from_slice(&body)?;
-        let operation = if path == "/resume" {
+        let operation = if matches!(path.as_str(), "/resume" | "/cancel" | "/status") {
             let id = text(&payload, "execution")?;
             if id.is_empty()
                 || id.len() > 160
@@ -319,8 +365,21 @@ impl Service {
             {
                 return Err("invalid execution".into());
             }
-            HostOperation::Resume {
-                execution: id.into(),
+            match path.as_str() {
+                "/cancel" => HostOperation::Cancel {
+                    execution: id.into(),
+                    revision: payload["revision"].as_u64().ok_or("invalid revision")?,
+                },
+                "/status" => HostOperation::Status {
+                    execution: id.into(),
+                },
+                _ => HostOperation::Resume {
+                    execution: id.into(),
+                    expected_revision: payload
+                        .get("revision")
+                        .map(|value| value.as_u64().ok_or("invalid revision"))
+                        .transpose()?,
+                },
             }
         } else if let Some(r) = path
             .strip_prefix("/invoke/")
@@ -340,51 +399,95 @@ impl Service {
                 ),
             }
         } else {
-            return Ok((404, json!({})));
+            return Ok(json_response(404, json!({})));
         };
-        match timeout(
-            Duration::from_secs(180),
-            self.host.dispatch_bearer(&bearer, operation),
-        )
-        .await
-        {
-            Err(_) => Ok((504, json!({"error":"execution deadline exceeded"}))),
-            Ok(Ok(output)) => Ok((200, serde_json::from_slice(&output)?)),
-            _ => Ok((422, json!({"error":"invocation rejected"}))),
+        let deadline = tokio::time::Instant::now() + EXECUTION_DEADLINE;
+        match timeout_at(deadline, self.host.dispatch_bearer(&bearer, operation)).await {
+            Err(_) => Ok(json_response(
+                504,
+                json!({"error":"execution deadline exceeded"}),
+            )),
+            Ok(Ok(output)) => {
+                let receipt = serde_json::from_slice(&output)?;
+                if stream_requested && !matches!(path.as_str(), "/cancel" | "/status") {
+                    Ok(self.stream_receipts(receipt, bearer, deadline, permit))
+                } else {
+                    Ok(json_response(200, receipt))
+                }
+            }
+            _ => Ok(json_response(422, json!({"error":"invocation rejected"}))),
         }
     }
+
+    fn stream_receipts(
+        self: Arc<Self>,
+        receipt: Value,
+        bearer: String,
+        deadline: tokio::time::Instant,
+        permit: OwnedSemaphorePermit,
+    ) -> Response<GatewayBody> {
+        // Sending the first durable receipt does not wait for the next step.
+        // The continuation is polled with the body, holding the admission
+        // permit. Dropping the body cancels the pending host call.
+        let next = runnable_cursor(&receipt);
+        let first = stream::once(async move { receipt_frame(&receipt) });
+        let subsequent = stream::unfold(
+            (self, bearer, next, MAX_STREAM_RECEIPTS - 1, permit),
+            move |(service, bearer, next, remaining, permit)| async move {
+                let (execution, revision) = next.filter(|_| remaining > 0)?;
+                let operation = HostOperation::Resume {
+                    execution,
+                    expected_revision: Some(revision),
+                };
+                let result =
+                    timeout_at(deadline, service.host.dispatch_bearer(&bearer, operation)).await;
+                let (value, next) = match result {
+                    Ok(Ok(bytes)) => match serde_json::from_slice(&bytes) {
+                        Ok(receipt) => {
+                            let next = runnable_cursor(&receipt);
+                            (receipt, next)
+                        }
+                        Err(_) => (json!({"error":"invalid execution receipt"}), None),
+                    },
+                    Err(_) => (json!({"error":"execution deadline exceeded"}), None),
+                    Ok(Err(_)) => (json!({"error":"invocation rejected"}), None),
+                };
+                Some((
+                    receipt_frame(&value),
+                    (service, bearer, next, remaining - 1, permit),
+                ))
+            },
+        );
+        Response::builder()
+            .status(200)
+            .header("content-type", NDJSON)
+            .header("cache-control", "no-store")
+            .body(StreamBody::new(first.chain(subsequent)).boxed_unsync())
+            .expect("static response headers")
+    }
+
     async fn reply(
         self: Arc<Self>,
         r: Request<Incoming>,
-    ) -> std::result::Result<Response<Full<Bytes>>, Infallible> {
-        let permit = self.concurrency.clone().try_acquire_owned();
-        if permit.is_err() {
-            return Ok(Response::builder()
-                .status(429)
-                .header("content-type", "application/json")
-                .body(Full::new(Bytes::from_static(br#"{"error":"busy"}"#)))
-                .expect("static response headers"));
-        }
-        let (status, v) = match self.handle(r).await {
+    ) -> std::result::Result<Response<GatewayBody>, Infallible> {
+        let Ok(permit) = self.concurrency.clone().try_acquire_owned() else {
+            return Ok(json_response(429, json!({"error":"busy"})));
+        };
+        Ok(match self.handle(r, permit).await {
             Ok(response) => response,
             Err(error) => {
                 let message = error.to_string();
                 if message == "missing bearer authentication" {
-                    (401, json!({"error":"authentication required"}))
+                    json_response(401, json!({"error":"authentication required"}))
                 } else if message == "rate limit exceeded" {
-                    (429, json!({"error":"rate limit exceeded"}))
+                    json_response(429, json!({"error":"rate limit exceeded"}))
                 } else if message.contains("bearer token") {
-                    (401, json!({"error":"authentication denied"}))
+                    json_response(401, json!({"error":"authentication denied"}))
                 } else {
-                    (400, json!({"error":"invalid request"}))
+                    json_response(400, json!({"error":"invalid request"}))
                 }
             }
-        };
-        Ok(Response::builder()
-            .status(status)
-            .header("content-type", "application/json")
-            .body(Full::new(Bytes::from(v.to_string())))
-            .expect("static response headers"))
+        })
     }
 }
 

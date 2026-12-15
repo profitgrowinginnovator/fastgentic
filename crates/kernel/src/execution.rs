@@ -289,19 +289,18 @@ impl Kernel {
             _ => Err(ErrorCode::Incompatible),
         }
     }
-    pub async fn drive_step(
+    /// Read an execution through the same actor and route policy as resuming it.
+    pub async fn execution_status(
         &self,
         binding: &ExecutionStoreBinding,
-        principal: Principal,
-        id: String,
-        owner: String,
-        cancel: CancellationToken,
+        principal: &Principal,
+        id: &str,
     ) -> Result<Execution, ErrorCode> {
         if binding.principal.tenant != principal.tenant {
             return Err(ErrorCode::Denied);
         }
         let record = execution(
-            self.store_request(binding, &Request::Get { id: id.clone() })
+            self.store_request(binding, &Request::Get { id: id.into() })
                 .await?,
         )?;
         if record.actor != principal.actor
@@ -310,6 +309,34 @@ impl Kernel {
                 .contains(&format!("invoke:{}", record.route))
         {
             return Err(ErrorCode::Denied);
+        }
+        Ok(record)
+    }
+
+    pub async fn drive_step(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: Principal,
+        id: String,
+        owner: String,
+        cancel: CancellationToken,
+    ) -> Result<Execution, ErrorCode> {
+        self.drive_step_at_revision(binding, principal, id, owner, cancel, None)
+            .await
+    }
+
+    pub async fn drive_step_at_revision(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: Principal,
+        id: String,
+        owner: String,
+        cancel: CancellationToken,
+        expected_revision: Option<u64>,
+    ) -> Result<Execution, ErrorCode> {
+        let record = self.execution_status(binding, &principal, &id).await?;
+        if expected_revision.is_some_and(|revision| revision != record.revision) {
+            return Err(ErrorCode::InvalidInput);
         }
         // An operator must explicitly migrate legacy child authority before any
         // transition consumes its lease or changes its durable state.

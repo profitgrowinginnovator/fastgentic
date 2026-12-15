@@ -114,6 +114,10 @@ pub enum HostOperation {
     },
     Resume {
         execution: String,
+        expected_revision: Option<u64>,
+    },
+    Status {
+        execution: String,
     },
     Deliver {
         execution: String,
@@ -411,6 +415,14 @@ impl ResidentHost {
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
             let result = match operation {
+                HostOperation::Status { execution } => {
+                    let record = self
+                        .kernel
+                        .execution_status(&binding, &principal, &execution)
+                        .await
+                        .map_err(|e| format!("status failed {e:?}"))?;
+                    return execution_receipt(&record);
+                }
                 HostOperation::Cancel {
                     execution,
                     revision,
@@ -540,15 +552,19 @@ impl ResidentHost {
                     }))
                     .map_err(|_| "encoding error".into());
                 }
-                HostOperation::Resume { execution } => {
+                HostOperation::Resume {
+                    execution,
+                    expected_revision,
+                } => {
                     let state = self
                         .kernel
-                        .drive_step(
+                        .drive_step_at_revision(
                             &binding,
                             principal,
                             execution,
                             worker,
                             CancellationToken::new(),
+                            expected_revision,
                         )
                         .await
                         .map_err(|e| format!("step failed {e:?}"))?;

@@ -38,3 +38,21 @@ Per-tenant ingress checks readiness through its resident host and each
 tenant's signed provider. Existing production resource limits, external
 store requirement, secret projections, pinned Linux executables and base
 image checks remain in force.
+
+## Execution receipts
+
+The existing invoke and resume routes can return NDJSON when the caller sends
+`Accept: application/x-ndjson`. The first line is the current durable receipt.
+Further lines advance runnable checkpoints only, using the prior receipt
+revision to avoid advancing a checkpoint another request has already changed.
+The response is bounded to 16 receipts and the request execution deadline,
+and holds a normal concurrency permit until the body completes or disconnects.
+Each continuation rechecks bearer admission and the signed execution grants.
+Waiting executions still require their existing wake or resume path. Clients
+query `POST /status` with an execution ID after a disconnect or final stream
+error. This read uses the same tenant, actor and route checks as resume.
+
+`POST /cancel` takes an execution ID and revision. It delegates to the
+existing revision-checked durable cancellation operation and requires its
+existing route-specific cancellation scope. Status and cancellation return
+JSON receipts.

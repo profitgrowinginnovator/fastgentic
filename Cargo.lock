@@ -1130,6 +1130,7 @@ dependencies = [
  "base64",
  "bytes",
  "fastgentic-host",
+ "futures-util",
  "hex",
  "http-body-util",
  "hyper",

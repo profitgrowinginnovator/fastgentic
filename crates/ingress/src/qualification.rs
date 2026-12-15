@@ -1,7 +1,7 @@
 //! Opt-in loopback qualification against an operator-supplied signed fixture.
 use super::*;
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
     process::{Child, Command},
 };
@@ -52,6 +52,49 @@ impl Gateway {
 
     async fn post(&self, path: &str, bearer: &str, key: &str, body: &str) -> (u16, Value) {
         self.request("POST", path, bearer, key, body).await
+    }
+
+    async fn stream_checkpoint(&self, body: &str) -> Vec<Value> {
+        timeout(Duration::from_secs(60), async {
+            let mut socket = TcpStream::connect(self.address).await.unwrap();
+            let request = format!(
+                "POST /invoke/echo HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer {OTHER}\r\nIdempotency-Key: stream-checkpoint\r\nAccept: {NDJSON}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            socket.write_all(request.as_bytes()).await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut headers = String::new();
+            loop {
+                let mut line = String::new();
+                assert_ne!(socket.read_line(&mut line).await.unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+                headers.push_str(&line);
+            }
+            assert!(headers.starts_with("HTTP/1.1 200 "));
+            assert!(headers.contains(&format!("content-type: {NDJSON}")));
+            assert!(headers.contains("transfer-encoding: chunked"));
+
+            let mut receipts = Vec::new();
+            loop {
+                let mut line = String::new();
+                assert_ne!(socket.read_line(&mut line).await.unwrap(), 0);
+                let length = usize::from_str_radix(line.trim(), 16).unwrap();
+                if length == 0 {
+                    break;
+                }
+                assert!(length <= 128 * 1024);
+                let mut bytes = vec![0; length + 2];
+                socket.read_exact(&mut bytes).await.unwrap();
+                assert_eq!(&bytes[length..], b"\r\n");
+                receipts.push(serde_json::from_slice(&bytes[..length]).unwrap());
+                assert!(receipts.len() <= MAX_STREAM_RECEIPTS);
+            }
+            receipts
+        })
+        .await
+        .expect("stream deadline")
     }
 
     async fn request(
@@ -154,6 +197,10 @@ fn deployment(source: &Path, work: &Path) -> PathBuf {
         config["identities"][name]["bearer_sha256"] = json!(hex::encode(Sha256::digest(token)));
         config["identities"][name]["expires_unix_ms"] = json!(4_102_444_800_000_u64);
     }
+    config["identities"]["other"]["scopes"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("cancel:echo"));
     let mut expired = config["identities"]["acme"].clone();
     expired["bearer_sha256"] = json!(hex::encode(Sha256::digest(EXPIRED)));
     expired["expires_unix_ms"] = json!(1);
@@ -191,6 +238,8 @@ async fn signed_resident_http_replay_isolation_and_restart() {
     assert_ne!(greeting.1["execution"], waiting.1["execution"]);
     let resume = json!({"execution": waiting.1["execution"]}).to_string();
     assert_eq!(gateway.post("/resume", ACME, "x", &resume).await.0, 422);
+    assert_eq!(gateway.post("/status", ACME, "", &resume).await.0, 422);
+    assert_eq!(gateway.post("/status", OTHER, "", &resume).await, waiting);
     assert_eq!(
         gateway
             .post("/invoke/greet", OTHER, "wrong-route", greet)
@@ -231,6 +280,57 @@ async fn signed_resident_http_replay_isolation_and_restart() {
     assert_eq!(resumed.0, 200, "{resumed:?}");
     assert_eq!(resumed.1["status"], "completed");
     assert_eq!(resumed.1["output_json"], "42");
+    let receipts = gateway.stream_checkpoint(checkpoint).await;
+    assert_eq!(receipts.len(), 2);
+    assert_eq!(receipts[0]["status"], "runnable");
+    assert_eq!(receipts[1]["status"], "completed");
+    assert_eq!(receipts[1]["output_json"], "42");
+    assert_eq!(receipts[0]["execution"], receipts[1]["execution"]);
+    assert!(receipts[0]["revision"].as_u64() < receipts[1]["revision"].as_u64());
+
+    let cancellable = gateway
+        .post("/invoke/echo", OTHER, "cancel-checkpoint", checkpoint)
+        .await;
+    assert_eq!(cancellable.0, 200, "{cancellable:?}");
+    let cancel = json!({
+        "execution": cancellable.1["execution"],
+        "revision": cancellable.1["revision"]
+    })
+    .to_string();
+    assert_eq!(gateway.post("/cancel", ACME, "", &cancel).await.0, 422);
+    let cancelled = gateway.post("/cancel", OTHER, "", &cancel).await;
+    assert_eq!(cancelled.0, 200, "{cancelled:?}");
+    assert_eq!(cancelled.1["status"], "cancelled");
+    assert_eq!(gateway.post("/resume", OTHER, "", &cancel).await.0, 422);
+
+    // Measure an already warm listener and persisted idempotency entry.
+    let mut replay_ms = Vec::with_capacity(20);
+    for _ in 0..20 {
+        let start = Instant::now();
+        assert_eq!(
+            gateway
+                .post("/invoke/greet", ACME, "shared-key", greet)
+                .await,
+            greeting
+        );
+        replay_ms.push(start.elapsed().as_secs_f64() * 1000.0);
+    }
+    replay_ms.sort_by(f64::total_cmp);
+    println!(
+        "warm JSON replay: n=20, p50={:.2} ms, p95={:.2} ms",
+        replay_ms[9], replay_ms[18]
+    );
+    if let Some(pid) = gateway.child.id()
+        && let Ok(output) = std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &pid.to_string()])
+            .output()
+        && output.status.success()
+    {
+        println!(
+            "resident gateway PID {pid}, RSS {} KiB",
+            String::from_utf8_lossy(&output.stdout).trim()
+        );
+    }
     fs::write(
         work.path().join("revoked.json"),
         json!([hex::encode(Sha256::digest(OTHER))]).to_string(),

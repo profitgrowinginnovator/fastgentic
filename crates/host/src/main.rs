@@ -46,6 +46,7 @@ async fn run() -> Result<(), String> {
         },
         "resume" => HostOperation::Resume {
             execution: args[4].clone(),
+            expected_revision: None,
         },
         "deliver" => HostOperation::Deliver {
             execution: args[4].clone(),
