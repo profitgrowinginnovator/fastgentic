@@ -391,7 +391,26 @@ impl ResidentHost {
         let Ok((binding, expiry)) = self.store_binding(config, tenant).await else {
             return false;
         };
-        let check = self.kernel.require_ready_store(&binding);
+        let check = async {
+            use fastgentic_contracts::health::HealthStatus;
+            use fastgentic_kernel::contracts::ErrorCode;
+
+            let Response::Health(report) = self
+                .kernel
+                .store_request(&binding, &Request::Health)
+                .await?
+            else {
+                return Err(ErrorCode::Incompatible);
+            };
+            if report.ready
+                && (!self.deployment.execution_stores.is_empty()
+                    || report.health == HealthStatus::Healthy)
+            {
+                Ok(())
+            } else {
+                Err(ErrorCode::Unavailable)
+            }
+        };
         let result = match expiry {
             Some(expiry) => tokio::time::timeout_at(expiry, check)
                 .await
