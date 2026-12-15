@@ -1,4 +1,5 @@
 mod application_registry;
+pub use fastgentic_contracts::execution_state::ExecutionStateQuery;
 
 use fastgentic_contracts::execution::{Request, Response};
 use fastgentic_kernel::{
@@ -139,6 +140,10 @@ pub enum HostOperation {
     },
     Presentation {
         execution: String,
+    },
+    ExecutionState {
+        execution: String,
+        after: Option<u64>,
     },
     Deliver {
         execution: String,
@@ -523,6 +528,7 @@ impl ResidentHost {
             HostOperation::Resume { .. } => "resume",
             HostOperation::Status { .. } => "status",
             HostOperation::Presentation { .. } => "presentation",
+            HostOperation::ExecutionState { .. } => "execution-state",
             HostOperation::Deliver { .. } => "deliver",
             HostOperation::Cancel { .. } => "cancel",
         };
@@ -710,6 +716,24 @@ impl ResidentHost {
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
             let result = match operation {
+                HostOperation::ExecutionState { execution, after } => {
+                    let state = self
+                        .kernel
+                        .authorized_execution_state(&binding, &principal, &execution)
+                        .await
+                        .map_err(|error| format!("execution state unavailable {error:?}"))?;
+                    if after.is_some_and(|cursor| cursor > state.revision) {
+                        return Err("execution cursor is ahead of durable state".into());
+                    }
+                    let snapshot = if after == Some(state.revision) {
+                        serde_json::Value::Null
+                    } else {
+                        receipt_value(&state)
+                    };
+                    json!({"version":1,"execution":state.id,
+                        "application_digest":state.application_digest,
+                        "cursor":state.revision,"snapshot":snapshot})
+                }
                 HostOperation::Presentation { execution } => {
                     let (digest, capability, definition) = self
                         .kernel
@@ -789,6 +813,12 @@ impl ResidentHost {
                                 {
                                     return Err("idempotency key conflict".into());
                                 }
+                                self.kernel
+                                    .check_execution_pin(&principal, &record)
+                                    .await
+                                    .map_err(|error| {
+                                        format!("idempotency receipt denied {error:?}")
+                                    })?;
                                 return execution_receipt(&record);
                             }
                             Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) => {}
@@ -832,6 +862,12 @@ impl ResidentHost {
                                         && record.contract == contract
                                         && record.input_json == input =>
                                 {
+                                    self.kernel
+                                        .check_execution_pin(&principal, &record)
+                                        .await
+                                        .map_err(|error| {
+                                            format!("idempotency receipt denied {error:?}")
+                                        })?;
                                     return execution_receipt(&record);
                                 }
                                 _ => return Err(format!("create failed {error:?}")),
@@ -894,7 +930,7 @@ impl ResidentHost {
             route,
             contract,
             input,
-            idempotency_key: _,
+            idempotency_key: None,
         } = operation
         else {
             return Err("operation requires an execution store".into());
@@ -949,15 +985,18 @@ fn relative_operator_file(base: &Path, file: &Path) -> Result<PathBuf, String> {
 fn execution_receipt(
     record: &fastgentic_contracts::execution::Execution,
 ) -> Result<Vec<u8>, String> {
-    serde_json::to_vec(&json!({
+    serde_json::to_vec(&receipt_value(record)).map_err(|_| "encoding error".into())
+}
+
+fn receipt_value(record: &fastgentic_contracts::execution::Execution) -> serde_json::Value {
+    json!({
         "execution": record.id,
         "status": record.status,
         "revision": record.revision,
         "subscription": record.subscription,
         "output_json": record.output_json,
         "failure": record.failure
-    }))
-    .map_err(|_| "encoding error".into())
+    })
 }
 
 fn bounded_input(input: Vec<u8>, limit: usize) -> Result<Vec<u8>, String> {

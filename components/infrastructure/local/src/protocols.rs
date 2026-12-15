@@ -24,6 +24,8 @@ struct Target {
     task_grants: Option<Vec<String>>,
     task_lookup: Option<TaskLookup>,
     discovery: Option<Discovery>,
+    #[serde(default)]
+    ag_ui_state_fields: std::collections::BTreeSet<String>,
 }
 
 #[derive(Deserialize)]
@@ -406,6 +408,12 @@ async fn ag_ui(
                 stream,
                 json!({"type":"TEXT_MESSAGE_END","messageId":message}),
             )?;
+            if v["forwardedProps"]["fastgenticStateSnapshots"] == true
+                && !b.ag_ui_state_fields.is_empty()
+                && let Some(state) = ag_ui_state(&value, &b.ag_ui_state_fields)
+            {
+                sse(stream, json!({"type":"STATE_SNAPSHOT","snapshot":state}))?;
+            }
             sse(
                 stream,
                 json!({"type":"RUN_FINISHED","threadId":thread,"runId":run}),
@@ -417,6 +425,36 @@ async fn ag_ui(
         ),
     }
 }
+fn ag_ui_state(result: &Value, fields: &std::collections::BTreeSet<String>) -> Option<Value> {
+    if fields.len() > 32 {
+        return None;
+    }
+    let data = result.as_object()?;
+    let mut snapshot = serde_json::Map::new();
+    for field in fields {
+        if field.is_empty()
+            || field.len() > 64
+            || !field
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            || matches!(field.as_str(), "__proto__" | "prototype" | "constructor")
+        {
+            return None;
+        }
+        let value = data.get(field)?;
+        if !(value.is_null()
+            || value.is_number()
+            || value.is_boolean()
+            || value.as_str().is_some_and(|text| text.len() <= 2048))
+        {
+            return None;
+        }
+        snapshot.insert(field.clone(), value.clone());
+    }
+    let snapshot = Value::Object(snapshot);
+    (snapshot.to_string().len() <= 8192).then_some(snapshot)
+}
+
 pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     let Listener { listen } = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     if !listen.ip().is_loopback() || !ctx.scopes.contains(&format!("tcp:listen:{listen}")) {

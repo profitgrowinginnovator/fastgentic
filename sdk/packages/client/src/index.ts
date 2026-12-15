@@ -5,7 +5,11 @@ export type AgentEvent =
   | { type: "TEXT_MESSAGE_START"; messageId: string; role: "assistant" }
   | { type: "TEXT_MESSAGE_CONTENT"; messageId: string; delta: string }
   | { type: "TEXT_MESSAGE_END"; messageId: string }
-  | { type: "RUN_ERROR"; message: string };
+  | { type: "RUN_ERROR"; message: string }
+  | {
+      type: "STATE_SNAPSHOT";
+      snapshot: Record<string, string | number | boolean | null>;
+    };
 
 export interface ClientOptions {
   endpoint: string;
@@ -17,6 +21,7 @@ export interface AgentInput {
   threadId: string;
   runId: string;
   text: string;
+  stateSnapshots?: boolean;
 }
 export class FastgenticError extends Error {
   constructor(
@@ -43,6 +48,32 @@ function parseEvent(line: string): AgentEvent {
         if (typeof e.message === "string")
           return { type: e.type, message: e.message };
         break;
+      case "STATE_SNAPSHOT": {
+        if (!record(e.snapshot)) break;
+        const fields = Object.entries(e.snapshot);
+        if (
+          fields.length > 32 ||
+          new TextEncoder().encode(JSON.stringify(e.snapshot)).length > 8192
+        )
+          break;
+        const snapshot: Record<string, string | number | boolean | null> = {};
+        for (const [key, value] of fields) {
+          if (
+            !/^[A-Za-z0-9_]{1,64}$/.test(key) ||
+            ["__proto__", "prototype", "constructor"].includes(key) ||
+            !(
+              value === null ||
+              typeof value === "boolean" ||
+              (typeof value === "number" && Number.isFinite(value)) ||
+              (typeof value === "string" &&
+                new TextEncoder().encode(value).length <= 2048)
+            )
+          )
+            throw new FastgenticError("Invalid AG-UI snapshot field");
+          snapshot[key] = value;
+        }
+        return { type: e.type, snapshot };
+      }
       case "TEXT_MESSAGE_START":
         if (typeof e.messageId === "string" && e.role === "assistant")
           return { type: e.type, messageId: e.messageId, role: e.role };
@@ -135,16 +166,25 @@ export class FastgenticClient {
   }
 
   invoke(
-    request: { application: string; capability: string; input: unknown },
+    request: {
+      application: string;
+      capability: string;
+      input: unknown;
+      idempotencyKey?: string;
+    },
     signal?: AbortSignal,
   ): Promise<Execution> {
     for (const name of [request.application, request.capability])
       if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name))
         throw new FastgenticError("Invalid public capability name");
+    const { idempotencyKey } = request;
+    if (idempotencyKey !== undefined && !/^[!-~]{1,128}$/.test(idempotencyKey))
+      throw new FastgenticError("Invalid idempotency key");
     return this.executionPost(
       "invoke/" + request.application + "." + request.capability,
       request.input,
       signal,
+      idempotencyKey,
     );
   }
   async resume(execution: string, signal?: AbortSignal): Promise<Execution> {
@@ -155,6 +195,47 @@ export class FastgenticClient {
       throw new FastgenticError("Execution identity mismatch");
     return result;
   }
+  async executionState(
+    execution: string,
+    after: number | null = null,
+    signal?: AbortSignal,
+  ) {
+    if (
+      !executionId.test(execution) ||
+      (after !== null && (!Number.isSafeInteger(after) || after < 0))
+    )
+      throw new FastgenticError("Invalid execution state cursor");
+    const value = await this.postJson(
+      "execution-state",
+      { execution, after },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.version !== 1 ||
+      value.execution !== execution ||
+      typeof value.application_digest !== "string" ||
+      !/^[0-9a-f]{64}$/.test(value.application_digest) ||
+      typeof value.cursor !== "number" ||
+      !Number.isSafeInteger(value.cursor) ||
+      value.cursor < (after ?? 0) ||
+      (value.snapshot === null) !== (after === value.cursor)
+    )
+      throw new FastgenticError("Invalid execution state");
+    const snapshot =
+      value.snapshot === null ? null : executionResult(value.snapshot);
+    if (
+      snapshot &&
+      (snapshot.execution !== execution || snapshot.revision !== value.cursor)
+    )
+      throw new FastgenticError("Execution state identity mismatch");
+    return {
+      applicationDigest: value.application_digest,
+      cursor: value.cursor,
+      snapshot,
+    };
+  }
+
   async presentation(execution: string, signal?: AbortSignal) {
     if (!executionId.test(execution))
       throw new FastgenticError("Invalid execution identifier");
@@ -557,8 +638,11 @@ export class FastgenticClient {
     path: string,
     payload: unknown,
     signal?: AbortSignal,
+    idempotencyKey?: string,
   ): Promise<Execution> {
-    return executionResult(await this.postJson(path, payload, signal));
+    return executionResult(
+      await this.postJson(path, payload, signal, idempotencyKey),
+    );
   }
 
   async claimTask(
@@ -903,6 +987,7 @@ export class FastgenticClient {
     path: string,
     payload: unknown,
     signal?: AbortSignal,
+    idempotencyKey?: string,
   ): Promise<unknown> {
     const body = JSON.stringify(payload);
     if (body === undefined || new TextEncoder().encode(body).length > 65536)
@@ -937,6 +1022,9 @@ export class FastgenticClient {
             Authorization: "Bearer " + token,
             "Content-Type": "application/json",
             Accept: "application/json",
+            ...(idempotencyKey === undefined
+              ? {}
+              : { "Idempotency-Key": idempotencyKey }),
           },
           body,
         },
@@ -1025,7 +1113,9 @@ export class FastgenticClient {
             state: {},
             tools: [],
             context: [],
-            forwardedProps: {},
+            forwardedProps: input.stateSnapshots
+              ? { fastgenticStateSnapshots: true }
+              : {},
           }),
         },
       );
@@ -1042,6 +1132,7 @@ export class FastgenticClient {
         received = 0,
         started = false,
         finished = false,
+        stateReceived = false,
         message: string | undefined;
       while (!finished) {
         const part = await reader.read();
@@ -1074,7 +1165,11 @@ export class FastgenticClient {
             finished = event.type === "RUN_FINISHED";
           } else if (!started) throw new FastgenticError("Missing run start");
           else if (event.type === "RUN_ERROR") finished = true;
-          else if (event.type === "TEXT_MESSAGE_START") {
+          else if (event.type === "STATE_SNAPSHOT") {
+            if (!input.stateSnapshots || stateReceived || message !== undefined)
+              throw new FastgenticError("Unexpected AG-UI state snapshot");
+            stateReceived = true;
+          } else if (event.type === "TEXT_MESSAGE_START") {
             if (message !== undefined || !event.messageId)
               throw new FastgenticError("Unexpected message start");
             message = event.messageId;

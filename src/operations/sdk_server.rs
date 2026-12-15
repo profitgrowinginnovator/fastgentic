@@ -498,6 +498,7 @@ impl Server {
             "/session",
             "/resume",
             "/presentation",
+            "/execution-state",
         ]
         .contains(&path.as_str())
             || (path == "/deliver" && self.profile["event_delivery"].is_array())
@@ -517,6 +518,26 @@ impl Server {
         {
             return Ok(reply(403, json!({})));
         }
+        let idempotency_key = if path.starts_with("/invoke/") {
+            let mut values = req.headers().get_all("idempotency-key").iter();
+            match values.next() {
+                None => None,
+                Some(value) => {
+                    let Some(key) = value.to_str().ok().filter(|key| {
+                        (1..=128).contains(&key.len())
+                            && key.bytes().all(|byte| byte.is_ascii_graphic())
+                    }) else {
+                        return Ok(reply(400, json!({})));
+                    };
+                    if values.next().is_some() {
+                        return Ok(reply(400, json!({})));
+                    }
+                    Some(key.to_owned())
+                }
+            }
+        } else {
+            None
+        };
         let expected = Sha256::digest(format!("Bearer {}", self.token).as_bytes());
         let received: [u8; 32] = Sha256::digest(
             req.headers()
@@ -766,7 +787,7 @@ impl Server {
                     route: route[0].as_str().ok_or("missing route")?.into(),
                     contract: route[1].as_str().ok_or("missing contract")?.into(),
                     input: json_file_bytes(&data)?,
-                    idempotency_key: None,
+                    idempotency_key,
                 },
             )
         } else {
@@ -790,6 +811,22 @@ impl Server {
                         contract: string(&self.profile, "history_contract")?.into(),
                         input: json_file_bytes(&query)?,
                         idempotency_key: None,
+                    },
+                )
+            } else if path == "/execution-state" {
+                let query = serde_json::from_value::<fastgentic_host::ExecutionStateQuery>(data);
+                let Ok(query) = query else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ExecutionState {
+                        execution: query.execution,
+                        after: query.after,
                     },
                 )
             } else if path == "/deliver" {

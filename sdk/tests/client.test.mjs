@@ -271,3 +271,76 @@ test("event delivery validates the reference and the durable receipt", async () 
   await assert.rejects(client.deliver(event), /Invalid event delivery receipt/);
   assert.equal(calls, 3);
 });
+
+test("execution state checks the cursor and execution identity without a mutating request", async () => {
+  const snapshot = {
+    execution: "case",
+    status: "waiting",
+    revision: 9,
+    output_json: null,
+    subscription: "review",
+    failure: null,
+  };
+  const response = {
+    version: 1,
+    execution: "case",
+    application_digest: "a".repeat(64),
+    cursor: 9,
+    snapshot,
+  };
+  let reply = response;
+  let request;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      assert.equal(url.pathname, "/execution-state");
+      request = JSON.parse(init.body);
+      return Response.json(reply);
+    },
+  });
+  assert.equal((await client.executionState("case", 3)).snapshot.revision, 9);
+  assert.deepEqual(request, { execution: "case", after: 3 });
+  reply = { ...response, snapshot: null };
+  assert.equal((await client.executionState("case", 9)).snapshot, null);
+  await assert.rejects(
+    client.executionState("case", 8),
+    /Invalid execution state/,
+  );
+  reply = { ...response, snapshot: { ...snapshot, execution: "other" } };
+  await assert.rejects(client.executionState("case"), /identity mismatch/);
+});
+
+test("accept one negotiated AG-UI snapshot and reject malformed state", async () => {
+  const optedIn = { ...input, stateSnapshots: true };
+  const state = {
+    type: "STATE_SNAPSHOT",
+    snapshot: { decision: "review", total: 4 },
+  };
+  assert.deepEqual(
+    await Array.fromAsync(
+      fixture([started, state, end]).client.runAgent(optedIn),
+    ),
+    [started, state, end],
+  );
+  await assert.rejects(
+    Array.fromAsync(fixture([started, state, end]).client.runAgent(input)),
+    /Unexpected AG-UI state snapshot/,
+  );
+  for (const snapshot of [
+    { unknown: { nested: true } },
+    { oversize: "x".repeat(2049) },
+    JSON.parse('{"__proto__":true}'),
+  ]) {
+    const wire = [started, { type: "STATE_SNAPSHOT", snapshot }, end];
+    await assert.rejects(
+      Array.fromAsync(fixture(wire).client.runAgent(optedIn)),
+    );
+  }
+  await assert.rejects(
+    Array.fromAsync(
+      fixture([started, state, state, end]).client.runAgent(optedIn),
+    ),
+    /Unexpected AG-UI state snapshot/,
+  );
+});

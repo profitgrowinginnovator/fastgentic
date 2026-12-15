@@ -541,13 +541,39 @@ impl Kernel {
         self.export_entry_definition(principal, entry).await
     }
 
-    pub async fn export_execution_definition(
+    pub async fn authorized_execution_state(
         &self,
         binding: &crate::ExecutionStoreBinding,
-        principal: Principal,
+        principal: &Principal,
         id: &str,
-    ) -> Result<(String, String, Vec<u8>), ErrorCode> {
-        let record = self.execution_status(binding, &principal, id).await?;
+    ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
+        let record = self.execution_status(binding, principal, id).await?;
+        self.check_execution_pin(principal, &record).await?;
+        Ok(record)
+    }
+
+    pub async fn check_execution_pin(
+        &self,
+        principal: &Principal,
+        record: &fastgentic_contracts::execution::Execution,
+    ) -> Result<(), ErrorCode> {
+        if record.actor != principal.actor
+            || record.tenant != principal.tenant
+            || !principal
+                .scopes
+                .contains(&format!("invoke:{}", record.route))
+        {
+            return Err(ErrorCode::Denied);
+        }
+        self.authorized_execution_entry(principal, record).await?;
+        Ok(())
+    }
+
+    async fn authorized_execution_entry(
+        &self,
+        principal: &Principal,
+        record: &fastgentic_contracts::execution::Execution,
+    ) -> Result<Entry, ErrorCode> {
         let entry = self
             .retained_entry(&record.route, &principal.tenant, &record.application_digest)
             .await
@@ -564,6 +590,17 @@ impl Kernel {
         {
             return Err(ErrorCode::Incompatible);
         }
+        Ok(entry)
+    }
+
+    pub async fn export_execution_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: Principal,
+        id: &str,
+    ) -> Result<(String, String, Vec<u8>), ErrorCode> {
+        let record = self.execution_status(binding, &principal, id).await?;
+        let entry = self.authorized_execution_entry(&principal, &record).await?;
         let definition = self.export_entry_definition(principal, entry).await?;
         Ok((record.application_digest, record.capability, definition))
     }
