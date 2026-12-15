@@ -39,10 +39,14 @@ pub enum Action {
         contract: String,
         input: BTreeMap<String, String>,
         output: BTreeMap<String, String>,
+        #[serde(default)]
+        child: Option<ChildPolicy>,
     },
     HumanChoice {
         when: Option<String>,
         assignee: String,
+        #[serde(default)]
+        independent: bool,
         subscription: String,
         choices: BTreeSet<String>,
         into: String,
@@ -50,6 +54,20 @@ pub enum Action {
     },
     Reject,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChildPolicy {
+    pub scopes: BTreeSet<String>,
+    pub timeout_ms: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChildWait {
+    pub execution: String,
+    pub deadline: u64,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Checkpoint {
@@ -57,7 +75,17 @@ pub struct Checkpoint {
     pub vars: Vars,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_until: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child: Option<ChildWait>,
 }
+fn output_selector(value: &str) -> bool {
+    identifier(value)
+        || (value.starts_with('/')
+            && value.len() <= 256
+            && value.split('/').count() <= 9
+            && !value.chars().any(char::is_control))
+}
+
 impl Flow {
     pub fn validate(&self) -> bool {
         let mut known = self.inputs.clone();
@@ -131,8 +159,18 @@ impl Flow {
                     contract,
                     input,
                     output,
+                    child,
                 } => {
                     identifier(target)
+                        && child.as_ref().is_none_or(|policy| {
+                            depth == 0
+                                && (1..=86_400_000).contains(&policy.timeout_ms)
+                                && policy.scopes.len() <= 64
+                                && policy
+                                    .scopes
+                                    .iter()
+                                    .all(|s| !s.is_empty() && s.len() <= 256)
+                        })
                         && !contract.is_empty()
                         && contract.len() <= 128
                         && input
@@ -140,7 +178,7 @@ impl Flow {
                             .all(|(k, v)| identifier(k) && known.contains(v))
                         && output
                             .iter()
-                            .all(|(k, v)| identifier(k) && self.fields.contains_key(v))
+                            .all(|(k, v)| output_selector(k) && self.fields.contains_key(v))
                         && {
                             known.extend(output.values().cloned());
                             true
@@ -153,6 +191,7 @@ impl Flow {
                     choices,
                     into,
                     timeout_ms,
+                    ..
                 } => {
                     depth == 0
                         && when.as_ref().is_none_or(|field| {

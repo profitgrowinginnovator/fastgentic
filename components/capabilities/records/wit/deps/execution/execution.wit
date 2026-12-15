@@ -1,0 +1,11 @@
+package fastgentic:execution@0.1.0;
+
+interface delegation {
+    use fastgentic:runtime/types@0.1.0.{step-result};
+    /// On success the payload is the UTF-8 child execution identifier.
+    spawn: async func(target: string, contract: string, input: list<u8>, scopes: list<string>, effect: string) -> step-result;
+}
+world delegating-application {
+    include fastgentic:runtime/application-component@0.1.0;
+    import delegation;
+}

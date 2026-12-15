@@ -61,3 +61,24 @@ Use a disposable deployment with its own state. Each case invokes a capability a
 ```
 
 Use expected for a complete JSON comparison. Use expected_fields for a nonempty subset of top-level fields. The route must refer to the selected application and the identity must be declared in the fixture. The source-based hello example continues to use `fastgentic test application.json`.
+
+### Durable calls and independent approval
+
+A `fastgentic.flow@1` call can wait for a durable child by declaring
+`child` with explicit `scopes` and a `timeout_ms`. Put these calls at
+the top level of the flow. The caller needs both invocation and delegation
+grants for the target. The signed runtime verifies the current grants
+when creating the child and again before consuming its result. The
+existing execution store journals child creation, wakes the parent on
+completion and supports cancellation of the execution tree.
+
+Call outputs can use a top-level field name or a bounded JSON Pointer.
+For example, `"/citations/0/text":"evidence"` selects text from the first
+citation and assigns it to the declared `evidence` field. Missing values
+and values that fail the destination type are rejected.
+
+Set `independent` to true on a `human_choice` that requires a separate
+approver. The signed flow rejects an active task whose assignee is also
+the execution owner. The delivery authorization still requires the named
+approver and the current execution revision. Existing choices without
+the flag retain their current behavior.

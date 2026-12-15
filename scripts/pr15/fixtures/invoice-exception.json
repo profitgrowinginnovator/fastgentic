@@ -11,6 +11,7 @@
         "steps": [{
           "op":"human_choice",
           "assignee":"reviewer",
+          "independent": true,
           "subscription":"invoice_decision",
           "choices":["approve","reject"],
           "into":"decision",

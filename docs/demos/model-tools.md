@@ -111,3 +111,11 @@ The automated checks use real Rig, signed P3 components, durable SQLite effects,
 and a production-style signed PostgreSQL/OIDC/Vault boundary against controlled
 model HTTP fixtures. They require no paid model service. Live vendor inference,
 Windows custody and deployed-cloud qualification are separate from these tests.
+
+A tool policy can set `model_route` to select a deployment's signed
+`local.model@1` carrier by route name. The runtime requires
+`invoke:<model_route>` as well as the existing model capability and
+profile grants. This allows a flow to use one carrier for Rig embeddings
+and a different carrier for Rig tool completion. Existing policies use
+the `model` route. Raw URLs and credentials remain in the authorized
+provider bindings.

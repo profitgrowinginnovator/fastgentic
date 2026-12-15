@@ -4,3 +4,8 @@ world capability {
     import fastgentic:definition/data@0.1.0;
     export fastgentic:runtime/application@0.1.0;
 }
+
+world durable-flow {
+    include capability;
+    import fastgentic:execution/delegation@0.1.0;
+}
