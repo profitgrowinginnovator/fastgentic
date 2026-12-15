@@ -11,13 +11,61 @@ use std::{
 use std::{future::Future, pin::Pin};
 use tokio::sync::{RwLock, Semaphore};
 use tokio_util::sync::CancellationToken;
-use wasmtime::component::{Component, Instance, Linker, ResourceTable};
+use wasmtime::component::{
+    __internal::{CanonicalAbiInfo, InstanceType, InterfaceType, LiftContext},
+    Component, ComponentType, Instance, Lift, Linker, ResourceTable, WasmList,
+};
 use wasmtime::{Config, Engine, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 use wasmtime_wasi_http::{
     Error as HttpError, RequestOptions, WasiBody, WasiHttpCtx, WasiHttpCtxView, WasiHttpHooks,
     WasiHttpView,
 };
+
+// Wasmtime runs canonical post-return before call_async returns, so the
+// guest list must be inspected and copied during lift.
+struct DefinitionExport(Option<Vec<u8>>);
+
+// SAFETY: This host type has the same canonical ABI as list<u8>. Its lift
+// delegates all guest memory access and validation to Wasmtime.
+unsafe impl ComponentType for DefinitionExport {
+    type Lower = <Vec<u8> as ComponentType>::Lower;
+    const ABI: CanonicalAbiInfo = <Vec<u8> as ComponentType>::ABI;
+
+    fn typecheck(ty: &InterfaceType, types: &InstanceType<'_>) -> wasmtime::Result<()> {
+        <Vec<u8> as ComponentType>::typecheck(ty, types)
+    }
+}
+
+// SAFETY: Both representations are checked by Wasmtime before the owned
+// bytes escape the lift context. Over-limit lists are never copied.
+unsafe impl Lift for DefinitionExport {
+    fn linear_lift_from_flat(
+        cx: &mut LiftContext<'_>,
+        ty: InterfaceType,
+        src: &Self::Lower,
+    ) -> wasmtime::Result<Self> {
+        let list = WasmList::<u8>::linear_lift_from_flat(cx, ty, src)?;
+        if list.len() > MAX_DEFINITION_BYTES {
+            return Ok(Self(None));
+        }
+        Ok(Self(Some(Vec::<u8>::linear_lift_from_flat(cx, ty, src)?)))
+    }
+
+    fn linear_lift_from_memory(
+        cx: &mut LiftContext<'_>,
+        ty: InterfaceType,
+        bytes: &[u8],
+    ) -> wasmtime::Result<Self> {
+        let list = WasmList::<u8>::linear_lift_from_memory(cx, ty, bytes)?;
+        if list.len() > MAX_DEFINITION_BYTES {
+            return Ok(Self(None));
+        }
+        Ok(Self(Some(Vec::<u8>::linear_lift_from_memory(
+            cx, ty, bytes,
+        )?)))
+    }
+}
 
 /// Supplied only by the trusted embedding after authentication, never by guests.
 #[derive(Clone)]
@@ -385,16 +433,13 @@ impl Kernel {
                 .ok_or(ErrorCode::Incompatible)?
                 .1;
             let func = instance
-                .get_typed_func::<(), (Vec<u8>,)>(&mut store, export)
+                .get_typed_func::<(), (DefinitionExport,)>(&mut store, export)
                 .map_err(|_| ErrorCode::Incompatible)?;
-            let (bytes,) = func
+            let (DefinitionExport(bytes),) = func
                 .call_async(&mut store, ())
                 .await
                 .map_err(|_| ErrorCode::Internal)?;
-            if bytes.len() > MAX_PAYLOAD {
-                return Err(ErrorCode::InvalidInput);
-            }
-            Ok(bytes)
+            bytes.ok_or(ErrorCode::InvalidInput)
         };
         tokio::time::timeout(self.0.limits.timeout, future)
             .await

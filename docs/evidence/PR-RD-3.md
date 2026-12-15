@@ -93,3 +93,25 @@ limit after signing succeeds.
 | Composed WASM | `4daab2b9dd1cbedd3dd45c2a0f7669971a14fa3f6d456e0a7719a8e3e197d124` |
 | Detached signed release | `7d65b3a1bf5798d4df0f34dd6a9d0937aa79d390f35e29848a9ae782a167e98c` |
 | Canonical JSON | `9961c98e171b59f3bf211270253ef1f75c80d080931e682f8c254913af798e7c` |
+
+## Bounded signed export follow-up
+
+The draft kernel now checks the same 2 MiB limit as the compiler while lifting
+the canonical definition. It copies accepted bytes before the guest's
+post-return cleanup. The WIT version and the 64 KiB execution payload limits
+stay in place. [ADR 0036](../adr/0036-bounded-signed-definition-export.md)
+records the resource boundary and Wasmtime upgrade check.
+
+With the rebuilt WASI P3 fixtures, the signed 80,730-byte application exported
+its canonical definition byte for byte and invoked its signed capability under
+default kernel limits. The focused round-trip test took 9.85s. The separate
+signed boundary test accepted exactly 2 MiB, rejected one byte more, and denied
+a principal missing the invoke scope. It took 17.77s. This fixture uses a 40
+million fuel budget to account for the toy guest copying the entire list from
+another component. At the default fuel budget that fixture traps in the guest
+before reaching the host length check. The production fuel policy stays in
+place, so successful export also depends on a component fitting its guest
+resource budget.
+
+Compiler and kernel Clippy, formatting, the native dependency allowlists, and
+the vendored WIT and constitution checks passed locally.

@@ -3,7 +3,7 @@ use fastgentic_compiler::{Artifact, Error, Extension, Tools, compile, json};
 use fastgentic_kernel::{
     Kernel, Limits, Principal,
     artifact::{TrustRoot, TrustRoots, digest},
-    contracts::{ABI, StepResult},
+    contracts::{ABI, ErrorCode, MAX_DEFINITION_BYTES, MAX_PAYLOAD, StepResult},
 };
 use serde_json::{Value, json as value};
 use std::{
@@ -72,7 +72,10 @@ fn setup(name: &str) -> (PathBuf, PathBuf, PathBuf) {
     }
     (dir, sources.join("application.json"), registry)
 }
-async fn execute(product: &fastgentic_compiler::Product) -> (Vec<u8>, StepResult) {
+async fn signed_kernel(
+    product: &fastgentic_compiler::Product,
+    limits: Limits,
+) -> (Kernel, Principal) {
     let key = SigningKey::from_bytes(&[11; 32]);
     let roots: TrustRoots = [(
         "public-test-key".into(),
@@ -83,7 +86,7 @@ async fn execute(product: &fastgentic_compiler::Product) -> (Vec<u8>, StepResult
         },
     )]
     .into();
-    let kernel = Kernel::new(roots, Limits::default()).unwrap();
+    let kernel = Kernel::new(roots, limits).unwrap();
     kernel
         .register(
             "app".into(),
@@ -105,6 +108,11 @@ async fn execute(product: &fastgentic_compiler::Product) -> (Vec<u8>, StepResult
         actor: "alice".into(),
         scopes: ["invoke:app".into()].into(),
     };
+    (kernel, principal)
+}
+
+async fn execute(product: &fastgentic_compiler::Product) -> (Vec<u8>, StepResult) {
+    let (kernel, principal) = signed_kernel(product, Limits::default()).await;
     let exported = kernel
         .export_definition(principal.clone(), "app".into())
         .await
@@ -258,30 +266,100 @@ async fn modular_definitions_scale_beyond_the_runtime_payload_limit() {
     let product = compile(&source, &registry, &dir.join("output"), &Tools::qualified())
         .await
         .unwrap();
-    assert!(product.definition.len() > 65_536);
-    assert!(product.definition.len() <= 32 * 65_536);
+    assert!(product.definition.len() > MAX_PAYLOAD);
+    assert!(product.definition.len() <= MAX_DEFINITION_BYTES);
     assert_eq!(product.lock.sources.len(), 5);
-    assert!(dir.join("output/application.wasm").is_file());
-    let key = SigningKey::from_bytes(&[11; 32]);
-    let signed = product
-        .sign(
-            "public-test-key".into(),
-            &key,
-            "acme".into(),
-            "example.text@1".into(),
-            EXPIRY,
+    let (exported, result) = execute(&product).await;
+    assert_eq!(exported, product.definition);
+    assert_eq!(output(result), value!({"text": "Hello Ada"}));
+}
+
+#[tokio::test]
+async fn signed_definition_export_enforces_its_size_and_scope() {
+    let (dir, source, registry) = setup("definition-export-budget");
+    let work = dir.join("output");
+    let tools = Tools::qualified();
+    let mut product = compile(&source, &registry, &work, &tools).await.unwrap();
+    for (length, expected) in [
+        (MAX_DEFINITION_BYTES, Ok(MAX_DEFINITION_BYTES)),
+        (MAX_DEFINITION_BYTES + 1, Err(ErrorCode::InvalidInput)),
+    ] {
+        // The test component returns a sized list backed by zeroed guest
+        // memory. No oversized application source or host buffer is needed.
+        let descriptor = [8u32.to_le_bytes(), (length as u32).to_le_bytes()]
+            .concat()
+            .iter()
+            .map(|byte| format!("\\{byte:02x}"))
+            .collect::<String>();
+        let pages = (length + 8).div_ceil(65_536);
+        std::fs::write(
+            work.join("test-data.wat"),
+            format!(
+                r#"(component
+                  (core module $m
+                    (memory (export "mem") {pages})
+                    (data (i32.const 0) "{descriptor}")
+                    (func (export "read") (result i32) (i32.const 0)))
+                  (core instance $i (instantiate $m))
+                  (func $read (result (list u8))
+                    (canon lift (core func $i "read") (memory (core memory $i "mem"))))
+                  (instance $data (export "get" (func $read)) (export "get-lowered" (func $read)))
+                  (export "fastgentic:definition/data@0.1.0" (instance $data)))"#
+            ),
         )
         .unwrap();
-    let roots = [(
-        "public-test-key".into(),
-        TrustRoot {
-            key: key.verifying_key(),
-            valid_until_unix_ms: EXPIRY,
-            revoked: false,
-        },
-    )]
-    .into();
-    fastgentic_kernel::artifact::verify(&product.component, &signed, &roots, 1).unwrap();
+        for (tool, args) in [
+            (
+                &tools.wasm_tools,
+                &["parse", "test-data.wat", "-o", "test-data.wasm"][..],
+            ),
+            (
+                &tools.wac,
+                &[
+                    "compose",
+                    "compose.wac",
+                    "--dep",
+                    "fastgentic:data=test-data.wasm",
+                    "--dep",
+                    "fastgentic:runtime0=runtime0.wasm",
+                    "-o",
+                    "test-app.wasm",
+                ][..],
+            ),
+        ] {
+            let output = Command::new(tool)
+                .current_dir(&work)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        product.component = std::fs::read(work.join("test-app.wasm")).unwrap();
+        // The toy guest copies the complete list across another component
+        // before returning it. Give this fixture enough fuel to reach the
+        // host size check while keeping the other defaults.
+        let limits = Limits {
+            fuel: 40_000_000,
+            ..Limits::default()
+        };
+        let (kernel, mut principal) = signed_kernel(&product, limits).await;
+        assert_eq!(
+            kernel
+                .export_definition(principal.clone(), "app".into())
+                .await
+                .map(|bytes| bytes.len()),
+            expected
+        );
+        principal.scopes.clear();
+        assert_eq!(
+            kernel.export_definition(principal, "app".into()).await,
+            Err(ErrorCode::Denied)
+        );
+    }
 }
 
 #[tokio::test]

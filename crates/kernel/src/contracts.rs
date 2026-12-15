@@ -4,6 +4,8 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 
 pub const ABI: &str = "fastgentic:runtime/application@0.1.0";
 pub const MAX_PAYLOAD: usize = 65_536;
+/// Maximum canonical definition returned by a signed application.
+pub const MAX_DEFINITION_BYTES: usize = 2 * 1024 * 1024;
 
 #[derive(Clone, Debug, Serialize, Deserialize, ComponentType, Lift, Lower)]
 #[component(record)]

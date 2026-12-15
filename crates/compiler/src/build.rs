@@ -2,7 +2,7 @@ use crate::{Error, json, sandbox};
 use ed25519_dalek::{Signer, SigningKey};
 use fastgentic_kernel::{
     artifact::{self, Manifest, SignedRelease},
-    contracts::{ABI, MAX_PAYLOAD},
+    contracts::{ABI, MAX_DEFINITION_BYTES, MAX_PAYLOAD},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json as value};
@@ -13,12 +13,7 @@ use std::{
     process::Command,
 };
 
-// Authored files and runtime inputs retain the 64 KiB execution contract. A
-// modular definition is allowed to grow with the bounded include graph; the
-// resulting canonical bytes are carried by the definition component and are
-// capped by the same finite module budget.
 const MAX_MODULES: usize = 32;
-const MAX_DEFINITION_BYTES: usize = MAX_PAYLOAD * MAX_MODULES;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

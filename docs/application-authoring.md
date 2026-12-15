@@ -37,12 +37,10 @@ and lowered definitions have a separate 2 MiB compiler budget, so composition
 scales beyond one execution payload without becoming unbounded. Split source
 files for reuse and review; a definition over either bound fails early.
 
-The 64 KiB runtime contract still applies to invocation input, step output and
-the current `export-definition` host call. The compiler's larger composition
-budget therefore qualifies scalable artifact construction; exporting a larger
-definition through a running application remains a platform follow-up for the
-reviewed resource/streaming ABI and is not silently treated as a runtime
-round-trip.
+Signed canonical definition export uses the same 2 MiB budget through
+`export-definition`. The kernel checks the returned length before copying the
+definition from guest memory. Invocation input, step output and durable
+checkpoints have their own 64 KiB limit.
 
 The hello example uses a typed flow with a branch that rejects an empty message. A step can also invoke another signed capability. The runtime records effects and checkpoints between steps. The local test contract accepts a tests object keyed by test name; each supplied case specifies capability, input and expected JSON. Use operators' actual service bindings when qualifying model, database or human work. The basic hello runner uses a local execution store.
 
