@@ -38,9 +38,12 @@ TLS and SCRAM. Its signed application baseline came from the verified image
 inventory. The same container image consumed new approvals on an external
 read-only registry mount. v2 completed while v1 waited, and v1 completed with
 its original signed child after a full container restart against the retained
-PostgreSQL data. Rollback selected v1 for new work. The image for that complete
-run was
-`sha256:86fa403f1966b02ebb6fcb368228a13745269a19b5c0f4ecb7592fb0c0d80b10`.
+PostgreSQL data. Rollback selected v1 for new work. The final rerun also checked that the container mount was read-only and the
+Linux gateway returned the distinct execution-pinned presentations. The
+unchanged image was
+`sha256:90d1974d18ee56875398e8c0482c6fcacb5085ce9d994a9ce832b14cd3ec1224`,
+with ingress binary SHA-256
+`d9c0fca25e1f8a4227a05a36b682dee240aa3a350d96c9095404f8f6ab90b304`.
 
 The Cloud Run plan uses the same mount contract with a private read-only
 Cloud Storage volume. No cloud resources were created or modified during

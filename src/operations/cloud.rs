@@ -1060,6 +1060,31 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn application_registry_mount_requires_both_path_and_valid_bucket() {
+        let deployment = json!({"application_registry":"test/applications"});
+        let configured = json!({"application_registry_bucket":"fastgentic-test.registry"});
+        assert_eq!(
+            application_registry_bucket(&configured, &deployment).unwrap(),
+            Some("fastgentic-test.registry")
+        );
+        assert!(application_registry_bucket(&configured, &json!({})).is_err());
+        assert!(application_registry_bucket(&json!({}), &deployment).is_err());
+        for invalid in ["gs://test-bucket", "../bucket", "bucket..registry"] {
+            assert!(
+                application_registry_bucket(
+                    &json!({"application_registry_bucket":invalid}),
+                    &deployment,
+                )
+                .is_err()
+            );
+        }
+        assert_eq!(
+            application_registry_bucket(&json!({}), &json!({})).unwrap(),
+            None
+        );
+    }
+
     #[tokio::test]
     async fn rollback_checks_all_schemas_then_confirms_actual_traffic() {
         let profile =
