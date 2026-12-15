@@ -1,7 +1,7 @@
 //! Authenticated loopback transport for a packaged SDK profile.
 use super::*;
 use bytes::Bytes;
-use fastgentic_host::{HostOperation, ResidentHost};
+use fastgentic_host::{HostOperation, PublicCapability, ResidentHost};
 use futures_util::stream;
 use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
 use hyper::{
@@ -359,6 +359,18 @@ impl Server {
             }
     }
 
+    async fn resident_host<'a>(
+        &self,
+        configuration: &str,
+        resident: &'a OnceCell<ResidentHost>,
+    ) -> std::result::Result<&'a ResidentHost, String> {
+        resident
+            .get_or_try_init(|| async {
+                ResidentHost::load(&self.work.path().join(format!("{configuration}.json"))).await
+            })
+            .await
+    }
+
     async fn agent(
         &self,
         data: &Value,
@@ -615,14 +627,37 @@ impl Server {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
             }
-            let names = self.profile["public"]
+            let routes = self.profile["public"]
                 .as_object()
-                .ok_or("missing public routes")?
+                .ok_or("missing public routes")?;
+            let public = routes
                 .iter()
-                .filter(|(_, route)| self.permits_public(actor, route))
-                .map(|(k, _)| k)
-                .collect::<Vec<_>>();
-            return Ok(reply(200, json!({"protocol":1,"capabilities":names})));
+                .filter_map(|(alias, route)| {
+                    if !self.permits_public(&actor, route) {
+                        return None;
+                    }
+                    Some((
+                        alias.clone(),
+                        PublicCapability {
+                            route: route[0].as_str()?.into(),
+                            contract: route[1].as_str()?.into(),
+                            required_scope: route[2].as_str().map(str::to_owned),
+                        },
+                    ))
+                })
+                .collect();
+            let discover = async {
+                let host = self
+                    .resident_host("workspace", &self.workspace_host)
+                    .await?;
+                host.discover_as(&actor, &public).await
+            };
+            return Ok(
+                match tokio::time::timeout(Duration::from_secs(180), discover).await? {
+                    Ok(names) => reply(200, json!({"protocol":1,"capabilities":names})),
+                    Err(_) => reply(403, json!({"error":"discovery denied"})),
+                },
+            );
         }
         if path == "/session" {
             let Some(items) = data["components"].as_array() else {
@@ -663,6 +698,7 @@ impl Server {
             path.as_str(),
             "/history" | "/effects" | "/snapshot" | "/share-reference"
         );
+        let mut required_scope = None;
         let (configuration, resident, operation) = if matches!(
             path.as_str(),
             "/workforce/review" | "/workforce/document" | "/workforce/import"
@@ -671,6 +707,7 @@ impl Server {
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
+            required_scope = route[2].as_str();
             let input = if path == "/workforce/document" || path == "/workforce/import" {
                 let upload = path == "/workforce/import";
                 if data.as_object().is_none_or(|o| {
@@ -709,6 +746,7 @@ impl Server {
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
+            required_scope = route[2].as_str();
             (
                 "workspace",
                 &self.workspace_host,
@@ -816,13 +854,9 @@ impl Server {
             }
         };
         let dispatch = async {
-            let resident = resident
-                .get_or_try_init(|| async {
-                    ResidentHost::load(&self.work.path().join(format!("{configuration}.json")))
-                        .await
-                })
-                .await?;
-            resident.dispatch(actor, operation).await
+            let host = self.resident_host(configuration, resident).await?;
+            host.dispatch_with_scope(actor, operation, required_scope)
+                .await
         };
         let output = match tokio::time::timeout(Duration::from_secs(180), dispatch).await? {
             Ok(output) => output,

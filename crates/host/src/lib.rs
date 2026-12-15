@@ -109,6 +109,12 @@ struct Route {
     release: PathBuf,
 }
 
+pub struct PublicCapability {
+    pub route: String,
+    pub contract: String,
+    pub required_scope: Option<String>,
+}
+
 /// An authenticated operation handled by a resident host.
 ///
 /// The operation contains only request data. Identity, artifact and execution
@@ -288,12 +294,24 @@ impl ResidentHost {
         identity: &str,
         operation: HostOperation,
     ) -> Result<Vec<u8>, String> {
+        self.dispatch_with_scope(identity, operation, None).await
+    }
+
+    pub async fn dispatch_with_scope(
+        &self,
+        identity: &str,
+        operation: HostOperation,
+        required_scope: Option<&str>,
+    ) -> Result<Vec<u8>, String> {
         let identity = self
             .deployment
             .identities
             .get(identity)
             .ok_or("unknown authenticated identity")?;
         let actor = authenticate(&self.kernel, identity, None).await?;
+        if required_scope.is_some_and(|scope| !actor.0.scopes.contains(scope)) {
+            return Err("invocation scope denied".into());
+        }
         self.dispatch_authenticated(actor, operation).await
     }
 
@@ -427,7 +445,7 @@ impl ResidentHost {
         &self,
         bearer: &str,
         identity_hint: Option<&str>,
-        public: &BTreeMap<String, (String, String)>,
+        public: &BTreeMap<String, PublicCapability>,
         admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<BTreeSet<String>, String> {
         let binding = self.bearer_binding(bearer, identity_hint)?;
@@ -445,10 +463,24 @@ impl ResidentHost {
         }
     }
 
+    pub async fn discover_as(
+        &self,
+        identity: &str,
+        public: &BTreeMap<String, PublicCapability>,
+    ) -> Result<BTreeSet<String>, String> {
+        let identity = self
+            .deployment
+            .identities
+            .get(identity)
+            .ok_or("unknown authenticated identity")?;
+        let actor = authenticate(&self.kernel, identity, None).await?;
+        self.discover(actor, public).await
+    }
+
     async fn discover(
         &self,
         (principal, grant_expiry): (Principal, Option<tokio::time::Instant>),
-        public: &BTreeMap<String, (String, String)>,
+        public: &BTreeMap<String, PublicCapability>,
     ) -> Result<BTreeSet<String>, String> {
         if !self.deployment.execution_stores.is_empty()
             && !self
@@ -459,11 +491,15 @@ impl ResidentHost {
             return Err("missing execution store for tenant".into());
         }
         let mut available = BTreeSet::new();
-        for (alias, (route, contract)) in public {
-            if self
-                .kernel
-                .application_available(&principal, route, contract)
-                .await
+        for (alias, capability) in public {
+            if capability
+                .required_scope
+                .as_ref()
+                .is_none_or(|scope| principal.scopes.contains(scope))
+                && self
+                    .kernel
+                    .application_available(&principal, &capability.route, &capability.contract)
+                    .await
             {
                 available.insert(alias.clone());
             }
@@ -826,6 +862,9 @@ async fn authenticate(
     identity: &Identity,
     assertion: Option<&str>,
 ) -> Result<(Principal, Option<tokio::time::Instant>), String> {
+    if identity.revoked {
+        return Err("identity revoked".into());
+    }
     let mut principal = Principal {
         tenant: identity.tenant.clone(),
         actor: identity.actor.clone(),

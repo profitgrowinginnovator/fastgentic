@@ -1,6 +1,6 @@
 //! Cloud Run HTTP ingress for many short-lived, operator-bound identities.
 use bytes::Bytes;
-use fastgentic_host::{HostOperation, ResidentHost};
+use fastgentic_host::{HostOperation, PublicCapability, ResidentHost};
 use futures_util::{StreamExt, stream};
 use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
 use hyper::{
@@ -344,7 +344,21 @@ impl Service {
         if req.method() == "GET" && path == "/capabilities" {
             let bearer = bearer_token(req.headers()).ok_or("missing bearer authentication")?;
             self.admit_attempt()?;
-            let public = serde_json::from_value(self.public["routes"].clone())?;
+            let routes: BTreeMap<String, (String, String)> =
+                serde_json::from_value(self.public["routes"].clone())?;
+            let public = routes
+                .into_iter()
+                .map(|(alias, (route, contract))| {
+                    (
+                        alias,
+                        PublicCapability {
+                            route,
+                            contract,
+                            required_scope: None,
+                        },
+                    )
+                })
+                .collect();
             return Ok(
                 match timeout(
                     EXECUTION_DEADLINE,
