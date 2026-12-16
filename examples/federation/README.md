@@ -189,6 +189,29 @@ node examples/federation/catalogue-apps-check.mjs SELLER_PORTAL date
 
 Each check launches Chromium and saves a screenshot inside its workspace. The seller sees the assistant's suggestion for human review. Only the seller's own authenticated decision can share it with the estate firm.
 
+### Render a shared catalogue tree in MCP Apps
+
+An authorized tool can publish a read-only presentation using the
+`fastgentic.signed-presentation@1` catalogue profile. In the signed
+infrastructure definition, use `catalogue_view: { profile, integrity }`
+with the profile identifier and the integrity returned by
+`compileCatalogue`. The tool output schema should describe a
+`presentation` containing the shared catalogue `spec` and optional
+`patches`. The app frame takes them from the authorized tool result's
+`structuredContent` after the MCP Apps handshake. Hosts without the UI
+extension receive the tool's structured and text output through MCP.
+
+This profile renders through the same bounded tree validator and catalogue
+as the webchat. It has no action bridge and cannot fetch documents or
+additional record pages. Work requiring those affordances stays in the
+authorized workspace. The older price and date resources retain their
+existing wire contracts.
+
+Build the SDK and run `node examples/federation/catalogue-tree-check.mjs`
+to exercise the bundled renderer with two synthetic nested presentations
+inside a sandboxed Chromium frame. The fixture checks rendering and invalid
+tree handling. Live protocol calls are covered separately.
+
 ### Verify readiness before legal exchange
 
 A federated visitor has a separate Ed25519 receipt key at each receiving firm. The two lawyers see the audience, offer revision and agreed day before signing. Each signs a coordinator authority and a separately addressed notice for the other firm. The notice contains an opaque commitment. Only public receipt keys are paired with the coordinator during preparation.

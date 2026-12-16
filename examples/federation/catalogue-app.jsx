@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticOfferComparison } from "../../sdk/packages/react/dist/comparison.js";
 import { FastgenticDateNegotiator } from "../../sdk/packages/react/dist/dates.js";
+import { FastgenticSignedPresentation } from "../../sdk/packages/react/dist/presentation.js";
 const main = document.querySelector("main");
 const view = JSON.parse(
   new TextDecoder().decode(
@@ -16,15 +17,21 @@ const send = (message) =>
 function Catalogue() {
   const [result, setResult] = useState(null),
     [notice, setNotice] = useState("");
+  const signedTree = view.profile === "fastgentic.signed-presentation@1";
   const pending = React.useRef(false);
   const [suggestedDay, setSuggestedDay] = useState(0);
   useEffect(() => {
+    let initialized = false;
     const receive = (event) => {
       const msg = event.data;
       if (event.source !== parent || msg?.jsonrpc !== "2.0") return;
-      if (msg.id === 1 && msg.result?.protocolVersion === "2026-01-26")
+      if (msg.id === 1 && msg.result?.protocolVersion === "2026-01-26") {
+        initialized = true;
         send({ method: "ui/notifications/initialized" });
-      else if (msg.method === "ui/notifications/tool-result") {
+      } else if (
+        msg.method === "ui/notifications/tool-result" &&
+        (!signedTree || initialized)
+      ) {
         setResult(msg.params);
         setNotice("");
         pending.current = false;
@@ -48,10 +55,18 @@ function Catalogue() {
       },
     });
     return () => window.removeEventListener("message", receive);
-  }, []);
+  }, [signedTree]);
   if (!result) return null;
   const record = result.structuredContent;
   if (result.isError || !record) return <p role="alert">Record unavailable.</p>;
+  if (signedTree) {
+    return (
+      <FastgenticSignedPresentation
+        spec={record.presentation?.spec}
+        patches={record.presentation?.patches}
+      />
+    );
+  }
   if (view.spec.component === "OfferComparison@1") {
     const version = (prefix) => ({
       revision: record[prefix + "_revision"],

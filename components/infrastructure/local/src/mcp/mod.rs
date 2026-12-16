@@ -35,15 +35,18 @@ impl AppResource {
         const LOADER: &str = include_str!("catalogue.js");
         const LOADER_HASH: &str = "3O+DDZ1QpQXuYHD6WSI4PDCH2nuKPizfa5IqaoufwSY=";
         let integrity = view["integrity"].as_str().ok_or(ErrorCode::Incompatible)?;
+        let signed_tree = view["profile"] == "fastgentic.signed-presentation@1"
+            && view.as_object().is_some_and(|fields| fields.len() == 2);
         if bundle.is_empty()
             || integrity.len() != 44
             || !integrity
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
-            || !matches!(
-                view["spec"]["component"].as_str(),
-                Some("OfferComparison@1" | "DateNegotiator@1")
-            )
+            || (!signed_tree
+                && !matches!(
+                    view["spec"]["component"].as_str(),
+                    Some("OfferComparison@1" | "DateNegotiator@1")
+                ))
         {
             return Err(ErrorCode::Incompatible);
         }
