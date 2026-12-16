@@ -115,21 +115,11 @@ function WorkspaceChat({ workspace, theme }: { workspace: Workspace; theme: "lig
           <div ref={end} />
         </div>
       </div>
-      <div className="composer-area">
-        {!connected && <div className="connection-notice" role="status">Connection paused. <button type="button" onClick={() => setConnected(true)}>Reconnect</button></div>}
-        {pending && !streaming && <div className="connection-notice" role="status">Reply paused. <button type="button" onClick={() => setStreaming(true)}>Continue reply</button></div>}
-        <form className="composer" onSubmit={event => { event.preventDefault(); send(); }}>
-          <textarea aria-label="Message" placeholder="Ask a follow-up…" maxLength={4096} rows={2} value={draft}
-            onChange={event => setDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                send();
-              }
-            }} />
-          {attachment && <div className="attachment-preview">{attachment}<button type="button" onClick={() => setAttachment("")}>Remove file</button></div>}
-          {attachmentError && <p role="alert">{attachmentError}</p>}
-          <div className="composer-actions">
+      <footer className="composer-footer">
+        <div className="composer-area">
+          {!connected && <div className="connection-notice" role="status">Connection paused. <button type="button" onClick={() => setConnected(true)}>Reconnect</button></div>}
+          {pending && !streaming && <div className="connection-notice" role="status">Reply paused. <button type="button" onClick={() => setStreaming(true)}>Continue reply</button></div>}
+          <form className="composer" aria-label="Message composer" onSubmit={event => { event.preventDefault(); send(); }}>
             <input ref={fileInput} type="file" hidden onChange={event => {
               const file = event.currentTarget.files?.[0];
               if (file) {
@@ -139,13 +129,27 @@ function WorkspaceChat({ workspace, theme }: { workspace: Workspace; theme: "lig
               }
               event.currentTarget.value = "";
             }} />
-            <button type="button" className="attach" onClick={() => fileInput.current?.click()}><span aria-hidden="true">＋</span> Attach file</button>
-            {streaming ? <button className="primary" type="button" onClick={() => setStreaming(false)}>Stop reply</button>
-              : <button className="primary" disabled={!connected || !!pending || (!draft.trim() && !attachment)}>Send <span aria-hidden="true">↑</span></button>}
-          </div>
-        </form>
-        <p className="fixture-note">Prototype · sample data and simulated replies</p>
-      </div>
+            {attachment && <div className="attachment-preview"><span>{attachment}</span><button type="button" onClick={() => setAttachment("")}>Remove file</button></div>}
+            {attachmentError && <p className="attachment-error" role="alert">{attachmentError}</p>}
+            <div className="composer-row">
+              <button type="button" className="composer-icon attach" aria-label="Attach file" title="Attach file"
+                onClick={() => fileInput.current?.click()}><span className="clip-icon" aria-hidden="true" /></button>
+              <textarea aria-label="Message" placeholder="Ask a follow-up…" maxLength={4096} rows={1} value={draft}
+                onChange={event => setDraft(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    send();
+                  }
+                }} />
+              {streaming ? <button className="composer-icon primary" type="button" aria-label="Stop reply" title="Stop reply"
+                onClick={() => setStreaming(false)}><span className="stop-icon" aria-hidden="true" /></button>
+                : <button className="composer-icon primary" type="submit" aria-label="Send" title="Send"
+                  disabled={!connected || !!pending || (!draft.trim() && !attachment)}><span className="arrow-icon" aria-hidden="true" /></button>}
+            </div>
+          </form>
+        </div>
+      </footer>
     </main>
     <aside className="context" data-open={detailsOpen} aria-label="Workspace details">
       <h2>Workspace details</h2>
@@ -172,17 +176,18 @@ function Prototype() {
   const [compact, setCompact] = useState(false);
   return <div className="preview" data-theme={theme}>
     <header className="preview-bar">
-      <strong>RD-9 workspace preview</strong>
+      <div className="preview-title"><strong>Workspace preview</strong><span>Sample data · simulated replies</span></div>
       <div className="preview-controls">
-        <label>Host <select value={host} onChange={event => setHost(Number(event.target.value))}>
+        <label className="host-control"><span className="visually-hidden">Host</span><select value={host} onChange={event => setHost(Number(event.target.value))}>
           {workspaces.map((workspace, index) => <option key={workspace.name} value={index}>{workspace.name}</option>)}
         </select></label>
-        <label>Layout <select value={compact ? "compact" : "full"} onChange={event => setCompact(event.target.value === "compact")}>
-          <option value="full">Full page</option><option value="compact">Compact</option>
-        </select></label>
-        <label>Theme <select value={theme} onChange={event => setTheme(event.target.value === "dark" ? "dark" : "light")}>
-          <option value="light">Light</option><option value="dark">Dark</option>
-        </select></label>
+        <fieldset className="layout-control">
+          <legend className="visually-hidden">Layout</legend>
+          <label><input type="radio" name="layout" checked={!compact} onChange={() => setCompact(false)} /><span>Full page</span></label>
+          <label><input type="radio" name="layout" checked={compact} onChange={() => setCompact(true)} /><span>Compact</span></label>
+        </fieldset>
+        <button className="theme-control" type="button" aria-label="Dark theme" aria-pressed={theme === "dark"} title="Toggle dark theme"
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}><span aria-hidden="true" /></button>
       </div>
     </header>
     <div className="workspace" data-compact={compact}>

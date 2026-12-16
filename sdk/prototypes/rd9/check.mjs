@@ -12,7 +12,17 @@ try {
   desktop.on("pageerror", error => errors.push(error.message));
   await desktop.goto(url);
   await desktop.getByRole("heading", { name: "Supplier onboarding", exact: true }).waitFor();
+  const transcript = await desktop.getByRole("region", { name: "Conversation messages" }).boundingBox();
+  const composer = await desktop.getByRole("form", { name: "Message composer" }).boundingBox();
+  assert.ok(transcript && composer && transcript.y + transcript.height < composer.y);
+  const attachment = await desktop.getByRole("button", { name: "Attach file" }).boundingBox();
+  const field = await desktop.getByRole("textbox", { name: "Message" }).boundingBox();
+  const send = await desktop.getByRole("button", { name: "Send" }).boundingBox();
+  assert.ok(attachment && field && send && attachment.x < field.x && field.x < send.x);
   await desktop.screenshot({ path: resolve(folder, "desktop-light.png") });
+  await desktop.getByRole("textbox", { name: "Message" }).fill("Who should review the agreement?");
+  await desktop.screenshot({ path: resolve(folder, "desktop-draft.png") });
+  await desktop.getByRole("textbox", { name: "Message" }).fill("");
   await desktop.getByRole("button", { name: "Northstar supply agreement" }).click();
   await desktop.getByText(/Sample agreement/).waitFor();
   await desktop.getByRole("button", { name: "Mark agreement reviewed" }).click();
@@ -37,15 +47,15 @@ try {
   await desktop.getByRole("button", { name: "New conversation" }).click();
   await desktop.getByRole("heading", { name: "Start a conversation" }).waitFor();
   await desktop.getByRole("button", { name: "Incident handoff", exact: true }).click();
-  await desktop.getByLabel("Theme").selectOption("dark");
-  await desktop.getByLabel("Layout").selectOption("compact");
+  await desktop.getByRole("button", { name: "Dark theme" }).click();
+  await desktop.getByText("Compact", { exact: true }).click();
   await desktop.screenshot({ path: resolve(folder, "compact-dark.png") });
   assert.deepEqual(errors, []);
 
   for (const width of [390, 320]) {
     const mobile = await browser.newPage({ viewport: { width, height: 844 } });
     await mobile.goto(url);
-    await mobile.getByLabel("Theme").selectOption("dark");
+    await mobile.getByRole("button", { name: "Dark theme" }).click();
     const details = mobile.getByRole("button", { name: "Details", exact: true });
     await details.click();
     await mobile.getByRole("heading", { name: "Active tasks" }).waitFor();

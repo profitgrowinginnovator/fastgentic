@@ -15,11 +15,45 @@ button, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.58; }
 .preview :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.preview-bar { padding: 0.65rem clamp(0.7rem, 2.5vw, 2rem); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.65rem; }
-.preview-bar > strong { font-size: 0.875rem; }
-.preview-controls { display: flex; gap: 0.5rem 1rem; flex-wrap: wrap; color: var(--muted); }
-.preview-controls label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8125rem; }
-.preview-controls select { min-height: 2.25rem; padding-inline: 0.45rem; border-radius: 0.45rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.visually-hidden, .layout-control input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.preview-bar {
+  padding: 0.7rem clamp(0.75rem, 2.5vw, 2rem); display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 0.6rem 1rem;
+}
+.preview-title { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.65rem; }
+.preview-title strong { font-size: 0.875rem; }
+.preview-title span { color: var(--muted); font-size: 0.75rem; }
+.preview-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; }
+.host-control { position: relative; }
+.host-control::after {
+  content: ""; position: absolute; inset: 0.8rem 0.75rem auto auto;
+  width: 0.36rem; height: 0.36rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); pointer-events: none;
+}
+.host-control select {
+  appearance: none; min-height: 2.2rem; padding: 0.35rem 1.7rem 0.35rem 0.65rem;
+  border-radius: 0.55rem; border: 1px solid var(--line); background: var(--panel);
+  color: var(--ink); font-weight: 650; cursor: pointer;
+}
+.layout-control {
+  display: flex; min-width: 0; margin: 0; padding: 0.17rem; gap: 0.1rem;
+  border: 1px solid var(--line); border-radius: 0.6rem;
+}
+.layout-control span { display: block; padding: 0.24rem 0.58rem; border-radius: 0.38rem; color: var(--muted); cursor: pointer; }
+.layout-control input:checked + span { background: var(--panel); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px #0001; }
+.layout-control input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.theme-control {
+  width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border: 1px solid var(--line);
+  border-radius: 0.55rem; color: var(--ink); background: var(--panel);
+}
+.theme-control span { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: currentColor; position: relative; }
+.theme-control[aria-pressed="false"] span::after {
+  content: ""; position: absolute; left: 0.29rem; top: -0.16rem;
+  width: 0.85rem; height: 0.85rem; background: var(--panel); border-radius: 50%;
+}
 .workspace {
   display: grid; grid-template-columns: minmax(11rem, 15.75rem) minmax(0, 1fr) minmax(13rem, 17.5rem);
   height: calc(100dvh - 4.4rem); min-height: 36rem; max-width: 100rem; margin-inline: auto;
@@ -62,18 +96,52 @@ button:disabled { cursor: default; opacity: 0.58; }
 .empty { padding: 2rem 0; }
 .empty h2 { margin: 0; font-size: 1.25rem; }
 .empty p { color: var(--muted); }
-.composer-area { width: min(100%, 47rem); padding: 0.55rem clamp(0.75rem, 4vw, 2.3rem) 0.6rem; margin-inline: auto; }
-.composer { border: 1px solid var(--line); border-radius: 0.85rem; padding: 0.5rem; background: var(--panel); }
-.composer textarea { display: block; width: 100%; resize: vertical; max-height: 8rem; border: 0; background: transparent; color: var(--ink); padding: 0.5rem; }
-.composer textarea::placeholder { color: var(--muted); }
-.composer-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.attach, .primary, .secondary, .mobile-toggle, .attachment-preview button, .connection-notice button {
-  min-height: 2.65rem; border-radius: 0.55rem; padding: 0.3rem 0.65rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+.composer-footer {
+  flex: none; border-block-start: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 87%, var(--wash));
 }
-.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; }
-.fixture-note { margin: 0.4rem 0 0; text-align: center; font-size: 0.72rem; color: var(--muted); }
-.attachment-preview, .connection-notice, .file-chip { padding: 0.35rem; margin-block: 0.25rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
-.attachment-preview button { margin-inline-start: 0.5rem; }
+.composer-area { width: min(100%, 47rem); padding: 0.8rem clamp(0.75rem, 4vw, 2.3rem) 0.95rem; margin-inline: auto; }
+.composer {
+  border: 1px solid var(--line); border-radius: 0.95rem; padding: 0.3rem;
+  background: var(--panel); box-shadow: 0 1px 3px #0001;
+}
+.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.composer-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 0.35rem; }
+.composer textarea {
+  display: block; width: 100%; min-height: 2.75rem; max-height: 7rem; field-sizing: content;
+  resize: none; border: 0; background: transparent; color: var(--ink); padding: 0.65rem 0.35rem;
+}
+.composer:has(textarea:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.composer textarea:focus-visible { outline: none; }
+.composer textarea::placeholder { color: var(--muted); }
+.composer-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 0.65rem; }
+.attach { color: var(--muted); background: var(--panel); }
+.attach:hover { color: var(--ink); background: var(--wash); }
+.primary { background: var(--accent); color: var(--on-accent); }
+.primary:disabled { background: var(--wash); color: var(--muted); opacity: 1; }
+.clip-icon {
+  position: relative; width: 0.65rem; height: 1.13rem; border: 1.5px solid currentColor;
+  border-top-color: transparent; border-radius: 0.35rem; transform: rotate(36deg);
+}
+.clip-icon::after {
+  content: ""; position: absolute; left: 0.11rem; top: -0.1rem; width: 0.24rem; height: 0.88rem;
+  border: 1.5px solid currentColor; border-bottom-color: transparent; border-radius: 0.2rem;
+}
+.arrow-icon { height: 0.9rem; border-left: 2px solid currentColor; position: relative; }
+.arrow-icon::before {
+  content: ""; position: absolute; left: -0.32rem; top: 0; width: 0.5rem; height: 0.5rem;
+  border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg);
+}
+.stop-icon { width: 0.62rem; height: 0.62rem; background: currentColor; border-radius: 0.12rem; }
+.secondary, .mobile-toggle, .attachment-preview button, .connection-notice button {
+  min-height: 2.65rem; border-radius: 0.55rem; padding: 0.3rem 0.65rem;
+  border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+}
+.attachment-preview, .attachment-error, .connection-notice, .file-chip {
+  padding: 0.35rem; margin-block: 0.25rem; font-size: 0.8125rem; overflow-wrap: anywhere;
+}
+.attachment-preview { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+.attachment-preview span { min-width: 0; }
 .file-chip { display: block; }
 .context { overflow: auto; border-inline-start: 1px solid var(--line); padding: 1.35rem 1rem; min-width: 0; }
 .context h2 { margin: 0 0 1.1rem; font-size: 1rem; letter-spacing: -0.015em; }
