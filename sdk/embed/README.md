@@ -33,3 +33,8 @@ digest and byte count in the receipt, and gives the composer the file name
 and digest reference. The signed capability can call the existing `local.artifacts@1` provider.
 Configure it to enforce storage access,
 media-type validation and the required content scanning policy.
+
+The webchat negotiates the authenticated journal stream when the
+gateway supports it. The stream carries durable execution updates,
+signed view changes and committed replies. Short responses reconnect
+from the last accepted cursor using the host's access-token callback.

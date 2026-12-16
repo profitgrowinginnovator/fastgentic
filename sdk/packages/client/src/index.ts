@@ -633,6 +633,16 @@ export class FastgenticClient {
     const page = await this.postJson(path, {
       execution, after, ...(includePresentation ? { include_presentation: true } : {}),
     }, signal);
+    return this.transitionPage(page, path, execution, after, includePresentation);
+  }
+
+  private transitionPage(
+    page: unknown,
+    path: "history" | "execution-transitions",
+    execution: string,
+    after: string | null,
+    includePresentation: boolean,
+  ) {
     if (
       !record(page) ||
       typeof page.more !== "boolean" ||
@@ -771,14 +781,107 @@ export class FastgenticClient {
     }
   }
 
+  private async *streamJournal(
+    execution: string, after: string | null, outerSignal?: AbortSignal,
+  ) {
+    if (!executionId.test(execution) || (after !== null && (typeof after !== "string" || after.length > 256)))
+      throw new FastgenticError("Invalid history cursor");
+    let cursor = after;
+    let failures = 0;
+    let digest: string | undefined;
+    while (!outerSignal?.aborted) {
+      const controller = new AbortController();
+      const signal = AbortSignal.any([
+        controller.signal, AbortSignal.timeout(200_000),
+        ...(outerSignal ? [outerSignal] : []),
+      ]);
+      try {
+        const interrupted = new Promise<never>((_, reject) => {
+          const abort = () => reject(new TypeError("Journal connection closed"));
+          if (signal.aborted) abort();
+          else signal.addEventListener("abort", abort, { once: true });
+        });
+        const token = await Promise.race([this.token(), interrupted]);
+        if (!token || /[\r\n]/.test(token))
+          throw new FastgenticError("Access token unavailable");
+        const response = await (this.options.fetch ?? fetch)(new URL("execution-transitions", this.endpoint), {
+          method: "POST", redirect: "error", credentials: "omit", signal,
+          headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/x-ndjson" },
+          body: JSON.stringify({ execution, after: cursor, include_presentation: true }),
+        });
+        if (!response.ok) throw new FastgenticError("Journal request rejected", response.status);
+        const mime = response.headers.get("content-type")?.split(";")[0];
+        // Older gateways return the ordinary journal page to the negotiation request.
+        if (mime === "application/json") {
+          await response.body?.cancel();
+          for await (const page of this.subscribe(execution, {
+            after: cursor, signal: outerSignal, source: "journal", includePresentation: true,
+          })) {
+            if (digest !== undefined && digest !== page.applicationDigest)
+              throw new FastgenticError("Execution transition artifact changed");
+            digest = page.applicationDigest;
+            yield page;
+          }
+          return;
+        }
+        if (mime !== "application/x-ndjson" || !response.body)
+          throw new FastgenticError("Invalid journal transport");
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8", { fatal: true });
+        let buffer = "", bytes = 0, frames = 0;
+        try {
+          while (!signal.aborted) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > 3_145_728) throw new FastgenticError("Journal stream exceeds budget");
+            buffer += decoder.decode(value, { stream: true });
+            let end: number;
+            while ((end = buffer.indexOf("\n")) >= 0) {
+              if (end > 262_144 || ++frames > 12)
+                throw new FastgenticError("Journal frame exceeds budget");
+              const page = this.transitionPage(JSON.parse(buffer.slice(0, end)), "execution-transitions", execution, cursor, true);
+              buffer = buffer.slice(end + 1);
+              if (digest !== undefined && digest !== page.applicationDigest)
+                throw new FastgenticError("Execution transition artifact changed");
+              digest = page.applicationDigest;
+              cursor = page.cursor;
+              failures = 0;
+              yield page;
+              if (!page.more && page.caughtUp && ["completed", "failed", "cancelled"].includes(page.snapshot.status))
+                return;
+            }
+            if (buffer.length > 262_144) throw new FastgenticError("Journal frame exceeds budget");
+          }
+          if (outerSignal?.aborted) return;
+          if (buffer + decoder.decode() || !frames)
+            throw new TypeError("Journal connection ended early");
+        } finally {
+          reader.releaseLock();
+        }
+      } catch (error) {
+        controller.abort();
+        if (outerSignal?.aborted) return;
+        if (++failures > 3 || !(error instanceof TypeError ||
+            (error instanceof FastgenticError && [429, 503, 504].includes(error.status ?? 0))))
+          throw error;
+        await new Promise<void>(resolve => setTimeout(resolve, Math.min(4000, 400 * 2 ** failures)));
+      } finally {
+        controller.abort();
+      }
+    }
+  }
+
   async *observeExecution(
     execution: string,
-    { after = null, signal }: { after?: string | null; signal?: AbortSignal } = {},
+    { after = null, signal, transport = "poll" }: {
+      after?: string | null; signal?: AbortSignal; transport?: "poll" | "stream";
+    } = {},
   ) {
     let previousSnapshot: string | undefined;
-    for await (const page of this.subscribe(execution, {
-      after, signal, source: "journal", includePresentation: true,
-    })) {
+    const pages = transport === "stream" ? this.streamJournal(execution, after, signal)
+      : this.subscribe(execution, { after, signal, source: "journal", includePresentation: true });
+    for await (const page of pages) {
       const fingerprint = JSON.stringify([page.snapshot, page.presentation]);
       const snapshotChanged = page.reset || fingerprint !== previousSnapshot;
       const synchronized = !page.more && page.caughtUp;

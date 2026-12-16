@@ -12,7 +12,15 @@ use hyper::{
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
 use sha2::{Digest, Sha256};
-use std::{convert::Infallible, io, rc::Rc};
+use std::{
+    convert::Infallible,
+    io,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 use tokio::sync::{OnceCell, Semaphore};
 type Body = UnsyncBoxBody<Bytes, io::Error>;
 
@@ -103,6 +111,12 @@ fn bind_scopes(list: &mut Value, token_scope: &str, listener: &str) -> Result<()
 struct Session {
     actor: String,
     expires: std::time::Instant,
+    revoked: AtomicBool,
+}
+impl Session {
+    fn active(&self) -> bool {
+        !self.revoked.load(Ordering::Acquire) && self.expires > std::time::Instant::now()
+    }
 }
 type Credentials = std::collections::HashMap<[u8; 32], String>;
 fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> Result<Credentials> {
@@ -147,9 +161,10 @@ struct Server {
     workspace_identities: Value,
     registry_base: Option<PathBuf>,
     credentials: Credentials,
-    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Session>>,
+    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Arc<Session>>>,
     authority: String,
     gate: std::sync::Arc<Semaphore>,
+    journal_slots: std::sync::Arc<Semaphore>,
 }
 
 impl Server {
@@ -342,6 +357,7 @@ impl Server {
             authority,
             sessions: Default::default(),
             gate: std::sync::Arc::new(Semaphore::new(1)),
+            journal_slots: std::sync::Arc::new(Semaphore::new(8)),
             work: tmp,
         })
     }
@@ -471,8 +487,139 @@ impl Server {
 }
 
 impl Server {
-    async fn handle(&self, req: Request<Incoming>) -> Result<Response<Body>> {
+    async fn journal_page(
+        &self,
+        actor: &str,
+        session: Option<&Session>,
+        query: &fastgentic_host::ExecutionTransitionsQuery,
+    ) -> Result<Value> {
+        let _permit =
+            tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
+                .await??;
+        let host = self
+            .resident_host("workspace", &self.workspace_host)
+            .await?;
+        if !session.is_none_or(Session::active) {
+            return Err("journal session expired".into());
+        }
+        let bytes = host
+            .dispatch(
+                actor,
+                HostOperation::ExecutionTransitions {
+                    execution: query.execution.clone(),
+                    after: query.after.clone(),
+                    include_presentation: query.include_presentation,
+                },
+            )
+            .await?;
+        Ok(serde_json::from_slice(&bytes)?)
+    }
+
+    async fn journal_stream(
+        self: Rc<Self>,
+        session: Option<Arc<Session>>,
+        actor: String,
+        mut query: fastgentic_host::ExecutionTransitionsQuery,
+    ) -> Result<Response<Body>> {
+        if !query.valid() {
+            return Ok(reply(400, json!({})));
+        }
+        let Ok(slot) = self.journal_slots.clone().try_acquire_owned() else {
+            return Ok(reply(429, json!({})));
+        };
+        let first_page = tokio::time::timeout(
+            Duration::from_secs(180),
+            self.journal_page(&actor, session.as_deref(), &query),
+        )
+        .await?;
+        if !session.as_deref().is_none_or(Session::active) {
+            return Ok(reply(401, json!({})));
+        }
+        let mut page = match first_page {
+            Ok(page) => page,
+            Err(_) => return Ok(reply(422, json!({"error":"request rejected"}))),
+        };
+        let (sender, receiver) = tokio::sync::mpsc::channel(1);
+        let output_session = session.clone();
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(12);
+        tokio::task::spawn_local(async move {
+            let _slot = slot;
+            let produce = async {
+                for index in 0..12 {
+                    if index > 0 {
+                        tokio::time::sleep(Duration::from_millis(400)).await;
+                        if !session.as_deref().is_none_or(Session::active) {
+                            return Err(io::Error::other("journal session expired"));
+                        }
+                        page = tokio::time::timeout(
+                            Duration::from_secs(10),
+                            self.journal_page(&actor, session.as_deref(), &query),
+                        )
+                        .await
+                        .map_err(|_| io::Error::other("journal timeout"))?
+                        .map_err(|_| io::Error::other("journal unavailable"))?;
+                    }
+                    let Ok(buffer) = sender.reserve().await else {
+                        break;
+                    };
+                    if !session.as_deref().is_none_or(Session::active) {
+                        return Err(io::Error::other("journal session expired"));
+                    }
+                    query.after = page["cursor"].as_str().map(str::to_owned);
+                    let terminal = page["more"] == false
+                        && page["caught_up"] != false
+                        && matches!(
+                            page["snapshot"]["status"].as_str(),
+                            Some("completed" | "failed" | "cancelled")
+                        );
+                    let mut bytes = serde_json::to_vec(&page).map_err(io::Error::other)?;
+                    if bytes.len() >= 262_144 {
+                        return Err(io::Error::other("journal page exceeds budget"));
+                    }
+                    bytes.push(b'\n');
+                    buffer.send(Ok(Frame::data(Bytes::from(bytes))));
+                    if terminal {
+                        break;
+                    }
+                }
+                Ok(())
+            };
+            tokio::select! {
+                _ = sender.closed() => {}
+                result = tokio::time::timeout_at(deadline, produce) => match result {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => { let _ = sender.try_send(Err(error)); }
+                    Err(_) => { let _ = sender.try_send(Err(io::Error::other("journal window expired"))); }
+                }
+            }
+        });
+        let frames = stream::unfold(Some(receiver), move |receiver| {
+            let session = output_session.clone();
+            async move {
+                let mut receiver = receiver?;
+                let frame = receiver.recv().await?;
+                if tokio::time::Instant::now() >= deadline
+                    || !session.as_deref().is_none_or(Session::active)
+                {
+                    return Some((Err(io::Error::other("journal authorization expired")), None));
+                }
+                Some((frame, Some(receiver)))
+            }
+        });
+        Ok(Response::builder()
+            .status(200)
+            .header("content-type", "application/x-ndjson")
+            .header("cache-control", "no-store")
+            .body(StreamBody::new(frames).boxed_unsync())?)
+    }
+
+    async fn handle(self: Rc<Self>, req: Request<Incoming>) -> Result<Response<Body>> {
         let path = req.uri().path().to_owned();
+        let wants_journal = path == "/execution-transitions"
+            && req
+                .headers()
+                .get("accept")
+                .is_some_and(|value| value == "application/x-ndjson");
         if req.headers().get("host").and_then(|v| v.to_str().ok()) != Some(&self.authority) {
             return Ok(reply(403, json!({})));
         }
@@ -565,7 +712,7 @@ impl Server {
                 .sessions
                 .borrow()
                 .get(&received)
-                .filter(|s| s.expires > std::time::Instant::now())
+                .filter(|session| session.active())
         {
             session.actor.clone()
         } else {
@@ -625,7 +772,9 @@ impl Server {
                 return Ok(reply(400, json!({})));
             }
             if path == "/logout" {
-                self.sessions.borrow_mut().remove(&received);
+                if let Some(session) = self.sessions.borrow_mut().remove(&received) {
+                    session.revoked.store(true, Ordering::Release);
+                }
                 return Ok(reply(200, json!({})));
             }
             return Ok(reply(200, json!({"identity":actor})));
@@ -645,12 +794,33 @@ impl Server {
             let token = hex::encode(bytes);
             sessions.insert(
                 Sha256::digest(format!("Bearer {token}")).into(),
-                Session {
+                Arc::new(Session {
                     actor,
                     expires: now + Duration::from_secs(20),
-                },
+                    revoked: AtomicBool::new(false),
+                }),
             );
             return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
+        }
+        if wants_journal {
+            let Ok(query) = serde_json::from_value(data) else {
+                return Ok(reply(400, json!({})));
+            };
+            let session = if expected.as_slice() == received {
+                None
+            } else {
+                let Some(session) = self
+                    .sessions
+                    .borrow()
+                    .get(&received)
+                    .cloned()
+                    .filter(|session| session.active() && session.actor == actor)
+                else {
+                    return Ok(reply(401, json!({})));
+                };
+                Some(session)
+            };
+            return self.journal_stream(session, actor, query).await;
         }
         let permit =
             match tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
@@ -1145,7 +1315,7 @@ pub(crate) async fn serve(
                 tokio::task::spawn_local(async move {
                     let _slot = slot;
                     let handler = service_fn(|req| async {
-                        Ok::<_, Infallible>(server.handle(req).await.unwrap_or_else(|_| {
+                        Ok::<_, Infallible>(server.clone().handle(req).await.unwrap_or_else(|_| {
                             reply(503, json!({"error":"SDK transport unavailable"}))
                         }))
                     });

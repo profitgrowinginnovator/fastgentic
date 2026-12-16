@@ -537,3 +537,65 @@ test("small attachment uploads bind the receipt to the selected bytes", async ()
   await assert.rejects(client.putAttachment(source, new File([new Uint8Array(2049)], "large.txt")), /Invalid attachment/);
   assert.equal(calls, 2);
 });
+
+test("streamed journal frames resume from the last cursor across response windows", async () => {
+  const digest = "b".repeat(64);
+  const requests = [];
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (_url, init) => {
+      assert.equal(init.headers.Accept, "application/x-ndjson");
+      requests.push(JSON.parse(init.body).after);
+      const revision = requests.length;
+      const id = `case:${revision}:transition`;
+      const event = JSON.stringify({
+        version: 1, application_digest: digest, cursor: id, reset: false, more: false,
+        events: [{ id, kind: "transition", revision }],
+        snapshot: {
+          execution: "case", revision, status: revision === 1 ? "running" : "completed",
+          subscription: null, failure: null, output_json: revision === 1 ? null : JSON.stringify("Complete"),
+        },
+        presentation: { execution: "case", application_digest: digest, revision, spec: null },
+      }) + "\n";
+      return new Response(new ReadableStream({
+        start(stream) {
+          stream.enqueue(new TextEncoder().encode(event.slice(0, 10)));
+          stream.enqueue(new TextEncoder().encode(event.slice(10)));
+          stream.close();
+        },
+      }), { headers: { "content-type": "application/x-ndjson" } });
+    },
+  });
+  const pages = await Array.fromAsync(client.observeExecution("case", { transport: "stream" }));
+  assert.deepEqual(requests, [null, "case:1:transition"]);
+  assert.deepEqual(pages.map(page => page.snapshot.status), ["running", "completed"]);
+  assert.equal(pages[1].fallback, '"Complete"');
+});
+
+test("webchat observation interoperates with an older JSON journal gateway", async () => {
+  const requests = [];
+  const digest = "c".repeat(64);
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "test-token",
+    fetch: async (url, init) => {
+      requests.push([url.pathname, init.headers.Accept, JSON.parse(init.body).after]);
+      return Response.json({
+        version: 1, application_digest: digest, cursor: "case:1:final", reset: false, more: false,
+        events: [{ id: "case:1:final", kind: "completed", revision: 1 }],
+        snapshot: {
+          execution: "case", revision: 1, status: "completed",
+          subscription: null, failure: null, output_json: null,
+        },
+        presentation: { execution: "case", application_digest: digest, revision: 1, spec: null },
+      });
+    },
+  });
+  const [frame] = await Array.fromAsync(client.observeExecution("case", { transport: "stream" }));
+  assert.equal(frame.snapshot.status, "completed");
+  assert.deepEqual(requests, [
+    ["/execution-transitions", "application/x-ndjson", null],
+    ["/execution-transitions", "application/json", null],
+  ]);
+});

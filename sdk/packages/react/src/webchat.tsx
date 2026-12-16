@@ -118,7 +118,7 @@ function WebchatSession({
       .catch(() => {});
     void (async () => {
       try {
-        for await (const frame of client.observeExecution(selected, { signal: controller.signal })) {
+        for await (const frame of client.observeExecution(selected, { signal: controller.signal, transport: "stream" })) {
           if (frame.applicationDigest !== thread.applicationDigest) throw new Error("Execution version mismatch");
           if (frame.snapshot) update({
             state: frame.snapshot, presentation: frame.presentation ?? undefined, error: false,

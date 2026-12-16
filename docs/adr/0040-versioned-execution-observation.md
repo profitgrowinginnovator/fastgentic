@@ -90,3 +90,27 @@ The journal stores transitions and committed output. It reconstructs these
 projections on reconnect. Live model token deltas and external notification
 delivery are outside this journal.
 [AG-UI event reference](https://docs.ag-ui.com/sdk/js/core/events)
+
+## RD-9 browser transport
+
+The local SDK gateway also accepts `Accept: application/x-ndjson` on
+`POST /execution-transitions`. Each line is one existing journal page.
+The JSON representation remains available to old clients, and the SDK
+uses it when a gateway responds with JSON. The webchat uses the
+progressive representation for live execution transitions, signed
+presentation updates and committed replies.
+
+The negotiated representation uses the existing owner authorization
+and signed execution pin. The gateway checks the session after entering
+the journal read gate, before queuing a page and before emitting it.
+Logout revokes the session held by active streams. The gateway permits
+eight concurrent journal streams, up to twelve pages per response, one
+queued page per stream and a twelve-second delivery window after the
+initial authorized read. It releases the shared execution permit
+between reads so actions and cancellation can proceed.
+
+The client validates each page against the previous cursor and pinned
+artifact and opens a new authorized response from the latest accepted
+cursor when the window ends. Stream reads and retries have no execution
+side effects. The established contract for transient model token
+deltas remains separate.

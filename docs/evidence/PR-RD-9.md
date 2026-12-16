@@ -24,12 +24,15 @@ workspaces, the compact layout, attachment display, sample reply controls,
 and reflow down to 320 CSS pixels. The prototype implements those behaviours
 with synthetic data. The live workspace reads durable journal snapshots.
 
-## Outstanding acceptance
+## Streaming acceptance scope
 
-The milestone remains open for live token streaming integrated with
-durable conversation turns. The journal reconstructs committed output
-and lifecycle events. Live model deltas remain outside that contract, as
-described in [ADR 0040](../adr/0040-versioned-execution-observation.md).
+The local gateway streams the existing signed execution journal over
+authenticated NDJSON. The browser receives live execution transitions,
+signed view changes and committed replies under the existing owner and
+artifact checks. Reconnecting uses the last accepted cursor. The host
+implements the streaming requirement using the journal contract in
+[ADR 0040](../adr/0040-versioned-execution-observation.md). That contract
+keeps transient model token deltas outside the durable journal.
 
 The browser attachment round trip passed with synthetic data. A
 production upload profile must enforce its media-type and scanning policy
@@ -161,3 +164,18 @@ provider. Evidence is in `target/rd-9-live/attachment-roundtrip.log` and
 The signed fixture digest was
 `6c0c81f174d743dffd08a322d5e20c722cfb9978a6d002c35f034a1a421420d1`.
 The SDK suite passed all 64 tests.
+
+## Stream transport qualification
+
+The SDK suite passed all 66 tests. Stream coverage includes split
+frames, cursor continuity across response windows and older JSON
+gateway compatibility. The prototype and signed browser checks
+exercise keyboard controls and responsive layout. The owner approved
+the shared design after the mobile handoff spacing correction.
+
+The independent review identified two stream-lifecycle requirements.
+The final implementation checks the revocable session after acquiring
+the read gate and again when a frame is emitted. A bounded producer
+and delivery window limits backpressure. The read path remains
+observation-only. Rust formatting, CLI and host Clippy, native
+dependency and WIT checks, and the four security boundary tests passed.
