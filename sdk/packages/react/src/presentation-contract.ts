@@ -31,6 +31,14 @@ const handler = z.strictObject({
 const on = z.record(safeKey, z.union([handler, z.array(handler).min(1).max(16)]))
   .refine((value) => Object.keys(value).length <= 16)
   .optional();
+const actionButton = z.strictObject({
+  actionId: safeKey,
+  confirmation: label.optional(),
+  emphasis: z.enum(["primary", "secondary"]).optional(),
+  disclosure: label.optional(),
+});
+export type ActionButtonProps = z.infer<typeof actionButton>;
+
 const gap = z.enum(["compact", "regular", "spacious"]).optional();
 const table = z.strictObject({
   title: label,
@@ -116,7 +124,7 @@ const specSchema = z.strictObject({
       node("BarChart", chart),
       node("KPI", metric),
       node("Accordion", z.strictObject({ title: label })),
-      node("ActionButton", z.strictObject({ actionId: safeKey, confirmation: label.optional() })),
+      node("ActionButton", actionButton),
       node("PresentationState", feedback),
       node("Stack", z.strictObject({ gap })),
       node("Grid", z.strictObject({

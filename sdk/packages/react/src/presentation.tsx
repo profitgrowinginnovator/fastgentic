@@ -10,7 +10,7 @@ import { recordDetailRegistry } from "./records.js";
 import type { FastgenticClient } from "@fastgentic/client";
 import { FastgenticConversationTable, FastgenticPagedRecordTable, recordTableRegistry } from "./table.js";
 
-import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps, type PagedTableProps } from "./presentation-contract.js";
+import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps, type PagedTableProps, type ActionButtonProps } from "./presentation-contract.js";
 export { updateSignedPresentation } from "./presentation-contract.js";
 
 const actionSchema = z.array(z.strictObject({
@@ -32,57 +32,54 @@ type ActionControls = {
 };
 const ActionContext = createContext<ActionControls | null>(null);
 
-function IssuedActionButton({
-  actionId,
-  confirmation,
-}: {
-  actionId: string;
-  confirmation?: string;
-}) {
+function IssuedActionButton({ actionId, confirmation, emphasis, disclosure }: ActionButtonProps) {
   const context = useContext(ActionContext);
   const action = context?.offered.get(actionId);
   if (!context || !action) return null;
   const signing = action.sandbox_document;
   const confirmationLabel = signing ? "I intend to sign this sandbox document" : confirmation;
-  if (confirmationLabel || action.text_input) {
-    return (
-      <form key={JSON.stringify([action.reference, action.label, confirmationLabel, signing])}
-        className="fg-confirmation" onSubmit={(event) => {
-        event.preventDefault();
-        const values = new FormData(event.currentTarget);
-        const text = values.get("action-text");
-        if ((!confirmationLabel || values.get("confirm") === "yes") &&
-            (signing || !action.text_input || (typeof text === "string" && text.trim() &&
-              new TextEncoder().encode(text).length <= action.text_input.max_length))) {
-          void context.submit(action.reference, typeof text === "string" ? text : undefined);
-        }
-      }}>
-        {signing && <section aria-label="Sandbox document">
-          <h3>Sandbox document</h3><pre className="fg-signing-document">{signing}</pre>
-        </section>}
-        {!signing && action.text_input && (
-          <label>{action.text_input.label}
-            <input name="action-text" type="text" maxLength={action.text_input.max_length} required
-              onChange={({ currentTarget }) => {
-                const length = new TextEncoder().encode(currentTarget.value).length;
-                currentTarget.setCustomValidity(
-                  !currentTarget.value.trim() ? "Enter a value." :
-                    length > (action.text_input?.max_length ?? 0) ? "Use shorter text." : "",
-                );
-              }} />
-          </label>
-        )}
-        {confirmationLabel && <label><input name="confirm" type="checkbox" value="yes" required />{confirmationLabel}</label>}
-        <button type="submit" disabled={context.disabled(action.reference)}>{action.label}</button>
-      </form>
-    );
-  }
-  return (
-    <button type="button" disabled={context.disabled(action.reference)}
+  const content = confirmationLabel || action.text_input ? (
+    <form key={JSON.stringify([action.reference, action.label, confirmationLabel, signing])}
+      className="fg-confirmation" onSubmit={(event) => {
+      event.preventDefault();
+      const values = new FormData(event.currentTarget);
+      const text = values.get("action-text");
+      if ((!confirmationLabel || values.get("confirm") === "yes") &&
+          (signing || !action.text_input || (typeof text === "string" && text.trim() &&
+            new TextEncoder().encode(text).length <= action.text_input.max_length))) {
+        void context.submit(action.reference, typeof text === "string" ? text : undefined);
+      }
+    }}>
+      {signing && <section aria-label="Sandbox document">
+        <h3>Sandbox document</h3><pre className="fg-signing-document">{signing}</pre>
+      </section>}
+      {!signing && action.text_input && (
+        <label className="fg-action-field">{action.text_input.label}
+          <input name="action-text" type="text" maxLength={action.text_input.max_length} required
+            onChange={({ currentTarget }) => {
+              const length = new TextEncoder().encode(currentTarget.value).length;
+              currentTarget.setCustomValidity(
+                !currentTarget.value.trim() ? "Enter a value." :
+                  length > (action.text_input?.max_length ?? 0) ? "Use shorter text." : "",
+              );
+            }} />
+        </label>
+      )}
+      {confirmationLabel && <label><input name="confirm" type="checkbox" value="yes" required />{confirmationLabel}</label>}
+      <button type="submit" data-emphasis={emphasis} disabled={context.disabled(action.reference)}>{action.label}</button>
+    </form>
+  ) : (
+    <button type="button" data-emphasis={emphasis} disabled={context.disabled(action.reference)}
       onClick={() => void context.submit(action.reference)}>
       {action.label}
     </button>
   );
+  return disclosure ? (
+    <details className="fg-action-disclosure" key={action.reference}>
+      <summary>{disclosure}</summary>
+      {content}
+    </details>
+  ) : content;
 }
 
 async function signSandboxDocument(document: string, reference: string) {
@@ -152,7 +149,7 @@ const registry = {
       {children}
     </details>
   ),
-  ActionButton: ({ element }: ComponentRenderProps<{ actionId: string; confirmation?: string }>) => (
+  ActionButton: ({ element }: ComponentRenderProps<ActionButtonProps>) => (
     <IssuedActionButton {...element.props} />
   ),
   BarChart: ({ element: { props } }: ComponentRenderProps<ChartProps>) => {

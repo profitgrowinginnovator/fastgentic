@@ -158,6 +158,14 @@ test("action placement uses only gateway offers and rejects mismatched bindings"
   assert.doesNotMatch(render([offer, { ...offer, reference: "b".repeat(64) }]), /<button/);
   assert.doesNotMatch(render([{ ...offer, id: "unplaced" }]), /<button/);
   assert.doesNotMatch(render([offer, { ...offer, id: "different" }]), /<button/);
+  Object.assign(spec.elements.approve.props, { emphasis: "secondary", disclosure: "Review decision" });
+  assert.doesNotMatch(render([]), /<summary/);
+  assert.match(render([offer]), /<details[^>]*><summary>Review decision<\/summary>/);
+  assert.match(render([offer]), /data-emphasis="secondary"/);
+  assert.doesNotMatch(render([offer]), /<details[^>]*\sopen[\s=>]/);
+  const invalidEmphasis = structuredClone(spec);
+  invalidEmphasis.elements.approve.props.emphasis = "custom";
+  assert.equal(updateSignedPresentation(invalidEmphasis), null);
   const mismatched = structuredClone(spec);
   mismatched.elements.approve.on.press.action = "reject";
   assert.equal(updateSignedPresentation(mismatched), null);

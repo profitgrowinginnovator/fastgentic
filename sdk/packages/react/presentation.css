@@ -227,3 +227,55 @@
 .fg-record-detail dl > div { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr); gap: 0.75rem; }
 .fg-record-detail dt { color: var(--fg-muted); font-size: 0.875rem; }
 .fg-record-detail dd { margin: 0; font-size: 0.875rem; font-weight: 650; }
+
+.fg-presentation button[data-emphasis="primary"] {
+  border-color: var(--fg-accent);
+  background: var(--fg-accent);
+  color: var(--fg-action-text);
+}
+.fg-presentation .fg-confirmation button[data-emphasis="secondary"] {
+  background: var(--fg-panel);
+  border-color: var(--fg-border);
+  color: var(--fg-text);
+}
+.fg-presentation .fg-confirmation button[data-emphasis="secondary"]:enabled:hover {
+  border-color: var(--fg-accent);
+}
+.fg-action-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  padding-inline: 0.25rem;
+  list-style: none;
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.fg-action-disclosure > summary::-webkit-details-marker { display: none; }
+.fg-action-disclosure > summary::after {
+  content: "";
+  width: 0.35rem;
+  height: 0.35rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.fg-action-disclosure[open] > summary::after { transform: rotate(225deg); }
+.fg-action-disclosure > summary:hover { color: var(--fg-text); }
+.fg-action-disclosure > .fg-confirmation {
+  padding: 0.85rem;
+  border: 1px solid var(--fg-border);
+  border-radius: 0.65rem;
+  background: var(--fg-wash);
+}
+.fg-confirmation .fg-action-field {
+  display: grid;
+  width: 100%;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.fg-action-field input { width: 100%; font-weight: 400; }

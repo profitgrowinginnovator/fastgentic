@@ -40,7 +40,7 @@
     "reject": {
       "capability": "workflow",
       "execution_event": {
-        "label": "Reject invoice",
+        "label": "Submit rejection",
         "subscription": "approval",
         "payload": { "choice": "reject" },
         "actor": "reviewer",
@@ -57,7 +57,7 @@
           "invoice": {
             "type": "Card",
             "props": { "title": "Invoice INV-2026-1042", "description": "Northstar Studio Ltd · Sample invoice · GBP" },
-            "children": ["parties", "items", "totals", "review"]
+            "children": ["parties", "items", "totals", "approve", "reject", "review"]
           },
           "parties": {
             "type": "RecordDetail",
@@ -98,7 +98,7 @@
           "review": {
             "type": "Accordion",
             "props": { "title": "Approval details" },
-            "children": ["decision", "approve", "reject"]
+            "children": ["decision"]
           },
           "decision": {
             "type": "RecordDetail",
@@ -112,12 +112,12 @@
           },
           "approve": {
             "type": "ActionButton",
-            "props": { "actionId": "approve", "confirmation": "I checked the line items and total" },
+            "props": { "actionId": "approve", "emphasis": "primary" },
             "on": { "press": { "action": "approve" } }
           },
           "reject": {
             "type": "ActionButton",
-            "props": { "actionId": "reject" },
+            "props": { "actionId": "reject", "emphasis": "secondary", "disclosure": "Reject invoice" },
             "on": { "press": { "action": "reject" } }
           }
         }

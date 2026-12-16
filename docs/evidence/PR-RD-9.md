@@ -113,3 +113,15 @@ The updated signed invoice digest is
 `5db6b7392302eaee447af538391e1d9eb88507827291924d15198c9a91bf6e30`.
 The log and screenshot are `target/rd-9-live/invoice-rejection.log` and
 `target/rd-9-live/invoice-rejected.png` in the original workspace.
+
+The invoice uses a primary **Approve invoice** button and a collapsed
+**Reject invoice** disclosure that contains the required reason and its
+submit button. Both controls still render only when the gateway supplies
+the corresponding action. The action emphasis and disclosure label
+are optional properties in the shared signed catalogue.
+
+The SDK tests and Chromium prototype checks passed. The signed workflow
+again accepted approval and rejected missing, whitespace-only and
+oversized rejection reasons. The updated fixture digest is
+`eb5193953710f99be3730fe6332aecb95b4ba0cd1ebc901890dd38544e5760f0`.
+Evidence is in `target/rd-9-live/invoice-action-design.log`.
