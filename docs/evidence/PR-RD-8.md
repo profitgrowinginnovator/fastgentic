@@ -177,3 +177,19 @@ of the last valid view at 1440, 1024, 390 and 320 CSS pixels.
 Open `target/rd-3-recovery/rd8-prototype/index.html` in the original
 checkout. The adjacent ZIP bundles the HTML, stylesheet and script for
 offline use. This prototype has no backend signing or paging connection.
+
+## Server-paged conversation table
+
+Commit `4d8edf7` adds ConversationTable to the signed catalogue. The
+embedding app supplies the authorized conversation ID, containing release
+digest and account session generation. The renderer uses the existing
+authenticated conversation API and checks every returned page against
+the expected release digest.
+
+The signed Chromium fixture created 17 turns and verified Next and
+Previous using actual server cursors. It also injected a forward-page
+failure and a mismatched release digest, then verified recovery without
+showing the rejected page. All 61 SDK tests passed. The recorded run is
+`target/rd-3-recovery/rd8-paging/final.log`. This qualifies read-only
+conversation paging. General business-table paging, signing and final
+design acceptance remain open.
