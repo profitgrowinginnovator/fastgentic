@@ -20,6 +20,25 @@ Inspect pinned upstream JSON-render APIs, migrate one-off single-node specs and 
 
 Render mixed nested backend JSON on web, patch subtrees without resetting unaffected state. Gallery covers every approved component with screenshots in light/dark and mobile/desktop, accessibility checks and malicious spec rejection. Real action round trips for table, form, task and signing (labelled sandbox if applicable); cross-platform schema tests. Visual design review passes DESIGN.md; no per-demo style files or separate renderer.
 
+## Owner-confirmed catalogue scope
+
+RD-8 qualifies the reusable components named in this brief. The existing
+record, table, approval, form, task action and signing sandbox share the
+signed renderer. The document viewer, tracked-text comparison and version
+history, process timeline, risk assessment, and five read-only explorer
+views join the same nested catalogue. Explorer views cover execution
+relationships, traces, artifact verification metadata, protocol activity
+and metrics. The publisher can compose these in JSON. Each view selects
+a corresponding authorized data slot supplied by the embedding workspace.
+
+Defer the other entries in the broader CATALOGUE.md inventory. Document
+editing, production signature providers and full document transactions
+belong with the document and application milestones. Domain-specific
+operational views belong with the network and travel milestone. The
+privileged explorer data plane and control actions remain in RD-15.
+Task inbox and embeddable workspace integration remain in RD-9. Remaining
+catalogue entries can ship with the applications that first exercise them.
+
 ## Device qualification
 
 The owner approved running iOS and Android device tests after RD-8 is

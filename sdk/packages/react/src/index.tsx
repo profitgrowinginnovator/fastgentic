@@ -172,3 +172,5 @@ export {
   FastgenticSignedPresentation,
   updateSignedPresentation,
 } from "./presentation.js";
+
+export type { PresentationSource } from "./presentation-sources.js";

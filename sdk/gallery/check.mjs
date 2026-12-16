@@ -26,6 +26,20 @@ try {
     await page.getByRole("cell", { name: "Request Bravo" }).waitFor();
     await pages.getByRole("button", { name: "Previous page" }).click();
     await page.getByRole("cell", { name: "Request Alpha" }).waitFor();
+    await page.getByRole("table", { name: "Conversation history" }).getByText("sample-thread").waitFor();
+    for (const title of [
+      "Request policy", "Delivery date comparison", "Review document versions", "Request progress",
+      "Delivery risk", "Review execution graph", "Review trace", "Release metadata",
+      "Protocol activity", "Review service metrics",
+    ]) {
+      await page.getByRole("region", { name: title, exact: true }).waitFor();
+    }
+    assert.equal(await page.locator("[aria-current=step]").innerText(), "Review\nCurrent");
+    const executions = page.getByRole("region", { name: "Review execution graph" });
+    await executions.getByLabel("Search executions").fill("unrelated");
+    await executions.getByText("No matching executions.", { exact: true }).waitFor();
+    await executions.getByLabel("Search executions").fill("");
+    await executions.getByRole("cell", { name: "sample-review", exact: true }).waitFor();
     assert.match(await page.locator("figure").ariaSnapshot(), /In review/);
     assert.equal(await page.getByRole("alert").count(), 1);
     await page.getByText("Review guidance", { exact: true }).click();
@@ -100,6 +114,15 @@ try {
     await editor.fill(JSON.stringify(draft));
     await page.getByRole("button", { name: "Apply JSON" }).click();
     await page.getByRole("heading", { name: "Edited workspace" }).waitFor();
+    draft.elements.policy.props.source = "risk";
+    await editor.fill(JSON.stringify(draft));
+    await page.getByRole("button", { name: "Apply JSON" }).click();
+    await page.getByText("Request policy unavailable.", { exact: true }).waitFor();
+    draft.elements.policy.props.source = "https://example.invalid/file";
+    await editor.fill(JSON.stringify(draft));
+    await page.getByRole("button", { name: "Apply JSON" }).click();
+    await page.getByText("This JSON is outside the supported catalogue.").waitFor();
+    draft.elements.policy.props.source = "policy";
     draft.elements.heading.type = "Script";
     await editor.fill(JSON.stringify(draft));
     await page.getByRole("button", { name: "Apply JSON" }).click();

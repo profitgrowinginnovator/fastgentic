@@ -277,3 +277,56 @@ Two consecutive gallery runs produced byte-identical screenshots at all
 eight viewport and theme combinations. The screenshot checkpoint runs
 before generating an ephemeral signing key. Signing and receipt
 tampering still run as separate checks in the same browser session.
+
+## Named catalogue expansion
+
+The owner asked to complete the components specified in RD-8 and defer the
+rest of CATALOGUE.md. The signed web catalogue now includes the existing
+document viewer, comparison and version history, process timeline, risk
+assessment, and the execution graph, trace, artifact, protocol and metrics
+views. The timeline's legacy entry point reuses the same stage markup as
+the nested view without a second JSON-render provider.
+
+A typed source slot from the host embedding supplies data. The schema
+allows bounded symbolic slot names and leaf nodes. It rejects arbitrary
+file paths, URLs, actions and children. The embedding must obtain data via
+the authorized application, execution or operator session. Each map is a
+least-privilege allowlist for the current view and principal. Replace it
+when the view, execution or session changes. Each kind validates its
+own payload again. A mismatched or missing source renders an unavailable
+message. Native shares the validator and offers a web fallback.
+
+The gallery runs all these views with synthetic data, including document
+changes, stage semantics, graph filtering, and source-slot rejection.
+All 63 SDK tests passed, including escape handling and missing or
+mismatched source slots. Workspace Clippy with warnings denied passed.
+Independent review checked the source-slot boundary and Native fallback.
+
+Chromium passed the desktop, tablet, mobile and compact gallery checks
+in both themes. Comparing two screenshot runs gave seven byte-identical
+images. The mobile dark replay changed 87 of 1,946,490 pixels (0.0045%),
+within the 0.01% criterion used for this run. Both image sets and the
+pixel counts are retained. The gallery checks keyboard focus, semantics,
+text contrast and horizontal reflow.
+
+The signed browser fixture used the new compiler schema to add a
+document viewer to the v2 JSON. A durable workflow step supplied its
+document text through the owner's authenticated terminal observation.
+Chromium displayed the exact text in the new view while the earlier
+review stayed pinned to v1. The same run passed paging, sandbox signing,
+replay rejection and disclosure state preservation. The first fixture
+run stopped one durable step early. The passing rerun resumed the new
+step and checked the final output.
+
+| Expanded run artifact | SHA-256 |
+|---|---|
+| Signed application v2 | `854d40e123778901b588c5e0fb5a1c2fd5f92064b4d75b7c27fa6c020e1d68ec` |
+| Browser bundle before and after activation | `b4e3cd088e995851577ec790842548a8a7232853b1c291090a6df2dae38654ae` |
+| Stylesheet before and after activation | `1f784713cbd69c1901cb6d6efa08dfae8dd642d085668569de5e87d0dc48414a` |
+
+Expanded gallery evidence is in `target/rd-3-recovery/rd8-expanded-gallery`,
+browser qualification and exact release digests are in
+`target/rd-3-recovery/rd8-expanded-live`, and runnable fixtures are in
+`target/rd-3-recovery/rd8-qualification/expanded` in the original workspace.
+Human visual review remains open. The agreed iOS and Android device
+qualification remains scheduled for GitHub testing.

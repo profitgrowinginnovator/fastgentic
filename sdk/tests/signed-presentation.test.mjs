@@ -162,3 +162,41 @@ test("action placement uses only gateway offers and rejects mismatched bindings"
   mismatched.elements.approve.on.press.action = "reject";
   assert.equal(updateSignedPresentation(mismatched), null);
 });
+
+test("sourced catalogue nodes accept only bounded slots with no actions or children", () => {
+  for (const type of [
+    "DocumentViewer", "DocumentComparison", "DocumentVersionHistory", "ProcessTimeline",
+    "RiskAssessment", "ExecutionGraph", "TraceTimeline", "ArtifactInspector",
+    "ProtocolInspector", "MetricsSummary",
+  ]) {
+    const node = { type, props: { title: "Authorized data", source: "workspace_slot" } };
+    const spec = current => ({ root: "entry", elements: { entry: current } });
+    assert.ok(updateSignedPresentation(spec(node)), type);
+    assert.equal(updateSignedPresentation(spec({ ...node, on: { press: { action: "approve" } } })), null);
+    assert.equal(updateSignedPresentation(spec({ ...node, children: ["entry"] })), null);
+    for (const source of ["constructor", "/tmp/document", "https://example.invalid/file"]) {
+      assert.equal(updateSignedPresentation(spec({ ...node, props: { ...node.props, source } })), null);
+    }
+  }
+});
+
+test("a sourced view renders only its authorized, matching slot as text", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const spec = {
+    root: "review",
+    elements: { review: { type: "DocumentViewer", props: { title: "Review document", source: "notes" } } },
+  };
+  const render = sources => renderToStaticMarkup(createElement(FastgenticSignedPresentation, { spec, sources }));
+  const mismatched = new Map([["notes", { kind: "RiskAssessment", data: { record: "private-risk" } }]]);
+  const anotherView = new Map([["other", { kind: "DocumentViewer", data: { text: "private-document" } }]]);
+  for (const sources of [undefined, mismatched, anotherView]) {
+    const html = render(sources);
+    assert.match(html, /Review document unavailable/);
+    assert.doesNotMatch(html, /private-risk|private-document/);
+  }
+  const valid = new Map([["notes", { kind: "DocumentViewer", data: { text: "<script>example</script>" } }]]);
+  assert.match(render(valid), /&lt;script&gt;example&lt;\/script&gt;/);
+  assert.doesNotMatch(render(valid), /<script>/);
+});

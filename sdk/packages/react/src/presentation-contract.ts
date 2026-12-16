@@ -76,6 +76,20 @@ export const pagedTable = z.strictObject({
 
 export type PagedTableProps = z.infer<typeof pagedTable>;
 
+export const sourcedPresentationKinds = [
+  "DocumentViewer", "DocumentComparison", "DocumentVersionHistory", "ProcessTimeline", "RiskAssessment",
+  "ExecutionGraph", "TraceTimeline", "ArtifactInspector", "ProtocolInspector", "MetricsSummary",
+] as const;
+export type SourcedPresentationKind = (typeof sourcedPresentationKinds)[number];
+
+const sourcedKinds: ReadonlySet<string> = new Set(sourcedPresentationKinds);
+const leafKinds: ReadonlySet<string> = new Set([
+  ...sourcedPresentationKinds, "Heading", "StatusBadge", "RecordTable", "PagedTable",
+  "ConversationTable", "BarChart", "KPI", "PresentationState", "ActionButton",
+]);
+
+const sourceProps = z.strictObject({ title: label, source: safeKey });
+
 const themeSchema = z.strictObject({
   mode: z.enum(["light", "dark", "system"]).optional(),
   accent: z.enum(["indigo", "teal"]).optional(),
@@ -121,6 +135,7 @@ const specSchema = z.strictObject({
         label,
         tone: z.enum(["neutral", "success", "warning", "danger"]).optional(),
       })),
+      ...sourcedPresentationKinds.map(kind => node(kind, sourceProps)),
     ]),
   ),
 });
@@ -155,7 +170,8 @@ export function updateSignedPresentation(
     visited.add(key);
     const element = elements[key];
     const descendants = element.children ?? [];
-    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "PagedTable", "ConversationTable", "BarChart", "KPI", "PresentationState", "ActionButton"].includes(element.type))
+    if ((descendants.length && leafKinds.has(element.type)) ||
+        (element.on && sourcedKinds.has(element.type)))
       return false;
     if (element.type === "ActionButton") {
       const press = element.on?.press;

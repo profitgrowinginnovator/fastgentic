@@ -1,3 +1,4 @@
+import { gallerySources, sourceElements, sourceKeys } from "./sources";
 import "@fastgentic/react/presentation.css";
 import "./gallery.css";
 import { SigningSandbox } from "./signing";
@@ -9,7 +10,10 @@ const workspace = {
   root: "workspace",
   catalogue: "fastgentic.presentation@1",
   elements: {
-    workspace: { type: "Stack", props: { gap: "spacious" }, children: ["heading", "summary", "records", "pages"] },
+    workspace: { type: "Stack", props: { gap: "spacious" }, children: ["heading", "summary", "records", "pages", "conversation", "documentTools"] },
+    ...sourceElements,
+    documentTools: { type: "Card", props: { title: "Documents and activity" }, children: sourceKeys },
+    conversation: { type: "ConversationTable", props: { title: "Conversation history" } },
     heading: { type: "Heading", props: { text: "Workspace" } },
     summary: { type: "Grid", props: { columns: 2 }, children: ["metric", "chart"] },
     metric: { type: "KPI", props: { label: "Open requests", value: "4", detail: "2 await a decision" } },
@@ -35,6 +39,22 @@ const workspace = {
       },
     },
     decision: { type: "ActionButton", props: { actionId: "approve", confirmation: "I reviewed the fixture" }, on: { press: { action: "approve" } } },
+  },
+};
+
+const conversationDigest = "c".repeat(64);
+const conversation = {
+  id: "sample-thread",
+  applicationDigest: conversationDigest,
+  sessionGeneration: "catalogue-fixture",
+  client: {
+    async conversation() {
+      return {
+        applicationDigest: conversationDigest, cursor: "sample-thread", more: false,
+        turns: [{ execution: "sample-thread", status: "completed" as const, revision: 2,
+          inputReference: "sample-thread:input", outputReference: "sample-thread:output" }],
+      };
+    },
   },
 };
 
@@ -102,6 +122,7 @@ function Gallery() {
         {specError && <p role="alert">{specError}</p>}
       </details>
       <FastgenticSignedPresentation spec={spec} theme={theme} pageSources={pageSources}
+        conversation={conversation} sources={gallerySources}
         actions={[{ id: "approve", label: "Try fixture approval", reference: revision.toString(16).padStart(64, "0") }]}
         onAction={async () => { setStatus("Fixture action received."); }} />
       {status && <p role="status">{status}</p>}

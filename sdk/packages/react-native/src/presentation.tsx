@@ -1,8 +1,15 @@
 import { Text, View } from "react-native";
 import { JSONUIProvider, Renderer, type ComponentRenderProps } from "@json-render/react-native";
-import { updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "@fastgentic/react/presentation-contract";
+import { updateSignedPresentation, sourcedPresentationKinds, type ChartProps, type FeedbackProps, type MetricProps } from "@fastgentic/react/presentation-contract";
+
+const sourcedFallbacks = Object.fromEntries(sourcedPresentationKinds.map(kind => [kind,
+  ({ element: { props } }: ComponentRenderProps<{ title: string }>) => (
+    <View><Text accessibilityRole="header">{props.title}</Text><Text>Open the web workspace to view details.</Text></View>
+  ),
+]));
 
 const registry = {
+  ...sourcedFallbacks,
   PagedTable: () => <Text>Open the web workspace to view record pages.</Text>,
   ConversationTable: () => <Text>Open the web workspace to view conversation history.</Text>,
   Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (

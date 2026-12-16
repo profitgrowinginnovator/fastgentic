@@ -1,3 +1,4 @@
+import { PresentationSourcesContext, sourcedRegistry, type PresentationSource } from "./presentation-sources.js";
 import { createContext, useContext, useRef, useState } from "react";
 import {
   JSONUIProvider,
@@ -142,6 +143,7 @@ function PagedTable({ element }: ComponentRenderProps<PagedTableProps>) {
 }
 
 const registry = {
+  ...sourcedRegistry,
   ConversationTable,
   PagedTable,
   Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (
@@ -216,6 +218,7 @@ export function FastgenticSignedPresentation({
   accent,
   conversation,
   pageSources,
+  sources,
 }: {
   spec: unknown;
   patches?: unknown;
@@ -224,6 +227,7 @@ export function FastgenticSignedPresentation({
   actions?: unknown;
   conversation?: ConversationBinding;
   pageSources?: ReadonlyMap<string, PageSource>;
+  sources?: ReadonlyMap<string, PresentationSource>;
   onAction?: (reference: string, text?: string) => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
@@ -285,7 +289,9 @@ export function FastgenticSignedPresentation({
           data-accent={accent ?? signedTheme?.accent ?? "indigo"}>
           <ConversationContext.Provider value={conversation}>
             <PageSourcesContext.Provider value={pageSources}>
-              <Renderer spec={view} registry={registry} />
+              <PresentationSourcesContext.Provider value={sources}>
+                <Renderer spec={view} registry={registry} />
+              </PresentationSourcesContext.Provider>
             </PageSourcesContext.Provider>
           </ConversationContext.Provider>
           {placed.size === 0 && [...issued.keys()].map((id) => (

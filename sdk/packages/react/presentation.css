@@ -137,3 +137,23 @@
   overflow-wrap: anywhere;
   font: inherit;
 }
+
+.fg-presentation .process-timeline {
+  display: grid;
+  gap: 0.375rem;
+  list-style: none;
+  padding: 0;
+}
+.fg-presentation .process-timeline li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 0.1875rem solid var(--fg-border);
+}
+.fg-presentation .process-timeline [aria-current="step"] {
+  border-inline-start-color: var(--fg-accent);
+  background: var(--fg-subtle);
+}
+.fg-presentation .process-timeline small { color: var(--fg-muted); }
