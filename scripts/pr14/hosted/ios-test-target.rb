@@ -28,9 +28,11 @@ dir = 'SignedSession'
 FileUtils.mkdir_p(dir)
 FileUtils.cp(ARGV.fetch(0), "#{dir}/session.swift")
 FileUtils.cp(ARGV.fetch(1), "#{dir}/session.txt")
+FileUtils.cp(ARGV.fetch(2), "#{dir}/catalogue.txt")
 group = project.main_group.new_group(dir, dir)
 test.source_build_phase.add_file_reference(group.new_file('session.swift'))
 test.resources_build_phase.add_file_reference(group.new_file('session.txt'))
+test.resources_build_phase.add_file_reference(group.new_file('catalogue.txt'))
 project.save
 scheme = Xcodeproj::XCScheme.new
 scheme.add_build_target(app)

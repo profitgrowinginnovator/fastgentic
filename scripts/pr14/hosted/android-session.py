@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--adb", default="adb")
 parser.add_argument("--token-file", type=Path, required=True)
+parser.add_argument("--catalogue-token-file", type=Path, required=True)
 parser.add_argument("--evidence", type=Path, required=True)
 args = parser.parse_args()
 args.evidence.mkdir(parents=True, exist_ok=True)
@@ -190,3 +191,29 @@ tap("Open secure workspace")
 wait("secure workspace fallback", lambda nodes: any(n.get("text") == "Workspace fallback requested" for n in nodes))
 capture("android-catalogue")
 print("Native catalogue rendered a nested fixture, exposed its direct action and sent signing to the workspace fallback", flush=True)
+
+catalogue_token = args.catalogue_token_file.read_text().strip()
+if not re.fullmatch("[a-f0-9]{64}", catalogue_token):
+    raise ValueError("expected the signed catalogue's ephemeral token")
+adb("reverse", "tcp:49415", "tcp:49415")
+tap("Return to starter")
+tap("Test signed handoff")
+tap("Signed catalogue credential")
+adb("shell", stdin=("input text " + catalogue_token + "\ninput keyevent 4\n").encode())
+tap("Open signed handoff")
+wait("signed incident presentation", lambda nodes: any(n.get("text") == "INC-1048 · Checkout timeouts" for n in nodes))
+for _ in range(5):
+    if controls(tree(), "Acknowledge handoff"):
+        break
+    display = adb("shell", "wm", "size").decode()
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", display)[-1])
+    adb("shell", "input", "swipe", str(width // 2), str(height * 3 // 4),
+        str(width // 2), str(height // 3), "300")
+tap("Acknowledge handoff")
+wait("offer redeemed", lambda nodes: all("acknowledge handoff" not in (
+    n.get("text", "").casefold(), n.get("content-desc", "").casefold()) for n in nodes))
+tap("Resume signed handoff")
+wait("signed handoff completed", lambda nodes: any(n.get("text") == "Signed handoff completed" for n in nodes))
+wait("durable decision", lambda nodes: any(n.get("text") == "approve" for n in nodes))
+capture("android-signed-catalogue")
+print("Native SDK redeemed the signed handoff and rendered the committed decision", flush=True)

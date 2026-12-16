@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FastgenticClient } from "@fastgentic/client";
+import { FastgenticClient, utf8ByteLength } from "@fastgentic/client";
+test("UTF-8 bounds support native runtimes without TextEncoder", () => {
+  const encoder = new TextEncoder();
+  for (const text of ["", "invoice", "£42", "中", "🧾", "\ud800", "\udc00"]) {
+    assert.equal(utf8ByteLength(text), encoder.encode(text).length);
+  }
+});
 const input = { threadId: "case", runId: "run", text: "edge-a" };
 const started = { type: "RUN_STARTED", threadId: "case", runId: "run" };
 const end = { ...started, type: "RUN_FINISHED" };

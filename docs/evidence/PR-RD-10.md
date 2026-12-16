@@ -80,3 +80,48 @@ The implementation reuses the signed presentation schema and renderer
 contracts. No business application or kernel ABI changed. The older
 federation resources remain because their existing workflows still use their
 specific action contracts.
+
+## Signed handoff follow-up
+
+The earlier [hosted run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49801040252)
+passed both simulator jobs on `affef12`. That run covered the synthetic
+catalogue controls and the separate signed starter journey.
+
+The new fixture derives a same-owner handoff from the RD-9 service desk
+definition. It runs a disposable signed application and SQLite provider on
+the checkout's SDK gateway. The REST check established durable acknowledgement,
+resume, cancellation and reconnect. A same-tenant observer and a foreign
+principal could neither obtain the offer nor redeem its reference. The
+owner's spent reference was rejected on a second submission.
+
+The connected native SDK browser regression exercised the actual native
+component's subscription and action handler with DOM-backed platform
+controls. The button redeemed a gateway-issued action and the component
+displayed the committed decision after resume. This test exercises the
+signed backend and SDK integration. Hosted iOS and Android now include a
+separate signed handoff screen for the actual native runtime check.
+The hosted screen takes an ephemeral credential from the test runner and
+uses the same incremental transport as the native starter.
+
+Run the local checks with the current compiler and qualified WASI P3 tools.
+Use a released base registry with the checkout's `flow-runtime` and
+`validate-records` guests. The fixture builder updates those two pins
+before compiling the application.
+
+```sh
+node scripts/pr14/hosted/signed-catalogue.mjs --build FIXTURE COMPILER BASE_REGISTRY RECORDS_GUEST_DIR
+node scripts/pr14/hosted/signed-catalogue.mjs WORKSPACE FIXTURE/application.wasm SQLITE_PROVIDER
+fastgentic sdk serve WORKSPACE --port 49415 --token-file WORKSPACE/token --principal-digests WORKSPACE/principals.json
+# Run the checks in a second terminal while the gateway is running.
+node scripts/pr14/hosted/signed-catalogue-check.mjs WORKSPACE http://127.0.0.1:49415
+node scripts/pr14/hosted/signed-native-browser-check.mjs WORKSPACE http://127.0.0.1:49415
+```
+
+The local application built by the hosted recipe had SHA-256
+`7a19afc7ed761763bb5b2e5d234365e497078b681603401317a1408b5381bf2d`.
+Both signed checks passed against that artifact. The SDK passed 67 tests,
+including a UTF-8 bounds regression for runtimes
+without a global encoder. The generated starter bundled locally for iOS
+and Android. The hosted preflight passed. RD-10 remains open for the new
+signed simulator cases and same-application durable action, cancellation
+and reconnect parity across MCP and A2A.

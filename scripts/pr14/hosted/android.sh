@@ -72,4 +72,4 @@ adb shell am start -W -n com.helloworld/.MainActivity
 wait_for_controls relaunched
 adb shell getprop ro.build.version.sdk | tee "$out/api.txt"
 
-python3 "$script/android-session.py" --token-file "$RUNNER_TEMP/mobile-token" --evidence "$out"
+python3 "$script/android-session.py" --token-file "$RUNNER_TEMP/mobile-token" --catalogue-token-file "$RUNNER_TEMP/signed-catalogue/token" --evidence "$out"

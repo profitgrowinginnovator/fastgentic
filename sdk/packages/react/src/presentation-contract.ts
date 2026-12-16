@@ -1,3 +1,4 @@
+import { utf8ByteLength } from "@fastgentic/client";
 import { applySpecPatch, validateSpec, type Spec } from "@json-render/core";
 import { z } from "zod";
 
@@ -180,7 +181,7 @@ export function updateSignedPresentation(
   const { root, elements } = parsed.data;
   if (
     Object.keys(elements).length > 128 ||
-    new TextEncoder().encode(JSON.stringify(parsed.data)).length > 65536
+    utf8ByteLength(JSON.stringify(parsed.data)) > 65536
   )
     return null;
   const visited = new Set<string>();
@@ -228,7 +229,7 @@ export function updateSignedPresentation(
     if (!text && !detail && !table) return null;
     current = applySpecPatch(current, patch);
   }
-  return new TextEncoder().encode(JSON.stringify(current)).length <= 65536 &&
+  return utf8ByteLength(JSON.stringify(current)) <= 65536 &&
     specSchema.safeParse(current).success &&
     validateSpec(current, { checkOrphans: true }).valid
     ? current

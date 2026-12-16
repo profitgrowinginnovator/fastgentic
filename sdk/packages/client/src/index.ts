@@ -1,3 +1,6 @@
+import { utf8ByteLength } from "./utf8.js";
+export { utf8ByteLength } from "./utf8.js";
+
 import { inspectEffects, type EffectInspection } from "./inspection.js";
 // Wire shapes accepted by the signed Fastgentic AG-UI adapter.
 export type AgentEvent =
@@ -53,7 +56,7 @@ function parseEvent(line: string): AgentEvent {
         const fields = Object.entries(e.snapshot);
         if (
           fields.length > 32 ||
-          new TextEncoder().encode(JSON.stringify(e.snapshot)).length > 8192
+          utf8ByteLength(JSON.stringify(e.snapshot)) > 8192
         )
           break;
         const snapshot: Record<string, string | number | boolean | null> = {};
@@ -66,7 +69,7 @@ function parseEvent(line: string): AgentEvent {
               typeof value === "boolean" ||
               (typeof value === "number" && Number.isFinite(value)) ||
               (typeof value === "string" &&
-                new TextEncoder().encode(value).length <= 2048)
+                utf8ByteLength(value) <= 2048)
             )
           )
             throw new FastgenticError("Invalid AG-UI snapshot field");
@@ -208,7 +211,7 @@ function parsePresentation(value: unknown, execution: string) {
             typeof patch.path === "string" &&
             patch.path.length <= 128 &&
             typeof patch.value === "string" &&
-            new TextEncoder().encode(patch.value).length <= 2000,
+            utf8ByteLength(patch.value) <= 2000,
         )))
   )
     throw new FastgenticError("Invalid execution presentation patch");
@@ -1141,7 +1144,7 @@ export class FastgenticClient {
       !(
         value.findings === null ||
         (typeof value.findings === "string" &&
-          new TextEncoder().encode(value.findings).length <= 2048)
+          utf8ByteLength(value.findings) <= 2048)
       )
     )
       throw new FastgenticError("Invalid review response");
@@ -1163,7 +1166,7 @@ export class FastgenticClient {
       revision < 0 ||
       !/^[a-f0-9]{64}$/.test(original) ||
       !findings ||
-      new TextEncoder().encode(findings).length > 2048
+      utf8ByteLength(findings) > 2048
     )
       throw new FastgenticError("Invalid review draft");
     if (requestId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
@@ -1176,7 +1179,7 @@ export class FastgenticClient {
           (q) =>
             typeof q !== "string" ||
             !q.trim() ||
-            new TextEncoder().encode(q).length > 512,
+            utf8ByteLength(q) > 512,
         ))
     )
       throw new FastgenticError("Invalid review enquiries");
@@ -1245,7 +1248,7 @@ export class FastgenticClient {
       !/^[a-f0-9]{64}$/.test(review.reviewed) ||
       review.reviewed === original ||
       typeof review.findings !== "string" ||
-      new TextEncoder().encode(review.findings).length > 8192 ||
+      utf8ByteLength(review.findings) > 8192 ||
       (review.outstanding_enquiries !== undefined &&
         (!Array.isArray(review.outstanding_enquiries) ||
           review.outstanding_enquiries.length > 16 ||
@@ -1253,7 +1256,7 @@ export class FastgenticClient {
             (q: unknown) =>
               typeof q !== "string" ||
               !q.trim() ||
-              new TextEncoder().encode(q).length > 512,
+              utf8ByteLength(q) > 512,
           ))) ||
       typeof review.reviewer !== "string" ||
       !review.reviewer
@@ -1435,7 +1438,7 @@ export class FastgenticClient {
     idempotencyKey?: string,
   ): Promise<unknown> {
     const body = JSON.stringify(payload);
-    if (body === undefined || new TextEncoder().encode(body).length > 65536)
+    if (body === undefined || utf8ByteLength(body) > 65536)
       throw new FastgenticError("Input outside execution limits");
     const controller = new AbortController(),
       abort = () => controller.abort();
@@ -1517,7 +1520,7 @@ export class FastgenticClient {
       [input.runId, 128],
       [input.text, 512],
     ] as const)
-      if (!value || new TextEncoder().encode(value).length > limit)
+      if (!value || utf8ByteLength(value) > limit)
         throw new FastgenticError("Input outside adapter limits");
     const controller = new AbortController();
     const abort = () => controller.abort();

@@ -28,7 +28,7 @@ xcrun simctl boot "$device"
 trap 'xcrun simctl shutdown "$device" || true' EXIT
 xcrun simctl bootstatus "$device" -b
 xcrun simctl addmedia "$device" "$script/document.png"
-ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token"
+ruby "$script/ios-test-target.rb" "$script/session.swift" "$RUNNER_TEMP/mobile-token" "$RUNNER_TEMP/signed-catalogue/token"
 pod install
 build="$RUNNER_TEMP/fg-derived"
 if [[ "$scope" = full || "$scope" = ios ]]; then
@@ -96,6 +96,7 @@ if [[ "$scope" = ios-recovery ]]; then exit 0; fi
 # Both UI features must pass. Preserve independent receipts if either fails.
 failed=0
 run_session catalogue-ios testSharedCatalogue || failed=1
+run_session signed-catalogue-ios testSignedCatalogue || failed=1
 run_session onboarding-ios testOnboardingConsent || failed=1
 run_session picker-ios testDocumentPicker || failed=1
 exit "$failed"
