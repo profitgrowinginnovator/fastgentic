@@ -71,9 +71,9 @@ not establish a signed action from the new native renderer.
 
 The SDK suite passed all 66 tests. Metro 0.87.3 bundled the generated hosted
 starter with the pinned React Native 0.88.2 template for iOS and Android.
-The hosted harness syntax check passed. Simulator execution, cross-protocol durable action, cancellation and
-reconnect parity on the same application, and full native signed action
-qualification remain open. Prior local evidence covers the signed web
+The hosted harness syntax check passed. At that stage the signed native
+and cross-protocol lifecycle checks were still open. The follow-up sections
+record the subsequent results. Prior local evidence covers the signed web
 journey and its cancellation and reconnect behavior under RD-9.
 
 The implementation reuses the signed presentation schema and renderer
@@ -126,5 +126,39 @@ Both signed checks passed against that artifact. The SDK passed 67 tests,
 including a UTF-8 bounds regression for runtimes
 without a global encoder. The generated starter bundled locally for iOS
 and Android. The hosted preflight passed. RD-10 remains open for the new
-signed simulator cases and same-application durable action, cancellation
-and reconnect parity across MCP and A2A.
+signed simulator cases and the durable MCP task projection described below.
+
+## Protocol follow-up
+
+The independent A2A client submitted the signed service desk handoff as a
+delegated task. A fresh listener reopened the waiting task by its opaque ID.
+The read-only role could not cancel it. The control role cancelled it, and
+another fresh read returned the same ID and terminal cancellation state.
+A second task used the same signed application. The authorized SDK gateway
+redeemed its signed acknowledgement and resumed it. A new A2A connection
+read the completed task and its committed decision under the original task
+and context references. Run this check with
+`node examples/federation/signed-handoff-task-check.mjs APPLICATION LOCAL SQLITE`
+and the history-enabled SQLite guest.
+The adapter used the released host
+`96841c9d297e748fec1af5afc7dc53c9ab0ab72e4cfccf4f21d9ad5029a57627`.
+The checkout's debug host attempt exceeded a 180-second cold-start budget.
+
+The retained MCP browser regression passed with the rebuilt P3 adapter.
+It confirmed the legacy UI resource, rejected stale session actions,
+interrupted an in-flight RPC through the authenticated cancellation
+notification, and reused the session after a disconnected response.
+The four-protocol read-only parity test also passed against the updated
+adapter. MCP now rejects task-augmented calls before invoking a tool when
+the server has not advertised task support. Both UI-capable and plain MCP
+clients verified the rejection and then successfully made an ordinary
+call. Follow-up composed infrastructure SHA-256
+`5fb2159b36d99171d20d2d50b55eb1aee6187f6c135cde7f5c56ffc43f1e1f5c`.
+
+MCP request cancellation protects an in-flight RPC. RD-10 still needs
+a durable MCP task projection with scoped lookup, cancellation and result
+retrieval across sessions. It must reuse the host-issued execution identity
+and existing action redemption checks. The MCP 2025-11-25 task extension
+is experimental. This milestone claims ordinary MCP calls, fallback and
+request cancellation at the qualified boundary.
+[Protocol task specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks)
