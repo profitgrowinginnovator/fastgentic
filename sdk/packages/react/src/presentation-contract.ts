@@ -39,6 +39,19 @@ const actionButton = z.strictObject({
 });
 export type ActionButtonProps = z.infer<typeof actionButton>;
 
+export const presentationActionSchema = z.array(z.strictObject({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+  label: z.string().min(1).max(120),
+  reference: z.string().regex(/^[0-9a-f]{64}$/),
+  sandbox_document: z.string().min(1).max(4096).optional(),
+  text_input: z.strictObject({
+    name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    label: z.string().min(1).max(120),
+    max_length: z.number().int().min(1).max(512),
+  }).optional(),
+})).max(32);
+export type OfferedAction = z.infer<typeof presentationActionSchema>[number];
+
 const gap = z.enum(["compact", "regular", "spacious"]).optional();
 const table = z.strictObject({
   title: label,

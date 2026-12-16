@@ -63,6 +63,26 @@ final class SignedSession: XCTestCase {
         app.terminate()
     }
 
+    func testSharedCatalogue() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let catalogue = app.buttons["Test catalogue"]
+        XCTAssertTrue(catalogue.waitForExistence(timeout: 45))
+        catalogue.tap()
+        XCTAssertTrue(app.staticTexts["Review details"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Synthetic fixture"].exists)
+        XCTAssertFalse(app.buttons["Sign fixture"].exists)
+        app.buttons["Confirm fixture"].tap()
+        XCTAssertTrue(app.staticTexts["Fixture action received"].exists)
+        app.buttons["Open secure workspace"].tap()
+        XCTAssertTrue(app.staticTexts["Workspace fallback requested"].exists)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "catalogue-ios"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.terminate()
+    }
+
     func testDocumentPicker() throws {
         let app = XCUIApplication()
         app.launch()

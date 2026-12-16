@@ -1,0 +1,82 @@
+# RD-10 local qualification
+
+## Signed protocol slice
+
+The test fixture is a JSON-defined read-only flow compiled and signed for the
+run. The same application digest returned its result through REST, AG-UI SSE,
+A2A JSON-RPC and MCP Streamable HTTP. The clients called the signed capability
+through the existing Fastgentic gateway and WASI P3 adapters. The fixture used
+isolated loopback adapter activations under signed scopes. These activations
+do not qualify a hosted multi-principal deployment.
+
+- The A2A 1.0 request used `@a2a-js/sdk` 1.3.0. The listener rejected a 0.3
+  version header. The protocol result followed the same read-only capability as
+  REST and AG-UI.
+- The MCP 2025-11-25 clients used `@modelcontextprotocol/sdk` 1.32.2. Both read
+  the authorized output. The MCP Apps client received a resource and verified
+  its embedded script and stylesheet hashes. The plain client received the
+  structured and text result without a UI resource.
+- Outbound MCP passed the existing peer test with the official Python MCP
+  SDK 1.26.0. The signed P3 guest opened the scoped loopback peer, called its
+  echo tool and closed the session.
+- The generic frame used the shared JSON-render tree and stylesheet. Chromium
+  rendered two synthetic nested trees and rejected a malformed tree inside a
+  sandboxed iframe. These tree inputs exercised the renderer and were supplied
+  by a synthetic parent. The signed live parity tool was a read-only result
+  fixture. It did not supply a live presentation tree or perform an action.
+- Independent local review of `d6ca010` found no blocker in the read-only
+  frame, its negotiation or its fallback. The legacy federation resource
+  contract is preserved. The legacy price and date browser journeys were
+  not rerun in this qualification.
+
+| Final protocol fixture artifact | Identity |
+| --- | --- |
+| Compiled application SHA-256 | `0ed810b0fdb410fe63f03b6a8e6a63cf1c904faea88b1d965fc9c7ca283f30d0` |
+| Native host SHA-256 | `e56b1ed363f8dcdf3f4d02e76820195c25cb9f549ace6cc919fcc6acb1166657` |
+| Composed infrastructure SHA-256 | `a36fe7e592cd8211ca37e0fc1022ef62d1e2dff7aeee2290565312168952488b` |
+| MCP Apps script integrity | `85P00WqdbLhrFImonJ5jHyRZZt1AH04ETfngWqoEMzI=` |
+| Shared stylesheet integrity | `KKBppQi1uGPuhbAtRuXiW6JKSn3craNrJZ3ITRKfr/A=` |
+
+Run `node examples/federation/protocol-parity-check.mjs APPLICATION LOCAL SQLITE`
+with the fixture built from `examples/federation/fixtures/protocol-parity.json`
+and the local guest built with `protocol-adapters` and
+`FASTGENTIC_CATALOGUE_SCRIPT` pointing to the SDK catalogue bundle. The test
+requires the repository's compiler, host and CLI plus `WASM_TOOLS` and `WAC`.
+The test generates ephemeral signing keys and bearer credentials in a temporary
+directory and cleans them up. Run the browser regression with
+`node examples/federation/catalogue-tree-check.mjs`. The SDK and federation
+dependencies use their lockfiles and the tests above ran with Node 24.18.0.
+
+An early A2A harness request omitted its negotiated version header. The fixed
+harness supplied version 1.0 using the independent client. The MCP fixture
+initially lacked the adapter's required string bounds. The passing fixture
+declares them.
+
+## React Native candidate
+
+The connected native renderer observes authorized execution pages through the
+shared client. It renders simple actions using server-issued references and
+offers the host's secure workspace callback for editors, signing and actions
+that require extra input or confirmation. Switching the client, execution
+or host-provided session key clears the view and aborts the active observation and action requests.
+The caller's authentication callback and secure workspace remain the trust
+boundaries for navigation and authority.
+
+The hosted starter now includes a test-only screen that exercises the same
+native renderer with a nested tree, a direct fixture action and a workspace
+fallback in the iOS and Android test scripts. This screen uses synthetic
+references. The separate existing native journey still uses its signed
+backend for authentication, invocation and recovery. The hosted test does
+not establish a signed action from the new native renderer.
+
+The SDK suite passed all 66 tests. Metro 0.87.3 bundled the generated hosted
+starter with the pinned React Native 0.88.2 template for iOS and Android.
+The hosted harness syntax check passed. Simulator execution, cross-protocol durable action, cancellation and
+reconnect parity on the same application, and full native signed action
+qualification remain open. Prior local evidence covers the signed web
+journey and its cancellation and reconnect behavior under RD-9.
+
+The implementation reuses the signed presentation schema and renderer
+contracts. No business application or kernel ABI changed. The older
+federation resources remain because their existing workflows still use their
+specific action contracts.

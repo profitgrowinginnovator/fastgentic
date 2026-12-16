@@ -95,6 +95,7 @@ python3 "$script/recovery.py" verify "$out"
 if [[ "$scope" = ios-recovery ]]; then exit 0; fi
 # Both UI features must pass. Preserve independent receipts if either fails.
 failed=0
+run_session catalogue-ios testSharedCatalogue || failed=1
 run_session onboarding-ios testOnboardingConsent || failed=1
 run_session picker-ios testDocumentPicker || failed=1
 exit "$failed"

@@ -180,3 +180,13 @@ wait("signed onboarding accepted consent", lambda nodes: any(
     "awaiting_identity_check" in n.get("text", "") for n in nodes))
 capture("android-onboarding")
 print("Native host navigation opened the shared signed onboarding flow and recorded consent", flush=True)
+
+tap("Test catalogue")
+wait("shared catalogue details", lambda nodes: any(n.get("text") == "Review details" for n in nodes))
+assert not controls(tree(), "Sign fixture")
+tap("Confirm fixture")
+wait("scoped fixture action", lambda nodes: any(n.get("text") == "Fixture action received" for n in nodes))
+tap("Open secure workspace")
+wait("secure workspace fallback", lambda nodes: any(n.get("text") == "Workspace fallback requested" for n in nodes))
+capture("android-catalogue")
+print("Native catalogue rendered a nested fixture, exposed its direct action and sent signing to the workspace fallback", flush=True)

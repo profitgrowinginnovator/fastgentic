@@ -5,26 +5,13 @@ import {
   Renderer,
   type ComponentRenderProps,
 } from "@json-render/react";
-import { z } from "zod";
 import { recordDetailRegistry } from "./records.js";
 import type { FastgenticClient } from "@fastgentic/client";
 import { FastgenticConversationTable, FastgenticPagedRecordTable, recordTableRegistry } from "./table.js";
 
-import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps, type PagedTableProps, type ActionButtonProps } from "./presentation-contract.js";
+import { presentationActionSchema, type OfferedAction, signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps, type PagedTableProps, type ActionButtonProps } from "./presentation-contract.js";
 export { updateSignedPresentation } from "./presentation-contract.js";
 
-const actionSchema = z.array(z.strictObject({
-  id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
-  label: z.string().min(1).max(120),
-  reference: z.string().regex(/^[0-9a-f]{64}$/),
-  sandbox_document: z.string().min(1).max(4096).optional(),
-  text_input: z.strictObject({
-    name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
-    label: z.string().min(1).max(120),
-    max_length: z.number().int().min(1).max(512),
-  }).optional(),
-})).max(32);
-type OfferedAction = z.infer<typeof actionSchema>[number];
 type ActionControls = {
   offered: Map<string, OfferedAction>;
   disabled: (reference: string) => boolean;
@@ -231,7 +218,7 @@ export function FastgenticSignedPresentation({
   const submitted = useRef(new Set<string>());
   const active = useRef(false);
   const [failed, setFailed] = useState(false);
-  const offered = actionSchema.safeParse(actions ?? []);
+  const offered = presentationActionSchema.safeParse(actions ?? []);
   const view = updateSignedPresentation(spec, patches);
   if (!view) return <p role="alert">Unsupported presentation.</p>;
   const signedTheme = signedPresentationTheme(spec);
