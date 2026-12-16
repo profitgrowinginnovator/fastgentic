@@ -363,6 +363,23 @@ try {
       } = await pair.client.listTools();
       assert.equal(discovered.name, "check");
       assert.equal(Boolean(discovered._meta?.ui), ui);
+      const unsupportedTask = await fetch(url, {
+        method: "POST",
+        headers: {
+          ...headers(token),
+          Accept: "application/json, text/event-stream",
+          "MCP-Session-Id": pair.transport.sessionId,
+          "MCP-Protocol-Version": "2025-11-25",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: "unsupported-task",
+          method: "tools/call",
+          params: { name: "check", arguments: input, task: { ttl: 60_000 } },
+        }),
+      });
+      assert.equal(unsupportedTask.status, 200);
+      assert.equal((await unsupportedTask.json()).error.code, -32601);
       assert.deepEqual(
         (await pair.client.callTool({ name: "check", arguments: input }))
           .structuredContent,

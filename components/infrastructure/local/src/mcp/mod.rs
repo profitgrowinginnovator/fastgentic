@@ -197,6 +197,9 @@ async fn request(
             )
         }
         "tools/call" => {
+            if p.get("task").is_some() {
+                return Err((-32601, "Task-augmented tool calls are unavailable"));
+            }
             let t = visible()
                 .find(|t| p["name"] == t.name())
                 .ok_or((-32602, "Tool unavailable"))?;
@@ -406,7 +409,7 @@ pub async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> 
             let _ = response(&mut stream, 400, &[], None, false);
             continue;
         }
-        let sse = method == "tools/call";
+        let sse = method == "tools/call" && msg["params"].get("task").is_none();
         let result = if sse {
             // A disconnect alone never cancels an accepted request.
             let _ = write!(
