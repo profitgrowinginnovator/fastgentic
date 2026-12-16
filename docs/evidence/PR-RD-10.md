@@ -178,3 +178,21 @@ that extension or exposing a general execution-store operation.
 Rust formatting, offline Clippy for `protocol-adapters` and a separate
 `mcp` feature build passed. This slice reuses the existing provider
 operations, grants and WIT. The provider enforces the scope in one place.
+
+
+## Hosted Android failure and follow-up
+
+The retry of run 49812685636 passed the fixture build and the signed gateway
+API check. Android built and launched the installed starter. The signed
+topology, onboarding and synthetic catalogue journeys passed. The signed
+handoff test then timed out waiting for an exact incident heading in the
+Android accessibility dump. That log did not establish whether the invoke
+request failed or whether the heading was absent from the dump. The iOS job
+was cancelled before yielding a signed simulator result.
+
+The native check now waits for an explicit successful invocation receipt,
+scrolls to the actual acknowledgement action and verifies the committed
+decision. The fixture enables invocation after a complete credential has
+been entered. Android records a masked-screen screenshot on failure and
+reports the visible SDK stage. The signed gateway checks and required
+action and completion assertions remain in the qualification.

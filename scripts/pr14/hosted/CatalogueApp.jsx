@@ -52,7 +52,7 @@ const actions = [
   },
 ];
 
-function SignedHandoff({ sessionKey }) {
+function SignedHandoff({ sessionKey, credentialReady }) {
   const client = useFastgentic();
   const [execution, setExecution] = useState();
   const [status, setStatus] = useState("");
@@ -66,8 +66,11 @@ function SignedHandoff({ sessionKey }) {
       });
       setExecution(record.execution);
       setStatus("");
-    } catch {
-      setStatus("Could not open signed handoff");
+    } catch (error) {
+      const code = Number.isInteger(error?.status)
+        ? ` (HTTP ${error.status})`
+        : "";
+      setStatus("Could not open signed handoff" + code);
     }
   }
   async function resume() {
@@ -89,6 +92,9 @@ function SignedHandoff({ sessionKey }) {
   }
   return (
     <View>
+      <Text accessibilityLiveRegion="polite">
+        {execution ? "Signed handoff opened" : status}
+      </Text>
       {execution ? (
         <>
           <FastgenticExecutionPresentation
@@ -96,11 +102,15 @@ function SignedHandoff({ sessionKey }) {
             sessionKey={sessionKey}
           />
           <Button title="Resume signed handoff" onPress={() => void resume()} />
+          <Text accessibilityLiveRegion="polite">{status}</Text>
         </>
       ) : (
-        <Button title="Open signed handoff" onPress={() => void invoke()} />
+        <Button
+          title="Open signed handoff"
+          disabled={!credentialReady || status === "Opening handoff…"}
+          onPress={() => void invoke()}
+        />
       )}
-      <Text accessibilityLiveRegion="polite">{status}</Text>
     </View>
   );
 }
@@ -113,6 +123,8 @@ function SignedCatalogue() {
       <TextInput
         accessibilityLabel="Signed catalogue credential"
         autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="off"
         secureTextEntry
         value={token}
         onChangeText={(value) => {
@@ -126,7 +138,11 @@ function SignedCatalogue() {
         allowLocalHttp
         getAccessToken={async () => token}
       >
-        <SignedHandoff key={generation} sessionKey={String(generation)} />
+        <SignedHandoff
+          key={generation}
+          sessionKey={String(generation)}
+          credentialReady={/^[a-f0-9]{64}$/.test(token)}
+        />
       </FastgenticProvider>
     </>
   );

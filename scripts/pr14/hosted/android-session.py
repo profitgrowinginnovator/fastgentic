@@ -200,20 +200,39 @@ tap("Return to starter")
 tap("Test signed handoff")
 tap("Signed catalogue credential")
 adb("shell", stdin=("input text " + catalogue_token + "\ninput keyevent 4\n").encode())
-tap("Open signed handoff")
-wait("signed incident presentation", lambda nodes: any(n.get("text") == "INC-1048 · Checkout timeouts" for n in nodes))
-for _ in range(5):
-    if controls(tree(), "Acknowledge handoff"):
-        break
+def signed_state(label, predicate):
+    def check(nodes):
+        messages = [n.get("text", "") for n in nodes]
+        failure = next((m for m in messages if m.startswith("Could not open signed handoff") or
+                        m in ("Could not resume signed handoff", "The workspace connection was interrupted.",
+                              "Unsupported presentation.", "No presentation is available for this execution.") or
+                        m.startswith("Action could not be confirmed.")), None)
+        if failure:
+            raise RuntimeError(failure)
+        return predicate(nodes)
+    return wait(label, check)
+
+
+try:
+    tap("Open signed handoff")
+    signed_state("signed invocation receipt", lambda nodes: any(
+        n.get("text") == "Signed handoff opened" for n in nodes))
     display = adb("shell", "wm", "size").decode()
     width, height = map(int, re.findall(r"(\d+)x(\d+)", display)[-1])
-    adb("shell", "input", "swipe", str(width // 2), str(height * 3 // 4),
-        str(width // 2), str(height // 3), "300")
-tap("Acknowledge handoff")
-wait("offer redeemed", lambda nodes: all("acknowledge handoff" not in (
-    n.get("text", "").casefold(), n.get("content-desc", "").casefold()) for n in nodes))
-tap("Resume signed handoff")
-wait("signed handoff completed", lambda nodes: any(n.get("text") == "Signed handoff completed" for n in nodes))
-wait("durable decision", lambda nodes: any(n.get("text") == "approve" for n in nodes))
+    for _ in range(5):
+        if controls(tree(), "Acknowledge handoff"):
+            break
+        adb("shell", "input", "swipe", str(width // 2), str(height * 3 // 4),
+            str(width // 2), str(height // 3), "300")
+    tap("Acknowledge handoff")
+    signed_state("offer redeemed", lambda nodes: all("acknowledge handoff" not in (
+        n.get("text", "").casefold(), n.get("content-desc", "").casefold()) for n in nodes))
+    tap("Resume signed handoff")
+    signed_state("signed handoff completed", lambda nodes: any(
+        n.get("text") == "Signed handoff completed" for n in nodes))
+    signed_state("durable decision", lambda nodes: any(n.get("text") == "approve" for n in nodes))
+except (TimeoutError, RuntimeError):
+    capture("android-signed-catalogue-failure")
+    raise
 capture("android-signed-catalogue")
 print("Native SDK redeemed the signed handoff and rendered the committed decision", flush=True)

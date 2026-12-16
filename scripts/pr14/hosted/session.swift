@@ -75,10 +75,13 @@ final class SignedSession: XCTestCase {
         let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         field.tap()
         field.typeText(token + "\n")
-        app.buttons["Open signed handoff"].tap()
+        let open = app.buttons["Open signed handoff"]
+        XCTAssertTrue(open.isEnabled)
+        open.tap()
+        XCTAssertTrue(app.staticTexts["Signed handoff opened"].waitForExistence(timeout: 150))
         let acknowledge = app.buttons["Acknowledge handoff"]
-        XCTAssertTrue(acknowledge.waitForExistence(timeout: 150))
         for _ in 0..<5 where !acknowledge.isHittable { app.swipeUp() }
+        XCTAssertTrue(acknowledge.waitForExistence(timeout: 30))
         acknowledge.tap()
         let redeemed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: acknowledge)
         XCTAssertEqual(XCTWaiter.wait(for: [redeemed], timeout: 60), .completed)
