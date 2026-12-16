@@ -279,6 +279,34 @@ export class FastgenticClient {
       idempotencyKey,
     );
   }
+  /** Store a small attachment through an explicitly authorized artifact capability. */
+  async putAttachment(
+    source: { application: string; capability: string },
+    file: File,
+    signal?: AbortSignal,
+  ): Promise<{ reference: string; name: string }> {
+    if (signal?.aborted || file.size < 1 || file.size > 2048 ||
+        !file.name.trim() || file.name.length > 256 || /[\x00-\x1f\x7f]/.test(file.name))
+      throw new FastgenticError("Invalid attachment");
+    const bytes = await file.arrayBuffer();
+    const hex = (value: ArrayBuffer) => Array.from(new Uint8Array(value), byte =>
+      byte.toString(16).padStart(2, "0")).join("");
+    const expected = hex(await crypto.subtle.digest("SHA-256", bytes));
+    let result = await this.invoke({
+      ...source,
+      input: { data_hex: hex(bytes) },
+      idempotencyKey: "attachment-" + expected,
+    }, signal);
+    for (let step = 0; result.status === "runnable" && step < 4; step++) {
+      result = await this.resume(result.execution, signal, result.revision);
+    }
+    if (result.status !== "completed" || result.output_json === null)
+      throw new FastgenticError("Attachment storage did not complete");
+    const receipt: unknown = JSON.parse(result.output_json);
+    if (!record(receipt) || receipt.digest !== expected || receipt.bytes !== bytes.byteLength)
+      throw new FastgenticError("Attachment receipt mismatch");
+    return { reference: expected, name: file.name };
+  }
   async recordPage(
     source: { application: string; capability: string; applicationDigest: string },
     after: number,

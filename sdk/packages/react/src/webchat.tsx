@@ -65,7 +65,7 @@ function WebchatSession({
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<{ key: string; input: unknown; message: Message }>();
-  const [localInputs, setLocalInputs] = useState<Record<string, string>>({});
+  const [localInputs, setLocalInputs] = useState<Record<string, Message>>({});
   const [readVersion, setReadVersion] = useState(0);
   const [pageError, setPageError] = useState(false);
   const [messageError, setMessageError] = useState("");
@@ -173,7 +173,7 @@ function WebchatSession({
       const result = await client.submitTurn(thread.id, thread.alias, command.key, command.input, lifetime.signal);
       if (lifetime.signal.aborted) return;
       setLocalInputs(previous => Object.fromEntries(
-        [...Object.entries(previous), [result.execution, command.message.text || command.message.attachment?.name || ""]].slice(-32),
+        [...Object.entries(previous), [result.execution, command.message]].slice(-32),
       ));
       setDraft("");
       setAttached(undefined);
@@ -217,7 +217,9 @@ function WebchatSession({
   const state = current?.state;
   const presentation = current?.presentation;
   const hasPresentation = presentation && updateSignedPresentation(presentation.spec, presentation.patches);
-  const input = current && (localInputs[selected] ?? current.input);
+  const localInput = current && localInputs[selected];
+  const input = localInput?.text || current?.input;
+  const attachmentName = localInput?.attachment?.name;
   const output = textMessage(state?.output_json ?? null, readReply);
   const previousTurns = !disconnected && earlier && earlier.page === page && earlier.selected === selected
     ? earlier.turns : [];
@@ -287,7 +289,9 @@ function WebchatSession({
               {turn.input && <div className="turn user-turn"><span className="speaker">You</span><div className="bubble">{turn.input}</div></div>}
               {turn.output && <div className="turn assistant-turn"><span className="speaker">Fastgentic</span><p>{turn.output}</p></div>}
             </div>)}
-            {input && <div className="turn user-turn"><span className="speaker">You</span><div className="bubble">{input}</div></div>}
+            {(input || attachmentName) && <div className="turn user-turn"><span className="speaker">You</span>
+              <div className="bubble">{input}{attachmentName && <span className="file-chip">{attachmentName}</span>}</div>
+            </div>}
             <div className="turn assistant-turn">
               {hasPresentation && <FastgenticSignedPresentation theme={theme} accent={accent}
                 spec={presentation.spec} patches={presentation.patches} actions={actions}
@@ -310,6 +314,7 @@ function WebchatSession({
         <footer className="composer-footer">
           <div className="composer-area">
             {messageError && <p role="alert" className="connection-notice">{messageError}</p>}
+            {uploading && <p role="status" className="connection-notice">Uploading attachment…</p>}
             <form className="composer" aria-label="Message composer" onSubmit={event => { event.preventDefault(); void send(); }}>
               {attachment && <input ref={fileInput} type="file" hidden onChange={event => {
                 const file = event.currentTarget.files?.[0];

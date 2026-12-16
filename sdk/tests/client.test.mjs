@@ -511,3 +511,29 @@ test("a terminal snapshot does not stop observation before the journal catches u
   assert.equal(pages.length, 2);
   assert.equal(pages[1].events[0].id, id);
 });
+
+test("small attachment uploads bind the receipt to the selected bytes", async () => {
+  const file = new File(["abc"], "review.txt");
+  const digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+  const source = { application: "files", capability: "put" };
+  let bytes = 3;
+  let calls = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch: async (url, init) => {
+      calls++;
+      assert.equal(url.pathname, "/invoke/files.put");
+      assert.deepEqual(JSON.parse(init.body), { data_hex: "616263" });
+      return Response.json({
+        execution: "attachment", status: "completed", revision: 1,
+        subscription: null, failure: null, output_json: JSON.stringify({ digest, bytes }),
+      });
+    },
+  });
+  assert.deepEqual(await client.putAttachment(source, file), { reference: digest, name: file.name });
+  bytes = 2;
+  await assert.rejects(client.putAttachment(source, file), /Attachment receipt mismatch/);
+  await assert.rejects(client.putAttachment(source, new File([new Uint8Array(2049)], "large.txt")), /Invalid attachment/);
+  assert.equal(calls, 2);
+});

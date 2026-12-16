@@ -27,10 +27,13 @@ with synthetic data. The live workspace reads durable journal snapshots.
 ## Outstanding acceptance
 
 The milestone remains open for live token streaming integrated with
-durable conversation turns and a qualified upload service. The production composer accepts a host-authorized
-attachment callback and an input encoder; the SDK does not issue storage
-grants. The manual design acceptance of a working signed embed is separate
-from the prototype review.
+durable conversation turns. The journal reconstructs committed output
+and lifecycle events. Live model deltas remain outside that contract, as
+described in [ADR 0040](../adr/0040-versioned-execution-observation.md).
+
+The browser attachment round trip passed with synthetic data. A
+production upload profile must enforce its media-type and scanning policy
+and choose the storage access boundary.
 
 ## Signed browser evidence
 
@@ -135,3 +138,26 @@ is `target/rd-9-prototype/mobile-handoff.png`.
 
 On 16 December 2026, the owner approved the RD-9 design with this
 spacing correction. The prototype check passed after the correction.
+
+## Signed attachment round trip
+
+Chromium selected a file in the real webchat composer. The SDK sent the
+bytes through a signed upload capability and verified the receipt's
+SHA-256 digest and byte count. The signed capability wrote the bytes
+through the composed WASI P3 artifact provider. The harness compared the
+stored bytes with the original file. A follow-up sent the verified digest,
+and its signed application read the stored artifact and rendered the
+reference in the chat. The fixture uses an isolated synthetic mount and
+one authorized uploader. A digest identifies content within that mount.
+Storage grants define access.
+
+Earlier attempts exposed two preserved boundaries. The workspace
+rejects direct invocation of a file-mounted provider. The provider also
+requires WAC composition to resolve its imported definition and store.
+The passing run used a signed application capability over the composed
+provider. Evidence is in `target/rd-9-live/attachment-roundtrip.log` and
+`target/rd-9-live/signed-attachment.png`.
+
+The signed fixture digest was
+`6c0c81f174d743dffd08a322d5e20c722cfb9978a6d002c35f034a1a421420d1`.
+The SDK suite passed all 64 tests.

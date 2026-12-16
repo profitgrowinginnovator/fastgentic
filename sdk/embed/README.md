@@ -25,3 +25,11 @@ The optional attachment callback handles storage through the host's
 authorized upload service and must return a reference and display name. The
 input encoder maps that reference to the declared signed capability contract.
 The widget exposes an attachment control when the host supplies this callback.
+
+Hosts with a signed upload capability that accepts `data_hex` and returns
+`{ digest, bytes }` can use `FastgenticClient.putAttachment` as the
+attachment callback. It accepts small files up to 2,048 bytes, verifies the
+digest and byte count in the receipt, and gives the composer the file name
+and digest reference. The signed capability can call the existing `local.artifacts@1` provider.
+Configure it to enforce storage access,
+media-type validation and the required content scanning policy.
