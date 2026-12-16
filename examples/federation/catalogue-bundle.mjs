@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 const sdk = createRequire(new URL("../../sdk/package.json", import.meta.url));
 export async function compileCatalogue(directory) {
@@ -34,5 +34,12 @@ export async function compileCatalogue(directory) {
   return {
     file,
     integrity: createHash("sha256").update(bundle.contents).digest("base64"),
+    styleIntegrity: createHash("sha256")
+      .update(
+        readFileSync(
+          new URL("../../sdk/packages/react/presentation.css", import.meta.url),
+        ),
+      )
+      .digest("base64"),
   };
 }

@@ -34,20 +34,26 @@ impl AppResource {
         let bundle = include_str!(concat!(env!("OUT_DIR"), "/catalogue-app.js.gz.b64"));
         const LOADER: &str = include_str!("catalogue.js");
         const LOADER_HASH: &str = "3O+DDZ1QpQXuYHD6WSI4PDCH2nuKPizfa5IqaoufwSY=";
-        let integrity = view["integrity"].as_str().ok_or(ErrorCode::Incompatible)?;
-        let signed_tree = view["profile"] == "fastgentic.signed-presentation@1"
-            && view.as_object().is_some_and(|fields| fields.len() == 2);
-        if bundle.is_empty()
-            || integrity.len() != 44
-            || !integrity
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
-            || (!signed_tree
-                && !matches!(
-                    view["spec"]["component"].as_str(),
-                    Some("OfferComparison@1" | "DateNegotiator@1")
-                ))
-        {
+        const STYLES: &str = include_str!("../../../../../sdk/packages/react/presentation.css");
+        let integrity = integrity_value(&view["integrity"]).ok_or(ErrorCode::Incompatible)?;
+        let (style_csp, style_element) = if view["profile"] == "fastgentic.signed-presentation@1" {
+            if view.as_object().is_none_or(|fields| fields.len() != 3) {
+                return Err(ErrorCode::Incompatible);
+            }
+            let hash = integrity_value(&view["style_integrity"]).ok_or(ErrorCode::Incompatible)?;
+            (
+                format!("; style-src 'sha256-{hash}'"),
+                format!("<style>{STYLES}</style>"),
+            )
+        } else if matches!(
+            view["spec"]["component"].as_str(),
+            Some("OfferComparison@1" | "DateNegotiator@1")
+        ) {
+            (String::new(), String::new())
+        } else {
+            return Err(ErrorCode::Incompatible);
+        };
+        if bundle.is_empty() {
             return Err(ErrorCode::Incompatible);
         }
         let config = hex::encode(serde_json::to_vec(view).map_err(|_| ErrorCode::Incompatible)?);
@@ -60,7 +66,7 @@ impl AppResource {
             .finalize();
         let uri = format!("ui://fastgentic/{}.html", hex::encode(key));
         let html = format!(
-            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{integrity}' 'sha256-{LOADER_HASH}'; base-uri 'none'; form-action 'none'"><title>Fastgentic workspace</title><main data-view="{config}" data-bundle="{bundle}"></main><script>{LOADER}</script></html>"#
+            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{integrity}' 'sha256-{LOADER_HASH}'{style_csp}; base-uri 'none'; form-action 'none'"><title>Fastgentic workspace</title>{style_element}<main data-view="{config}" data-bundle="{bundle}"></main><script>{LOADER}</script></html>"#
         );
         Ok(Self { uri, html })
     }
@@ -81,6 +87,14 @@ impl AppResource {
             r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i875CwXB2RJ5+J1OsXmxBH6gBSirX2S3ziXtk8wNTZg='; base-uri 'none'; form-action 'none'"><title>Fastgentic status</title><main data-view="{config}"><h1></h1><p aria-live="polite"></p></main><script>{script}</script></html>"#
         )))
     }
+}
+fn integrity_value(value: &Value) -> Option<&str> {
+    value.as_str().filter(|hash| {
+        hash.len() == 44
+            && hash
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"+/=".contains(&byte))
+    })
 }
 impl Tool {
     fn load(entry: &Value) -> Result<Self, ErrorCode> {

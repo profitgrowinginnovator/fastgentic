@@ -193,8 +193,8 @@ Each check launches Chromium and saves a screenshot inside its workspace. The se
 
 An authorized tool can publish a read-only presentation using the
 `fastgentic.signed-presentation@1` catalogue profile. In the signed
-infrastructure definition, use `catalogue_view: { profile, integrity }`
-with the profile identifier and the integrity returned by
+infrastructure definition, use `catalogue_view: { profile, integrity, style_integrity }` with the
+profile identifier and the `integrity` and `styleIntegrity` values returned by
 `compileCatalogue`. The tool output schema should describe a
 `presentation` containing the shared catalogue `spec` and optional
 `patches`. The app frame takes them from the authorized tool result's

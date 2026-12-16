@@ -12,12 +12,13 @@ const { chromium } = createRequire(
 const work = await mkdtemp(join(tmpdir(), "fastgentic-catalogue-"));
 let browser;
 try {
-  const { file, integrity } = await compileCatalogue(work);
+  const { file, integrity, styleIntegrity } = await compileCatalogue(work);
   const bundle = await readFile(file, "utf8");
   const config = Buffer.from(
     JSON.stringify({
       profile: "fastgentic.signed-presentation@1",
       integrity,
+      style_integrity: styleIntegrity,
     }),
   ).toString("hex");
   const loader = await readFile(
@@ -27,7 +28,11 @@ try {
     ),
     "utf8",
   );
-  const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${integrity}' 'sha256-3O+DDZ1QpQXuYHD6WSI4PDCH2nuKPizfa5IqaoufwSY='"><main data-view="${config}" data-bundle="${bundle}"></main><script>${loader}</script>`;
+  const styles = await readFile(
+    new URL("../../sdk/packages/react/presentation.css", import.meta.url),
+    "utf8",
+  );
+  const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${integrity}' 'sha256-3O+DDZ1QpQXuYHD6WSI4PDCH2nuKPizfa5IqaoufwSY='; style-src 'sha256-${styleIntegrity}'"><style>${styles}</style><main data-view="${config}" data-bundle="${bundle}"></main><script>${loader}</script>`;
 
   browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
@@ -81,6 +86,12 @@ try {
     });
     await frame.getByRole("heading", { name: title }).waitFor();
     await frame.getByText("Review complete.").waitFor();
+    assert.equal(
+      await frame
+        .locator(".fg-presentation")
+        .evaluate((node) => getComputedStyle(node).containerType),
+      "inline-size",
+    );
   }
   await show({ root: "missing", elements: {} });
   await frame
