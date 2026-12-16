@@ -193,3 +193,21 @@ showing the rejected page. All 61 SDK tests passed. The recorded run is
 `target/rd-3-recovery/rd8-paging/final.log`. This qualifies read-only
 conversation paging. General business-table paging, signing and final
 design acceptance remain open.
+
+## Browser signing sandbox
+
+The catalogue gallery now renders a confirmation step for a sample
+document. The browser computes the document's SHA-256 digest and uses a
+temporary P-256 key to sign the digest and fixture intent. The editable
+receipt carries the signature and public key. Verification imports that
+public key and checks the signature against the sample document.
+The sandbox demonstrates cryptographic verification of a fixture receipt.
+Authenticated production signing and durable receipt storage remain open.
+[Web Crypto signing](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/sign)
+[Web Crypto verification](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/verify)
+
+Chromium verified the original receipt and rejected altered signature
+bytes and an altered digest at 1440, 1024, 390 and 320 CSS pixels, in the
+gallery run that also captured the light and dark layouts. Screenshots
+are under `target/rd-3-recovery/rd8-signing/screenshots` in the original
+checkout. The interactive prototype includes the sandbox.

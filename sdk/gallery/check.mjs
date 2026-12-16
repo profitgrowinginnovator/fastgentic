@@ -33,6 +33,27 @@ try {
     await acknowledgement.check();
     await page.getByRole("button", { name: "Try fixture approval" }).click();
     await page.getByText("Fixture action received.", { exact: true }).waitFor();
+    await page.getByRole("checkbox", { name: "I intend to sign this sample document" }).check();
+    await page.getByRole("button", { name: "Sign sample document" }).click();
+    const receipt = page.getByRole("textbox", { name: "Signature receipt" });
+    await receipt.waitFor();
+    const originalReceipt = await receipt.inputValue();
+    const verifyReceipt = page.getByRole("button", { name: "Verify receipt" });
+    await verifyReceipt.click();
+    await page.getByText(/^Signature verified for the sample document/).waitFor();
+    const tamperedReceipt = JSON.parse(originalReceipt);
+    const firstByte = tamperedReceipt.signature[0];
+    tamperedReceipt.signature = (firstByte === "A" ? "B" : "A") + tamperedReceipt.signature.slice(1);
+    await receipt.fill(JSON.stringify(tamperedReceipt));
+    await verifyReceipt.click();
+    await page.getByText("Receipt verification failed.", { exact: true }).waitFor();
+    tamperedReceipt.digest = "0".repeat(64);
+    await receipt.fill(JSON.stringify(tamperedReceipt));
+    await verifyReceipt.click();
+    await page.getByText("Receipt verification failed.", { exact: true }).waitFor();
+    await receipt.fill(originalReceipt);
+    await verifyReceipt.click();
+    await page.getByText(/^Signature verified for the sample document/).waitFor();
     for (const theme of ["light", "dark"]) {
       await page.getByLabel("Appearance").selectOption(theme);
       assert.equal(await page.locator("main").getAttribute("data-theme"), theme);

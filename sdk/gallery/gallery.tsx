@@ -1,5 +1,6 @@
 import "@fastgentic/react/presentation.css";
 import "./gallery.css";
+import { SigningSandbox } from "./signing";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticSignedPresentation, updateSignedPresentation } from "@fastgentic/react";
@@ -86,6 +87,7 @@ function Gallery() {
         actions={[{ id: "approve", label: "Try fixture approval", reference: revision.toString(16).padStart(64, "0") }]}
         onAction={async () => { setStatus("Fixture action received."); }} />
       {status && <p role="status">{status}</p>}
+      <SigningSandbox theme={theme} />
       <section aria-labelledby="feedback-heading" className="gallery-feedback">
         <h2 id="feedback-heading">Feedback states</h2>
         {feedback.map(([kind, title, detail]) => (
