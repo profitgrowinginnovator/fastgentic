@@ -211,3 +211,69 @@ bytes and an altered digest at 1440, 1024, 390 and 320 CSS pixels, in the
 gallery run that also captured the light and dark layouts. Screenshots
 are under `target/rd-3-recovery/rd8-signing/screenshots` in the original
 checkout. The interactive prototype includes the sandbox.
+
+## Signed business paging and authenticated sandbox signing
+
+The shared renderer can request bounded, read-only keyset pages through
+the authenticated gateway. The gateway checks the signed capability,
+contract and expected release digest before dispatch. The runtime checks
+the same capability and digest before persisting the execution. The
+records extension projects rows and validates their order before returning
+the next cursor. A reusable SDK embedding supplies the authorized page
+source. The Native SDK supplies the existing unavailable fallback for this
+web interaction pending device qualification.
+
+The authenticated sandbox action displays the exact signed document text.
+After the reviewer confirms intent, the browser signs its SHA-256 digest
+and action reference using a temporary Ed25519 key. The gateway verifies
+the proof before accepting the durable action. The published sandbox
+contract uses self-generated keys and the gateway's authenticated actor.
+Production signer identity and trust services are outside this sandbox.
+
+An independent local code review checked route pinning, action scope,
+revision and replay handling. The interactive gallery uses synthetic
+records and passes Chromium checks at 1440, 1024, 390 and 320 pixels in
+both themes, including forward and backward paging, editable JSON,
+invalid specs, keyboard and sampled contrast.
+
+The full catalogue inventory in CATALOGUE.md includes further work,
+including document editing and comparison, Kanban and operations
+inspectors. The current gallery reaches the components implemented in this
+batch. Full human design acceptance and the agreed Native device runs are
+pending.
+
+The live Chromium run passed on the signed WASI P3 releases, including
+three business pages and backward navigation, conversation paging and
+recovery after an injected page failure, and mixed nested specifications
+from two releases using identical frontend bytes. The authenticated
+reviewer completed the signing action by confirming intent. The proof
+survived durable resume and an independent Node verifier validated the
+stored signature. Unauthorized delivery, stale replay, wrong release
+digest, invalid cursor and use of a workflow route as a page source were
+rejected. The open disclosure survived the server patch in the same
+mounted presentation. The active registry advanced to revision 2 in
+4,153 ms. An initial fixture run exposed SQLite's file-open requirements.
+The passing run used a writable scratch database mount with the query
+still constrained to a read-only named statement.
+
+| Artifact | SHA-256 |
+|---|---|
+| Signed application v1 | `d1b0e7d5fc1780f4296a5193c5e983cd0fc8868d8efefac64055a3fac2734a52` |
+| Signed application v2 | `e7e51d74191f3432a41562130ac54fd91447dd7f6a1808495eac79a79c00d7f3` |
+| Local gateway | `d622f4743066e1139796032f78ffe1e4f9a3d4376639c2648827778efae3b5c1` |
+| Browser bundle | `58bd04b9741958efb3f3c2f8bc567af008407a74b0e6d64746fdfeaf15ad697d` |
+| Stylesheet | `4eb980d8e4a65608276fdecf143d24af3ed86a1c9eed52a2373dcc2ca4c8a19e` |
+
+Evidence is under `target/rd-3-recovery/rd8-business` in the original
+checkout. The gallery matrix is in `target/rd-3-recovery/rd8-final-gallery`.
+The signed browser run used Chromium and Node 24.18.0. Local checks
+passed with `cargo fmt --all -- --check`,
+`cargo clippy --locked --offline --workspace --all-targets -- -D warnings`,
+`cargo test --locked --offline -p fastgentic-contracts -p fastgentic-records --lib`,
+`npm test` in `sdk`, `scripts/check-native-boundary.py` with the qualified
+P3 tool root, and `scripts/pr13/test_security_boundaries.py`.
+
+Two consecutive gallery runs produced byte-identical screenshots at all
+eight viewport and theme combinations. The screenshot checkpoint runs
+before generating an ephemeral signing key. Signing and receipt
+tampering still run as separate checks in the same browser session.

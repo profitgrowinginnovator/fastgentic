@@ -529,6 +529,31 @@ impl Kernel {
         }
         Ok(entry.manifest)
     }
+    pub async fn export_pinned_definition(
+        &self,
+        principal: &Principal,
+        route: &str,
+        contract: &str,
+        digest: &str,
+    ) -> Result<(String, Vec<u8>), ErrorCode> {
+        if !principal.scopes.contains(&format!("invoke:{route}")) {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.entry(route, &principal.tenant).await?;
+        if entry.files.is_some()
+            || entry.transport.is_some()
+            || entry.manifest.contract != contract
+            || entry.manifest.sha256 != digest
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        let capability = entry.manifest.capability.clone();
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        Ok((capability, definition))
+    }
+
     pub async fn export_definition(
         &self,
         principal: Principal,

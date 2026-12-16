@@ -514,6 +514,7 @@ impl Server {
             ) && self.profile.get("workforce_review").is_some())
             || path
                 .strip_prefix("/invoke/")
+                .or_else(|| path.strip_prefix("/record-page/"))
                 .is_some_and(|alias| self.profile["public"].get(alias).is_some());
         if req.method() != "POST"
             || !known
@@ -778,6 +779,35 @@ impl Server {
                         .into(),
                     input: json_file_bytes(&input)?,
                     idempotency_key: None,
+                },
+            )
+        } else if let Some(alias) = path.strip_prefix("/record-page/") {
+            let route = &self.profile["public"][alias];
+            if !self.permits_public(actor, route) {
+                return Ok(reply(403, json!({})));
+            }
+            let (Some(digest), Some(after)) = (
+                data["application_digest"].as_str().filter(|digest| {
+                    digest.len() == 64
+                        && digest
+                            .bytes()
+                            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                }),
+                data["after"]
+                    .as_i64()
+                    .filter(|after| (0..=9_007_199_254_740_991).contains(after)),
+            ) else {
+                return Ok(reply(400, json!({})));
+            };
+            required_scope = route[2].as_str();
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::RecordPage {
+                    route: route[0].as_str().ok_or("missing route")?.into(),
+                    contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    digest: digest.into(),
+                    after,
                 },
             )
         } else if let Some(alias) = path.strip_prefix("/invoke/") {

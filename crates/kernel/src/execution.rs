@@ -256,6 +256,52 @@ impl Kernel {
         let manifest = self
             .application_manifest(principal, &route, &contract)
             .await?;
+        self.create_execution(
+            binding, principal, id, route, contract, input_json, policy_ref, manifest,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn start_pinned_execution(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: &Principal,
+        id: String,
+        route: String,
+        contract: String,
+        digest: &str,
+        capability: &str,
+        input: String,
+        policy_ref: String,
+    ) -> Result<Execution, ErrorCode> {
+        if binding.principal.tenant != principal.tenant {
+            return Err(ErrorCode::Denied);
+        }
+        let manifest = self
+            .application_manifest(principal, &route, &contract)
+            .await?;
+        if manifest.sha256 != digest || manifest.capability != capability {
+            return Err(ErrorCode::Incompatible);
+        }
+        self.create_execution(
+            binding, principal, id, route, contract, input, policy_ref, manifest,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn create_execution(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: &Principal,
+        id: String,
+        route: String,
+        contract: String,
+        input_json: String,
+        policy_ref: String,
+        manifest: crate::artifact::Manifest,
+    ) -> Result<Execution, ErrorCode> {
         let new = fastgentic_contracts::execution::NewExecution {
             state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
             trace_id: id.clone(),

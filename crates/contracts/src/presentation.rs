@@ -99,6 +99,7 @@ pub struct EventAction {
     pub subscription: String,
     pub payload: Value,
     pub text_input: Option<ActionTextInput>,
+    pub sandbox_document: Option<String>,
 }
 
 impl EventAction {
@@ -111,6 +112,14 @@ impl EventAction {
             && !matches!(self.subscription.as_str(), "effects" | "retry")
             && self.payload.is_object()
             && self.payload.to_string().len() <= 2000
+            && self.sandbox_document.as_ref().is_none_or(|document| {
+                !document.trim().is_empty()
+                    && document.len() <= 4096
+                    && self
+                        .text_input
+                        .as_ref()
+                        .is_some_and(|field| field.max_length >= 384)
+            })
             && self.text_input.as_ref().is_none_or(|field| {
                 safe_key(&field.name)
                     && self.payload.get(&field.name).is_none()

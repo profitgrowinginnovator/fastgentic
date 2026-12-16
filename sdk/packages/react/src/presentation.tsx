@@ -7,15 +7,16 @@ import {
 import { z } from "zod";
 import { recordDetailRegistry } from "./records.js";
 import type { FastgenticClient } from "@fastgentic/client";
-import { FastgenticConversationTable, recordTableRegistry } from "./table.js";
+import { FastgenticConversationTable, FastgenticPagedRecordTable, recordTableRegistry } from "./table.js";
 
-import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "./presentation-contract.js";
+import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps, type PagedTableProps } from "./presentation-contract.js";
 export { updateSignedPresentation } from "./presentation-contract.js";
 
 const actionSchema = z.array(z.strictObject({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
   label: z.string().min(1).max(120),
   reference: z.string().regex(/^[0-9a-f]{64}$/),
+  sandbox_document: z.string().min(1).max(4096).optional(),
   text_input: z.strictObject({
     name: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
     label: z.string().min(1).max(120),
@@ -40,20 +41,25 @@ function IssuedActionButton({
   const context = useContext(ActionContext);
   const action = context?.offered.get(actionId);
   if (!context || !action) return null;
-  if (confirmation || action.text_input) {
+  const signing = action.sandbox_document;
+  const confirmationLabel = signing ? "I intend to sign this sandbox document" : confirmation;
+  if (confirmationLabel || action.text_input) {
     return (
-      <form key={JSON.stringify([action.reference, action.label, confirmation])}
+      <form key={JSON.stringify([action.reference, action.label, confirmationLabel, signing])}
         className="fg-confirmation" onSubmit={(event) => {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
         const text = values.get("action-text");
-        if ((!confirmation || values.get("confirm") === "yes") &&
-            (!action.text_input || (typeof text === "string" && text.trim() &&
+        if ((!confirmationLabel || values.get("confirm") === "yes") &&
+            (signing || !action.text_input || (typeof text === "string" && text.trim() &&
               new TextEncoder().encode(text).length <= action.text_input.max_length))) {
           void context.submit(action.reference, typeof text === "string" ? text : undefined);
         }
       }}>
-        {action.text_input && (
+        {signing && <section aria-label="Sandbox document">
+          <h3>Sandbox document</h3><pre className="fg-signing-document">{signing}</pre>
+        </section>}
+        {!signing && action.text_input && (
           <label>{action.text_input.label}
             <input name="action-text" type="text" maxLength={action.text_input.max_length} required
               onChange={({ currentTarget }) => {
@@ -65,7 +71,7 @@ function IssuedActionButton({
               }} />
           </label>
         )}
-        {confirmation && <label><input name="confirm" type="checkbox" value="yes" required />{confirmation}</label>}
+        {confirmationLabel && <label><input name="confirm" type="checkbox" value="yes" required />{confirmationLabel}</label>}
         <button type="submit" disabled={context.disabled(action.reference)}>{action.label}</button>
       </form>
     );
@@ -76,6 +82,22 @@ function IssuedActionButton({
       {action.label}
     </button>
   );
+}
+
+async function signSandboxDocument(document: string, reference: string) {
+  const encoder = new TextEncoder();
+  const hex = (data: ArrayBuffer) => Array.from(
+    new Uint8Array(data), byte => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  const digest = hex(await crypto.subtle.digest("SHA-256", encoder.encode(document)));
+  const keys = await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"]);
+  const message = encoder.encode(`fastgentic-sandbox-signature-v1:${digest}:${reference}`);
+  return JSON.stringify({
+    digest,
+    reference,
+    public_key: hex(await crypto.subtle.exportKey("raw", keys.publicKey)),
+    signature: hex(await crypto.subtle.sign("Ed25519", keys.privateKey, message)),
+  });
 }
 
 export const answerRegistry = {
@@ -105,8 +127,23 @@ function ConversationTable({ element }: ComponentRenderProps<{ title: string }>)
   />;
 }
 
+type PageSource = {
+  sessionGeneration: string;
+  read: (after: number | null, signal: AbortSignal) => Promise<{ rows: unknown[]; next: number | null }>;
+};
+const PageSourcesContext = createContext<ReadonlyMap<string, PageSource> | undefined>(undefined);
+
+function PagedTable({ element }: ComponentRenderProps<PagedTableProps>) {
+  const { source, ...spec } = element.props;
+  const binding = useContext(PageSourcesContext)?.get(source);
+  if (!binding) return <p role="status">Record pages unavailable.</p>;
+  return <FastgenticPagedRecordTable key={JSON.stringify([source, binding.sessionGeneration])}
+    spec={{ component: "RecordTable@1", ...spec }} read={binding.read} />;
+}
+
 const registry = {
   ConversationTable,
+  PagedTable,
   Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (
     <details className="fg-disclosure">
       <summary>{element.props.title}</summary>
@@ -178,6 +215,7 @@ export function FastgenticSignedPresentation({
   theme,
   accent,
   conversation,
+  pageSources,
 }: {
   spec: unknown;
   patches?: unknown;
@@ -185,6 +223,7 @@ export function FastgenticSignedPresentation({
   accent?: "indigo" | "teal";
   actions?: unknown;
   conversation?: ConversationBinding;
+  pageSources?: ReadonlyMap<string, PageSource>;
   onAction?: (reference: string, text?: string) => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
@@ -224,7 +263,12 @@ export function FastgenticSignedPresentation({
       setPending(true);
       setFailed(false);
       try {
-        await onAction(reference, text);
+        const action = [...issued.values()].find(offer => offer.reference === reference);
+        if (!action) throw new Error("Action offer unavailable");
+        const submittedText = action.sandbox_document
+          ? await signSandboxDocument(action.sandbox_document, reference)
+          : text;
+        await onAction(reference, submittedText);
       } catch {
         setFailed(true);
       } finally {
@@ -240,7 +284,9 @@ export function FastgenticSignedPresentation({
           data-theme={theme ?? signedTheme?.mode ?? "system"}
           data-accent={accent ?? signedTheme?.accent ?? "indigo"}>
           <ConversationContext.Provider value={conversation}>
-            <Renderer spec={view} registry={registry} />
+            <PageSourcesContext.Provider value={pageSources}>
+              <Renderer spec={view} registry={registry} />
+            </PageSourcesContext.Provider>
           </ConversationContext.Provider>
           {placed.size === 0 && [...issued.keys()].map((id) => (
             <IssuedActionButton key={id} actionId={id} />

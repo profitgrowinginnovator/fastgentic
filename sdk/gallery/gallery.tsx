@@ -9,7 +9,7 @@ const workspace = {
   root: "workspace",
   catalogue: "fastgentic.presentation@1",
   elements: {
-    workspace: { type: "Stack", props: { gap: "spacious" }, children: ["heading", "summary", "records"] },
+    workspace: { type: "Stack", props: { gap: "spacious" }, children: ["heading", "summary", "records", "pages"] },
     heading: { type: "Heading", props: { text: "Workspace" } },
     summary: { type: "Grid", props: { columns: 2 }, children: ["metric", "chart"] },
     metric: { type: "KPI", props: { label: "Open requests", value: "4", detail: "2 await a decision" } },
@@ -18,6 +18,15 @@ const workspace = {
     status: { type: "StatusBadge", props: { label: "Waiting for review", tone: "warning" } },
     detail: { type: "RecordDetail", props: { title: "Request details", rows: [{ label: "Requester", value: "Operations" }] } },
     table: { type: "RecordTable", props: { title: "Review checklist", headers: ["Item", "Status"], rows: [{ id: "evidence", cells: ["Evidence", "Available"] }] } },
+    pages: {
+      type: "PagedTable",
+      props: {
+        source: "sample_requests",
+        title: "Paged requests",
+        key: "id",
+        columns: [{ field: "label", label: "Description", format: "text" }],
+      },
+    },
     guidance: { type: "Accordion", props: { title: "Review guidance" }, children: ["answer"] },
     answer: {
       type: "Answer",
@@ -28,6 +37,15 @@ const workspace = {
     decision: { type: "ActionButton", props: { actionId: "approve", confirmation: "I reviewed the fixture" }, on: { press: { action: "approve" } } },
   },
 };
+
+const pageSources = new Map([["sample_requests", {
+  sessionGeneration: "catalogue-fixture",
+  async read(after: number | null) {
+    const id = after === null ? 1 : 2;
+    return { rows: [{ id, label: id === 1 ? "Request Alpha" : "Request Bravo" }],
+      next: id === 1 ? 1 : null };
+  },
+}]]);
 
 const feedback = [
   ["loading", "Loading records", "The current view is being prepared."],
@@ -83,7 +101,7 @@ function Gallery() {
         <button type="button" onClick={applySource}>Apply JSON</button>
         {specError && <p role="alert">{specError}</p>}
       </details>
-      <FastgenticSignedPresentation spec={spec} theme={theme}
+      <FastgenticSignedPresentation spec={spec} theme={theme} pageSources={pageSources}
         actions={[{ id: "approve", label: "Try fixture approval", reference: revision.toString(16).padStart(64, "0") }]}
         onAction={async () => { setStatus("Fixture action received."); }} />
       {status && <p role="status">{status}</p>}

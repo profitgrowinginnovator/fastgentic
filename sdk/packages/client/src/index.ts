@@ -133,7 +133,7 @@ function executionResult(value: unknown): Execution {
 }
 
 function presentationActions(offered: unknown) {
-  const actions: Array<{ id: string; label: string; reference: string; text_input?: unknown }> = [];
+  const actions: Array<{ id: string; label: string; reference: string; text_input?: unknown; sandbox_document?: unknown }> = [];
   if (!Array.isArray(offered) || offered.length > 32)
     throw new FastgenticError("Invalid presentation actions");
   const ids = new Set<string>();
@@ -154,6 +154,7 @@ function presentationActions(offered: unknown) {
     ids.add(action.id);
     actions.push({ id: action.id, label: action.label, reference: action.reference,
       ...(action.text_input === undefined ? {} : { text_input: action.text_input }),
+      ...(action.sandbox_document === undefined ? {} : { sandbox_document: action.sandbox_document }),
     });
   }
   return actions;
@@ -278,6 +279,30 @@ export class FastgenticClient {
       idempotencyKey,
     );
   }
+  async recordPage(
+    source: { application: string; capability: string; applicationDigest: string },
+    after: number,
+    signal?: AbortSignal,
+  ): Promise<{ rows: unknown[]; next: number | null }> {
+    if (!Number.isSafeInteger(after) || after < 0 ||
+        !/^[0-9a-f]{64}$/.test(source.applicationDigest) ||
+        ![source.application, source.capability].every(name => /^[a-z][a-z0-9_-]{0,63}$/.test(name)))
+      throw new FastgenticError("Invalid record page binding");
+    const run = await this.executionPost(
+      "record-page/" + source.application + "." + source.capability,
+      { after, application_digest: source.applicationDigest },
+      signal,
+    );
+    if (run.status !== "completed" || !run.output_json)
+      throw new FastgenticError("Record query did not complete");
+    const page: unknown = JSON.parse(run.output_json);
+    if (!record(page) || !Array.isArray(page.rows) || page.rows.length > 16 ||
+        !(page.next === null || (typeof page.next === "number" &&
+          Number.isSafeInteger(page.next) && page.next > after && page.rows.length > 0)))
+      throw new FastgenticError("Invalid record page");
+    return { rows: page.rows, next: page.next };
+  }
+
   async resume(execution: string, signal?: AbortSignal): Promise<Execution> {
     if (!executionId.test(execution))
       throw new FastgenticError("Invalid execution identifier");

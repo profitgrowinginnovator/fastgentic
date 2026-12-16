@@ -63,6 +63,19 @@ export type ChartProps = z.infer<typeof chart>;
 export type MetricProps = z.infer<typeof metric>;
 export type FeedbackProps = z.infer<typeof feedback>;
 
+export const pagedTable = z.strictObject({
+  source: safeKey,
+  title: label,
+  key: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
+  columns: z.array(z.strictObject({
+    field: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
+    label,
+    format: z.enum(["text", "integer", "gbp-pence"]),
+  })).min(1).max(16),
+}).refine(({ columns }) => new Set(columns.map(({ field }) => field)).size === columns.length);
+
+export type PagedTableProps = z.infer<typeof pagedTable>;
+
 const themeSchema = z.strictObject({
   mode: z.enum(["light", "dark", "system"]).optional(),
   accent: z.enum(["indigo", "teal"]).optional(),
@@ -84,6 +97,7 @@ const specSchema = z.strictObject({
       node("Answer", z.strictObject({ text: boundedText(2000) })),
       node("RecordDetail", z.strictObject({ title: label, rows: z.array(row).max(32) })),
       node("RecordTable", table),
+      node("PagedTable", pagedTable),
       node("ConversationTable", z.strictObject({ title: label })),
       node("BarChart", chart),
       node("KPI", metric),
@@ -141,7 +155,7 @@ export function updateSignedPresentation(
     visited.add(key);
     const element = elements[key];
     const descendants = element.children ?? [];
-    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "ConversationTable", "BarChart", "KPI", "PresentationState", "ActionButton"].includes(element.type))
+    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "PagedTable", "ConversationTable", "BarChart", "KPI", "PresentationState", "ActionButton"].includes(element.type))
       return false;
     if (element.type === "ActionButton") {
       const press = element.on?.press;

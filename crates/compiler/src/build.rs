@@ -248,6 +248,7 @@ fn validate_render_spec(
                 | "StatusBadge"
                 | "RecordTable"
                 | "ConversationTable"
+                | "PagedTable"
                 | "BarChart"
                 | "KPI"
                 | "PresentationState"
@@ -264,6 +265,19 @@ fn validate_render_spec(
                 .ok_or(Error::Invalid("UI action binding"))?;
             if element["on"]["press"]["action"] != id || !placed_actions.insert(id) {
                 return Err(Error::Invalid("UI action binding"));
+            }
+        }
+        if kind == "PagedTable" {
+            let columns = element["props"]["columns"]
+                .as_array()
+                .ok_or(Error::Invalid("UI table columns"))?;
+            let mut fields = BTreeSet::new();
+            if columns.iter().any(|column| {
+                column["field"]
+                    .as_str()
+                    .is_none_or(|field| !fields.insert(field))
+            }) {
+                return Err(Error::Invalid("UI duplicate table field"));
             }
         }
         if kind == "RecordTable" {

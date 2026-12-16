@@ -537,6 +537,22 @@ impl Service {
                         .transpose()?,
                 },
             }
+        } else if let Some(route) = path
+            .strip_prefix("/record-page/")
+            .and_then(|alias| self.public["routes"].get(alias))
+        {
+            let Some(after) = payload["after"]
+                .as_i64()
+                .filter(|value| (0..=9_007_199_254_740_991).contains(value))
+            else {
+                return Ok(json_response(400, json!({"error":"invalid page cursor"})));
+            };
+            HostOperation::RecordPage {
+                route: route[0].as_str().ok_or("missing route")?.into(),
+                contract: route[1].as_str().ok_or("missing contract")?.into(),
+                digest: text(&payload, "application_digest")?.into(),
+                after,
+            }
         } else if let Some(r) = path
             .strip_prefix("/invoke/")
             .and_then(|alias| self.public["routes"].get(alias))

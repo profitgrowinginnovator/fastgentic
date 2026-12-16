@@ -65,6 +65,20 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
             if !s.validate() {
                 return None;
             }
+            if let Some(page) = s.page {
+                v["input_schema"] = schema(&s.inputs);
+                v["output_schema"] = serde_json::json!({
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["rows", "next"],
+                    "properties": {
+                        "rows": {"type": "array", "items": schema(&s.output_types), "maxItems": page.size},
+                        "next": {"type": ["integer", "null"],
+                            "minimum": -9007199254740991i64, "maximum": 9007199254740991i64}
+                    }
+                });
+                return serde_json::to_vec(&v).ok();
+            }
             (s.inputs, s.output_types)
         }
         _ => return None,

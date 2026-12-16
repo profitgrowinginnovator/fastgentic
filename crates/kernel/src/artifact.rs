@@ -134,3 +134,11 @@ impl TrustRoot {
         })
     }
 }
+
+/// Verify a detached Ed25519 signature against a caller-supplied public key.
+pub fn verify_detached_signature(key: &[u8; 32], message: &[u8], signature: &[u8; 64]) -> bool {
+    VerifyingKey::from_bytes(key).is_ok_and(|key| {
+        key.verify_strict(message, &Signature::from_bytes(signature))
+            .is_ok()
+    })
+}

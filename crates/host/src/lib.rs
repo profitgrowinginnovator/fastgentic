@@ -130,6 +130,12 @@ pub struct PublicCapability {
 /// authorization remain inside [`ResidentHost`] and are rechecked for every
 /// call, including resume and durable-store access.
 pub enum HostOperation {
+    RecordPage {
+        route: String,
+        contract: String,
+        digest: String,
+        after: i64,
+    },
     Run {
         route: String,
         contract: String,
@@ -546,6 +552,7 @@ impl ResidentHost {
         let binding = self.bearer_binding(bearer, identity_hint)?;
         let action = match &operation {
             HostOperation::Run { .. } => "invoke",
+            HostOperation::RecordPage { .. } => "record-page",
             HostOperation::Resume { .. } => "resume",
             HostOperation::Status { .. } => "status",
             HostOperation::Presentation { .. } => "presentation",
@@ -964,6 +971,10 @@ impl ResidentHost {
                         })
                         .ok_or("presentation action unavailable")?;
                     let subscription = action.subscription.clone();
+                    if let Some(document) = &action.sandbox_document {
+                        verify_sandbox_signature(document, &query.reference, query.text.as_deref())
+                            .ok_or("invalid sandbox signature")?;
+                    }
                     let payload = action
                         .payload_with_text(query.text)
                         .ok_or("invalid action input")?;
@@ -1046,6 +1057,66 @@ impl ResidentHost {
                         .await
                         .map_err(|e| format!("event delivery failed {e:?}"))?;
                     json!({"execution":record.id,"status":record.status,"revision":record.revision})
+                }
+                HostOperation::RecordPage {
+                    route,
+                    contract,
+                    digest,
+                    after,
+                } => {
+                    let (capability_id, definition) = self
+                        .kernel
+                        .export_pinned_definition(&principal, &route, &contract, &digest)
+                        .await
+                        .map_err(|e| format!("record page denied {e:?}"))?;
+                    let definition: Value = serde_json::from_slice(&definition)
+                        .map_err(|_| "invalid record page definition")?;
+                    let capability = &definition["capabilities"][&capability_id];
+                    let config = &capability["config"];
+                    if capability["kind"] != "fastgentic.sor@1"
+                        || config["page"]["after"] != "after"
+                        || config["inputs"]
+                            .as_object()
+                            .is_none_or(|inputs| inputs.len() != 1)
+                        || config["inputs"]["after"] != "integer"
+                        || config["statements"].as_array().is_none_or(|statements| {
+                            statements.len() != 1 || statements[0]["mode"] != "read"
+                        })
+                    {
+                        return Err("route is not a signed record page".into());
+                    }
+                    let record = self
+                        .kernel
+                        .start_pinned_execution(
+                            &binding,
+                            &principal,
+                            worker.clone(),
+                            route,
+                            contract,
+                            &digest,
+                            &capability_id,
+                            json!({"after":after}).to_string(),
+                            policy_ref,
+                        )
+                        .await
+                        .map_err(|e| format!("record page denied {e:?}"))?;
+                    let state = self
+                        .kernel
+                        .drive_step(
+                            &binding,
+                            principal.clone(),
+                            record.id,
+                            worker,
+                            CancellationToken::new(),
+                        )
+                        .await
+                        .map_err(|e| format!("record page failed {e:?}"))?;
+                    let authorized = self
+                        .kernel
+                        .authorized_execution_state(&binding, &principal, &state.id)
+                        .await
+                        .map_err(|e| format!("record page unavailable {e:?}"))?;
+                    return execution_receipt(&authorized);
                 }
                 HostOperation::Run {
                     route,
@@ -1278,6 +1349,38 @@ fn presentation_value(
     )
 }
 
+fn verify_sandbox_signature(document: &str, reference: &str, input: Option<&str>) -> Option<()> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Signature {
+        digest: String,
+        reference: String,
+        public_key: String,
+        signature: String,
+    }
+    let input = input.filter(|value| value.len() <= 512)?;
+    let proof: Signature = serde_json::from_str(input).ok()?;
+    if proof.reference != reference
+        || proof.digest != hex::encode(Sha256::digest(document.as_bytes()))
+    {
+        return None;
+    }
+    let mut public_key = [0; 32];
+    let mut signature = [0; 64];
+    hex::decode_to_slice(proof.public_key, &mut public_key).ok()?;
+    hex::decode_to_slice(proof.signature, &mut signature).ok()?;
+    let message = format!(
+        "fastgentic-sandbox-signature-v1:{}:{}",
+        proof.digest, reference
+    );
+    fastgentic_kernel::artifact::verify_detached_signature(
+        &public_key,
+        message.as_bytes(),
+        &signature,
+    )
+    .then_some(())
+}
+
 fn authorized_presentation_actions(
     record: &Execution,
     definition: &Value,
@@ -1290,6 +1393,9 @@ fn authorized_presentation_actions(
             let mut offer = json!({"id":id,"label":action.label,"reference":reference});
             if let Some(field) = action.text_input {
                 offer["text_input"] = json!(field);
+            }
+            if let Some(document) = action.sandbox_document {
+                offer["sandbox_document"] = json!(document);
             }
             offer
         })

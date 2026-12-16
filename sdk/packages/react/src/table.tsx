@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FastgenticClient } from "@fastgentic/client";
 
 import {
@@ -78,13 +78,12 @@ export function FastgenticRecordTable({
       typeof record !== "object" ||
       Array.isArray(record) ||
       !Object.hasOwn(record, key) ||
-      typeof record[key] !== "string" ||
-      !record[key] ||
-      record[key].length > 160 ||
-      ids.has(record[key])
+      !((typeof record[key] === "string" && record[key].length > 0 && record[key].length <= 160)
+        || Number.isSafeInteger(record[key])) ||
+      ids.has(String(record[key]))
     )
       return <p role="alert">Invalid table row.</p>;
-    ids.add(record[key]);
+    ids.add(String(record[key]));
     const cells: string[] = [];
     for (const col of columns) {
       const value = record[col.field];
@@ -101,7 +100,7 @@ export function FastgenticRecordTable({
           : String(value),
       );
     }
-    rows.push({ id: record[key], cells });
+    rows.push({ id: String(record[key]), cells });
   }
   if (!rows.length) return <p role="status">No matching records.</p>;
   return (
@@ -123,6 +122,68 @@ export function FastgenticRecordTable({
   );
 }
 
+export type TablePage<Cursor> = { rows: unknown[]; next: Cursor | null };
+
+export function FastgenticPagedRecordTable<Cursor extends string | number>({
+  spec,
+  read,
+}: {
+  spec: z.infer<typeof recordTableSchema>;
+  read: (after: Cursor | null, signal: AbortSignal) => Promise<TablePage<Cursor>>;
+}) {
+  const [cursors, setCursors] = useState<(Cursor | null)[]>([null]);
+  const [page, setPage] = useState<TablePage<Cursor>>();
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [source, setSource] = useState(() => read);
+  if (source !== read) {
+    setSource(() => read);
+    setCursors([null]);
+    setPage(undefined);
+    setFailed(false);
+  }
+  const after = cursors.at(-1) ?? null;
+  useEffect(() => {
+    const controller = new AbortController();
+    void read(after, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(result.rows) || result.rows.length > 100 ||
+          (result.next !== null && (!result.rows.length || result.next === after))) {
+        setFailed(true);
+        return;
+      }
+      setPage(result);
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true);
+    });
+    return () => controller.abort();
+  }, [read, after, retry]);
+
+  function move(next: (Cursor | null)[]) {
+    setPage(undefined);
+    setFailed(false);
+    setCursors(next);
+  }
+
+  return (
+    <section aria-label={spec.title} aria-busy={!page && !failed}>
+      {failed && <div role="alert">
+        {spec.title} page unavailable.
+        <button type="button" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Retry</button>
+      </div>}
+      {!page && !failed && <p role="status">Loading table page…</p>}
+      {page && <FastgenticRecordTable spec={spec} records={page.rows} />}
+      <nav aria-label={spec.title + " page controls"}>
+        <button type="button" disabled={cursors.length <= 1 || (!page && !failed)}
+          onClick={() => move(cursors.slice(0, -1))}>Previous page</button>
+        <span aria-live="polite">Page {cursors.length}</span>
+        <button type="button" disabled={!page || page.next === null}
+          onClick={() => { if (page && page.next !== null) move([...cursors, page.next]); }}>Next page</button>
+      </nav>
+    </section>
+  );
+}
+
 export function FastgenticConversationTable({
   client,
   conversation,
@@ -134,63 +195,19 @@ export function FastgenticConversationTable({
   title: string;
   applicationDigest: string;
 }) {
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
-  const [page, setPage] = useState<Awaited<ReturnType<FastgenticClient["conversation"]>>>();
-  const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0);
-  const [owner, setOwner] = useState({ client, conversation });
-  if (owner.client !== client || owner.conversation !== conversation) {
-    setOwner({ client, conversation });
-    setCursors([null]);
-    setPage(undefined);
-    setFailed(false);
-  }
-  const after = cursors.at(-1) ?? null;
-  useEffect(() => {
-    const controller = new AbortController();
-    void client.conversation(conversation, after, controller.signal).then((result) => {
-      if (controller.signal.aborted) return;
-      if (applicationDigest !== result.applicationDigest) {
-        setFailed(true);
-        return;
-      }
-      setPage(result);
-    }).catch(() => {
-      if (!controller.signal.aborted) setFailed(true);
-    });
-    return () => controller.abort();
-  }, [client, conversation, applicationDigest, after, retry]);
-
-  function move(next: (string | null)[]) {
-    setPage(undefined);
-    setFailed(false);
-    setCursors(next);
-  }
-
-  return (
-    <section aria-label={title} aria-busy={!page && !failed}>
-      {failed && <div role="alert">
-        Conversation page unavailable.
-        <button type="button" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Retry</button>
-      </div>}
-      {!page && !failed && <p role="status">Loading conversation page…</p>}
-      {page && <FastgenticRecordTable spec={{
-        component: "RecordTable@1",
-        title,
-        key: "execution",
-        columns: [
-          { field: "execution", label: "Turn", format: "text" },
-          { field: "status", label: "Status", format: "text" },
-          { field: "revision", label: "Revision", format: "integer" },
-        ],
-      }} records={page.turns} />}
-      <nav aria-label={title + " page controls"}>
-        <button type="button" disabled={cursors.length <= 1 || (!page && !failed)}
-          onClick={() => move(cursors.slice(0, -1))}>Previous page</button>
-        <span aria-live="polite">Page {cursors.length}</span>
-        <button type="button" disabled={!page?.more || !page.cursor}
-          onClick={() => { if (page?.cursor) move([...cursors, page.cursor]); }}>Next page</button>
-      </nav>
-    </section>
-  );
+  const read = useCallback(async (after: string | null, signal: AbortSignal) => {
+    const page = await client.conversation(conversation, after, signal);
+    if (page.applicationDigest !== applicationDigest) throw new Error("Conversation release changed");
+    return { rows: page.turns, next: page.more ? page.cursor : null };
+  }, [client, conversation, applicationDigest]);
+  return <FastgenticPagedRecordTable read={read} spec={{
+    component: "RecordTable@1",
+    title,
+    key: "execution",
+    columns: [
+      { field: "execution", label: "Turn", format: "text" },
+      { field: "status", label: "Status", format: "text" },
+      { field: "revision", label: "Revision", format: "integer" },
+    ],
+  }} />;
 }
