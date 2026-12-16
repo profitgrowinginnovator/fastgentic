@@ -61,7 +61,6 @@ const fixtures = {
   } },
 } satisfies Record<string, { title: string; binding: PresentationSource }>;
 
-export const sourceKeys = Object.keys(fixtures);
 export const sourceElements = Object.fromEntries(Object.entries(fixtures).map(([source, { title, binding }]) =>
   [source, { type: binding.kind, props: { title, source } }],
 ));

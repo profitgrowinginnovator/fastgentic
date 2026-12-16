@@ -48,7 +48,10 @@ try {
     assert.equal(await page.getByText("Fixture action received.", { exact: true }).count(), 0);
     const acknowledgement = page.getByRole("checkbox", { name: "I reviewed the fixture" });
     await acknowledgement.check();
+    const sourcePanel = page.locator("#definition");
+    await sourcePanel.locator("summary").click();
     await page.getByRole("button", { name: "Reissue fixture action" }).click();
+    await sourcePanel.locator("summary").click();
     assert.equal(await acknowledgement.isChecked(), false);
     await acknowledgement.check();
     await page.getByRole("button", { name: "Try fixture approval" }).click();

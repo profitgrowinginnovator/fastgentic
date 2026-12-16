@@ -166,7 +166,7 @@ export function FastgenticPagedRecordTable<Cursor extends string | number>({
   }
 
   return (
-    <section aria-label={spec.title} aria-busy={!page && !failed}>
+    <section className="fg-paged-table" aria-label={spec.title} aria-busy={!page && !failed}>
       {failed && <div role="alert">
         {spec.title} page unavailable.
         <button type="button" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Retry</button>

@@ -76,5 +76,7 @@ function SourcedPresentation({ element }: ComponentRenderProps<SourceProps>) {
 }
 
 export const sourcedRegistry = Object.fromEntries(
-  sourcedPresentationKinds.map(kind => [kind, SourcedPresentation]),
+  sourcedPresentationKinds.map(kind => [kind, (props: ComponentRenderProps<SourceProps>) => (
+    <div className="fg-resource" data-kind={kind}><SourcedPresentation {...props} /></div>
+  )]),
 );

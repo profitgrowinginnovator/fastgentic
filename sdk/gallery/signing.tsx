@@ -72,7 +72,7 @@ export function SigningSandbox({ theme }: { theme: "light" | "dark" }) {
   }
 
   return (
-    <section className="gallery-source" aria-labelledby="signing-sandbox">
+    <section className="gallery-signing" aria-labelledby="signing-sandbox">
       <h2 id="signing-sandbox">Document signing sandbox</h2>
       <p>This sample uses a temporary browser key and verifies the receipt against its public key.</p>
       <FastgenticSignedPresentation spec={spec} theme={theme}

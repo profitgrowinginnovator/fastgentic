@@ -330,3 +330,26 @@ browser qualification and exact release digests are in
 `target/rd-3-recovery/rd8-qualification/expanded` in the original workspace.
 Human visual review remains open. The agreed iOS and Android device
 qualification remains scheduled for GitHub testing.
+
+## Shared visual redesign
+
+The shared stylesheet updates layout density, surface hierarchy, controls,
+charts, document changes, timelines and feedback in light and dark themes.
+The prototype uses a separate gallery shell to navigate the workspace,
+signing, feedback and JSON editor. Its cards are composed through the
+signed catalogue and use the same component styles as the real browser
+workflow. JSON definitions and gateway action contracts retain their
+existing shapes.
+
+Chromium verified desktop, tablet, mobile and 320-pixel layouts, sampled
+contrast, keyboard focus, the JSON editor, paging and sandbox receipt
+handling. The 63 SDK tests passed. The signed workflow also passed with
+the new shared styles, including authenticated signing, paging, durable
+resume and document rendering. Both signed releases used the same browser
+bundle `7aa4a412a3381e9f1d495a21bb5de40c722fd73f2ff1c1a1e65feb25175e4594`
+and stylesheet `7f5aee9112bcd759f013a9b57b7f6f2c6421c491b05171f09a37e8a8a7527b27`.
+
+The gallery screenshots and signed browser log are under
+`target/rd-3-recovery/rd8-polished-gallery` and
+`target/rd-3-recovery/rd8-polished-live`. Human design acceptance remains
+open for this revision.

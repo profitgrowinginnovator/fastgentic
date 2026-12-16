@@ -1,4 +1,4 @@
-import { gallerySources, sourceElements, sourceKeys } from "./sources";
+import { gallerySources, sourceElements } from "./sources";
 import "@fastgentic/react/presentation.css";
 import "./gallery.css";
 import { SigningSandbox } from "./signing";
@@ -12,16 +12,25 @@ const workspace = {
   elements: {
     workspace: { type: "Stack", props: { gap: "spacious" }, children: ["heading", "summary", "records", "pages", "conversation", "documentTools"] },
     ...sourceElements,
-    documentTools: { type: "Card", props: { title: "Documents and activity" }, children: sourceKeys },
+    documentTools: { type: "Stack", props: { gap: "spacious" }, children: ["reviews", "activity"] },
+    reviews: { type: "Card", props: { title: "Documents and process" }, children: ["reviewGrid", "risk"] },
+    reviewGrid: { type: "Grid", props: { columns: 2 }, children: ["policy", "changes", "versions", "progress"] },
+    activity: { type: "Card", props: { title: "Operations" }, children: ["metrics", "graph", "inspectionGrid"] },
+    inspectionGrid: { type: "Grid", props: { columns: 2 }, children: ["trace", "artifact", "protocols"] },
     conversation: { type: "ConversationTable", props: { title: "Conversation history" } },
-    heading: { type: "Heading", props: { text: "Workspace" } },
+    heading: { type: "Heading", props: { text: "Request workspace" } },
     summary: { type: "Grid", props: { columns: 2 }, children: ["metric", "chart"] },
-    metric: { type: "KPI", props: { label: "Open requests", value: "4", detail: "2 await a decision" } },
-    chart: { type: "BarChart", props: { title: "Requests by state", series: [{ label: "Waiting", value: 2 }, { label: "In review", value: 2 }] } },
-    records: { type: "Card", props: { title: "Request review" }, children: ["status", "detail", "table", "guidance", "decision"] },
+    metric: { type: "KPI", props: { label: "Open requests", value: "13", detail: "8 are waiting for a reviewer" } },
+    chart: { type: "BarChart", props: { title: "Requests by state", series: [{ label: "Waiting", value: 8 }, { label: "In review", value: 5 }] } },
+    records: { type: "Card", props: { title: "Request review" }, children: ["status", "reviewDetails", "guidance", "decision"] },
+    reviewDetails: { type: "Grid", props: { columns: 2 }, children: ["detail", "table"] },
     status: { type: "StatusBadge", props: { label: "Waiting for review", tone: "warning" } },
-    detail: { type: "RecordDetail", props: { title: "Request details", rows: [{ label: "Requester", value: "Operations" }] } },
-    table: { type: "RecordTable", props: { title: "Review checklist", headers: ["Item", "Status"], rows: [{ id: "evidence", cells: ["Evidence", "Available"] }] } },
+    detail: { type: "RecordDetail", props: { title: "Request details", rows: [{ label: "Requester", value: "Operations" }, { label: "Request", value: "Delivery window change" }, { label: "Proposed date", value: "19 January" }] } },
+    table: { type: "RecordTable", props: { title: "Review checklist", headers: ["Item", "Status"], rows: [
+      { id: "evidence", cells: ["Supporting evidence", "Available"] },
+      { id: "revision", cells: ["Revised delivery date", "Ready to review"] },
+      { id: "decision", cells: ["Reviewer decision", "Pending"] },
+    ] } },
     pages: {
       type: "PagedTable",
       props: {
@@ -35,7 +44,7 @@ const workspace = {
     answer: {
       type: "Answer",
       props: {
-        text: "Review the evidence before deciding. If the supporting document has a different revision, reopen the request and compare the submitted version with the version recorded in the review. Example reference " + "A".repeat(96),
+        text: "Review the evidence before deciding. If the supporting document has a different revision, reopen the request and compare the submitted version with the version recorded in the review. Record reference: delivery-window-change-for-regional-service-operations-january-extended-review.",
       },
     },
     decision: { type: "ActionButton", props: { actionId: "approve", confirmation: "I reviewed the fixture" }, on: { press: { action: "approve" } } },
@@ -99,41 +108,58 @@ function Gallery() {
   return (
     <main className="gallery" data-theme={theme}>
       <header className="gallery-header">
-        <div>
-          <h1>Catalogue gallery</h1>
-          <p>Synthetic fixtures for the shared presentation renderer.</p>
+        <div className="gallery-container gallery-bar">
+          <div className="gallery-brand"><span aria-hidden="true" />Fastgentic</div>
+          <label className="gallery-appearance">Appearance
+            <select value={theme} onChange={event => setTheme(event.target.value === "dark" ? "dark" : "light")}>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
         </div>
-        <label>Appearance
-          <select value={theme} onChange={event => setTheme(event.target.value === "dark" ? "dark" : "light")}>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
       </header>
-      <button type="button" onClick={() => setRevision(value => value + 1)}>Reissue fixture action</button>
-      <details className="gallery-source">
-        <summary>Try the JSON definition</summary>
-        <label>
-          Presentation JSON
-          <textarea value={source} maxLength={65536} spellCheck={false}
-            onChange={(event) => setSource(event.target.value)} />
-        </label>
-        <button type="button" onClick={applySource}>Apply JSON</button>
-        {specError && <p role="alert">{specError}</p>}
-      </details>
-      <FastgenticSignedPresentation spec={spec} theme={theme} pageSources={pageSources}
-        conversation={conversation} sources={gallerySources}
-        actions={[{ id: "approve", label: "Try fixture approval", reference: revision.toString(16).padStart(64, "0") }]}
-        onAction={async () => { setStatus("Fixture action received."); }} />
-      {status && <p role="status">{status}</p>}
-      <SigningSandbox theme={theme} />
-      <section aria-labelledby="feedback-heading" className="gallery-feedback">
-        <h2 id="feedback-heading">Feedback states</h2>
-        {feedback.map(([kind, title, detail]) => (
-          <FastgenticSignedPresentation key={kind} theme={theme}
-            spec={{ root: "state", elements: { state: { type: "PresentationState", props: { kind, title, detail } } } }} />
-        ))}
-      </section>
+      <div className="gallery-container">
+        <section className="gallery-intro" aria-labelledby="catalogue-title">
+          <h1 id="catalogue-title">Catalogue gallery</h1>
+          <p>Explore the shared components with sample requests, documents and activity.</p>
+        </section>
+        <nav className="gallery-nav" aria-label="Catalogue sections">
+          <a href="#workspace-preview">Workspace</a>
+          <a href="#signing-sandbox">Signing</a>
+          <a href="#feedback-heading">Feedback</a>
+          <a href="#definition">JSON definition</a>
+        </nav>
+        <div id="workspace-preview">
+          <FastgenticSignedPresentation spec={spec} theme={theme} pageSources={pageSources}
+            conversation={conversation} sources={gallerySources}
+            actions={[{ id: "approve", label: "Try fixture approval", reference: revision.toString(16).padStart(64, "0") }]}
+            onAction={async () => { setStatus("Fixture action received."); }} />
+          {status && <p role="status">{status}</p>}
+        </div>
+        <SigningSandbox theme={theme} />
+        <section aria-labelledby="feedback-heading" className="gallery-feedback">
+          <h2 id="feedback-heading">Feedback states</h2>
+          <div className="gallery-feedback-grid">
+            {feedback.map(([kind, title, detail]) => (
+              <FastgenticSignedPresentation key={kind} theme={theme}
+                spec={{ root: "state", elements: { state: { type: "PresentationState", props: { kind, title, detail } } } }} />
+            ))}
+          </div>
+        </section>
+        <details className="gallery-source" id="definition">
+          <summary>Try the JSON definition</summary>
+          <label>
+            Presentation JSON
+            <textarea value={source} maxLength={65536} spellCheck={false}
+              onChange={(event) => setSource(event.target.value)} />
+          </label>
+          <div className="gallery-tools">
+            <button type="button" onClick={applySource}>Apply JSON</button>
+            <button type="button" onClick={() => setRevision(value => value + 1)}>Reissue fixture action</button>
+          </div>
+          {specError && <p role="alert">{specError}</p>}
+        </details>
+      </div>
     </main>
   );
 }

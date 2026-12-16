@@ -29,7 +29,7 @@ export const recordDetailRegistry = {
     element,
     children,
   }: ComponentRenderProps<{ title: string; rows: Row[] }>) => (
-    <section aria-label={element.props.title}>
+    <section className="fg-record-detail" aria-label={element.props.title}>
       <h2>{element.props.title}</h2>
       <dl>
         {element.props.rows.map((row, i) => (
