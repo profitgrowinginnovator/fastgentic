@@ -125,8 +125,8 @@ The local application built by the hosted recipe had SHA-256
 Both signed checks passed against that artifact. The SDK passed 67 tests,
 including a UTF-8 bounds regression for runtimes
 without a global encoder. The generated starter bundled locally for iOS
-and Android. The hosted preflight passed. RD-10 remains open for the new
-signed simulator cases and the durable MCP task projection described below.
+and Android. The hosted preflight passed. RD-10 remains open pending the
+new signed simulator cases.
 
 ## Protocol follow-up
 
@@ -155,10 +155,26 @@ clients verified the rejection and then successfully made an ordinary
 call. Follow-up composed infrastructure SHA-256
 `5fb2159b36d99171d20d2d50b55eb1aee6187f6c135cde7f5c56ffc43f1e1f5c`.
 
-MCP request cancellation protects an in-flight RPC. RD-10 still needs
-a durable MCP task projection with scoped lookup, cancellation and result
-retrieval across sessions. It must reuse the host-issued execution identity
-and existing action redemption checks. The MCP 2025-11-25 task extension
-is experimental. This milestone claims ordinary MCP calls, fallback and
-request cancellation at the qualified boundary.
+MCP request cancellation protects an in-flight RPC. The durable task
+projection now exposes standard MCP read and cancel tools for signed
+profiles. Those tools share the A2A adapter's provider operations. Fresh
+MCP sessions recovered a waiting handoff, enforced actor and tenant
+isolation and rejected the wrong submission route and a missing control
+grant. An authorized MCP cancellation was visible from both protocols.
+The independent A2A and MCP clients then read the committed decision from
+a separate signed handoff completed by the authorized SDK gateway.
+
+The experimental MCP 2025-11-25 task-augmentation capability remains
+unadvertised. A deployer can publish bounded task tools without enabling
+that extension or exposing a general execution-store operation.
 [Protocol task specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks)
+
+| Shared durable task artifact | SHA-256 |
+| --- | --- |
+| Signed handoff application | `7a19afc7ed761763bb5b2e5d234365e497078b681603401317a1408b5381bf2d` |
+| Local P3 adapter | `e18966aaea3e771c253dc4b372e5529f1e7ee8b17e581e20e99ee21510d6756f` |
+| History-enabled SQLite guest | `ac2b3147a54737c292a7cb87c1cd3f682ae69df8dcdaa963911dd7884f8b5ffc` |
+
+Rust formatting, offline Clippy for `protocol-adapters` and a separate
+`mcp` feature build passed. This slice reuses the existing provider
+operations, grants and WIT. The provider enforces the scope in one place.

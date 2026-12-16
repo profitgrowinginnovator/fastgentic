@@ -1,6 +1,6 @@
 # PR-RD-10: React Native, REST, MCP and A2A parity
 
-**Status:** Local implementation and qualification in progress. **Dependencies:** RD-4, RD-7, RD-8, RD-9.
+**Status:** Local protocol qualification complete. Signed simulator qualification pending. **Dependencies:** RD-4, RD-7, RD-8, RD-9.
 
 See the [local qualification evidence](../docs/evidence/PR-RD-10.md).
 

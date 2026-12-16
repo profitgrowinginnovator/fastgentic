@@ -219,25 +219,9 @@ async fn get_task(ctx: &Context, b: &Target, params: &Value) -> Result<Value, (i
     {
         return Err((-32001, "Task not found"));
     }
-    let request = json!({"op":"observe_child","execution":task,"child":{
-        "target":b.target,"contract":b.contract,"parent_route":lookup.parent_route
-    }});
-    // Project through the WAC-composed provider under the authenticated caller.
-    // The lookup worker has a read-only history mount and holds its directory lock.
-    let mut observer = ctx.clone();
-    observer.capability = "execution-store".into();
-    if !observer.scopes.iter().any(|s| s == "fs:history") {
-        return Err((-32603, "Task observation unavailable"));
-    }
-    let result = state::step(observer, request.to_string().into_bytes(), None).await;
-    let data = match result {
-        StepResult::Completed(bytes) => serde_json::from_slice::<Value>(&bytes),
-        StepResult::Failed(f) if matches!(f.code, ErrorCode::Denied) => {
-            return Err((-32001, "Task not found"));
-        }
-        _ => return Err((-32603, "Task lookup unavailable")),
-    }
-    .map_err(|_| (-32603, "Invalid observation"))?;
+    let data =
+        crate::durable_tasks::observe(ctx, task, &b.target, &b.contract, &lookup.parent_route)
+            .await?;
     let invalid = (-32603, "Invalid observation");
     let parent = id(&data["parent"]).ok_or(invalid)?;
     if data["execution"] != task {
@@ -285,27 +269,16 @@ async fn cancel_task(
     {
         return Err((-32001, "Task not found"));
     }
-    let request = json!({"execution":task,"parent_route":lookup.parent_route,"target":binding.target,"contract":binding.contract});
-    let mut control = ctx.clone();
-    control.capability = "execution-store".into();
-    match state::step(control, request.to_string().into_bytes(), None).await {
-        StepResult::Completed(bytes) => {
-            let receipt: Value = serde_json::from_slice(&bytes)
-                .map_err(|_| (-32603, "Invalid cancellation receipt"))?;
-            let parent = id(&receipt["parent"]).ok_or((-32603, "Invalid cancellation receipt"))?;
-            if receipt["execution"] != task || receipt["status"] != "cancelled" {
-                return Err((-32603, "Invalid cancellation receipt"));
-            }
-            Ok(json!({"id":task,"contextId":parent,"status":{"state":"TASK_STATE_CANCELED"}}))
-        }
-        StepResult::Failed(f) if matches!(f.code, ErrorCode::Denied) => {
-            Err((-32001, "Task not found"))
-        }
-        StepResult::Failed(f) if matches!(f.code, ErrorCode::Conflict) => {
-            Err((-32002, "Task cannot be cancelled"))
-        }
-        _ => Err((-32603, "Task cancellation unavailable")),
-    }
+    let receipt = crate::durable_tasks::cancel(
+        ctx,
+        task,
+        &binding.target,
+        &binding.contract,
+        &lookup.parent_route,
+    )
+    .await?;
+    let parent = id(&receipt["parent"]).ok_or((-32603, "Invalid cancellation receipt"))?;
+    Ok(json!({"id":task,"contextId":parent,"status":{"state":"TASK_STATE_CANCELED"}}))
 }
 
 async fn a2a(

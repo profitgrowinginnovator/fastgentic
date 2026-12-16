@@ -114,3 +114,21 @@ artifact and opens a new authorized response from the latest accepted
 cursor when the window ends. Stream reads and retries have no execution
 side effects. The established contract for transient model token
 deltas remains separate.
+
+## Durable child tasks through MCP tools
+
+A signed infrastructure profile can publish standard MCP tools that read or
+cancel an existing child task. The profile fixes the permitted submission
+route, target capability, contract and operation. The request carries only
+the existing opaque task identifier. Clients can reopen an MCP session and
+use that identifier to recover the task's current committed state.
+
+The MCP and A2A adapters call the same scoped child observation and
+cancellation operations on the composed execution-store provider. The
+provider checks tenant, actor and the recorded parent route and contract.
+Read and cancellation use distinct signed grants and mounts. Cancellation
+uses the provider's revision check and is safe to repeat for an already
+cancelled task. The profile uses ordinary MCP tool negotiation. Experimental
+MCP task-augmented requests continue to fail before dispatch. The SDK
+gateway still redeems presentation actions against the signed application
+and its current stored revision. No host import changes are needed.

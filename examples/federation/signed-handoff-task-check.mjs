@@ -1,4 +1,4 @@
-// Qualify the A2A task projection of the same signed handoff used by the native fixture.
+// Qualify the A2A and MCP task projections of the same signed handoff used by the native fixture.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import {
@@ -15,6 +15,9 @@ import { createServer } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { SendMessageRequest, Task, TaskState } from "@a2a-js/sdk";
 import { JsonRpcTransportFactory } from "@a2a-js/sdk/client";
+
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 import { FastgenticClient } from "../../sdk/packages/client/dist/index.js";
 
@@ -67,9 +70,35 @@ try {
   const definition = write("adapter.json", {
     schema_version: "1",
     profile: "local",
-    adapters: ["a2a@1"],
+    adapters: ["a2a@1", "mcp@1"],
     providers: {},
     bindings: {
+      mcp: {
+        tools: [
+          ["read_handoff_task", "read", "a2a"],
+          ["cancel_handoff_task", "cancel", "a2a"],
+          ["read_other_task", "read", "other_submission"],
+        ].map(([name, operation, parent_route]) => ({
+          name,
+          description: operation + " an authorized handoff",
+          bound_input: {},
+          schema: {
+            type: "object",
+            additionalProperties: false,
+            required: ["task_id"],
+            properties: {
+              task_id: { type: "string", minLength: 1, maxLength: 128 },
+            },
+          },
+          output: { type: "object" },
+          task_control: {
+            operation,
+            target: "incident",
+            contract: "service.incident@1",
+            parent_route,
+          },
+        })),
+      },
       a2a: {
         target: "incident",
         contract: "service.incident@1",
@@ -107,14 +136,22 @@ try {
     valid_until_unix_ms: expiry,
     revoked: false,
   };
-  function profile(name, operations, mount, managed = false) {
+  function profile(
+    name,
+    operations,
+    mount,
+    managed = false,
+    kind = "a2a",
+    actor = "reviewer",
+    principalTenant = tenant,
+  ) {
     const grants = [...scopes, ...operations, ...(mount ? [mount] : [])];
     const manifest = JSON.stringify({
       schema: 1,
       abi: "fastgentic:runtime/application@0.1.0",
-      tenant,
-      capability: "a2a",
-      contract: "adapter.a2a@1",
+      tenant: principalTenant,
+      capability: kind,
+      contract: "adapter." + kind + "@1",
       sha256: digest,
       max_grants: grants,
       valid_until_unix_ms: expiry,
@@ -131,11 +168,15 @@ try {
       execution_store: managed ? executionStore : undefined,
       identities: {
         ...base.identities,
-        peer: { actor: "reviewer", tenant, scopes: ["invoke:a2a", ...grants] },
+        peer: {
+          actor,
+          tenant: principalTenant,
+          scopes: ["invoke:" + kind, ...grants],
+        },
       },
       routes: {
         ...(managed ? base.routes : {}),
-        a2a: {
+        [kind]: {
           component,
           release,
           infrastructure: true,
@@ -155,12 +196,129 @@ try {
   }
   const submit = profile("submit", ["invoke:incident"], undefined, true);
   const inspect = profile("inspect", ["execution:observe-own"], "fs:history");
-  const control = profile(
-    "control",
+  const activation = write("listen.json", { listen: address });
+  const mcpInspection = profile(
+    "mcp-inspect",
+    ["invoke:read_handoff_task", "execution:observe-own"],
+    "fs:history",
+    false,
+    "mcp",
+  );
+  const mcpForeignActor = profile(
+    "mcp-foreign-actor",
+    ["invoke:read_handoff_task", "execution:observe-own"],
+    "fs:history",
+    false,
+    "mcp",
+    "observer",
+  );
+  const readGrant = "execution:observe-own";
+  const wrongTenant = profile(
+    "mcp-foreign-tenant",
+    ["invoke:read_handoff_task", readGrant],
+    "fs:history",
+    false,
+    "mcp",
+    "reviewer",
+    "foreign-fixture",
+  );
+  const wrongRoute = profile(
+    "mcp-other-route",
+    ["invoke:read_other_task", readGrant],
+    "fs:history",
+    false,
+    "mcp",
+  );
+  const noControl = profile(
+    "mcp-no-control",
+    ["invoke:cancel_handoff_task"],
+    undefined,
+    false,
+    "mcp",
+  );
+  const a2aControl = profile(
+    "a2a-control",
     ["control-children:a2a", "cancel:incident"],
     "fs:task-control",
   );
-  const activation = write("listen.json", { listen: address });
+  const mcpControl = profile(
+    "mcp-control",
+    ["invoke:cancel_handoff_task", "control-children:a2a", "cancel:incident"],
+    "fs:task-control",
+    false,
+    "mcp",
+  );
+  async function mcpTool(config, name, taskId) {
+    const worker = spawn(
+      host,
+      ["run", config, "peer", "mcp", "adapter.mcp@1", activation],
+      { stdio: ["ignore", "ignore", "inherit"] },
+    );
+    active.add(worker);
+    const done = once(worker, "exit");
+    worker.once("exit", () => active.delete(worker));
+    const url = new URL("/mcp", endpoint);
+    const deadline = AbortSignal.timeout(120000);
+    const transport = new StreamableHTTPClientTransport(url, {
+      requestInit: { headers: { Authorization: "Bearer " + token } },
+      fetch: async (input, init) => {
+        assert.equal(String(input), url.href);
+        const signal = AbortSignal.any([
+          deadline,
+          ...(init?.signal ? [init.signal] : []),
+        ]);
+        for (;;) {
+          try {
+            return await fetch(input, { ...init, signal, redirect: "error" });
+          } catch (error) {
+            if (
+              error.cause?.code !== "ECONNREFUSED" ||
+              signal.aborted ||
+              worker.exitCode !== null
+            )
+              throw error;
+            await delay(100, undefined, { signal });
+          }
+        }
+      },
+    });
+    const client = new Client({
+      name: "independent-handoff-client",
+      version: "1",
+    });
+    try {
+      await client.connect(transport, { timeout: 120000 });
+      const listed = await client.listTools();
+      assert.deepEqual(
+        listed.tools.map((tool) => tool.name),
+        [name],
+      );
+      const result = await client.callTool({
+        name,
+        arguments: { task_id: taskId },
+      });
+      assert.ok(!result.isError);
+      assert.deepEqual(
+        JSON.parse(result.content[0].text),
+        result.structuredContent,
+      );
+      return result.structuredContent;
+    } finally {
+      let terminated = false;
+      try {
+        if (transport.sessionId) {
+          await transport.terminateSession();
+          terminated = true;
+        }
+      } finally {
+        await client.close();
+        if (!terminated && active.has(worker)) worker.kill();
+        const [code] = await done;
+        if (terminated) assert.equal(code, 0);
+      }
+    }
+  }
+
   async function request(config, operation) {
     const processHandle = spawn(
       host,
@@ -252,18 +410,43 @@ try {
     request(inspect, (client) => client.cancelTask({ id: task.id }, protocol)),
     (error) => error.envelopeCode === -32001,
   );
-  const cancelled = await request(control, (client) =>
-    client.cancelTask({ id: task.id }, protocol),
+  assert.equal(
+    (await mcpTool(mcpInspection, "read_handoff_task", task.id)).status,
+    "waiting",
   );
-  assert.equal(cancelled.status.state, TaskState.TASK_STATE_CANCELED);
+  await assert.rejects(
+    mcpTool(mcpForeignActor, "read_handoff_task", task.id),
+    (error) => error.code === -32001,
+  );
+  for (const [view, name] of [
+    [wrongTenant, "read_handoff_task"],
+    [wrongRoute, "read_other_task"],
+    [noControl, "cancel_handoff_task"],
+  ]) {
+    await assert.rejects(
+      mcpTool(view, name, task.id),
+      (error) => error.code === -32001,
+    );
+  }
+  const cancelled = await mcpTool(mcpControl, "cancel_handoff_task", task.id);
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(
+    (await mcpTool(mcpInspection, "read_handoff_task", task.id)).status,
+    "cancelled",
+  );
   const after = await request(inspect, (client) =>
     client.getTask({ id: task.id }, protocol),
   );
   assert.equal(after.status.state, TaskState.TASK_STATE_CANCELED);
   assert.equal(after.contextId, task.contextId);
   console.log(
-    "Fresh A2A listeners recovered the signed handoff task and enforced scoped durable cancellation.",
+    "A2A and fresh MCP sessions recovered the signed handoff. Scoped MCP cancellation was visible to both.",
   );
+  const a2aTask = await submitHandoff("handoff-a2a-cancel");
+  const a2aCancelled = await request(a2aControl, (client) =>
+    client.cancelTask({ id: a2aTask.id }, protocol),
+  );
+  assert.equal(a2aCancelled.status.state, TaskState.TASK_STATE_CANCELED);
   const second = await submitHandoff("handoff-complete");
   const sdkToken = join(workspace, "token");
   const gateway = spawn(
@@ -309,8 +492,15 @@ try {
     JSON.parse(Task.toJSON(receipt).artifacts[0].parts[0].text).decision,
     "approve",
   );
+  const mcpReceipt = await mcpTool(
+    mcpInspection,
+    "read_handoff_task",
+    second.id,
+  );
+  assert.equal(mcpReceipt.status, "completed");
+  assert.equal(mcpReceipt.output.decision, "approve");
   console.log(
-    "A new A2A connection read the same durable handoff completed by a signed SDK action.",
+    "Independent A2A and MCP clients read the same durable handoff completed by a signed SDK action.",
   );
 } finally {
   for (const child of active) child.kill();
