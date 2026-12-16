@@ -66,6 +66,18 @@ try {
       assert.ok(contrast.every((ratio) => ratio >= 4.5), `text contrast at ${width} in ${theme}`);
       await page.screenshot({ path: resolve(screenshots, `${width}-${theme}.png`), fullPage: true });
     }
+    await page.getByText("Try the JSON definition", { exact: true }).click();
+    const editor = page.getByRole("textbox", { name: "Presentation JSON" });
+    const draft = JSON.parse(await editor.inputValue());
+    draft.elements.heading.props.text = "Edited workspace";
+    await editor.fill(JSON.stringify(draft));
+    await page.getByRole("button", { name: "Apply JSON" }).click();
+    await page.getByRole("heading", { name: "Edited workspace" }).waitFor();
+    draft.elements.heading.type = "Script";
+    await editor.fill(JSON.stringify(draft));
+    await page.getByRole("button", { name: "Apply JSON" }).click();
+    await page.getByText("This JSON is outside the supported catalogue.").waitFor();
+    await page.getByRole("heading", { name: "Edited workspace" }).waitFor();
     assert.deepEqual(errors, []);
     await page.close();
     console.log(`Gallery passed at ${width}×${height} in light and dark`);

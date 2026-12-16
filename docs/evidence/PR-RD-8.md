@@ -165,3 +165,15 @@ and the signed form application digest was
 `99588e7ac3b8c506187019c7e384f3eed1d01c31ed3080479826e64e2c194a90`.
 
 The owner deferred iOS and Android device runs until GitHub testing.
+
+## Interactive catalogue prototype
+
+The local prototype uses the shared renderer and synthetic fixture data.
+It lets reviewers edit the presentation JSON, apply a valid definition,
+switch appearance, and exercise a fixture approval. Chromium verified a
+visible heading change, rejection of an unsupported node, and retention
+of the last valid view at 1440, 1024, 390 and 320 CSS pixels.
+
+Open `target/rd-3-recovery/rd8-prototype/index.html` in the original
+checkout. The adjacent ZIP bundles the HTML, stylesheet and script for
+offline use. This prototype has no backend signing or paging connection.

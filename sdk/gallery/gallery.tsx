@@ -2,7 +2,7 @@ import "@fastgentic/react/presentation.css";
 import "./gallery.css";
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { FastgenticSignedPresentation } from "@fastgentic/react";
+import { FastgenticSignedPresentation, updateSignedPresentation } from "@fastgentic/react";
 
 const workspace = {
   root: "workspace",
@@ -40,6 +40,23 @@ function Gallery() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [status, setStatus] = useState("");
   const [revision, setRevision] = useState(0);
+  const [spec, setSpec] = useState<unknown>(workspace);
+  const [source, setSource] = useState(() => JSON.stringify(workspace, null, 2));
+  const [specError, setSpecError] = useState("");
+
+  function applySource() {
+    try {
+      const next: unknown = JSON.parse(source);
+      if (!updateSignedPresentation(next)) {
+        setSpecError("This JSON is outside the supported catalogue.");
+        return;
+      }
+      setSpec(next);
+      setSpecError("");
+    } catch {
+      setSpecError("Enter valid JSON.");
+    }
+  }
   return (
     <main className="gallery" data-theme={theme}>
       <header className="gallery-header">
@@ -55,7 +72,17 @@ function Gallery() {
         </label>
       </header>
       <button type="button" onClick={() => setRevision(value => value + 1)}>Reissue fixture action</button>
-      <FastgenticSignedPresentation spec={workspace} theme={theme}
+      <details className="gallery-source">
+        <summary>Try the JSON definition</summary>
+        <label>
+          Presentation JSON
+          <textarea value={source} maxLength={65536} spellCheck={false}
+            onChange={(event) => setSource(event.target.value)} />
+        </label>
+        <button type="button" onClick={applySource}>Apply JSON</button>
+        {specError && <p role="alert">{specError}</p>}
+      </details>
+      <FastgenticSignedPresentation spec={spec} theme={theme}
         actions={[{ id: "approve", label: "Try fixture approval", reference: revision.toString(16).padStart(64, "0") }]}
         onAction={async () => { setStatus("Fixture action received."); }} />
       {status && <p role="status">{status}</p>}

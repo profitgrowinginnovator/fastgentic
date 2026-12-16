@@ -15,3 +15,13 @@ html, body { margin: 0; min-height: 100%; }
 .gallery-feedback { display: grid; gap: 0.75rem; margin-block-start: 2rem; }
 .gallery-feedback h2 { margin: 0; }
 .gallery select:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.gallery-source { margin-block: 1rem; }
+.gallery-source summary { cursor: pointer; font-weight: 650; }
+.gallery-source label { display: grid; gap: 0.375rem; margin-block: 0.75rem; }
+.gallery-source textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 15rem;
+  font: 0.875rem / 1.5 ui-monospace, monospace;
+}
