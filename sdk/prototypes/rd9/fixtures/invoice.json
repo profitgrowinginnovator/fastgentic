@@ -8,7 +8,7 @@
       "permissions": [],
       "config": {
         "inputs": ["invoice"],
-        "fields": { "invoice": "text", "decision": "text" },
+        "fields": { "invoice": "text", "decision": "text", "rejection_reason": "text" },
         "steps": [
           {
             "op": "human_choice",
@@ -17,10 +17,11 @@
             "subscription": "approval",
             "choices": ["approve", "reject"],
             "into": "decision",
+            "note_into": "rejection_reason",
             "timeout_ms": 180000
           }
         ],
-        "outputs": { "invoice": "invoice", "decision": "decision" }
+        "outputs": { "invoice": "invoice", "decision": "decision", "rejection_reason": "rejection_reason" }
       }
     }
   },
@@ -32,8 +33,18 @@
       "execution_event": {
         "label": "Approve invoice",
         "subscription": "approval",
-        "payload": { "choice": "approve" },
+        "payload": { "choice": "approve", "note": "Not applicable" },
         "actor": "reviewer"
+      }
+    },
+    "reject": {
+      "capability": "workflow",
+      "execution_event": {
+        "label": "Reject invoice",
+        "subscription": "approval",
+        "payload": { "choice": "reject" },
+        "actor": "reviewer",
+        "text_input": { "name": "note", "label": "Rejection reason", "max_length": 512 }
       }
     }
   },
@@ -87,24 +98,33 @@
           "review": {
             "type": "Accordion",
             "props": { "title": "Approval details" },
-            "children": ["decision", "approve"]
+            "children": ["decision", "approve", "reject"]
           },
           "decision": {
             "type": "RecordDetail",
             "props": {
               "title": "Review status",
-              "rows": [{ "label": "Decision", "value": "Awaiting independent review" }]
+              "rows": [
+                { "label": "Decision", "value": "Awaiting independent review" },
+                { "label": "Rejection reason", "value": "—" }
+              ]
             }
           },
           "approve": {
             "type": "ActionButton",
             "props": { "actionId": "approve", "confirmation": "I checked the line items and total" },
             "on": { "press": { "action": "approve" } }
+          },
+          "reject": {
+            "type": "ActionButton",
+            "props": { "actionId": "reject" },
+            "on": { "press": { "action": "reject" } }
           }
         }
       },
       "text_bindings": [
-        { "target": "/elements/decision/props/rows/0/value", "output": "decision" }
+        { "target": "/elements/decision/props/rows/0/value", "output": "decision" },
+        { "target": "/elements/decision/props/rows/1/value", "output": "rejection_reason" }
       ]
     }
   }

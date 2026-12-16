@@ -98,3 +98,18 @@ both applications. The offline prototype checks also passed at 320 and
 |---|---|
 | Invoice | `ec0dce8b63ebc27f5e35646f5e3e96e45aeb775d38b28daa284587f2b2f251c8` |
 | Service desk | `d36be17487c49c7400cb5b4e1abe2d39dc4beff586d593d6c0684c179e05eabd` |
+
+## Invoice rejection
+
+The invoice demo offers separate approval and rejection actions. Rejecting
+requires a reason of up to 512 bytes. The signed flow stores that reason
+as part of its result and projects it into the invoice's approval details.
+The signed gateway rejected a missing reason, whitespace, and an
+oversized reason before delivery. Chromium displayed the persisted
+reason after resume, and the approval path still completed without
+reviewer text. The offline demo also checked both actions.
+
+The updated signed invoice digest is
+`5db6b7392302eaee447af538391e1d9eb88507827291924d15198c9a91bf6e30`.
+The log and screenshot are `target/rd-9-live/invoice-rejection.log` and
+`target/rd-9-live/invoice-rejected.png` in the original workspace.

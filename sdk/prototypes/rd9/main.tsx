@@ -14,7 +14,7 @@ function WorkspaceChat({ workspace, theme }: { workspace: Workspace; theme: "lig
   const [transcripts, setTranscripts] = useState<Record<string, Turn[]>>({});
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState("");
-  const [done, setDone] = useState(false);
+  const [decision, setDecision] = useState<{ action: string; reason?: string }>();
   const [sourceOpen, setSourceOpen] = useState(false);
   const [pending, setPending] = useState<Turn | null>(null);
   const [streaming, setStreaming] = useState(false);
@@ -101,11 +101,13 @@ function WorkspaceChat({ workspace, theme }: { workspace: Workspace; theme: "lig
           {scoped && <>
             <div className="turn user-turn"><span className="speaker">You</span><div className="bubble">{workspace.question}</div></div>
             <div className="turn assistant-turn"><span className="speaker">Fastgentic</span><p>{workspace.answer}</p>
-              <FastgenticSignedPresentation theme={theme} spec={done ? workspace.completedSpec : workspace.spec}
-                actions={done ? [] : [workspace.action]} onAction={async reference => {
-                  if (reference === workspace.action.reference) setDone(true);
+              <FastgenticSignedPresentation theme={theme} spec={workspace.spec}
+                patches={decision ? workspace.decisionPatches(decision.action, decision.reason) : undefined}
+                actions={decision ? [] : workspace.actions} onAction={async (reference, reason) => {
+                  const action = workspace.actions.find(offer => offer.reference === reference);
+                  if (action) setDecision({ action: action.id, reason });
                 }} />
-              {done && <p className="completion" role="status">Review updated.</p>}
+              {decision && <p className="completion" role="status">Review updated.</p>}
             </div>
           </>}
           {!scoped && !turns.length && !pending && <div className="empty">
@@ -155,7 +157,7 @@ function WorkspaceChat({ workspace, theme }: { workspace: Workspace; theme: "lig
     <aside className="context" data-open={detailsOpen} aria-label="Workspace details">
       <h2>Workspace details</h2>
       <section className="context-section"><h3>Active tasks</h3>
-        {scoped && !done ? <div className="context-card"><span className="task-dot" aria-hidden="true" /><div><strong>{workspace.task}</strong><small>{workspace.taskDetail}</small></div></div> : <p>No active tasks.</p>}
+        {scoped && !decision ? <div className="context-card"><span className="task-dot" aria-hidden="true" /><div><strong>{workspace.task}</strong><small>{workspace.taskDetail}</small></div></div> : <p>No active tasks.</p>}
       </section>
       <section className="context-section"><h3>Sources</h3>
         {scoped ? <>

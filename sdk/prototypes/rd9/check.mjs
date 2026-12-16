@@ -58,6 +58,17 @@ try {
   await desktop.getByRole("button", { name: "Dark theme" }).click();
   await desktop.getByText("Compact", { exact: true }).click();
   await desktop.screenshot({ path: resolve(folder, "compact-dark.png") });
+  await desktop.getByText("Full page", { exact: true }).click();
+  await desktop.getByLabel("Host").selectOption("0");
+  await desktop.getByText("Approval details", { exact: true }).click();
+  await desktop.getByRole("button", { name: "Reject invoice" }).click();
+  const reason = desktop.getByRole("textbox", { name: "Rejection reason" });
+  assert.equal(await reason.evaluate(element => element.validity.valueMissing), true);
+  await reason.fill("The layout charges exceed PO-2081.");
+  await desktop.getByRole("button", { name: "Reject invoice" }).click();
+  const decision = desktop.getByRole("region", { name: "Review status" });
+  await decision.getByText("Rejected", { exact: true }).waitFor();
+  await decision.getByText("The layout charges exceed PO-2081.", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
 
   for (const width of [390, 320]) {
