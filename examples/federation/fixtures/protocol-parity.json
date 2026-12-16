@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "application_id": "invoice",
+  "version": "1.0.0",
+  "capabilities": {
+    "check": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "inputs": ["invoice"],
+        "fields": { "invoice": "text", "verified": "text" },
+        "steps": [{ "op": "set", "into": "verified", "value": "verified-v1" }],
+        "outputs": { "verified": "verified" }
+      }
+    }
+  },
+  "exports": { "check": { "protocols": [] } }
+}
