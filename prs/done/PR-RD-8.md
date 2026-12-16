@@ -1,8 +1,8 @@
 # PR-RD-8: First-class Vercel JSON-render catalogue and shared design system
 
-**Status:** In progress. **Dependencies:** RD-7.
+**Status:** Accepted locally on 16 December 2026. **Dependencies:** RD-7.
 
-See the [local evidence](../docs/evidence/PR-RD-8.md) for the qualified catalogue batch and remaining acceptance gates.
+See the [local evidence](../../docs/evidence/PR-RD-8.md) for signed browser qualification and the owner’s approval of the shared visual redesign.
 
 ## Intent
 

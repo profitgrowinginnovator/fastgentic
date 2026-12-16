@@ -1,5 +1,9 @@
 # RD-8 acceptance evidence
 
+**Accepted locally on 16 December 2026.** The owner approved the web
+design in commit `dcc1faf`. iOS and Android device qualification remains
+deferred to GitHub testing as agreed.
+
 Status is in progress.
 
 ## First catalogue batch
@@ -351,5 +355,6 @@ and stylesheet `7f5aee9112bcd759f013a9b57b7f6f2c6421c491b05171f09a37e8a8a7527b27
 
 The gallery screenshots and signed browser log are under
 `target/rd-3-recovery/rd8-polished-gallery` and
-`target/rd-3-recovery/rd8-polished-live`. Human design acceptance remains
-open for this revision.
+`target/rd-3-recovery/rd8-polished-live`. Two gallery runs produced
+identical screenshots at all eight viewport and theme combinations.
+The owner approved this revision on 16 December 2026.

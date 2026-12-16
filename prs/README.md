@@ -41,3 +41,8 @@ records the two fixture domains and remaining capability gaps.
 conversations and message references, versioned observation, and
 revision-bound presentation actions. The [acceptance evidence](../docs/evidence/PR-RD-7.md)
 records the browser, SQLite, PostgreSQL and review results.
+
+[RD-8](done/PR-RD-8.md) passed local acceptance for the shared JSON-render
+catalogue, signed business paging, durable sandbox signing and the approved
+web design. The [acceptance evidence](../docs/evidence/PR-RD-8.md) records
+the browser results and the agreed deferral of iOS and Android device runs.
