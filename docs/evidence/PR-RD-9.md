@@ -22,13 +22,60 @@ the SDK's expected fields without returning execution payloads.
 request test. The prototype's Chromium checks exercise both fixture
 workspaces, the compact layout, attachment display, sample reply controls,
 and reflow down to 320 CSS pixels. The prototype implements those behaviours
-with synthetic data. The live workspace uses the existing durable journal
-observer; it does not interpolate a completed reply into simulated tokens.
+with synthetic data. The live workspace reads durable journal snapshots.
 
 ## Outstanding acceptance
 
-The milestone remains open for native streamed reply integration and a
-qualified upload service. The production composer accepts a host-authorized
+The milestone remains open for live token streaming integrated with
+durable conversation turns and a qualified upload service. The production composer accepts a host-authorized
 attachment callback and an input encoder; the SDK does not issue storage
 grants. The manual design acceptance of a working signed embed is separate
 from the prototype review.
+
+## Signed browser evidence
+
+In Chromium, the desktop React host displayed the signed invoice view.
+The compact embed used the same application bundle to display a separately
+compiled and signed service-desk application under a separate test principal.
+The service-desk principal was denied access to the invoice execution.
+The invoice browser submitted a follow-up, rendered its conversation
+history, reconnected after an injected observation denial, and cancelled the
+selected execution through the real gateway. The denial was a browser
+transport fixture; cross-principal access was rejected by the real gateway.
+
+The browser evidence is under `target/rd-9-live` in the original workspace.
+SDK publication was checked with `npm pack --dry-run`. The package includes
+the webchat stylesheet, runtime and types. Rust formatting, targeted Clippy,
+the native dependency boundary and the four repository security boundary
+tests passed. A local independent review identified the history paging,
+retry, cancel and revision fencing changes included in this branch.
+
+The fixture sources and command harness are preserved in
+`target/rd-9-live/fixtures`. The browser used Node 24.18.0 and the local
+Chromium installation. The qualification host was built with
+`CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --locked --offline -p fastgentic --bin fastgentic`.
+The SQLite provider was built for WASI P3 with the execution-history
+feature, and the incident definition was compiled with the local P3
+toolchain and tested as a signed release.
+
+The independent reviewer delivered the signed incident acknowledgement.
+After a gateway restart, the incident owner read the retained runnable
+execution at revision 3 and resumed it from the compact browser embed
+with the observed revision in the request. The signed record then
+displayed the resulting decision. The served frontend digest stayed
+identical across the restart.
+
+| Artifact | SHA-256 |
+|---|---|
+| Invoice application | `d1b0e7d5fc1780f4296a5193c5e983cd0fc8868d8efefac64055a3fac2734a52` |
+| Service desk application | `34f0f7497a1fe363b533a9110413dc43d7384e0975cde7e64abaa949ad42ac90` |
+| Gateway | `d893ac6ba728fe27aa8ce249cf0b06cf41ff296a9502d24f08986e07c8d4f44a` |
+| Live fixture frontend | `839f9d4be158d9ee8ad8d954517fc1b400fcd91cc040940aaa7e3526a258862f` |
+
+The outcomes are recorded in `final-qualification.log` through the
+successful cancellation, and in `restart.log` for the successful
+reviewer action and restart qualification. An earlier browser attempt
+clicked cancellation before the selected turn had changed. The passing
+cancellation check waited for the submitted turn receipt and message.
+An earlier incident fixture omitted the signed approval placement and
+could not offer the action. The final incident release includes it.
