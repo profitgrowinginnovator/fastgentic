@@ -46,3 +46,8 @@ records the browser, SQLite, PostgreSQL and review results.
 catalogue, signed business paging, durable sandbox signing and the approved
 web design. The [acceptance evidence](../docs/evidence/PR-RD-8.md) records
 the browser results and the agreed deferral of iOS and Android device runs.
+
+[RD-9](done/PR-RD-9.md) passed signed local acceptance for the reusable
+React and embedded webchat, including streaming, reconnect, cancellation
+and durable resume. The [acceptance evidence](../docs/evidence/PR-RD-9.md)
+records the two signed applications, browser results and transport scope.

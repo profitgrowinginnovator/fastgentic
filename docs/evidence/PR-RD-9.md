@@ -1,5 +1,7 @@
 # RD-9 local qualification
 
+**Accepted locally on 16 December 2026.**
+
 ## Prototype and SDK
 
 The owner approved the revised prototype layout. The SDK reuses its shared
@@ -179,3 +181,25 @@ the read gate and again when a frame is emitted. A bounded producer
 and delivery window limits backpressure. The read path remains
 observation-only. Rust formatting, CLI and host Clippy, native
 dependency and WIT checks, and the four security boundary tests passed.
+
+## Final acceptance run
+
+The browser run on implementation commit `a81d9f2` passed using the same
+webchat bundle for the signed invoice and mobile service desk applications.
+It verified reconnect after an authorization failure, cancellation by the
+owning session, delivery of two execution revisions over one NDJSON response,
+logout revocation, and revision-bound resume after restarting the gateway.
+The reconnected observer received completion from its last cursor.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Invoice | `eb5193953710f99be3730fe6332aecb95b4ba0cd1ebc901890dd38544e5760f0` |
+| Service desk | `d36be17487c49c7400cb5b4e1abe2d39dc4beff586d593d6c0684c179e05eabd` |
+| Host | `5e9b88fbdb02be19ca2ac442ce1d8843a2bab0f2b261a944fba4c6966efdbf40` |
+| Shared webchat bundle | `221e3281c443d215e5059dfc223fa5e7677ddc761eec9f2d3725ead10f9d5a60` |
+
+The SDK suite passed all 66 tests. Rust formatting, locked offline Clippy
+for the affected packages and all targets, the native boundary check, and
+four security boundary tests passed. The browser transcript and desktop,
+mobile and resumed-mobile screenshots are under
+`target/rd-9-streaming/verified/` in the owner workspace.
