@@ -33,11 +33,23 @@ const {
       import { createRoot } from "react-dom/client";
       import { FastgenticProvider, FastgenticExecutionPresentation } from "@fastgentic/react-native";
       const { token, execution } = window.fixture;
-      createRoot(document.getElementById("root")).render(
-        <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={async () => token}>
-          <FastgenticExecutionPresentation execution={execution} sessionKey="first" />
-        </FastgenticProvider>
-      );
+      let credential = token;
+      const getAccessToken = async () => credential;
+      const root = createRoot(document.getElementById("root"));
+      let generation = 0;
+      function render() {
+        root.render(
+          <FastgenticProvider endpoint={location.origin} allowLocalHttp getAccessToken={getAccessToken}>
+            <FastgenticExecutionPresentation execution={execution} sessionKey={String(generation)} />
+          </FastgenticProvider>
+        );
+      }
+      window.changeSession = (nextToken) => {
+        credential = nextToken;
+        generation += 1;
+        render();
+      };
+      render();
     `,
     loader: "tsx",
     resolveDir: fileURLToPath(sdk),
@@ -96,11 +108,33 @@ try {
   );
   await page.goto(address);
   await page.addScriptTag({ content: bundle.text });
+  const acknowledge = page.getByRole("button", { name: "Acknowledge handoff" });
+  await acknowledge.waitFor();
+  const { foreign } = JSON.parse(
+    readFileSync(join(workspace, "credentials.json"), "utf8"),
+  );
+  const login = await fetch(new URL("/local-access-token", endpoint), {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + foreign,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  });
+  assert.equal(login.status, 200);
+  await page.evaluate(
+    (value) => window.changeSession(value),
+    (await login.json()).access_token,
+  );
+  await acknowledge.waitFor({ state: "hidden" });
+  await page.getByText("The workspace connection was interrupted.").waitFor();
+  await page.evaluate((value) => window.changeSession(value), token);
+  await acknowledge.waitFor();
   const [action] = await Promise.all([
     page.waitForResponse(
       (response) => new URL(response.url()).pathname === "/presentation-action",
     ),
-    page.getByRole("button", { name: "Acknowledge handoff" }).click(),
+    acknowledge.click(),
   ]);
   assert.equal(action.status(), 200);
   const receipt = await action.json();
@@ -114,7 +148,7 @@ try {
   assert.equal(completed.status, "completed");
   await page.getByText("approve", { exact: true }).waitFor();
   console.log(
-    "Connected native SDK rendered the signed handoff, redeemed its offer and displayed durable completion.",
+    "Connected native SDK cleared the prior actor’s view, then redeemed the owner’s signed offer and displayed durable completion.",
   );
 } finally {
   await browser.close();

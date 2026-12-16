@@ -97,11 +97,14 @@ owner's spent reference was rejected on a second submission.
 The connected native SDK browser regression exercised the actual native
 component's subscription and action handler with DOM-backed platform
 controls. The button redeemed a gateway-issued action and the component
-displayed the committed decision after resume. This test exercises the
-signed backend and SDK integration. Hosted iOS and Android now include a
+displayed the committed decision after resume. Switching the credential
+behind a stable token callback cleared the previous principal's view.
+Changing the session key again restored access for the owner. This test
+exercises the signed backend and SDK integration. Hosted iOS and Android now include a
 separate signed handoff screen for the actual native runtime check.
 The hosted screen takes an ephemeral credential from the test runner and
 uses the same incremental transport as the native starter.
+[Signed simulator qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/49812685636) runs commit `9cb7fa7`.
 
 Run the local checks with the current compiler and qualified WASI P3 tools.
 Use a released base registry with the checkout's `flow-runtime` and
