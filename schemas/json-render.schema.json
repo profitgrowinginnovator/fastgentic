@@ -71,7 +71,7 @@
       "required": ["type", "props"],
       "additionalProperties": false,
       "properties": {
-        "type": {"enum": ["Answer", "RecordDetail", "Stack", "Grid", "Card", "Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState", "ActionButton", "Accordion"]},
+        "type": {"enum": ["Answer", "RecordDetail", "Stack", "Grid", "Card", "Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState", "ActionButton", "Accordion", "ConversationTable"]},
         "props": {"type": "object"},
         "children": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/key"}},
         "on": {
@@ -99,7 +99,8 @@
         {"if":{"properties":{"type":{"const":"KPI"}}},"then":{"properties":{"props":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"$ref":"#/$defs/label"},"value":{"$ref":"#/$defs/label"},"detail":{"type":"string","maxLength":300}}}}}},
         {"if":{"properties":{"type":{"const":"PresentationState"}}},"then":{"properties":{"props":{"type":"object","required":["kind","title"],"additionalProperties":false,"properties":{"kind":{"enum":["loading","empty","error","permission-denied","reconnecting"]},"title":{"$ref":"#/$defs/label"},"detail":{"type":"string","maxLength":300}}}}}},
         {"if":{"properties":{"type":{"const":"ActionButton"}}},"then":{"required":["on"],"properties":{"props":{"type":"object","required":["actionId"],"additionalProperties":false,"properties":{"actionId":{"$ref":"#/$defs/key"},"confirmation":{"$ref":"#/$defs/label"}}},"on":{"type":"object","required":["press"],"additionalProperties":false,"properties":{"press":{"type":"object","required":["action"],"additionalProperties":false,"properties":{"action":{"$ref":"#/$defs/key"}}}}}}}},
-        {"if":{"properties":{"type":{"const":"Accordion"}}},"then":{"properties":{"props":{"type":"object","required":["title"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"}}}}}}
+        {"if":{"properties":{"type":{"const":"Accordion"}}},"then":{"properties":{"props":{"type":"object","required":["title"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"}}}}}},
+        {"if":{"properties":{"type":{"const":"ConversationTable"}}},"then":{"properties":{"props":{"type":"object","required":["title"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"}}}}}}
       ]
     },
     "recordDetail": {

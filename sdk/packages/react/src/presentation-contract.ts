@@ -84,6 +84,7 @@ const specSchema = z.strictObject({
       node("Answer", z.strictObject({ text: boundedText(2000) })),
       node("RecordDetail", z.strictObject({ title: label, rows: z.array(row).max(32) })),
       node("RecordTable", table),
+      node("ConversationTable", z.strictObject({ title: label })),
       node("BarChart", chart),
       node("KPI", metric),
       node("Accordion", z.strictObject({ title: label })),
@@ -140,7 +141,7 @@ export function updateSignedPresentation(
     visited.add(key);
     const element = elements[key];
     const descendants = element.children ?? [];
-    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState", "ActionButton"].includes(element.type))
+    if (descendants.length && ["Heading", "StatusBadge", "RecordTable", "ConversationTable", "BarChart", "KPI", "PresentationState", "ActionButton"].includes(element.type))
       return false;
     if (element.type === "ActionButton") {
       const press = element.on?.press;

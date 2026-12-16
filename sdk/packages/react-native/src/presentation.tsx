@@ -3,6 +3,7 @@ import { JSONUIProvider, Renderer, type ComponentRenderProps } from "@json-rende
 import { updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "@fastgentic/react/presentation-contract";
 
 const registry = {
+  ConversationTable: () => <Text>Open the web workspace to view conversation history.</Text>,
   Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (
     <View><Text accessibilityRole="header">{element.props.title}</Text>{children}</View>
   ),

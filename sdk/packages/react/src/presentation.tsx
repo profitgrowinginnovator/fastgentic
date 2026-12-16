@@ -6,7 +6,8 @@ import {
 } from "@json-render/react";
 import { z } from "zod";
 import { recordDetailRegistry } from "./records.js";
-import { recordTableRegistry } from "./table.js";
+import type { FastgenticClient } from "@fastgentic/client";
+import { FastgenticConversationTable, recordTableRegistry } from "./table.js";
 
 import { signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps } from "./presentation-contract.js";
 export { updateSignedPresentation } from "./presentation-contract.js";
@@ -86,7 +87,26 @@ export const answerRegistry = {
   ),
 };
 
+type ConversationBinding = {
+  client: Pick<FastgenticClient, "conversation">;
+  id: string;
+  applicationDigest: string;
+  sessionGeneration: string;
+};
+const ConversationContext = createContext<ConversationBinding | undefined>(undefined);
+
+function ConversationTable({ element }: ComponentRenderProps<{ title: string }>) {
+  const binding = useContext(ConversationContext);
+  if (!binding) return <p role="status">Conversation history unavailable.</p>;
+  return <FastgenticConversationTable
+    key={JSON.stringify([binding.id, binding.applicationDigest, binding.sessionGeneration])}
+    client={binding.client} conversation={binding.id} applicationDigest={binding.applicationDigest}
+    title={element.props.title}
+  />;
+}
+
 const registry = {
+  ConversationTable,
   Accordion: ({ element, children }: ComponentRenderProps<{ title: string }>) => (
     <details className="fg-disclosure">
       <summary>{element.props.title}</summary>
@@ -157,12 +177,14 @@ export function FastgenticSignedPresentation({
   onAction,
   theme,
   accent,
+  conversation,
 }: {
   spec: unknown;
   patches?: unknown;
   theme?: "light" | "dark" | "system";
   accent?: "indigo" | "teal";
   actions?: unknown;
+  conversation?: ConversationBinding;
   onAction?: (reference: string, text?: string) => Promise<void>;
 }) {
   const [pending, setPending] = useState(false);
@@ -217,7 +239,9 @@ export function FastgenticSignedPresentation({
         <div className="fg-presentation"
           data-theme={theme ?? signedTheme?.mode ?? "system"}
           data-accent={accent ?? signedTheme?.accent ?? "indigo"}>
-          <Renderer spec={view} registry={registry} />
+          <ConversationContext.Provider value={conversation}>
+            <Renderer spec={view} registry={registry} />
+          </ConversationContext.Provider>
           {placed.size === 0 && [...issued.keys()].map((id) => (
             <IssuedActionButton key={id} actionId={id} />
           ))}

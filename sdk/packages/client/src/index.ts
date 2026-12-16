@@ -319,10 +319,11 @@ export class FastgenticClient {
       return { execution, status, revision, inputReference: turn.input_reference,
         outputReference: turn.output_reference };
     });
-    if ((turns.at(-1)?.execution ?? after) !== page.cursor ||
+    const cursor = turns.at(-1)?.execution ?? after;
+    if (cursor !== page.cursor ||
         (after === null && turns[0]?.execution !== conversation))
       throw new FastgenticError("Conversation cursor mismatch");
-    return { applicationDigest: page.application_digest, cursor: page.cursor,
+    return { applicationDigest: page.application_digest, cursor,
       more: page.more, turns };
   }
 

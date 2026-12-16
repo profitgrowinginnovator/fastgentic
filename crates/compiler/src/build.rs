@@ -247,6 +247,7 @@ fn validate_render_spec(
             "Heading"
                 | "StatusBadge"
                 | "RecordTable"
+                | "ConversationTable"
                 | "BarChart"
                 | "KPI"
                 | "PresentationState"
