@@ -1011,7 +1011,8 @@ impl ResidentHost {
                         .cancel_execution(&binding, &principal, execution, revision)
                         .await
                         .map_err(|e| format!("cancel failed {e:?}"))?;
-                    json!({"execution":record.id,"status":record.status,"revision":record.revision})
+                    json!({"execution":record.id,"status":record.status,"revision":record.revision,
+                        "subscription":null,"output_json":null,"failure":null})
                 }
                 HostOperation::Deliver {
                     execution,

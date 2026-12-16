@@ -1028,9 +1028,19 @@ impl Server {
                     },
                 )
             } else {
-                if fields != 1 {
+                let revision = if path == "/resume" && fields == 2 {
+                    let Some(revision) = data["revision"]
+                        .as_u64()
+                        .filter(|r| *r <= 9_007_199_254_740_991)
+                    else {
+                        return Ok(reply(400, json!({})));
+                    };
+                    Some(revision)
+                } else if fields == 1 {
+                    None
+                } else {
                     return Ok(reply(400, json!({})));
-                }
+                };
                 (
                     "workspace",
                     &self.workspace_host,
@@ -1041,7 +1051,7 @@ impl Server {
                     } else {
                         HostOperation::Resume {
                             execution: execution.into(),
-                            expected_revision: None,
+                            expected_revision: revision,
                         }
                     },
                 )

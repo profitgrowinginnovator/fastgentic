@@ -1,4 +1,5 @@
 import "@fastgentic/react/presentation.css";
+import "@fastgentic/react/webchat.css";
 import "./workspace.css";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -174,7 +175,7 @@ function Prototype() {
   const [host, setHost] = useState(0);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [compact, setCompact] = useState(false);
-  return <div className="preview" data-theme={theme}>
+  return <div className="preview fg-webchat" data-theme={theme}>
     <header className="preview-bar">
       <div className="preview-title"><strong>Workspace preview</strong><span>Sample data · simulated replies</span></div>
       <div className="preview-controls">

@@ -1,0 +1,27 @@
+# Fastgentic webchat
+
+In React, import `FastgenticWebchat` from `@fastgentic/react` and load
+`@fastgentic/react/presentation.css` and `@fastgentic/react/webchat.css`.
+
+For a plain page, use the standalone assets:
+
+```sh
+npm run build
+node embed/build.mjs ../target/webchat-embed/webchat.js
+```
+
+Load the generated stylesheet and script. From the host's JavaScript, call
+`Fastgentic.mountWebchat(container, options)`. The return value has `update`
+and `unmount` methods. Keep the same mounted element for layout or theme changes.
+
+The host supplies the authorized thread, release digest, registered turn alias,
+input encoder, and a callback that resolves the current access token. Use an
+opaque session key and change it whenever the active principal or effective
+permissions change. The component aborts network activity and clears visible
+conversation state when that key changes or the widget unmounts. Serve the
+gateway at the same origin or use an authorized host integration.
+
+The optional attachment callback handles storage through the host's
+authorized upload service and must return a reference and display name. The
+input encoder maps that reference to the declared signed capability contract.
+The widget exposes an attachment control when the host supplies this callback.

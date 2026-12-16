@@ -84,13 +84,14 @@ test("resume validates the returned execution and never retries rejected actions
   };
   let calls = 0;
   let reply = result;
+  let expectedBody = { execution: "case" };
   const client = new FastgenticClient({
     endpoint: "https://example.invalid",
     getAccessToken: async () => "unit-test",
     fetch: async (url, init) => {
       calls++;
       assert.equal(url.pathname, "/resume");
-      assert.deepEqual(JSON.parse(init.body), { execution: "case" });
+      assert.deepEqual(JSON.parse(init.body), expectedBody);
       return Response.json(reply);
     },
   });
@@ -99,7 +100,11 @@ test("resume validates the returned execution and never retries rejected actions
   await assert.rejects(client.resume("case"), /identity mismatch/);
   reply = { ...result, revision: -1 };
   await assert.rejects(client.resume("case"), /Invalid execution response/);
-  assert.equal(calls, 3);
+  reply = result;
+  expectedBody = { execution: "case", revision: 1 };
+  assert.deepEqual(await client.resume("case", undefined, 1), result);
+  await assert.rejects(client.resume("case", undefined, -1), /Invalid execution resume/);
+  assert.equal(calls, 4);
 });
 
 test("reject a mismatched execution, unoffered control and invalid event cursor", async () => {

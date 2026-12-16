@@ -1,6 +1,8 @@
 # PR-RD-9: Beautiful universal embeddable webchat and React SDK
 
-**Status:** Proposed implementation brief. **Dependencies:** RD-7, RD-8.
+**Status:** In progress. **Dependencies:** RD-7, RD-8.
+
+See the [local qualification evidence](../docs/evidence/PR-RD-9.md).
 
 ## Intent
 

@@ -7,6 +7,7 @@
     "dist/*.js",
     "dist/*.d.ts",
     "presentation.css",
+    "webchat.css",
     "CHANGELOG.md"
   ],
   "exports": {
@@ -19,6 +20,7 @@
       "import": "./dist/presentation-contract.js"
     },
     "./presentation.css": "./presentation.css",
+    "./webchat.css": "./webchat.css",
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

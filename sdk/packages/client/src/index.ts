@@ -303,10 +303,13 @@ export class FastgenticClient {
     return { rows: page.rows, next: page.next };
   }
 
-  async resume(execution: string, signal?: AbortSignal): Promise<Execution> {
-    if (!executionId.test(execution))
-      throw new FastgenticError("Invalid execution identifier");
-    const result = await this.executionPost("resume", { execution }, signal);
+  async resume(execution: string, signal?: AbortSignal, revision?: number): Promise<Execution> {
+    if (!executionId.test(execution) ||
+        (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 0)))
+      throw new FastgenticError("Invalid execution resume");
+    const result = await this.executionPost(
+      "resume", { execution, ...(revision === undefined ? {} : { revision }) }, signal,
+    );
     if (result.execution !== execution)
       throw new FastgenticError("Execution identity mismatch");
     return result;
