@@ -79,3 +79,22 @@ clicked cancellation before the selected turn had changed. The passing
 cancellation check waited for the submitted turn receipt and message.
 An earlier incident fixture omitted the signed approval placement and
 could not offer the action. The final incident release includes it.
+
+## Itemized invoice and mobile incident
+
+The prototype and signed browser fixtures share the JSON in
+`sdk/prototypes/rd9/fixtures`. Invoice INV-2026-1042 includes parties,
+dates, the purchase order, three line items, VAT and the amount due.
+Incident INC-1048 includes the affected service, severity, customer impact,
+current error rate, ownership, recovery timeline and next-shift checks.
+
+Chromium verified the invoice table and amount due, the 390-pixel service
+desk layout and recovery timeline, and the signed approval offers for
+both applications. The offline prototype checks also passed at 320 and
+390 pixels and on desktop. The signed checks are recorded in
+`target/rd-9-live/detailed-examples.log`.
+
+| Signed example | SHA-256 |
+|---|---|
+| Invoice | `ec0dce8b63ebc27f5e35646f5e3e96e45aeb775d38b28daa284587f2b2f251c8` |
+| Service desk | `d36be17487c49c7400cb5b4e1abe2d39dc4beff586d593d6c0684c179e05eabd` |

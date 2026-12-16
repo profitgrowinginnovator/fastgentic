@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "application_id": "invoice-review",
+  "version": "1.0.0",
+  "capabilities": {
+    "workflow": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "inputs": ["invoice"],
+        "fields": { "invoice": "text", "decision": "text" },
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "reviewer",
+            "independent": true,
+            "subscription": "approval",
+            "choices": ["approve", "reject"],
+            "into": "decision",
+            "timeout_ms": 180000
+          }
+        ],
+        "outputs": { "invoice": "invoice", "decision": "decision" }
+      }
+    }
+  },
+  "exports": { "workflow": { "protocols": [] } },
+  "conversations": { "workflow": { "scope": "conversation:workflow" } },
+  "actions": {
+    "approve": {
+      "capability": "workflow",
+      "execution_event": {
+        "label": "Approve invoice",
+        "subscription": "approval",
+        "payload": { "choice": "approve" },
+        "actor": "reviewer"
+      }
+    }
+  },
+  "ui": {
+    "workflow": {
+      "spec": {
+        "root": "invoice",
+        "catalogue": "fastgentic.presentation@1",
+        "elements": {
+          "invoice": {
+            "type": "Card",
+            "props": { "title": "Invoice INV-2026-1042", "description": "Northstar Studio Ltd · Sample invoice · GBP" },
+            "children": ["parties", "items", "totals", "review"]
+          },
+          "parties": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Billing details",
+              "rows": [
+                { "label": "Supplier", "value": "Northstar Studio Ltd" },
+                { "label": "Bill to", "value": "Acme Operations" },
+                { "label": "Issued", "value": "10 December 2026" },
+                { "label": "Due", "value": "9 January 2027" },
+                { "label": "Purchase order", "value": "PO-2081" }
+              ]
+            }
+          },
+          "items": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Invoice line items",
+              "headers": ["Description", "Qty", "Unit price", "Amount"],
+              "rows": [
+                { "id": "planning", "cells": ["Design workshop", "2", "£450.00", "£900.00"] },
+                { "id": "production", "cells": ["Layout production", "3", "£120.00", "£360.00"] },
+                { "id": "handover", "cells": ["Asset handover", "1", "£240.00", "£240.00"] }
+              ]
+            }
+          },
+          "totals": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Invoice totals",
+              "rows": [
+                { "label": "Subtotal", "value": "£1,500.00" },
+                { "label": "VAT (20%)", "value": "£300.00" },
+                { "label": "Amount due", "value": "£1,800.00" }
+              ]
+            }
+          },
+          "review": {
+            "type": "Accordion",
+            "props": { "title": "Approval details" },
+            "children": ["decision", "approve"]
+          },
+          "decision": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Review status",
+              "rows": [{ "label": "Decision", "value": "Awaiting independent review" }]
+            }
+          },
+          "approve": {
+            "type": "ActionButton",
+            "props": { "actionId": "approve", "confirmation": "I checked the line items and total" },
+            "on": { "press": { "action": "approve" } }
+          }
+        }
+      },
+      "text_bindings": [
+        { "target": "/elements/decision/props/rows/0/value", "output": "decision" }
+      ]
+    }
+  }
+}

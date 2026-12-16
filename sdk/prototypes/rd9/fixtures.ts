@@ -1,42 +1,30 @@
-type Detail = { label: string; value: string };
+import invoice from "./fixtures/invoice.json";
+import serviceDesk from "./fixtures/service-desk.json";
 
-function review(title: string, description: string, rows: Detail[], status: string, action?: string) {
-  return {
-    root: "card",
-    elements: {
-      card: { type: "Card", props: { title, description }, children: action ? ["status", "details", "action"] : ["status", "details"] },
-      status: { type: "StatusBadge", props: { label: status, tone: action ? "warning" : "success" } },
-      details: { type: "RecordDetail", props: { title: "Review details", rows } },
-      ...(action ? { action: { type: "ActionButton", props: { actionId: action }, on: { press: { action } } } } : {}),
-    },
-  };
-}
+const invoiceSpec = invoice.ui.workflow.spec;
+const incidentSpec = serviceDesk.ui.incident.spec;
+const invoiceComplete = structuredClone(invoiceSpec);
+invoiceComplete.elements.decision.props.rows[0].value = "Approved";
+const incidentComplete = structuredClone(incidentSpec);
+incidentComplete.elements.handoff.props.rows[0].value = "Acknowledged";
 
 export const workspaces = [
   {
     name: "Operations",
-    team: "Procurement team",
+    team: "Accounts payable",
     user: "Morgan Lee",
-    title: "Supplier onboarding",
-    topics: ["Supplier onboarding", "Purchase exceptions", "Monthly reviews"],
-    question: "What’s still outstanding before we can onboard Northstar?",
-    answer: "Northstar is nearly ready. The tax form and insurance are verified. The supply agreement is the last item waiting for review.",
-    task: "Review supply agreement",
-    taskDetail: "Northstar Studio · Procurement",
-    document: "Northstar supply agreement",
-    documentText: "Sample agreement. Northstar Studio will provide the materials listed in the purchase schedule. Delivery terms require procurement review before onboarding can continue.",
-    action: { id: "review", label: "Mark agreement reviewed", reference: "1".repeat(64) },
-    spec: review("Northstar Studio", "Vendor onboarding", [
-      { label: "Tax form", value: "Verified" },
-      { label: "Insurance", value: "Verified" },
-      { label: "Supply agreement", value: "Needs review" },
-    ], "Awaiting review", "review"),
-    completedSpec: review("Northstar Studio", "Vendor onboarding", [
-      { label: "Tax form", value: "Verified" },
-      { label: "Insurance", value: "Verified" },
-      { label: "Supply agreement", value: "Reviewed" },
-    ], "Review complete"),
-    followUp: "The supply agreement is the remaining approval. Open the agreement from Sources to review the sample terms.",
+    title: "Invoice review",
+    topics: ["Invoice review", "Purchase exceptions", "Monthly reviews"],
+    question: "Can you show invoice INV-2026-1042 from Northstar Studio?",
+    answer: "Here’s the itemized invoice for PO-2081. The amount due is £1,800.00, including VAT.",
+    task: "Review invoice",
+    taskDetail: "INV-2026-1042 · Due 9 January",
+    document: "Purchase order PO-2081",
+    documentText: "Sample purchase order for design workshops, layout production and asset handover. The order subtotal is £1,500.00 before VAT.",
+    action: { id: "approve", label: "Approve invoice", reference: "1".repeat(64) },
+    spec: invoiceSpec,
+    completedSpec: invoiceComplete,
+    followUp: "The three line items total £1,500.00 before VAT. Check the purchase order before approving the invoice.",
   },
   {
     name: "Service desk",
@@ -44,23 +32,15 @@ export const workspaces = [
     user: "Sam Rivera",
     title: "Incident handoff",
     topics: ["Incident handoff", "Escalation queue", "Weekly service review"],
-    question: "Is the handoff ready for the next shift?",
-    answer: "The service is stable and the recovery notes are attached. The incoming lead still needs to acknowledge the handoff.",
+    question: "What should the next shift watch after the checkout incident?",
+    answer: "Checkout has recovered. The next shift should watch the payment error rate and reconcile the retry queue before closing the incident.",
     task: "Acknowledge the handoff",
-    taskDetail: "Service incident · Support",
-    document: "Incident recovery notes",
-    documentText: "Sample incident notes. The primary service recovered after traffic was redirected. The incoming shift should verify that the error rate remains stable.",
-    action: { id: "handoff", label: "Acknowledge handoff", reference: "2".repeat(64) },
-    spec: review("Shift handoff", "Service incident", [
-      { label: "Service health", value: "Stable" },
-      { label: "Recovery notes", value: "Attached" },
-      { label: "Incoming lead", value: "Awaiting acknowledgement" },
-    ], "Ready for handoff", "handoff"),
-    completedSpec: review("Shift handoff", "Service incident", [
-      { label: "Service health", value: "Stable" },
-      { label: "Recovery notes", value: "Attached" },
-      { label: "Incoming lead", value: "Acknowledged" },
-    ], "Handoff complete"),
-    followUp: "The service is stable. Confirm the handoff and use Sources to review the recovery notes.",
+    taskDetail: "INC-1048 · Payments API",
+    document: "Payments recovery notes",
+    documentText: "Sample recovery notes. Traffic moved to the backup provider at 10:54 UTC. Review the retry queue and compare provider confirmations before closing the incident.",
+    action: { id: "acknowledge", label: "Acknowledge handoff", reference: "2".repeat(64) },
+    spec: incidentSpec,
+    completedSpec: incidentComplete,
+    followUp: "Watch checkout errors through 11:30 UTC. If they exceed 1% for five minutes, page Payments On-Call.",
   },
 ] as const;
