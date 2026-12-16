@@ -125,3 +125,13 @@ again accepted approval and rejected missing, whitespace-only and
 oversized rejection reasons. The updated fixture digest is
 `eb5193953710f99be3730fe6332aecb95b4ba0cd1ebc901890dd38544e5760f0`.
 Evidence is in `target/rd-9-live/invoice-action-design.log`.
+
+## Handoff spacing and design approval
+
+The shared record-detail renderer leaves 14 CSS pixels between its
+last detail row and an action. Chromium measured the spacing on the
+service-desk handoff at 390 and 320 CSS pixels. The 390-pixel capture
+is `target/rd-9-prototype/mobile-handoff.png`.
+
+On 16 December 2026, the owner approved the RD-9 design with this
+spacing correction. The prototype check passed after the correction.

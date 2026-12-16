@@ -227,6 +227,7 @@
 .fg-record-detail dl > div { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr); gap: 0.75rem; }
 .fg-record-detail dt { color: var(--fg-muted); font-size: 0.875rem; }
 .fg-record-detail dd { margin: 0; font-size: 0.875rem; font-weight: 650; }
+.fg-record-detail > dl + :is(button, form, details) { margin-block-start: 0.875rem; }
 
 .fg-presentation button[data-emphasis="primary"] {
   border-color: var(--fg-accent);

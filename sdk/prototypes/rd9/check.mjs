@@ -83,6 +83,16 @@ try {
     await mobile.getByLabel("Host").selectOption("1");
     await mobile.getByRole("heading", { name: "INC-1048 · Checkout timeouts" }).waitFor();
     await mobile.getByText("0.2% · below the 1% alert threshold", { exact: true }).waitFor();
+    const handoff = mobile.getByRole("region", { name: "Handoff", exact: true });
+    const records = await handoff.locator("dl").boundingBox();
+    const acknowledge = handoff.getByRole("button", { name: "Acknowledge handoff", exact: true });
+    const action = await acknowledge.boundingBox();
+    assert.ok(records && action && action.y - records.y - records.height >= 12);
+    if (width === 390) {
+      await acknowledge.scrollIntoViewIfNeeded();
+      await mobile.screenshot({ path: resolve(folder, "mobile-handoff.png"), fullPage: true });
+      await mobile.getByRole("region", { name: "Conversation messages" }).evaluate(element => { element.scrollTop = 0; });
+    }
     const details = mobile.getByRole("button", { name: "Details", exact: true });
     await details.click();
     await mobile.getByRole("heading", { name: "Active tasks" }).waitFor();
