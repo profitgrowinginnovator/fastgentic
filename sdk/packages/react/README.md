@@ -24,3 +24,10 @@ mutating credentials behind the same callback does not signal a principal change
 It requires the packaged loopback SDK profile's `/effects` observation route;
 workspace-deployment profiles and secondary principals remain denied by the
 existing observer restrictions. It does not poll or grant operator access.
+
+A signed `ConversationTable` node uses the presentation's `conversation`
+binding. Supply the authenticated client, the authorized conversation ID,
+the digest from the gateway's presentation response, and a session generation
+owned by the embedding app. Update the generation when the principal changes.
+Routine credential refresh can retain the same generation. The table passes its
+cursor to the gateway and compares every page with the expected release digest.

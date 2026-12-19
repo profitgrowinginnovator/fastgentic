@@ -16,7 +16,7 @@ def check(work):
     site.ids["reviewer"] = {
         "actor": "reviewer",
         "tenant": "synthetic",
-        "scopes": ["deliver:invoice_decision"],
+        "scopes": ["deliver:invoice_decision", "invoke:review"],
     }
     site.ids["other_reviewer"] = {**site.ids["reviewer"], "actor": "other"}
     site.ids["noc"]["scopes"].append("invoke:review")
@@ -29,6 +29,15 @@ def check(work):
     )
     site.deploy["routes"].update(signed["routes"])
     cfg = site.config("invoice", ["review"], durable=True)
+    self_review = site.call(
+        "run",
+        cfg,
+        "reviewer",
+        "review",
+        "invoice_exception.review@1",
+        site.payload({"invoice": "INV-SELF"}),
+    )
+    assert self_review["status"] == "failed" and self_review["failure"] == "denied"
     task = site.call(
         "run",
         cfg,

@@ -28,6 +28,7 @@ on:
     paths:
       - ".github/workflows/publish-main.yml"
       - "scripts/distribution/**"
+      - "scripts/binstall/engine-pins.json"
       - "scripts/pr13/release.py"
       - "scripts/pr13/record_template.py"
       - "examples/house-buying/buyerfunding/**"
@@ -47,9 +48,15 @@ permissions:
   contents: read
 jobs:
   version:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
+      windows: ${{ steps.plan.outputs.windows }}
+      builds: ${{ steps.plan.outputs.builds }}
+      ingress_run: ${{ steps.plan.outputs.ingress_run }}
       version: ${{ steps.compute.outputs.version }}
       preview_ready: ${{ steps.compute.outputs.preview_ready }}
       released: ${{ steps.published.outputs.released || 'false' }}
@@ -58,6 +65,21 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Reuse matching successful checks on PR updates only
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BEFORE: ${{ github.event.before }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_ACTION: ${{ github.event.action }}
+        run: |
+          rustc --edition=2024 --test scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan-tests"
+          "$RUNNER_TEMP/plan-tests"
+          rustc --edition=2024 scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan"
+          "$RUNNER_TEMP/plan" >> "$GITHUB_OUTPUT"
       - id: compute
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
@@ -105,11 +127,11 @@ jobs:
           fi
   windows-grants:
     needs: version
-    if: needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: needs.version.outputs.windows != '[]' && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     strategy:
       fail-fast: false
       matrix:
-        runner: [windows-2025, windows-11-arm]
+        runner: ${{ fromJSON(needs.version.outputs.windows) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 8
     steps:
@@ -132,7 +154,7 @@ jobs:
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     needs: version
-    if: needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: needs.version.outputs.ingress_run == '' && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -155,7 +177,10 @@ jobs:
           path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
           if-no-files-found: error
   build:
-    if: needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: >-
+      !cancelled() && needs.version.result == 'success' && needs.version.outputs.builds != '[]' &&
+      (needs.linux-ingress.result == 'success' || (needs.linux-ingress.result == 'skipped' && github.event_name == 'pull_request' && needs.version.outputs.ingress_run != '')) &&
+      needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     permissions:
       actions: read
       contents: read
@@ -163,13 +188,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { runner: macos-15-intel, target: x86_64-apple-darwin }
-          - { runner: macos-15, target: aarch64-apple-darwin }
-          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
-          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
-          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
-          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+        include: ${{ fromJSON(needs.version.outputs.builds) }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     steps:
@@ -201,6 +220,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: cloud-ingress-amd64
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.version.outputs.ingress_run || github.run_id }}
           path: target/cloud-tools
       # These are compilation caches, never qualification receipts. Every restored
       # installer still executes the native checks below against its current inputs.
@@ -225,6 +246,26 @@ jobs:
       - name: Validate native release orchestration and artifact inspection fixtures
         id: native-unit-tests
         run: cargo test --locked -p fastgentic-distribution --bin fastgentic-distribution
+      - name: Select the reviewed native engine build
+        id: engines
+        shell: bash
+        run: |
+          run=$(cargo run --quiet --locked -p fastgentic-distribution -- engine-run)
+          [[ "$run" =~ ^[0-9]+$ ]]
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.engines.outputs.run }}
+          name: native-engines-${{ matrix.target }}
+          path: target/qualified-engines/${{ matrix.target }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: matrix.target != 'x86_64-unknown-linux-gnu'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.engines.outputs.run }}
+          name: native-engines-x86_64-unknown-linux-gnu
+          path: target/qualified-engines/x86_64-unknown-linux-gnu
       - name: Install Linux execution tracer
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: sudo apt-get update -qq && sudo apt-get install -y strace

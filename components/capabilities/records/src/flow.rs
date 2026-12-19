@@ -39,17 +39,30 @@ pub enum Action {
         contract: String,
         input: BTreeMap<String, String>,
         output: BTreeMap<String, String>,
+        #[serde(default)]
+        child: Option<ChildPolicy>,
     },
     HumanChoice {
         when: Option<String>,
         assignee: String,
+        #[serde(default)]
+        independent: bool,
         subscription: String,
         choices: BTreeSet<String>,
         into: String,
+        #[serde(default)]
+        note_into: Option<String>,
         timeout_ms: u64,
     },
     Reject,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChildPolicy {
+    pub scopes: BTreeSet<String>,
+    pub timeout_ms: u64,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Checkpoint {
@@ -57,7 +70,21 @@ pub struct Checkpoint {
     pub vars: Vars,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_until: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child: Option<String>,
 }
+fn output_selector(value: &str) -> bool {
+    identifier(value)
+        || (value.starts_with('/')
+            && value.len() <= 256
+            && value.split('/').count() <= 9
+            && value
+                .split('~')
+                .skip(1)
+                .all(|token| token.starts_with(['0', '1']))
+            && !value.chars().any(char::is_control))
+}
+
 impl Flow {
     pub fn validate(&self) -> bool {
         let mut known = self.inputs.clone();
@@ -131,8 +158,18 @@ impl Flow {
                     contract,
                     input,
                     output,
+                    child,
                 } => {
                     identifier(target)
+                        && child.as_ref().is_none_or(|policy| {
+                            depth == 0
+                                && (1..=86_400_000).contains(&policy.timeout_ms)
+                                && policy.scopes.len() <= 64
+                                && policy
+                                    .scopes
+                                    .iter()
+                                    .all(|s| !s.is_empty() && s.len() <= 256)
+                        })
                         && !contract.is_empty()
                         && contract.len() <= 128
                         && input
@@ -140,7 +177,7 @@ impl Flow {
                             .all(|(k, v)| identifier(k) && known.contains(v))
                         && output
                             .iter()
-                            .all(|(k, v)| identifier(k) && self.fields.contains_key(v))
+                            .all(|(k, v)| output_selector(k) && self.fields.contains_key(v))
                         && {
                             known.extend(output.values().cloned());
                             true
@@ -152,7 +189,9 @@ impl Flow {
                     subscription,
                     choices,
                     into,
+                    note_into,
                     timeout_ms,
+                    independent,
                 } => {
                     depth == 0
                         && when.as_ref().is_none_or(|field| {
@@ -160,7 +199,7 @@ impl Flow {
                                 && self.fields.get(field) == Some(&Ty::Boolean)
                                 && known.contains(into)
                         })
-                        && identifier(assignee)
+                        && (identifier(assignee) || (assignee == "$actor" && !independent))
                         && identifier(subscription)
                         && !matches!(subscription.as_str(), "effects" | "retry")
                         && (1..=86_400_000).contains(timeout_ms)
@@ -169,7 +208,13 @@ impl Flow {
                             .iter()
                             .all(|choice| !choice.is_empty() && choice.len() <= 128)
                         && self.fields.get(into) == Some(&Ty::Text)
+                        && note_into.as_ref().is_none_or(|note| {
+                            note != into
+                                && self.fields.get(note) == Some(&Ty::Text)
+                                && (when.is_none() || known.contains(note))
+                        })
                         && {
+                            known.extend(note_into.iter().cloned());
                             known.insert(into.clone());
                             true
                         }
@@ -188,6 +233,61 @@ impl Flow {
 mod tests {
     use super::Flow;
     use serde_json::{Value, json};
+
+    #[test]
+    fn durable_calls_require_a_bounded_top_level_wait_and_valid_output_selectors() {
+        let call = json!({
+            "op":"call","target":"retrieve","contract":"knowledge.retrieve@1",
+            "input":{"query":"query"},
+            "output":{"/citations/0/text":"evidence"},
+            "child":{"scopes":["document:public"],"timeout_ms":1000}
+        });
+        let mut config = json!({
+            "fields":{"query":"text","evidence":"text"},
+            "inputs":["query"],
+            "steps":[call],
+            "outputs":{"evidence":"evidence"}
+        });
+        let validate = |value: &Value| {
+            serde_json::from_value::<Flow>(value.clone())
+                .unwrap()
+                .validate()
+        };
+        assert!(validate(&config));
+        config["steps"][0]["output"] = json!({"/citations/~2/text":"evidence"});
+        assert!(!validate(&config));
+        config["steps"][0]["output"] = json!({"evidence":"evidence"});
+        assert!(validate(&config));
+        config["steps"][0]["child"]["timeout_ms"] = json!(0);
+        assert!(!validate(&config));
+        config["steps"] = json!([{
+            "op":"branch","field":"query","equals":"q","yes":[call],"no":[call]
+        }]);
+        assert!(!validate(&config));
+    }
+
+    #[test]
+    fn execution_actor_can_only_be_assigned_to_non_independent_work() {
+        let mut definition = json!({
+            "fields":{"decision":"text"},
+            "inputs":[],
+            "steps":[{
+                "op":"human_choice","assignee":"$actor","subscription":"review",
+                "choices":["record_review"],"into":"decision","timeout_ms":1000
+            }],
+            "outputs":{"decision":"decision"}
+        });
+        let valid = |input: &Value| {
+            serde_json::from_value::<Flow>(input.clone())
+                .unwrap()
+                .validate()
+        };
+        assert!(valid(&definition));
+        definition["steps"][0]["independent"] = json!(true);
+        assert!(!valid(&definition));
+        definition["steps"][0]["assignee"] = json!("second_reviewer");
+        assert!(valid(&definition));
+    }
 
     #[test]
     fn conditional_human_task_requires_a_typed_condition_and_a_default_answer() {

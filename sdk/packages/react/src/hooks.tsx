@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   FastgenticClient,
+  FastgenticError,
   type AgentInput,
   type ClientOptions,
 } from "@fastgentic/client";
@@ -38,11 +39,16 @@ export function useAssistant() {
   const client = useFastgentic();
   const active = useRef<AbortController | null>(null);
   const [text, setText] = useState("");
+  const [state, setState] = useState<Record<
+    string,
+    string | number | boolean | null
+  > | null>(null);
   const [status, setStatus] = useState<
     "idle" | "loading" | "completed" | "error"
   >("idle");
   useEffect(() => {
     setText("");
+    setState(null);
     setStatus("idle");
     return () => {
       active.current?.abort();
@@ -56,23 +62,28 @@ export function useAssistant() {
       active.current = current;
       setStatus("loading");
       setText("");
+      setState(null);
       try {
         for await (const event of client.runAgent(input, current.signal)) {
           if (current.signal.aborted) return;
           if (event.type === "TEXT_MESSAGE_CONTENT")
             setText((value) => value + event.delta);
+          if (event.type === "STATE_SNAPSHOT") setState(event.snapshot);
           if (event.type === "RUN_ERROR") throw new Error("Invocation failed");
         }
         if (!current.signal.aborted) setStatus("completed");
       } catch {
-        if (!current.signal.aborted) setStatus("error");
+        if (!current.signal.aborted) {
+          setState(null);
+          setStatus("error");
+        }
       } finally {
         if (active.current === current) active.current = null;
       }
     },
     [client],
   );
-  return { run, text, status };
+  return { run, text, state, status };
 }
 
 export function useWorkspace(
@@ -127,7 +138,22 @@ export function useWorkspace(
       perform((signal) =>
         client.invoke({ application, capability, input }, signal),
       ),
-    restore: (id: string) => perform((signal) => client.snapshot(id, signal)),
+    restore: (id: string) =>
+      perform(async (signal) => {
+        try {
+          const { snapshot } = await client.executionState(id, null, signal);
+          if (snapshot) return snapshot;
+          throw new FastgenticError("Execution snapshot missing");
+        } catch (error) {
+          // Older gateways reject the unknown route before inspecting the execution.
+          if (
+            error instanceof FastgenticError &&
+            [403, 404].includes(error.status ?? 0)
+          )
+            return client.snapshot(id, signal);
+          throw error;
+        }
+      }),
     resume: (id: string) => perform((signal) => client.resume(id, signal)),
   };
 }

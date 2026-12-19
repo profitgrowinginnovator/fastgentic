@@ -27,6 +27,7 @@ struct Binding {
 struct Request {
     op: String,
     scopes: BTreeSet<String>,
+    assertion: Option<String>,
 }
 #[derive(Deserialize)]
 struct Claims {
@@ -44,7 +45,8 @@ fn authorize(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
         return Err(ErrorCode::Denied);
     }
     let request: Request = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
-    if !matches!(request.op.as_str(), "authorize" | "delegate")
+    if !matches!(request.op.as_str(), "authorize" | "delegate" | "exchange")
+        || (request.op == "exchange") != request.assertion.is_some()
         || request.scopes.len() > 128
         || request.scopes.iter().any(|s| s.is_empty() || s.len() > 256)
     {
@@ -58,8 +60,16 @@ fn authorize(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
     if config.tenant != ctx.tenant || config.actor != ctx.actor {
         return Err(ErrorCode::Denied);
     }
-    let token = https::file("/binding/id-token", 8192)?;
-    let token = std::str::from_utf8(&token).map_err(|_| ErrorCode::Denied)?;
+    let stored_token;
+    let token = if let Some(assertion) = request.assertion.as_deref() {
+        if !(16..=8192).contains(&assertion.len()) {
+            return Err(ErrorCode::InvalidInput);
+        }
+        assertion
+    } else {
+        stored_token = https::file("/binding/id-token", 8192)?;
+        std::str::from_utf8(&stored_token).map_err(|_| ErrorCode::Denied)?
+    };
     let session = https::file("/binding/session", 2048)?;
     let session = std::str::from_utf8(&session).map_err(|_| ErrorCode::Denied)?;
     // Introspection verifies the ID token. lookup-self separately checks that

@@ -6,6 +6,8 @@ use serde_json::json;
 type Result<T> = std::result::Result<T, ErrorCode>;
 pub(crate) trait Transaction {
     const READY_SQL: &'static str;
+    const CONVERSATION: &'static str;
+    const OUTBOX_EXECUTION: &'static str;
     fn run(&mut self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>>;
 }
 macro_rules! params {
@@ -32,6 +34,105 @@ fn one<T: DeserializeOwned>(
     }
     Ok(values.pop())
 }
+pub(super) fn transitions<T: Transaction>(
+    tx: &mut T,
+    tenant: &str,
+    execution: &str,
+    after: Option<String>,
+) -> Result<TransitionPage> {
+    if after.as_ref().is_some_and(|cursor| cursor.len() > 256) {
+        return Err(ErrorCode::InvalidInput);
+    }
+    let filter = T::OUTBOX_EXECUTION;
+    let start = if let Some(cursor) = &after {
+        one::<(i64,)>(
+            tx,
+            &format!("SELECT rowid FROM outbox WHERE tenant=$1 AND {filter}=$2 AND event_id=$3"),
+            params![tenant, execution, cursor],
+        )?
+        .map(|(row,)| row)
+    } else {
+        Some(0)
+    };
+    let mut page = TransitionPage {
+        execution: execution.into(),
+        head_revision: None,
+        cursor: after,
+        events: Vec::new(),
+        more: false,
+        reset: start.is_none(),
+    };
+    if let Some(start) = start {
+        let rows: Vec<(String,)> = rows(
+            tx,
+            &format!(
+                "SELECT payload FROM outbox WHERE tenant=$1 AND {filter}=$2 AND rowid>$3 ORDER BY rowid LIMIT 17"
+            ),
+            params![tenant, execution, start],
+        )?;
+        page.more = rows.len() > 16;
+        for (payload,) in rows.into_iter().take(16) {
+            let event: OutboxEvent =
+                serde_json::from_str(&payload).map_err(|_| ErrorCode::Incompatible)?;
+            page.events.push(Transition {
+                id: event.event_id,
+                kind: event.kind,
+                revision: event.revision,
+            });
+        }
+        if let Some(event) = page.events.last() {
+            page.cursor = Some(event.id.clone());
+        }
+    } else {
+        page.cursor = one::<(String,)>(
+            tx, &format!("SELECT event_id FROM outbox WHERE tenant=$1 AND {filter}=$2 ORDER BY rowid DESC LIMIT 1"),
+            params![tenant, execution],
+        )?.map(|(id,)| id);
+    }
+    Ok(page)
+}
+
+fn conversation_page<T: Transaction>(
+    tx: &mut T,
+    tenant: &str,
+    root: &str,
+    after: Option<String>,
+) -> Result<ConversationPage> {
+    let anchor = get(tx, tenant, root)?;
+    if anchor.parent.is_some() || anchor.conversation.is_some() {
+        return Err(ErrorCode::InvalidInput);
+    }
+    let filter = T::CONVERSATION;
+    let start = match after {
+        None => 0,
+        Some(after) => one::<(i64,)>(
+            tx,
+            &format!("SELECT rowid FROM executions WHERE tenant=$1 AND parent IS NULL AND (id=$2 OR {filter}=$2) AND id=$3"),
+            params![tenant, root, after],
+        )?.ok_or(ErrorCode::InvalidInput)?.0,
+    };
+    let rows: Vec<(String, Status, u64)> = rows(
+        tx,
+        &format!(
+            "SELECT id,LOWER(status),revision FROM executions WHERE tenant=$1 AND parent IS NULL AND (id=$2 OR {filter}=$2) AND rowid>$3 ORDER BY rowid LIMIT 17"
+        ),
+        params![tenant, root, start],
+    )?;
+    Ok(ConversationPage {
+        conversation: root.into(),
+        more: rows.len() > 16,
+        turns: rows
+            .into_iter()
+            .take(16)
+            .map(|(execution, status, revision)| ConversationTurn {
+                execution,
+                status,
+                revision,
+            })
+            .collect(),
+    })
+}
+
 fn encode<T: serde::Serialize>(value: &T) -> Result<String> {
     serde_json::to_string(value).map_err(|_| ErrorCode::InvalidInput)
 }
@@ -48,6 +149,20 @@ fn json_input(value: &str) -> Result<()> {
     } else {
         Ok(())
     }
+}
+fn effect_receipt(value: &str) -> Result<()> {
+    // A completed effect encodes bytes as JSON integers. Keep the existing
+    // representation and bound the size of both the receipt and its replay.
+    if value.len() > 48_000 || serde_json::from_str::<serde_json::Value>(value).is_err() {
+        return Err(ErrorCode::InvalidInput);
+    }
+    let replay = Response::Effect(Effect::Receipt {
+        result_json: value.to_owned(),
+    });
+    if encode(&replay)?.len() > 64_000 {
+        return Err(ErrorCode::InvalidInput);
+    }
+    Ok(())
 }
 fn checkpoint(value: &Option<String>) -> Result<()> {
     if value.as_ref().is_some_and(|v| {
@@ -117,7 +232,12 @@ fn lease(
     }
     Ok(())
 }
-fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()> {
+fn cancel_tree(
+    tx: &mut impl Transaction,
+    ctx: &Context,
+    key: &str,
+    cancel_root: bool,
+) -> Result<()> {
     get(tx, &ctx.tenant, key)?;
     let pending: Vec<(String,)> = rows(
         tx,
@@ -128,6 +248,9 @@ fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()
         return Err(ErrorCode::InvalidInput);
     }
     for (child,) in pending {
+        if !cancel_root && child == key {
+            continue;
+        }
         let mut record = get(tx, &ctx.tenant, &child)?;
         if !record.status.terminal() {
             let previous = record.revision;
@@ -140,6 +263,10 @@ fn cancel_tree(tx: &mut impl Transaction, ctx: &Context, key: &str) -> Result<()
             save(tx, &record, previous)?;
             tx.run(
                 "DELETE FROM timers WHERE tenant=$1 AND execution=$2",
+                params![ctx.tenant, child],
+            )?;
+            tx.run(
+                "UPDATE effects SET state='unknown' WHERE tenant=$1 AND execution=$2 AND state='intent'",
                 params![ctx.tenant, child],
             )?;
             event(tx, ctx, &record, "cancelled")?;
@@ -164,7 +291,7 @@ pub(super) fn cancel_owned(
     }
     let mut owner = ctx.clone();
     owner.actor = actor.to_owned();
-    cancel_tree(tx, &owner, key)?;
+    cancel_tree(tx, &owner, key, true)?;
     get(tx, &ctx.tenant, key)
 }
 fn wake_parent(tx: &mut impl Transaction, ctx: &Context, child: &Execution) -> Result<()> {
@@ -244,6 +371,7 @@ pub(crate) fn transition<T: Transaction>(
                     execution.deadline = parent.deadline;
                     execution.policy_ref = parent.policy_ref;
                     execution.trace_id = parent.trace_id;
+                    execution.conversation = None;
                     execution
                 }
                 Request::Create { execution } => execution,
@@ -273,6 +401,22 @@ pub(crate) fn transition<T: Transaction>(
                 return Err(ErrorCode::InvalidInput);
             }
             json_input(&spec.input_json)?;
+            if let Some(conversation) = &spec.conversation {
+                let anchor = get(tx, &ctx.tenant, conversation)?;
+                if anchor.id == spec.id
+                    || anchor.parent.is_some()
+                    || anchor.conversation.is_some()
+                    || spec.parent.is_some()
+                    || anchor.actor != spec.actor
+                    || anchor.route != spec.route
+                    || anchor.contract != spec.contract
+                    || anchor.capability != spec.capability
+                    || anchor.application_digest != spec.application_digest
+                    || anchor.policy_ref != spec.policy_ref
+                {
+                    return Err(ErrorCode::Denied);
+                }
+            }
             if let Some((stored,)) = one::<(String,)>(
                 tx,
                 "SELECT record FROM executions WHERE tenant=$1 AND id=$2",
@@ -289,6 +433,7 @@ pub(crate) fn transition<T: Transaction>(
                     || existing.policy_ref != spec.policy_ref
                     || existing.delegated_scopes != spec.delegated_scopes
                     || existing.parent != spec.parent
+                    || existing.conversation != spec.conversation
                     || existing.deadline != spec.deadline
                     || existing.max_attempts != spec.max_attempts
                     || existing.retry_delay_ms != spec.retry_delay_ms
@@ -323,6 +468,7 @@ pub(crate) fn transition<T: Transaction>(
                     lease_until: 0,
                     deadline: spec.deadline,
                     parent: spec.parent,
+                    conversation: spec.conversation,
                     delegated_scopes: spec.delegated_scopes,
                     subscription: None,
                     input_json: spec.input_json.clone(),
@@ -386,7 +532,7 @@ pub(crate) fn transition<T: Transaction>(
             record.subscription = None;
             let mut timer = None;
             if matches!(outcome, Outcome::Cancelled) {
-                cancel_tree(tx, ctx, &key)?;
+                cancel_tree(tx, ctx, &key, true)?;
                 let response = Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?));
                 if encode(&response)?.len() > 64_000 {
                     return Err(ErrorCode::InvalidInput);
@@ -458,6 +604,9 @@ pub(crate) fn transition<T: Transaction>(
                 )?;
             }
             event(tx, ctx, &record, "transition")?;
+            if record.status == Status::Failed {
+                cancel_tree(tx, ctx, &key, false)?;
+            }
             if record.status.terminal() {
                 wake_parent(tx, ctx, &record)?;
             }
@@ -547,6 +696,11 @@ pub(crate) fn transition<T: Transaction>(
             for (key, revision, payload) in pending {
                 let mut record = get(tx, &ctx.tenant, &key)?;
                 if record.status == Status::Waiting && record.revision == revision {
+                    let child = record
+                        .subscription
+                        .as_deref()
+                        .and_then(|subscription| subscription.strip_prefix("child:"))
+                        .map(str::to_owned);
                     record.status = Status::Runnable;
                     record.revision += 1;
                     record.event_cursor += 1;
@@ -554,6 +708,14 @@ pub(crate) fn transition<T: Transaction>(
                     record.next_input_json = payload;
                     save(tx, &record, revision)?;
                     event(tx, ctx, &record, "timer-ready")?;
+                    if let Some(child) = child {
+                        let child = get(tx, &ctx.tenant, &child)?;
+                        if child.parent.as_deref() != Some(&record.id) {
+                            return Err(ErrorCode::Denied);
+                        }
+                        // The timer's transition wins the join before cancellation can wake it.
+                        cancel_tree(tx, ctx, &key, false)?;
+                    }
                     ids.push(key.clone());
                 }
                 tx.run(
@@ -569,7 +731,7 @@ pub(crate) fn transition<T: Transaction>(
             revision,
         } => Response::Execution(Box::new(cancel_owned(tx, ctx, &key, &actor, revision)?)),
         Request::Cancel { id: key } => {
-            cancel_tree(tx, ctx, &key)?;
+            cancel_tree(tx, ctx, &key, true)?;
             Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?))
         }
         Request::EffectIntent {
@@ -620,7 +782,7 @@ pub(crate) fn transition<T: Transaction>(
             effect_id,
             result_json,
         } => {
-            json_input(&result_json)?;
+            effect_receipt(&result_json)?;
             let record = get(tx, &ctx.tenant, &key)?;
             lease(&record, None, fence, &owner, now)?;
             let changed=tx.run("UPDATE effects SET state='receipt',receipt=$1 WHERE tenant=$2 AND execution=$3 AND effect_id=$4 AND state='intent' RETURNING 1",params![result_json,ctx.tenant,key,effect_id])?;
@@ -644,7 +806,7 @@ pub(crate) fn transition<T: Transaction>(
                 return Err(ErrorCode::Denied);
             }
             id(&attestation)?;
-            json_input(&result_json)?;
+            effect_receipt(&result_json)?;
             let changed=tx.run("UPDATE effects SET state='receipt',receipt=$1,resolved_by=$2 WHERE tenant=$3 AND execution=$4 AND effect_id=$5 AND input_digest=$6 AND state='unknown' RETURNING 1",params![result_json,encode(&json!({"actor":ctx.actor,"attestation":attestation}))?,ctx.tenant,key,effect_id,input_digest])?;
             if changed.len() != 1 {
                 return Err(ErrorCode::Conflict);
@@ -683,6 +845,15 @@ pub(crate) fn transition<T: Transaction>(
                     })
                     .collect(),
             )
+        }
+        Request::Conversation { id, after } => {
+            Response::Conversation(conversation_page(tx, &ctx.tenant, &id, after)?)
+        }
+        Request::Transitions { id: key, after } => {
+            let record = get(tx, &ctx.tenant, &key)?;
+            let mut page = transitions(tx, &ctx.tenant, &key, after)?;
+            page.head_revision = Some(record.revision);
+            Response::Transitions(page)
         }
         Request::Outbox { limit } => {
             if !(1..=16).contains(&limit) {

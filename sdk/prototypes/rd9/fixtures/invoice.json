@@ -1,0 +1,131 @@
+{
+  "schema_version": "1.0",
+  "application_id": "invoice-review",
+  "version": "1.0.0",
+  "capabilities": {
+    "workflow": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "inputs": ["invoice"],
+        "fields": { "invoice": "text", "decision": "text", "rejection_reason": "text" },
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "reviewer",
+            "independent": true,
+            "subscription": "approval",
+            "choices": ["approve", "reject"],
+            "into": "decision",
+            "note_into": "rejection_reason",
+            "timeout_ms": 180000
+          }
+        ],
+        "outputs": { "invoice": "invoice", "decision": "decision", "rejection_reason": "rejection_reason" }
+      }
+    }
+  },
+  "exports": { "workflow": { "protocols": [] } },
+  "conversations": { "workflow": { "scope": "conversation:workflow" } },
+  "actions": {
+    "approve": {
+      "capability": "workflow",
+      "execution_event": {
+        "label": "Approve invoice",
+        "subscription": "approval",
+        "payload": { "choice": "approve", "note": "Not applicable" },
+        "actor": "reviewer"
+      }
+    },
+    "reject": {
+      "capability": "workflow",
+      "execution_event": {
+        "label": "Submit rejection",
+        "subscription": "approval",
+        "payload": { "choice": "reject" },
+        "actor": "reviewer",
+        "text_input": { "name": "note", "label": "Rejection reason", "max_length": 512 }
+      }
+    }
+  },
+  "ui": {
+    "workflow": {
+      "spec": {
+        "root": "invoice",
+        "catalogue": "fastgentic.presentation@1",
+        "elements": {
+          "invoice": {
+            "type": "Card",
+            "props": { "title": "Invoice INV-2026-1042", "description": "Northstar Studio Ltd · Sample invoice · GBP" },
+            "children": ["parties", "items", "totals", "approve", "reject", "review"]
+          },
+          "parties": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Billing details",
+              "rows": [
+                { "label": "Supplier", "value": "Northstar Studio Ltd" },
+                { "label": "Bill to", "value": "Acme Operations" },
+                { "label": "Issued", "value": "10 December 2026" },
+                { "label": "Due", "value": "9 January 2027" },
+                { "label": "Purchase order", "value": "PO-2081" }
+              ]
+            }
+          },
+          "items": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Invoice line items",
+              "headers": ["Description", "Qty", "Unit price", "Amount"],
+              "rows": [
+                { "id": "planning", "cells": ["Design workshop", "2", "£450.00", "£900.00"] },
+                { "id": "production", "cells": ["Layout production", "3", "£120.00", "£360.00"] },
+                { "id": "handover", "cells": ["Asset handover", "1", "£240.00", "£240.00"] }
+              ]
+            }
+          },
+          "totals": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Invoice totals",
+              "rows": [
+                { "label": "Subtotal", "value": "£1,500.00" },
+                { "label": "VAT (20%)", "value": "£300.00" },
+                { "label": "Amount due", "value": "£1,800.00" }
+              ]
+            }
+          },
+          "review": {
+            "type": "Accordion",
+            "props": { "title": "Approval details" },
+            "children": ["decision"]
+          },
+          "decision": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Review status",
+              "rows": [
+                { "label": "Decision", "value": "Awaiting independent review" },
+                { "label": "Rejection reason", "value": "—" }
+              ]
+            }
+          },
+          "approve": {
+            "type": "ActionButton",
+            "props": { "actionId": "approve", "emphasis": "primary" },
+            "on": { "press": { "action": "approve" } }
+          },
+          "reject": {
+            "type": "ActionButton",
+            "props": { "actionId": "reject", "emphasis": "secondary", "disclosure": "Reject invoice" },
+            "on": { "press": { "action": "reject" } }
+          }
+        }
+      },
+      "text_bindings": [
+        { "target": "/elements/decision/props/rows/0/value", "output": "decision" },
+        { "target": "/elements/decision/props/rows/1/value", "output": "rejection_reason" }
+      ]
+    }
+  }
+}

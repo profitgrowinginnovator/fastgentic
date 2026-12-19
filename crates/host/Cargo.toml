@@ -6,7 +6,13 @@ edition = "2024"
 publish = false
 [dependencies]
 fastgentic-kernel.workspace = true
+fastgentic-contracts.workspace = true
 tokio.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 tokio-util.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["fs"] }

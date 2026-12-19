@@ -24,8 +24,7 @@ Inventory first; prefer replacing obsolete paths to adding wrappers. For owner-a
 
 Keep worker workspaces isolated and use independent exact-head review. The
 trusted controller owns issue eligibility and records acceptance. See the
-[orchestration policy](ORCHESTRATION.md) and [workflow](WORKFLOW.md) for the
-current delivery process. Only the repository owner can approve exceptions
+[orchestration policy](ORCHESTRATION.md) for the current delivery process. Only the repository owner can approve exceptions
 outside the documented migration scope, protected merges and releases.
 
 Deliver executable vertical slices, not scaffolds. Test actual signed WASM, real protocol clients and real inference when claimed; mocks are explicitly labelled, fixtures are not production claims. Report commands, versions, commit, digests, measured timings, failures and skipped tests. Run formatting, Clippy, SDK, architecture and security checks; use bounded resources, typed errors, cancellation and redacted telemetry. Review trust/ABI changes in ADRs. No fabricated results, no paid cloud changes, secrets in git or unauthorised external deployment/merge. Preserve existing release gates, trusted runner isolation, signed distribution and platform qualification. Increase the Cargo patch version for each deployment of new functionality, and keep release tags and package versions aligned. Keep exact operational procedures in the current operations documentation. Archive milestone briefs only after acceptance. Group coherent changes into reviewable bundles; don't start conflicting worktrees or reuse mismatched build artifacts.

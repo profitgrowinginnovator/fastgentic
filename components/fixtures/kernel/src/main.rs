@@ -129,6 +129,18 @@ impl exports::fastgentic::runtime::application::Guest for Application {
                 f.sync_all().unwrap();
                 StepResult::Completed(b"1".to_vec())
             }
+            Some("durable-wait") => match checkpoint {
+                None => StepResult::Waiting(fastgentic::runtime::types::WaitState {
+                    subscription: "fixture-event".into(),
+                    checkpoint: b"ready".to_vec(),
+                    deadline_unix_ms: None,
+                }),
+                Some(data) if data == b"ready" => StepResult::Completed(b"99".to_vec()),
+                Some(_) => StepResult::Failed(Failure {
+                    code: ErrorCode::InvalidInput,
+                    retryable: false,
+                }),
+            },
             Some("checkpoint") => match checkpoint {
                 None => StepResult::Runnable(vec![0, 255, 17]),
                 Some(data) if data == [0, 255, 17] => StepResult::Completed(b"42".to_vec()),

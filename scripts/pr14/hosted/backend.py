@@ -21,6 +21,7 @@ portable = [
     "pr-12/application/application.wasm", "pr-12/application/definition.json",
     "pr-12/dispatch/application.wasm", "pr-12/dispatch/definition.json",
     "pr-14/embedded-infrastructure.wasm", "pr-14/onboarding/application.wasm",
+    "pr-14/signed-catalogue/application.wasm", "pr-14/catalogue-sqlite.wasm",
 ]
 platforms = {
     ("Darwin", "arm64"): ("macos-arm64", "aarch64-apple-darwin", "9a42a13672c80f1918fa4344541295bec6cdf5d760d9268ed586ca248380683d"),
@@ -63,6 +64,7 @@ def release():
 
 
 def compile_components(path):
+    os.environ.setdefault("P3_DEV_ROOT", str(dev))
     os.environ["FASTGENTIC_MOBILE_PLATFORM"] = "macos-arm64"
     sys.path.insert(0, str(root / "scripts/pr12"))
     from build import build, wt, guest, tools
@@ -83,6 +85,11 @@ def compile_components(path):
     shutil.copy2(out / "infrastructure.wasm", mobile / "embedded-infrastructure.wasm")
     run(native / "fastgentic-compiler", "build", root / "examples/onboarding/application.json",
         registry, mobile / "onboarding")
+    guest_build("-p", "fastgentic-records", "--bin", "flow-runtime", "--bin", "validate-records")
+    run("cargo", "build", "--locked", "-p", "fastgentic-compiler")
+    run("node", root / "scripts/pr14/hosted/signed-catalogue.mjs", "--build",
+        mobile / "signed-catalogue", root / "target/debug/fastgentic-compiler", registry, guest)
+    shutil.copy2(guest / "sqlite-provider.wasm", mobile / "catalogue-sqlite.wasm")
     with tarfile.open(path, "w:gz") as tar:
         for name in portable:
             tar.add(root / "target" / name, arcname=name, recursive=False)

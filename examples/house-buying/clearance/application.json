@@ -1,0 +1,984 @@
+{
+  "schema_version": "1.0",
+  "application_id": "sale_clearance",
+  "version": "0.1.0",
+  "exports": {
+    "clearance_tasks": {},
+    "respond": {},
+    "clear": {},
+    "consent": {},
+    "funds": {}
+  },
+  "capabilities": {
+    "clearance_tasks": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "invoke:sql",
+        "fs:sql",
+        "sql:clearance_tasks"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "task",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "task": "text",
+              "respond_task": "text",
+              "clear_task": "text",
+              "consent_task": "text",
+              "funds_task": "text",
+              "summary": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "outputs": {
+          "respond_task": "respond_task",
+          "clear_task": "clear_task",
+          "consent_task": "consent_task",
+          "funds_task": "funds_task",
+          "summary": "summary"
+        },
+        "output_types": {
+          "respond_task": "text",
+          "clear_task": "text",
+          "consent_task": "text",
+          "funds_task": "text",
+          "summary": "text"
+        },
+        "statements": [
+          {
+            "id": "clearance_tasks",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "respond_task",
+              "clear_task",
+              "consent_task",
+              "funds_task",
+              "summary"
+            ]
+          }
+        ]
+      }
+    },
+    "clearance_open": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:clearance_check"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "mandate": {
+            "key": "case_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "revision": "integer",
+              "event": "text",
+              "evidence": "text",
+              "eligible": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "tenant": "tenant",
+          "actor": "actor",
+          "eligible": "eligible"
+        },
+        "output_types": {
+          "tenant": "text",
+          "actor": "text",
+          "eligible": "boolean"
+        },
+        "statements": [
+          {
+            "id": "clearance_check",
+            "entity": "mandate",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "event",
+                "event"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ],
+            "columns": [
+              "eligible",
+              "tenant",
+              "actor"
+            ]
+          }
+        ]
+      }
+    },
+    "clearance_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:clearance_apply",
+        "sql:clearance_result"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "mandate": {
+            "key": "case_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "revision": "integer",
+              "event": "text",
+              "evidence": "text",
+              "decision": "text",
+              "recorded": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text"
+        },
+        "outputs": {
+          "decision": "decision",
+          "recorded": "recorded"
+        },
+        "output_types": {
+          "decision": "text",
+          "recorded": "boolean"
+        },
+        "statements": [
+          {
+            "id": "clearance_apply",
+            "entity": "mandate",
+            "mode": "write",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "event",
+                "event"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "clearance_result",
+            "entity": "mandate",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "event",
+                "event"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ],
+            "columns": [
+              "recorded",
+              "decision"
+            ]
+          }
+        ]
+      }
+    },
+    "respond": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "fs:sql",
+        "invoke:sql",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text",
+          "choice": "text",
+          "decision": "text",
+          "eligible": "boolean",
+          "recorded": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "revision",
+          "evidence"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "evidence": "evidence",
+          "case_id": "case_id"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "event",
+            "value": "respond"
+          },
+          {
+            "op": "call",
+            "target": "clearance_open",
+            "contract": "sale_clearance.clearance_open@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "confirm_respond",
+            "choices": [
+              "confirm_respond"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "clearance_record",
+            "contract": "sale_clearance.clearance_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "decision": "decision",
+              "recorded": "recorded"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "clear": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "fs:sql",
+        "invoke:sql",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text",
+          "choice": "text",
+          "decision": "text",
+          "eligible": "boolean",
+          "recorded": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "revision",
+          "evidence"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "evidence": "evidence",
+          "case_id": "case_id"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "event",
+            "value": "clear"
+          },
+          {
+            "op": "call",
+            "target": "clearance_open",
+            "contract": "sale_clearance.clearance_open@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "confirm_clear",
+            "choices": [
+              "confirm_clear"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "clearance_record",
+            "contract": "sale_clearance.clearance_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "decision": "decision",
+              "recorded": "recorded"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "consent": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "fs:sql",
+        "invoke:sql",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text",
+          "choice": "text",
+          "decision": "text",
+          "eligible": "boolean",
+          "recorded": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "revision",
+          "evidence"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "evidence": "evidence",
+          "case_id": "case_id"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "event",
+            "value": "consent"
+          },
+          {
+            "op": "call",
+            "target": "clearance_open",
+            "contract": "sale_clearance.clearance_open@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "confirm_consent",
+            "choices": [
+              "confirm_consent"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "clearance_record",
+            "contract": "sale_clearance.clearance_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "decision": "decision",
+              "recorded": "recorded"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "funds": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:clearance_open",
+        "invoke:clearance_record",
+        "fs:sql",
+        "invoke:sql",
+        "sql:clearance_check",
+        "sql:clearance_apply",
+        "sql:clearance_result"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "event": "text",
+          "evidence": "text",
+          "choice": "text",
+          "decision": "text",
+          "eligible": "boolean",
+          "recorded": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "revision",
+          "evidence"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "evidence": "evidence",
+          "case_id": "case_id"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "event",
+            "value": "funds"
+          },
+          {
+            "op": "call",
+            "target": "clearance_open",
+            "contract": "sale_clearance.clearance_open@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "confirm_funds",
+            "choices": [
+              "confirm_funds"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "clearance_record",
+            "contract": "sale_clearance.clearance_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "revision": "revision",
+              "event": "event",
+              "evidence": "evidence"
+            },
+            "output": {
+              "decision": "decision",
+              "recorded": "recorded"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "ui": {
+    "respond": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Answer evidence enquiry",
+              "description": "Confirm that both signed revisions have reached the enrolled recipient. Your answer records the seller firm’s clearance for this offer."
+            },
+            "children": [
+              "receipt",
+              "confirm_respond"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Decision record",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Awaiting your action"
+                },
+                {
+                  "label": "Evidence reference",
+                  "value": "Available after confirmation"
+                }
+              ]
+            }
+          },
+          "confirm_respond": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "confirm_respond",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "confirm_respond"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "evidence"
+        }
+      ]
+    },
+    "clear": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Approve evidence response",
+              "description": "Confirm that you reviewed the seller firm’s response and both delivery receipts. Your decision closes the enquiry for this offer."
+            },
+            "children": [
+              "receipt",
+              "confirm_clear"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Decision record",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Awaiting your action"
+                },
+                {
+                  "label": "Evidence reference",
+                  "value": "Available after confirmation"
+                }
+              ]
+            }
+          },
+          "confirm_clear": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "confirm_clear",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "confirm_clear"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "evidence"
+        }
+      ]
+    },
+    "consent": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Agree date and authorise exchange",
+              "description": "The original dates conflict. Confirm the replacement date and price above and instruct your conveyancer to exchange on these terms."
+            },
+            "children": [
+              "receipt",
+              "confirm_consent"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Decision record",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Awaiting your action"
+                },
+                {
+                  "label": "Evidence reference",
+                  "value": "Available after confirmation"
+                }
+              ]
+            }
+          },
+          "confirm_consent": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "confirm_consent",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "confirm_consent"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "evidence"
+        }
+      ]
+    },
+    "funds": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Verify simulated completion",
+              "description": "Check the agreed date and balanced settlement above. Confirm that the simulated completion day has arrived and funds have been received. No money moves."
+            },
+            "children": [
+              "receipt",
+              "confirm_funds"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Decision record",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Awaiting your action"
+                },
+                {
+                  "label": "Evidence reference",
+                  "value": "Available after confirmation"
+                }
+              ]
+            }
+          },
+          "confirm_funds": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "confirm_funds",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "confirm_funds"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "evidence"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "confirm_respond": {
+      "capability": "respond",
+      "execution_event": {
+        "label": "Answer evidence enquiry",
+        "subscription": "confirm_respond",
+        "payload": {
+          "choice": "confirm_respond"
+        }
+      }
+    },
+    "confirm_clear": {
+      "capability": "clear",
+      "execution_event": {
+        "label": "Approve evidence response",
+        "subscription": "confirm_clear",
+        "payload": {
+          "choice": "confirm_clear"
+        }
+      }
+    },
+    "confirm_consent": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Agree date and authorise exchange",
+        "subscription": "confirm_consent",
+        "payload": {
+          "choice": "confirm_consent"
+        }
+      }
+    },
+    "confirm_funds": {
+      "capability": "funds",
+      "execution_event": {
+        "label": "Verify simulated completion",
+        "subscription": "confirm_funds",
+        "payload": {
+          "choice": "confirm_funds"
+        }
+      }
+    }
+  }
+}

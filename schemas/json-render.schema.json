@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fastgentic.dev/schemas/json-render-1.0.json",
+  "oneOf": [
+    {"$ref": "#/$defs/spec"},
+    {"$ref": "#/$defs/recordDetail"},
+    {"$ref": "#/$defs/legacyResources"},
+    {"$ref": "#/$defs/legacyForm"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "maxLength": 64},
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "not": {"enum": ["__proto__", "prototype", "constructor", "path", "file", "file_path", "filesystem_path", "html", "script", "javascript", "css"]}
+    },
+    "label": {"type": "string", "minLength": 1, "maxLength": 120},
+    "action": {
+      "type": "object",
+      "required": ["action"],
+      "additionalProperties": false,
+      "properties": {
+        "action": {"$ref": "#/$defs/key"},
+        "params": {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": {"$ref": "#/$defs/key"},
+          "additionalProperties": {
+            "oneOf": [
+              {"type": ["number", "boolean", "null"]},
+              {"type": "string", "maxLength": 2000},
+              {
+                "type": "object",
+                "required": ["$state"],
+                "additionalProperties": false,
+                "properties": {
+                  "$state": {"type": "string", "pattern": "^/", "maxLength": 256}
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "required": ["root", "elements"],
+      "additionalProperties": false,
+      "properties": {
+        "root": {"$ref": "#/$defs/key"},
+        "catalogue": {"const": "fastgentic.presentation@1"},
+        "theme": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {"enum": ["light", "dark", "system"]},
+            "accent": {"enum": ["indigo", "teal"]}
+          }
+        },
+        "elements": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 128,
+          "propertyNames": {"$ref": "#/$defs/key"},
+          "additionalProperties": {"$ref": "#/$defs/element"}
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": ["type", "props"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["Answer", "RecordDetail", "Stack", "Grid", "Card", "Heading", "StatusBadge", "RecordTable", "BarChart", "KPI", "PresentationState", "ActionButton", "Accordion", "ConversationTable", "PagedTable", "DocumentViewer", "DocumentComparison", "DocumentVersionHistory", "ProcessTimeline", "RiskAssessment", "ExecutionGraph", "TraceTimeline", "ArtifactInspector", "ProtocolInspector", "MetricsSummary"]},
+        "props": {"type": "object"},
+        "children": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/key"}},
+        "on": {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": {"$ref": "#/$defs/key"},
+          "additionalProperties": {
+            "oneOf": [
+              {"$ref": "#/$defs/action"},
+              {"type": "array", "minItems": 1, "maxItems": 16, "items": {"$ref": "#/$defs/action"}}
+            ]
+          }
+        }
+      },
+      "allOf": [
+        {"if":{"properties":{"type":{"const":"Answer"}}},"then":{"properties":{"props":{"required":["text"],"additionalProperties":false,"properties":{"text":{"type":"string","maxLength":2000}}}}}},
+        {"if":{"properties":{"type":{"const":"RecordDetail"}}},"then":{"properties":{"props":{"required":["title","rows"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"},"rows":{"type":"array","maxItems":32,"items":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"$ref":"#/$defs/label"},"value":{"type":"string","maxLength":2000}}}}}}}}},
+        {"if":{"properties":{"type":{"const":"Stack"}}},"then":{"properties":{"props":{"type":"object","required":[],"additionalProperties":false,"properties":{"gap":{"enum":["compact","regular","spacious"]}}}}}},
+        {"if":{"properties":{"type":{"const":"Grid"}}},"then":{"properties":{"props":{"type":"object","required":[],"additionalProperties":false,"properties":{"columns":{"enum":[1,2,3]},"gap":{"enum":["compact","regular","spacious"]}}}}}},
+        {"if":{"properties":{"type":{"const":"Card"}}},"then":{"properties":{"props":{"type":"object","required":[],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"},"description":{"type":"string","maxLength":300}}}}}},
+        {"if":{"properties":{"type":{"const":"Heading"}}},"then":{"properties":{"props":{"type":"object","required":["text"],"additionalProperties":false,"properties":{"text":{"$ref":"#/$defs/label"},"level":{"enum":[2,3,4]}}}}}},
+        {"if":{"properties":{"type":{"const":"StatusBadge"}}},"then":{"properties":{"props":{"type":"object","required":["label"],"additionalProperties":false,"properties":{"label":{"$ref":"#/$defs/label"},"tone":{"enum":["neutral","success","warning","danger"]}}}}}},
+        {"if":{"properties":{"type":{"const":"RecordTable"}}},"then":{"properties":{"props":{"type":"object","required":["title","headers","rows"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"},"headers":{"type":"array","minItems":1,"maxItems":16,"items":{"$ref":"#/$defs/label"}},"rows":{"type":"array","maxItems":100,"items":{"type":"object","required":["id","cells"],"additionalProperties":false,"properties":{"id":{"type":"string","minLength":1,"maxLength":160},"cells":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"string","maxLength":2000}}}}}}}}}},
+        {"if":{"properties":{"type":{"const":"BarChart"}}},"then":{"properties":{"props":{"type":"object","required":["title","series"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"},"unit":{"type":"string","maxLength":24},"series":{"type":"array","minItems":1,"maxItems":32,"items":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"$ref":"#/$defs/label"},"value":{"type":"number","minimum":0,"maximum":1000000000}}}}}}}}},
+        {"if":{"properties":{"type":{"const":"KPI"}}},"then":{"properties":{"props":{"type":"object","required":["label","value"],"additionalProperties":false,"properties":{"label":{"$ref":"#/$defs/label"},"value":{"$ref":"#/$defs/label"},"detail":{"type":"string","maxLength":300}}}}}},
+        {"if":{"properties":{"type":{"const":"PresentationState"}}},"then":{"properties":{"props":{"type":"object","required":["kind","title"],"additionalProperties":false,"properties":{"kind":{"enum":["loading","empty","error","permission-denied","reconnecting"]},"title":{"$ref":"#/$defs/label"},"detail":{"type":"string","maxLength":300}}}}}},
+        {"if":{"properties":{"type":{"const":"ActionButton"}}},"then":{"required":["on"],"properties":{"props":{"type":"object","required":["actionId"],"additionalProperties":false,"properties":{"actionId":{"$ref":"#/$defs/key"},"confirmation":{"$ref":"#/$defs/label"},"emphasis":{"enum":["primary","secondary"]},"disclosure":{"$ref":"#/$defs/label"}}},"on":{"type":"object","required":["press"],"additionalProperties":false,"properties":{"press":{"type":"object","required":["action"],"additionalProperties":false,"properties":{"action":{"$ref":"#/$defs/key"}}}}}}}},
+        {"if":{"properties":{"type":{"const":"Accordion"}}},"then":{"properties":{"props":{"type":"object","required":["title"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"}}}}}},
+        {"if":{"properties":{"type":{"const":"ConversationTable"}}},"then":{"properties":{"props":{"type":"object","required":["title"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"}}}}}},
+        {"if":{"properties":{"type":{"enum":["DocumentViewer","DocumentComparison","DocumentVersionHistory","ProcessTimeline","RiskAssessment","ExecutionGraph","TraceTimeline","ArtifactInspector","ProtocolInspector","MetricsSummary"]}}},"then":{"properties":{"props":{"type":"object","required":["title","source"],"additionalProperties":false,"properties":{"title":{"$ref":"#/$defs/label"},"source":{"$ref":"#/$defs/key"}}},"children":{"maxItems":0}},"not":{"required":["on"]}}},
+        {"if":{"properties":{"type":{"const":"PagedTable"}}},"then":{"properties":{"props":{"type":"object","required":["source","title","key","columns"],"additionalProperties":false,"properties":{"source":{"$ref":"#/$defs/key"},"title":{"$ref":"#/$defs/label"},"key":{"type":"string","pattern":"^[a-z][a-z0-9_]{0,63}$"},"columns":{"type":"array","minItems":1,"maxItems":16,"items":{"type":"object","required":["field","label","format"],"additionalProperties":false,"properties":{"field":{"type":"string","pattern":"^[a-z][a-z0-9_]{0,63}$"},"label":{"$ref":"#/$defs/label"},"format":{"enum":["text","integer","gbp-pence"]}}}}}}}}}
+      ]
+    },
+    "recordDetail": {
+      "type": "object",
+      "required": ["component", "title", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "component": {"const": "RecordDetail@1"},
+        "title": {"$ref": "#/$defs/label"},
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "required": ["field", "label", "format"],
+            "additionalProperties": false,
+            "properties": {
+              "field": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$"},
+              "label": {"type": "string", "minLength": 1, "maxLength": 100},
+              "format": {"enum": ["text", "integer", "gbp-pence"]}
+            }
+          }
+        }
+      }
+    },
+    "legacyResources": {
+      "type": "object",
+      "required": ["id", "widgets", "resources"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "widgets": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/id"}},
+        "resources": {
+          "type": "object",
+          "maxProperties": 64,
+          "additionalProperties": {"type": "string", "pattern": "^[a-fA-F0-9]{64}$"}
+        }
+      }
+    },
+    "legacyForm": {
+      "type": "object",
+      "required": ["catalogue", "title", "field", "action"],
+      "additionalProperties": false,
+      "properties": {
+        "catalogue": {"const": "fastgentic.form@1"},
+        "title": {"$ref": "#/$defs/label"},
+        "field": {
+          "type": "object",
+          "required": ["type", "name", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"const": "checkbox"},
+            "name": {"$ref": "#/$defs/id"},
+            "label": {"$ref": "#/$defs/label"}
+          }
+        },
+        "action": {
+          "type": "object",
+          "required": ["type", "label"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {"const": "submit"},
+            "label": {"$ref": "#/$defs/label"}
+          }
+        }
+      }
+    }
+  }
+}

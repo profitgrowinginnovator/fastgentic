@@ -1,3 +1,6 @@
+import { utf8ByteLength } from "./utf8.js";
+export { utf8ByteLength } from "./utf8.js";
+
 import { inspectEffects, type EffectInspection } from "./inspection.js";
 // Wire shapes accepted by the signed Fastgentic AG-UI adapter.
 export type AgentEvent =
@@ -5,7 +8,11 @@ export type AgentEvent =
   | { type: "TEXT_MESSAGE_START"; messageId: string; role: "assistant" }
   | { type: "TEXT_MESSAGE_CONTENT"; messageId: string; delta: string }
   | { type: "TEXT_MESSAGE_END"; messageId: string }
-  | { type: "RUN_ERROR"; message: string };
+  | { type: "RUN_ERROR"; message: string }
+  | {
+      type: "STATE_SNAPSHOT";
+      snapshot: Record<string, string | number | boolean | null>;
+    };
 
 export interface ClientOptions {
   endpoint: string;
@@ -17,6 +24,7 @@ export interface AgentInput {
   threadId: string;
   runId: string;
   text: string;
+  stateSnapshots?: boolean;
 }
 export class FastgenticError extends Error {
   constructor(
@@ -43,6 +51,32 @@ function parseEvent(line: string): AgentEvent {
         if (typeof e.message === "string")
           return { type: e.type, message: e.message };
         break;
+      case "STATE_SNAPSHOT": {
+        if (!record(e.snapshot)) break;
+        const fields = Object.entries(e.snapshot);
+        if (
+          fields.length > 32 ||
+          utf8ByteLength(JSON.stringify(e.snapshot)) > 8192
+        )
+          break;
+        const snapshot: Record<string, string | number | boolean | null> = {};
+        for (const [key, value] of fields) {
+          if (
+            !/^[A-Za-z0-9_]{1,64}$/.test(key) ||
+            ["__proto__", "prototype", "constructor"].includes(key) ||
+            !(
+              value === null ||
+              typeof value === "boolean" ||
+              (typeof value === "number" && Number.isFinite(value)) ||
+              (typeof value === "string" &&
+                utf8ByteLength(value) <= 2048)
+            )
+          )
+            throw new FastgenticError("Invalid AG-UI snapshot field");
+          snapshot[key] = value;
+        }
+        return { type: e.type, snapshot };
+      }
       case "TEXT_MESSAGE_START":
         if (typeof e.messageId === "string" && e.role === "assistant")
           return { type: e.type, messageId: e.messageId, role: e.role };
@@ -101,6 +135,98 @@ function executionResult(value: unknown): Execution {
   };
 }
 
+function presentationActions(offered: unknown) {
+  const actions: Array<{ id: string; label: string; reference: string; text_input?: unknown; sandbox_document?: unknown }> = [];
+  if (!Array.isArray(offered) || offered.length > 32)
+    throw new FastgenticError("Invalid presentation actions");
+  const ids = new Set<string>();
+  for (const action of offered) {
+    if (
+      !record(action) ||
+      typeof action.id !== "string" ||
+      action.id.length < 1 ||
+      action.id.length > 64 ||
+      ids.has(action.id) ||
+      typeof action.label !== "string" ||
+      !action.label.trim() ||
+      action.label.length > 120 ||
+      typeof action.reference !== "string" ||
+      !/^[0-9a-f]{64}$/.test(action.reference)
+    )
+      throw new FastgenticError("Invalid presentation action");
+    ids.add(action.id);
+    actions.push({ id: action.id, label: action.label, reference: action.reference,
+      ...(action.text_input === undefined ? {} : { text_input: action.text_input }),
+      ...(action.sandbox_document === undefined ? {} : { sandbox_document: action.sandbox_document }),
+    });
+  }
+  return actions;
+}
+
+type ObservationItem = { reference: string; label: string };
+
+function observationItems(value: unknown): ObservationItem[] {
+  if (!Array.isArray(value) || value.length > 8)
+    throw new FastgenticError("Invalid presentation metadata");
+  return value.map((item: unknown) => {
+    if (!record(item) || typeof item.reference !== "string" ||
+        !/^[A-Za-z0-9_-]{1,64}$/.test(item.reference) ||
+        typeof item.label !== "string" || !item.label.trim() || item.label.length > 120)
+      throw new FastgenticError("Invalid presentation metadata item");
+    return { reference: item.reference, label: item.label };
+  });
+}
+
+type ExecutionObservationEvent =
+  | AgentEvent
+  | { type: "CUSTOM"; name: "fastgentic.transition.v1" | "fastgentic.action-result.v1" | "fastgentic.tool-activity.v1";
+      value: { id: string; kind: string; revision: number } }
+  | { type: "CUSTOM"; name: "fastgentic.citations.v1" | "fastgentic.notifications.v1"; value: ObservationItem[] }
+  | { type: "CUSTOM"; name: "fastgentic.presentation.v1"; value: ReturnType<typeof parsePresentation> }
+  | { type: "CUSTOM"; name: "fastgentic.human-task.v1"; value: ReturnType<typeof presentationActions> };
+
+function parsePresentation(value: unknown, execution: string) {
+  if (
+    !record(value) ||
+    value.execution !== execution ||
+    typeof value.application_digest !== "string" ||
+    !/^[0-9a-f]{64}$/.test(value.application_digest) ||
+    (value.spec !== null && !record(value.spec))
+  )
+    throw new FastgenticError("Invalid execution presentation");
+  const { revision, patches } = value;
+  if (
+    (revision !== undefined &&
+      (typeof revision !== "number" ||
+        !Number.isSafeInteger(revision) ||
+        revision < 0)) ||
+    (patches !== undefined &&
+      (revision === undefined ||
+        !Array.isArray(patches) ||
+        patches.length > 32 ||
+        !patches.every(
+          (patch) =>
+            record(patch) &&
+            patch.op === "replace" &&
+            typeof patch.path === "string" &&
+            patch.path.length <= 128 &&
+            typeof patch.value === "string" &&
+            utf8ByteLength(patch.value) <= 2000,
+        )))
+  )
+    throw new FastgenticError("Invalid execution presentation patch");
+  const actions = presentationActions(value.actions ?? []);
+  return {
+    applicationDigest: value.application_digest,
+    spec: record(value.spec) && record(value.spec.spec) ? value.spec.spec : value.spec,
+    revision,
+    patches: patches ?? [],
+    actions,
+    citations: observationItems(value.citations ?? []),
+    notifications: observationItems(value.notifications ?? []),
+  };
+}
+
 export class FastgenticClient {
   private readonly endpoint: URL;
   private pendingToken?: Promise<string>;
@@ -135,26 +261,300 @@ export class FastgenticClient {
   }
 
   invoke(
-    request: { application: string; capability: string; input: unknown },
+    request: {
+      application: string;
+      capability: string;
+      input: unknown;
+      idempotencyKey?: string;
+    },
     signal?: AbortSignal,
   ): Promise<Execution> {
     for (const name of [request.application, request.capability])
       if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name))
         throw new FastgenticError("Invalid public capability name");
+    const { idempotencyKey } = request;
+    if (idempotencyKey !== undefined && !/^[!-~]{1,128}$/.test(idempotencyKey))
+      throw new FastgenticError("Invalid idempotency key");
     return this.executionPost(
       "invoke/" + request.application + "." + request.capability,
       request.input,
       signal,
+      idempotencyKey,
     );
   }
-  async resume(execution: string, signal?: AbortSignal): Promise<Execution> {
-    if (!executionId.test(execution))
-      throw new FastgenticError("Invalid execution identifier");
-    const result = await this.executionPost("resume", { execution }, signal);
+  /** Store a small attachment through an explicitly authorized artifact capability. */
+  async putAttachment(
+    source: { application: string; capability: string },
+    file: File,
+    signal?: AbortSignal,
+  ): Promise<{ reference: string; name: string }> {
+    if (signal?.aborted || file.size < 1 || file.size > 2048 ||
+        !file.name.trim() || file.name.length > 256 || /[\x00-\x1f\x7f]/.test(file.name))
+      throw new FastgenticError("Invalid attachment");
+    const bytes = await file.arrayBuffer();
+    const hex = (value: ArrayBuffer) => Array.from(new Uint8Array(value), byte =>
+      byte.toString(16).padStart(2, "0")).join("");
+    const expected = hex(await crypto.subtle.digest("SHA-256", bytes));
+    let result = await this.invoke({
+      ...source,
+      input: { data_hex: hex(bytes) },
+      idempotencyKey: "attachment-" + expected,
+    }, signal);
+    for (let step = 0; result.status === "runnable" && step < 4; step++) {
+      result = await this.resume(result.execution, signal, result.revision);
+    }
+    if (result.status !== "completed" || result.output_json === null)
+      throw new FastgenticError("Attachment storage did not complete");
+    const receipt: unknown = JSON.parse(result.output_json);
+    if (!record(receipt) || receipt.digest !== expected || receipt.bytes !== bytes.byteLength)
+      throw new FastgenticError("Attachment receipt mismatch");
+    return { reference: expected, name: file.name };
+  }
+  /** Submit PMD or an exact pre-attested revision to an open request. */
+  async submitArtifact(
+    request: { caseId: string; requestId: string; assignedRevision?: true },
+    file: Blob,
+    signal?: AbortSignal,
+  ): Promise<{ digest: string; bytes: number }> {
+    const maxBytes = 256 * 1024;
+    const validId = (id: string) =>
+      utf8ByteLength(id) >= 1 && utf8ByteLength(id) <= 128 && !/[\x00-\x1f\x7f-\x9f]/.test(id);
+    if (
+      signal?.aborted || file.size < 1 || file.size > maxBytes ||
+      !validId(request.caseId) || !validId(request.requestId)
+    ) throw new FastgenticError("Invalid document submission");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    }
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+    const receipt = await this.postJson("artifact-upload", {
+      case_id: request.caseId,
+      request_id: request.requestId,
+      ...(request.assignedRevision ? {assigned_revision: true} : {}),
+      content: btoa(binary),
+    }, signal, undefined, Math.ceil(maxBytes / 3) * 4 + 2048);
+    if (!record(receipt) || receipt[request.assignedRevision ? "digest" : "pmd_sha256"] !== digest || receipt.byte_count !== bytes.length) {
+      throw new FastgenticError("Document submission receipt mismatch");
+    }
+    return { digest, bytes: bytes.length };
+  }
+
+  /** Fetch a bounded artifact through the workspace's signed authorization route. */
+  async readArtifact(
+    input: Record<string, unknown>,
+    mediaType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" | "image/svg+xml" | "application/pdf" | "text/plain" | "text/html",
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    const body = JSON.stringify(input);
+    if (utf8ByteLength(body) > 8192) throw new FastgenticError("Invalid artifact request");
+    const deadline = AbortSignal.timeout(190000);
+    const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    const token = await this.token();
+    if (!token || /[\r\n]/.test(token)) throw new FastgenticError("Access token unavailable");
+    const response = await (this.options.fetch ?? fetch)(new URL("artifact", this.endpoint), {
+      method: "POST", redirect: "error", credentials: "omit",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body, signal: requestSignal,
+    });
+    if (!response.ok) throw new FastgenticError("Artifact unavailable", response.status);
+    if (response.headers.get("content-type") !== mediaType || !response.body)
+      throw new FastgenticError("Invalid artifact response");
+    const reader = response.body.getReader();
+    const chunks: ArrayBuffer[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 4 * 1024 * 1024) {
+          await reader.cancel();
+          throw new FastgenticError("Artifact exceeds size limit");
+        }
+        chunks.push(Uint8Array.from(value).buffer);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (!size) throw new FastgenticError("Empty artifact");
+    return new Blob(chunks, { type: mediaType });
+  }
+
+  async recordPage(
+    source: { application: string; capability: string; applicationDigest: string },
+    after: number,
+    signal?: AbortSignal,
+  ): Promise<{ rows: unknown[]; next: number | null }> {
+    if (!Number.isSafeInteger(after) || after < 0 ||
+        !/^[0-9a-f]{64}$/.test(source.applicationDigest) ||
+        ![source.application, source.capability].every(name => /^[a-z][a-z0-9_-]{0,63}$/.test(name)))
+      throw new FastgenticError("Invalid record page binding");
+    const run = await this.executionPost(
+      "record-page/" + source.application + "." + source.capability,
+      { after, application_digest: source.applicationDigest },
+      signal,
+    );
+    if (run.status !== "completed" || !run.output_json)
+      throw new FastgenticError("Record query did not complete");
+    const page: unknown = JSON.parse(run.output_json);
+    if (!record(page) || !Array.isArray(page.rows) || page.rows.length > 25 ||
+        !(page.next === null || (typeof page.next === "number" &&
+          Number.isSafeInteger(page.next) && page.next > after && page.rows.length > 0)))
+      throw new FastgenticError("Invalid record page");
+    return { rows: page.rows, next: page.next };
+  }
+
+  async resume(execution: string, signal?: AbortSignal, revision?: number): Promise<Execution> {
+    if (!executionId.test(execution) ||
+        (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 0)))
+      throw new FastgenticError("Invalid execution resume");
+    const result = await this.executionPost(
+      "resume", { execution, ...(revision === undefined ? {} : { revision }) }, signal,
+    );
     if (result.execution !== execution)
       throw new FastgenticError("Execution identity mismatch");
     return result;
   }
+  async conversation(conversation: string, after: string | null = null, signal?: AbortSignal) {
+    if (!executionId.test(conversation) || (after !== null && !executionId.test(after)))
+      throw new FastgenticError("Invalid conversation reference");
+    const page = await this.postJson("conversation", { conversation, after }, signal);
+    if (
+      !record(page) ||
+      page.version !== 1 ||
+      page.conversation !== conversation ||
+      typeof page.application_digest !== "string" ||
+      !/^[0-9a-f]{64}$/.test(page.application_digest) ||
+      typeof page.more !== "boolean" ||
+      !Array.isArray(page.turns) ||
+      page.turns.length > 16 ||
+      (page.more && page.turns.length !== 16)
+    )
+      throw new FastgenticError("Invalid conversation page");
+    const ids = new Set([after]);
+    const turns = page.turns.map((turn: unknown) => {
+      if (!record(turn))
+        throw new FastgenticError("Invalid conversation turn");
+      const { execution, status, revision } = executionResult({
+        ...turn, subscription: null, failure: null, output_json: null,
+      });
+      if (
+        ids.has(execution) ||
+        turn.input_reference !== `${execution}:input` ||
+        turn.output_reference !== (status === "completed" ? `${execution}:output` : null)
+      )
+        throw new FastgenticError("Invalid conversation message reference");
+      ids.add(execution);
+      return { execution, status, revision, inputReference: turn.input_reference,
+        outputReference: turn.output_reference };
+    });
+    const cursor = turns.at(-1)?.execution ?? after;
+    if (cursor !== page.cursor ||
+        (after === null && turns[0]?.execution !== conversation))
+      throw new FastgenticError("Conversation cursor mismatch");
+    return { applicationDigest: page.application_digest, cursor,
+      more: page.more, turns };
+  }
+
+  async conversationMessage(conversation: string, reference: string, signal?: AbortSignal) {
+    if (!executionId.test(conversation) || !/^[A-Za-z0-9_-]{1,160}:(input|output)$/.test(reference))
+      throw new FastgenticError("Invalid message reference");
+    const value = await this.postJson("conversation-message", { conversation, reference }, signal);
+    if (!record(value) || value.version !== 1 || value.conversation !== conversation ||
+        value.reference !== reference ||
+        (value.content_json !== null && typeof value.content_json !== "string"))
+      throw new FastgenticError("Invalid conversation message");
+    return value.content_json;
+  }
+
+  async submitTurn(conversation: string, alias: string, key: string, input: unknown, signal?: AbortSignal) {
+    if (!executionId.test(conversation) || !alias || alias.length > 128 || !/^[A-Za-z0-9_-]{1,128}$/.test(key) || input === undefined)
+      throw new FastgenticError("Invalid conversation turn");
+    return this.executionPost("conversation-turn", { conversation, alias, key, input }, signal);
+  }
+
+  async executionState(
+    execution: string,
+    after: number | null = null,
+    signal?: AbortSignal,
+  ) {
+    if (
+      !executionId.test(execution) ||
+      (after !== null && (!Number.isSafeInteger(after) || after < 0))
+    )
+      throw new FastgenticError("Invalid execution state cursor");
+    const value = await this.postJson(
+      "execution-state",
+      { execution, after },
+      signal,
+    );
+    if (
+      !record(value) ||
+      value.version !== 1 ||
+      value.execution !== execution ||
+      typeof value.application_digest !== "string" ||
+      !/^[0-9a-f]{64}$/.test(value.application_digest) ||
+      typeof value.cursor !== "number" ||
+      !Number.isSafeInteger(value.cursor) ||
+      value.cursor < (after ?? 0) ||
+      (value.redacted !== undefined && typeof value.redacted !== "boolean") ||
+      (value.snapshot === null) !== (after === value.cursor && value.redacted !== true)
+    )
+      throw new FastgenticError("Invalid execution state");
+    const snapshot =
+      value.snapshot === null ? null : executionResult(value.snapshot);
+    if (
+      snapshot &&
+      (snapshot.execution !== execution ||
+        snapshot.revision !== value.cursor ||
+        (value.redacted === true && snapshot.output_json !== null))
+    )
+      throw new FastgenticError("Execution state identity mismatch");
+    return {
+      applicationDigest: value.application_digest,
+      cursor: value.cursor,
+      snapshot,
+    };
+  }
+
+  async presentation(execution: string, signal?: AbortSignal) {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    const value = await this.postJson("presentation", { execution }, signal);
+    return parsePresentation(value, execution);
+  }
+
+  async presentationActions(execution: string, signal?: AbortSignal) {
+    if (!executionId.test(execution))
+      throw new FastgenticError("Invalid execution identifier");
+    const value = await this.postJson("presentation-actions", { execution }, signal);
+    if (!record(value) || value.execution !== execution ||
+        typeof value.revision !== "number" || !Number.isSafeInteger(value.revision) || value.revision < 0)
+      throw new FastgenticError("Invalid presentation action receipt");
+    return { revision: value.revision, actions: presentationActions(value.actions) };
+  }
+
+  async performPresentationAction(
+    execution: string,
+    reference: string,
+    signal?: AbortSignal,
+    text?: string,
+  ): Promise<Execution> {
+    if (!executionId.test(execution) || !/^[0-9a-f]{64}$/.test(reference))
+      throw new FastgenticError("Invalid presentation action reference");
+    const result = await this.executionPost(
+      "presentation-action",
+      { execution, reference, ...(text === undefined ? {} : { text }) },
+      signal,
+    );
+    if (result.execution !== execution)
+      throw new FastgenticError("Presentation action identity mismatch");
+    return result;
+  }
+
   async delegate(scopes: readonly string[], signal?: AbortSignal) {
     if (
       !scopes.length ||
@@ -278,16 +678,52 @@ export class FastgenticClient {
     after: string | null = null,
     signal?: AbortSignal,
   ) {
+    return this.readTransitions("history", execution, after, signal);
+  }
+
+  async executionTransitions(
+    execution: string,
+    after: string | null = null,
+    signal?: AbortSignal,
+  ) {
+    return this.readTransitions(
+      "execution-transitions",
+      execution,
+      after,
+      signal,
+    );
+  }
+
+  private async readTransitions(
+    path: "history" | "execution-transitions",
+    execution: string,
+    after: string | null,
+    signal?: AbortSignal,
+    includePresentation = false,
+  ) {
     if (
       !executionId.test(execution) ||
       (after !== null && (typeof after !== "string" || after.length > 256))
     )
       throw new FastgenticError("Invalid history cursor");
-    const page = await this.postJson("history", { execution, after }, signal);
+    const page = await this.postJson(path, {
+      execution, after, ...(includePresentation ? { include_presentation: true } : {}),
+    }, signal);
+    return this.transitionPage(page, path, execution, after, includePresentation);
+  }
+
+  private transitionPage(
+    page: unknown,
+    path: "history" | "execution-transitions",
+    execution: string,
+    after: string | null,
+    includePresentation: boolean,
+  ) {
     if (
       !record(page) ||
       typeof page.more !== "boolean" ||
       typeof page.reset !== "boolean" ||
+      (page.caught_up !== undefined && typeof page.caught_up !== "boolean") ||
       !(
         page.cursor === null ||
         (typeof page.cursor === "string" && page.cursor.length <= 256)
@@ -297,6 +733,14 @@ export class FastgenticClient {
       (page.reset && (page.events.length || page.more))
     )
       throw new FastgenticError("Invalid history page");
+    const digest = page.application_digest;
+    if (
+      path === "execution-transitions" &&
+      (page.version !== 1 ||
+        typeof digest !== "string" ||
+        !/^[0-9a-f]{64}$/.test(digest))
+    )
+      throw new FastgenticError("Invalid execution transition version");
     const snapshot = executionResult(page.snapshot);
     if (snapshot.execution !== execution)
       throw new FastgenticError("History identity mismatch");
@@ -325,12 +769,23 @@ export class FastgenticClient {
       (page.more && !events.length)
     )
       throw new FastgenticError("History cursor mismatch");
+    const presentation = includePresentation && !page.more
+      ? parsePresentation(page.presentation, execution)
+      : null;
+    if (presentation && (presentation.applicationDigest !== digest ||
+        presentation.revision !== snapshot.revision))
+      throw new FastgenticError("Execution presentation identity mismatch");
     return {
       snapshot,
       events,
       cursor: page.cursor,
       more: page.more,
       reset: page.reset,
+      presentation,
+      caughtUp: page.caught_up !== false,
+      ...(path === "execution-transitions" && typeof digest === "string"
+        ? { applicationDigest: digest }
+        : {}),
     };
   }
 
@@ -339,18 +794,34 @@ export class FastgenticClient {
     {
       after = null,
       signal,
-    }: { after?: string | null; signal?: AbortSignal } = {},
+      source = "history",
+      includePresentation = false,
+    }: {
+      after?: string | null;
+      signal?: AbortSignal;
+      source?: "history" | "journal";
+      includePresentation?: boolean;
+    } = {},
   ) {
     let cursor = after;
+    let applicationDigest: string | undefined;
     let failures = 0;
     while (!signal?.aborted) {
       try {
-        const page = await this.history(execution, cursor, signal);
+        const page =
+          source === "journal"
+            ? await this.readTransitions("execution-transitions", execution, cursor, signal, includePresentation)
+            : await this.history(execution, cursor, signal);
+        if (source === "journal") {
+          if (applicationDigest !== undefined && applicationDigest !== page.applicationDigest)
+            throw new FastgenticError("Execution transition artifact changed");
+          applicationDigest = page.applicationDigest;
+        }
         failures = 0;
         cursor = page.cursor;
         yield page;
         if (
-          !page.more &&
+          !page.more && page.caughtUp &&
           ["completed", "failed", "cancelled"].includes(page.snapshot.status)
         )
           return;
@@ -383,6 +854,155 @@ export class FastgenticClient {
         if (signal?.aborted) abort();
         else signal?.addEventListener("abort", abort, { once: true });
       });
+    }
+  }
+
+  private async *streamJournal(
+    execution: string, after: string | null, outerSignal?: AbortSignal,
+  ) {
+    if (!executionId.test(execution) || (after !== null && (typeof after !== "string" || after.length > 256)))
+      throw new FastgenticError("Invalid history cursor");
+    let cursor = after;
+    let failures = 0;
+    let digest: string | undefined;
+    while (!outerSignal?.aborted) {
+      const controller = new AbortController();
+      const signal = AbortSignal.any([
+        controller.signal, AbortSignal.timeout(200_000),
+        ...(outerSignal ? [outerSignal] : []),
+      ]);
+      try {
+        const interrupted = new Promise<never>((_, reject) => {
+          const abort = () => reject(new TypeError("Journal connection closed"));
+          if (signal.aborted) abort();
+          else signal.addEventListener("abort", abort, { once: true });
+        });
+        const token = await Promise.race([this.token(), interrupted]);
+        if (!token || /[\r\n]/.test(token))
+          throw new FastgenticError("Access token unavailable");
+        const response = await (this.options.fetch ?? fetch)(new URL("execution-transitions", this.endpoint), {
+          method: "POST", redirect: "error", credentials: "omit", signal,
+          headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/x-ndjson" },
+          body: JSON.stringify({ execution, after: cursor, include_presentation: true }),
+        });
+        if (!response.ok) throw new FastgenticError("Journal request rejected", response.status);
+        const mime = response.headers.get("content-type")?.split(";")[0];
+        // Older gateways return the ordinary journal page to the negotiation request.
+        if (mime === "application/json") {
+          await response.body?.cancel();
+          for await (const page of this.subscribe(execution, {
+            after: cursor, signal: outerSignal, source: "journal", includePresentation: true,
+          })) {
+            if (digest !== undefined && digest !== page.applicationDigest)
+              throw new FastgenticError("Execution transition artifact changed");
+            digest = page.applicationDigest;
+            yield page;
+          }
+          return;
+        }
+        if (mime !== "application/x-ndjson" || !response.body)
+          throw new FastgenticError("Invalid journal transport");
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder("utf-8", { fatal: true });
+        let buffer = "", bytes = 0, frames = 0;
+        try {
+          while (!signal.aborted) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            bytes += value.byteLength;
+            if (bytes > 3_145_728) throw new FastgenticError("Journal stream exceeds budget");
+            buffer += decoder.decode(value, { stream: true });
+            let end: number;
+            while ((end = buffer.indexOf("\n")) >= 0) {
+              if (end > 262_144 || ++frames > 12)
+                throw new FastgenticError("Journal frame exceeds budget");
+              const page = this.transitionPage(JSON.parse(buffer.slice(0, end)), "execution-transitions", execution, cursor, true);
+              buffer = buffer.slice(end + 1);
+              if (digest !== undefined && digest !== page.applicationDigest)
+                throw new FastgenticError("Execution transition artifact changed");
+              digest = page.applicationDigest;
+              cursor = page.cursor;
+              failures = 0;
+              yield page;
+              if (!page.more && page.caughtUp && ["completed", "failed", "cancelled"].includes(page.snapshot.status))
+                return;
+            }
+            if (buffer.length > 262_144) throw new FastgenticError("Journal frame exceeds budget");
+          }
+          if (outerSignal?.aborted) return;
+          if (buffer + decoder.decode() || !frames)
+            throw new TypeError("Journal connection ended early");
+        } finally {
+          reader.releaseLock();
+        }
+      } catch (error) {
+        controller.abort();
+        if (outerSignal?.aborted) return;
+        if (++failures > 3 || !(error instanceof TypeError ||
+            (error instanceof FastgenticError && [429, 503, 504].includes(error.status ?? 0))))
+          throw error;
+        await new Promise<void>(resolve => setTimeout(resolve, Math.min(4000, 400 * 2 ** failures)));
+      } finally {
+        controller.abort();
+      }
+    }
+  }
+
+  async *observeExecution(
+    execution: string,
+    { after = null, signal, transport = "poll" }: {
+      after?: string | null; signal?: AbortSignal; transport?: "poll" | "stream";
+    } = {},
+  ) {
+    let previousSnapshot: string | undefined;
+    const pages = transport === "stream" ? this.streamJournal(execution, after, signal)
+      : this.subscribe(execution, { after, signal, source: "journal", includePresentation: true });
+    for await (const page of pages) {
+      const fingerprint = JSON.stringify([page.snapshot, page.presentation]);
+      const snapshotChanged = page.reset || fingerprint !== previousSnapshot;
+      const synchronized = !page.more && page.caughtUp;
+      if (snapshotChanged && synchronized) previousSnapshot = fingerprint;
+      if (page.events.length || page.reset || (snapshotChanged && synchronized)) {
+        const events: ExecutionObservationEvent[] = page.events.map((value) => ({
+          type: "CUSTOM",
+          name: value.kind === "event-delivered" ? "fastgentic.action-result.v1" :
+            value.kind.startsWith("effect-") ? "fastgentic.tool-activity.v1" : "fastgentic.transition.v1",
+          value,
+        }));
+        if (snapshotChanged && synchronized) {
+          const { snapshot, presentation } = page;
+          if (snapshot.output_json !== null) {
+            const messageId = `${execution}:output`;
+            events.push(
+              { type: "TEXT_MESSAGE_START", messageId, role: "assistant" },
+              { type: "TEXT_MESSAGE_CONTENT", messageId, delta: snapshot.output_json },
+              { type: "TEXT_MESSAGE_END", messageId },
+            );
+          }
+          events.push({ type: "STATE_SNAPSHOT", snapshot: { status: snapshot.status, revision: snapshot.revision } });
+          if (presentation) {
+            events.push({ type: "CUSTOM", name: "fastgentic.presentation.v1", value: presentation });
+            if (presentation.actions.length)
+              events.push({ type: "CUSTOM", name: "fastgentic.human-task.v1", value: presentation.actions });
+            if (presentation.citations.length)
+              events.push({ type: "CUSTOM", name: "fastgentic.citations.v1", value: presentation.citations });
+            if (presentation.notifications.length)
+              events.push({ type: "CUSTOM", name: "fastgentic.notifications.v1", value: presentation.notifications });
+          }
+        }
+        yield {
+          version: 1 as const,
+          execution,
+          applicationDigest: page.applicationDigest,
+          cursor: page.cursor,
+          reset: page.reset,
+          transitions: page.events,
+          events,
+          snapshot: snapshotChanged && synchronized ? page.snapshot : null,
+          presentation: snapshotChanged && synchronized ? page.presentation : null,
+          fallback: snapshotChanged && synchronized ? page.snapshot.output_json : null,
+        };
+      }
     }
   }
 
@@ -539,8 +1159,11 @@ export class FastgenticClient {
     path: string,
     payload: unknown,
     signal?: AbortSignal,
+    idempotencyKey?: string,
   ): Promise<Execution> {
-    return executionResult(await this.postJson(path, payload, signal));
+    return executionResult(
+      await this.postJson(path, payload, signal, idempotencyKey),
+    );
   }
 
   async claimTask(
@@ -594,7 +1217,7 @@ export class FastgenticClient {
       !(
         value.findings === null ||
         (typeof value.findings === "string" &&
-          new TextEncoder().encode(value.findings).length <= 2048)
+          utf8ByteLength(value.findings) <= 2048)
       )
     )
       throw new FastgenticError("Invalid review response");
@@ -616,7 +1239,7 @@ export class FastgenticClient {
       revision < 0 ||
       !/^[a-f0-9]{64}$/.test(original) ||
       !findings ||
-      new TextEncoder().encode(findings).length > 2048
+      utf8ByteLength(findings) > 2048
     )
       throw new FastgenticError("Invalid review draft");
     if (requestId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(requestId))
@@ -629,7 +1252,7 @@ export class FastgenticClient {
           (q) =>
             typeof q !== "string" ||
             !q.trim() ||
-            new TextEncoder().encode(q).length > 512,
+            utf8ByteLength(q) > 512,
         ))
     )
       throw new FastgenticError("Invalid review enquiries");
@@ -698,7 +1321,7 @@ export class FastgenticClient {
       !/^[a-f0-9]{64}$/.test(review.reviewed) ||
       review.reviewed === original ||
       typeof review.findings !== "string" ||
-      new TextEncoder().encode(review.findings).length > 8192 ||
+      utf8ByteLength(review.findings) > 8192 ||
       (review.outstanding_enquiries !== undefined &&
         (!Array.isArray(review.outstanding_enquiries) ||
           review.outstanding_enquiries.length > 16 ||
@@ -706,7 +1329,7 @@ export class FastgenticClient {
             (q: unknown) =>
               typeof q !== "string" ||
               !q.trim() ||
-              new TextEncoder().encode(q).length > 512,
+              utf8ByteLength(q) > 512,
           ))) ||
       typeof review.reviewer !== "string" ||
       !review.reviewer
@@ -885,9 +1508,11 @@ export class FastgenticClient {
     path: string,
     payload: unknown,
     signal?: AbortSignal,
+    idempotencyKey?: string,
+    maxBodyBytes = 65536,
   ): Promise<unknown> {
     const body = JSON.stringify(payload);
-    if (body === undefined || new TextEncoder().encode(body).length > 65536)
+    if (body === undefined || utf8ByteLength(body) > maxBodyBytes)
       throw new FastgenticError("Input outside execution limits");
     const controller = new AbortController(),
       abort = () => controller.abort();
@@ -919,6 +1544,9 @@ export class FastgenticClient {
             Authorization: "Bearer " + token,
             "Content-Type": "application/json",
             Accept: "application/json",
+            ...(idempotencyKey === undefined
+              ? {}
+              : { "Idempotency-Key": idempotencyKey }),
           },
           body,
         },
@@ -966,7 +1594,7 @@ export class FastgenticClient {
       [input.runId, 128],
       [input.text, 512],
     ] as const)
-      if (!value || new TextEncoder().encode(value).length > limit)
+      if (!value || utf8ByteLength(value) > limit)
         throw new FastgenticError("Input outside adapter limits");
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -1007,7 +1635,9 @@ export class FastgenticClient {
             state: {},
             tools: [],
             context: [],
-            forwardedProps: {},
+            forwardedProps: input.stateSnapshots
+              ? { fastgenticStateSnapshots: true }
+              : {},
           }),
         },
       );
@@ -1024,6 +1654,7 @@ export class FastgenticClient {
         received = 0,
         started = false,
         finished = false,
+        stateReceived = false,
         message: string | undefined;
       while (!finished) {
         const part = await reader.read();
@@ -1056,7 +1687,11 @@ export class FastgenticClient {
             finished = event.type === "RUN_FINISHED";
           } else if (!started) throw new FastgenticError("Missing run start");
           else if (event.type === "RUN_ERROR") finished = true;
-          else if (event.type === "TEXT_MESSAGE_START") {
+          else if (event.type === "STATE_SNAPSHOT") {
+            if (!input.stateSnapshots || stateReceived || message !== undefined)
+              throw new FastgenticError("Unexpected AG-UI state snapshot");
+            stateReceived = true;
+          } else if (event.type === "TEXT_MESSAGE_START") {
             if (message !== undefined || !event.messageId)
               throw new FastgenticError("Unexpected message start");
             message = event.messageId;

@@ -1,0 +1,480 @@
+{
+  "schema_version": "1.0",
+  "application_id": "funding_review",
+  "version": "0.1.0",
+  "exports": {
+    "funding_tasks": {},
+    "verify_funding": {}
+  },
+  "capabilities": {
+    "funding_tasks": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:funding_store",
+        "sql:funding_tasks"
+      ],
+      "config": {
+        "provider_route": "funding_store",
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "case_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "revision": "integer",
+              "source": "text",
+              "amount_pence": "integer",
+              "evidence": "text",
+              "funding_task": "text",
+              "funding_summary": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "outputs": {
+          "funding_task": "funding_task",
+          "funding_summary": "funding_summary"
+        },
+        "output_types": {
+          "funding_task": "text",
+          "funding_summary": "text"
+        },
+        "statements": [
+          {
+            "id": "funding_tasks",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "funding_task",
+              "funding_summary"
+            ]
+          }
+        ]
+      }
+    },
+    "funding_open": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:funding_store",
+        "sql:funding_open"
+      ],
+      "config": {
+        "provider_route": "funding_store",
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "case_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "revision": "integer",
+              "source": "text",
+              "amount_pence": "integer",
+              "evidence": "text",
+              "eligible": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "revision": "integer",
+          "source": "text",
+          "amount_pence": "integer",
+          "evidence": "text"
+        },
+        "outputs": {
+          "eligible": "eligible",
+          "tenant": "tenant",
+          "actor": "actor"
+        },
+        "output_types": {
+          "eligible": "boolean",
+          "tenant": "text",
+          "actor": "text"
+        },
+        "statements": [
+          {
+            "id": "funding_open",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "source",
+                "source"
+              ],
+              [
+                "amount_pence",
+                "amount_pence"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ],
+            "columns": [
+              "eligible",
+              "tenant",
+              "actor"
+            ]
+          }
+        ]
+      }
+    },
+    "funding_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:funding_store",
+        "sql:funding_record",
+        "sql:funding_result"
+      ],
+      "config": {
+        "provider_route": "funding_store",
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "case_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "revision": "integer",
+              "source": "text",
+              "amount_pence": "integer",
+              "evidence": "text",
+              "recorded": "boolean",
+              "decision": "text",
+              "balance": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "source": "text",
+          "amount_pence": "integer",
+          "evidence": "text"
+        },
+        "outputs": {
+          "recorded": "recorded",
+          "decision": "decision",
+          "balance": "balance"
+        },
+        "output_types": {
+          "recorded": "boolean",
+          "decision": "text",
+          "balance": "text"
+        },
+        "statements": [
+          {
+            "id": "funding_record",
+            "entity": "assignment",
+            "mode": "write",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "source",
+                "source"
+              ],
+              [
+                "amount_pence",
+                "amount_pence"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "funding_result",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "revision",
+                "revision"
+              ],
+              [
+                "source",
+                "source"
+              ],
+              [
+                "amount_pence",
+                "amount_pence"
+              ],
+              [
+                "evidence",
+                "evidence"
+              ]
+            ],
+            "columns": [
+              "recorded",
+              "decision",
+              "balance"
+            ]
+          }
+        ]
+      }
+    },
+    "verify_funding": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:funding_store",
+        "invoke:funding_open",
+        "invoke:funding_record",
+        "sql:funding_open",
+        "sql:funding_record",
+        "sql:funding_result"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "revision": "integer",
+          "source": "text",
+          "amount_pence": "integer",
+          "evidence": "text",
+          "eligible": "boolean",
+          "choice": "text",
+          "recorded": "boolean",
+          "decision": "text",
+          "balance": "text"
+        },
+        "inputs": [
+          "case_id",
+          "revision",
+          "source",
+          "amount_pence",
+          "evidence"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "balance": "balance",
+          "evidence": "evidence"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "funding_open",
+            "contract": "funding_review.funding_open@1",
+            "input": {
+              "case_id": "case_id",
+              "revision": "revision",
+              "source": "source",
+              "amount_pence": "amount_pence",
+              "evidence": "evidence"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "verify_source",
+            "choices": [
+              "confirm_source"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "call",
+            "target": "funding_record",
+            "contract": "funding_review.funding_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "revision": "revision",
+              "source": "source",
+              "amount_pence": "amount_pence",
+              "evidence": "evidence"
+            },
+            "output": {
+              "decision": "decision",
+              "balance": "balance",
+              "recorded": "recorded"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "ui": {
+    "verify_funding": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Funding evidence",
+              "description": "Confirm only after checking this source against the private evidence file. No money will move."
+            },
+            "children": [
+              "receipt",
+              "confirm_source"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Source verification",
+              "rows": [
+                {
+                  "label": "Status",
+                  "value": "Awaiting your review"
+                },
+                {
+                  "label": "Evidence SHA-256",
+                  "value": "See the evidence reference above"
+                },
+                {
+                  "label": "Confirmed sources",
+                  "value": "Updated on confirmation"
+                }
+              ]
+            }
+          },
+          "confirm_source": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "confirm_source",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "confirm_source"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "evidence"
+        },
+        {
+          "target": "/elements/receipt/props/rows/2/value",
+          "output": "balance"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "confirm_source": {
+      "capability": "verify_funding",
+      "execution_event": {
+        "label": "Confirm funding evidence",
+        "subscription": "verify_source",
+        "payload": {
+          "choice": "confirm_source"
+        }
+      }
+    }
+  }
+}

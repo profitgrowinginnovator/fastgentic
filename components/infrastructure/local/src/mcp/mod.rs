@@ -1,5 +1,7 @@
 mod arguments;
 pub mod client;
+#[cfg(feature = "protocol-adapters")]
+mod tasks;
 pub(super) mod transport;
 
 use super::*;
@@ -16,6 +18,8 @@ struct Tool {
     entry: Value,
     app: Option<AppResource>,
     arguments: Option<arguments::Schema>,
+    #[cfg(feature = "protocol-adapters")]
+    task: Option<tasks::Binding>,
 }
 struct AppResource {
     uri: String,
@@ -34,17 +38,26 @@ impl AppResource {
         let bundle = include_str!(concat!(env!("OUT_DIR"), "/catalogue-app.js.gz.b64"));
         const LOADER: &str = include_str!("catalogue.js");
         const LOADER_HASH: &str = "3O+DDZ1QpQXuYHD6WSI4PDCH2nuKPizfa5IqaoufwSY=";
-        let integrity = view["integrity"].as_str().ok_or(ErrorCode::Incompatible)?;
-        if bundle.is_empty()
-            || integrity.len() != 44
-            || !integrity
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
-            || !matches!(
-                view["spec"]["component"].as_str(),
-                Some("OfferComparison@1" | "DateNegotiator@1")
+        const STYLES: &str = include_str!("../../../../../sdk/packages/react/presentation.css");
+        let integrity = integrity_value(&view["integrity"]).ok_or(ErrorCode::Incompatible)?;
+        let (style_csp, style_element) = if view["profile"] == "fastgentic.signed-presentation@1" {
+            if view.as_object().is_none_or(|fields| fields.len() != 3) {
+                return Err(ErrorCode::Incompatible);
+            }
+            let hash = integrity_value(&view["style_integrity"]).ok_or(ErrorCode::Incompatible)?;
+            (
+                format!("; style-src 'sha256-{hash}'"),
+                format!("<style>{STYLES}</style>"),
             )
-        {
+        } else if matches!(
+            view["spec"]["component"].as_str(),
+            Some("OfferComparison@1" | "DateNegotiator@1")
+        ) {
+            (String::new(), String::new())
+        } else {
+            return Err(ErrorCode::Incompatible);
+        };
+        if bundle.is_empty() {
             return Err(ErrorCode::Incompatible);
         }
         let config = hex::encode(serde_json::to_vec(view).map_err(|_| ErrorCode::Incompatible)?);
@@ -57,7 +70,7 @@ impl AppResource {
             .finalize();
         let uri = format!("ui://fastgentic/{}.html", hex::encode(key));
         let html = format!(
-            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{integrity}' 'sha256-{LOADER_HASH}'; base-uri 'none'; form-action 'none'"><title>Fastgentic workspace</title><main data-view="{config}" data-bundle="{bundle}"></main><script>{LOADER}</script></html>"#
+            r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{integrity}' 'sha256-{LOADER_HASH}'{style_csp}; base-uri 'none'; form-action 'none'"><title>Fastgentic workspace</title>{style_element}<main data-view="{config}" data-bundle="{bundle}"></main><script>{LOADER}</script></html>"#
         );
         Ok(Self { uri, html })
     }
@@ -79,8 +92,26 @@ impl AppResource {
         )))
     }
 }
+fn integrity_value(value: &Value) -> Option<&str> {
+    value.as_str().filter(|hash| {
+        hash.len() == 44
+            && hash
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"+/=".contains(&byte))
+    })
+}
 impl Tool {
     fn load(entry: &Value) -> Result<Self, ErrorCode> {
+        #[cfg(feature = "protocol-adapters")]
+        let task = entry
+            .get("task_control")
+            .map(|binding| {
+                serde_json::from_value(binding.clone()).map_err(|_| ErrorCode::Incompatible)
+            })
+            .transpose()?;
+        if entry.get("task_control").is_some() && !cfg!(feature = "protocol-adapters") {
+            return Err(ErrorCode::Incompatible);
+        }
         if let Some(input) = entry.get("bound_input") {
             if !input.is_object()
                 || entry.get("form").is_some()
@@ -90,6 +121,8 @@ impl Tool {
             }
             return Ok(Self {
                 entry: entry.clone(),
+                #[cfg(feature = "protocol-adapters")]
+                task,
                 app: entry
                     .get("status_view")
                     .map(AppResource::status)
@@ -100,6 +133,9 @@ impl Tool {
                         .ok_or(ErrorCode::Incompatible)?,
                 ),
             });
+        }
+        if entry.get("task_control").is_some() {
+            return Err(ErrorCode::Incompatible);
         }
         let config = hex::encode(
             serde_json::to_vec(&json!({"name":entry["name"],"form":entry["form"]}))
@@ -112,6 +148,8 @@ impl Tool {
             entry: entry.clone(),
             app: Some(AppResource::from_html(html)),
             arguments: None,
+            #[cfg(feature = "protocol-adapters")]
+            task: None,
         })
     }
     fn name(&self) -> &str {
@@ -180,6 +218,9 @@ async fn request(
             )
         }
         "tools/call" => {
+            if p.get("task").is_some() {
+                return Err((-32601, "Task-augmented tool calls are unavailable"));
+            }
             let t = visible()
                 .find(|t| p["name"] == t.name())
                 .ok_or((-32602, "Tool unavailable"))?;
@@ -207,6 +248,13 @@ async fn request(
                 return Err((-32001, "Stale or unauthorized action"));
             }
             session.revision += 1;
+            #[cfg(feature = "protocol-adapters")]
+            if let Some(binding) = &t.task {
+                let output = binding.call(ctx, &input).await?;
+                return Ok(
+                    json!({"structuredContent":output,"content":[{"type":"text","text":output.to_string()}]}),
+                );
+            }
             let result = fastgentic::runtime::host::dispatch(
                 format!("invoke:{}", t.name()),
                 t.name().into(),
@@ -389,7 +437,7 @@ pub async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> 
             let _ = response(&mut stream, 400, &[], None, false);
             continue;
         }
-        let sse = method == "tools/call";
+        let sse = method == "tools/call" && msg["params"].get("task").is_none();
         let result = if sse {
             // A disconnect alone never cancels an accepted request.
             let _ = write!(

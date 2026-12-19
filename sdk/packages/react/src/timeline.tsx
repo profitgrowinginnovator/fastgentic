@@ -1,8 +1,3 @@
-import {
-  JSONUIProvider,
-  Renderer,
-  type ComponentRenderProps,
-} from "@json-render/react";
 import { z } from "zod";
 const id = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 const label = z.string().trim().min(1).max(120);
@@ -69,27 +64,25 @@ export function FastgenticMilestoneSummary({
     </section>
   );
 }
-const timelineRegistry = {
-  ProcessTimeline: ({
-    element,
-  }: ComponentRenderProps<{
-    title: string;
-    labels: string[];
-    current: number;
-  }>) => (
-    <section aria-label={element.props.title}>
-      <h2>{element.props.title}</h2>
+function ProcessTimelineView({ title, labels, current }: {
+  title: string;
+  labels: string[];
+  current: number;
+}) {
+  return (
+    <section aria-label={title}>
+      <h2>{title}</h2>
       <ol className="process-timeline">
-        {element.props.labels.map((label, index) => (
+        {labels.map((label, index) => (
           <li
             key={index}
-            aria-current={index === element.props.current ? "step" : undefined}
+            aria-current={index === current ? "step" : undefined}
           >
             <span>{label}</span>
             <small>
-              {index < element.props.current
+              {index < current
                 ? "Reached"
-                : index === element.props.current
+                : index === current
                   ? "Current"
                   : "Upcoming"}
             </small>
@@ -97,8 +90,9 @@ const timelineRegistry = {
         ))}
       </ol>
     </section>
-  ),
-};
+  );
+}
+
 export function FastgenticProcessTimeline({
   spec,
   record,
@@ -126,25 +120,5 @@ export function FastgenticProcessTimeline({
       <p role="alert">Unknown process stage.</p>
     );
   }
-  return (
-    <JSONUIProvider registry={timelineRegistry}>
-      <Renderer
-        registry={timelineRegistry}
-        spec={{
-          root: "timeline",
-          elements: {
-            timeline: {
-              type: "ProcessTimeline",
-              props: {
-                title: s.title,
-                labels: s.milestones.map((i) => i.label),
-                current: index,
-              },
-              children: [],
-            },
-          },
-        }}
-      />
-    </JSONUIProvider>
-  );
+  return <ProcessTimelineView title={s.title} labels={s.milestones.map(i => i.label)} current={index} />;
 }

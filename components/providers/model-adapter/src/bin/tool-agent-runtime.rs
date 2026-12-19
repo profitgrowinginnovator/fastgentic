@@ -21,6 +21,8 @@ struct Policy {
     schema_version: u32,
     profile: String,
     #[serde(default)]
+    model_route: Option<String>,
+    #[serde(default)]
     schema_binding: Option<String>,
     max_turns: u8,
     max_tools: u8,
@@ -229,12 +231,14 @@ async fn run(
     }
     let policy: Policy =
         serde_json::from_value(policy_value.clone()).map_err(|_| ErrorCode::Incompatible)?;
+    let model_route = policy.model_route.as_deref().unwrap_or("model");
     if policy.schema_version != 1
+        || fastgentic_provider_contracts::identifier(model_route).is_err()
         || fastgentic_provider_contracts::identifier(&policy.profile).is_err()
         || !(1..=4).contains(&policy.max_turns)
-        || !(1..=8).contains(&policy.max_tools)
+        || policy.max_tools > 8
+        || (policy.max_tools == 0) != policy.tools.is_empty()
         || !(1..=32768).contains(&policy.max_output_tokens)
-        || policy.tools.is_empty()
         || policy.tools.len() > 8
         || policy
             .schema_binding
@@ -278,6 +282,7 @@ async fn run(
             if state.turn >= policy.max_turns {
                 return Err(ErrorCode::Exhausted);
             }
+            require(ctx, &format!("invoke:{model_route}"))?;
             require(ctx, "model:tools")?;
             require(ctx, "model:continuations")?;
             require(ctx, &format!("model:profile:{}", policy.profile))?;
@@ -298,7 +303,7 @@ async fn run(
             };
             request.validate().map_err(|_| ErrorCode::InvalidInput)?;
             let bytes = dispatch(
-                "model",
+                model_route,
                 "local.model@1",
                 serde_json::to_value(&request).map_err(|_| ErrorCode::Internal)?,
                 format!("model-turn-{}", state.turn),

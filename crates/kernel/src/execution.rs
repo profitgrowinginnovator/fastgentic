@@ -85,6 +85,7 @@ impl Journal {
         input: Vec<u8>,
         scopes: Vec<String>,
         effect: String,
+        origin_digest: &str,
     ) -> Result<String, ErrorCode> {
         if effect.is_empty() || effect.len() > 128 || scopes.len() > 128 || input.len() > 12_000 {
             return Err(ErrorCode::InvalidInput);
@@ -98,7 +99,7 @@ impl Journal {
             scopes: context.scopes.into_iter().collect(),
         };
         let manifest = kernel
-            .application_manifest(&principal, &target, &contract)
+            .delegated_application_manifest(&principal, &target, &contract, origin_digest)
             .await?;
         let invoke = format!("invoke:{target}");
         let mut grants = std::collections::BTreeSet::from([invoke]);
@@ -123,6 +124,7 @@ impl Journal {
             policy_ref: String::new(),
             input_json: String::from_utf8(input).map_err(|_| ErrorCode::InvalidInput)?,
             parent: Some(self.id.clone()),
+            conversation: None,
             deadline: None,
             delegated_scopes: Some(grants),
             max_attempts: 1,
@@ -168,6 +170,9 @@ impl Journal {
             &serde_json::to_vec(&(target.as_str(), contract, input))
                 .expect("serializable invocation"),
         );
+        #[cfg(feature = "crash-probe")]
+        let probe_target =
+            std::env::var("FASTGENTIC_TEST_CRASH_TARGET").map_or(true, |route| route == target);
         let intent = Request::EffectIntent {
             id: self.id.clone(),
             owner: self.owner.clone(),
@@ -197,7 +202,9 @@ impl Journal {
         probe("after-intent");
         let result = action.await;
         #[cfg(feature = "crash-probe")]
-        probe("after-effect");
+        if probe_target {
+            probe("after-effect");
+        }
         if matches!(&result, StepResult::Failed(_)) {
             let _ = kernel
                 .store_request(
@@ -254,6 +261,52 @@ impl Kernel {
         let manifest = self
             .application_manifest(principal, &route, &contract)
             .await?;
+        self.create_execution(
+            binding, principal, id, route, contract, input_json, policy_ref, manifest,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub async fn start_pinned_execution(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: &Principal,
+        id: String,
+        route: String,
+        contract: String,
+        digest: &str,
+        capability: &str,
+        input: String,
+        policy_ref: String,
+    ) -> Result<Execution, ErrorCode> {
+        if binding.principal.tenant != principal.tenant {
+            return Err(ErrorCode::Denied);
+        }
+        let manifest = self
+            .application_manifest(principal, &route, &contract)
+            .await?;
+        if manifest.sha256 != digest || manifest.capability != capability {
+            return Err(ErrorCode::Incompatible);
+        }
+        self.create_execution(
+            binding, principal, id, route, contract, input, policy_ref, manifest,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn create_execution(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: &Principal,
+        id: String,
+        route: String,
+        contract: String,
+        input_json: String,
+        policy_ref: String,
+        manifest: crate::artifact::Manifest,
+    ) -> Result<Execution, ErrorCode> {
         let new = fastgentic_contracts::execution::NewExecution {
             state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
             trace_id: id.clone(),
@@ -266,6 +319,7 @@ impl Kernel {
             policy_ref,
             input_json,
             parent: None,
+            conversation: None,
             delegated_scopes: None,
             deadline: None,
             max_attempts: 1,
@@ -276,6 +330,58 @@ impl Kernel {
                 .await?,
         )
     }
+    #[allow(clippy::too_many_arguments)]
+    pub async fn start_conversation_turn(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: &Principal,
+        conversation: &str,
+        route: &str,
+        contract: &str,
+        id: String,
+        input_json: String,
+    ) -> Result<Execution, ErrorCode> {
+        let (anchor, definition) = self
+            .export_execution_definition(binding, principal.clone(), conversation)
+            .await?;
+        let definition: serde_json::Value =
+            serde_json::from_slice(&definition).map_err(|_| ErrorCode::Incompatible)?;
+        if anchor.parent.is_some()
+            || anchor.conversation.is_some()
+            || anchor.route != route
+            || anchor.contract != contract
+            || definition["conversations"][&anchor.capability]["scope"]
+                .as_str()
+                .is_none_or(|scope| {
+                    !scope.starts_with("conversation:") || !principal.scopes.contains(scope)
+                })
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let new = fastgentic_contracts::execution::NewExecution {
+            state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
+            trace_id: id.clone(),
+            id,
+            application_digest: anchor.application_digest,
+            route: anchor.route,
+            contract: anchor.contract,
+            capability: anchor.capability,
+            actor: principal.actor.clone(),
+            policy_ref: anchor.policy_ref,
+            input_json,
+            parent: None,
+            conversation: Some(anchor.id),
+            delegated_scopes: None,
+            deadline: None,
+            max_attempts: 1,
+            retry_delay_ms: 0,
+        };
+        execution(
+            self.store_request(binding, &Request::Create { execution: new })
+                .await?,
+        )
+    }
+
     async fn has_pending_effects(
         &self,
         binding: &ExecutionStoreBinding,
@@ -289,19 +395,18 @@ impl Kernel {
             _ => Err(ErrorCode::Incompatible),
         }
     }
-    pub async fn drive_step(
+    /// Read an execution through the same actor and route policy as resuming it.
+    pub async fn execution_status(
         &self,
         binding: &ExecutionStoreBinding,
-        principal: Principal,
-        id: String,
-        owner: String,
-        cancel: CancellationToken,
+        principal: &Principal,
+        id: &str,
     ) -> Result<Execution, ErrorCode> {
         if binding.principal.tenant != principal.tenant {
             return Err(ErrorCode::Denied);
         }
         let record = execution(
-            self.store_request(binding, &Request::Get { id: id.clone() })
+            self.store_request(binding, &Request::Get { id: id.into() })
                 .await?,
         )?;
         if record.actor != principal.actor
@@ -310,6 +415,34 @@ impl Kernel {
                 .contains(&format!("invoke:{}", record.route))
         {
             return Err(ErrorCode::Denied);
+        }
+        Ok(record)
+    }
+
+    pub async fn drive_step(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: Principal,
+        id: String,
+        owner: String,
+        cancel: CancellationToken,
+    ) -> Result<Execution, ErrorCode> {
+        self.drive_step_at_revision(binding, principal, id, owner, cancel, None)
+            .await
+    }
+
+    pub async fn drive_step_at_revision(
+        &self,
+        binding: &ExecutionStoreBinding,
+        principal: Principal,
+        id: String,
+        owner: String,
+        cancel: CancellationToken,
+        expected_revision: Option<u64>,
+    ) -> Result<Execution, ErrorCode> {
+        let record = self.execution_status(binding, &principal, &id).await?;
+        if expected_revision.is_some_and(|revision| revision != record.revision) {
+            return Err(ErrorCode::InvalidInput);
         }
         // An operator must explicitly migrate legacy child authority before any
         // transition consumes its lease or changes its durable state.

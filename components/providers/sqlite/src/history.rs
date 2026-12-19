@@ -1,6 +1,6 @@
 // Read-only projection for an authenticated owner in the embedded SDK profile.
 use crate::fastgentic::runtime::types::{Context, ErrorCode};
-use fastgentic_contracts::execution::{Execution, OutboxEvent};
+use fastgentic_contracts::execution::Execution;
 use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -98,7 +98,7 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
     )
     .map_err(|_| ErrorCode::Unavailable)?;
-    let tx = db.transaction().map_err(|_| ErrorCode::Unavailable)?;
+    let mut tx = db.transaction().map_err(|_| ErrorCode::Unavailable)?;
     let schema: u32 = tx
         .query_row("PRAGMA user_version", [], |r| r.get(0))
         .map_err(|_| ErrorCode::Unavailable)?;
@@ -242,40 +242,12 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         }
         return serde_json::to_vec(&json!({"execution":state.id})).map_err(|_| ErrorCode::Internal);
     }
-    let after = match req.after.as_deref() {
-        None => Some(0_i64),
-        Some(event) => tx.query_row("SELECT rowid FROM outbox WHERE tenant=? AND event_id=? AND json_extract(payload,'$.execution')=?",
-            params![ctx.tenant,event,req.execution], |r|r.get(0)).optional().map_err(|_| ErrorCode::Unavailable)?,
-    };
-    let mut query = tx.prepare("SELECT payload FROM outbox WHERE tenant=? AND rowid>? AND json_extract(payload,'$.execution')=? ORDER BY rowid LIMIT 17").map_err(|_| ErrorCode::Unavailable)?;
-    let rows = query
-        .query_map(
-            params![ctx.tenant, after.unwrap_or(i64::MAX), req.execution],
-            |r| r.get::<_, String>(0),
-        )
-        .map_err(|_| ErrorCode::Unavailable)?;
-    let mut events = Vec::new();
-    for row in rows {
-        let event: OutboxEvent = serde_json::from_str(&row.map_err(|_| ErrorCode::Unavailable)?)
-            .map_err(|_| ErrorCode::Incompatible)?;
-        events.push(json!({"id":event.event_id,"kind":event.kind,"revision":event.revision}));
-    }
-    let more = events.len() > 16;
-    events.truncate(16);
-    let cursor = if after.is_none() {
-        tx.query_row("SELECT event_id FROM outbox WHERE tenant=? AND json_extract(payload,'$.execution')=? ORDER BY rowid DESC LIMIT 1",params![ctx.tenant,req.execution],|r|r.get::<_,String>(0)).optional().map_err(|_|ErrorCode::Unavailable)?
-    } else {
-        events
-            .last()
-            .and_then(|e| e["id"].as_str())
-            .map(str::to_owned)
-            .or(req.after)
-    };
+    let page = super::store::history_transitions(&mut tx, &ctx.tenant, &req.execution, req.after)?;
     if req.op == "inspect_events" {
-        return serde_json::to_vec(&json!({"revision":state.revision,"events":events,
-            "cursor":cursor,"more":more,"reset":after.is_none()}))
+        return serde_json::to_vec(&json!({"revision":state.revision,"events":page.events,
+            "cursor":page.cursor,"more":page.more,"reset":page.reset}))
         .map_err(|_| ErrorCode::Internal);
     }
     serde_json::to_vec(&json!({"snapshot":{"execution":state.id,"revision":state.revision,"status":state.status,"output_json":state.output_json,"failure":state.failure,"subscription":state.subscription},
-        "events":events,"cursor":cursor,"more":more,"reset":after.is_none()})).map_err(|_|ErrorCode::Internal)
+        "events":page.events,"cursor":page.cursor,"more":page.more,"reset":page.reset})).map_err(|_|ErrorCode::Internal)
 }

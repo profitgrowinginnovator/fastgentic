@@ -1,18 +1,11 @@
-import {
-  JSONUIProvider,
-  Renderer,
-  type ComponentRenderProps,
-} from "@json-render/react";
+import { JSONUIProvider, Renderer } from "@json-render/react";
 import { FastgenticRecordDetail } from "./records.js";
 import { useAssistant, useWorkspace } from "./hooks.js";
 import type { AgentInput } from "@fastgentic/client";
+import { answerRegistry } from "./presentation.js";
 export * from "./hooks.js";
 
-const registry = {
-  Answer: ({ element }: ComponentRenderProps<{ text: string }>) => (
-    <output aria-live="polite">{element.props.text}</output>
-  ),
-};
+const registry = answerRegistry;
 export function FastgenticAssistant({
   request,
   label = "Ask",
@@ -73,7 +66,7 @@ export function FastgenticWorkspace({
     useWorkspace(onExecution);
   let record: unknown = null;
   const showRecord =
-    recordSpec !== undefined && execution?.status === "completed";
+    !error && recordSpec !== undefined && execution?.status === "completed";
   if (showRecord && execution.output_json) {
     try {
       record = JSON.parse(execution.output_json);
@@ -108,16 +101,18 @@ export function FastgenticWorkspace({
           {resumeLabel}
         </button>
       )}
-      {error && <p role="alert">{errorLabel}</p>}
+      {(error || execution?.status === "failed") && (
+        <p role="alert">{errorLabel}</p>
+      )}
       {showRecord ? (
         <FastgenticRecordDetail spec={recordSpec} record={record} />
-      ) : (
+      ) : !error ? (
         <output aria-live="polite">
           {recordSpec === undefined
             ? (execution?.output_json ?? execution?.status)
             : execution?.status}
         </output>
-      )}
+      ) : null}
     </section>
   );
 }
@@ -172,3 +167,12 @@ export {
   FastgenticProtocolInspector,
   FastgenticMetricsSummary,
 } from "./explorer.js";
+
+export {
+  FastgenticSignedPresentation,
+  updateSignedPresentation,
+} from "./presentation.js";
+
+export type { PresentationSource } from "./presentation-sources.js";
+
+export { FastgenticWebchat, type FastgenticWebchatProps } from "./webchat.js";

@@ -350,3 +350,57 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
         SiteAction::Wake { identity, limit } => wake(lib, &site, identity, *limit).await,
     }
 }
+
+pub(super) async fn activate_applications(
+    deployment: &Path,
+    candidate: &Path,
+    expected_revision: u64,
+) -> Result<Value> {
+    let config = read(deployment)?;
+    let relative = Path::new(string(&config, "application_registry")?);
+    if relative.as_os_str().is_empty()
+        || relative
+            .components()
+            .any(|component| !matches!(component, std::path::Component::Normal(_)))
+    {
+        return Err("invalid application registry path".into());
+    }
+    let directory = deployment.parent().unwrap_or(Path::new(".")).join(relative);
+    let _lock = lock_file(
+        &directory.join("activation.lock"),
+        "application activation busy",
+    )?;
+    let mut bytes = Vec::new();
+    fs::File::open(candidate)?
+        .take(65_537)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() > 65_536 {
+        return Err("application index exceeds limit".into());
+    }
+    let start = std::time::Instant::now();
+    let revision = fastgentic_host::ResidentHost::validate_application_index(
+        deployment,
+        expected_revision,
+        &bytes,
+    )
+    .await?;
+    let approvals = directory.join("approved");
+    fs::create_dir_all(&approvals)?;
+    // Retain a bounded number of operator-approved generations until GC is available.
+    if fs::read_dir(&approvals)?.take(256).count() >= 255 {
+        return Err("application activation history is full".into());
+    }
+    let mut approval = tempfile::NamedTempFile::new_in(&approvals)?;
+    approval
+        .as_file()
+        .set_permissions(fs::metadata(directory.join("active.json"))?.permissions())?;
+    approval.write_all(&bytes)?;
+    approval.as_file().sync_all()?;
+    approval.persist_noclobber(approvals.join(format!("{revision:020}.json")))?;
+    #[cfg(unix)]
+    {
+        fs::File::open(&approvals)?.sync_all()?;
+        fs::File::open(&directory)?.sync_all()?;
+    }
+    Ok(json!({"revision":revision,"elapsed_ms":start.elapsed().as_millis()}))
+}

@@ -63,6 +63,58 @@ final class SignedSession: XCTestCase {
         app.terminate()
     }
 
+    func testSignedCatalogue() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let entry = app.buttons["Test signed handoff"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 45))
+        entry.tap()
+        let field = app.secureTextFields["Signed catalogue credential"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "catalogue", withExtension: "txt"))
+        let token = try String(contentsOf: file, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
+        field.tap()
+        field.typeText(token + "\n")
+        let open = app.buttons["Open signed handoff"]
+        XCTAssertTrue(open.isEnabled)
+        open.tap()
+        XCTAssertTrue(app.staticTexts["Signed handoff opened"].waitForExistence(timeout: 150))
+        let acknowledge = app.buttons["Acknowledge handoff"]
+        for _ in 0..<5 where !acknowledge.isHittable { app.swipeUp() }
+        XCTAssertTrue(acknowledge.waitForExistence(timeout: 30))
+        acknowledge.tap()
+        let redeemed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: acknowledge)
+        XCTAssertEqual(XCTWaiter.wait(for: [redeemed], timeout: 60), .completed)
+        app.buttons["Resume signed handoff"].tap()
+        XCTAssertTrue(app.staticTexts["Signed handoff completed"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["approve"].waitForExistence(timeout: 60))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "signed-catalogue-ios"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.terminate()
+    }
+
+    func testSharedCatalogue() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let catalogue = app.buttons["Test catalogue"]
+        XCTAssertTrue(catalogue.waitForExistence(timeout: 45))
+        catalogue.tap()
+        XCTAssertTrue(app.staticTexts["Review details"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Synthetic fixture"].exists)
+        XCTAssertFalse(app.buttons["Sign fixture"].exists)
+        app.buttons["Confirm fixture"].tap()
+        XCTAssertTrue(app.staticTexts["Fixture action received"].exists)
+        app.buttons["Open secure workspace"].tap()
+        XCTAssertTrue(app.staticTexts["Workspace fallback requested"].exists)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "catalogue-ios"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.terminate()
+    }
+
     func testDocumentPicker() throws {
         let app = XCUIApplication()
         app.launch()

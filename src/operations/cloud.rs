@@ -335,6 +335,40 @@ fn max_instances(g: &Value) -> Result<u64> {
         .filter(|n| *n > 0 && *n <= 1000)
         .ok_or_else(|| "configure a positive max_instances limit".into())
 }
+fn application_registry_bucket<'a>(g: &'a Value, deployment: &Value) -> Result<Option<&'a str>> {
+    match (
+        deployment.get("application_registry"),
+        g.get("application_registry_bucket"),
+    ) {
+        (None, None) => Ok(None),
+        (Some(_), Some(value)) => value
+            .as_str()
+            .filter(|name| {
+                (3..=222).contains(&name.len())
+                    && name.split('.').all(|label| {
+                        !label.is_empty()
+                            && label.len() <= 63
+                            && label
+                                .as_bytes()
+                                .first()
+                                .is_some_and(u8::is_ascii_alphanumeric)
+                            && label
+                                .as_bytes()
+                                .last()
+                                .is_some_and(u8::is_ascii_alphanumeric)
+                            && label.bytes().all(|byte| {
+                                byte.is_ascii_lowercase()
+                                    || byte.is_ascii_digit()
+                                    || b"-_".contains(&byte)
+                            })
+                    })
+            })
+            .map(Some)
+            .ok_or_else(|| "invalid application registry bucket".into()),
+        _ => Err("configure the application registry path and bucket together".into()),
+    }
+}
+
 fn placement(g: &Value, max: u64, template: &mut Value) -> Result<Vec<String>> {
     let mut flags = vec!["--min".into(), "0".into(), "--max".into(), max.to_string()];
     if g.get("network").is_some() || g.get("subnet").is_some() || g.get("vpc_egress").is_some() {
@@ -524,16 +558,52 @@ pub(super) async fn deploy(
         volumes.push(json!({"name":name,"secret":{"secret":secret,"items":[{"version":version,"path":"value"}]}}));
         mounts.push(json!({"name":name,"mountPath":format!("/run/fastgentic-volumes/{}",fastgentic_kernel::artifact::digest(path.as_bytes()))}));
     }
-    let mut template = json!({"serviceAccount":account,"labels":{"fastgentic-schema":"1"},"maxInstanceRequestConcurrency":1,
+    let registry_bucket = application_registry_bucket(g, &read(dir.join("deployment.json"))?)?;
+    if let Some(bucket) = registry_bucket {
+        volumes.push(json!({
+            "name":"application-registry",
+            "gcs":{"bucket":bucket,"readOnly":true,"mountOptions":["implicit-dirs","metadata-cache-ttl-secs=0"]}
+        }));
+        mounts.push(
+            json!({"name":"application-registry","mountPath":"/run/fastgentic-applications"}),
+        );
+    }
+    let concurrency = g["gateway"]["max_concurrency"].as_u64().unwrap_or(1);
+    let mut template = json!({"serviceAccount":account,"labels":{"fastgentic-schema":"1"},"maxInstanceRequestConcurrency":concurrency,
         "volumes":volumes,"containers":[{"image":tag,"volumeMounts":mounts,"resources":{"limits":{"cpu":"1","memory":"2Gi"}}}]});
+    if registry_bucket.is_some() {
+        template["executionEnvironment"] = json!("EXECUTION_ENVIRONMENT_GEN2");
+    }
     let flags = placement(g, max, &mut template)?;
-    let plan = json!({"project":project,"region":region,"service":service,"application_sha256":digest(app)?,"release":release,"image":tag,"schema":1,"scheduler_job":scheduler,"ingress":"internal","service_account":account,"secret_files":secrets.keys().collect::<Vec<_>>(),"secret_versions":secrets,"scheduler_target":target,"network":g["network"],"subnet":g["subnet"],"initial_traffic":if first{100}else{0},"placement_flags":flags});
+    let mut plan = json!({"project":project,"region":region,"service":service,"application_sha256":digest(app)?,"release":release,"image":tag,"schema":1,"scheduler_job":scheduler,"ingress":"internal","service_account":account,"secret_files":secrets.keys().collect::<Vec<_>>(),"secret_versions":secrets,"scheduler_target":target,"network":g["network"],"subnet":g["subnet"],"initial_traffic":if first{100}else{0},"placement_flags":flags});
+    if let Some(bucket) = registry_bucket {
+        plan["application_registry_bucket"] = json!(bucket);
+    }
     if dry {
         return Ok(plan);
     }
     if !yes {
         return Err("inspect --dry-run and pass --yes to deploy".into());
     }
+    let gateway_credential = if g["smoke_job"].is_string() {
+        None
+    } else {
+        let path = std::env::var_os("FASTGENTIC_GATEWAY_BEARER_FILE")
+            .ok_or("configure the gateway bearer secret file")?;
+        let mut credential = String::new();
+        {
+            use std::io::Read;
+            std::fs::File::open(path)?
+                .take(8193)
+                .read_to_string(&mut credential)?;
+        }
+        if !(16..=8192).contains(&credential.len())
+            || !credential.bytes().all(|byte| byte.is_ascii_graphic())
+        {
+            return Err("invalid gateway bearer secret file".into());
+        }
+        Some(credential)
+    };
     let api = Api::new(project)?;
     let parent = format!("projects/{project}/locations/{region}");
     let resource = format!("{parent}/services/{service}");
@@ -738,15 +808,23 @@ pub(super) async fn deploy(
             return Err("configure a bound smoke_invoker service account".into());
         }
         let id=api.request(Method::POST,format!("https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/{caller}:generateIdToken"),Some(json!({"audience":aud,"includeEmail":true}))).await?;
-        let mut response = api
+        let fingerprint =
+            fastgentic_kernel::artifact::digest(&serde_json::to_vec(&(ready, &smoke["input"]))?);
+        let mut request = api
             .http
             .post(format!("{dest}/invoke/{alias}"))
             .timeout(Duration::from_secs(200))
-            .bearer_auth(string(&id, "token")?)
-            .json(&smoke["input"])
-            .send()
-            .await?
-            .error_for_status()?;
+            .header(
+                "X-Serverless-Authorization",
+                format!("Bearer {}", string(&id, "token")?),
+            )
+            .bearer_auth(gateway_credential.ok_or("missing direct smoke credential")?)
+            .header("idempotency-key", format!("cloud-smoke-{fingerprint}"))
+            .json(&smoke["input"]);
+        if let Ok(identity) = std::env::var("FASTGENTIC_GATEWAY_IDENTITY") {
+            request = request.header("Fastgentic-Identity", identity);
+        }
+        let mut response = request.send().await?.error_for_status()?;
         let mut data = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             if data.len() + chunk.len() > 65536 {
@@ -982,6 +1060,31 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn application_registry_mount_requires_both_path_and_valid_bucket() {
+        let deployment = json!({"application_registry":"test/applications"});
+        let configured = json!({"application_registry_bucket":"fastgentic-test.registry"});
+        assert_eq!(
+            application_registry_bucket(&configured, &deployment).unwrap(),
+            Some("fastgentic-test.registry")
+        );
+        assert!(application_registry_bucket(&configured, &json!({})).is_err());
+        assert!(application_registry_bucket(&json!({}), &deployment).is_err());
+        for invalid in ["gs://test-bucket", "../bucket", "bucket..registry"] {
+            assert!(
+                application_registry_bucket(
+                    &json!({"application_registry_bucket":invalid}),
+                    &deployment,
+                )
+                .is_err()
+            );
+        }
+        assert_eq!(
+            application_registry_bucket(&json!({}), &json!({})).unwrap(),
+            None
+        );
+    }
+
     #[tokio::test]
     async fn rollback_checks_all_schemas_then_confirms_actual_traffic() {
         let profile =

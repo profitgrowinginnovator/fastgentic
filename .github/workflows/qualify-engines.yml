@@ -1,0 +1,53 @@
+name: Qualify native engines
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/qualify-engines.yml
+      - scripts/binstall/engine-source
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engines:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 63d5d5eacbcfe3c3e9fe8809fd520770ecba1715f1cf00a13c8b4602b23eb4d8
+          persist-credentials: false
+      - name: Build pinned engines on clean native runner
+        shell: bash
+        env:
+          NATIVE_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "63d5d5eacbcfe3c3e9fe8809fd520770ecba1715f1cf00a13c8b4602b23eb4d8"
+          rustc -vV | tr -d '\r' | grep -Fx "host: $NATIVE_TARGET"
+          cargo build --locked --release -p fastgentic-host -p fastgentic-compiler
+          mkdir engines
+          suffix=
+          if [[ "$RUNNER_OS" == Windows ]]; then suffix=.exe; fi
+          for name in fastgentic-host fastgentic-compiler; do
+            file="$name$suffix"
+            "target/release/$file" --help
+            cp "target/release/$file" engines/
+          done
+          git diff --exit-code HEAD
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-engines-${{ matrix.target }}
+          path: engines/
+          if-no-files-found: error
+          retention-days: 90

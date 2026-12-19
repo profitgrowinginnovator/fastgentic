@@ -2,6 +2,17 @@
 
 The bare starter embeds the workspace in a native screen. The host application supplies the endpoint, authentication and navigation. The native assistant uses Button, View and Text and requires a fetch implementation exposing incremental response-body reads.
 
+
+Use `FastgenticExecutionPresentation` under `FastgenticProvider` with the
+authorized execution reference and an opaque `sessionKey`. Change the
+session key whenever the authenticated principal or its grants change. It follows the same versioned execution
+journal as the webchat and presents a reconnect control on an interrupted
+session. The renderer exposes simple placed actions with current gateway
+offers. Supply `onOpenWorkspace(execution)` from the host app to open its
+authenticated web workspace for signing, editors, additional record pages
+and actions that require input or confirmation. Keep user credentials in
+the host application's secure authentication flow.
+
 | Environment | Qualification |
 | --- | --- |
 | Bare React Native 0.88.2 | Generated native projects target iOS and Android. See the evidence for bundle and device results. |

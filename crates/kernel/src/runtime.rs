@@ -11,13 +11,61 @@ use std::{
 use std::{future::Future, pin::Pin};
 use tokio::sync::{RwLock, Semaphore};
 use tokio_util::sync::CancellationToken;
-use wasmtime::component::{Component, Instance, Linker, ResourceTable};
+use wasmtime::component::{
+    __internal::{CanonicalAbiInfo, InstanceType, InterfaceType, LiftContext},
+    Component, ComponentType, Instance, Lift, Linker, ResourceTable, WasmList,
+};
 use wasmtime::{Config, Engine, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 use wasmtime_wasi_http::{
     Error as HttpError, RequestOptions, WasiBody, WasiHttpCtx, WasiHttpCtxView, WasiHttpHooks,
     WasiHttpView,
 };
+
+// Wasmtime runs canonical post-return before call_async returns, so the
+// guest list must be inspected and copied during lift.
+struct DefinitionExport(Option<Vec<u8>>);
+
+// SAFETY: This host type has the same canonical ABI as list<u8>. Its lift
+// delegates all guest memory access and validation to Wasmtime.
+unsafe impl ComponentType for DefinitionExport {
+    type Lower = <Vec<u8> as ComponentType>::Lower;
+    const ABI: CanonicalAbiInfo = <Vec<u8> as ComponentType>::ABI;
+
+    fn typecheck(ty: &InterfaceType, types: &InstanceType<'_>) -> wasmtime::Result<()> {
+        <Vec<u8> as ComponentType>::typecheck(ty, types)
+    }
+}
+
+// SAFETY: Both representations are checked by Wasmtime before the owned
+// bytes escape the lift context. Over-limit lists are never copied.
+unsafe impl Lift for DefinitionExport {
+    fn linear_lift_from_flat(
+        cx: &mut LiftContext<'_>,
+        ty: InterfaceType,
+        src: &Self::Lower,
+    ) -> wasmtime::Result<Self> {
+        let list = WasmList::<u8>::linear_lift_from_flat(cx, ty, src)?;
+        if list.len() > MAX_DEFINITION_BYTES {
+            return Ok(Self(None));
+        }
+        Ok(Self(Some(Vec::<u8>::linear_lift_from_flat(cx, ty, src)?)))
+    }
+
+    fn linear_lift_from_memory(
+        cx: &mut LiftContext<'_>,
+        ty: InterfaceType,
+        bytes: &[u8],
+    ) -> wasmtime::Result<Self> {
+        let list = WasmList::<u8>::linear_lift_from_memory(cx, ty, bytes)?;
+        if list.len() > MAX_DEFINITION_BYTES {
+            return Ok(Self(None));
+        }
+        Ok(Self(Some(Vec::<u8>::linear_lift_from_memory(
+            cx, ty, bytes,
+        )?)))
+    }
+}
 
 /// Supplied only by the trusted embedding after authentication, never by guests.
 #[derive(Clone)]
@@ -69,6 +117,21 @@ struct Entry {
     admission: Arc<Semaphore>,
     route: String,
 }
+impl Entry {
+    fn version_key(&self) -> (String, String, String) {
+        (
+            self.route.clone(),
+            self.manifest.tenant.clone(),
+            self.manifest.sha256.clone(),
+        )
+    }
+}
+
+pub struct PreparedApplication {
+    kernel: Kernel,
+    entry: Entry,
+}
+
 struct Inner {
     engine: Engine,
     roots: RwLock<TrustRoots>,
@@ -77,6 +140,7 @@ struct Inner {
     compiled: RwLock<BTreeMap<String, Component>>,
     limits: Limits,
     resources: Admission,
+    infrastructure_fuel: BTreeMap<String, u64>,
 }
 #[derive(Clone)]
 pub struct Kernel(Arc<Inner>);
@@ -156,6 +220,22 @@ impl Kernel {
         limits: Limits,
         policy: ResourcePolicy,
     ) -> Result<Self, wasmtime::Error> {
+        Self::with_infrastructure_fuel(roots, limits, policy, BTreeMap::new())
+    }
+
+    /// Configure fuel per infrastructure store while retaining the enclosing execution deadline.
+    pub fn with_infrastructure_fuel(
+        roots: TrustRoots,
+        limits: Limits,
+        policy: ResourcePolicy,
+        infrastructure_fuel: BTreeMap<String, u64>,
+    ) -> Result<Self, wasmtime::Error> {
+        wasmtime::ensure!(
+            infrastructure_fuel
+                .iter()
+                .all(|(route, fuel)| policy.infrastructure_routes.contains(route) && *fuel > 0),
+            "invalid infrastructure fuel configuration"
+        );
         let reservation = policy
             .application
             .store
@@ -190,6 +270,7 @@ impl Kernel {
             compiled: RwLock::new(BTreeMap::new()),
             resources,
             limits,
+            infrastructure_fuel,
         })))
     }
     pub(crate) fn execution_lease_ms(&self) -> u64 {
@@ -227,10 +308,98 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
     ) -> Result<String, LoadError> {
+        let entry = self
+            .prepare_entry(route.clone(), bytes, release, files, transport, None)
+            .await?;
+        let digest = entry.manifest.sha256.clone();
+        if entry.files.is_none() && entry.transport.is_none() {
+            self.0
+                .versions
+                .write()
+                .await
+                .insert(entry.version_key(), entry.clone());
+        }
+        self.0
+            .compiled
+            .write()
+            .await
+            .insert(digest.clone(), entry.component.clone());
+        self.0.routes.write().await.insert(route, entry);
+        Ok(digest)
+    }
+
+    /// Bind verified historical metadata for admission policy only. Revocation and
+    /// expiry still apply to every compilation, invocation and presentation read.
+    pub async fn inspect_application_metadata(
+        &self,
+        bytes: &[u8],
+        release: &[u8],
+    ) -> Result<(Manifest, bool), LoadError> {
+        let roots = self.0.roots.read().await;
+        let manifest = artifact::verify_historical_metadata(bytes, release, &roots)?;
+        let currently_trusted = artifact::verify(bytes, release, &roots, now()).is_ok();
+        Ok((manifest, currently_trusted))
+    }
+
+    /// Verify a candidate without publishing its code, routes, or retained versions.
+    pub async fn stage_application(
+        &self,
+        route: String,
+        bytes: Vec<u8>,
+        release: Vec<u8>,
+        baseline: &Manifest,
+    ) -> Result<PreparedApplication, LoadError> {
+        self.stage_application_in_batch(route, bytes, release, baseline, &[])
+            .await
+    }
+
+    /// Reuse compiled code within one unpublished activation batch.
+    pub async fn stage_application_in_batch(
+        &self,
+        route: String,
+        bytes: Vec<u8>,
+        release: Vec<u8>,
+        baseline: &Manifest,
+        prepared: &[PreparedApplication],
+    ) -> Result<PreparedApplication, LoadError> {
+        let entry = self
+            .prepare_entry(
+                route,
+                bytes,
+                release,
+                vec![],
+                None,
+                Some((baseline, prepared)),
+            )
+            .await?;
+        Ok(PreparedApplication {
+            kernel: self.clone(),
+            entry,
+        })
+    }
+
+    async fn prepare_entry(
+        &self,
+        route: String,
+        bytes: Vec<u8>,
+        release: Vec<u8>,
+        files: Vec<crate::FileGrant>,
+        transport: Option<ProviderTransport>,
+        activation: Option<(&Manifest, &[PreparedApplication])>,
+    ) -> Result<Entry, LoadError> {
         if route.is_empty() || route.len() > 256 {
             return Err(LoadError::Manifest);
         }
         let manifest = artifact::verify(&bytes, &release, &*self.0.roots.read().await, now())?;
+        if let Some((baseline, _)) = activation
+            && (self.0.resources.is_infrastructure(&route)
+                || manifest.tenant != baseline.tenant
+                || manifest.capability != baseline.capability
+                || manifest.contract != baseline.contract
+                || !manifest.max_grants.is_subset(&baseline.max_grants))
+        {
+            return Err(LoadError::Manifest);
+        }
         if let Some(binding) = &transport
             && (!self.0.resources.is_infrastructure(&route)
                 || binding.route != route
@@ -260,6 +429,13 @@ impl Kernel {
         let pool = self.0.resources.pool(&route);
         let _reservation = pool.reserve(&manifest.tenant).ok_or(LoadError::Resource)?;
         let cached = self.0.compiled.read().await.get(&manifest.sha256).cloned();
+        let cached = cached.or_else(|| {
+            activation?.1.iter().find_map(|candidate| {
+                (Arc::ptr_eq(&self.0, &candidate.kernel.0)
+                    && candidate.entry.manifest.sha256 == manifest.sha256)
+                    .then(|| candidate.entry.component.clone())
+            })
+        });
         let component = if let Some(component) = cached {
             component
         } else {
@@ -278,36 +454,76 @@ impl Kernel {
         crate::resources::inspect(&component, counts, &pool.policy)
             .await
             .map_err(|_| LoadError::Resource)?;
-        self.0
-            .compiled
-            .write()
-            .await
-            .insert(manifest.sha256.clone(), component.clone());
         let admission = Arc::new(Semaphore::new(if owned.is_some() {
             1
         } else {
             Semaphore::MAX_PERMITS
         }));
-        let digest = manifest.sha256.clone();
-        let entry = Entry {
+        Ok(Entry {
             transport,
-            route: route.clone(),
+            route,
             component,
             manifest,
             bytes: Arc::new(bytes),
             files: owned,
             admission,
             release: Arc::new(release),
-        };
-        if entry.files.is_none() && entry.transport.is_none() {
-            self.0.versions.write().await.insert(
-                (route.clone(), entry.manifest.tenant.clone(), digest.clone()),
-                entry.clone(),
-            );
-        }
-        self.0.routes.write().await.insert(route, entry);
-        Ok(digest)
+        })
     }
+
+    /// Switch a batch of application routes together. Existing executions keep their pins.
+    pub async fn activate_applications(
+        &self,
+        changes: &[(String, Manifest, String)],
+        prepared: Vec<PreparedApplication>,
+    ) -> Result<(), LoadError> {
+        let mut versions = self.0.versions.write().await;
+        let roots = self.0.roots.read().await;
+        let mut new_versions = BTreeMap::new();
+        for candidate in prepared {
+            if !Arc::ptr_eq(&self.0, &candidate.kernel.0) {
+                return Err(LoadError::Manifest);
+            }
+            let entry = candidate.entry;
+            artifact::verify(&entry.bytes, &entry.release, &roots, now())?;
+            let key = entry.version_key();
+            if versions
+                .get(&key)
+                .is_some_and(|previous| previous.release != entry.release)
+                || new_versions.insert(key, entry).is_some()
+            {
+                return Err(LoadError::Manifest);
+            }
+        }
+        let mut selected = BTreeMap::new();
+        for (route, baseline, digest) in changes {
+            if self.0.resources.is_infrastructure(route) {
+                return Err(LoadError::Manifest);
+            }
+            let key = (route.clone(), baseline.tenant.clone(), digest.clone());
+            let entry = new_versions
+                .get(&key)
+                .or_else(|| versions.get(&key))
+                .ok_or(LoadError::Manifest)?;
+            let manifest = artifact::verify(&entry.bytes, &entry.release, &roots, now())?;
+            if manifest.capability != baseline.capability
+                || manifest.contract != baseline.contract
+                || !manifest.max_grants.is_subset(&baseline.max_grants)
+                || selected.insert(route.clone(), entry.clone()).is_some()
+            {
+                return Err(LoadError::Manifest);
+            }
+        }
+        let mut routes = self.0.routes.write().await;
+        let mut compiled = self.0.compiled.write().await;
+        for entry in new_versions.values() {
+            compiled.insert(entry.manifest.sha256.clone(), entry.component.clone());
+        }
+        versions.extend(new_versions);
+        routes.extend(selected);
+        Ok(())
+    }
+
     pub async fn invoke(
         &self,
         principal: Principal,
@@ -330,6 +546,18 @@ impl Kernel {
         self.call(context, 0, cancel, route, contract, input, None, None)
             .await
     }
+    /// Check whether this principal may invoke the current signed application.
+    pub async fn application_available(
+        &self,
+        principal: &Principal,
+        route: &str,
+        contract: &str,
+    ) -> bool {
+        self.application_manifest(principal, route, contract)
+            .await
+            .is_ok()
+    }
+
     pub(crate) async fn application_manifest(
         &self,
         principal: &Principal,
@@ -346,6 +574,31 @@ impl Kernel {
         }
         Ok(entry.manifest)
     }
+    pub async fn export_pinned_definition(
+        &self,
+        principal: &Principal,
+        route: &str,
+        contract: &str,
+        digest: &str,
+    ) -> Result<(String, Vec<u8>), ErrorCode> {
+        if !principal.scopes.contains(&format!("invoke:{route}")) {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.entry(route, &principal.tenant).await?;
+        if entry.files.is_some()
+            || entry.transport.is_some()
+            || entry.manifest.contract != contract
+            || entry.manifest.sha256 != digest
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        let capability = entry.manifest.capability.clone();
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        Ok((capability, definition))
+    }
+
     pub async fn export_definition(
         &self,
         principal: Principal,
@@ -355,10 +608,213 @@ impl Kernel {
         if !principal.scopes.contains(&format!("invoke:{route}")) {
             return Err(ErrorCode::Denied);
         }
+        self.export_entry_definition(principal, entry).await
+    }
+
+    pub async fn authorized_execution_state(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+    ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
+        self.authorized_execution_state_with_visibility(binding, principal, id)
+            .await
+            .map(|(record, _)| record)
+    }
+
+    pub async fn authorized_execution_state_with_visibility(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+    ) -> Result<(fastgentic_contracts::execution::Execution, bool), ErrorCode> {
+        let record = self.execution_status(binding, principal, id).await?;
+        self.saved_receipt_visibility(principal, record).await
+    }
+
+    /// Existing executions do not record the original data grants. Limit saved
+    /// output to callers who still hold every grant the artifact could use.
+    pub async fn authorized_saved_receipt(
+        &self,
+        principal: &Principal,
+        record: fastgentic_contracts::execution::Execution,
+    ) -> Result<fastgentic_contracts::execution::Execution, ErrorCode> {
+        self.saved_receipt_visibility(principal, record)
+            .await
+            .map(|(record, _)| record)
+    }
+
+    async fn saved_receipt_visibility(
+        &self,
+        principal: &Principal,
+        mut record: fastgentic_contracts::execution::Execution,
+    ) -> Result<(fastgentic_contracts::execution::Execution, bool), ErrorCode> {
+        if record.actor != principal.actor
+            || record.tenant != principal.tenant
+            || !principal
+                .scopes
+                .contains(&format!("invoke:{}", record.route))
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        let redacted = !entry.manifest.max_grants.is_subset(&principal.scopes)
+            && record.output_json.take().is_some();
+        Ok((record, redacted))
+    }
+
+    async fn authorized_execution_entry(
+        &self,
+        principal: &Principal,
+        record: &fastgentic_contracts::execution::Execution,
+    ) -> Result<Entry, ErrorCode> {
+        let entry = self
+            .retained_entry(&record.route, &principal.tenant, &record.application_digest)
+            .await
+            .ok_or(ErrorCode::Unavailable)?;
+        artifact::verify(
+            &entry.bytes,
+            &entry.release,
+            &*self.0.roots.read().await,
+            now(),
+        )
+        .map_err(|_| ErrorCode::Denied)?;
+        if entry.manifest.contract != record.contract
+            || entry.manifest.capability != record.capability
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        Ok(entry)
+    }
+
+    pub async fn export_execution_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: Principal,
+        id: &str,
+    ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
+        let record = self.execution_status(binding, &principal, id).await?;
+        let entry = self.authorized_execution_entry(&principal, &record).await?;
+        let mut record = record;
+        if !entry.manifest.max_grants.is_subset(&principal.scopes) {
+            record.output_json = None;
+        }
+        let definition = self.export_entry_definition(principal, entry).await?;
+        Ok((record, definition))
+    }
+
+    pub async fn conversation_message(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        conversation: &str,
+        execution: &str,
+        output: bool,
+    ) -> Result<Option<String>, ErrorCode> {
+        let record = self.execution_status(binding, principal, execution).await?;
+        if record.parent.is_some()
+            || record.conversation.as_deref().unwrap_or(&record.id) != conversation
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        if !entry.manifest.max_grants.is_subset(&principal.scopes) {
+            return Err(ErrorCode::Denied);
+        }
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        let definition: serde_json::Value =
+            serde_json::from_slice(&definition).map_err(|_| ErrorCode::Incompatible)?;
+        if definition["conversations"][&record.capability]["scope"]
+            .as_str()
+            .is_none_or(|scope| {
+                !scope.starts_with("conversation:") || !principal.scopes.contains(scope)
+            })
+        {
+            return Err(ErrorCode::Denied);
+        }
+        Ok(if output {
+            record.output_json
+        } else {
+            Some(record.input_json)
+        })
+    }
+
+    /// Load the signed definition for an existing delivery grant. Callers use
+    /// this to resolve a submitted action and must not expose the definition.
+    pub async fn resolve_delivery_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+    ) -> Result<(fastgentic_contracts::execution::Execution, Vec<u8>), ErrorCode> {
+        use fastgentic_contracts::execution::{Request, Response, Status};
+        if binding.principal.tenant != principal.tenant {
+            return Err(ErrorCode::Denied);
+        }
+        let Response::Execution(record) = self
+            .store_request(binding, &Request::Get { id: id.to_owned() })
+            .await?
+        else {
+            return Err(ErrorCode::Incompatible);
+        };
+        if record.tenant != principal.tenant
+            || record.status != Status::Waiting
+            || record.subscription.as_ref().is_none_or(|subscription| {
+                !principal
+                    .scopes
+                    .contains(&format!("deliver:{subscription}"))
+            })
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        Ok((*record, definition))
+    }
+
+    /// Resolve a pinned definition for a legacy raw producer. The host checks
+    /// the action declaration before admitting any caller-supplied payload.
+    pub async fn raw_delivery_definition(
+        &self,
+        binding: &crate::ExecutionStoreBinding,
+        principal: &Principal,
+        id: &str,
+        subscription: &str,
+    ) -> Result<(String, Vec<u8>), ErrorCode> {
+        use fastgentic_contracts::execution::{Request, Response};
+        if binding.principal.tenant != principal.tenant
+            || !principal
+                .scopes
+                .contains(&format!("deliver:{subscription}"))
+        {
+            return Err(ErrorCode::Denied);
+        }
+        let Response::Execution(record) = self
+            .store_request(binding, &Request::Get { id: id.to_owned() })
+            .await?
+        else {
+            return Err(ErrorCode::Incompatible);
+        };
+        let entry = self.authorized_execution_entry(principal, &record).await?;
+        let definition = self
+            .export_entry_definition(principal.clone(), entry)
+            .await?;
+        Ok((record.capability, definition))
+    }
+
+    async fn export_entry_definition(
+        &self,
+        principal: Principal,
+        entry: Entry,
+    ) -> Result<Vec<u8>, ErrorCode> {
         let _slot = self
             .0
             .resources
-            .pool(&route)
+            .pool(&entry.route)
             .reserve(&principal.tenant)
             .ok_or(ErrorCode::Exhausted)?;
         let ctx = Context {
@@ -385,16 +841,13 @@ impl Kernel {
                 .ok_or(ErrorCode::Incompatible)?
                 .1;
             let func = instance
-                .get_typed_func::<(), (Vec<u8>,)>(&mut store, export)
+                .get_typed_func::<(), (DefinitionExport,)>(&mut store, export)
                 .map_err(|_| ErrorCode::Incompatible)?;
-            let (bytes,) = func
+            let (DefinitionExport(bytes),) = func
                 .call_async(&mut store, ())
                 .await
                 .map_err(|_| ErrorCode::Internal)?;
-            if bytes.len() > MAX_PAYLOAD {
-                return Err(ErrorCode::InvalidInput);
-            }
-            Ok(bytes)
+            bytes.ok_or(ErrorCode::InvalidInput)
         };
         tokio::time::timeout(self.0.limits.timeout, future)
             .await
@@ -422,6 +875,54 @@ impl Kernel {
         }
         Ok(entry)
     }
+    async fn retained_entry(&self, route: &str, tenant: &str, digest: &str) -> Option<Entry> {
+        self.0
+            .versions
+            .read()
+            .await
+            .get(&(route.to_owned(), tenant.to_owned(), digest.to_owned()))
+            .cloned()
+    }
+
+    async fn dependency_entry(
+        &self,
+        route: &str,
+        tenant: &str,
+        origin_digest: &str,
+    ) -> Result<Entry, ErrorCode> {
+        let Some(entry) = self.retained_entry(route, tenant, origin_digest).await else {
+            return self.entry(route, tenant).await;
+        };
+        artifact::verify(
+            &entry.bytes,
+            &entry.release,
+            &*self.0.roots.read().await,
+            now(),
+        )
+        .map_err(|_| ErrorCode::Denied)?;
+        Ok(entry)
+    }
+
+    pub(crate) async fn delegated_application_manifest(
+        &self,
+        principal: &Principal,
+        route: &str,
+        contract: &str,
+        origin_digest: &str,
+    ) -> Result<Manifest, ErrorCode> {
+        if !principal.scopes.contains(&format!("invoke:{route}")) {
+            return Err(ErrorCode::Denied);
+        }
+        let entry = self
+            .dependency_entry(route, &principal.tenant, origin_digest)
+            .await?;
+        if entry.files.is_some() || entry.transport.is_some() || entry.manifest.contract != contract
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        Ok(entry.manifest)
+    }
+
     /// Invoke the signed application version recorded in a claimed execution.
     pub(crate) async fn resume_step(
         &self,
@@ -509,14 +1010,8 @@ impl Kernel {
                 return StepResult::failed(ErrorCode::Denied);
             }
             let (resolved, checkpoint) = if let Some((digest, checkpoint)) = resume {
-                let entry = self
-                    .0
-                    .versions
-                    .read()
-                    .await
-                    .get(&(route.clone(), context.tenant.clone(), digest))
-                    .cloned();
-                let Some(entry) = entry else {
+                let Some(entry) = self.retained_entry(&route, &context.tenant, &digest).await
+                else {
                     return StepResult::failed(ErrorCode::Unavailable);
                 };
                 if artifact::verify(
@@ -690,7 +1185,13 @@ impl Kernel {
             },
         );
         store.limiter(|state| &mut state.limits);
-        store.set_fuel(self.0.limits.fuel)?;
+        store.set_fuel(
+            self.0
+                .infrastructure_fuel
+                .get(&entry.route)
+                .copied()
+                .unwrap_or(self.0.limits.fuel),
+        )?;
         store.fuel_async_yield_interval(Some(100_000))?;
         let instance = Self::linker(&self.0.engine)?
             .instantiate_async(&mut store, &entry.component)
@@ -748,7 +1249,10 @@ impl Kernel {
                         {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
-                        let callee = match kernel.entry(&target, &context.tenant).await {
+                        let callee = match kernel
+                            .dependency_entry(&target, &context.tenant, &origin.manifest.sha256)
+                            .await
+                        {
                             Ok(entry) => entry,
                             Err(code) => return Ok((StepResult::failed(code),)),
                         };
@@ -758,6 +1262,8 @@ impl Kernel {
                         if callee.files.is_some() && journal.is_none() {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
+                        let pin = (callee.files.is_none() && callee.transport.is_none())
+                            .then_some((callee.manifest.sha256, None));
                         let child = kernel.clone();
                         let mut task = tokio::spawn(async move {
                             let action = child.call(
@@ -768,7 +1274,7 @@ impl Kernel {
                                 contract.clone(),
                                 input.clone(),
                                 journal.as_ref().map(|j| j.child(&effect)),
-                                None,
+                                pin,
                             );
                             if let Some(journal) = journal {
                                 journal
@@ -826,7 +1332,16 @@ impl Kernel {
                         }
                         let mut task = tokio::spawn(async move {
                             journal
-                                .spawn(&kernel, context, target, contract, input, scopes, effect)
+                                .spawn(
+                                    &kernel,
+                                    context,
+                                    target,
+                                    contract,
+                                    input,
+                                    scopes,
+                                    effect,
+                                    &origin.manifest.sha256,
+                                )
                                 .await
                         });
                         let _abort = Abort(task.abort_handle());

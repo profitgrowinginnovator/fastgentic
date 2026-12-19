@@ -1,6 +1,7 @@
 //! Authenticated loopback transport for a packaged SDK profile.
 use super::*;
 use bytes::Bytes;
+use fastgentic_host::{HostOperation, PublicCapability, ResidentHost};
 use futures_util::stream;
 use http_body_util::{BodyExt, Full, Limited, StreamBody, combinators::UnsyncBoxBody};
 use hyper::{
@@ -11,8 +12,16 @@ use hyper::{
 };
 use hyper_util::rt::{TokioIo, TokioTimer};
 use sha2::{Digest, Sha256};
-use std::{convert::Infallible, io, rc::Rc};
-use tokio::sync::Semaphore;
+use std::{
+    convert::Infallible,
+    io,
+    rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
+use tokio::sync::{OnceCell, Semaphore};
 type Body = UnsyncBoxBody<Bytes, io::Error>;
 
 fn body(status: u16, mime: &str, bytes: Vec<u8>) -> Response<Body> {
@@ -102,6 +111,12 @@ fn bind_scopes(list: &mut Value, token_scope: &str, listener: &str) -> Result<()
 struct Session {
     actor: String,
     expires: std::time::Instant,
+    revoked: AtomicBool,
+}
+impl Session {
+    fn active(&self) -> bool {
+        !self.revoked.load(Ordering::Acquire) && self.expires > std::time::Instant::now()
+    }
 }
 type Credentials = std::collections::HashMap<[u8; 32], String>;
 fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> Result<Credentials> {
@@ -133,23 +148,259 @@ fn credentials(file: Option<&Path>, workspace: &Value, default_actor: &str) -> R
     Ok(result)
 }
 
+const ARTIFACT_MAX: usize = 4 * 1024 * 1024;
+
+fn authorized_artifact(root: &Path, receipt: &Value) -> Option<Response<Body>> {
+    if receipt["status"] != "completed" {
+        return None;
+    }
+    let metadata: Value = serde_json::from_str(receipt["output_json"].as_str()?).ok()?;
+    artifact_bytes(
+        root,
+        metadata["digest"].as_str()?,
+        Some(usize::try_from(metadata["bytes"].as_u64()?).ok()?),
+        metadata["media_type"].as_str()?,
+    )
+}
+
+// Only deliver a digest selected by the private, signed access capability.
+// Reviewed files must have a durable import receipt before release.
+fn authorized_revision(root: &Path, receipt: &Value, part: &str) -> Option<Response<Body>> {
+    let metadata = completed_output(&serde_json::to_vec(receipt).ok()?)?;
+    match part {
+        "original" => (),
+        "reviewed" if metadata["received"] == true => (),
+        _ => return None,
+    }
+    let mime = match metadata["format"].as_str()? {
+        "docx" => DOCX_MEDIA,
+        "pmd" => "text/plain",
+        _ => return None,
+    };
+    artifact_bytes(root, metadata[part].as_str()?, None, mime)
+}
+
+const DOCX_MEDIA: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+fn artifact_bytes(
+    root: &Path,
+    digest: &str,
+    expected: Option<usize>,
+    media_type: &str,
+) -> Option<Response<Body>> {
+    use std::io::Read;
+    if digest.len() != 64
+        || !digest
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+    {
+        return None;
+    }
+    let candidate = root.join(digest);
+    let file = fs::symlink_metadata(&candidate).ok()?;
+    let size = usize::try_from(file.len()).ok()?;
+    if !file.is_file() || expected.is_some_and(|n| n != size) || !(1..=ARTIFACT_MAX).contains(&size)
+    {
+        return None;
+    }
+    let mime = match media_type {
+        DOCX_MEDIA => DOCX_MEDIA,
+        "image/svg+xml" => "image/svg+xml",
+        "application/pdf" => "application/pdf",
+        "text/plain" => "text/plain",
+        "text/html" => "text/html",
+        _ => return None,
+    };
+    let mut bytes = Vec::with_capacity(size);
+    fs::File::open(candidate)
+        .ok()?
+        .take((size + 1) as u64)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() != size || hex::encode(Sha256::digest(&bytes)) != digest {
+        return None;
+    }
+    let mut response = body(200, mime, bytes);
+    response.headers_mut().insert(
+        "content-disposition",
+        hyper::header::HeaderValue::from_static("attachment"),
+    );
+    response.headers_mut().insert(
+        "x-content-type-options",
+        hyper::header::HeaderValue::from_static("nosniff"),
+    );
+    response.headers_mut().insert(
+        "content-security-policy",
+        hyper::header::HeaderValue::from_static("default-src 'none'; sandbox"),
+    );
+    Some(response)
+}
+
+const UPLOAD_MAX: usize = 256 * 1024;
+const UPLOAD_FILE_LIMIT: usize = 1024;
+const UPLOAD_BODY_MAX: usize = UPLOAD_MAX.div_ceil(3) * 4 + 2048;
+
+struct ArtifactUpload {
+    revision_mirrors: Vec<PathBuf>,
+    root: PathBuf,
+    validator: PathBuf,
+}
+
+impl ArtifactUpload {
+    fn prepare(source: &Path, config: &Value) -> Result<Self> {
+        let root = relative(source, string(config, "directory")?)?.canonicalize()?;
+        let validator_path = Path::new(string(config, "validator")?);
+        let validator = validator_path.canonicalize()?;
+        if root == source
+            || !root.starts_with(source)
+            || !root.is_dir()
+            || !validator_path.is_absolute()
+            || !validator.is_file()
+            || digest(&validator)? != string(config, "validator_sha256")?
+        {
+            return Err("invalid artifact upload configuration".into());
+        }
+        let mut revision_mirrors: Vec<PathBuf> = Vec::new();
+        if let Some(paths) = config["revision"].get("mirrors") {
+            let paths = paths
+                .as_array()
+                .filter(|v| v.len() <= 4)
+                .ok_or("invalid revision mirrors")?;
+            for path in paths {
+                let path =
+                    relative(source, path.as_str().ok_or("invalid mirror")?)?.canonicalize()?;
+                if path.parent() != Some(source)
+                    || !path.is_dir()
+                    || root.starts_with(&path)
+                    || revision_mirrors.contains(&path)
+                {
+                    return Err("invalid revision mirror directory".into());
+                }
+                revision_mirrors.push(path);
+            }
+        }
+        Ok(Self {
+            root,
+            validator,
+            revision_mirrors,
+        })
+    }
+
+    async fn stage(
+        &self,
+        bytes: &[u8],
+        assignment: Option<&Value>,
+    ) -> std::result::Result<Option<String>, io::Error> {
+        use std::io::Write;
+        let digest = hex::encode(Sha256::digest(bytes));
+        let validate_pmd = match assignment {
+            None => true,
+            Some(grant) if grant["can_upload"] == true && grant["reviewed"] == digest => {
+                match grant["format"].as_str() {
+                    Some("docx") => false, // Exact match to a pre-attested file only.
+                    Some("pmd") => true,
+                    _ => return Ok(None),
+                }
+            }
+            _ => return Ok(None),
+        };
+        let path = self.root.join(&digest);
+        if !path.exists()
+            && fs::read_dir(&self.root)?.take(UPLOAD_FILE_LIMIT).count() >= UPLOAD_FILE_LIMIT
+        {
+            return Err(io::Error::other("artifact staging capacity exhausted"));
+        }
+        let mut draft = tempfile::NamedTempFile::new_in(&self.root)?;
+        draft.write_all(bytes)?;
+        if validate_pmd {
+            let mut command = tokio::process::Command::new(&self.validator);
+            command
+                .arg("check")
+                .arg(draft.path())
+                .env_clear()
+                .current_dir(&self.root)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .kill_on_drop(true);
+            let status = tokio::time::timeout(Duration::from_secs(15), command.status()).await??;
+            if !status.success() {
+                return Ok(None);
+            }
+        }
+        Self::install(draft, &path, bytes)?;
+        Ok(Some(digest))
+    }
+
+    fn publish(root: &Path, digest: &str, bytes: &[u8]) -> io::Result<()> {
+        use std::io::Write;
+        let path = root.join(digest);
+        if !path.exists()
+            && fs::read_dir(root)?.take(UPLOAD_FILE_LIMIT).count() >= UPLOAD_FILE_LIMIT
+        {
+            return Err(io::Error::other("artifact publication capacity exhausted"));
+        }
+        let mut draft = tempfile::NamedTempFile::new_in(root)?;
+        draft.write_all(bytes)?;
+        Self::install(draft, &path, bytes)
+    }
+
+    fn install(draft: tempfile::NamedTempFile, path: &Path, bytes: &[u8]) -> io::Result<()> {
+        use std::io::Read;
+        draft.as_file().sync_all()?;
+        if let Err(error) = draft.persist_noclobber(path) {
+            if error.error.kind() != io::ErrorKind::AlreadyExists {
+                return Err(error.error);
+            }
+            if !fs::symlink_metadata(path)?.is_file() {
+                return Err(io::Error::other("invalid staged artifact"));
+            }
+            let mut existing = Vec::new();
+            fs::File::open(path)?
+                .take((bytes.len() + 1) as u64)
+                .read_to_end(&mut existing)?;
+            if existing != bytes {
+                return Err(io::Error::other("invalid staged artifact"));
+            }
+        }
+        fs::File::open(
+            path.parent()
+                .ok_or_else(|| io::Error::other("invalid store"))?,
+        )?
+        .sync_all()
+    }
+}
+
+fn completed_output(bytes: &[u8]) -> Option<Value> {
+    let result: Value = serde_json::from_slice(bytes).ok()?;
+    if result["status"] != "completed" {
+        return None;
+    }
+    serde_json::from_str(result["output_json"].as_str()?).ok()
+}
+
 struct Server {
     work: tempfile::TempDir,
-    host: PathBuf,
+    adapter_host: OnceCell<Rc<ResidentHost>>,
+    workspace_host: OnceCell<ResidentHost>,
+    observation_host: OnceCell<ResidentHost>,
+    workforce_host: OnceCell<ResidentHost>,
     web: PathBuf,
+    artifact_root: Option<PathBuf>,
+    artifact_upload: Option<ArtifactUpload>,
     profile: Value,
     guest: u16,
     token: String,
     workspace_identities: Value,
+    registry_base: Option<PathBuf>,
     credentials: Credentials,
-    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Session>>,
+    sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Arc<Session>>>,
     authority: String,
     gate: std::sync::Arc<Semaphore>,
+    journal_slots: std::sync::Arc<Semaphore>,
 }
 
 impl Server {
     fn prepare(
-        lib: &Path,
         source: &Path,
         web: Option<&Path>,
         state: Option<&Path>,
@@ -158,6 +409,29 @@ impl Server {
     ) -> Result<Self> {
         let source = source.canonicalize()?;
         let profile = read(source.join("profile.json"))?;
+        let artifact_root = if let Some(config) = profile.get("artifact_read") {
+            let folder = relative(&source, string(config, "directory")?)?.canonicalize()?;
+            if folder == source || !folder.starts_with(&source) || !folder.is_dir() {
+                return Err("invalid private artifact directory".into());
+            }
+            Some(folder)
+        } else {
+            None
+        };
+        let artifact_upload = profile
+            .get("artifact_upload")
+            .map(|config| ArtifactUpload::prepare(&source, config))
+            .transpose()?;
+        if let (Some(upload), Some(publications)) = (&artifact_upload, &artifact_root)
+            && (upload.root.starts_with(publications)
+                || publications.starts_with(&upload.root)
+                || upload
+                    .revision_mirrors
+                    .iter()
+                    .any(|folder| publications.starts_with(folder)))
+        {
+            return Err("artifact staging must be separate from publications".into());
+        }
         let tmp = tempfile::tempdir()?;
         let root = tmp.path();
         let guest = std::net::TcpListener::bind(("127.0.0.1", 0))?
@@ -172,6 +446,7 @@ impl Server {
             "http:token-sha256:{}",
             hex::encode(Sha256::digest(token.as_bytes()))
         );
+        let mut registry_base = None;
         if let Some(deployment) = profile.get("workspace_deployment") {
             if state.is_some() || profile.get("profiles").is_some() {
                 return Err(
@@ -190,7 +465,10 @@ impl Server {
             }
             // The signed host validates the original release envelopes and file grants on every call.
             // Existing deployments use absolute local asset paths; preserve the manifest unchanged.
-            let workspace = read(file)?;
+            let workspace = read(&file)?;
+            if workspace.get("application_registry").is_some() {
+                registry_base = file.parent().map(Path::to_path_buf);
+            }
             if workspace["identities"]
                 .get(string(&profile, "actor")?)
                 .is_none()
@@ -321,8 +599,14 @@ impl Server {
         let workspace = read(root.join("workspace.json"))?;
         Ok(Self {
             workspace_identities: workspace["identities"].clone(),
-            host: tool(lib, "fastgentic-host"),
+            registry_base,
+            adapter_host: OnceCell::new(),
+            workspace_host: OnceCell::new(),
+            observation_host: OnceCell::new(),
+            workforce_host: OnceCell::new(),
             web: web.unwrap_or(&source).canonicalize()?,
+            artifact_root,
+            artifact_upload,
             credentials: credentials(principal_digests, &workspace, string(&profile, "actor")?)?,
             profile,
             guest,
@@ -330,6 +614,7 @@ impl Server {
             authority,
             sessions: Default::default(),
             gate: std::sync::Arc::new(Semaphore::new(1)),
+            journal_slots: std::sync::Arc::new(Semaphore::new(8)),
             work: tmp,
         })
     }
@@ -353,26 +638,164 @@ impl Server {
             }
     }
 
-    fn host(&self, op: &str, profile: &str, actor: &str) -> Command {
-        let mut c = Command::new(&self.host);
-        c.arg(op)
-            .arg(self.work.path().join(format!("{profile}.json")))
-            .arg(actor)
-            .env("RAYON_NUM_THREADS", "2")
-            .stdin(Stdio::null())
-            .kill_on_drop(true);
-        c
+    async fn resident_host<'a>(
+        &self,
+        configuration: &str,
+        resident: &'a OnceCell<ResidentHost>,
+    ) -> std::result::Result<&'a ResidentHost, String> {
+        resident
+            .get_or_try_init(|| async {
+                let path = self.work.path().join(format!("{configuration}.json"));
+                if let Some(base) = &self.registry_base {
+                    ResidentHost::load_relocated(&path, base).await
+                } else {
+                    ResidentHost::load(&path).await
+                }
+            })
+            .await
     }
+
+    async fn upload_artifact(&self, actor: &str, data: Value) -> Result<Response<Body>> {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let identifier = |key| {
+            data[key]
+                .as_str()
+                .filter(|id| !id.is_empty() && id.len() <= 128 && !id.chars().any(char::is_control))
+        };
+        let (Some(case_id), Some(request_id), Some(encoded)) = (
+            identifier("case_id"),
+            identifier("request_id"),
+            data["content"].as_str(),
+        ) else {
+            return Ok(reply(400, json!({})));
+        };
+        let revision = data.get("assigned_revision") == Some(&Value::Bool(true));
+        if data
+            .as_object()
+            .is_none_or(|fields| fields.len() != 3 + usize::from(revision))
+            || encoded.len() > UPLOAD_MAX.div_ceil(3) * 4
+        {
+            return Ok(reply(400, json!({})));
+        }
+        let Ok(bytes) = STANDARD.decode(encoded) else {
+            return Ok(reply(400, json!({})));
+        };
+        if !(1..=UPLOAD_MAX).contains(&bytes.len()) {
+            return Ok(reply(400, json!({})));
+        }
+        let config = &self.profile["artifact_upload"];
+        let config = if revision {
+            &config["revision"]
+        } else {
+            config
+        };
+        let authorize = &config["authorize"];
+        let record = &config["record"];
+        if !self.permits_public(actor, authorize) || !self.permits_public(actor, record) {
+            return Ok(reply(403, json!({})));
+        }
+        let host = self
+            .resident_host("workspace", &self.workspace_host)
+            .await?;
+        let run = |route: &Value, input: Value| -> Result<HostOperation> {
+            Ok(HostOperation::Run {
+                route: route[0]
+                    .as_str()
+                    .ok_or("invalid artifact upload route")?
+                    .into(),
+                contract: route[1]
+                    .as_str()
+                    .ok_or("invalid artifact upload contract")?
+                    .into(),
+                input: json_file_bytes(&input)?,
+                idempotency_key: None,
+            })
+        };
+        let request = json!({"case_id":case_id,"request_id":request_id});
+        let authorization = host
+            .dispatch_with_scope(actor, run(authorize, request)?, authorize[2].as_str())
+            .await
+            .ok()
+            .and_then(|output| completed_output(&output));
+        let Some(principal) = authorization else {
+            return Ok(reply(404, json!({"error":"request unavailable"})));
+        };
+        let (Some(tenant), Some(subject)) =
+            (principal["tenant"].as_str(), principal["actor"].as_str())
+        else {
+            return Ok(reply(404, json!({"error":"request unavailable"})));
+        };
+        let store = self.artifact_upload.as_ref().ok_or("upload unavailable")?;
+        let digest = match store.stage(&bytes, revision.then_some(&principal)).await {
+            Ok(Some(digest)) => digest,
+            Ok(None) => return Ok(reply(422, json!({"error":"document failed validation"}))),
+            Err(_) => return Ok(reply(503, json!({"error":"document storage unavailable"}))),
+        };
+        // Only pre-attested revisions enter the immutable reader store. The
+        // signed record route must still commit before any reader gets a grant.
+        if revision
+            && self.artifact_root.as_deref().is_none_or(|root| {
+                store
+                    .revision_mirrors
+                    .iter()
+                    .map(PathBuf::as_path)
+                    .chain([root])
+                    .any(|dir| ArtifactUpload::publish(dir, &digest, &bytes).is_err())
+            })
+        {
+            return Ok(reply(
+                503,
+                json!({"error":"document publication unavailable"}),
+            ));
+        }
+        let field = if revision { "digest" } else { "pmd_sha256" };
+        let input = json!({
+            "tenant":tenant, "actor":subject, "case_id":case_id, "request_id":request_id,
+            (field):&digest, "byte_count":bytes.len()
+        });
+        let receipt = host
+            .dispatch_with_scope(actor, run(record, input)?, record[2].as_str())
+            .await
+            .ok()
+            .and_then(|output| completed_output(&output));
+        let expected = json!({(field):digest,"byte_count":bytes.len()});
+        if receipt.as_ref() != Some(&expected) {
+            return Ok(reply(422, json!({"error":"submission was not recorded"})));
+        }
+        Ok(reply(200, expected))
+    }
+
     async fn agent(
         &self,
         data: &Value,
         permit: tokio::sync::OwnedSemaphorePermit,
     ) -> Result<Response<Body>> {
-        let mut cmd = self.host("run", "adapter", string(&self.profile, "adapter_identity")?);
-        cmd.arg(string(&self.profile, "adapter_route")?)
-            .arg(string(&self.profile, "adapter_contract")?)
-            .arg(self.work.path().join("listen.json"));
-        let mut worker = cmd.stdout(Stdio::null()).stderr(Stdio::null()).spawn()?;
+        let adapter = tokio::time::timeout(
+            Duration::from_secs(100),
+            self.adapter_host.get_or_try_init(|| async {
+                ResidentHost::load(&self.work.path().join("adapter.json"))
+                    .await
+                    .map(Rc::new)
+            }),
+        )
+        .await??
+        .clone();
+        let identity = string(&self.profile, "adapter_identity")?.to_owned();
+        let operation = HostOperation::Run {
+            route: string(&self.profile, "adapter_route")?.into(),
+            contract: string(&self.profile, "adapter_contract")?.into(),
+            input: fs::read(self.work.path().join("listen.json"))?,
+            idempotency_key: None,
+        };
+        struct Worker(tokio::task::JoinHandle<()>);
+        impl Drop for Worker {
+            fn drop(&mut self) {
+                self.0.abort();
+            }
+        }
+        let worker = Worker(tokio::task::spawn_local(async move {
+            let _ = adapter.dispatch(&identity, operation).await;
+        }));
         #[allow(deprecated)] // Use the workspace TLS provider even for the loopback-only client.
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
@@ -382,7 +805,7 @@ impl Server {
             .build()?;
         let fetch = async {
             loop {
-                if worker.try_wait()?.is_some() {
+                if worker.0.is_finished() {
                     return Err("signed streaming adapter exited before binding".into());
                 }
                 match client
@@ -431,8 +854,144 @@ impl Server {
 }
 
 impl Server {
-    async fn handle(&self, req: Request<Incoming>) -> Result<Response<Body>> {
+    async fn journal_page(
+        self: &Rc<Self>,
+        actor: &str,
+        session: Option<&Session>,
+        query: &fastgentic_host::ExecutionTransitionsQuery,
+    ) -> Result<Value> {
+        let permit =
+            tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
+                .await??;
+        self.resident_host("workspace", &self.workspace_host)
+            .await?;
+        if !session.is_none_or(Session::active) {
+            return Err("journal session expired".into());
+        }
+        let operation = HostOperation::ExecutionTransitions {
+            execution: query.execution.clone(),
+            after: query.after.clone(),
+            include_presentation: query.include_presentation,
+        };
+        // The stream can close or expire while the guest holds a SQLite
+        // lock. Let an admitted read finish under the host deadline, with
+        // its permit. The stream independently checks expiry before output.
+        let server = self.clone();
+        let actor = actor.to_owned();
+        let bytes = tokio::task::spawn_local(async move {
+            let _permit = permit;
+            let host = server.workspace_host.get().ok_or("workspace unavailable")?;
+            host.dispatch(&actor, operation).await
+        })
+        .await??;
+        Ok(serde_json::from_slice(&bytes)?)
+    }
+
+    async fn journal_stream(
+        self: Rc<Self>,
+        session: Option<Arc<Session>>,
+        actor: String,
+        mut query: fastgentic_host::ExecutionTransitionsQuery,
+    ) -> Result<Response<Body>> {
+        if !query.valid() {
+            return Ok(reply(400, json!({})));
+        }
+        let Ok(slot) = self.journal_slots.clone().try_acquire_owned() else {
+            return Ok(reply(429, json!({})));
+        };
+        let first_page = tokio::time::timeout(
+            Duration::from_secs(180),
+            self.journal_page(&actor, session.as_deref(), &query),
+        )
+        .await?;
+        if !session.as_deref().is_none_or(Session::active) {
+            return Ok(reply(401, json!({})));
+        }
+        let mut page = match first_page {
+            Ok(page) => page,
+            Err(_) => return Ok(reply(422, json!({"error":"request rejected"}))),
+        };
+        let (sender, receiver) = tokio::sync::mpsc::channel(1);
+        let output_session = session.clone();
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(12);
+        tokio::task::spawn_local(async move {
+            let _slot = slot;
+            let produce = async {
+                for index in 0..12 {
+                    if index > 0 {
+                        tokio::time::sleep(Duration::from_millis(400)).await;
+                        if !session.as_deref().is_none_or(Session::active) {
+                            return Err(io::Error::other("journal session expired"));
+                        }
+                        page = tokio::time::timeout(
+                            Duration::from_secs(10),
+                            self.journal_page(&actor, session.as_deref(), &query),
+                        )
+                        .await
+                        .map_err(|_| io::Error::other("journal timeout"))?
+                        .map_err(|_| io::Error::other("journal unavailable"))?;
+                    }
+                    let Ok(buffer) = sender.reserve().await else {
+                        break;
+                    };
+                    if !session.as_deref().is_none_or(Session::active) {
+                        return Err(io::Error::other("journal session expired"));
+                    }
+                    query.after = page["cursor"].as_str().map(str::to_owned);
+                    let terminal = page["more"] == false
+                        && page["caught_up"] != false
+                        && matches!(
+                            page["snapshot"]["status"].as_str(),
+                            Some("completed" | "failed" | "cancelled")
+                        );
+                    let mut bytes = serde_json::to_vec(&page).map_err(io::Error::other)?;
+                    if bytes.len() >= 262_144 {
+                        return Err(io::Error::other("journal page exceeds budget"));
+                    }
+                    bytes.push(b'\n');
+                    buffer.send(Ok(Frame::data(Bytes::from(bytes))));
+                    if terminal {
+                        break;
+                    }
+                }
+                Ok(())
+            };
+            tokio::select! {
+                _ = sender.closed() => {}
+                result = tokio::time::timeout_at(deadline, produce) => match result {
+                    Ok(Ok(())) => {}
+                    Ok(Err(error)) => { let _ = sender.try_send(Err(error)); }
+                    Err(_) => { let _ = sender.try_send(Err(io::Error::other("journal window expired"))); }
+                }
+            }
+        });
+        let frames = stream::unfold(Some(receiver), move |receiver| {
+            let session = output_session.clone();
+            async move {
+                let mut receiver = receiver?;
+                let frame = receiver.recv().await?;
+                if tokio::time::Instant::now() >= deadline
+                    || !session.as_deref().is_none_or(Session::active)
+                {
+                    return Some((Err(io::Error::other("journal authorization expired")), None));
+                }
+                Some((frame, Some(receiver)))
+            }
+        });
+        Ok(Response::builder()
+            .status(200)
+            .header("content-type", "application/x-ndjson")
+            .header("cache-control", "no-store")
+            .body(StreamBody::new(frames).boxed_unsync())?)
+    }
+
+    async fn handle(self: Rc<Self>, req: Request<Incoming>) -> Result<Response<Body>> {
         let path = req.uri().path().to_owned();
+        let wants_journal = path == "/execution-transitions"
+            && req
+                .headers()
+                .get("accept")
+                .is_some_and(|value| value == "application/x-ndjson");
         if req.headers().get("host").and_then(|v| v.to_str().ok()) != Some(&self.authority) {
             return Ok(reply(403, json!({})));
         }
@@ -457,8 +1016,18 @@ impl Server {
             "/logout",
             "/session",
             "/resume",
+            "/presentation",
+            "/presentation-action",
+            "/presentation-actions",
+            "/conversation",
+            "/conversation-message",
+            "/conversation-turn",
+            "/execution-state",
+            "/execution-transitions",
         ]
         .contains(&path.as_str())
+            || (path == "/artifact" && self.artifact_root.is_some())
+            || (path == "/artifact-upload" && self.artifact_upload.is_some())
             || (path == "/deliver" && self.profile["event_delivery"].is_array())
             || (matches!(
                 path.as_str(),
@@ -466,6 +1035,7 @@ impl Server {
             ) && self.profile.get("workforce_review").is_some())
             || path
                 .strip_prefix("/invoke/")
+                .or_else(|| path.strip_prefix("/record-page/"))
                 .is_some_and(|alias| self.profile["public"].get(alias).is_some());
         if req.method() != "POST"
             || !known
@@ -476,6 +1046,26 @@ impl Server {
         {
             return Ok(reply(403, json!({})));
         }
+        let idempotency_key = if path.starts_with("/invoke/") {
+            let mut values = req.headers().get_all("idempotency-key").iter();
+            match values.next() {
+                None => None,
+                Some(value) => {
+                    let Some(key) = value.to_str().ok().filter(|key| {
+                        (1..=128).contains(&key.len())
+                            && key.bytes().all(|byte| byte.is_ascii_graphic())
+                    }) else {
+                        return Ok(reply(400, json!({})));
+                    };
+                    if values.next().is_some() {
+                        return Ok(reply(400, json!({})));
+                    }
+                    Some(key.to_owned())
+                }
+            }
+        } else {
+            None
+        };
         let expected = Sha256::digest(format!("Bearer {}", self.token).as_bytes());
         let received: [u8; 32] = Sha256::digest(
             req.headers()
@@ -496,7 +1086,7 @@ impl Server {
                 .sessions
                 .borrow()
                 .get(&received)
-                .filter(|s| s.expires > std::time::Instant::now())
+                .filter(|session| session.active())
         {
             session.actor.clone()
         } else {
@@ -530,7 +1120,12 @@ impl Server {
         else {
             return Ok(reply(411, json!({})));
         };
-        if !(1..=8192).contains(&length)
+        let body_max = if path == "/artifact-upload" {
+            UPLOAD_BODY_MAX
+        } else {
+            8192
+        };
+        if !(1..=body_max).contains(&length)
             || req.headers().contains_key("transfer-encoding")
             || req
                 .headers()
@@ -543,7 +1138,7 @@ impl Server {
         }
         let raw = tokio::time::timeout(
             Duration::from_secs(10),
-            Limited::new(req.into_body(), 8192).collect(),
+            Limited::new(req.into_body(), body_max).collect(),
         )
         .await?
         .map_err(|_| "invalid request body")?
@@ -556,7 +1151,9 @@ impl Server {
                 return Ok(reply(400, json!({})));
             }
             if path == "/logout" {
-                self.sessions.borrow_mut().remove(&received);
+                if let Some(session) = self.sessions.borrow_mut().remove(&received) {
+                    session.revoked.store(true, Ordering::Release);
+                }
                 return Ok(reply(200, json!({})));
             }
             return Ok(reply(200, json!({"identity":actor})));
@@ -576,12 +1173,33 @@ impl Server {
             let token = hex::encode(bytes);
             sessions.insert(
                 Sha256::digest(format!("Bearer {token}")).into(),
-                Session {
+                Arc::new(Session {
                     actor,
                     expires: now + Duration::from_secs(20),
-                },
+                    revoked: AtomicBool::new(false),
+                }),
             );
             return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
+        }
+        if wants_journal {
+            let Ok(query) = serde_json::from_value(data) else {
+                return Ok(reply(400, json!({})));
+            };
+            let session = if expected.as_slice() == received {
+                None
+            } else {
+                let Some(session) = self
+                    .sessions
+                    .borrow()
+                    .get(&received)
+                    .cloned()
+                    .filter(|session| session.active() && session.actor == actor)
+                else {
+                    return Ok(reply(401, json!({})));
+                };
+                Some(session)
+            };
+            return self.journal_stream(session, actor, query).await;
         }
         let permit =
             match tokio::time::timeout(Duration::from_secs(5), self.gate.clone().acquire_owned())
@@ -593,19 +1211,60 @@ impl Server {
         if path == "/agent" {
             return self.agent(&data, permit).await;
         }
+        let revision_part = if path == "/artifact" {
+            data.get("revision_part")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        } else {
+            None
+        };
         let actor = actor.as_str();
+        if path == "/artifact-upload" {
+            return match tokio::time::timeout(
+                Duration::from_secs(180),
+                self.upload_artifact(actor, data),
+            )
+            .await
+            {
+                Ok(result) => result,
+                Err(_) => Ok(reply(503, json!({"error":"upload unavailable"}))),
+            };
+        }
         if path == "/discover" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
             }
-            let names = self.profile["public"]
+            let routes = self.profile["public"]
                 .as_object()
-                .ok_or("missing public routes")?
+                .ok_or("missing public routes")?;
+            let public = routes
                 .iter()
-                .filter(|(_, route)| self.permits_public(actor, route))
-                .map(|(k, _)| k)
-                .collect::<Vec<_>>();
-            return Ok(reply(200, json!({"protocol":1,"capabilities":names})));
+                .filter_map(|(alias, route)| {
+                    if !self.permits_public(actor, route) {
+                        return None;
+                    }
+                    Some((
+                        alias.clone(),
+                        PublicCapability {
+                            route: route[0].as_str()?.into(),
+                            contract: route[1].as_str()?.into(),
+                            required_scope: route[2].as_str().map(str::to_owned),
+                        },
+                    ))
+                })
+                .collect();
+            let discover = async {
+                let host = self
+                    .resident_host("workspace", &self.workspace_host)
+                    .await?;
+                host.discover_as(actor, &public).await
+            };
+            return Ok(
+                match tokio::time::timeout(Duration::from_secs(180), discover).await? {
+                    Ok(names) => reply(200, json!({"protocol":1,"capabilities":names})),
+                    Err(_) => reply(403, json!({"error":"discovery denied"})),
+                },
+            );
         }
         if path == "/session" {
             let Some(items) = data["components"].as_array() else {
@@ -642,12 +1301,12 @@ impl Server {
             }
             return Ok(reply(426, json!({"error":"upgrade required"})));
         }
-        let file = tempfile::NamedTempFile::new_in(self.work.path())?;
         let observe = matches!(
             path.as_str(),
             "/history" | "/effects" | "/snapshot" | "/share-reference"
         );
-        let mut cmd = if matches!(
+        let mut required_scope = None;
+        let (configuration, resident, operation) = if matches!(
             path.as_str(),
             "/workforce/review" | "/workforce/document" | "/workforce/import"
         ) {
@@ -655,8 +1314,8 @@ impl Server {
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
-            let mut c = self.host("run", "workforce", actor);
-            if path == "/workforce/document" || path == "/workforce/import" {
+            required_scope = route[2].as_str();
+            let input = if path == "/workforce/document" || path == "/workforce/import" {
                 let upload = path == "/workforce/import";
                 if data.as_object().is_none_or(|o| {
                     o.len() != if upload { 4 } else { 3 }
@@ -672,31 +1331,112 @@ impl Server {
                 } else {
                     json!({"op":"download_original"})
                 };
-                write(
-                    file.path(),
-                    &json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action}),
-                )?;
+                json!({"task":data["task"],"revision":data["revision"],"original":data["original"],"action":action})
             } else {
-                write(file.path(), &data)?;
+                data
+            };
+            (
+                "workforce",
+                &self.workforce_host,
+                HostOperation::Run {
+                    route: route[0].as_str().ok_or("missing workforce route")?.into(),
+                    contract: route[1]
+                        .as_str()
+                        .ok_or("missing workforce contract")?
+                        .into(),
+                    input: json_file_bytes(&input)?,
+                    idempotency_key: None,
+                },
+            )
+        } else if path == "/artifact" {
+            let (route, input) = if let Some(part) = &revision_part {
+                if !matches!(part.as_str(), "original" | "reviewed")
+                    || data.as_object().is_none_or(|m| m.len() != 3)
+                {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    &self.profile["artifact_upload"]["revision"]["authorize"],
+                    json!({"case_id":data["case_id"],"request_id":data["request_id"]}),
+                )
+            } else {
+                (&self.profile["artifact_read"]["route"], data)
+            };
+            if !self.permits_public(actor, route) {
+                return Ok(reply(403, json!({})));
             }
-
-            c.arg(route[0].as_str().ok_or("missing workforce route")?)
-                .arg(route[1].as_str().ok_or("missing workforce contract")?)
-                .arg(file.path());
-            c
+            required_scope = route[2].as_str();
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::Run {
+                    route: route[0]
+                        .as_str()
+                        .ok_or("missing artifact authorization route")?
+                        .into(),
+                    contract: route[1]
+                        .as_str()
+                        .ok_or("missing artifact authorization contract")?
+                        .into(),
+                    input: json_file_bytes(&input)?,
+                    idempotency_key: None,
+                },
+            )
+        } else if let Some(alias) = path.strip_prefix("/record-page/") {
+            let route = &self.profile["public"][alias];
+            if !self.permits_public(actor, route) {
+                return Ok(reply(403, json!({})));
+            }
+            let (Some(digest), Some(after)) = (
+                data["application_digest"].as_str().filter(|digest| {
+                    digest.len() == 64
+                        && digest
+                            .bytes()
+                            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+                }),
+                data["after"]
+                    .as_i64()
+                    .filter(|after| (0..=9_007_199_254_740_991).contains(after)),
+            ) else {
+                return Ok(reply(400, json!({})));
+            };
+            required_scope = route[2].as_str();
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::RecordPage {
+                    route: route[0].as_str().ok_or("missing route")?.into(),
+                    contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    digest: digest.into(),
+                    after,
+                },
+            )
         } else if let Some(alias) = path.strip_prefix("/invoke/") {
             let route = &self.profile["public"][alias];
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
             }
-            let mut c = self.host("run", "workspace", actor);
-            write(file.path(), &data)?;
-            c.arg(route[0].as_str().ok_or("missing route")?)
-                .arg(route[1].as_str().ok_or("missing contract")?)
-                .arg(file.path());
-            c
+            required_scope = route[2].as_str();
+            (
+                "workspace",
+                &self.workspace_host,
+                HostOperation::Run {
+                    route: route[0].as_str().ok_or("missing route")?.into(),
+                    contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    input: json_file_bytes(&data)?,
+                    idempotency_key,
+                },
+            )
         } else {
-            let Some(execution) = data["execution"].as_str().filter(|s| {
+            let identifier = if matches!(
+                path.as_str(),
+                "/conversation" | "/conversation-turn" | "/conversation-message"
+            ) {
+                "conversation"
+            } else {
+                "execution"
+            };
+            let Some(execution) = data[identifier].as_str().filter(|s| {
                 (1..=160).contains(&s.len())
                     && s.bytes()
                         .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
@@ -708,12 +1448,127 @@ impl Server {
                 let Some(query) = observation_query(&path, &data, execution) else {
                     return Ok(reply(400, json!({})));
                 };
-                write(file.path(), &query)?;
-                let mut c = self.host("run", "observation", actor);
-                c.arg(string(&self.profile, "history_route")?)
-                    .arg(string(&self.profile, "history_contract")?)
-                    .arg(file.path());
-                c
+                (
+                    "observation",
+                    &self.observation_host,
+                    HostOperation::Run {
+                        route: string(&self.profile, "history_route")?.into(),
+                        contract: string(&self.profile, "history_contract")?.into(),
+                        input: json_file_bytes(&query)?,
+                        idempotency_key: None,
+                    },
+                )
+            } else if path == "/execution-transitions" {
+                let query =
+                    serde_json::from_value::<fastgentic_host::ExecutionTransitionsQuery>(data);
+                let Ok(query) = query else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ExecutionTransitions {
+                        execution: query.execution,
+                        after: query.after,
+                        include_presentation: query.include_presentation,
+                    },
+                )
+            } else if path == "/execution-state" {
+                let query = serde_json::from_value::<fastgentic_host::ExecutionStateQuery>(data);
+                let Ok(query) = query else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ExecutionState {
+                        execution: query.execution,
+                        after: query.after,
+                    },
+                )
+            } else if path == "/conversation-message" {
+                let Ok(query) =
+                    serde_json::from_value::<fastgentic_host::ConversationMessageQuery>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if query.message().is_none() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ConversationMessage(query),
+                )
+            } else if path == "/conversation" {
+                let Ok(query) = serde_json::from_value::<fastgentic_host::ConversationQuery>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Conversation(query),
+                )
+            } else if path == "/conversation-turn" {
+                let Ok(query) =
+                    serde_json::from_value::<fastgentic_host::ConversationTurnInput>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                let Some(route) = self.profile["public"].get(&query.alias) else {
+                    return Ok(reply(404, json!({})));
+                };
+                if !self.permits_public(actor, route) {
+                    return Ok(reply(403, json!({})));
+                }
+                required_scope = route[2].as_str();
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::ConversationTurn {
+                        query,
+                        route: route[0].as_str().ok_or("missing route")?.into(),
+                        contract: route[1].as_str().ok_or("missing contract")?.into(),
+                    },
+                )
+            } else if path == "/presentation-actions" {
+                if fields != 1 {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::PresentationActions {
+                        execution: execution.into(),
+                    },
+                )
+            } else if path == "/presentation-action" {
+                let Ok(query) =
+                    serde_json::from_value::<fastgentic_host::PresentationActionQuery>(data)
+                else {
+                    return Ok(reply(400, json!({})));
+                };
+                if !query.valid() {
+                    return Ok(reply(400, json!({})));
+                }
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::PresentationAction(query),
+                )
             } else if path == "/deliver" {
                 let id = |key: &str| {
                     data[key].as_str().filter(|s| {
@@ -741,14 +1596,23 @@ impl Server {
                 {
                     return Ok(reply(403, json!({})));
                 }
-                write(file.path(), &data["payload"])?;
-                let mut c = self.host("deliver", "workspace", actor);
-                c.arg(execution)
-                    .arg(revision.to_string())
-                    .arg(subscription)
-                    .arg(event)
-                    .arg(file.path());
-                c
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Deliver {
+                        execution: execution.into(),
+                        revision,
+                        subscription: subscription.into(),
+                        event_id: event.into(),
+                        payload: {
+                            let bytes = json_file_bytes(&data["payload"])?;
+                            if bytes.len() > 12000 {
+                                return Ok(reply(422, json!({"error":"request rejected"})));
+                            }
+                            String::from_utf8(bytes)?
+                        },
+                    },
+                )
             } else if path == "/cancel" {
                 let Some(rev) = data["revision"]
                     .as_u64()
@@ -756,36 +1620,77 @@ impl Server {
                 else {
                     return Ok(reply(400, json!({})));
                 };
-                let mut c = self.host("cancel", "workspace", actor);
-                c.arg(execution).arg(rev.to_string());
-                c
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    HostOperation::Cancel {
+                        execution: execution.into(),
+                        revision: rev,
+                    },
+                )
             } else {
-                if fields != 1 {
+                let revision = if path == "/resume" && fields == 2 {
+                    let Some(revision) = data["revision"]
+                        .as_u64()
+                        .filter(|r| *r <= 9_007_199_254_740_991)
+                    else {
+                        return Ok(reply(400, json!({})));
+                    };
+                    Some(revision)
+                } else if fields == 1 {
+                    None
+                } else {
                     return Ok(reply(400, json!({})));
-                }
-                let mut c = self.host("resume", "workspace", actor);
-                c.arg(execution);
-                c
+                };
+                (
+                    "workspace",
+                    &self.workspace_host,
+                    if path == "/presentation" {
+                        HostOperation::Presentation {
+                            execution: execution.into(),
+                        }
+                    } else {
+                        HostOperation::Resume {
+                            execution: execution.into(),
+                            expected_revision: revision,
+                        }
+                    },
+                )
             }
         };
-        let result = tokio::time::timeout(Duration::from_secs(180), cmd.output()).await??;
-        if !result.status.success() {
-            let message = String::from_utf8_lossy(&result.stderr);
-            let status = if observe {
-                if message.contains("\"code\":\"denied\"") {
-                    404
+        let dispatch = async {
+            let host = self.resident_host(configuration, resident).await?;
+            host.dispatch_with_scope(actor, operation, required_scope)
+                .await
+        };
+        let output = match tokio::time::timeout(Duration::from_secs(180), dispatch).await? {
+            Ok(output) => output,
+            Err(message) => {
+                let status = if observe {
+                    if message.contains("\"code\":\"denied\"") {
+                        404
+                    } else {
+                        503
+                    }
+                } else if path == "/cancel" && message == "cancel failed Conflict" {
+                    409
                 } else {
-                    503
-                }
-            } else if path == "/cancel" && message.lines().last() == Some("cancel failed Conflict")
-            {
-                409
-            } else {
-                422
-            };
-            return Ok(reply(status, json!({"error":"request rejected"})));
+                    422
+                };
+                return Ok(reply(status, json!({"error":"request rejected"})));
+            }
+        };
+        let mut data: Value = serde_json::from_slice(&output)?;
+        if path == "/artifact" {
+            return Ok(self
+                .artifact_root
+                .as_deref()
+                .and_then(|root| match revision_part.as_deref() {
+                    Some(part) => authorized_revision(root, &data, part),
+                    None => authorized_artifact(root, &data),
+                })
+                .unwrap_or_else(|| reply(404, json!({"error":"artifact unavailable"}))));
         }
-        let mut data: Value = serde_json::from_slice(&result.stdout)?;
         if path == "/effects" {
             data = redacted_effect_page(&data).ok_or("invalid effect page")?;
         }
@@ -802,7 +1707,6 @@ impl Server {
 }
 
 pub(crate) async fn serve(
-    lib: &Path,
     source: &Path,
     port: u16,
     token_file: &Path,
@@ -813,7 +1717,6 @@ pub(crate) async fn serve(
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
     let server = Rc::new(Server::prepare(
-        lib,
         source,
         web,
         state,
@@ -851,11 +1754,25 @@ pub(crate) async fn serve(
                 };
                 let server = server.clone();
                 tokio::task::spawn_local(async move {
-                    let _slot = slot;
-                    let handler = service_fn(|req| async {
-                        Ok::<_, Infallible>(server.handle(req).await.unwrap_or_else(|_| {
-                            reply(503, json!({"error":"SDK transport unavailable"}))
-                        }))
+                    // Navigating away may drop Hyper's service future during a
+                    // guest journal transaction. Keep the connection budget
+                    // and dispatch alive through the bounded operation. Explicit
+                    // business cancellation still goes through the host.
+                    let slot = Rc::new(slot);
+                    let handler = service_fn(move |req| {
+                        let server = server.clone();
+                        let slot = slot.clone();
+                        async move {
+                            let response = tokio::task::spawn_local(async move {
+                                let _slot = slot;
+                                server.handle(req).await
+                            })
+                            .await;
+                            Ok::<_, Infallible>(match response {
+                                Ok(Ok(response)) => response,
+                                _ => reply(503, json!({"error":"SDK transport unavailable"})),
+                            })
+                        }
                     });
                     let _ = http1::Builder::new()
                         .keep_alive(false)
@@ -874,6 +1791,78 @@ pub(crate) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[test]
+    fn artifact_delivery_requires_verified_bounded_publication_bytes() {
+        let root = tempfile::tempdir().unwrap();
+        let bytes = b"immutable PMD bytes";
+        let digest = hex::encode(Sha256::digest(bytes));
+        fs::write(root.path().join(&digest), bytes).unwrap();
+
+        let receipt = |status: &str, digest: &str, size: usize, media_type: &str| {
+            json!({"status": status, "output_json": json!({
+                "digest": digest, "bytes": size, "media_type": media_type
+            }).to_string()})
+        };
+        let good = receipt("completed", &digest, bytes.len(), "text/plain");
+        let response = authorized_artifact(root.path(), &good).unwrap();
+        assert_eq!(response.headers()["content-disposition"], "attachment");
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        for bad in [
+            receipt("failed", &digest, bytes.len(), "text/plain"),
+            receipt("completed", "../outside", bytes.len(), "text/plain"),
+            receipt("completed", &digest, bytes.len() - 1, "text/plain"),
+            receipt("completed", &digest, ARTIFACT_MAX + 1, "text/plain"),
+            receipt("completed", &digest, bytes.len(), "application/javascript"),
+        ] {
+            assert!(authorized_artifact(root.path(), &bad).is_none());
+        }
+        fs::write(root.path().join(&digest), vec![0; bytes.len()]).unwrap();
+        assert!(authorized_artifact(root.path(), &good).is_none());
+    }
+
+    #[tokio::test]
+    async fn assigned_revision_requires_exact_bytes_and_current_grant() {
+        let root = tempfile::tempdir().unwrap();
+        let store = ArtifactUpload {
+            revision_mirrors: vec![],
+            root: root.path().into(),
+            validator: root.path().join("not-a-validator"),
+        };
+        let bytes = b"synthetic pre-attested bytes";
+        let digest = hex::encode(Sha256::digest(bytes));
+        let mut grant =
+            json!({"can_upload":true,"reviewed":digest,"format":"docx","received":false});
+        assert!(store.stage(b"other", Some(&grant)).await.unwrap().is_none());
+        grant["can_upload"] = json!(false);
+        assert!(store.stage(bytes, Some(&grant)).await.unwrap().is_none());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+        grant["can_upload"] = json!(true);
+        assert_eq!(
+            store.stage(bytes, Some(&grant)).await.unwrap(),
+            Some(digest)
+        );
+        let receipt = |value: &Value| json!({"status":"completed","output_json":value.to_string()});
+        assert!(authorized_revision(root.path(), &receipt(&grant), "reviewed").is_none());
+        let published = tempfile::tempdir().unwrap();
+        let hash = grant["reviewed"].as_str().unwrap();
+        ArtifactUpload::publish(published.path(), hash, bytes).unwrap();
+        ArtifactUpload::publish(published.path(), hash, bytes).unwrap();
+        fs::write(published.path().join(hash), b"corrupted").unwrap();
+        assert!(ArtifactUpload::publish(published.path(), hash, bytes).is_err());
+        grant["received"] = json!(true);
+        assert_eq!(
+            authorized_revision(root.path(), &receipt(&grant), "reviewed")
+                .unwrap()
+                .headers()["content-type"],
+            DOCX_MEDIA
+        );
+        assert!(authorized_revision(root.path(), &receipt(&grant), "../").is_none());
+        grant["format"] = json!("pmd");
+        assert!(store.stage(bytes, Some(&grant)).await.is_err());
+        grant["format"] = json!("unknown");
+        assert!(store.stage(bytes, Some(&grant)).await.unwrap().is_none());
+    }
 
     #[test]
     fn observer_query_cannot_select_privileged_operations() {

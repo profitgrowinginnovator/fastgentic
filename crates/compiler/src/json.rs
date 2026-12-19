@@ -30,10 +30,13 @@ impl<'de> Deserialize<'de> for Unique {
     }
 }
 pub fn parse(bytes: &[u8]) -> Result<Value, Error> {
-    parse_at(bytes, 0)
+    parse_bounded(bytes, 65_536)
 }
-fn parse_at(bytes: &[u8], depth: usize) -> Result<Value, Error> {
-    if depth > 32 || bytes.len() > 65_536 {
+pub fn parse_bounded(bytes: &[u8], limit: usize) -> Result<Value, Error> {
+    parse_at(bytes, 0, limit)
+}
+fn parse_at(bytes: &[u8], depth: usize, limit: usize) -> Result<Value, Error> {
+    if depth > 32 || bytes.len() > limit {
         return Err(Error::Invalid("JSON limit"));
     }
     let bytes = std::str::from_utf8(bytes)
@@ -44,7 +47,7 @@ fn parse_at(bytes: &[u8], depth: usize) -> Result<Value, Error> {
             let value: Unique = serde_json::from_str(bytes)?;
             let mut map = serde_json::Map::new();
             for (key, value) in value.0 {
-                map.insert(key, parse_at(value.get().as_bytes(), depth + 1)?);
+                map.insert(key, parse_at(value.get().as_bytes(), depth + 1, limit)?);
             }
             Ok(Value::Object(map))
         }
@@ -53,7 +56,7 @@ fn parse_at(bytes: &[u8], depth: usize) -> Result<Value, Error> {
             Ok(Value::Array(
                 value
                     .into_iter()
-                    .map(|v| parse_at(v.get().as_bytes(), depth + 1))
+                    .map(|v| parse_at(v.get().as_bytes(), depth + 1, limit))
                     .collect::<Result<_, _>>()?,
             ))
         }

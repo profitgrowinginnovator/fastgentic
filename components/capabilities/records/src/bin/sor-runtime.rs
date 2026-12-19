@@ -25,13 +25,17 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     }
     let statements:Vec<_>=sor.statements.iter().map(|s| {
         let columns:Vec<_>=s.columns.iter().map(|name| (name, sor.entities[&s.entity].fields[name])).collect();
-        let parameters:Vec<_>=s.parameters.iter().map(|(_,v)|&vars[v]).collect();
+        let parameters: Vec<_> = s.parameters.iter().map(|(_, binding)| match binding.as_str() {
+            "$actor" => json!(&ctx.actor),
+            "$tenant" => json!(&ctx.tenant),
+            _ => vars[binding].clone(),
+        }).collect();
         json!({"statement":s.id,"parameters":parameters,"read_only":matches!(s.mode,Mode::Read),"columns":columns})
     }).collect();
     let query = json!({"statements":statements,"schema_version":sor.schema_version});
     let result = host::dispatch(
-        "invoke:sql".into(),
-        "sql".into(),
+        format!("invoke:{}", sor.provider_route()),
+        sor.provider_route().into(),
         "local.sql@1".into(),
         query.to_string().into_bytes(),
         "transaction".into(),
@@ -47,21 +51,21 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
         .and_then(|v| v["rows"].as_array())
         .ok_or(ErrorCode::Incompatible)?;
     let columns = &sor.statements.last().unwrap().columns;
+    if sor.page.is_some() {
+        let page = sor
+            .project_page(columns, rows, &vars)
+            .ok_or(ErrorCode::Incompatible)?;
+        return Ok(StepResult::Completed(serde_json::to_vec(&page).unwrap()));
+    }
     if sor.outputs.is_empty() {
         return Ok(StepResult::Completed(b"{}".to_vec()));
     }
     if rows.len() != 1 {
         return Err(ErrorCode::Conflict);
     }
-    let row = rows[0]
-        .as_array()
-        .filter(|r| r.len() == columns.len())
+    let out = sor
+        .project_row(columns, &rows[0])
         .ok_or(ErrorCode::Incompatible)?;
-    let rec = columns.iter().cloned().zip(row.iter().cloned()).collect();
-    let out = project(&sor.outputs, &rec).ok_or(ErrorCode::Incompatible)?;
-    if !check(&sor.output_types, &out) {
-        return Err(ErrorCode::Incompatible);
-    }
     Ok(StepResult::Completed(serde_json::to_vec(&out).unwrap()))
 }
 struct Records;

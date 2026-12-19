@@ -1,5 +1,7 @@
 #[cfg(feature = "invoice-ai")]
 mod ai;
+#[cfg(feature = "protocol-adapters")]
+mod durable_tasks;
 mod http;
 #[cfg(feature = "mcp")]
 mod mcp;

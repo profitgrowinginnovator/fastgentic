@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { unzipSync } from "fflate";
 import { z } from "zod";
 import { FastgenticRecordDetail } from "./records.js";
@@ -24,15 +25,18 @@ const change = z.strictObject({
 });
 const changes = z.array(change).max(64);
 
-export async function readTrackedChanges(
+const wordNamespace =
+  "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+async function readWordDocument(
   bytes: Uint8Array<ArrayBuffer>,
   expected: string,
+  limit: number,
 ) {
   if (
     !digest.safeParse(expected).success ||
     !(bytes instanceof Uint8Array) ||
     bytes.length < 1 ||
-    bytes.length > 8192
+    bytes.length > limit
   )
     throw Error("Invalid document reference");
   const actual = Array.from(
@@ -50,7 +54,7 @@ export async function readTrackedChanges(
         ++found !== 1 ||
         file.originalSize < 1 ||
         file.originalSize > 65536 ||
-        file.size > 8192
+        file.size > Math.min(limit, 65536)
       )
         throw Error("Invalid document part");
       return true;
@@ -66,13 +70,72 @@ export async function readTrackedChanges(
     xml,
     "application/xml",
   ).documentElement;
-  const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const ns = wordNamespace;
   if (
     root.localName !== "document" ||
     root.namespaceURI !== ns ||
     root.getElementsByTagName("parsererror").length
   )
     throw Error("Invalid DOCX document");
+  return root;
+}
+
+// Compare paragraph text only. Formatting, headers and graphics are outside
+// the tracked text view, and both exact downloads remain available.
+function paragraphText(root: Element, accept: boolean) {
+  return Array.from(root.getElementsByTagNameNS(wordNamespace, "p"), (p) => {
+    let result = "";
+    for (const node of p.getElementsByTagNameNS(wordNamespace, "*")) {
+      if (!["t", "delText", "tab", "br", "cr"].includes(node.localName))
+        continue;
+      let inserted = false,
+        deleted = false;
+      for (
+        let parent = node.parentElement;
+        parent && parent !== p;
+        parent = parent.parentElement
+      ) {
+        if (parent.namespaceURI !== wordNamespace) continue;
+        inserted ||= parent.localName === "ins";
+        deleted ||= parent.localName === "del";
+      }
+      if ((inserted && deleted) || (node.localName === "delText" && !deleted))
+        throw Error("Unsupported tracked text");
+      if (accept ? deleted : inserted) continue;
+      result +=
+        node.localName === "tab"
+          ? "\t"
+          : ["br", "cr"].includes(node.localName)
+            ? "\n"
+            : (node.textContent ?? "");
+    }
+    return result;
+  });
+}
+
+export async function readTrackedChanges(
+  bytes: Uint8Array<ArrayBuffer>,
+  expected: string,
+  original?: { bytes: Uint8Array<ArrayBuffer>; digest: string },
+) {
+  const ns = wordNamespace;
+  const root = await readWordDocument(
+    bytes,
+    expected,
+    original ? 262144 : 8192,
+  );
+  if (original) {
+    const before = await readWordDocument(
+      original.bytes,
+      original.digest,
+      262144,
+    );
+    if (
+      JSON.stringify(paragraphText(before, true)) !==
+      JSON.stringify(paragraphText(root, false))
+    )
+      throw Error("Tracked text does not match original");
+  }
   const edits = [];
   for (const node of root.getElementsByTagNameNS(ns, "*")) {
     if (node.localName !== "ins" && node.localName !== "del") continue;
@@ -155,19 +218,92 @@ export function FastgenticDocumentVersionHistory({
 export function FastgenticDocumentViewer({
   spec,
   text,
+  pages,
+  downloads,
 }: {
   spec: unknown;
   text: unknown;
+  pages?: readonly string[];
+  downloads?: readonly { label: string; run: () => Promise<void> }[];
 }) {
+  const [downloadState, setDownloadState] = useState<
+    "idle" | "pending" | "failed"
+  >("idle");
+  async function downloadFile(run: () => Promise<void>) {
+    setDownloadState("pending");
+    try {
+      await run();
+      setDownloadState("idle");
+    } catch {
+      setDownloadState("failed");
+    }
+  }
   const s = documentViewerSchema.safeParse(spec);
   if (!s.success || typeof text !== "string" || text.length > 16384)
     return <p role="alert">Unsupported text document.</p>;
+  const renderedPages =
+    Array.isArray(pages) &&
+    pages.length > 0 &&
+    pages.length <= 24 &&
+    pages.every(
+      (page) =>
+        typeof page === "string" &&
+        page.length <= 2_000_000 &&
+        /^[A-Za-z0-9+/]+={0,2}$/.test(page),
+    ) &&
+    pages.reduce((size, page) => size + page.length, 0) <= 12_000_000;
   return (
     <section aria-label={s.data.title}>
       <h3>{s.data.title}</h3>
-      <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-        {text}
-      </pre>
+      {downloads?.length ? (
+        <div
+          className="fg-document-downloads"
+          role="group"
+          aria-label="Document downloads"
+        >
+          {downloads.map(({ label, run }) => (
+            <button
+              key={label}
+              type="button"
+              disabled={downloadState === "pending"}
+              onClick={() => void downloadFile(run)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {downloadState === "failed" && (
+        <p role="alert">The download is unavailable.</p>
+      )}
+      {renderedPages && pages ? (
+        <>
+          <ol
+            className="fg-document-pages"
+            aria-label="Rendered document pages"
+          >
+            {pages.map((page, index) => (
+              <li key={index}>
+                <img
+                  src={`data:image/svg+xml;base64,${page}`}
+                  alt={`Page ${index + 1} of ${pages.length}`}
+                  loading="lazy"
+                />
+              </li>
+            ))}
+          </ol>
+          <details className="fg-document-text">
+            <summary>Read as text</summary>
+            <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+              {text}
+            </pre>
+          </details>
+        </>
+      ) : (
+        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+          {text}
+        </pre>
+      )}
     </section>
   );
 }

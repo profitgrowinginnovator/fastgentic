@@ -160,3 +160,7 @@ export {
   ReviewedDocumentPicker,
   type DocumentPicker,
 } from "./document-action.js";
+
+export { FastgenticSignedPresentation } from "./presentation.js";
+
+export { FastgenticExecutionPresentation } from "./execution-presentation.js";

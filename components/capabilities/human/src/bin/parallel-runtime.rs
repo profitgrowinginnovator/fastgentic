@@ -93,10 +93,10 @@ async fn step(
 ) -> Result<StepResult, ErrorCode> {
     let join: Join = if let Some(bytes) = checkpoint {
         let mut join: Join = serde_json::from_slice(&bytes).map_err(|_| ErrorCode::Incompatible)?;
-        if now()? >= join.deadline {
+        let event: Value = serde_json::from_slice(&input).map_err(|_| ErrorCode::Incompatible)?;
+        if event["type"] == "timer" {
             return Err(ErrorCode::Timeout);
         }
-        let event: Value = serde_json::from_slice(&input).map_err(|_| ErrorCode::Incompatible)?;
         let (name, child) = join
             .children
             .get(join.results.len())

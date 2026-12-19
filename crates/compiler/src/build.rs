@@ -2,7 +2,7 @@ use crate::{Error, json, sandbox};
 use ed25519_dalek::{Signer, SigningKey};
 use fastgentic_kernel::{
     artifact::{self, Manifest, SignedRelease},
-    contracts::{ABI, MAX_PAYLOAD},
+    contracts::{ABI, MAX_DEFINITION_BYTES, MAX_PAYLOAD},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json as value};
@@ -12,6 +12,8 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
 };
+
+const MAX_MODULES: usize = 32;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -96,7 +98,7 @@ impl Product {
         contract: String,
         expiry: u64,
     ) -> Result<Vec<u8>, Error> {
-        let def = json::parse(&self.definition)?;
+        let def = json::parse_bounded(&self.definition, MAX_DEFINITION_BYTES)?;
         let config = def["capabilities"]
             .get(entry)
             .ok_or(Error::Invalid("unknown capability"))?;
@@ -182,31 +184,361 @@ fn schema(schema: &Value, value: Option<&Value>) -> Result<(), Error> {
     }
     Ok(())
 }
+fn application_schema() -> Value {
+    serde_json::from_str(include_str!("../../../schemas/application.schema.json"))
+        .expect("checked-in application schema must be valid JSON")
+}
+
+fn validate_render_spec(
+    spec: &Value,
+    actions: &serde_json::Map<String, Value>,
+) -> Result<(), Error> {
+    if let Some(fields) = spec.get("fields").and_then(Value::as_array) {
+        let mut names = BTreeSet::new();
+        if fields
+            .iter()
+            .any(|field| !names.insert(field["field"].as_str()))
+        {
+            return Err(Error::Invalid("duplicate UI record field"));
+        }
+    }
+    let Some(elements) = spec.get("elements").and_then(Value::as_object) else {
+        // The other variants are the installed record descriptor and bounded
+        // legacy resource/form descriptors.
+        return Ok(());
+    };
+    if serde_json::to_vec(spec)?.len() > 65_536 {
+        return Err(Error::Invalid("UI presentation byte budget"));
+    }
+    let root = spec["root"].as_str().ok_or(Error::Invalid("UI root"))?;
+    fn visit<'a>(
+        id: &'a str,
+        depth: usize,
+        elements: &'a serde_json::Map<String, Value>,
+        visited: &mut BTreeSet<&'a str>,
+    ) -> Result<(), Error> {
+        if depth > 16 {
+            return Err(Error::Invalid("UI depth"));
+        }
+        if !visited.insert(id) {
+            return Err(Error::Invalid("UI cycle or repeated child"));
+        }
+        let element = elements
+            .get(id)
+            .ok_or(Error::Invalid("UI child reference"))?;
+        if let Some(children) = element.get("children").and_then(Value::as_array) {
+            for child in children {
+                let id = child.as_str().ok_or(Error::Invalid("UI child reference"))?;
+                visit(id, depth + 1, elements, visited)?;
+            }
+        }
+        Ok(())
+    }
+    let mut visited = BTreeSet::new();
+    visit(root, 1, elements, &mut visited)?;
+    if visited.len() != elements.len() {
+        return Err(Error::Invalid("unreachable UI element"));
+    }
+    let mut placed_actions = BTreeSet::new();
+    for element in elements.values() {
+        let kind = element["type"].as_str().ok_or(Error::Invalid("UI type"))?;
+        if matches!(
+            kind,
+            "Heading"
+                | "StatusBadge"
+                | "RecordTable"
+                | "ConversationTable"
+                | "PagedTable"
+                | "BarChart"
+                | "KPI"
+                | "PresentationState"
+                | "ActionButton"
+        ) && element["children"]
+            .as_array()
+            .is_some_and(|children| !children.is_empty())
+        {
+            return Err(Error::Invalid("UI leaf children"));
+        }
+        if kind == "ActionButton" {
+            let id = element["props"]["actionId"]
+                .as_str()
+                .ok_or(Error::Invalid("UI action binding"))?;
+            if element["on"]["press"]["action"] != id || !placed_actions.insert(id) {
+                return Err(Error::Invalid("UI action binding"));
+            }
+        }
+        if kind == "PagedTable" {
+            let columns = element["props"]["columns"]
+                .as_array()
+                .ok_or(Error::Invalid("UI table columns"))?;
+            let mut fields = BTreeSet::new();
+            if columns.iter().any(|column| {
+                column["field"]
+                    .as_str()
+                    .is_none_or(|field| !fields.insert(field))
+            }) {
+                return Err(Error::Invalid("UI duplicate table field"));
+            }
+        }
+        if kind == "RecordTable" {
+            let props = &element["props"];
+            let headers = props["headers"]
+                .as_array()
+                .ok_or(Error::Invalid("UI table headers"))?;
+            let rows = props["rows"]
+                .as_array()
+                .ok_or(Error::Invalid("UI table rows"))?;
+            let mut ids = BTreeSet::new();
+            if rows.iter().any(|row| {
+                row["id"].as_str().is_none_or(|id| !ids.insert(id))
+                    || row["cells"]
+                        .as_array()
+                        .is_none_or(|cells| cells.len() != headers.len())
+            }) {
+                return Err(Error::Invalid("UI table rows"));
+            }
+        }
+        if let Some(events) = element.get("on").and_then(Value::as_object) {
+            for event in events.values() {
+                let handlers = event
+                    .as_array()
+                    .map_or(std::slice::from_ref(event), Vec::as_slice);
+                for handler in handlers {
+                    if handler["action"]
+                        .as_str()
+                        .is_none_or(|action| !actions.contains_key(action))
+                    {
+                        return Err(Error::Invalid("unresolved action"));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_ui(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
+    fn reject_unsafe_keys(value: &Value) -> Result<(), Error> {
+        match value {
+            Value::Object(map) => {
+                for (key, value) in map {
+                    if matches!(
+                        key.as_str(),
+                        "__proto__"
+                            | "prototype"
+                            | "constructor"
+                            | "path"
+                            | "file"
+                            | "file_path"
+                            | "filesystem_path"
+                            | "html"
+                            | "script"
+                            | "javascript"
+                            | "css"
+                    ) {
+                        return Err(Error::Invalid("forbidden UI resource"));
+                    }
+                    reject_unsafe_keys(value)?;
+                }
+            }
+            Value::Array(values) => {
+                for value in values {
+                    reject_unsafe_keys(value)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    reject_unsafe_keys(value)?;
+    let views = value.as_object().ok_or(Error::Invalid("UI"))?;
+    let catalogue: Value =
+        serde_json::from_str(include_str!("../../../schemas/json-render.schema.json"))
+            .expect("checked-in JSON-render schema must be valid JSON");
+    let validator = jsonschema::options()
+        .with_draft(jsonschema::Draft::Draft202012)
+        .build(&catalogue)
+        .map_err(|_| Error::Schema)?;
+    for view in views.values() {
+        let spec = if let Some(spec) = view.get("spec") {
+            let fields = view.as_object().ok_or(Error::Invalid("UI spec wrapper"))?;
+            if fields.keys().any(|key| {
+                !matches!(
+                    key.as_str(),
+                    "spec" | "text_bindings" | "observation_bindings"
+                )
+            }) {
+                return Err(Error::Invalid("UI spec wrapper"));
+            }
+            if let Some(bindings) = fields.get("text_bindings") {
+                let bindings: Vec<fastgentic_contracts::presentation::TextBinding> =
+                    serde_json::from_value(bindings.clone())?;
+                let mut paths = BTreeSet::new();
+                if bindings.len() > 32
+                    || bindings
+                        .iter()
+                        .any(|binding| !binding.valid_for(spec) || !paths.insert(&binding.target))
+                {
+                    return Err(Error::Invalid("UI text binding"));
+                }
+            }
+            if let Some(bindings) = fields.get("observation_bindings") {
+                let bindings: fastgentic_contracts::presentation::ObservationBindings =
+                    serde_json::from_value(bindings.clone())?;
+                if !bindings.valid() {
+                    return Err(Error::Invalid("UI observation binding"));
+                }
+            }
+            spec
+        } else {
+            view
+        };
+        if !validator.is_valid(spec) {
+            return Err(Error::Schema);
+        }
+        validate_render_spec(spec, actions)?;
+    }
+    Ok(())
+}
+
+fn validate_action_references(
+    value: &Value,
+    capabilities: &serde_json::Map<String, Value>,
+) -> Result<(), Error> {
+    let empty_actions = serde_json::Map::new();
+    let actions = value
+        .get("actions")
+        .map(|actions| actions.as_object().ok_or(Error::Invalid("actions")))
+        .transpose()?
+        .unwrap_or(&empty_actions);
+    for action in actions.values() {
+        let capability = action
+            .get("capability")
+            .and_then(Value::as_str)
+            .ok_or(Error::Invalid("action capability"))?;
+        if !capabilities.contains_key(capability) {
+            return Err(Error::Invalid("unresolved action capability"));
+        }
+        if let Some(event) = action.get("execution_event") {
+            let event: fastgentic_contracts::presentation::EventAction =
+                serde_json::from_value(event.clone())?;
+            if !event.valid() {
+                return Err(Error::Invalid("invalid execution event action"));
+            }
+        }
+    }
+    if let Some(conversations) = value.get("conversations").and_then(Value::as_object)
+        && conversations
+            .keys()
+            .any(|capability| !capabilities.contains_key(capability))
+    {
+        return Err(Error::Invalid("unresolved conversation capability"));
+    }
+    fn walk(value: &Value, actions: &serde_json::Map<String, Value>) -> Result<(), Error> {
+        match value {
+            Value::Object(map) => {
+                for (key, value) in map {
+                    if matches!(key.as_str(), "action" | "action_id") {
+                        let action = value.as_str().ok_or(Error::Invalid("action reference"))?;
+                        if !actions.contains_key(action) {
+                            return Err(Error::Invalid("unresolved action"));
+                        }
+                    } else if key == "actions" {
+                        let actions_list = value.as_array().ok_or(Error::Invalid("action list"))?;
+                        if actions_list.iter().any(|action| {
+                            action
+                                .as_str()
+                                .is_none_or(|action| !actions.contains_key(action))
+                        }) {
+                            return Err(Error::Invalid("unresolved action"));
+                        }
+                    }
+                    walk(value, actions)?;
+                }
+            }
+            Value::Array(values) => {
+                for value in values {
+                    walk(value, actions)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    if let Some(ui) = value.get("ui") {
+        validate_ui(ui, actions)?;
+    }
+    for key in ["flows", "agents", "human", "rag", "queries", "commands"] {
+        if let Some(section) = value.get(key) {
+            walk(section, actions)?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_application(definition: &Value) -> Result<(), Error> {
+    if definition
+        .get("schema_version")
+        .is_some_and(|version| version != &value!("1.0"))
+    {
+        return Err(Error::Invalid(
+            "unsupported application schema version; migrate to 1.0",
+        ));
+    }
+    schema(&application_schema(), Some(definition))?;
+    let capabilities = definition["capabilities"]
+        .as_object()
+        .ok_or(Error::Invalid("capabilities"))?;
+    validate_action_references(definition, capabilities)
+}
+
 fn merge(left: &mut Value, right: Value) -> Result<(), Error> {
     let (Value::Object(left), Value::Object(right)) = (left, right) else {
         return Err(Error::Invalid("modules must be objects"));
     };
     for (key, value) in right {
         if let Some(prior) = left.get_mut(&key) {
-            merge(prior, value)?;
+            if prior.is_object() && value.is_object() {
+                merge(prior, value)?;
+            } else if prior != &value {
+                return Err(Error::Invalid("conflicting module values"));
+            }
         } else {
             left.insert(key, value);
         }
     }
     Ok(())
 }
+#[derive(Clone)]
+struct Module {
+    definition: Value,
+    depth: usize,
+}
+
 fn source(
     root: &Path,
     path: &Path,
     stack: &mut BTreeSet<PathBuf>,
     sources: &mut BTreeMap<String, String>,
-) -> Result<Value, Error> {
-    if stack.len() >= 16 {
+    cache: &mut BTreeMap<PathBuf, Module>,
+) -> Result<Module, Error> {
+    const MAX_DEPTH: usize = 16;
+
+    let full = local(root, path)?;
+    if let Some(module) = cache.get(&full) {
+        if stack.len() + module.depth > MAX_DEPTH {
+            return Err(Error::Invalid("module depth"));
+        }
+        return Ok(module.clone());
+    }
+    if stack.len() >= MAX_DEPTH {
         return Err(Error::Invalid("module depth"));
     }
-    let full = local(root, path)?;
     if !stack.insert(full.clone()) {
         return Err(Error::Invalid("module cycle"));
+    }
+    if sources.len() >= MAX_MODULES {
+        return Err(Error::Invalid("module count"));
     }
     let bytes = read(&full, MAX_PAYLOAD)?;
     sources.insert(
@@ -216,17 +548,19 @@ fn source(
             .into_owned(),
         artifact::digest(&bytes),
     );
-    if sources.len() > 32 {
-        return Err(Error::Invalid("module count"));
-    }
     let mut value = json::parse(&bytes)?;
     let includes = value
         .as_object_mut()
         .ok_or(Error::Invalid("application must be object"))?
         .remove("$include");
-    let mut result = value!({});
+    let mut definition = value!({});
+    let mut depth = 1;
     if let Some(includes) = includes {
-        for include in includes.as_array().ok_or(Error::Invalid("include list"))? {
+        let includes = includes.as_array().ok_or(Error::Invalid("include list"))?;
+        if includes.len() > MAX_MODULES {
+            return Err(Error::Invalid("include count"));
+        }
+        for include in includes {
             let include = include.as_str().ok_or(Error::Invalid("include path"))?;
             let relative = full
                 .parent()
@@ -234,12 +568,16 @@ fn source(
                 .strip_prefix(root)
                 .map_err(|_| Error::Invalid("module root"))?
                 .join(include);
-            merge(&mut result, source(root, &relative, stack, sources)?)?;
+            let module = source(root, &relative, stack, sources, cache)?;
+            depth = depth.max(1 + module.depth);
+            merge(&mut definition, module.definition)?;
         }
     }
-    merge(&mut result, value)?;
+    merge(&mut definition, value)?;
     stack.remove(&full);
-    Ok(result)
+    let module = Module { definition, depth };
+    cache.insert(full, module.clone());
+    Ok(module)
 }
 fn registry(root: &Path) -> Result<BTreeMap<String, (Extension, String)>, Error> {
     let mut registry = BTreeMap::new();
@@ -391,9 +729,13 @@ fn tool(path: &Path, args: &[String], directory: &Path) -> Result<(), Error> {
 }
 /// Embed a canonical definition behind the existing WIT data interface.
 pub fn embed_definition(input: &Path, out: &Path) -> Result<(), Error> {
-    let value = json::parse(&read(input, MAX_PAYLOAD)?)?;
+    let bytes = read(input, MAX_DEFINITION_BYTES)?;
+    let value = json::parse_bounded(&bytes, MAX_DEFINITION_BYTES)?;
     no_remote_or_secrets(&value)?;
     let canonical = json::canonical(&value)?;
+    if canonical.len() > MAX_DEFINITION_BYTES {
+        return Err(Error::Invalid("definition size"));
+    }
     std::fs::write(out, data_component(&canonical, &canonical))?;
     Ok(())
 }
@@ -449,12 +791,11 @@ pub async fn compile(
         ),
         &mut BTreeSet::new(),
         &mut sources,
-    )?;
+        &mut BTreeMap::new(),
+    )?
+    .definition;
     no_remote_or_secrets(&definition)?;
-    schema(
-        &value!({"type":"object","required":["schema_version","application_id","version","capabilities"],"additionalProperties":false,"properties":{"schema_version":{"const":"1.0"},"application_id":{"type":"string","minLength":1,"maxLength":128},"version":{"type":"string","minLength":1},"capabilities":{"type":"object","minProperties":1},"exports":{"type":"object"},"schemas":{"type":"object"},"ui":{"type":"object"},"policies":{"type":"object"},"dependencies":{"type":"object"},"triggers":{"type":"object"},"tests":{"type":"object"}}}),
-        Some(&definition),
-    )?;
+    validate_application(&definition)?;
     let caps = definition["capabilities"]
         .as_object()
         .ok_or(Error::Invalid("capabilities"))?;
@@ -479,6 +820,22 @@ pub async fn compile(
             return Err(Error::Incompatible);
         }
         schema(&extension.definition_schema, Some(&cap))?;
+        let grants = if let Some(permissions) = cap.get("permissions") {
+            let declared: Vec<String> = serde_json::from_value(permissions.clone())?;
+            let count = declared.len();
+            let grants: BTreeSet<_> = declared.into_iter().collect();
+            if grants.len() != count {
+                return Err(Error::Invalid("duplicate capability permission"));
+            }
+            cap["permissions"] = serde_json::to_value(&grants)?;
+            grants
+        } else {
+            extension.permissions.clone()
+        };
+        if !grants.is_subset(&extension.permissions) {
+            return Err(Error::Invalid("permission exceeds registered ceiling"));
+        }
+        check_binding_permissions(extension, &grants, &registry)?;
         let mut authored_cap = cap.clone();
         if let Some(lowering) = &extension.lowering {
             if lowering.world != ABI {
@@ -486,8 +843,9 @@ pub async fn compile(
             }
             let bytes = artifact(&registry_path, lowering)?;
             let input = json::canonical(&cap)?;
-            let first = sandbox::lower(&bytes, input.clone()).await?;
-            let second = sandbox::lower(&bytes, input).await?;
+            let lowerer = sandbox::Lowerer::new(&bytes)?;
+            let first = lowerer.lower(input.clone()).await?;
+            let second = lowerer.lower(input).await?;
             if first != second {
                 return Err(Error::Lowering);
             }
@@ -497,14 +855,6 @@ pub async fn compile(
             }
             schema(&extension.definition_schema, Some(&cap))?;
         }
-        let grants: BTreeSet<String> = match authored_cap.get("permissions") {
-            Some(v) => serde_json::from_value(v.clone())?,
-            None => extension.permissions.clone(),
-        };
-        if !grants.is_subset(&extension.permissions) {
-            return Err(Error::Invalid("permission exceeds registered ceiling"));
-        }
-        check_binding_permissions(extension, &grants, &registry)?;
         let contract = |key: &str, fallback: &Value| -> Result<Value, Error> {
             if !extension.derived_contracts {
                 return Ok(fallback.clone());
@@ -587,7 +937,7 @@ pub async fn compile(
     let mut lowered_definition = definition;
     lowered_definition["capabilities"] = Value::Object(lowered_caps);
     let lowered = json::canonical(&lowered_definition)?;
-    if canonical.len() > MAX_PAYLOAD || lowered.len() > MAX_PAYLOAD {
+    if canonical.len() > MAX_DEFINITION_BYTES || lowered.len() > MAX_DEFINITION_BYTES {
         return Err(Error::Invalid("definition size"));
     }
     std::fs::create_dir_all(work)?;

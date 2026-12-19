@@ -46,7 +46,7 @@ impl ToolRequest {
             || self.prompt.trim().is_empty()
             || self.prompt.len() > 32768
             || !(1..=32768).contains(&self.max_output_tokens)
-            || self.tools.is_empty()
+            || self.tools.is_empty() && self.continuation.is_some()
             || self.tools.len() > 8
             || self.tools.iter().any(|name| identifier(name).is_err())
             || self.results.len() > 4
@@ -286,6 +286,16 @@ mod tests {
                 .validate(&scope(), &request, 99)
                 .is_ok()
         );
+        let mut without_tools = request.clone();
+        without_tools.tools.clear();
+        assert!(without_tools.validate().is_ok());
+        assert!(
+            reply(result.clone())
+                .validate(&scope(), &without_tools, 99)
+                .is_err()
+        );
+        without_tools.continuation = Some(result.continuation.clone());
+        assert_eq!(without_tools.validate(), Err(ModelError::InvalidRequest));
         assert!(
             reply(result.clone())
                 .validate(&scope(), &request, 100)

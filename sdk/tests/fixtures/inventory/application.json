@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "application_id": "inventory",
+  "version": "0.1.0",
+  "exports": { "stock": {} },
+  "capabilities": {
+    "stock": {
+      "kind": "fastgentic.sor@1",
+      "permissions": ["fs:sql", "invoke:warehouse", "sql:stock"],
+      "config": {
+        "provider_route": "warehouse",
+        "schema_version": 1,
+        "entities": {
+          "item": {
+            "key": "sku",
+            "fields": {
+              "sku": "text",
+              "quantity": "integer",
+              "tenant": "text",
+              "actor": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": { "sku": "text" },
+        "outputs": { "quantity": "quantity" },
+        "output_types": { "quantity": "integer" },
+        "statements": [
+          {
+            "id": "stock",
+            "entity": "item",
+            "mode": "read",
+            "parameters": [
+              ["tenant", "$tenant"],
+              ["actor", "$actor"],
+              ["sku", "sku"]
+            ],
+            "columns": ["quantity"]
+          }
+        ]
+      }
+    }
+  }
+}

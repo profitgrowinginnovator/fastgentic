@@ -1,0 +1,128 @@
+{
+  "schema_version": "1.0",
+  "application_id": "attachment-review",
+  "version": "1.0.0",
+  "capabilities": {
+    "attachment_review": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:artifacts",
+        "fs:artifacts"
+      ],
+      "config": {
+        "inputs": [
+          "message",
+          "attachment"
+        ],
+        "fields": {
+          "message": "text",
+          "attachment": "text",
+          "op": "text"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "op",
+            "value": "get"
+          },
+          {
+            "op": "call",
+            "target": "artifacts",
+            "contract": "local.artifacts@1",
+            "input": {
+              "op": "op",
+              "digest": "attachment"
+            },
+            "output": {}
+          }
+        ],
+        "outputs": {
+          "message": "message",
+          "attachment": "attachment"
+        }
+      }
+    },
+    "attachment_put": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:artifacts",
+        "fs:artifacts"
+      ],
+      "config": {
+        "inputs": [
+          "data_hex"
+        ],
+        "fields": {
+          "data_hex": "text",
+          "op": "text",
+          "digest": "text",
+          "bytes": "integer"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "op",
+            "value": "put"
+          },
+          {
+            "op": "call",
+            "target": "artifacts",
+            "contract": "local.artifacts@1",
+            "input": {
+              "op": "op",
+              "data_hex": "data_hex"
+            },
+            "output": {
+              "digest": "digest",
+              "bytes": "bytes"
+            }
+          }
+        ],
+        "outputs": {
+          "digest": "digest",
+          "bytes": "bytes"
+        }
+      }
+    }
+  },
+  "exports": {
+    "attachment_review": {
+      "protocols": []
+    },
+    "attachment_put": {
+      "protocols": []
+    }
+  },
+  "conversations": {
+    "attachment_review": {
+      "scope": "conversation:attachment_review"
+    }
+  },
+  "ui": {
+    "attachment_review": {
+      "spec": {
+        "root": "receipt",
+        "elements": {
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Attachment review",
+              "rows": [
+                {
+                  "label": "Artifact SHA-256",
+                  "value": "Awaiting verification"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "attachment"
+        }
+      ]
+    }
+  }
+}

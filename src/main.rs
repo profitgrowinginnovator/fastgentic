@@ -150,6 +150,13 @@ enum Action {
         #[arg(long)]
         project: String,
     },
+    /// Verify and atomically approve a signed application registry index.
+    ActivateApplications {
+        deployment: PathBuf,
+        candidate_index: PathBuf,
+        #[arg(long)]
+        expected_revision: u64,
+    },
     /// Operate a local release site and its durable state.
     Site {
         directory: PathBuf,

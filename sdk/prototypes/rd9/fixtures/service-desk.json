@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0",
+  "application_id": "service-desk",
+  "version": "1.0.0",
+  "capabilities": {
+    "incident": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "inputs": ["ticket"],
+        "fields": { "ticket": "text", "decision": "text" },
+        "steps": [
+          {
+            "op": "human_choice",
+            "assignee": "reviewer",
+            "independent": true,
+            "subscription": "approval",
+            "choices": ["approve", "reject"],
+            "into": "decision",
+            "timeout_ms": 180000
+          }
+        ],
+        "outputs": { "ticket": "ticket", "decision": "decision" }
+      }
+    }
+  },
+  "exports": { "incident": { "protocols": [] } },
+  "conversations": { "incident": { "scope": "conversation:incident" } },
+  "actions": {
+    "acknowledge": {
+      "capability": "incident",
+      "execution_event": {
+        "label": "Acknowledge handoff",
+        "subscription": "approval",
+        "payload": { "choice": "approve" },
+        "actor": "reviewer"
+      }
+    }
+  },
+  "ui": {
+    "incident": {
+      "spec": {
+        "root": "incident",
+        "catalogue": "fastgentic.presentation@1",
+        "elements": {
+          "incident": {
+            "type": "Card",
+            "props": {
+              "title": "INC-1048 · Checkout timeouts",
+              "description": "Payments API · EU West · Sample incident"
+            },
+            "children": ["summary", "overview", "checks", "timeline", "handoff"]
+          },
+          "summary": {
+            "type": "Stack",
+            "props": { "gap": "compact" },
+            "children": ["status", "impact"]
+          },
+          "status": {
+            "type": "StatusBadge",
+            "props": { "label": "SEV-2 · Monitoring", "tone": "warning" }
+          },
+          "impact": {
+            "type": "Answer",
+            "props": { "text": "Some customers could not complete card checkout for 22 minutes. Traffic has recovered and there is no evidence of duplicate charges." }
+          },
+          "overview": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Current position",
+              "rows": [
+                { "label": "Current error rate", "value": "0.2% · below the 1% alert threshold" },
+                { "label": "Incident lead", "value": "Sam Rivera" },
+                { "label": "Next update", "value": "11:30 UTC" }
+              ]
+            }
+          },
+          "checks": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next shift",
+              "rows": [
+                { "label": "Monitor", "value": "Keep checkout errors below 1% through 11:30 UTC." },
+                { "label": "Escalate", "value": "Page Payments On-Call if errors exceed 1% for five minutes." },
+                { "label": "Verify", "value": "Compare provider confirmations with the retry queue before closing." }
+              ]
+            }
+          },
+          "timeline": {
+            "type": "Accordion",
+            "props": { "title": "Recovery timeline" },
+            "children": ["events"]
+          },
+          "events": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Incident events (UTC)",
+              "rows": [
+                { "label": "10:42", "value": "Card checkout errors crossed the alert threshold." },
+                { "label": "10:54", "value": "Traffic moved to the backup payments provider." },
+                { "label": "11:04", "value": "Checkout errors returned to baseline. Monitoring started." }
+              ]
+            }
+          },
+          "handoff": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Handoff",
+              "rows": [{ "label": "Incoming shift", "value": "Awaiting acknowledgement" }]
+            },
+            "children": ["acknowledge"]
+          },
+          "acknowledge": {
+            "type": "ActionButton",
+            "props": { "actionId": "acknowledge" },
+            "on": { "press": { "action": "acknowledge" } }
+          }
+        }
+      },
+      "text_bindings": [
+        { "target": "/elements/handoff/props/rows/0/value", "output": "decision" }
+      ]
+    }
+  }
+}

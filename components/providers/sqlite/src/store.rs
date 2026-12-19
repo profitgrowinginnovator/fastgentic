@@ -12,6 +12,8 @@ fn database_error(_: rusqlite::Error) -> ErrorCode {
     ErrorCode::Unavailable
 }
 impl lifecycle::Transaction for rusqlite::Transaction<'_> {
+    const CONVERSATION: &'static str = "json_extract(record,'$.conversation')";
+    const OUTBOX_EXECUTION: &'static str = "json_extract(payload,'$.execution')";
     const READY_SQL: &'static str = "SELECT id FROM executions WHERE tenant=$1 AND (status='Runnable' OR (status='Running' AND CAST(record ->> 'lease_until' AS BIGINT)<=$2)) ORDER BY rowid LIMIT $3";
     fn run(&mut self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>> {
         let params = params
@@ -98,6 +100,16 @@ pub fn execute(ctx: &Context, request: Request) -> Result<Response> {
 
 // A signed adapter may cancel an owned child of its own submission route. This
 // path never accepts an owner from the wire or grants general store management.
+#[cfg(feature = "execution-history")]
+pub(super) fn history_transitions(
+    tx: &mut rusqlite::Transaction<'_>,
+    tenant: &str,
+    execution: &str,
+    after: Option<String>,
+) -> Result<fastgentic_contracts::execution::TransitionPage> {
+    lifecycle::transitions(tx, tenant, execution, after)
+}
+
 #[cfg(feature = "execution-history")]
 pub fn cancel_child(ctx: &Context, input: &[u8]) -> Result<Vec<u8>> {
     use fastgentic_contracts::execution::Status;

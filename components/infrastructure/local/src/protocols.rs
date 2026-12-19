@@ -8,6 +8,8 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 #[serde(deny_unknown_fields)]
 struct Listener {
     listen: SocketAddr,
+    #[serde(default)]
+    supervision: Option<u16>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -24,6 +26,8 @@ struct Target {
     task_grants: Option<Vec<String>>,
     task_lookup: Option<TaskLookup>,
     discovery: Option<Discovery>,
+    #[serde(default)]
+    ag_ui_state_fields: std::collections::BTreeSet<String>,
 }
 
 #[derive(Deserialize)]
@@ -217,25 +221,9 @@ async fn get_task(ctx: &Context, b: &Target, params: &Value) -> Result<Value, (i
     {
         return Err((-32001, "Task not found"));
     }
-    let request = json!({"op":"observe_child","execution":task,"child":{
-        "target":b.target,"contract":b.contract,"parent_route":lookup.parent_route
-    }});
-    // Project through the WAC-composed provider under the authenticated caller.
-    // The lookup worker has a read-only history mount and holds its directory lock.
-    let mut observer = ctx.clone();
-    observer.capability = "execution-store".into();
-    if !observer.scopes.iter().any(|s| s == "fs:history") {
-        return Err((-32603, "Task observation unavailable"));
-    }
-    let result = state::step(observer, request.to_string().into_bytes(), None).await;
-    let data = match result {
-        StepResult::Completed(bytes) => serde_json::from_slice::<Value>(&bytes),
-        StepResult::Failed(f) if matches!(f.code, ErrorCode::Denied) => {
-            return Err((-32001, "Task not found"));
-        }
-        _ => return Err((-32603, "Task lookup unavailable")),
-    }
-    .map_err(|_| (-32603, "Invalid observation"))?;
+    let data =
+        crate::durable_tasks::observe(ctx, task, &b.target, &b.contract, &lookup.parent_route)
+            .await?;
     let invalid = (-32603, "Invalid observation");
     let parent = id(&data["parent"]).ok_or(invalid)?;
     if data["execution"] != task {
@@ -283,27 +271,16 @@ async fn cancel_task(
     {
         return Err((-32001, "Task not found"));
     }
-    let request = json!({"execution":task,"parent_route":lookup.parent_route,"target":binding.target,"contract":binding.contract});
-    let mut control = ctx.clone();
-    control.capability = "execution-store".into();
-    match state::step(control, request.to_string().into_bytes(), None).await {
-        StepResult::Completed(bytes) => {
-            let receipt: Value = serde_json::from_slice(&bytes)
-                .map_err(|_| (-32603, "Invalid cancellation receipt"))?;
-            let parent = id(&receipt["parent"]).ok_or((-32603, "Invalid cancellation receipt"))?;
-            if receipt["execution"] != task || receipt["status"] != "cancelled" {
-                return Err((-32603, "Invalid cancellation receipt"));
-            }
-            Ok(json!({"id":task,"contextId":parent,"status":{"state":"TASK_STATE_CANCELED"}}))
-        }
-        StepResult::Failed(f) if matches!(f.code, ErrorCode::Denied) => {
-            Err((-32001, "Task not found"))
-        }
-        StepResult::Failed(f) if matches!(f.code, ErrorCode::Conflict) => {
-            Err((-32002, "Task cannot be cancelled"))
-        }
-        _ => Err((-32603, "Task cancellation unavailable")),
-    }
+    let receipt = crate::durable_tasks::cancel(
+        ctx,
+        task,
+        &binding.target,
+        &binding.contract,
+        &lookup.parent_route,
+    )
+    .await?;
+    let parent = id(&receipt["parent"]).ok_or((-32603, "Invalid cancellation receipt"))?;
+    Ok(json!({"id":task,"contextId":parent,"status":{"state":"TASK_STATE_CANCELED"}}))
 }
 
 async fn a2a(
@@ -406,6 +383,12 @@ async fn ag_ui(
                 stream,
                 json!({"type":"TEXT_MESSAGE_END","messageId":message}),
             )?;
+            if v["forwardedProps"]["fastgenticStateSnapshots"] == true
+                && !b.ag_ui_state_fields.is_empty()
+                && let Some(state) = ag_ui_state(&value, &b.ag_ui_state_fields)
+            {
+                sse(stream, json!({"type":"STATE_SNAPSHOT","snapshot":state}))?;
+            }
             sse(
                 stream,
                 json!({"type":"RUN_FINISHED","threadId":thread,"runId":run}),
@@ -417,8 +400,41 @@ async fn ag_ui(
         ),
     }
 }
+fn ag_ui_state(result: &Value, fields: &std::collections::BTreeSet<String>) -> Option<Value> {
+    if fields.len() > 32 {
+        return None;
+    }
+    let data = result.as_object()?;
+    let mut snapshot = serde_json::Map::new();
+    for field in fields {
+        if field.is_empty()
+            || field.len() > 64
+            || !field
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+            || matches!(field.as_str(), "__proto__" | "prototype" | "constructor")
+        {
+            return None;
+        }
+        let value = data.get(field)?;
+        if !(value.is_null()
+            || value.is_number()
+            || value.is_boolean()
+            || value.as_str().is_some_and(|text| text.len() <= 2048))
+        {
+            return None;
+        }
+        snapshot.insert(field.clone(), value.clone());
+    }
+    let snapshot = Value::Object(snapshot);
+    (snapshot.to_string().len() <= 8192).then_some(snapshot)
+}
+
 pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
-    let Listener { listen } = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
+    let Listener {
+        listen,
+        supervision,
+    } = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     if !listen.ip().is_loopback() || !ctx.scopes.contains(&format!("tcp:listen:{listen}")) {
         return Err(ErrorCode::Denied);
     }
@@ -437,7 +453,34 @@ pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, Erro
         serde_json::from_value(profile.clone()).map_err(|_| ErrorCode::Incompatible)?;
     let rpc = ctx.capability == "a2a";
     let listener = TcpListener::bind(listen).map_err(|_| ErrorCode::Unavailable)?;
-    let (mut stream, _) = listener.accept().map_err(|_| ErrorCode::Unavailable)?;
+    let mut stream = if let Some(window) = supervision {
+        if !ctx.scopes.iter().any(|s| s == "protocol:supervise") || !matches!(window, 250 | 3000) {
+            return Err(ErrorCode::Denied);
+        }
+        listener
+            .set_nonblocking(true)
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let started = std::time::Instant::now();
+        loop {
+            if started.elapsed().as_millis() >= u128::from(window) {
+                return Ok(StepResult::Completed(b"null".to_vec()));
+            }
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    stream
+                        .set_nonblocking(false)
+                        .map_err(|_| ErrorCode::Unavailable)?;
+                    break stream;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    wasip3::clocks::monotonic_clock::wait_for(50_000_000).await;
+                }
+                Err(_) => return Err(ErrorCode::Unavailable),
+            }
+        }
+    } else {
+        listener.accept().map_err(|_| ErrorCode::Unavailable)?.0
+    };
     let request = transport::receive_on(
         &mut stream,
         &ctx,

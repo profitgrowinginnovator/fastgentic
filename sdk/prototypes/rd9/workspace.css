@@ -1,0 +1,42 @@
+body { margin: 0; }
+.preview { --fg-webchat-height: calc(100dvh - 4.4rem); min-height: 100dvh; }
+@media (max-width: 850px) { .preview { --fg-webchat-height: calc(100dvh - 5.8rem); } }
+.visually-hidden, .layout-control input {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.preview-bar {
+  padding: 0.7rem clamp(0.75rem, 2.5vw, 2rem); display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 0.6rem 1rem;
+}
+.preview-title { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.65rem; }
+.preview-title strong { font-size: 0.875rem; }
+.preview-title span { color: var(--muted); font-size: 0.75rem; }
+.preview-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.8125rem; }
+.host-control { position: relative; }
+.host-control::after {
+  content: ""; position: absolute; inset: 0.8rem 0.75rem auto auto;
+  width: 0.36rem; height: 0.36rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); pointer-events: none;
+}
+.host-control select {
+  appearance: none; min-height: 2.2rem; padding: 0.35rem 1.7rem 0.35rem 0.65rem;
+  border-radius: 0.55rem; border: 1px solid var(--line); background: var(--panel);
+  color: var(--ink); font-weight: 650; cursor: pointer;
+}
+.layout-control {
+  display: flex; min-width: 0; margin: 0; padding: 0.17rem; gap: 0.1rem;
+  border: 1px solid var(--line); border-radius: 0.6rem;
+}
+.layout-control span { display: block; padding: 0.24rem 0.58rem; border-radius: 0.38rem; color: var(--muted); cursor: pointer; }
+.layout-control input:checked + span { background: var(--panel); color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px #0001; }
+.layout-control input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.theme-control {
+  width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border: 1px solid var(--line);
+  border-radius: 0.55rem; color: var(--ink); background: var(--panel);
+}
+.theme-control span { width: 0.95rem; height: 0.95rem; border-radius: 50%; background: currentColor; position: relative; }
+.theme-control[aria-pressed="false"] span::after {
+  content: ""; position: absolute; left: 0.29rem; top: -0.16rem;
+  width: 0.85rem; height: 0.85rem; background: var(--panel); border-radius: 50%;
+}

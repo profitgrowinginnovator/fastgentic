@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 bytes.workspace = true
+futures-util.workspace = true
 hex.workspace = true
 http-body-util.workspace = true
 hyper = { workspace = true, features = ["server"] }
@@ -14,6 +15,7 @@ hyper-util.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
+fastgentic-host = { path = "../host" }
 tokio = { workspace = true, features = ["net", "process", "signal"] }
 
 [features]
@@ -35,3 +37,6 @@ optional = true
 name = "fastgentic-cloud-job"
 path = "src/cloud_job.rs"
 required-features = ["cloud-jobs"]
+
+[dev-dependencies]
+serde.workspace = true

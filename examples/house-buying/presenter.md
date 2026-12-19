@@ -1,4 +1,8 @@
-# Presenter scenes
+# House Buying walkthrough
+
+For a new walkthrough use the [signed workspace](portfolio/README.md#open-in-the-shared-webchat). The following checklist applies only to previously prepared compatibility sessions.
+
+## Retained session checks
 
 Budget five to eight minutes for the walkthrough of a prepared session. Full cold preparation and exhaustive browser qualification take longer; do not describe them as an eight-minute transaction benchmark. Open the independent workspaces and operator explorer before the presentation. All people, documents and financial events are synthetic.
 
@@ -11,5 +15,3 @@ Budget five to eight minutes for the walkthrough of a prepared session. Full col
 7. **5:45–7:00 — Finish and inspect.** Exchange, advance the labelled demo completion day, confirm simulated completion, authorised key release, then simulated registration. Show the authoritative receipts and lifecycle ordering. Inspect signature verification, execution-pinned application digest and downloaded canonical JSON.
 
 Pause whenever a real model, worker or service needs longer. Do not narrate future steps as already complete. Use the manual workspace if a valid alternative decision diverges from autoplay. The independent invoice/network inspector and manifest examples demonstrate that these tools are generic.
-
-The unattended tour is `start.mjs NEW_DIRECTORY --autoplay --headless`; it uses the real authenticated browser journey and reports failures. A presenter can use headful autoplay and pause at decisions. No prerecorded video or synthetic telemetry substitutes for the running system. Text MCP and independent A2A clients are the portable interoperability path; no Muse account is required, and named assistant compatibility is claimed only where separately qualified.

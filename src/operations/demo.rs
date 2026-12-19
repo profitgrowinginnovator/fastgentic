@@ -1,5 +1,6 @@
 //! Immutable GitHub snapshots, authenticated publications and isolated native demo sessions.
 //! No repository-controlled shell commands or archive extraction.
+mod protocol;
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use clap::Subcommand;
@@ -1549,6 +1550,7 @@ struct Launch {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 enum NativeConfig {
+    ProtocolReceiver(protocol::Receiver),
     Ollama {
         models: Vec<String>,
     },
@@ -1584,6 +1586,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
         .get(&launch.service)
         .ok_or("missing allocated service port")?;
     match config {
+        NativeConfig::ProtocolReceiver(receiver) => protocol::serve(&launch, port, receiver).await,
         NativeConfig::Ollama { models } => {
             if models.is_empty()
                 || !models
@@ -1677,7 +1680,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
             let workspace = launch.session.join("workspace");
             let profile = workspace.join(safe_path(&profile)?);
             let web = workspace.join(safe_path(&web)?);
-            let lib = launch.assets.join(safe_path(&libexec)?);
+            safe_path(&libexec)?;
             let principals = principals
                 .map(|path| safe_path(&path).map(|path| workspace.join(path)))
                 .transpose()?;
@@ -1708,7 +1711,6 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 fs::remove_file(&token)?;
             }
             let serve = super::sdk_server::serve(
-                &lib,
                 &profile,
                 port,
                 &token,
@@ -1764,7 +1766,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
         } => {
             let profile = launch.assets.join(safe_path(&profile)?);
             let web = launch.assets.join(safe_path(&web)?);
-            let lib = launch.assets.join(safe_path(&libexec)?);
+            safe_path(&libexec)?;
             let state = launch.session.join(format!("{}-state", launch.service));
             let credentials = launch.session.join("credentials");
             private_dir(&credentials)?;
@@ -1774,15 +1776,8 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
             if token.try_exists()? {
                 fs::remove_file(&token)?;
             }
-            let serve = super::sdk_server::serve(
-                &lib,
-                &profile,
-                port,
-                &token,
-                Some(&web),
-                Some(&state),
-                None,
-            );
+            let serve =
+                super::sdk_server::serve(&profile, port, &token, Some(&web), Some(&state), None);
             let ready = async {
                 let client = reqwest::Client::builder()
                     .timeout(Duration::from_secs(2))

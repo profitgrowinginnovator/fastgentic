@@ -47,25 +47,9 @@ fastgentic demo run travel
 
 ### Buy a house
 
-Play the buyer, seller, either conveyancer or estate agent in a fictional £625,000 transaction. Negotiate the price, review a contract, ask for missing documents, research cited advice and work through the approvals that lead to keys and registration.
+Open the signed House Buying workspace to follow a fictional sale. The case view shows progress, next steps and shared documents. Professionals can browse their assigned matters. Each perspective uses the same webchat and its own authenticated session.
 
-This is the full website experience: independent roles, real local AI, tracked DOCX review and signed handoffs between firms. Use separate browser profiles to experience each participant's perspective. Completion and registration are simulated; no money or property moves.
-
-Install **Ollama 0.40.21**, allow **16 GB RAM and at least 8 GB free disk**, and give the first preparation time to download about **3.4 GB** of model assets plus the runtime. It shows download sizes and model licences before asking for consent. Verified embedding downloads are shared with the travel demo.
-
-```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/house-buying/demo.json
-fastgentic demo run house-buying
-```
-
-Find your session and read a role credential privately:
-
-```sh
-fastgentic demo sessions house-buying
-fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show
-```
-
-[Roles, document samples and the house-buying walkthrough](examples/house-buying/README.md). For a guided presentation, see the [presenter walkthrough](examples/house-buying/presenter.md). The complete transaction takes longer than a short tour; optional full browser autoplay uses the [source-development setup](docs/demos/source-development.md).
+The [local House Buying workspace setup](examples/house-buying/portfolio/README.md#open-in-the-shared-webchat) uses a prepared signed SDK profile. See the [RD‑14 qualification record](docs/evidence/PR-RD-14.md) for the workflows verified on this path and those still in migration.
 
 ### Look inside an execution
 
