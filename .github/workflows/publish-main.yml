@@ -20,13 +20,15 @@ on:
         default: false
   push:
     branches: [main]
-    # The root manifest carries the version for automatic publication.
+    # A reviewed retry after a repair must leave the qualified manifest intact.
     paths:
       - "Cargo.toml"
+      - ".github/release-retry"
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
     paths:
       - ".github/workflows/publish-main.yml"
+      - ".github/release-retry"
       - "scripts/distribution/**"
       - "scripts/binstall/engine-pins.json"
       - "scripts/pr13/release.py"

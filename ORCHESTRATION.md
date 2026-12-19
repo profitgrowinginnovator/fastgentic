@@ -101,3 +101,15 @@ Routine implementation, in-scope replacement cleanup, tests, approved branch pus
 Before acceptance, an independent reviewer checks the exact head against [AGENTS.md](AGENTS.md) and the applicable brief. Keep separate review dimensions (architecture, security, correctness, visual quality, performance, simplicity). Require real screenshots and accessibility for UI changes; check the shared catalogue renders composition without app-specific code. Preserve human design review where specified. Never use an aggregate score to offset a failed security, durable execution or required design gate.
 
 Dashboard or tracker should expose: task/dependency state; owner and last activity; branch/PR and exact head; CI/checks; review findings; blockers; resource usage; before/after code metrics; screenshots/evidence; required owner decision. Use the orchestrator's existing UI or tracker, not a new Fastgentic dashboard. Give the owner a concise summary when each milestone is accepted. Raise exceptional blockers and required decisions as they arise.
+
+## Retrying publication after a source repair
+
+For an unchanged commit, rerun failed jobs in the original Actions run.
+If a repair changed the source after a failed release, the old run still
+builds its original commit. For an unpublished version, update
+`.github/release-retry` in a reviewed PR with the version, failed main run
+and repair commit. A change to this path on main starts the complete
+publisher. The file records the reason for the retry. Its contents never
+select code, artifacts, version or approvals. Only change it to request a
+release. The root manifest remains the version authority and is a pinned
+engine input. Keep the normal manifest trigger for new versions.
