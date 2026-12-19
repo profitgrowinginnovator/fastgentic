@@ -1,18 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FastgenticClient, FastgenticError, type ClientOptions, type Execution } from "@fastgentic/client";
+import type { PresentationSource } from "./presentation-sources.js";
 import { FastgenticSignedPresentation, updateSignedPresentation } from "./presentation.js";
 
 type Message = { text: string; attachment?: { reference: string; name: string } };
 type Page = Awaited<ReturnType<FastgenticClient["conversation"]>>;
 type Presentation = Awaited<ReturnType<FastgenticClient["presentation"]>>;
 
-export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccessToken" | "allowLocalHttp"> & {
+export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccessToken" | "allowLocalHttp" | "fetch"> & {
   /** Change when the principal or effective authority changes. */
   sessionKey: string;
   thread: { id: string; title: string; alias: string; applicationDigest: string };
   encodeTurn: (message: Message) => unknown;
+  /** Observe the structured task without fetching messages or composing turns. */
+  actionsOnly?: boolean;
   readMessage?: (input: unknown) => string | undefined;
   readReply?: (output: unknown) => string | undefined;
+  /** Resolve authorized data slots for the current execution and revision. */
+  advanceAfterAction?: boolean;
+  /** Drive bounded, revision-checked steps after the gateway accepts a turn. */
+  advanceAfterTurn?: boolean;
+  presentationSources?: (execution: string, revision: number, outputJson: string | null) => ReadonlyMap<string, PresentationSource> | undefined;
+  documentSubmission?: { caseId: string; requestId: string };
   attachment?: (file: File, signal: AbortSignal) => Promise<{ reference: string; name: string }>;
   theme?: "light" | "dark" | "system";
   accent?: "indigo" | "teal";
@@ -38,18 +47,18 @@ function textMessage(raw: string | null, decode?: FastgenticWebchatProps["readMe
 
 export function FastgenticWebchat(props: FastgenticWebchatProps) {
   return <WebchatSession key={JSON.stringify([props.endpoint, props.sessionKey, props.thread.id,
-    props.thread.alias, props.thread.applicationDigest])} {...props} />;
+    props.thread.alias, props.thread.applicationDigest, props.actionsOnly])} {...props} />;
 }
 
 function WebchatSession({
-  endpoint, getAccessToken, allowLocalHttp, thread, encodeTurn, readMessage, readReply, attachment,
-  layout = "full", theme = "system", accent = "indigo",
+  endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
+  actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
   const client = useMemo(() => new FastgenticClient({
-    endpoint, allowLocalHttp, getAccessToken: () => token.current(),
-  }), [endpoint, allowLocalHttp]);
+    endpoint, allowLocalHttp, fetch, getAccessToken: () => token.current(),
+  }), [endpoint, allowLocalHttp, fetch]);
   const [lifetime, setLifetime] = useState<AbortController | null>(null);
   const [history, setHistory] = useState<{ after: string | null; page: Page }>();
   const [earlier, setEarlier] = useState<{
@@ -60,8 +69,11 @@ function WebchatSession({
   const page = history?.after === after ? history.page : undefined;
   const [previous, setPrevious] = useState<(string | null)[]>([]);
   const [selected, setSelected] = useState(thread.id);
+  const submission = selected === thread.id ? documentSubmission : undefined;
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<Message["attachment"]>();
+  const [submissionFile, setSubmissionFile] = useState<File>();
+  const [submittedName, setSubmittedName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
   const [pending, setPending] = useState<{ key: string; input: unknown; message: Message }>();
@@ -113,7 +125,7 @@ function WebchatSession({
       });
     };
     setView(previous => previous.execution === selected ? previous : { execution: selected });
-    void client.conversationMessage(thread.id, selected + ":input", controller.signal)
+    if (!actionsOnly) void client.conversationMessage(thread.id, selected + ":input", controller.signal)
       .then(raw => update({ input: textMessage(raw, readMessage) }))
       .catch(() => {});
     void (async () => {
@@ -129,10 +141,10 @@ function WebchatSession({
       }
     })();
     return () => controller.abort();
-  }, [client, thread.id, thread.applicationDigest, selected, readMessage, readVersion]);
+  }, [client, thread.id, thread.applicationDigest, selected, readMessage, readVersion, actionsOnly]);
 
   useEffect(() => {
-    if (!page) return;
+    if (actionsOnly || !page) return;
     const index = page.turns.findIndex(turn => turn.execution === selected);
     if (index < 1) return;
     const controller = new AbortController();
@@ -152,7 +164,7 @@ function WebchatSession({
       }
     })();
     return () => controller.abort();
-  }, [client, page, selected, thread.id, readMessage, readReply]);
+  }, [client, page, selected, thread.id, readMessage, readReply, actionsOnly]);
 
   async function send() {
     if (!lifetime || lifetime.signal.aborted || activeCommand.current || uploading ||
@@ -182,6 +194,19 @@ function WebchatSession({
       setAfter(null);
       setPrevious([]);
       refresh();
+      if (advanceAfterTurn) {
+        let current = result;
+        try {
+          for (let step = 0; step < 8 && current.status === "runnable"; step++)
+            current = await client.resume(current.execution, lifetime.signal, current.revision);
+        } catch {
+          // The message is already accepted. Never offer to submit it again.
+          if (!lifetime.signal.aborted)
+            setMessageError("Message received. Check the conversation before resuming.");
+        } finally {
+          if (!lifetime.signal.aborted) refresh();
+        }
+      }
     } catch (error) {
       if (!lifetime.signal.aborted) {
         const rejected = !attempted || (!pending && error instanceof FastgenticError &&
@@ -208,6 +233,25 @@ function WebchatSession({
     } catch {
       if (!lifetime.signal.aborted) setMessageError("Attachment could not be added.");
     } finally {
+      if (!lifetime.signal.aborted) setUploading(false);
+    }
+  }
+
+  async function submitDocument() {
+    if (!submission || !submissionFile || !lifetime || activeCommand.current) return;
+    activeCommand.current = true;
+    setUploading(true);
+    setMessageError("");
+    try {
+      await client.submitArtifact(submission, submissionFile, lifetime.signal);
+      if (!lifetime.signal.aborted) {
+        setSubmittedName(submissionFile.name);
+        setSubmissionFile(undefined);
+      }
+    } catch {
+      if (!lifetime.signal.aborted) setMessageError("The document could not be submitted. Check the file and try again.");
+    } finally {
+      activeCommand.current = false;
       if (!lifetime.signal.aborted) setUploading(false);
     }
   }
@@ -295,11 +339,17 @@ function WebchatSession({
             <div className="turn assistant-turn">
               {hasPresentation && <FastgenticSignedPresentation theme={theme} accent={accent}
                 spec={presentation.spec} patches={presentation.patches} actions={actions}
+                sources={state ? presentationSources?.(state.execution, state.revision, state.output_json) : undefined}
                 conversation={{ client, id: thread.id, applicationDigest: thread.applicationDigest, sessionGeneration: thread.id }}
                 onAction={async (reference, text) => {
                   if (!lifetime || lifetime.signal.aborted) throw new Error("Session ended");
                   try {
-                    await client.performPresentationAction(selected, reference, lifetime.signal, text);
+                    let result = await client.performPresentationAction(selected, reference, lifetime.signal, text);
+                    if (advanceAfterAction) {
+                      for (let step = 0; step < 8 && result.status === "runnable"; step++)
+                        result = await client.resume(selected, lifetime.signal, result.revision);
+                      if (result.status === "failed") throw new Error("Action did not complete");
+                    }
                   } finally {
                     if (!lifetime.signal.aborted) refresh();
                   }
@@ -311,21 +361,37 @@ function WebchatSession({
             {disconnected && <button className="secondary" type="button" onClick={refresh}>Reconnect</button>}
           </div>
         </div>
-        <footer className="composer-footer">
+        {!actionsOnly && <footer className="composer-footer">
           <div className="composer-area">
             {messageError && <p role="alert" className="connection-notice">{messageError}</p>}
             {uploading && <p role="status" className="connection-notice">Uploading attachment…</p>}
             <form className="composer" aria-label="Message composer" onSubmit={event => { event.preventDefault(); void send(); }}>
-              {attachment && <input ref={fileInput} type="file" hidden onChange={event => {
+              {(attachment || submission) && <input ref={fileInput} type="file" hidden
+                accept={submission ? ".pmd" : undefined} onChange={event => {
                 const file = event.currentTarget.files?.[0];
-                if (file) void attach(file);
+                if (file && submission) {
+                  setSubmissionFile(file);
+                  setMessageError("");
+                } else if (file) {
+                  void attach(file);
+                }
                 event.currentTarget.value = "";
               }} />}
               {attached && <div className="attachment-preview"><span>{attached.name}</span>
                 <button type="button" disabled={!!pending} onClick={() => setAttached(undefined)}>Remove file</button></div>}
-              <div className="composer-row" data-attachment={!!attachment}>
-                {attachment && <button className="composer-icon attach" type="button" title="Attach file" aria-label="Attach file"
-                  disabled={uploading || !!pending} onClick={() => fileInput.current?.click()}><span className="clip-icon" aria-hidden="true" /></button>}
+              {submittedName && <p role="status" className="connection-notice">Document submitted: {submittedName}</p>}
+              {submissionFile && submission && <div className="attachment-preview submission-preview">
+                <span>{submissionFile.name}</span>
+                <button type="button" disabled={uploading} onClick={() => setSubmissionFile(undefined)}>Remove file</button>
+                <button type="button" className="submit-document" disabled={uploading || sending || !!pending} onClick={() => void submitDocument()}>
+                  Submit document
+                </button>
+              </div>}
+              <div className="composer-row" data-attachment={!!attachment || !!submission}>
+                {(attachment || submission) && <button className="composer-icon attach" type="button"
+                  title={submission ? "Choose requested PMD document" : "Attach file"}
+                  aria-label={submission ? "Choose requested PMD document" : "Attach file"}
+                  disabled={uploading || !!pending || (!!submission && !!submittedName)} onClick={() => fileInput.current?.click()}><span className="clip-icon" aria-hidden="true" /></button>}
                 <textarea aria-label="Message" placeholder="Ask a follow-up…" rows={1} maxLength={4096} value={draft}
                   disabled={!!pending} onChange={event => setDraft(event.target.value)}
                   onKeyDown={event => {
@@ -339,7 +405,7 @@ function WebchatSession({
               </div>
             </form>
           </div>
-        </footer>
+        </footer>}
       </section>
       <aside className="context" data-open={detailsOpen} aria-label="Workspace details">
         <h2>Workspace details</h2>

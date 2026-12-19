@@ -140,6 +140,7 @@ struct Inner {
     compiled: RwLock<BTreeMap<String, Component>>,
     limits: Limits,
     resources: Admission,
+    infrastructure_fuel: BTreeMap<String, u64>,
 }
 #[derive(Clone)]
 pub struct Kernel(Arc<Inner>);
@@ -219,6 +220,22 @@ impl Kernel {
         limits: Limits,
         policy: ResourcePolicy,
     ) -> Result<Self, wasmtime::Error> {
+        Self::with_infrastructure_fuel(roots, limits, policy, BTreeMap::new())
+    }
+
+    /// Configure fuel per infrastructure store while retaining the enclosing execution deadline.
+    pub fn with_infrastructure_fuel(
+        roots: TrustRoots,
+        limits: Limits,
+        policy: ResourcePolicy,
+        infrastructure_fuel: BTreeMap<String, u64>,
+    ) -> Result<Self, wasmtime::Error> {
+        wasmtime::ensure!(
+            infrastructure_fuel
+                .iter()
+                .all(|(route, fuel)| policy.infrastructure_routes.contains(route) && *fuel > 0),
+            "invalid infrastructure fuel configuration"
+        );
         let reservation = policy
             .application
             .store
@@ -253,6 +270,7 @@ impl Kernel {
             compiled: RwLock::new(BTreeMap::new()),
             resources,
             limits,
+            infrastructure_fuel,
         })))
     }
     pub(crate) fn execution_lease_ms(&self) -> u64 {
@@ -331,8 +349,28 @@ impl Kernel {
         release: Vec<u8>,
         baseline: &Manifest,
     ) -> Result<PreparedApplication, LoadError> {
+        self.stage_application_in_batch(route, bytes, release, baseline, &[])
+            .await
+    }
+
+    /// Reuse compiled code within one unpublished activation batch.
+    pub async fn stage_application_in_batch(
+        &self,
+        route: String,
+        bytes: Vec<u8>,
+        release: Vec<u8>,
+        baseline: &Manifest,
+        prepared: &[PreparedApplication],
+    ) -> Result<PreparedApplication, LoadError> {
         let entry = self
-            .prepare_entry(route, bytes, release, vec![], None, Some(baseline))
+            .prepare_entry(
+                route,
+                bytes,
+                release,
+                vec![],
+                None,
+                Some((baseline, prepared)),
+            )
             .await?;
         Ok(PreparedApplication {
             kernel: self.clone(),
@@ -347,13 +385,13 @@ impl Kernel {
         release: Vec<u8>,
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
-        baseline: Option<&Manifest>,
+        activation: Option<(&Manifest, &[PreparedApplication])>,
     ) -> Result<Entry, LoadError> {
         if route.is_empty() || route.len() > 256 {
             return Err(LoadError::Manifest);
         }
         let manifest = artifact::verify(&bytes, &release, &*self.0.roots.read().await, now())?;
-        if let Some(baseline) = baseline
+        if let Some((baseline, _)) = activation
             && (self.0.resources.is_infrastructure(&route)
                 || manifest.tenant != baseline.tenant
                 || manifest.capability != baseline.capability
@@ -391,6 +429,13 @@ impl Kernel {
         let pool = self.0.resources.pool(&route);
         let _reservation = pool.reserve(&manifest.tenant).ok_or(LoadError::Resource)?;
         let cached = self.0.compiled.read().await.get(&manifest.sha256).cloned();
+        let cached = cached.or_else(|| {
+            activation?.1.iter().find_map(|candidate| {
+                (Arc::ptr_eq(&self.0, &candidate.kernel.0)
+                    && candidate.entry.manifest.sha256 == manifest.sha256)
+                    .then(|| candidate.entry.component.clone())
+            })
+        });
         let component = if let Some(component) = cached {
             component
         } else {
@@ -1140,7 +1185,13 @@ impl Kernel {
             },
         );
         store.limiter(|state| &mut state.limits);
-        store.set_fuel(self.0.limits.fuel)?;
+        store.set_fuel(
+            self.0
+                .infrastructure_fuel
+                .get(&entry.route)
+                .copied()
+                .unwrap_or(self.0.limits.fuel),
+        )?;
         store.fuel_async_yield_interval(Some(100_000))?;
         let instance = Self::linker(&self.0.engine)?
             .instantiate_async(&mut store, &entry.component)

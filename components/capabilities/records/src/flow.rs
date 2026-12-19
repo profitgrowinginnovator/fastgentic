@@ -191,7 +191,7 @@ impl Flow {
                     into,
                     note_into,
                     timeout_ms,
-                    ..
+                    independent,
                 } => {
                     depth == 0
                         && when.as_ref().is_none_or(|field| {
@@ -199,7 +199,7 @@ impl Flow {
                                 && self.fields.get(field) == Some(&Ty::Boolean)
                                 && known.contains(into)
                         })
-                        && identifier(assignee)
+                        && (identifier(assignee) || (assignee == "$actor" && !independent))
                         && identifier(subscription)
                         && !matches!(subscription.as_str(), "effects" | "retry")
                         && (1..=86_400_000).contains(timeout_ms)
@@ -264,6 +264,29 @@ mod tests {
             "op":"branch","field":"query","equals":"q","yes":[call],"no":[call]
         }]);
         assert!(!validate(&config));
+    }
+
+    #[test]
+    fn execution_actor_can_only_be_assigned_to_non_independent_work() {
+        let mut definition = json!({
+            "fields":{"decision":"text"},
+            "inputs":[],
+            "steps":[{
+                "op":"human_choice","assignee":"$actor","subscription":"review",
+                "choices":["record_review"],"into":"decision","timeout_ms":1000
+            }],
+            "outputs":{"decision":"decision"}
+        });
+        let valid = |input: &Value| {
+            serde_json::from_value::<Flow>(input.clone())
+                .unwrap()
+                .validate()
+        };
+        assert!(valid(&definition));
+        definition["steps"][0]["independent"] = json!(true);
+        assert!(!valid(&definition));
+        definition["steps"][0]["assignee"] = json!("second_reviewer");
+        assert!(valid(&definition));
     }
 
     #[test]

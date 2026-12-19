@@ -1,0 +1,179 @@
+{
+  "name": "Home sales",
+  "list": {
+    "application": "matter_portfolio",
+    "capability": "list",
+    "key": "case_id",
+    "label": "address",
+    "status": "stage"
+  },
+  "detail": {
+    "application": "matter_portfolio",
+    "capability": "detail",
+    "input": "case_id",
+    "submissionRequestOutput": "submission_request",
+    "timeline": {
+      "source": "progress",
+      "output": "timeline"
+    },
+    "tasks": [
+      {
+        "application": "matter_portfolio",
+        "capability": "price_review",
+        "inputOutput": "price_task",
+        "label": "Review revised offer",
+        "summaryOutput": "price_summary"
+      },
+      {
+        "application": "document_signing",
+        "capability": "sign_revision",
+        "inputOutput": "sign_task",
+        "label": "Review signature",
+        "summaryOutput": "summary",
+        "source": {
+          "application": "document_signing",
+          "capability": "signature_tasks"
+        },
+        "review": {
+          "subjectInput": "subject",
+          "upload": true,
+          "comparison": {
+            "component": "DocumentComparison@1",
+            "title": "Changes to the document"
+          },
+          "receivedOutput": "imported"
+        }
+      },
+      {
+        "application": "document_signing",
+        "capability": "countersign_revision",
+        "inputOutput": "counter_task",
+        "label": "Review countersignature",
+        "summaryOutput": "summary",
+        "source": {
+          "application": "document_signing",
+          "capability": "signature_tasks"
+        },
+        "review": {
+          "subjectInput": "subject",
+          "upload": false,
+          "comparison": {
+            "component": "DocumentComparison@1",
+            "title": "Changes to the document"
+          },
+          "receivedOutput": "imported"
+        }
+      },
+      {
+        "application": "sale_clearance",
+        "capability": "respond",
+        "inputOutput": "respond_task",
+        "label": "Review · Answer evidence enquiry",
+        "summaryOutput": "summary",
+        "source": {
+          "application": "sale_clearance",
+          "capability": "clearance_tasks"
+        }
+      },
+      {
+        "application": "sale_clearance",
+        "capability": "clear",
+        "inputOutput": "clear_task",
+        "label": "Review · Approve evidence response",
+        "summaryOutput": "summary",
+        "source": {
+          "application": "sale_clearance",
+          "capability": "clearance_tasks"
+        }
+      },
+      {
+        "application": "sale_clearance",
+        "capability": "consent",
+        "inputOutput": "consent_task",
+        "label": "Review · Agree date and authorise exchange",
+        "summaryOutput": "summary",
+        "source": {
+          "application": "sale_clearance",
+          "capability": "clearance_tasks"
+        }
+      },
+      {
+        "application": "sale_clearance",
+        "capability": "funds",
+        "inputOutput": "funds_task",
+        "label": "Review · Verify simulated completion",
+        "summaryOutput": "summary",
+        "source": {
+          "application": "sale_clearance",
+          "capability": "clearance_tasks"
+        }
+      },
+      {
+        "application": "matter_portfolio",
+        "capability": "exchange",
+        "inputOutput": "exchange_task",
+        "label": "Review · Exchange contracts"
+      },
+      {
+        "application": "matter_portfolio",
+        "capability": "complete",
+        "inputOutput": "complete_task",
+        "label": "Review · Complete sale"
+      },
+      {
+        "application": "matter_portfolio",
+        "capability": "release_keys",
+        "inputOutput": "release_keys_task",
+        "label": "Review · Record key release"
+      },
+      {
+        "application": "matter_portfolio",
+        "capability": "register",
+        "inputOutput": "register_task",
+        "label": "Review · Record simulated registration"
+      }
+    ]
+  },
+  "documents": {
+    "application": "matter_portfolio",
+    "capability": "documents",
+    "document": {
+      "application": "matter_portfolio",
+      "capability": "document",
+      "source": "document",
+      "parentInput": "case_id",
+      "keyInput": "document_id",
+      "revisionInput": "revision",
+      "textOutput": "body",
+      "delivery": {
+        "pageCountOutput": "page_count",
+        "formatInput": "format",
+        "pageInput": "page"
+      },
+      "tasks": [
+        {
+          "application": "matter_portfolio",
+          "capability": "review",
+          "availableOutput": "review_due",
+          "label": "Open review task"
+        },
+        {
+          "application": "matter_portfolio",
+          "capability": "approval",
+          "availableOutput": "approval_due",
+          "label": "Open approval task"
+        }
+      ]
+    },
+    "parentInput": "case_id",
+    "cursorInput": "after",
+    "rowsOutput": "documents",
+    "cursorOutput": "next"
+  },
+  "entry": {
+    "application": "matter_portfolio",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "workspace_title"
+  }
+}

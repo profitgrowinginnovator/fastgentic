@@ -1,0 +1,63 @@
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
+const db = new DatabaseSync(":memory:");
+db.exec("PRAGMA foreign_keys=ON");
+for (const p of [
+  "../../coordinator/schema.sql",
+  "../../portfolio/membership.sql",
+  "grants.sql",
+])
+  db.exec(read(p));
+db.exec(`INSERT INTO sale VALUES ('sale','Test','Address',100);
+INSERT INTO matter_assignment(tenant,actor,case_id) VALUES ('firm','reviewer','sale'),('firm','other','sale');
+INSERT INTO research_grant VALUES ('firm','reviewer','sale',1);`);
+const config = JSON.parse(read("application.json"));
+const access = db.prepare(read("statements/research_access.sql"));
+const check = db.prepare(read("statements/research_check.sql"));
+for (const [name, stmt] of [
+  ["research_access", access],
+  ["research_check", check],
+]) {
+  assert.deepEqual(
+    stmt.columns().map((c) => c.name),
+    config.capabilities[name].config.statements[0].columns,
+  );
+}
+const identity = ["firm", "reviewer", "sale"];
+function denied(params) {
+  assert.equal(access.get(...params).research_task, "");
+  assert.equal(check.get(...params, 1).eligible, 0);
+}
+const offer = JSON.parse(access.get(...identity).research_task);
+assert.equal(offer.revision, 1);
+assert.equal(offer.case_id, "sale");
+assert.equal(check.get(...identity, 1).eligible, 1);
+assert.equal(check.get(...identity, 2).eligible, 0);
+for (const [i, value] of ["another", "other", "different"].entries())
+  denied(identity.with(i, value));
+for (const mutation of [
+  "DELETE FROM research_grant",
+  "DELETE FROM matter_assignment",
+  "INSERT INTO offer(case_id,revision,price_pence,status) VALUES ('sale',2,120,'proposed')",
+  "INSERT INTO completion_event VALUES('sale',1,'exchanged',lower(hex(zeroblob(32))))",
+  "INSERT INTO completion_event VALUES('sale',1,'withdrawn',lower(hex(zeroblob(32))))",
+]) {
+  db.exec("SAVEPOINT prior");
+  db.exec(mutation);
+  denied(identity);
+  db.exec("ROLLBACK TO prior; RELEASE prior");
+}
+assert(!("draft" in config.exports));
+assert(!("research_check" in config.exports));
+assert.deepEqual(
+  config.capabilities.research.config.steps
+    .filter((s) => s.op === "call")
+    .map((s) => s.target),
+  ["research_check", "draft", "research_check"],
+);
+db.close();
+console.log(
+  "Research access, revocation, pending offers, stale revision and closed matters passed",
+);

@@ -25,13 +25,17 @@ async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     }
     let statements:Vec<_>=sor.statements.iter().map(|s| {
         let columns:Vec<_>=s.columns.iter().map(|name| (name, sor.entities[&s.entity].fields[name])).collect();
-        let parameters:Vec<_>=s.parameters.iter().map(|(_,v)|&vars[v]).collect();
+        let parameters: Vec<_> = s.parameters.iter().map(|(_, binding)| match binding.as_str() {
+            "$actor" => json!(&ctx.actor),
+            "$tenant" => json!(&ctx.tenant),
+            _ => vars[binding].clone(),
+        }).collect();
         json!({"statement":s.id,"parameters":parameters,"read_only":matches!(s.mode,Mode::Read),"columns":columns})
     }).collect();
     let query = json!({"statements":statements,"schema_version":sor.schema_version});
     let result = host::dispatch(
-        "invoke:sql".into(),
-        "sql".into(),
+        format!("invoke:{}", sor.provider_route()),
+        sor.provider_route().into(),
         "local.sql@1".into(),
         query.to_string().into_bytes(),
         "transaction".into(),

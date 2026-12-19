@@ -1,0 +1,1031 @@
+{
+  "schema_version": "1.0",
+  "application_id": "document_signing",
+  "version": "0.3.0",
+  "exports": {
+    "signature_tasks": {},
+    "sign_revision": {},
+    "countersign_revision": {}
+  },
+  "capabilities": {
+    "signature_tasks": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:signature_tasks"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "task",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "task": "text",
+              "subject": "text",
+              "counter": "integer",
+              "prior": "text",
+              "proof": "text",
+              "digest": "text",
+              "decision": "text",
+              "eligible": "boolean",
+              "recorded": "boolean",
+              "choice": "text",
+              "sign_task": "text",
+              "counter_task": "text",
+              "summary": "text",
+              "imported": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text"
+        },
+        "outputs": {
+          "sign_task": "sign_task",
+          "counter_task": "counter_task",
+          "summary": "summary",
+          "imported": "imported"
+        },
+        "output_types": {
+          "sign_task": "text",
+          "counter_task": "text",
+          "summary": "text",
+          "imported": "boolean"
+        },
+        "statements": [
+          {
+            "id": "signature_tasks",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ]
+            ],
+            "columns": [
+              "sign_task",
+              "counter_task",
+              "summary",
+              "imported"
+            ]
+          }
+        ]
+      }
+    },
+    "signature_check": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:signature_check"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "task",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "task": "text",
+              "subject": "text",
+              "counter": "integer",
+              "prior": "text",
+              "proof": "text",
+              "digest": "text",
+              "decision": "text",
+              "eligible": "boolean",
+              "recorded": "boolean",
+              "choice": "text"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "task": "text",
+          "subject": "text",
+          "counter": "integer"
+        },
+        "outputs": {
+          "eligible": "eligible",
+          "tenant": "tenant",
+          "actor": "actor",
+          "prior": "prior"
+        },
+        "output_types": {
+          "eligible": "boolean",
+          "tenant": "text",
+          "actor": "text",
+          "prior": "text"
+        },
+        "statements": [
+          {
+            "id": "signature_check",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "task",
+                "task"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "counter",
+                "counter"
+              ]
+            ],
+            "columns": [
+              "eligible",
+              "tenant",
+              "actor",
+              "prior"
+            ]
+          }
+        ]
+      }
+    },
+    "signature_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:signature_record",
+        "sql:signature_result"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "task",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "task": "text",
+              "subject": "text",
+              "counter": "integer",
+              "prior": "text",
+              "proof": "text",
+              "digest": "text",
+              "decision": "text",
+              "eligible": "boolean",
+              "recorded": "boolean",
+              "choice": "text",
+              "dispatch": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "task": "text",
+          "subject": "text",
+          "counter": "integer",
+          "prior": "text",
+          "proof": "text",
+          "digest": "text"
+        },
+        "outputs": {
+          "recorded": "recorded",
+          "decision": "decision",
+          "dispatch": "dispatch"
+        },
+        "output_types": {
+          "recorded": "boolean",
+          "decision": "text",
+          "dispatch": "boolean"
+        },
+        "statements": [
+          {
+            "id": "signature_record",
+            "entity": "assignment",
+            "mode": "write",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "task",
+                "task"
+              ],
+              [
+                "subject",
+                "subject"
+              ],
+              [
+                "counter",
+                "counter"
+              ],
+              [
+                "prior",
+                "prior"
+              ],
+              [
+                "proof",
+                "proof"
+              ],
+              [
+                "digest",
+                "digest"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "signature_result",
+            "entity": "assignment",
+            "mode": "read",
+            "parameters": [
+              [
+                "counter",
+                "counter"
+              ],
+              [
+                "task",
+                "task"
+              ]
+            ],
+            "columns": [
+              "recorded",
+              "decision",
+              "dispatch"
+            ]
+          }
+        ]
+      }
+    },
+    "sign_revision": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "invoke:signature_check",
+        "invoke:signature_record",
+        "sql:signature_check",
+        "sql:signature_record",
+        "sql:signature_result",
+        "invoke:author_attest",
+        "fs:subjects",
+        "fs:identity",
+        "attest:revision"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "task": "text",
+          "subject": "text",
+          "counter": "integer",
+          "prior": "text",
+          "proof": "text",
+          "digest": "text",
+          "decision": "text",
+          "eligible": "boolean",
+          "recorded": "boolean",
+          "choice": "text"
+        },
+        "inputs": [
+          "case_id",
+          "task",
+          "subject"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "digest": "digest"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "counter",
+            "value": 0
+          },
+          {
+            "op": "call",
+            "target": "signature_check",
+            "contract": "document_signing.signature_check@1",
+            "input": {
+              "case_id": "case_id",
+              "task": "task",
+              "subject": "subject",
+              "counter": "counter"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible",
+              "prior": "prior"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "sign",
+            "choices": [
+              "sign"
+            ],
+            "into": "choice",
+            "timeout_ms": 900000
+          },
+          {
+            "op": "call",
+            "target": "signature_check",
+            "contract": "document_signing.signature_check@1",
+            "input": {
+              "case_id": "case_id",
+              "task": "task",
+              "subject": "subject",
+              "counter": "counter"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible",
+              "prior": "prior"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "author_attest",
+            "contract": "local.attest@1",
+            "input": {
+              "subject": "subject",
+              "prior": "prior"
+            },
+            "output": {
+              "proof": "proof",
+              "digest": "digest"
+            }
+          },
+          {
+            "op": "call",
+            "target": "signature_record",
+            "contract": "document_signing.signature_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "task": "task",
+              "subject": "subject",
+              "counter": "counter",
+              "prior": "prior",
+              "proof": "proof",
+              "digest": "digest"
+            },
+            "output": {
+              "recorded": "recorded",
+              "decision": "decision"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "countersign_revision": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "invoke:signature_check",
+        "invoke:signature_record",
+        "sql:signature_check",
+        "sql:signature_record",
+        "sql:signature_result",
+        "invoke:peer_attest",
+        "fs:subjects",
+        "fs:identity",
+        "attest:revision",
+        "invoke:delivery_pair",
+        "sql:delivery_pair",
+        "invoke:send_pair",
+        "fs:dispatch",
+        "send:revision",
+        "invoke:delivery_record",
+        "sql:delivery_record",
+        "sql:delivery_result"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "task": "text",
+          "subject": "text",
+          "counter": "integer",
+          "prior": "text",
+          "proof": "text",
+          "digest": "text",
+          "decision": "text",
+          "eligible": "boolean",
+          "recorded": "boolean",
+          "choice": "text",
+          "dispatch": "boolean",
+          "confirmed": "boolean",
+          "approval": "text",
+          "countersignature": "text",
+          "acknowledgment": "text",
+          "receipt_digest": "text",
+          "delivered": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "task",
+          "subject"
+        ],
+        "outputs": {
+          "decision": "decision",
+          "digest": "digest"
+        },
+        "steps": [
+          {
+            "op": "set",
+            "into": "counter",
+            "value": 1
+          },
+          {
+            "op": "call",
+            "target": "signature_check",
+            "contract": "document_signing.signature_check@1",
+            "input": {
+              "case_id": "case_id",
+              "task": "task",
+              "subject": "subject",
+              "counter": "counter"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible",
+              "prior": "prior"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "countersign",
+            "choices": [
+              "countersign"
+            ],
+            "into": "choice",
+            "timeout_ms": 900000
+          },
+          {
+            "op": "call",
+            "target": "signature_check",
+            "contract": "document_signing.signature_check@1",
+            "input": {
+              "case_id": "case_id",
+              "task": "task",
+              "subject": "subject",
+              "counter": "counter"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "eligible": "eligible",
+              "prior": "prior"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "eligible",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "call",
+            "target": "peer_attest",
+            "contract": "local.attest@1",
+            "input": {
+              "subject": "subject",
+              "prior": "prior"
+            },
+            "output": {
+              "proof": "proof",
+              "digest": "digest"
+            }
+          },
+          {
+            "op": "call",
+            "target": "signature_record",
+            "contract": "document_signing.signature_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "task": "task",
+              "subject": "subject",
+              "counter": "counter",
+              "prior": "prior",
+              "proof": "proof",
+              "digest": "digest"
+            },
+            "output": {
+              "recorded": "recorded",
+              "decision": "decision",
+              "dispatch": "dispatch"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "dispatch",
+                "equals": true,
+                "yes": [
+                  {
+                    "op": "call",
+                    "target": "delivery_pair",
+                    "contract": "receipt_delivery.delivery_pair@1",
+                    "input": {
+                      "case_id": "case_id",
+                      "task": "task"
+                    },
+                    "output": {
+                      "approval": "approval",
+                      "countersignature": "countersignature"
+                    }
+                  },
+                  {
+                    "op": "call",
+                    "target": "send_pair",
+                    "contract": "local.send_pair@1",
+                    "input": {
+                      "task": "task",
+                      "resource": "case_id",
+                      "approval": "approval",
+                      "countersignature": "countersignature"
+                    },
+                    "output": {
+                      "confirmed": "confirmed",
+                      "acknowledgment": "acknowledgment",
+                      "digest": "receipt_digest"
+                    }
+                  },
+                  {
+                    "op": "branch",
+                    "field": "confirmed",
+                    "equals": true,
+                    "yes": [
+                      {
+                        "op": "call",
+                        "target": "delivery_record",
+                        "contract": "receipt_delivery.delivery_record@1",
+                        "input": {
+                          "tenant": "tenant",
+                          "actor": "actor",
+                          "case_id": "case_id",
+                          "task": "task",
+                          "approval": "approval",
+                          "countersignature": "countersignature",
+                          "acknowledgment": "acknowledgment",
+                          "digest": "receipt_digest"
+                        },
+                        "output": {
+                          "recorded": "delivered"
+                        }
+                      }
+                    ],
+                    "no": []
+                  }
+                ],
+                "no": []
+              }
+            ],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "revision_open": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:revision_open"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "request_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "request_id": "text",
+              "original": "text",
+              "reviewed": "text",
+              "format": "text",
+              "can_upload": "boolean",
+              "received": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "request_id": "text"
+        },
+        "outputs": {
+          "tenant": "tenant",
+          "actor": "actor",
+          "original": "original",
+          "reviewed": "reviewed",
+          "format": "format",
+          "can_upload": "can_upload",
+          "received": "received"
+        },
+        "output_types": {
+          "tenant": "text",
+          "actor": "text",
+          "original": "text",
+          "reviewed": "text",
+          "format": "text",
+          "can_upload": "boolean",
+          "received": "boolean"
+        },
+        "statements": [
+          {
+            "id": "revision_open",
+            "mode": "read",
+            "entity": "assignment",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "request_id",
+                "request_id"
+              ]
+            ],
+            "columns": [
+              "tenant",
+              "actor",
+              "original",
+              "reviewed",
+              "format",
+              "can_upload",
+              "received"
+            ]
+          }
+        ]
+      }
+    },
+    "revision_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:revision_record",
+        "sql:revision_receipt"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "assignment": {
+            "key": "request_id",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "request_id": "text",
+              "digest": "text",
+              "byte_count": "integer"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "request_id": "text",
+          "digest": "text",
+          "byte_count": "integer"
+        },
+        "outputs": {
+          "digest": "digest",
+          "byte_count": "byte_count"
+        },
+        "output_types": {
+          "digest": "text",
+          "byte_count": "integer"
+        },
+        "statements": [
+          {
+            "id": "revision_record",
+            "mode": "write",
+            "entity": "assignment",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "request_id",
+                "request_id"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "byte_count",
+                "byte_count"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "revision_receipt",
+            "mode": "read",
+            "entity": "assignment",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "request_id",
+                "request_id"
+              ],
+              [
+                "digest",
+                "digest"
+              ],
+              [
+                "byte_count",
+                "byte_count"
+              ]
+            ],
+            "columns": [
+              "digest",
+              "byte_count"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "ui": {
+    "sign_revision": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Sign reviewed document",
+              "description": "Check the original and tracked document before signing. This approval applies only to the displayed revision."
+            },
+            "children": [
+              "receipt",
+              "sign"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Document review",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Awaiting your confirmation"
+                },
+                {
+                  "label": "Signed receipt SHA-256",
+                  "value": "Available after signing"
+                }
+              ]
+            }
+          },
+          "sign": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "sign",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "sign"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "digest"
+        }
+      ]
+    },
+    "countersign_revision": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "review",
+        "elements": {
+          "review": {
+            "type": "Card",
+            "props": {
+              "title": "Countersign reviewed document",
+              "description": "Check the original and tracked document before signing. This approval applies only to the displayed revision."
+            },
+            "children": [
+              "receipt",
+              "countersign"
+            ]
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Document review",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Awaiting your confirmation"
+                },
+                {
+                  "label": "Signed receipt SHA-256",
+                  "value": "Available after signing"
+                }
+              ]
+            }
+          },
+          "countersign": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "countersign",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "countersign"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/receipt/props/rows/0/value",
+          "output": "decision"
+        },
+        {
+          "target": "/elements/receipt/props/rows/1/value",
+          "output": "digest"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "sign": {
+      "capability": "sign_revision",
+      "execution_event": {
+        "label": "Sign reviewed document",
+        "subscription": "sign",
+        "payload": {
+          "choice": "sign"
+        }
+      }
+    },
+    "countersign": {
+      "capability": "countersign_revision",
+      "execution_event": {
+        "label": "Countersign reviewed document",
+        "subscription": "countersign",
+        "payload": {
+          "choice": "countersign"
+        }
+      }
+    }
+  }
+}

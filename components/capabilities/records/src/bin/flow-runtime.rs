@@ -207,6 +207,11 @@ async fn run(
             .as_ref()
             .is_none_or(|field| state.vars.get(field).and_then(Value::as_bool) == Some(true))
         {
+            let assignee = if assignee == "$actor" {
+                &ctx.actor
+            } else {
+                assignee
+            };
             if *independent && ctx.actor == *assignee {
                 return Err(fail(ErrorCode::Denied));
             }

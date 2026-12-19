@@ -22,3 +22,9 @@ Implement in batches driven by examples; reuse existing SDK components, not a wh
 Contract tests cover nested composition, partial updates, reconnect/replay, malformed specs, unsupported versions, cross-platform fallback, accessibility (keyboard, screen reader, contrast, reduced motion), mobile layouts, dark/light themes, localisation and error states. Maintain a generic gallery with real rendering and safe fixture data; visual regression screenshots for representative business experiences. React Native uses the same logical catalogue; complex editors may open an authorised secure browser workspace. MCP Apps uses the same catalogue where negotiated; plain MCP clients receive structured/text fallback. No domain-specific frontend is needed for any standard application.
 
 See DESIGN.md for the mandatory shared visual system, responsive and accessibility targets, screenshot matrix and release gates. Catalogue changes must not require domain-specific styling.
+
+A signed `PagedTable` can read up to 25 records per request from a pinned
+SoR capability. A read-only statement may bind text parameters named
+`$tenant` and `$actor` to the kernel invocation context. They are distinct
+from request inputs. Apply those predicates before the keyset cursor and
+limit when serving assigned records.

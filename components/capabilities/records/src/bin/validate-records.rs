@@ -65,6 +65,16 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
             if !s.validate() {
                 return None;
             }
+            if let Some(route) = &s.provider_route {
+                let grant = format!("invoke:{route}");
+                if !v["permissions"]
+                    .as_array()?
+                    .iter()
+                    .any(|scope| scope.as_str() == Some(grant.as_str()))
+                {
+                    return None;
+                }
+            }
             if let Some(page) = s.page {
                 v["input_schema"] = schema(&s.inputs);
                 v["output_schema"] = serde_json::json!({

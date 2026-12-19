@@ -19,6 +19,35 @@
       "protocols": []
     }
   },
+  "ui": {
+    "case_status": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "matter",
+        "elements": {
+          "matter": {
+            "type": "Card",
+            "props": { "title": "Sale progress" },
+            "children": ["record"]
+          },
+          "record": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Current case status",
+              "rows": [
+                { "label": "Case reference", "value": "Awaiting case record" },
+                { "label": "Stage", "value": "Awaiting case record" }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        { "target": "/elements/record/props/rows/0/value", "output": "case_id" },
+        { "target": "/elements/record/props/rows/1/value", "output": "stage" }
+      ]
+    }
+  },
   "capabilities": {
     "agree": {
       "kind": "fastgentic.flow@1",

@@ -29,6 +29,7 @@ pub struct Statement {
     pub entity: String,
     pub mode: Mode,
     /// Ordered (column name, input field) bindings match the named SQL statement.
+    /// Read statements may bind $actor and $tenant from the invocation context.
     pub parameters: Vec<(String, String)>,
     pub columns: Vec<String>,
 }
@@ -42,6 +43,8 @@ pub struct Page {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sor {
+    /// Static route selected by the signed definition, never by request data.
+    pub provider_route: Option<String>,
     pub entities: BTreeMap<String, Entity>,
     pub inputs: Fields,
     pub output_types: Fields,
@@ -51,8 +54,13 @@ pub struct Sor {
     pub page: Option<Page>,
 }
 impl Sor {
+    pub fn provider_route(&self) -> &str {
+        self.provider_route.as_deref().unwrap_or("sql")
+    }
+
     pub fn validate(&self) -> bool {
-        if self.entities.is_empty()
+        if !identifier(self.provider_route())
+            || self.entities.is_empty()
             || self.entities.len() > 32
             || !valid_fields(&self.inputs)
             || !valid_fields(&self.output_types)
@@ -90,7 +98,13 @@ impl Sor {
                 || s.parameters.len() > 32
                 || s.columns.len() > 32
                 || s.parameters.iter().any(|(col, input)| {
-                    !e.fields.contains_key(col) || e.fields.get(col) != self.inputs.get(input)
+                    let field = e.fields.get(col);
+                    match input.as_str() {
+                        "$actor" | "$tenant" => {
+                            !matches!(s.mode, Mode::Read) || field != Some(&Ty::Text)
+                        }
+                        _ => field.is_none() || field != self.inputs.get(input),
+                    }
                 })
                 || s.columns
                     .iter()
@@ -107,7 +121,7 @@ impl Sor {
         if let Some(page) = &self.page
             && (self.statements.len() != 1
                 || !matches!(last.mode, Mode::Read)
-                || !(1..=16).contains(&page.size)
+                || !(1..=25).contains(&page.size)
                 || page.after != "after"
                 || self.inputs.len() != 1
                 || self.inputs.get(&page.after) != Some(&Ty::Integer)

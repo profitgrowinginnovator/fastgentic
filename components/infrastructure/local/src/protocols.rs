@@ -8,6 +8,8 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 #[serde(deny_unknown_fields)]
 struct Listener {
     listen: SocketAddr,
+    #[serde(default)]
+    supervision: Option<u16>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -429,7 +431,10 @@ fn ag_ui_state(result: &Value, fields: &std::collections::BTreeSet<String>) -> O
 }
 
 pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
-    let Listener { listen } = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
+    let Listener {
+        listen,
+        supervision,
+    } = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     if !listen.ip().is_loopback() || !ctx.scopes.contains(&format!("tcp:listen:{listen}")) {
         return Err(ErrorCode::Denied);
     }
@@ -448,7 +453,34 @@ pub(super) async fn serve(ctx: Context, input: &[u8]) -> Result<StepResult, Erro
         serde_json::from_value(profile.clone()).map_err(|_| ErrorCode::Incompatible)?;
     let rpc = ctx.capability == "a2a";
     let listener = TcpListener::bind(listen).map_err(|_| ErrorCode::Unavailable)?;
-    let (mut stream, _) = listener.accept().map_err(|_| ErrorCode::Unavailable)?;
+    let mut stream = if let Some(window) = supervision {
+        if !ctx.scopes.iter().any(|s| s == "protocol:supervise") || !matches!(window, 250 | 3000) {
+            return Err(ErrorCode::Denied);
+        }
+        listener
+            .set_nonblocking(true)
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let started = std::time::Instant::now();
+        loop {
+            if started.elapsed().as_millis() >= u128::from(window) {
+                return Ok(StepResult::Completed(b"null".to_vec()));
+            }
+            match listener.accept() {
+                Ok((stream, _)) => {
+                    stream
+                        .set_nonblocking(false)
+                        .map_err(|_| ErrorCode::Unavailable)?;
+                    break stream;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    wasip3::clocks::monotonic_clock::wait_for(50_000_000).await;
+                }
+                Err(_) => return Err(ErrorCode::Unavailable),
+            }
+        }
+    } else {
+        listener.accept().map_err(|_| ErrorCode::Unavailable)?.0
+    };
     let request = transport::receive_on(
         &mut stream,
         &ctx,

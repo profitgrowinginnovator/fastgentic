@@ -12,7 +12,11 @@ import { sourcedPresentationKinds, type SourcedPresentationKind } from "./presen
 import { FastgenticProcessTimeline } from "./timeline.js";
 
 type SourceData = {
-  DocumentViewer: { text: unknown };
+  DocumentViewer: {
+    text: unknown;
+    pages?: readonly string[];
+    downloads?: readonly { label: string; run: () => Promise<void> }[];
+  };
   DocumentComparison: { edits: unknown };
   DocumentVersionHistory: { original: string; reviewed: string };
   ProcessTimeline: {
@@ -48,7 +52,7 @@ function SourcedPresentation({ element }: ComponentRenderProps<SourceProps>) {
 
   switch (binding.kind) {
     case "DocumentViewer":
-      return <FastgenticDocumentViewer spec={spec} text={binding.data.text} />;
+      return <FastgenticDocumentViewer spec={spec} text={binding.data.text} pages={binding.data.pages} downloads={binding.data.downloads} />;
     case "DocumentComparison":
       return <FastgenticDocumentComparison spec={spec} edits={binding.data.edits} />;
     case "DocumentVersionHistory":

@@ -1,0 +1,348 @@
+// Synthetic fixture for the native workspace factory. No process orchestration,
+// installed state, session credentials or existing business databases.
+const fs = require("node:fs"),
+  path = require("node:path"),
+  crypto = require("node:crypto"),
+  { DatabaseSync } = require("node:sqlite");
+const [
+  target,
+  portfolio,
+  signing,
+  sqlite,
+  attestation,
+  validatorPath,
+  web,
+  runtime,
+  port,
+  delivery,
+  receiverKey,
+  endpoint,
+  clearance,
+] = process.argv.slice(2);
+if (!Number.isInteger(+port) || +port < 1024 || +port > 65534)
+  throw Error("Expected a local browser test port");
+const root = path.resolve(target),
+  assets = root + "/assets",
+  session = root + "/session",
+  src = path.resolve(__dirname, "../../examples/house-buying") + "/";
+fs.mkdirSync(root, { mode: 0o700 });
+const mkdir = (d) => fs.mkdirSync(d, { mode: 0o700, recursive: true }),
+  save = (f, x) => {
+    mkdir(path.dirname(f));
+    fs.writeFileSync(
+      f,
+      typeof x === "string" || Buffer.isBuffer(x)
+        ? x
+        : JSON.stringify(x, null, 2),
+      { mode: 0o600 },
+    );
+  };
+const hash = (b) => crypto.createHash("sha256").update(b).digest("hex"),
+  read = (file) => fs.readFileSync(file);
+mkdir(session);
+mkdir(assets);
+const recipe = {
+  schema_version: 1,
+  validity_seconds: 3500,
+  keys: [
+    { id: "publisher", outputs: [] },
+    ...["author", "peer"].map((id) => ({
+      id,
+      outputs: [{ path: "project/" + id + "/seed", format: "pkcs8-der" }],
+    })),
+  ],
+  files: [],
+  directories: ["project/state", "project/incoming", "project/publications"],
+  secrets: [],
+  signatures: [],
+};
+const put = (p, x, format = "json") => {
+  if (!p.startsWith("web/") && !p.startsWith("invitations/"))
+    p = "project/" + p;
+  save(assets + "/templates/" + p, x);
+  recipe.files.push({ path: p, source: "templates/" + p, format });
+};
+
+const {
+  deployment: conf,
+  profile,
+  providers,
+} = require("./fixtures/house-review/bindings.json");
+const expiry = "{{expires_unix_ms}}",
+  base = "{{session}}/project/";
+if (endpoint) {
+  if (
+    !/^127\.0\.0\.1:\d{4,5}$/.test(endpoint) ||
+    +endpoint.split(":")[1] > 65535
+  )
+    throw Error("Loopback receiver required");
+  recipe.keys.push({
+    id: "transport",
+    outputs: [{ path: "project/dispatch/seed", format: "pkcs8-der" }],
+  });
+  recipe.secrets.push("wire");
+  put("dispatch/token", "{{secret:wire}}", "text");
+  put("dispatch/endpoint", endpoint, "text");
+  put("transport-public.json", {
+    endpoint,
+    signer: "{{key:transport:public-hex}}",
+    tokenHash: "{{sha256:wire}}",
+  });
+  const scopes = ["fs:dispatch", "send:revision"];
+  conf.routes.send_pair = {
+    files: [
+      {
+        guest_path: "/dispatch",
+        path: base + "dispatch",
+        read_only: true,
+        scope: "fs:dispatch",
+      },
+    ],
+    infrastructure: true,
+  };
+  providers.send_pair = {
+    capability: "send_pair",
+    contract: "local.send_pair@1",
+    max_grants: [...scopes, "tcp:connect:" + endpoint],
+  };
+}
+const installed = new Set(),
+  apps = [
+    ["portfolio", portfolio],
+    ["signing", signing],
+    ["signing/delivery", delivery],
+    ["clearance", clearance],
+  ].map(([name, wasm]) => ({
+    app: require(src + name + "/application.json"),
+    wasm,
+  }));
+for (const [name, r] of Object.entries(conf.routes)) {
+  const provider = providers[name];
+  const binding = apps.find(({ app }) => Object.hasOwn(app.capabilities, name));
+  const authorization = provider ?? {
+    capability: name,
+    contract: binding.app.application_id + "." + name + "@1",
+    max_grants: binding.app.capabilities[name].permissions.toSorted(),
+  };
+  const component = read(
+    provider
+      ? name.endsWith("_attest") ||
+        name === "check_receipt" ||
+        name === "send_pair"
+        ? attestation
+        : sqlite
+      : binding.wasm,
+  );
+  const digest = hash(component),
+    file = "wasm/" + digest + ".wasm";
+  if (name === "send_pair")
+    r.provider_transport = {
+      route: name,
+      tenant: "local",
+      capability: name,
+      contract: authorization.contract,
+      sha256: digest,
+      endpoint,
+      required_scopes: ["fs:dispatch", "send:revision"],
+    };
+  if (!installed.has(file)) put(file, component, "bytes");
+  installed.add(file);
+  const rel = "releases/" + name + ".json";
+  put(rel, {
+    key_id: "development",
+    manifest: {
+      abi: "fastgentic:runtime/application@0.1.0",
+      ...authorization,
+      schema: 1,
+      tenant: "local",
+      sha256: digest,
+      valid_until_unix_ms: expiry,
+    },
+  });
+  recipe.signatures.push({ path: "project/" + rel, key: "publisher" });
+  r.component = base + file;
+  r.release = base + rel;
+}
+const validator = read(validatorPath);
+if (hash(validator) !== profile.artifact_upload.validator_sha256)
+  throw Error("Validator pin mismatch");
+save(assets + "/bin/pmd", validator);
+fs.chmodSync(assets + "/bin/pmd", 0o700);
+put("profile.json", profile);
+const roles = [
+    "buyer",
+    "seller",
+    "buyer_conveyancer",
+    "seller_conveyancer",
+    "estate_agent",
+  ],
+  digests = {};
+for (const name of [...roles, "delegate"]) {
+  recipe.secrets.push(name);
+  put(
+    name === "delegate" ? "delivery-client/delegate" : "invitations/" + name,
+    "{{secret:" + name + "}}",
+    "text",
+  );
+  digests[name] = "{{bearer-sha256:" + name + "}}";
+}
+put("principal-digests.json", digests);
+put("deployment.json", conf);
+for (const f of ["app.js", "index.html"])
+  put("web/" + f, read(path.join(web, f)), "bytes");
+for (const name of ["portfolio", "signing", "signing/delivery", "clearance"])
+  for (const file of fs.readdirSync(src + name + "/statements"))
+    put(
+      "statements/" + file,
+      read(src + name + "/statements/" + file),
+      "bytes",
+    );
+const db = new DatabaseSync(assets + "/seed.sqlite");
+db.exec("PRAGMA foreign_keys=ON");
+for (const name of [
+  "coordinator/schema",
+  ...[
+    "membership",
+    "workspace-entry",
+    "documents",
+    "document-assets",
+    "document-reviews",
+    "document-submissions",
+    "document-publications",
+    "document-approvals",
+    "settlement-tasks",
+    "offer-decisions",
+  ].map((x) => "portfolio/" + x),
+  "signing/assignments",
+  "signing/delivery/schema",
+  "clearance/schema",
+])
+  db.exec(read(src + name + ".sql").toString());
+for (let n = 1; n <= 30; n++) {
+  const key = "CASE-" + String(n).padStart(2, "0");
+  db.prepare("INSERT INTO sale VALUES(?,?,?,?)").run(
+    key,
+    "Synthetic " + n,
+    n === 1 ? "18 Willow Avenue" : n + " Sample Street",
+    n === 1 ? 63500000 : 62500000,
+  );
+  for (const role of roles) {
+    if (n > 1 && ["buyer", "seller"].includes(role)) continue;
+    db.prepare(
+      "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES('local',?,?)",
+    ).run(role, key);
+    if (["buyer", "seller"].includes(role))
+      db.prepare(
+        "INSERT INTO matter_workspace_entry VALUES('local',?,?,?)",
+      ).run(role, key, role);
+  }
+}
+// Test assets are short-lived. Use one deadline for the seed, both signers
+// and receiver. Rebuild the fixture if it expires, never renew stored approvals.
+const assignmentDeadline = Date.now() + recipe.validity_seconds * 1000;
+db.exec(
+  "INSERT INTO offer(case_id,revision,price_pence,status) VALUES('CASE-01',2,62500000,'proposed')",
+);
+const subjects = [];
+for (const format of ["docx", "pmd"]) {
+  const s = {
+    task: format + "-review-001",
+    format,
+    resource: "CASE-01",
+    revision: 2,
+    purpose: "Contract review",
+  };
+  for (const version of ["original", "reviewed"]) {
+    const bytes = read(
+      src +
+        (format === "docx" ? "buyerlegal" : "signing") +
+        "/documents/" +
+        version +
+        "." +
+        format,
+    );
+    s[version] = hash(bytes);
+    if (version === "original")
+      for (const dir of ["subjects", "peer-subjects", "publications"])
+        put(dir + "/" + s[version], bytes, "bytes");
+  }
+  const a = {
+    subject: s,
+    author: "buyer_conveyancer",
+    peer: "seller_conveyancer",
+    tenant: "local",
+    recipient: "coordinator",
+    expires_ms: assignmentDeadline,
+    author_key: "{{key:author:public-hex}}",
+    peer_key: "{{key:peer:public-hex}}",
+  };
+  db.prepare(
+    "INSERT INTO signature_assignment VALUES(?,?,?,?,?,?,?,?,?,?,?,0)",
+  ).run(
+    s.task,
+    a.tenant,
+    s.resource,
+    s.revision,
+    a.author,
+    a.peer,
+    s.purpose,
+    s.format,
+    s.original,
+    s.reviewed,
+    a.expires_ms,
+  );
+  if (endpoint)
+    db.prepare("INSERT INTO signature_dispatch VALUES(?)").run(s.task);
+  subjects.push(a);
+}
+db.exec(
+  read(path.join(__dirname, "fixtures/house-review/plan.sql")).toString(),
+);
+db.close();
+recipe.files.push({
+  source: "seed.sqlite",
+  path: "project/sql/business.sqlite",
+  format: "bytes",
+});
+for (const p of [
+  "author/assignments.json",
+  "peer/assignments.json",
+  "public-signers.json",
+  "enrolment/assignments.json",
+])
+  put(p, subjects);
+const receiver = read(receiverKey);
+if (!/^[a-f0-9]{64}$/.test(receiver.toString()))
+  throw Error("Expected enrolled receiver public key");
+put("enrolment/receiver-key", receiver, "bytes");
+if (endpoint) {
+  put("dispatch/receiver-key", receiver, "bytes");
+  put("dispatch/assignments.json", subjects);
+}
+save(assets + "/recipe.json", recipe);
+for (const [service, config] of Object.entries({
+  factory: { kind: "workspace-factory", recipe: "recipe.json" },
+  browser: {
+    kind: "workspace-http",
+    profile: "project",
+    web: "web",
+    libexec: "libexec",
+    principals: "project/principal-digests.json",
+    credentials: "invitations",
+  },
+})) {
+  const file = assets + "/" + service + ".json";
+  save(file, config);
+  save(root + "/" + service + ".json", {
+    schema_version: 1,
+    session,
+    assets,
+    runtime: path.resolve(runtime),
+    ports: { factory: +port + 1, browser: +port },
+    service,
+    ready_file: root + "/" + service + ".ready",
+    config: file,
+  });
+}
+
+save(root + "/url", "http://127.0.0.1:" + port);

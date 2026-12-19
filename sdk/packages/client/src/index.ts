@@ -310,6 +310,79 @@ export class FastgenticClient {
       throw new FastgenticError("Attachment receipt mismatch");
     return { reference: expected, name: file.name };
   }
+  /** Submit PMD or an exact pre-attested revision to an open request. */
+  async submitArtifact(
+    request: { caseId: string; requestId: string; assignedRevision?: true },
+    file: Blob,
+    signal?: AbortSignal,
+  ): Promise<{ digest: string; bytes: number }> {
+    const maxBytes = 256 * 1024;
+    const validId = (id: string) =>
+      utf8ByteLength(id) >= 1 && utf8ByteLength(id) <= 128 && !/[\x00-\x1f\x7f-\x9f]/.test(id);
+    if (
+      signal?.aborted || file.size < 1 || file.size > maxBytes ||
+      !validId(request.caseId) || !validId(request.requestId)
+    ) throw new FastgenticError("Invalid document submission");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+    }
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const digest = Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("");
+    const receipt = await this.postJson("artifact-upload", {
+      case_id: request.caseId,
+      request_id: request.requestId,
+      ...(request.assignedRevision ? {assigned_revision: true} : {}),
+      content: btoa(binary),
+    }, signal, undefined, Math.ceil(maxBytes / 3) * 4 + 2048);
+    if (!record(receipt) || receipt[request.assignedRevision ? "digest" : "pmd_sha256"] !== digest || receipt.byte_count !== bytes.length) {
+      throw new FastgenticError("Document submission receipt mismatch");
+    }
+    return { digest, bytes: bytes.length };
+  }
+
+  /** Fetch a bounded artifact through the workspace's signed authorization route. */
+  async readArtifact(
+    input: Record<string, unknown>,
+    mediaType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" | "image/svg+xml" | "application/pdf" | "text/plain" | "text/html",
+    signal?: AbortSignal,
+  ): Promise<Blob> {
+    const body = JSON.stringify(input);
+    if (utf8ByteLength(body) > 8192) throw new FastgenticError("Invalid artifact request");
+    const deadline = AbortSignal.timeout(190000);
+    const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+    const token = await this.token();
+    if (!token || /[\r\n]/.test(token)) throw new FastgenticError("Access token unavailable");
+    const response = await (this.options.fetch ?? fetch)(new URL("artifact", this.endpoint), {
+      method: "POST", redirect: "error", credentials: "omit",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body, signal: requestSignal,
+    });
+    if (!response.ok) throw new FastgenticError("Artifact unavailable", response.status);
+    if (response.headers.get("content-type") !== mediaType || !response.body)
+      throw new FastgenticError("Invalid artifact response");
+    const reader = response.body.getReader();
+    const chunks: ArrayBuffer[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 4 * 1024 * 1024) {
+          await reader.cancel();
+          throw new FastgenticError("Artifact exceeds size limit");
+        }
+        chunks.push(Uint8Array.from(value).buffer);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+    if (!size) throw new FastgenticError("Empty artifact");
+    return new Blob(chunks, { type: mediaType });
+  }
+
   async recordPage(
     source: { application: string; capability: string; applicationDigest: string },
     after: number,
@@ -327,7 +400,7 @@ export class FastgenticClient {
     if (run.status !== "completed" || !run.output_json)
       throw new FastgenticError("Record query did not complete");
     const page: unknown = JSON.parse(run.output_json);
-    if (!record(page) || !Array.isArray(page.rows) || page.rows.length > 16 ||
+    if (!record(page) || !Array.isArray(page.rows) || page.rows.length > 25 ||
         !(page.next === null || (typeof page.next === "number" &&
           Number.isSafeInteger(page.next) && page.next > after && page.rows.length > 0)))
       throw new FastgenticError("Invalid record page");
@@ -1436,9 +1509,10 @@ export class FastgenticClient {
     payload: unknown,
     signal?: AbortSignal,
     idempotencyKey?: string,
+    maxBodyBytes = 65536,
   ): Promise<unknown> {
     const body = JSON.stringify(payload);
-    if (body === undefined || utf8ByteLength(body) > 65536)
+    if (body === undefined || utf8ByteLength(body) > maxBodyBytes)
       throw new FastgenticError("Input outside execution limits");
     const controller = new AbortController(),
       abort = () => controller.abort();

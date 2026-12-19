@@ -1,0 +1,280 @@
+{
+  "schema_version": "1.0",
+  "application_id": "receipt_delivery",
+  "version": "0.1.0",
+  "exports": {
+    "delivery_pair": {},
+    "accept_delivery": {}
+  },
+  "capabilities": {
+    "delivery_pair": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:delivery_pair"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "handoff": {
+            "key": "task",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "task": "text",
+              "approval": "text",
+              "countersignature": "text",
+              "acknowledgment": "text",
+              "digest": "text",
+              "recorded": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "task": "text"
+        },
+        "outputs": {
+          "tenant": "tenant",
+          "actor": "actor",
+          "approval": "approval",
+          "countersignature": "countersignature"
+        },
+        "output_types": {
+          "tenant": "text",
+          "actor": "text",
+          "approval": "text",
+          "countersignature": "text"
+        },
+        "statements": [
+          {
+            "id": "delivery_pair",
+            "mode": "read",
+            "entity": "handoff",
+            "parameters": [
+              [
+                "tenant",
+                "$tenant"
+              ],
+              [
+                "actor",
+                "$actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "task",
+                "task"
+              ]
+            ],
+            "columns": [
+              "tenant",
+              "actor",
+              "approval",
+              "countersignature"
+            ]
+          }
+        ]
+      }
+    },
+    "delivery_record": {
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:delivery_record",
+        "sql:delivery_result"
+      ],
+      "config": {
+        "schema_version": 1,
+        "entities": {
+          "handoff": {
+            "key": "task",
+            "fields": {
+              "tenant": "text",
+              "actor": "text",
+              "case_id": "text",
+              "task": "text",
+              "approval": "text",
+              "countersignature": "text",
+              "acknowledgment": "text",
+              "digest": "text",
+              "recorded": "boolean"
+            },
+            "relations": []
+          }
+        },
+        "inputs": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "task": "text",
+          "approval": "text",
+          "countersignature": "text",
+          "acknowledgment": "text",
+          "digest": "text"
+        },
+        "outputs": {
+          "recorded": "recorded"
+        },
+        "output_types": {
+          "recorded": "boolean"
+        },
+        "statements": [
+          {
+            "id": "delivery_record",
+            "mode": "write",
+            "entity": "handoff",
+            "parameters": [
+              [
+                "tenant",
+                "tenant"
+              ],
+              [
+                "actor",
+                "actor"
+              ],
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "task",
+                "task"
+              ],
+              [
+                "approval",
+                "approval"
+              ],
+              [
+                "countersignature",
+                "countersignature"
+              ],
+              [
+                "acknowledgment",
+                "acknowledgment"
+              ],
+              [
+                "digest",
+                "digest"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "delivery_result",
+            "mode": "read",
+            "entity": "handoff",
+            "parameters": [],
+            "columns": [
+              "recorded"
+            ]
+          }
+        ]
+      }
+    },
+    "accept_delivery": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "invoke:delivery_pair",
+        "invoke:delivery_record",
+        "sql:delivery_pair",
+        "sql:delivery_record",
+        "sql:delivery_result",
+        "invoke:check_receipt",
+        "verify:receipt",
+        "fs:enrolment"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "task": "text",
+          "approval": "text",
+          "countersignature": "text",
+          "acknowledgment": "text",
+          "digest": "text",
+          "recorded": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "task",
+          "acknowledgment"
+        ],
+        "steps": [
+          {
+            "op": "call",
+            "target": "delivery_pair",
+            "contract": "receipt_delivery.delivery_pair@1",
+            "input": {
+              "case_id": "case_id",
+              "task": "task"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "approval": "approval",
+              "countersignature": "countersignature"
+            }
+          },
+          {
+            "op": "call",
+            "target": "check_receipt",
+            "contract": "local.check_receipt@1",
+            "input": {
+              "task": "task",
+              "approval": "approval",
+              "countersignature": "countersignature",
+              "acknowledgment": "acknowledgment",
+              "resource": "case_id"
+            },
+            "output": {
+              "digest": "digest"
+            }
+          },
+          {
+            "op": "call",
+            "target": "delivery_record",
+            "contract": "receipt_delivery.delivery_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "task": "task",
+              "approval": "approval",
+              "countersignature": "countersignature",
+              "acknowledgment": "acknowledgment",
+              "digest": "digest"
+            },
+            "output": {
+              "recorded": "recorded"
+            }
+          },
+          {
+            "op": "branch",
+            "field": "recorded",
+            "equals": true,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "recorded": "recorded",
+          "digest": "digest"
+        }
+      }
+    }
+  }
+}

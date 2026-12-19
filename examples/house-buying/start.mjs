@@ -39,10 +39,15 @@ export async function startShowcase(
     autoplay = false,
     headless = false,
     tour = false,
-    pauseAtReview = false,
     exitAfterAutoplay = false,
   } = {},
 ) {
+  // Preserve retained sessions and the automated compatibility journey.
+  // Never provision a new manual portal or leave a test portal running.
+  if (!resume && !((autoplay || tour) && headless && exitAfterAutoplay))
+    throw Error(
+      "The legacy portal is retired for new sessions. Use the signed webchat in examples/house-buying/portfolio/README.md. Existing sessions require --resume.",
+    );
   process.umask(0o077);
   autoplay ||= tour;
   if (exitAfterAutoplay && !autoplay)
@@ -138,7 +143,7 @@ export async function startShowcase(
       schema_version: 1,
       source: "synthetic-participants",
       paused: false,
-      pause_before: pauseAtReview ? ["/workforce/review"] : [],
+      pause_before: [],
       deadline: Date.now() + (tour ? 900000 : 3600000),
     });
     const bin = (process.env.PATH ?? "")
@@ -166,7 +171,7 @@ export async function startShowcase(
           env: {
             ...process.env,
             FASTGENTIC_AUTOPLAY_CONTROL: control,
-            FASTGENTIC_SHOWCASE_HEADFUL: headless ? "0" : "1",
+            FASTGENTIC_SHOWCASE_HEADFUL: "0",
             FASTGENTIC_PROTOCOL_AUDIT: join(root, "protocol-events.jsonl"),
           },
         },
@@ -189,13 +194,11 @@ export async function startShowcase(
     } finally {
       await owned.close();
     }
-    if (exitAfterAutoplay) {
-      if (!read(marker).autoplay.completed)
-        throw Error(
-          "Synthetic tour failed; inspect its retained audit and runtime state",
-        );
-      return;
-    }
+    if (!read(marker).autoplay.completed)
+      throw Error(
+        "Compatibility check failed. Inspect its retained audit and runtime state.",
+      );
+    return;
   }
   const procs = services();
   let inspector, journal;
@@ -211,28 +214,25 @@ export async function startShowcase(
     );
     await serveVisitor(root, procs, {
       onReady: async (result) => {
-        if (!autoplay || tour) {
-          const carrier = await procs.launch(
-            process.execPath,
-            [join(repo, "examples/house-buying/transport.mjs"), root],
-            { stdio: ["ignore", "inherit", "inherit", "ipc"] },
-            "SIGINT",
-          );
-          const [message] = await once(carrier, "message", {
-            signal: AbortSignal.timeout(15000),
-          });
-          if (message?.ready !== "approved-message-carrier")
-            throw Error("Manual message carrier failed readiness");
-          console.log("Manual message carrier PID", carrier.pid, "ready");
-          carrier.once("exit", (code, signal) => {
-            if (code === 0)
-              console.log("Manual message carrier stopped cleanly");
-            if (code && !signal)
-              console.error(
-                "Manual message carrier stopped; inspect transport-audit.jsonl before continuing.",
-              );
-          });
-        }
+        const carrier = await procs.launch(
+          process.execPath,
+          [join(repo, "examples/house-buying/transport.mjs"), root],
+          { stdio: ["ignore", "inherit", "inherit", "ipc"] },
+          "SIGINT",
+        );
+        const [message] = await once(carrier, "message", {
+          signal: AbortSignal.timeout(15000),
+        });
+        if (message?.ready !== "approved-message-carrier")
+          throw Error("Manual message carrier failed readiness");
+        console.log("Manual message carrier PID", carrier.pid, "ready");
+        carrier.once("exit", (code, signal) => {
+          if (code === 0) console.log("Manual message carrier stopped cleanly");
+          if (code && !signal)
+            console.error(
+              "Manual message carrier stopped; inspect transport-audit.jsonl before continuing.",
+            );
+        });
         inspector = await serveExplorer({
           sources,
           web: join(root, "inspection/web"),
@@ -283,13 +283,12 @@ if (
           "--autoplay",
           "--headless",
           "--tour",
-          "--pause-at-review",
           "--exit-after-autoplay",
         ].includes(f),
     )
   )
     throw Error(
-      "Usage: node examples/house-buying/start.mjs NEW_DIRECTORY [--resume] [--without-models] [--autoplay] [--headless] [--tour] [--pause-at-review] [--exit-after-autoplay]",
+      "Usage: node examples/house-buying/start.mjs EXISTING_DIRECTORY --resume [--without-models] or NEW_DIRECTORY (--autoplay|--tour) --headless --exit-after-autoplay",
     );
   await startShowcase(directory, {
     resume: flags.includes("--resume"),
@@ -297,7 +296,6 @@ if (
     autoplay: flags.includes("--autoplay"),
     headless: flags.includes("--headless"),
     tour: flags.includes("--tour"),
-    pauseAtReview: flags.includes("--pause-at-review"),
     exitAfterAutoplay: flags.includes("--exit-after-autoplay"),
   });
 }

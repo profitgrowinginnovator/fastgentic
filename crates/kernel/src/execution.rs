@@ -170,6 +170,9 @@ impl Journal {
             &serde_json::to_vec(&(target.as_str(), contract, input))
                 .expect("serializable invocation"),
         );
+        #[cfg(feature = "crash-probe")]
+        let probe_target =
+            std::env::var("FASTGENTIC_TEST_CRASH_TARGET").map_or(true, |route| route == target);
         let intent = Request::EffectIntent {
             id: self.id.clone(),
             owner: self.owner.clone(),
@@ -199,7 +202,9 @@ impl Journal {
         probe("after-intent");
         let result = action.await;
         #[cfg(feature = "crash-probe")]
-        probe("after-effect");
+        if probe_target {
+            probe("after-effect");
+        }
         if matches!(&result, StepResult::Failed(_)) {
             let _ = kernel
                 .store_request(

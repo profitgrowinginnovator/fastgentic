@@ -35,6 +35,8 @@ struct Deployment {
     revocation_file: Option<PathBuf>,
     application_registry: Option<PathBuf>,
     execution_limits: Option<ExecutionLimits>,
+    #[serde(default)]
+    infrastructure_fuel: BTreeMap<String, u64>,
     resource_policy: Option<fastgentic_kernel::resources::ResourcePolicy>,
 }
 #[derive(Deserialize)]
@@ -264,8 +266,21 @@ impl ResidentHost {
                 .chain(deployment.execution_stores.values())
                 .map(|binding| binding.route.clone()),
         );
-        let kernel = Kernel::with_policy(roots, limits, policy)
-            .map_err(|e| format!("engine initialization failed: {e}"))?;
+        if deployment.infrastructure_fuel.keys().any(|name| {
+            !deployment
+                .routes
+                .get(name)
+                .is_some_and(|route| route.infrastructure)
+        }) {
+            return Err("fuel override requires a declared infrastructure route".into());
+        }
+        let kernel = Kernel::with_infrastructure_fuel(
+            roots,
+            limits,
+            policy,
+            deployment.infrastructure_fuel.clone(),
+        )
+        .map_err(|e| format!("engine initialization failed: {e}"))?;
         let base = path.parent().unwrap_or(Path::new("."));
         let revocation_file = deployment
             .revocation_file
@@ -1642,6 +1657,7 @@ mod tests {
                 revocation_file: None,
                 application_registry: None,
                 execution_limits: None,
+                infrastructure_fuel: BTreeMap::new(),
                 resource_policy: None,
             },
             kernel: Kernel::new(TrustRoots::new(), Limits::default()).unwrap(),

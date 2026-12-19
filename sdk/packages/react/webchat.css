@@ -43,13 +43,13 @@
 .thread-header h1 { margin: 0; font-size: clamp(1.17rem, 2.3vw, 1.75rem); line-height: 1.16; letter-spacing: -0.04em; overflow-wrap: anywhere; }
 .mobile-toggle { display: none; }
 .transcript { flex: 1; min-height: 0; overflow: auto; }
-.conversation-body { width: min(100%, 47rem); margin-inline: auto; padding: clamp(1rem, 4vw, 2.3rem); overflow-wrap: anywhere; }
+.conversation-body { width: min(100%, var(--fg-webchat-transcript-width, 47rem)); margin-inline: auto; padding: clamp(1rem, 4vw, 2.3rem); overflow-wrap: anywhere; }
 .turn { margin-bottom: 1.45rem; }
 .speaker { display: block; font-weight: 700; font-size: 0.75rem; margin-bottom: 0.35rem; color: var(--muted); }
 .user-turn { text-align: end; }
 .bubble { text-align: start; display: inline-block; max-width: min(100%, 31rem); padding: 0.7rem 0.95rem; border-radius: 0.85rem 0.85rem 0.3rem 0.85rem; background: var(--wash); }
 .assistant-turn > p { margin: 0 0 0.75rem; max-width: 58ch; }
-.assistant-turn > .fg-presentation { max-width: 37rem; background: transparent; }
+.assistant-turn > .fg-presentation { max-width: var(--fg-webchat-presentation-width, 37rem); background: transparent; }
 .assistant-turn .fg-card { padding: 1rem 1.15rem; }
 .assistant-turn .fg-card > p { margin-bottom: 0.65rem; }
 .assistant-turn .fg-record-detail dl { border-block: 1px solid var(--line); padding-block: 0.65rem; }
@@ -61,7 +61,7 @@
   flex: none; border-block-start: 1px solid var(--line);
   background: color-mix(in srgb, var(--panel) 87%, var(--wash));
 }
-.composer-area { width: min(100%, 47rem); padding: 0.8rem clamp(0.75rem, 4vw, 2.3rem) 0.95rem; margin-inline: auto; }
+.composer-area { width: min(100%, var(--fg-webchat-transcript-width, 47rem)); padding: 0.8rem clamp(0.75rem, 4vw, 2.3rem) 0.95rem; margin-inline: auto; }
 .composer {
   border: 1px solid var(--line); border-radius: 0.95rem; padding: 0.3rem;
   background: var(--panel); box-shadow: 0 1px 3px #0001;
@@ -103,6 +103,11 @@
 }
 .attachment-preview { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .attachment-preview span { min-width: 0; }
+.submission-preview { flex-wrap: wrap; justify-content: flex-end; }
+.submission-preview span { flex: 1 1 12rem; }
+.submission-preview .submit-document {
+  border-color: transparent; background: var(--accent); color: var(--on-accent);
+}
 .file-chip { display: block; }
 .context { overflow: auto; border-inline-start: 1px solid var(--line); padding: 1.35rem 1rem; min-width: 0; }
 .context h2 { margin: 0 0 1.1rem; font-size: 1rem; letter-spacing: -0.015em; }

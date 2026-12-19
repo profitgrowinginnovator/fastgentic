@@ -1,0 +1,722 @@
+{
+  "deployment": {
+    "identities": {
+      "store": {
+        "actor": "store",
+        "tenant": "local",
+        "scopes": [
+          "invoke:state",
+          "execution-store.manage",
+          "fs:state"
+        ]
+      },
+      "buyer_conveyancer": {
+        "actor": "buyer_conveyancer",
+        "tenant": "local",
+        "scopes": [
+          "invoke:list",
+          "invoke:detail",
+          "fs:sql",
+          "invoke:sql",
+          "sql:matter_page",
+          "conversation:detail",
+          "invoke:documents",
+          "invoke:document",
+          "sql:matter_documents",
+          "sql:matter_document",
+          "conversation:document",
+          "invoke:entry",
+          "sql:workspace_entry",
+          "invoke:document_asset",
+          "sql:matter_document_asset",
+          "sql:matter_detail_price",
+          "invoke:signature_tasks",
+          "sql:signature_tasks",
+          "invoke:sign_revision",
+          "deliver:sign",
+          "invoke:signature_check",
+          "invoke:signature_record",
+          "sql:signature_check",
+          "sql:signature_record",
+          "sql:signature_result",
+          "invoke:author_attest",
+          "fs:subjects",
+          "fs:identity",
+          "attest:revision",
+          "invoke:revision_open",
+          "sql:revision_open",
+          "invoke:revision_record",
+          "sql:revision_record",
+          "sql:revision_receipt",
+          "invoke:clearance_tasks",
+          "sql:clearance_tasks",
+          "invoke:clear",
+          "invoke:clearance_open",
+          "invoke:clearance_record",
+          "sql:clearance_check",
+          "sql:clearance_apply",
+          "sql:clearance_result",
+          "deliver:confirm_clear",
+          "invoke:funds",
+          "deliver:confirm_funds",
+          "invoke:exchange",
+          "invoke:settlement_open",
+          "invoke:settlement_record",
+          "sql:settlement_check",
+          "sql:settlement_apply",
+          "sql:settlement_result",
+          "deliver:confirm_exchange",
+          "invoke:complete",
+          "deliver:confirm_complete",
+          "invoke:register",
+          "deliver:confirm_register"
+        ]
+      },
+      "estate_agent": {
+        "actor": "estate_agent",
+        "tenant": "local",
+        "scopes": [
+          "invoke:list",
+          "invoke:detail",
+          "fs:sql",
+          "invoke:sql",
+          "sql:matter_page",
+          "conversation:detail",
+          "invoke:documents",
+          "invoke:document",
+          "sql:matter_documents",
+          "sql:matter_document",
+          "conversation:document",
+          "invoke:entry",
+          "sql:workspace_entry",
+          "invoke:document_asset",
+          "sql:matter_document_asset",
+          "sql:matter_detail_price",
+          "invoke:signature_tasks",
+          "sql:signature_tasks",
+          "invoke:clearance_tasks",
+          "sql:clearance_tasks",
+          "invoke:release_keys",
+          "invoke:settlement_open",
+          "invoke:settlement_record",
+          "sql:settlement_check",
+          "sql:settlement_apply",
+          "sql:settlement_result",
+          "deliver:confirm_release_keys"
+        ]
+      },
+      "gateway": {
+        "actor": "gateway",
+        "tenant": "local",
+        "scopes": []
+      },
+      "buyer": {
+        "actor": "buyer",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:detail",
+          "invoke:documents",
+          "invoke:document",
+          "invoke:sql",
+          "fs:sql",
+          "sql:workspace_entry",
+          "sql:matter_documents",
+          "sql:matter_document",
+          "conversation:detail",
+          "conversation:document",
+          "invoke:document_asset",
+          "sql:matter_document_asset",
+          "sql:matter_detail_price",
+          "invoke:signature_tasks",
+          "sql:signature_tasks",
+          "invoke:clearance_tasks",
+          "sql:clearance_tasks",
+          "invoke:consent",
+          "invoke:clearance_open",
+          "invoke:clearance_record",
+          "sql:clearance_check",
+          "sql:clearance_apply",
+          "sql:clearance_result",
+          "deliver:confirm_consent",
+          "invoke:price_review",
+          "deliver:price_decision",
+          "invoke:price_open",
+          "invoke:price_record",
+          "sql:price_open",
+          "sql:price_record",
+          "sql:price_receipt"
+        ]
+      },
+      "seller": {
+        "actor": "seller",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:detail",
+          "invoke:documents",
+          "invoke:document",
+          "invoke:sql",
+          "fs:sql",
+          "sql:workspace_entry",
+          "sql:matter_documents",
+          "sql:matter_document",
+          "conversation:detail",
+          "conversation:document",
+          "invoke:document_asset",
+          "sql:matter_document_asset",
+          "sql:matter_detail_price",
+          "invoke:signature_tasks",
+          "sql:signature_tasks",
+          "invoke:clearance_tasks",
+          "sql:clearance_tasks",
+          "invoke:consent",
+          "invoke:clearance_open",
+          "invoke:clearance_record",
+          "sql:clearance_check",
+          "sql:clearance_apply",
+          "sql:clearance_result",
+          "deliver:confirm_consent",
+          "invoke:price_review",
+          "deliver:price_decision",
+          "invoke:price_open",
+          "invoke:price_record",
+          "sql:price_open",
+          "sql:price_record",
+          "sql:price_receipt"
+        ]
+      },
+      "seller_conveyancer": {
+        "actor": "seller_conveyancer",
+        "tenant": "local",
+        "scopes": [
+          "invoke:list",
+          "invoke:detail",
+          "fs:sql",
+          "invoke:sql",
+          "sql:matter_page",
+          "conversation:detail",
+          "invoke:documents",
+          "invoke:document",
+          "sql:matter_documents",
+          "sql:matter_document",
+          "conversation:document",
+          "invoke:entry",
+          "sql:workspace_entry",
+          "invoke:document_asset",
+          "sql:matter_document_asset",
+          "sql:matter_detail_price",
+          "invoke:signature_tasks",
+          "sql:signature_tasks",
+          "invoke:countersign_revision",
+          "deliver:countersign",
+          "invoke:signature_check",
+          "invoke:signature_record",
+          "sql:signature_check",
+          "sql:signature_record",
+          "sql:signature_result",
+          "invoke:peer_attest",
+          "fs:subjects",
+          "fs:identity",
+          "attest:revision",
+          "invoke:revision_open",
+          "sql:revision_open",
+          "invoke:delivery_pair",
+          "sql:delivery_pair",
+          "invoke:send_pair",
+          "fs:dispatch",
+          "send:revision",
+          "invoke:delivery_record",
+          "sql:delivery_record",
+          "sql:delivery_result",
+          "invoke:clearance_tasks",
+          "sql:clearance_tasks",
+          "invoke:respond",
+          "invoke:clearance_open",
+          "invoke:clearance_record",
+          "sql:clearance_check",
+          "sql:clearance_apply",
+          "sql:clearance_result",
+          "deliver:confirm_respond"
+        ]
+      },
+      "delegate": {
+        "tenant": "local",
+        "actor": "seller_conveyancer",
+        "scopes": [
+          "invoke:accept_delivery",
+          "fs:sql",
+          "invoke:sql",
+          "invoke:delivery_pair",
+          "invoke:delivery_record",
+          "sql:delivery_pair",
+          "sql:delivery_record",
+          "sql:delivery_result",
+          "invoke:check_receipt",
+          "verify:receipt",
+          "fs:enrolment"
+        ]
+      }
+    },
+    "routes": {
+      "detail": {
+        "files": [],
+        "infrastructure": false
+      },
+      "list": {
+        "files": [],
+        "infrastructure": false
+      },
+      "sql": {
+        "files": [
+          {
+            "guest_path": "/data",
+            "path": "{{session}}/project/sql",
+            "read_only": false,
+            "scope": "fs:sql"
+          },
+          {
+            "guest_path": "/statements",
+            "path": "{{session}}/project/statements",
+            "read_only": true,
+            "scope": "fs:sql"
+          }
+        ],
+        "infrastructure": true
+      },
+      "state": {
+        "files": [
+          {
+            "guest_path": "/data",
+            "path": "{{session}}/project/state",
+            "read_only": false,
+            "scope": "fs:state"
+          }
+        ],
+        "infrastructure": true
+      },
+      "document": {
+        "files": [],
+        "infrastructure": false
+      },
+      "documents": {
+        "files": [],
+        "infrastructure": false
+      },
+      "entry": {
+        "files": [],
+        "infrastructure": false
+      },
+      "document_asset": {
+        "files": [],
+        "infrastructure": false
+      },
+      "author_attest": {
+        "files": [
+          {
+            "guest_path": "/identity",
+            "path": "{{session}}/project/author",
+            "read_only": true,
+            "scope": "fs:identity"
+          },
+          {
+            "guest_path": "/subjects",
+            "path": "{{session}}/project/subjects",
+            "read_only": true,
+            "scope": "fs:subjects"
+          }
+        ],
+        "infrastructure": true
+      },
+      "peer_attest": {
+        "files": [
+          {
+            "guest_path": "/identity",
+            "path": "{{session}}/project/peer",
+            "read_only": true,
+            "scope": "fs:identity"
+          },
+          {
+            "guest_path": "/subjects",
+            "path": "{{session}}/project/peer-subjects",
+            "read_only": true,
+            "scope": "fs:subjects"
+          }
+        ],
+        "infrastructure": true
+      },
+      "countersign_revision": {
+        "files": [],
+        "infrastructure": false
+      },
+      "revision_open": {
+        "files": [],
+        "infrastructure": false
+      },
+      "revision_record": {
+        "files": [],
+        "infrastructure": false
+      },
+      "sign_revision": {
+        "files": [],
+        "infrastructure": false
+      },
+      "signature_check": {
+        "files": [],
+        "infrastructure": false
+      },
+      "signature_record": {
+        "files": [],
+        "infrastructure": false
+      },
+      "signature_tasks": {
+        "files": [],
+        "infrastructure": false
+      },
+      "delivery_pair": {
+        "files": [],
+        "infrastructure": false
+      },
+      "delivery_record": {
+        "files": [],
+        "infrastructure": false
+      },
+      "accept_delivery": {
+        "files": [],
+        "infrastructure": false
+      },
+      "check_receipt": {
+        "files": [
+          {
+            "guest_path": "/enrolment",
+            "path": "{{session}}/project/enrolment",
+            "read_only": true,
+            "scope": "fs:enrolment"
+          }
+        ],
+        "infrastructure": true
+      },
+      "clearance_tasks": {
+        "files": [],
+        "infrastructure": false
+      },
+      "respond": {
+        "files": [],
+        "infrastructure": false
+      },
+      "clearance_open": {
+        "files": [],
+        "infrastructure": false
+      },
+      "clearance_record": {
+        "files": [],
+        "infrastructure": false
+      },
+      "clear": {
+        "files": [],
+        "infrastructure": false
+      },
+      "consent": {
+        "files": [],
+        "infrastructure": false
+      },
+      "funds": {
+        "files": [],
+        "infrastructure": false
+      },
+      "exchange": {
+        "files": [],
+        "infrastructure": false
+      },
+      "settlement_open": {
+        "files": [],
+        "infrastructure": false
+      },
+      "settlement_record": {
+        "files": [],
+        "infrastructure": false
+      },
+      "complete": {
+        "files": [],
+        "infrastructure": false
+      },
+      "release_keys": {
+        "files": [],
+        "infrastructure": false
+      },
+      "register": {
+        "files": [],
+        "infrastructure": false
+      },
+      "price_open": {
+        "files": [],
+        "infrastructure": false
+      },
+      "price_review": {
+        "files": [],
+        "infrastructure": false
+      },
+      "price_record": {
+        "files": [],
+        "infrastructure": false
+      }
+    },
+    "trust_roots": {
+      "development": {
+        "public_key": "{{key:publisher:public-hex}}",
+        "revoked": false,
+        "valid_until_unix_ms": "{{expires_unix_ms}}"
+      }
+    },
+    "resource_policy": {
+      "host": {
+        "stores": 12,
+        "memory_bytes": 1207959552,
+        "table_elements": 1536000
+      },
+      "application": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 134217728,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 8,
+          "memory_bytes": 1073741824,
+          "table_elements": 1024000
+        },
+        "tenant_reservations": {
+          "synthetic": {
+            "stores": 2,
+            "memory_bytes": 268435456,
+            "table_elements": 256000
+          }
+        }
+      },
+      "infrastructure": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 33554432,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 4,
+          "memory_bytes": 134217728,
+          "table_elements": 512000
+        }
+      },
+      "infrastructure_routes": [
+        "execution-store",
+        "queue",
+        "artifacts",
+        "secrets",
+        "sql",
+        "http"
+      ]
+    },
+    "execution_limits": {
+      "deadline_ms": 60000,
+      "fuel": 200000000,
+      "dispatch_depth": 8
+    },
+    "execution_store": {
+      "identity": "store",
+      "route": "state",
+      "contract": "local.execution-store@1",
+      "policy_ref": "local"
+    }
+  },
+  "providers": {
+    "sql": {
+      "capability": "sql",
+      "contract": "local.sql@1",
+      "max_grants": [
+        "fs:sql",
+        "sql:clearance_apply",
+        "sql:clearance_check",
+        "sql:clearance_result",
+        "sql:clearance_tasks",
+        "sql:delivery_pair",
+        "sql:delivery_record",
+        "sql:delivery_result",
+        "sql:matter_detail_price",
+        "sql:matter_document",
+        "sql:matter_document_asset",
+        "sql:matter_documents",
+        "sql:matter_page",
+        "sql:price_open",
+        "sql:price_receipt",
+        "sql:price_record",
+        "sql:revision_open",
+        "sql:revision_receipt",
+        "sql:revision_record",
+        "sql:settlement_apply",
+        "sql:settlement_check",
+        "sql:settlement_result",
+        "sql:signature_check",
+        "sql:signature_record",
+        "sql:signature_result",
+        "sql:signature_tasks",
+        "sql:workspace_entry"
+      ]
+    },
+    "state": {
+      "capability": "execution-store",
+      "contract": "local.execution-store@1",
+      "max_grants": [
+        "execution-store.manage",
+        "execution.reconcile",
+        "fs:state"
+      ]
+    },
+    "author_attest": {
+      "capability": "attest",
+      "contract": "local.attest@1",
+      "max_grants": [
+        "attest:revision",
+        "fs:identity",
+        "fs:subjects"
+      ]
+    },
+    "peer_attest": {
+      "capability": "attest",
+      "contract": "local.attest@1",
+      "max_grants": [
+        "attest:revision",
+        "fs:identity",
+        "fs:subjects"
+      ]
+    },
+    "check_receipt": {
+      "capability": "check_receipt",
+      "contract": "local.check_receipt@1",
+      "max_grants": [
+        "fs:enrolment",
+        "verify:receipt"
+      ]
+    }
+  },
+  "profile": {
+    "actor": "gateway",
+    "workspace_deployment": "deployment.json",
+    "public": {
+      "matter_portfolio.list": [
+        "list",
+        "matter_portfolio.list@1"
+      ],
+      "matter_portfolio.detail": [
+        "detail",
+        "matter_portfolio.detail@1"
+      ],
+      "matter_portfolio.documents": [
+        "documents",
+        "matter_portfolio.documents@1"
+      ],
+      "matter_portfolio.document": [
+        "document",
+        "matter_portfolio.document@1"
+      ],
+      "matter_portfolio.entry": [
+        "entry",
+        "matter_portfolio.entry@1"
+      ],
+      "document_signing.signature_tasks": [
+        "signature_tasks",
+        "document_signing.signature_tasks@1"
+      ],
+      "document_signing.sign_revision": [
+        "sign_revision",
+        "document_signing.sign_revision@1"
+      ],
+      "document_signing.countersign_revision": [
+        "countersign_revision",
+        "document_signing.countersign_revision@1"
+      ],
+      "receipt_delivery.delivery_pair": [
+        "delivery_pair",
+        "receipt_delivery.delivery_pair@1",
+        "invoke:accept_delivery"
+      ],
+      "receipt_delivery.accept_delivery": [
+        "accept_delivery",
+        "receipt_delivery.accept_delivery@1"
+      ],
+      "sale_clearance.clearance_tasks": [
+        "clearance_tasks",
+        "sale_clearance.clearance_tasks@1"
+      ],
+      "sale_clearance.respond": [
+        "respond",
+        "sale_clearance.respond@1"
+      ],
+      "sale_clearance.clear": [
+        "clear",
+        "sale_clearance.clear@1"
+      ],
+      "sale_clearance.consent": [
+        "consent",
+        "sale_clearance.consent@1"
+      ],
+      "sale_clearance.funds": [
+        "funds",
+        "sale_clearance.funds@1"
+      ],
+      "matter_portfolio.exchange": [
+        "exchange",
+        "matter_portfolio.exchange@1"
+      ],
+      "matter_portfolio.complete": [
+        "complete",
+        "matter_portfolio.complete@1"
+      ],
+      "matter_portfolio.release_keys": [
+        "release_keys",
+        "matter_portfolio.release_keys@1"
+      ],
+      "matter_portfolio.register": [
+        "register",
+        "matter_portfolio.register@1"
+      ],
+      "matter_portfolio.price_review": [
+        "price_review",
+        "matter_portfolio.price_review@1"
+      ]
+    },
+    "artifact_read": {
+      "directory": "publications",
+      "route": [
+        "document_asset",
+        "matter_portfolio.document_asset@1"
+      ]
+    },
+    "artifact_upload": {
+      "directory": "incoming",
+      "validator": "{{assets}}/bin/pmd",
+      "validator_sha256": "b3dfed3f12e0156746f98cec27f0784f813aefe8f0abfe2862c13ca89ce023dd",
+      "revision": {
+        "mirrors": [
+          "subjects",
+          "peer-subjects"
+        ],
+        "authorize": [
+          "revision_open",
+          "document_signing.revision_open@1"
+        ],
+        "record": [
+          "revision_record",
+          "document_signing.revision_record@1"
+        ]
+      }
+    }
+  }
+}

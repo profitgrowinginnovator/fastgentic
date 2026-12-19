@@ -206,7 +206,13 @@ impl Registry {
                 }
                 prepared.push(
                     kernel
-                        .stage_application(route.clone(), component, release, baseline)
+                        .stage_application_in_batch(
+                            route.clone(),
+                            component,
+                            release,
+                            baseline,
+                            &prepared,
+                        )
                         .await
                         .map_err(|error| error.to_string())?,
                 );
