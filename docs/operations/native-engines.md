@@ -29,20 +29,40 @@ git diff --no-index scripts/binstall/engine-pins.json "$stage/pins.json"
    substitute binaries from a previous version or refresh pins in the
    signing job. If the artifacts expire, repeat qualification and review.
 
+## What runs before and after merge
+
+Every PR keeps the required Rust and CLI, SDK and security checks. New
+commits cancel superseded PR checks. For relevant non-draft PRs, Publish
+Fastgentic validates source and engine pins and selects Windows ownership
+and Linux ingress checks from the merge diff. Unknown inputs select both.
+To rehearse all installers before merge, run
+`gh workflow run publish-main.yml --ref "$DEVELOPMENT_BRANCH"` on a
+development branch with an unpublished version.
+
+Release pushes to main qualify all six installers using the current run's
+ingress artifact. PR binaries never enter publication. Security still runs
+on main. Rust and CLI tests can be skipped on main only for a two-parent
+merge of a same-repository PR with successful checks and a matching Git
+tree recorded by that PR's quality workflow. Only artifact metadata is
+read. A changed tree, missing or expired marker (seven days), unavailable
+API, squash or direct push runs the tests again. Scheduled checks still run.
+
 ## Retrying a release check
 
-For a transient failure on the same commit use
-`gh run rerun "$RUN_ID" --failed`. GitHub also schedules dependent jobs.
+For a transient failure, open the run summary and choose **Re-run failed
+jobs** or copy the command for a single failed job. Use one of these:
 
-For a code fix push a new commit. On a same-repository PR update, the
-release planner checks the previous head, PR number, base revision,
-workflow, job conclusions and changed paths. It can reuse successful
-Windows ownership checks, the unexpired Linux ingress artifact, and
-successful platform checks whose inputs were unaffected. A new package
-recipe invalidates all package checks. Missing history, failed jobs or
-uncertain inputs cause fresh checks. The version job logs the previous
-run ID and reuse counts. This optimization applies to PR qualification
-only. Main and manual release runs always select all platforms.
+```sh
+gh run rerun "$RUN_ID" --failed
+gh run rerun --job "$JOB_ID"
+```
+
+GitHub uses the original commit and reruns dependent jobs. Successful
+independent jobs stay complete. Check publication and external effects
+before retrying. Provision a fresh single-use runner for isolated jobs.
+If an input artifact has expired, rerun its producer and dependents.
+After a code fix, push a new commit. Rerunning the old job cannot pick
+up the fix.
 
 Independent engine builds run on changes to their checkout pin or
 workflow on development branches. Packaging updates consume the reviewed

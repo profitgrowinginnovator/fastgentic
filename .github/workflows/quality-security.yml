@@ -5,10 +5,53 @@ on:
     branches: [main]
   schedule:
     - cron: "37 5 * * 1"
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
+  # Compare metadata only. Never download or execute PR artifacts on main.
+  previous:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.lookup.outputs.tested }}
+    steps:
+      - id: lookup
+        name: Check the exact merged tree against a successful PR
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          commit=$(gh api "$repo/git/commits/$GITHUB_SHA")
+          tree=$(jq -er '.tree.sha' <<< "$commit")
+          head=$(jq -er 'select(.parents | length == 2) | .parents[1].sha' <<< "$commit") || exit 0
+          [[ "$tree" =~ ^[0-9a-f]{40,64}$ && "$head" =~ ^[0-9a-f]{40,64}$ ]]
+          gh api "$repo/commits/$GITHUB_SHA/pulls" |
+            jq -e --arg head "$head" 'any(.[]; .merged_at != null and .base.ref == "main" and
+              .merge_commit_sha == env.GITHUB_SHA and .head.sha == $head and
+              .head.repo.full_name == env.GITHUB_REPOSITORY)' >/dev/null || exit 0
+          run=$(gh api "$repo/actions/workflows/quality-security.yml/runs?event=pull_request&head_sha=$head&status=success" |
+            jq -er --arg head "$head" 'first(.workflow_runs[] | select(.head_sha == $head and
+              .head_repository.id == .repository.id and .event == "pull_request" and .conclusion == "success") | .id)') || exit 0
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh api "$repo/actions/runs/$run/jobs?filter=latest" |
+            jq -e 'any(.jobs[]; .name == "Rust and CLI quality" and .conclusion == "success")' >/dev/null || exit 0
+          gh api "$repo/actions/runs/$run/artifacts" |
+            jq -e --arg name "rust-quality-$tree" 'any(.artifacts[]; .name == $name and .expired == false)' >/dev/null || exit 0
+          echo "Rust and CLI quality passed for tree $tree in PR run $run." >> "$GITHUB_STEP_SUMMARY"
+          echo 'tested=true' >> "$GITHUB_OUTPUT"
   quality:
+    needs: previous
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
     name: Rust and CLI quality
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -55,6 +98,21 @@ jobs:
           npm test --prefix examples/travel/mcp
       - run: python3 scripts/binstall/test_cache.py -v
       - run: python3 scripts/pr13/test_security_boundaries.py
+      - name: Record the checked-out tree after successful PR tests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        id: tree
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse "$GITHUB_SHA^{tree}" > "$RUNNER_TEMP/rust-tree"
+          echo "id=$(cat "$RUNNER_TEMP/rust-tree")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.tree.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: rust-quality-${{ steps.tree.outputs.id }}
+          path: ${{ runner.temp }}/rust-tree
+          retention-days: 7
+          overwrite: ${{ github.run_attempt > 1 }}
   security:
     name: Security audit
     runs-on: ubuntu-latest

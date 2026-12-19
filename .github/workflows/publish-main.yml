@@ -31,6 +31,11 @@ on:
       - ".github/release-retry"
       - "scripts/distribution/**"
       - "scripts/binstall/engine-pins.json"
+      - "scripts/binstall/engine-source"
+      - "crates/host/**"
+      - "crates/compiler/**"
+      - "crates/contracts/**"
+      - "rust-toolchain.toml"
       - "scripts/pr13/release.py"
       - "scripts/pr13/record_template.py"
       - "examples/house-buying/buyerfunding/**"
@@ -57,8 +62,7 @@ jobs:
     timeout-minutes: 15
     outputs:
       windows: ${{ steps.plan.outputs.windows }}
-      builds: ${{ steps.plan.outputs.builds }}
-      ingress_run: ${{ steps.plan.outputs.ingress_run }}
+      ingress: ${{ steps.plan.outputs.ingress }}
       version: ${{ steps.compute.outputs.version }}
       preview_ready: ${{ steps.compute.outputs.preview_ready }}
       released: ${{ steps.published.outputs.released || 'false' }}
@@ -67,21 +71,17 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Reuse matching successful checks on PR updates only
+      - name: Select supplemental PR checks from the merge diff
         id: plan
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_BEFORE: ${{ github.event.before }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_ACTION: ${{ github.event.action }}
         run: |
           rustc --edition=2024 --test scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan-tests"
           "$RUNNER_TEMP/plan-tests"
           rustc --edition=2024 scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan"
           "$RUNNER_TEMP/plan" >> "$GITHUB_OUTPUT"
+          rustc --edition=2024 --test -D warnings scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-published-source-tests"
+          "$RUNNER_TEMP/check-published-source-tests"
       - id: compute
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
@@ -92,9 +92,16 @@ jobs:
           preview_ready=true
           if test -f prs/PR-20-add-GitHub-Two-Command-Demos.md; then preview_ready=false; fi
           echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
+      - name: Validate source and engine pins before merge
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+        run: |
+          cargo build --locked -p fastgentic-distribution
+          ./target/debug/fastgentic-distribution check-sources
+          ./target/debug/fastgentic-distribution engine-run
+          echo 'Full installer qualification runs on release pushes. Use workflow dispatch on a development branch for a pre-merge rehearsal.' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify an existing immutable release without rebuilding it
         id: published
-        if: ${{ !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
+        if: ${{ github.event_name != 'pull_request' && !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.compute.outputs.version }}
@@ -103,8 +110,6 @@ jobs:
           CARGO_PROFILE_DEV_DEBUG: '0'
         run: |
           echo "released=false" >> "$GITHUB_OUTPUT"
-          rustc --edition=2024 --test -D warnings scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-published-source-tests"
-          "$RUNNER_TEMP/check-published-source-tests"
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
           if ! jq -e --arg tag "v$VERSION" '[.[][] | select(.tag_name == $tag and .draft == false and .prerelease == false)] | length == 1' "$RUNNER_TEMP/releases.json"; then exit 0; fi
           source_head=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)
@@ -122,18 +127,16 @@ jobs:
           else
             status=$?
             if test "$status" -ne 1; then exit "$status"; fi
-            if test "$GITHUB_EVENT_NAME" != pull_request; then
-              echo '::error::Product inputs changed after this version was published. Increment Cargo.toml before releasing new functionality.'
-              exit 1
-            fi
+            echo '::error::Product inputs changed after this version was published. Increment Cargo.toml before releasing new functionality.'
+            exit 1
           fi
   windows-grants:
     needs: version
-    if: needs.version.outputs.windows != '[]' && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: (github.event_name != 'pull_request' || needs.version.outputs.windows == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(needs.version.outputs.windows) }}
+        runner: [windows-2025, windows-11-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 8
     steps:
@@ -156,7 +159,7 @@ jobs:
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     needs: version
-    if: needs.version.outputs.ingress_run == '' && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: (github.event_name != 'pull_request' || needs.version.outputs.ingress == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -175,14 +178,16 @@ jobs:
           scripts/distribution/check-smoke-identity.sh fastgentic-smoke:qualification fastgentic-dispatcher:qualification
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: ${{ github.run_attempt > 1 }}
           name: cloud-ingress-amd64
           path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
           if-no-files-found: error
+  # PRs validate source pins. Only trusted release pushes and explicit
+  # rehearsals assemble installers, always using ingress from this same run.
   build:
     if: >-
-      !cancelled() && needs.version.result == 'success' && needs.version.outputs.builds != '[]' &&
-      (needs.linux-ingress.result == 'success' || (needs.linux-ingress.result == 'skipped' && github.event_name == 'pull_request' && needs.version.outputs.ingress_run != '')) &&
-      needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
     permissions:
       actions: read
       contents: read
@@ -190,7 +195,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.version.outputs.builds) }}
+        include:
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     steps:
@@ -222,8 +233,6 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: cloud-ingress-amd64
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.version.outputs.ingress_run || github.run_id }}
           path: target/cloud-tools
       # These are compilation caches, never qualification receipts. Every restored
       # installer still executes the native checks below against its current inputs.
@@ -295,11 +304,6 @@ jobs:
           asset=(dist/main/fastgentic-*)
           test "${#asset[@]}" = 1
           cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: engines-${{ matrix.target }}
-          path: dist/qualification/engines-*.json
-          if-no-files-found: error
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         with:
@@ -313,6 +317,13 @@ jobs:
           PATH="$RUNNER_TEMP/buyer-firm-cli:$PATH" node examples/house-buying/buyerfunding/check.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: ${{ github.run_attempt > 1 }}
+          name: engines-${{ matrix.target }}
+          path: dist/qualification/engines-*.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          overwrite: ${{ github.run_attempt > 1 }}
           name: binary-${{ matrix.target }}
           path: dist/main/fastgentic-*
           if-no-files-found: error
@@ -370,6 +381,7 @@ jobs:
         run: tar -czf "$RUNNER_TEMP/qualified-demo-packages.tar.gz" -C target demo-packages demo-inputs.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: ${{ github.run_attempt > 1 }}
           name: qualified-website-packages
           path: ${{ runner.temp }}/qualified-demo-packages.tar.gz
           if-no-files-found: error
@@ -565,6 +577,7 @@ jobs:
           ./target/debug/fastgentic-distribution qualify-production-image "$cli" --packaging-fixture "$FASTGENTIC_PACKAGING_FIXTURE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: ${{ github.run_attempt > 1 }}
           name: signed-packaging-fixture
           path: dist/cloud-project
           if-no-files-found: error
@@ -662,3 +675,30 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
           GH_TOKEN: ${{ github.token }}
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }}
+
+  retry-guide:
+    needs: [version, windows-grants, linux-ingress, build, demo-build, demo-qualification, demo-receipts, demo-publications, publication-validation, preview, production-fixture, production-packaging, publish]
+    if: failure() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+    steps:
+      - name: List failed jobs and their retry commands
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '## Resume this run'
+            echo "Commit \`$GITHUB_SHA\` · attempt $GITHUB_RUN_ATTEMPT"
+            echo
+            echo 'For a transient failure, choose **Re-run failed jobs** or use the command for one job below. Dependent jobs also run.'
+            echo 'Check external effects and publication state before retrying. A code fix needs a new commit. Isolated jobs need a fresh single-use runner.'
+            echo
+            echo "\`gh run rerun $GITHUB_RUN_ID --failed --repo $GITHUB_REPOSITORY\`"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" |
+            jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") |
+              "- [\(.name)](\(.html_url)) — `gh run rerun --job \(.id) --repo \(env.GITHUB_REPOSITORY)`"' >> "$GITHUB_STEP_SUMMARY"
