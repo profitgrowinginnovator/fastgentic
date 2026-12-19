@@ -14,6 +14,7 @@ mod build;
 mod build_provenance;
 mod codeql;
 mod demo_publication;
+mod engines;
 mod fingerprints;
 mod inspect;
 mod installation_check;
@@ -34,7 +35,6 @@ mod source_build;
 mod vault_build;
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const REPO: &str = "profitgrowinginnovator/fastgentic";
-const BASE: &str = "c03bbb157428a368af8dcd21028270d2e500e9a2e62d33bff4ffc841a8ad18bb";
 const MAC: &str = "aarch64-apple-darwin";
 const LINUX: &str = "x86_64-unknown-linux-gnu";
 const TARGETS: [&str; 6] = [
@@ -59,6 +59,13 @@ struct Cli {
 enum Action {
     /// Verify frozen engines and all qualified guest source inputs before building.
     CheckSources,
+    /// Emit the reviewed run ID for downloading pinned engine artifacts.
+    EngineRun,
+    /// Print proposed pins for independent review. Never modifies the checkout.
+    ProposeEnginePins {
+        run: u64,
+        directory: PathBuf,
+    },
     /// Build the existing Vault signing provider with its pinned P3 entropy setup.
     BuildVaultSigning {
         /// Audited upstream getrandom 0.2.17 crate archive from Cargo's cache.
@@ -320,6 +327,17 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
 }
 fn main() -> Result<()> {
     match Cli::parse().action {
+        Action::ProposeEnginePins { run, directory } => {
+            engines::check_sources()?;
+            let proposal = engines::propose(run, &directory)?;
+            println!("{}", serde_json::to_string_pretty(&proposal)?);
+            Ok(())
+        }
+        Action::EngineRun => {
+            engines::check_sources()?;
+            println!("{}", engines::pins()?["workflow_run"]);
+            Ok(())
+        }
         Action::CheckSources => build::check_sources(),
         Action::BuildIdentity {
             entropy_archive,

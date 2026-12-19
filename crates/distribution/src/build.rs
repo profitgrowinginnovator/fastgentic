@@ -143,7 +143,7 @@ fn assemble(
     target: &str,
     version: &str,
     base: &Path,
-    linux: &Path,
+    pins: &Value,
     tools: &Path,
     release: &Path,
 ) -> Result<PathBuf> {
@@ -155,25 +155,14 @@ fn assemble(
         native.join(format!("fastgentic{suffix}")),
         release.join(format!("bin/fastgentic{suffix}")),
     )?;
-    let pins = read("scripts/binstall/v0.1.0.json")?;
-    for name in ["fastgentic-host", "fastgentic-compiler"] {
-        let path = native.join(format!("{name}{suffix}"));
-        if matches!(target, MAC | LINUX)
-            && pins["platforms"][if target == MAC {
-                "macos-arm64"
-            } else {
-                "linux-amd64"
-            }][name]
-                != hash(&path)?
-        {
-            return Err("frozen native binary mismatch".into());
-        }
-        copy(&path, lib.join(path.file_name().unwrap()))?;
+    for kind in ["host", "compiler"] {
+        engines::install(pins, target, kind, &lib)?;
     }
     let cloud = lib.join("cloud/linux-amd64");
+    engines::install(pins, LINUX, "host", &cloud)?;
     let mut cloud_pins = BTreeMap::new();
     for (name, src) in [
-        ("fastgentic-host", linux.join("fastgentic-host")),
+        ("fastgentic-host", cloud.join("fastgentic-host")),
         (
             "fastgentic-ingress",
             PathBuf::from("target/cloud-tools/fastgentic-ingress"),
@@ -185,10 +174,9 @@ fn assemble(
             return Err("invalid Linux amd64 cloud tool".into());
         }
         let digest = hash(&src)?;
-        if name == "fastgentic-host" && pins["platforms"]["linux-amd64"][name] != digest {
-            return Err("cloud host digest mismatch".into());
+        if name == "fastgentic-ingress" {
+            copy(src, cloud.join(name))?;
         }
-        copy(src, cloud.join(name))?;
         cloud_pins.insert(name, digest);
     }
     write(cloud.join("pins.json"), &json!(cloud_pins))?;
@@ -373,22 +361,7 @@ fn verify_guest_sources() -> Result<()> {
 }
 
 pub(super) fn check_sources() -> Result<()> {
-    run(Command::new("git").args([
-        "diff",
-        "--quiet",
-        "--exit-code",
-        BASE,
-        "HEAD",
-        "--",
-        "wit",
-        "crates/kernel",
-        "crates/compiler",
-        "crates/host",
-        "crates/contracts",
-        "scripts/build-invoice.py",
-        ":(exclude)crates/kernel/src/filesystem.rs",
-        ":(exclude)crates/kernel/src/filesystem/windows.rs",
-    ]))?;
+    engines::check_sources()?;
     verify_guest_sources()?;
     verify_windows_overlay()?;
     println!("{}", json!({"stage":"qualified-source-pins","passed":true}));
@@ -427,31 +400,19 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     check_sources()?;
     let tmp = tempfile::tempdir()?;
     let work = tmp.path();
-    let mac = if target == LINUX {
-        None
-    } else {
-        Some(seed(MAC, work)?)
-    };
-    let linux = seed(LINUX, work)?;
-    let base = mac.as_deref().unwrap_or(&linux);
+    let pins = engines::pins()?;
+    let base = seed(if target == LINUX { LINUX } else { MAC }, work)?;
     run(Command::new("cargo").args(["build", "--locked", "--release", "-p", "fastgentic"]))?;
     let native = Path::new("target/release");
     let suffix = std::env::consts::EXE_SUFFIX;
     let tools = work.join("tools/bin");
     fs::create_dir_all(&tools)?;
     if matches!(target, MAC | LINUX) {
-        for name in ["fastgentic-host", "fastgentic-compiler"] {
-            copy(base.join(name), native.join(name))?;
-        }
         for (name, path) in TOOLS {
             copy(base.join("tools").join(path), tools.join(name))?;
         }
     } else {
         let lib = restore_native_toolchain(work, target)?;
-        for name in ["fastgentic-host", "fastgentic-compiler"] {
-            let file = format!("{name}{suffix}");
-            copy(lib.join(&file), native.join(file))?;
-        }
         for (name, path) in TOOLS {
             copy(
                 lib.join("tools").join(format!("{path}{suffix}")),
@@ -459,19 +420,9 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             )?;
         }
     }
-    let pins = read("scripts/binstall/v0.2.0-engines.json")?;
-    let receipt = pins["platforms"]
-        .as_array()
-        .and_then(|rows| rows.iter().find(|v| v["target"] == target))
-        .ok_or("missing qualified engine pins")?;
-    for kind in ["host", "compiler"] {
-        if receipt[kind] != hash(&native.join(format!("fastgentic-{kind}{suffix}")))? {
-            return Err(format!("qualified {kind} digest mismatch for {target}").into());
-        }
-    }
     run(Command::new("cargo").args(["fetch", "--locked"]))?;
     let release = work.join("bundle");
-    let payload = assemble(target, version, base, &linux, &tools, &release)?;
+    let payload = assemble(target, version, &base, &pins, &tools, &release)?;
     let expected = hash(&payload)?;
     run(Command::new("cargo")
         .args([
@@ -514,10 +465,11 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     write(
         evidence.join(format!("engines-{target}.json")),
         &json!({
-            "target":target, "frozen_commit":BASE,
+            "target":target, "frozen_commit":engines::source()?, "workflow_run":pins["workflow_run"],
+            "cloud_host":hash(&release.join("libexec/fastgentic/cloud/linux-amd64/fastgentic-host"))?,
             "windows_overlay": if cfg!(windows) {read("scripts/binstall/windows-engine.json")?} else {Value::Null},
-            "host":hash(&native.join(format!("fastgentic-host{suffix}")))?,
-            "compiler":hash(&native.join(format!("fastgentic-compiler{suffix}")))?
+            "host":hash(&release.join("libexec/fastgentic").join(format!("fastgentic-host{suffix}")))?,
+            "compiler":hash(&release.join("libexec/fastgentic").join(format!("fastgentic-compiler{suffix}")))?
         }),
     )
 }

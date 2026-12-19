@@ -1,6 +1,7 @@
 name: Qualify native engines
 on:
-  pull_request:
+  push:
+    branches-ignore: [main]
     paths:
       - .github/workflows/qualify-engines.yml
       - scripts/binstall/engine-source
