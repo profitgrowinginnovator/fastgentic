@@ -2,6 +2,7 @@ import {
   cpSync,
   copyFileSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   writeFileSync,
   readdirSync,
@@ -12,6 +13,50 @@ import { createHash, randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { assets, native, read, release, write } from "../travel/runtime.mjs";
+
+// Export flattens source modules. Keep the compiler's 64 KiB per-file
+// contract and rebuild solely from exported data, including dependency pins.
+async function rebuildExport(dir) {
+  const bytes = readFileSync(join(dir, "canonical.json"));
+  const build = (source) =>
+    native("fastgentic", ["build", source, "-o", "roundtrip.wasm"], {
+      cwd: dir,
+    });
+  const limit = 65536;
+  if (bytes.length <= limit) return build("canonical.json");
+
+  // Number conversion rounds signed 64-bit schema bounds. Preserve each
+  // numeric token so the registered contracts and resulting WASM stay exact.
+  const { capabilities, ...definition } = JSON.parse(
+    bytes.toString("utf8"),
+    (_, value, context) =>
+      typeof value === "number" ? JSON.rawJSON(context.source) : value,
+  );
+  const scratch = mkdtempSync(join(dir, "rebuild-"));
+  try {
+    const modules = [];
+    let entries = [];
+    const save = () => {
+      const name = "part-" + modules.length + ".json";
+      write(join(scratch, name), { capabilities: Object.fromEntries(entries) });
+      modules.push(name);
+      entries = [];
+    };
+    for (const entry of Object.entries(capabilities)) {
+      const next = { capabilities: Object.fromEntries([...entries, entry]) };
+      if (entries.length && Buffer.byteLength(JSON.stringify(next)) + 1 > limit)
+        save();
+      entries.push(entry);
+    }
+    if (entries.length) save();
+    const main = join(scratch, "application.json");
+    write(main, { ...definition, $include: modules });
+    return await build(main);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 export async function deployFirm(
   dir,
   source,
@@ -68,11 +113,7 @@ export async function deployFirm(
     ["export", "application.wasm", "-o", "canonical.json"],
     { cwd: dir },
   );
-  const rebuilt = await native(
-    "fastgentic",
-    ["build", "canonical.json", "-o", "roundtrip.wasm"],
-    { cwd: dir },
-  );
+  const rebuilt = await rebuildExport(dir);
   assert.equal(rebuilt.sha256, applicationBuild.sha256);
   assert.deepEqual(
     readFileSync(join(dir, "application.wasm")),

@@ -68,16 +68,20 @@ impl Harness<'_> {
             Some(sql.as_bytes()),
         )
     }
-    fn http(&self, path: &str, payload: Option<Value>) -> Result<Value> {
-        let body = payload
-            .map(|value| {
-                format!(
-                    " -H 'Content-Type: application/json' --data {}",
-                    quote(&value.to_string())
-                )
-            })
-            .unwrap_or_default();
-        let bytes = self.remote(&format!("curl --retry 12 --retry-connrefused --retry-delay 1 --max-time 240 -fsS{body} http://127.0.0.1:49513/{path}"),None)?;
+    fn http(&self, path: &str, request: Option<(&str, Value)>) -> Result<Value> {
+        let url = format!("http://127.0.0.1:49513/{path}");
+        let bytes = match request {
+            // Compilation on the emulated target can take longer than 12 seconds.
+            // Retry only read-only startup probes, never a business operation.
+            None => self.remote(&format!("curl --retry 120 --retry-connrefused --retry-delay 1 --retry-max-time 240 --max-time 240 -fsS {url}"),None)?,
+            Some((token, payload)) => {
+                let mut header = format!("Authorization: Bearer {token}\n");
+                if let Some(alias) = path.strip_prefix("invoke/") {
+                    header.push_str(&format!("Idempotency-Key: fixture-{alias}\n"));
+                }
+                self.remote(&format!("curl --max-time 240 -fsS -H @- -H 'Content-Type: application/json' --data {} {url}", quote(&payload.to_string())),Some(header.as_bytes()))?
+            }
+        };
         Ok(serde_json::from_slice(&bytes)?)
     }
 }
@@ -320,6 +324,27 @@ pub(super) fn qualify(cli: &Path, destination: Option<&Path>) -> Result<()> {
             1200,
         )?;
         let mut deployment = read(site.join("infra/deployment.json"))?;
+        // Only the digest is included in the packaged deployment. The private
+        // fixture header travels on SSH stdin, separately from the store login.
+        let token = harness.call(
+            "fixture-caller",
+            Command::new("openssl").args(["rand", "-hex", "32"]),
+            None,
+            10,
+        )?;
+        let token = std::str::from_utf8(&token)?.trim();
+        if token.len() != 64 || !token.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err("invalid fixture caller token".into());
+        }
+        let caller = &mut deployment["identities"]["caller"];
+        caller["bearer_sha256"] = json!(hex::encode(Sha256::digest(token.as_bytes())));
+        caller["expires_unix_ms"] = json!(
+            u64::try_from(
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)?
+                    .as_millis()
+            )? + 3_600_000
+        );
         for field in ["component", "release"] {
             deployment["routes"]["state"][field] = json!(format!(
                 "infra/{}",
@@ -446,13 +471,19 @@ pub(super) fn qualify(cli: &Path, destination: Option<&Path>) -> Result<()> {
             &json!({"ready":true}),
             "authenticated store readiness",
         )?;
-        let echo = harness.http("invoke/hello.echo", Some(json!({"message":"hello"})))?;
+        let echo = harness.http(
+            "invoke/hello.echo",
+            Some((token, json!({"message":"hello"}))),
+        )?;
         assert_value(
             &serde_json::from_str::<Value>(text(&echo, "output_json")?)?,
             &json!({"message":"hello"}),
             "echo output",
         )?;
-        let waiting = harness.http("invoke/hello.checkpoint", Some(json!({"message":"hello"})))?;
+        let waiting = harness.http(
+            "invoke/hello.checkpoint",
+            Some((token, json!({"message":"hello"}))),
+        )?;
         assert_value(&waiting["status"], &json!("runnable"), "durable checkpoint")?;
         harness.remote(
             &format!("sudo podman stop {container} && sudo podman rm {container} && {start}"),
@@ -480,7 +511,7 @@ pub(super) fn qualify(cli: &Path, destination: Option<&Path>) -> Result<()> {
             if ready.len() != 1 {
                 return Err("replacement must expose exactly one ready execution".into());
             }
-            let result = harness.http("resume", Some(json!({"execution":ready[0]})))?;
+            let result = harness.http("resume", Some((token, json!({"execution":ready[0]}))))?;
             assert_value(
                 &result["execution"],
                 &json!(ready[0]),
