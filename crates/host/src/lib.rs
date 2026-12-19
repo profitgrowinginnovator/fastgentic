@@ -442,6 +442,62 @@ impl ResidentHost {
         self.dispatch_authenticated(actor, operation).await
     }
 
+    /// Invoke a scoped signed provider in this resident kernel. Provider replies
+    /// (including private document bytes) do not belong in application history.
+    pub async fn dispatch_provider(
+        &self,
+        identity: &str,
+        operation: HostOperation,
+        required_scope: &str,
+    ) -> Result<Vec<u8>, String> {
+        let HostOperation::Run {
+            route,
+            idempotency_key: None,
+            ..
+        } = &operation
+        else {
+            return Err("expected direct provider invocation".into());
+        };
+        let deployment = &self.deployment;
+        if required_scope.is_empty()
+            || !deployment
+                .routes
+                .get(route)
+                .is_some_and(|r| r.infrastructure)
+            || deployment
+                .execution_store
+                .iter()
+                .chain(deployment.execution_stores.values())
+                .any(|s| &s.route == route)
+            || deployment
+                .identities
+                .values()
+                .any(|i| i.authorization.as_ref().is_some_and(|a| &a.route == route))
+        {
+            return Err("expected scoped infrastructure provider".into());
+        }
+        let identity = deployment
+            .identities
+            .get(identity)
+            .ok_or("unknown authenticated identity")?;
+        let (principal, expiry) = authenticate(&self.kernel, identity, None).await?;
+        if !principal.scopes.contains(required_scope)
+            || !principal.scopes.contains(&format!("invoke:{route}"))
+            || (!deployment.execution_stores.is_empty()
+                && !deployment.execution_stores.contains_key(&principal.tenant))
+        {
+            return Err("invocation scope denied".into());
+        }
+        let command = self.execute(operation, None, principal);
+        if let Some(expiry) = expiry {
+            tokio::time::timeout_at(expiry, command)
+                .await
+                .map_err(|_| "identity grant expired")?
+        } else {
+            command.await
+        }
+    }
+
     async fn dispatch_authenticated(
         &self,
         (principal, actor_expiry): (Principal, Option<tokio::time::Instant>),
@@ -1741,6 +1797,69 @@ mod tests {
                 .await
                 .unwrap_err(),
             "identity revoked"
+        );
+    }
+
+    #[tokio::test]
+    async fn direct_provider_is_scoped_and_cannot_target_apps_or_stores() {
+        let mut host = host(Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::from(["invoke:files".into(), "files:read".into()]),
+            authorization: None,
+            bearer_sha256: None,
+            expires_unix_ms: None,
+            revoked: false,
+        });
+        let run = || HostOperation::Run {
+            route: "files".into(),
+            contract: "files@1".into(),
+            input: b"{}".to_vec(),
+            idempotency_key: None,
+        };
+        host.deployment.routes.insert(
+            "files".into(),
+            serde_json::from_value(
+                serde_json::json!({"component":"component","release":"release"}),
+            )
+            .unwrap(),
+        );
+        assert_eq!(
+            host.dispatch_provider("user", run(), "files:read")
+                .await
+                .unwrap_err(),
+            "expected scoped infrastructure provider"
+        );
+        host.deployment
+            .routes
+            .get_mut("files")
+            .unwrap()
+            .infrastructure = true;
+        assert_eq!(
+            host.dispatch_provider("user", run(), "files:write")
+                .await
+                .unwrap_err(),
+            "invocation scope denied"
+        );
+        host.deployment.identities.get_mut("user").unwrap().revoked = true;
+        assert_eq!(
+            host.dispatch_provider("user", run(), "files:read")
+                .await
+                .unwrap_err(),
+            "identity revoked"
+        );
+        host.deployment.identities.get_mut("user").unwrap().revoked = false;
+        host.deployment.execution_store = Some(StoreConfig {
+            route: "files".into(),
+            contract: "store@1".into(),
+            identity: "service".into(),
+            policy_ref: "default".into(),
+        });
+        assert_eq!(
+            host.dispatch_provider("user", run(), "files:read")
+                .await
+                .unwrap_err(),
+            "expected scoped infrastructure provider"
         );
     }
 
