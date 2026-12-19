@@ -204,7 +204,11 @@ test("a sourced view renders only its authorized, matching slot as text", async 
     assert.match(html, /Review document unavailable/);
     assert.doesNotMatch(html, /private-risk|private-document/);
   }
-  const valid = new Map([["notes", { kind: "DocumentViewer", data: { text: "<script>example</script>" } }]]);
-  assert.match(render(valid), /&lt;script&gt;example&lt;\/script&gt;/);
-  assert.doesNotMatch(render(valid), /<script>/);
+  for (const tag of ["script", "ScRiPt type=module"]) {
+    const text = "<" + tag + ">example</script>";
+    const valid = new Map([["notes", { kind: "DocumentViewer", data: { text } }]]);
+    const html = render(valid);
+    assert.ok(html.includes("&lt;" + tag + "&gt;example&lt;/script&gt;"));
+    assert.doesNotMatch(html, /<script\b/i);
+  }
 });

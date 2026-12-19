@@ -1458,3 +1458,34 @@ violations. These do not constitute visual regression or human review.
 Native CLI Clippy with -D warnings passed. SDK npm test passed 68/68.
 The native boundary and WIT checks passed. Gitleaks 8.30.1 scanned
 3,148 files with no findings. No GitHub push or deployment.
+
+### 19 December 2026 — human design acceptance and release qualification
+
+The owner approved the reviewed signed workspace screenshots for buyer,
+seller, buyer conveyancer, estate agent, mobile DOCX light, mobile PMD
+dark and registration. Automated visual regression remains separate.
+
+[Release PR 76](https://github.com/profitgrowinginnovator/fastgentic/pull/76)
+contains the candidate. At 9cf1d7e all 145 guest inventory entries matched
+the committed files. The publisher's frozen engine comparison against
+c03bbb1 differs in 20 files after its two allowed Windows exclusions.
+Publication requires matching qualified engines and application payloads,
+followed by fresh installation and migration checks. No frozen source
+exception or engine digest was changed.
+
+A pixel comparison of the 37 matching PNGs from the offer and receiver
+rehearsals used Playwright's PNG decoder and compared all RGBA channels
+without masking. Dimensions matched throughout. 33 pairs were identical,
+including the first entries, mobile light/dark views and registration.
+Inspection of the four differing pairs showed new signed receipt digests.
+DOCX author changed in rows 406–513 (digest wrapping moved the completion
+label), DOCX peer and both PMD receipts changed in rows 406–438 only.
+These captures predate the runtime dependency patch and do not qualify
+a newly packaged build.
+
+The initial GitHub audit required Wasmtime 51.0.2. After updating both
+lockfiles, cargo audit passed for Cargo.lock and spikes/rig-p3/Cargo.lock
+with 1,662 advisories loaded. The workspace retained non-fatal chrono and
+serde-family warnings. The P3 native boundary check passed with the same
+170 kernel and 171 host packages and matching WIT copies. The SDK suite
+passed 68/68 after strengthening the signed presentation escaping test.
