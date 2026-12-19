@@ -37,3 +37,6 @@ optional = true
 name = "fastgentic-cloud-job"
 path = "src/cloud_job.rs"
 required-features = ["cloud-jobs"]
+
+[dev-dependencies]
+serde.workspace = true

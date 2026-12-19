@@ -11,6 +11,49 @@ const OTHER: &str = "synthetic-other-bearer";
 const PRODUCER: &str = "synthetic-producer-bearer";
 const EXPIRED: &str = "synthetic-expired-bearer";
 
+#[derive(serde::Deserialize)]
+struct CheckpointReceipt {
+    execution: String,
+    revision: u64,
+    status: String,
+    output_json: Option<String>,
+}
+
+fn checkpoint_receipt(bytes: &[u8]) -> Option<CheckpointReceipt> {
+    if bytes.len() > 128 * 1024 {
+        return None;
+    }
+    let line = std::str::from_utf8(bytes).ok()?.strip_suffix('\n')?;
+    if !line.starts_with('{') || !line.ends_with('}') || line.contains(['\r', '\n']) {
+        return None;
+    }
+    let receipt: CheckpointReceipt = serde_json::from_str(line).ok()?;
+    if receipt.execution.trim().is_empty()
+        || !matches!(receipt.status.as_str(), "runnable" | "completed")
+    {
+        return None;
+    }
+    Some(receipt)
+}
+
+#[test]
+fn checkpoint_requires_typed_fields() {
+    let valid = r#"{"execution":"id","status":"runnable","revision":1}"#;
+    assert!(checkpoint_receipt(format!("{valid}\n").as_bytes()).is_some());
+    assert!(checkpoint_receipt(valid.as_bytes()).is_none());
+    assert!(checkpoint_receipt(format!("{valid}\n{valid}\n").as_bytes()).is_none());
+    assert!(checkpoint_receipt(&[0xff, b'\n']).is_none());
+    for invalid in [
+        r#"{"execution":"","status":"runnable","revision":1}"#,
+        r#"{"execution":"id","status":"other","revision":1}"#,
+        r#"{"execution":"id","status":"runnable"}"#,
+        r#"{"execution":null,"status":"completed","revision":1}"#,
+        r#"{"execution":"id","status":"completed","revision":1,"output_json":{}}"#,
+    ] {
+        assert!(checkpoint_receipt(format!("{invalid}\n").as_bytes()).is_none());
+    }
+}
+
 struct Gateway {
     address: std::net::SocketAddr,
     child: Child,
@@ -55,7 +98,7 @@ impl Gateway {
         self.request("POST", path, bearer, key, body).await
     }
 
-    async fn stream_checkpoint(&self, body: &str) -> Vec<Value> {
+    async fn stream_checkpoint(&self, body: &str) -> Vec<CheckpointReceipt> {
         timeout(Duration::from_secs(60), async {
             let mut socket = TcpStream::connect(self.address).await.unwrap();
             let request = format!(
@@ -63,7 +106,7 @@ impl Gateway {
                 body.len()
             );
             socket.write_all(request.as_bytes()).await.unwrap();
-            let mut socket = BufReader::new(socket);
+            let mut socket = BufReader::new(socket.take(128 * 1024 * (MAX_STREAM_RECEIPTS as u64 + 1)));
             let mut headers = String::new();
             loop {
                 let mut line = String::new();
@@ -85,12 +128,12 @@ impl Gateway {
                 if length == 0 {
                     break;
                 }
+                assert!(receipts.len() < MAX_STREAM_RECEIPTS);
                 assert!(length <= 128 * 1024);
                 let mut bytes = vec![0; length + 2];
                 socket.read_exact(&mut bytes).await.unwrap();
                 assert_eq!(&bytes[length..], b"\r\n");
-                receipts.push(serde_json::from_slice(&bytes[..length]).unwrap());
-                assert!(receipts.len() <= MAX_STREAM_RECEIPTS);
+                receipts.push(checkpoint_receipt(&bytes[..length]).expect("invalid checkpoint receipt"));
             }
             receipts
         })
@@ -284,11 +327,11 @@ async fn signed_resident_http_replay_isolation_and_restart() {
     assert_eq!(resumed.1["output_json"], "42");
     let receipts = gateway.stream_checkpoint(checkpoint).await;
     assert_eq!(receipts.len(), 2);
-    assert_eq!(receipts[0]["status"], "runnable");
-    assert_eq!(receipts[1]["status"], "completed");
-    assert_eq!(receipts[1]["output_json"], "42");
-    assert_eq!(receipts[0]["execution"], receipts[1]["execution"]);
-    assert!(receipts[0]["revision"].as_u64() < receipts[1]["revision"].as_u64());
+    assert_eq!(receipts[0].status, "runnable");
+    assert_eq!(receipts[1].status, "completed");
+    assert_eq!(receipts[1].output_json.as_deref(), Some("42"));
+    assert_eq!(receipts[0].execution, receipts[1].execution);
+    assert!(receipts[0].revision < receipts[1].revision);
 
     let cancellable = gateway
         .post("/invoke/echo", OTHER, "cancel-checkpoint", checkpoint)
