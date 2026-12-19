@@ -1,5 +1,7 @@
 """Isolated metadata, Run API and private HTTPS service test peers."""
+import hashlib
 import json
+from pathlib import Path
 import ssl
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,6 +12,11 @@ resource = "projects/synthetic/locations/test/services/qualification"
 url = "https://qualification.run.app"
 candidate = "https://candidate.run.app"
 base = "/computeMetadata/v1/instance/service-accounts/default/"
+
+
+gateway_bearer = Path("/fixture/gateway-bearer").read_text(encoding="ascii")
+if len(gateway_bearer) != 64 or not gateway_bearer.isalnum():
+    raise ValueError("invalid synthetic gateway fixture")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -36,17 +43,20 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(403, {})
 
     def do_POST(self):
+        data = self.rfile.read(int(self.headers["Content-Length"]))
+        if (self.headers.get_all("X-Serverless-Authorization") != ["Bearer fixture-identity"]
+                or self.headers.get_all("Authorization") != ["Bearer " + gateway_bearer]
+                or self.headers.get_all("Idempotency-Key") != ["cloud-job-" + hashlib.sha256(data).hexdigest()]):
+            return self.respond(403, {})
         if self.headers["Host"] == "qualification.run.app" and self.path == "/resume":
-            data = self.rfile.read(int(self.headers["Content-Length"]))
-            if self.headers["Authorization"] != "Bearer fixture-identity" or json.loads(data) != {"execution": "fixture-1"}:
+            if json.loads(data) != {"execution": "fixture-1"}:
                 return self.respond(403, {})
             subprocess.run(["psql", "-h", "/tmp", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
                             "UPDATE fastgentic_state.executions SET status='Completed' WHERE id='fixture-1'"],
                            check=True, stdout=subprocess.DEVNULL, timeout=5)
             return self.respond(200, {"execution": "fixture-1", "status":"completed"})
         if (self.headers["Host"] == "candidate.run.app" and self.path == "/invoke/hello.echo"
-                and self.headers["Authorization"] == "Bearer fixture-identity"
-                and self.rfile.read(int(self.headers["Content-Length"])) == b'{"message":"hello"}'):
+                and data == b'{"message":"hello"}'):
             return self.respond(200, {"execution": "fixture-1", "status": "completed",
                                       "output_json": '{"message":"hello"}'})
         self.respond(403, {})
