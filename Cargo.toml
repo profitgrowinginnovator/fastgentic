@@ -2,7 +2,6 @@
 license.workspace = true
 name = "fastgentic"
 version = "0.4.0"
-description = "Fastgentic signed WASI application runtime"
 default-run = "fastgentic"
 edition = "2024"
 publish = false
