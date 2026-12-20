@@ -310,18 +310,28 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
     ) -> Result<String, LoadError> {
-        let entry = self
+        let (entry, signer) = self
             .prepare_entry(route.clone(), bytes, release, files, transport, None)
             .await?;
         let digest = entry.manifest.sha256.clone();
-        if entry.files.is_none() && entry.transport.is_none() {
-            self.0
-                .versions
-                .write()
-                .await
-                .insert(entry.version_key(), entry.clone());
+        // Keep activation lock order and publish both maps together. The bytes,
+        // signed release and root keys are immutable. Recheck all time-dependent
+        // conditions and revocation after the final await, without rehashing.
+        let mut versions = self.0.versions.write().await;
+        let roots = self.0.roots.read().await;
+        let mut routes = self.0.routes.write().await;
+        let now = now();
+        let root = roots.get(&signer).ok_or(LoadError::Signature)?;
+        if root.revoked || root.valid_until_unix_ms <= now {
+            return Err(LoadError::Signature);
         }
-        self.0.routes.write().await.insert(route, entry);
+        if entry.manifest.valid_until_unix_ms <= now {
+            return Err(LoadError::Manifest);
+        }
+        if entry.files.is_none() && entry.transport.is_none() {
+            versions.insert(entry.version_key(), entry.clone());
+        }
+        routes.insert(route, entry);
         Ok(digest)
     }
 
@@ -359,7 +369,7 @@ impl Kernel {
         baseline: &Manifest,
         prepared: &[PreparedApplication],
     ) -> Result<PreparedApplication, LoadError> {
-        let entry = self
+        let (entry, _) = self
             .prepare_entry(
                 route,
                 bytes,
@@ -383,11 +393,12 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
         activation: Option<(&Manifest, &[PreparedApplication])>,
-    ) -> Result<Entry, LoadError> {
+    ) -> Result<(Entry, String), LoadError> {
         if route.is_empty() || route.len() > 256 {
             return Err(LoadError::Manifest);
         }
-        let manifest = artifact::verify(&bytes, &release, &*self.0.roots.read().await, now())?;
+        let (manifest, signer) =
+            artifact::verify_for_admission(&bytes, &release, &*self.0.roots.read().await, now())?;
         if let Some((baseline, _)) = activation
             && (self.0.resources.is_infrastructure(&route)
                 || manifest.tenant != baseline.tenant
@@ -449,16 +460,19 @@ impl Kernel {
         } else {
             Semaphore::MAX_PERMITS
         }));
-        Ok(Entry {
-            transport,
-            route,
-            plan,
-            manifest,
-            bytes,
-            files: owned,
-            admission,
-            release: Arc::new(release),
-        })
+        Ok((
+            Entry {
+                transport,
+                route,
+                plan,
+                manifest,
+                bytes,
+                files: owned,
+                admission,
+                release: Arc::new(release),
+            },
+            signer,
+        ))
     }
 
     /// Switch a batch of application routes together. Existing executions keep their pins.

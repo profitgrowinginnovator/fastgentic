@@ -329,3 +329,38 @@ combined branch and qualified runner with adequate disk. Requalify the
 changed kernel before deployment. No device, cloud or release result
 is implied. PC-02 requires independent acceptance here and separate
 owner approval to start.
+
+## Independent review correction
+
+The first independent review of
+`0e1c9659cf27b0c0dc71d3fd7d6558500221d59ab5fe503c16c19c35560efaa5`
+found a registration race. Invocation already denied a revoked signer,
+but a replacement signed before revocation could displace a working
+route after an asynchronous wait. Registration now retains the verified
+signer ID and checks the fixed trust map, revocation and both expiries
+after its final wait. It publishes the retained version and route while
+holding the same locks as activation. The new test parks registration
+after cold compilation is submitted, revokes the second signer, expects
+a signature error and invokes the original route successfully.
+
+The earlier performance tables and five fresh process samples describe
+the pre-correction build. The full #75 timing batch was not repeated.
+After the fix the signed host returned alice in acme and measured
+91,112,704 bytes with SHA-256
+`aa8ee914eacf88d8cb4130c6cfbead6ef8bc7fb4fd0632917a2ea71ed75e2a18`.
+The [repeat diagnostic](pc01/paired-final.json) matched all 60 outputs.
+With other local qualification running, preparation took 8.50 s and
+admission 30.46 ms. Relink p50/p95 was 5.44/9.88 ms including the call
+and reuse was 3.67/6.30 ms. Treat these as correctness samples under
+load. They cannot establish a general performance improvement.
+The [run manifest](pc01.sha256) binds runtime, fixtures, reports and
+locks to their file contents.
+
+The post-review rerun split the same kernel test command into
+`--lib --test signed_runtime --test resource_admission` and
+`--test execution_store`. The unit, six signed runtime and three
+resource tests passed. The separately invoked paired test also passed.
+Kernel all-target Clippy with warnings denied, formatting, security,
+native boundaries, WIT and constitution checks passed. The execution
+store uses the same hash-checked kernel, lowering and SQLite components.
+The acceptance record below must confirm the restart results.

@@ -301,3 +301,54 @@ async fn prepared_code_is_shared_but_identity_and_admission_are_not() {
     ));
     assert!(matches!(invoke(&kernel, "{}").await, StepResult::Failed(_)));
 }
+
+#[tokio::test]
+async fn revocation_during_preparation_preserves_the_active_route() {
+    use ed25519_dalek::{Signer, SigningKey};
+    use std::task::Poll;
+    let candidate = SigningKey::from_bytes(&[8; 32]);
+    let mut trust = roots();
+    trust.insert(
+        "candidate".into(),
+        artifact::TrustRoot {
+            key: candidate.verifying_key(),
+            valid_until_unix_ms: EXPIRY,
+            revoked: false,
+        },
+    );
+    let kernel = Kernel::new(trust, Limits::default()).unwrap();
+    let bytes = fixture();
+    kernel
+        .register("echo".into(), bytes.clone(), release(&bytes, "acme"))
+        .await
+        .unwrap();
+
+    // A harmless custom section gives the replacement a cold digest.
+    let mut changed = bytes;
+    changed.extend_from_slice(&[0, 2, 1, b'x']);
+    let mut signed: SignedRelease = serde_json::from_slice(&release(&changed, "acme")).unwrap();
+    signed.key_id = "candidate".into();
+    signed.signature = hex::encode(candidate.sign(signed.manifest.as_bytes()).to_bytes());
+    let mut registering = std::pin::pin!(kernel.register(
+        "echo".into(),
+        changed,
+        serde_json::to_vec(&signed).unwrap()
+    ));
+    // Poll through initial verification and submission to the blocking pool.
+    // Keep the future parked regardless of how fast compilation completes.
+    std::future::poll_fn(|cx| {
+        assert!(registering.as_mut().poll(cx).is_pending());
+        Poll::Ready(())
+    })
+    .await;
+    kernel.revoke_key("candidate").await;
+    assert!(matches!(
+        registering.await,
+        Err(artifact::LoadError::Signature)
+    ));
+    assert_eq!(kernel.preparation_stats().await.compilations, 2);
+    assert_eq!(
+        completed(invoke(&kernel, r#"{"test":"identity"}"#).await),
+        serde_json::json!({"actor":"alice","tenant":"acme"})
+    );
+}

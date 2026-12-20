@@ -24,6 +24,12 @@ file ownership and resource requirements. Activation and invocation still
 check trust and enforce the original digest pins. Allocate a fresh store,
 limits, fuel, cancellation context and guest instance per invocation.
 A failed or speculative preparation never publishes a route.
+For direct registration, carry the verified signer ID across asynchronous
+preparation. Keep the immutable release and bytes private. Take the
+versions, trust and routes locks in activation order, recheck revocation,
+key expiry and manifest expiry after the final wait, and publish both
+maps together. Root keys cannot be replaced during a kernel lifetime.
+Any future key rotation API must reverify the signer key as well.
 
 Keep at most eight plans representing at most 64 MiB of original component
 bytes in an engine-local least-recently-used index. Active routes and
