@@ -1,0 +1,15 @@
+{
+  "schema_version":"1.0","application_id":"schedule","version":"1.0.0",
+  "capabilities":{"schedule":{"kind":"fastgentic.flow@1","permissions":["invoke:save"],"config":{
+    "fields":{"start":"text","end":"text","key":"text","due":"integer","days":"integer","saved":"boolean","reserved":"boolean"},
+    "inputs":["start","end","key","due","reserved"],
+    "steps":[
+      {"op":"rules","version":1,"bindings":{"days":{"kind":"days","start":"start","end":"end"}}},
+      {"op":"timer","until":"due"},
+      {"op":"attempt","input":{"idempotency_key":"key"},"target":"save","contract":"local.save@1","attempts":2,"delay_ms":5,"into":"saved"},
+      {"op":"branch","field":"saved","equals":false,"yes":[{"op":"set","into":"reserved","value":false}],"no":[]}
+    ],
+    "outputs":{"days":"days","reserved":"reserved","saved":"saved"}
+  }}},
+  "exports":{"schedule":{"protocols":[]}}
+}

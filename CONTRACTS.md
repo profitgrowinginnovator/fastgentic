@@ -99,3 +99,47 @@ Policy schema 1 binds the tenant, actor, operation, target, component digest,
 execution and input digest. Verified approvals cover this request and a single
 policy digest. Current authorization is applied before effect replay and execution.
 The [trust decision](docs/adr/0055-authorization.md) describes compatibility.
+
+## Deterministic rules in fastgentic.flow@1
+
+A `rules` step declares `version: 1` and a `bindings` object with one to
+eight output field names. Each binding reads only fields definitely
+assigned on entry, including declared inputs. Siblings read the same
+snapshot. All results become visible together at the next action. Use
+consecutive steps for dependencies. The compiler rejects undeclared
+fields, unknown rule kinds, mismatched types and unsupported versions.
+
+| Kind | Contract |
+|---|---|
+| `cel` | `source` accepts signed integer, boolean and text scalars. Use checked integer +, -, *, /, %, integer ordering, same-type equality and inequality, boolean operators and same-type conditional arms. No member access, collection expressions, external functions or floating point. Limit source to 256 UTF-8 bytes, parser depth to 16, AST depth to 12 edges and nodes to 48. |
+| `decide` | One to eight ordered rows with boolean CEL `when` and literal `value`. First match wins. A typed literal `fallback` is required. |
+| `money` | `amount` names an i64 field in minor units. Declare a three-letter uppercase `currency`, `scale` from 0 to 4 and a nonnegative decimal string `rate` with at most nine digits. Multiply once, round to the declared scale with `half_even` or `half_away`, then return checked i64 minor units of the same currency. Application authors maintain consistent denominations. No currency conversion is implied. |
+| `days` | `start` and `end` name Gregorian YYYY-MM-DD text fields. Result is signed calendar days from start to end. |
+
+Each top-level action has a 256-unit execution budget. Each visited action,
+binding and tested decision row costs one unit. Loops require a declared
+limit from 1 to 128. Fuel, memory, definition and 8192-byte checkpoint
+bounds apply independently. Use `branch` with `reject` for constraints.
+The guest returns invalid input for calculation failures, exhausted for
+budget failures and incompatible for invalid persisted contracts. Use the
+library's RuleError for typed authoring diagnostics.
+
+A top-level `timer` names a nonnegative epoch-millisecond integer field
+in `until`. An elapsed deadline proceeds immediately. Future deadlines
+use the execution store's reserved timer channel. Existing `human_choice`
+waits bind a producer, subscription, allowed answers and timeout.
+
+A top-level `attempt` declares `target`, `contract`, projected `input`,
+`attempts` (2 to 5 total), `delay_ms` (1 to 86400000) and boolean `into`.
+Grant invoke permission for the named target. Map `idempotency_key` to
+a text field with a stable unique value of 1 to 80 ASCII letters, digits
+or underscores. The target must complete with exactly one field,
+`disposition`, set to `applied` or `not_applied`. Only the latter permits
+a retry. Exhaustion stores false so a subsequent branch can compensate.
+Use a distinct effect path per attempt and the same projected input across
+attempts. Unknown effects block for reconciliation.
+
+See the signed [discount and tax](crates/compiler/tests/rules/pricing.json)
+and [calendar and reservation](crates/compiler/tests/rules/schedule.json)
+examples. The [storage fixture](crates/compiler/tests/rules/save.json)
+simulates provider responses for qualification only.

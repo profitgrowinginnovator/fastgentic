@@ -1,0 +1,303 @@
+#[allow(dead_code)]
+#[path = "../../kernel/tests/profile_support/mod.rs"]
+mod support;
+use fastgentic_compiler::{Product, Tools, compile};
+use fastgentic_contracts::execution::{Execution, Request, Status};
+use fastgentic_kernel::{ExecutionStoreBinding, Kernel, artifact::digest};
+use serde_json::{Value, json};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+    time::Instant,
+};
+use support::*;
+
+fn registry(base: &Path) -> PathBuf {
+    let source = PathBuf::from(env::var_os("REGISTRY").unwrap());
+    let reg = base.join("registry");
+    fs::create_dir(&reg).unwrap();
+    for name in [
+        "router.json",
+        "capability-router.wasm",
+        "flow.extension.json",
+    ] {
+        let bytes = fs::read(source.join(name)).unwrap();
+        assert!(
+            include_str!("../../events/tests/registry.sha256")
+                .lines()
+                .any(|line| line == format!("{}  {name}", digest(&bytes)))
+        );
+        fs::write(reg.join(name), bytes).unwrap();
+    }
+    let path = reg.join("flow.extension.json");
+    let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    for key in ["runtime", "lowering"] {
+        let name = ext[key]["path"].as_str().unwrap();
+        let file = reg.join(name);
+        assert!(
+            Command::new(Tools::qualified().wasm_tools)
+                .arg("strip")
+                .arg(
+                    root()
+                        .join("target/build6/wasm32-wasip3/release")
+                        .join(name)
+                )
+                .arg("-o")
+                .arg(&file)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let hash = digest(&fs::read(file).unwrap());
+        println!("{name} {hash}");
+        ext[key]["sha256"] = json!(hash);
+    }
+    fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
+    reg
+}
+async fn build(
+    base: &Path,
+    name: &str,
+    def: &Value,
+) -> Result<Product, fastgentic_compiler::Error> {
+    let source = base.join(format!("{name}.json"));
+    fs::write(&source, serde_json::to_vec(def).unwrap()).unwrap();
+    let start = Instant::now();
+    let product = compile(
+        &source,
+        &base.join("registry"),
+        &base.join(name),
+        &Tools::qualified(),
+    )
+    .await?;
+    println!(
+        "{name} {} {:?}",
+        digest(&product.component),
+        start.elapsed()
+    );
+    Ok(product)
+}
+async fn boot(base: &Path) -> (Kernel, ExecutionStoreBinding) {
+    let k = kernel();
+    let scopes = ["fs:execution-store".into(), "execution-store.manage".into()];
+    let bytes = fs::read(root().join("target/wasm32-wasip3/debug/sqlite-provider.wasm")).unwrap();
+    assert_eq!(
+        digest(&bytes),
+        "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e"
+    );
+    let dir = base.join("state");
+    fs::create_dir_all(&dir).unwrap();
+    let interface = "fastgentic.execution-store@1".to_owned();
+    register_contract(
+        &k,
+        "execution-store",
+        interface.clone(),
+        &bytes,
+        &scopes,
+        Some(&dir),
+    )
+    .await;
+    (
+        k,
+        ExecutionStoreBinding {
+            route: "execution-store".into(),
+            contract: interface,
+            principal: actor("execution-store", &scopes),
+        },
+    )
+}
+async fn install(k: &Kernel, route: &str, p: &Product) {
+    let release = p
+        .sign_entry(
+            route,
+            "fixture".into(),
+            &key(),
+            "acme".into(),
+            contract(route),
+            EXP,
+        )
+        .unwrap();
+    k.register_scoped(route.into(), p.component.clone(), release, vec![])
+        .await
+        .unwrap();
+}
+async fn drive(
+    k: &Kernel,
+    b: &ExecutionStoreBinding,
+    id: &str,
+    route: &str,
+    input: Option<Value>,
+) -> Execution {
+    let principal = actor(route, &["invoke:save".into()]);
+    if let Some(v) = input {
+        k.start_execution(
+            b,
+            &principal,
+            id.into(),
+            route.into(),
+            contract(route),
+            v.to_string(),
+            "policy@1".into(),
+        )
+        .await
+        .unwrap();
+    }
+    for _ in 0..16 {
+        let e = k
+            .drive_step(
+                b,
+                principal.clone(),
+                id.into(),
+                "worker".into(),
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        if e.status != Status::Runnable {
+            return e;
+        }
+    }
+    panic!("unbounded execution")
+}
+async fn approve(k: &Kernel, b: &ExecutionStoreBinding, e: Execution) -> Execution {
+    assert_eq!(e.status, Status::Waiting);
+    let mut reviewer = actor("price", &["deliver:review".into()]);
+    reviewer.actor = "reviewer".into();
+    k.deliver_event(
+        b,
+        &reviewer,
+        e.id.clone(),
+        e.revision,
+        "review".into(),
+        format!("decision-{}", e.id),
+        json!({"choice":"approve"}).to_string(),
+    )
+    .await
+    .unwrap();
+    drive(k, b, &e.id, "price", None).await
+}
+fn output(e: Execution) -> Value {
+    assert_eq!(e.status, Status::Completed, "{e:?}");
+    serde_json::from_str(&e.output_json.unwrap()).unwrap()
+}
+
+#[tokio::test]
+#[ignore = "requires pinned WASI P3 registry, compiler tools and locally built components"]
+async fn signed_rules() {
+    let base = root()
+        .join("target")
+        .join(format!("flow-proof-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    registry(&base);
+    let mut def: Value = serde_json::from_str(include_str!("rules/pricing.json")).unwrap();
+    let old = build(&base, "old", &def).await.unwrap();
+    let (k, b) = boot(&base).await;
+    install(&k, "price", &old).await;
+    let input = json!({"subtotal":10000});
+    let waiting = drive(&k, &b, "old", "price", Some(input.clone())).await;
+    assert_eq!(waiting.status, Status::Waiting, "{waiting:?}");
+    drop(k);
+    def["version"] = json!("1.1.0");
+    def["capabilities"]["price"]["config"]["steps"][4]["bindings"]["tax"]["rate"] = json!("0.10");
+    let new = build(&base, "new", &def).await.unwrap();
+    assert_ne!(digest(&old.component), digest(&new.component));
+    let (k, b) = boot(&base).await;
+    install(&k, "price", &old).await;
+    install(&k, "price", &new).await;
+    let resumed = approve(&k, &b, waiting).await;
+    assert_eq!(resumed.application_digest, digest(&old.component));
+    assert_eq!(output(resumed), json!({"net":9000,"tax":1800}));
+    for id in ["new", "replay"] {
+        let e = approve(
+            &k,
+            &b,
+            drive(&k, &b, id, "price", Some(input.clone())).await,
+        )
+        .await;
+        assert_eq!(e.application_digest, digest(&new.component));
+        assert_eq!(output(e), json!({"net":9000,"tax":900}));
+    }
+    def["capabilities"]["price"]["config"]["steps"][0]["bindings"]["valid"]["source"] =
+        json!("missing > 0");
+    assert!(matches!(
+        build(&base, "bad", &def).await,
+        Err(fastgentic_compiler::Error::Lowering)
+    ));
+    fs::remove_dir_all(base).unwrap();
+}
+
+fn effects(base: &Path, id: &str) -> String {
+    assert!(id.bytes().all(|b| b.is_ascii_alphanumeric()));
+    let result=Command::new("sqlite3").arg("-readonly").arg(base.join("state/executions.sqlite")).arg(format!("SELECT effect_id,target,input_digest,state FROM effects WHERE execution='{id}' ORDER BY effect_id")).output().unwrap();
+    assert!(result.status.success());
+    String::from_utf8(result.stdout).unwrap()
+}
+
+#[tokio::test]
+#[ignore = "requires sqlite3, pinned WASI P3 registry, compiler tools and locally built components"]
+async fn signed_effects() {
+    let base = root()
+        .join("target")
+        .join(format!("effect-proof-{}", std::process::id()));
+    fs::create_dir(&base).unwrap();
+    registry(&base);
+    let (k, b) = boot(&base).await;
+    for (name, src) in [
+        ("save", include_str!("rules/save.json")),
+        ("schedule", include_str!("rules/schedule.json")),
+    ] {
+        install(
+            &k,
+            name,
+            &build(&base, name, &serde_json::from_str(src).unwrap())
+                .await
+                .unwrap(),
+        )
+        .await;
+    }
+    let schedule =
+        json!({"start":"2024-02-28","end":"2024-03-01","reserved":true,"key":"request1","due":0});
+    let mut future = schedule.clone();
+    future["due"] = json!(EXP);
+    let e = drive(&k, &b, "future", "schedule", Some(future)).await;
+    assert_eq!(e.status, Status::Waiting, "{e:?}");
+    assert!(effects(&base, "future").is_empty());
+    for id in ["first", "second"] {
+        let e = drive(&k, &b, id, "schedule", Some(schedule.clone())).await;
+        assert_eq!(e.subscription.as_deref(), Some("retry"), "{e:?}");
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        k.store_request(&b, &Request::WakeTimers { now })
+            .await
+            .unwrap();
+        assert_eq!(
+            output(drive(&k, &b, id, "schedule", None).await),
+            json!({"days":2,"saved":false,"reserved":false})
+        );
+        let plan = effects(&base, id);
+        println!("plan {id} {plan}");
+        let args = serde_json::to_vec(&json!({"idempotency_key":"request1"})).unwrap();
+        let pin = digest(&serde_json::to_vec(&("save", "local.save@1", args)).unwrap());
+        assert_eq!(
+            plan,
+            format!("1:2.attempt.1|save|{pin}|receipt\n1:2.attempt.2|save|{pin}|receipt\n")
+        );
+    }
+    let mut args = schedule;
+    args["key"] = json!("success");
+    let e = drive(&k, &b, "ok", "schedule", Some(args.clone())).await;
+    assert_eq!(output(e), json!({"days":2,"saved":true,"reserved":true}));
+    assert_eq!(effects(&base, "ok").lines().count(), 1);
+    args["key"] = json!("uncertain");
+    let e = drive(&k, &b, "unknown", "schedule", Some(args)).await;
+    assert_eq!(e.subscription.as_deref(), Some("effects"), "{e:?}");
+    let plan = effects(&base, "unknown");
+    assert_eq!(plan.lines().count(), 1);
+    assert!(plan.ends_with("|unknown\n"));
+    println!("unresolved {plan}");
+    fs::remove_dir_all(base).unwrap();
+}

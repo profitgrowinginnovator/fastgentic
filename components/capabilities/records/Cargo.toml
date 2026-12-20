@@ -8,3 +8,6 @@ publish = false
 wit-bindgen.workspace = true
 serde.workspace = true
 serde_json = {workspace=true,features=["arbitrary_precision"]}
+cel = { version = "=0.16.1", default-features = false, features = ["parser_pratt"] }
+rust_decimal = { version = "=1.43.0", default-features = false, features = ["std"] }
+time = {version = "=0.3.55", default-features = false, features = ["parsing","formatting"] }

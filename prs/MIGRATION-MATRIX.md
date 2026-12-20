@@ -59,3 +59,15 @@ PC-07 owns declarative row filters, PC-08 scoped model tools and PC-09
 durable assignment and approval UX. Each must demonstrate its provider
 enforces the declared resource before retiring the existing behavior.
 PC-13 owns installation and persistence of operator revision floors.
+
+### PC-06 · flow calculations
+
+The shared records guests now validate and execute versioned pure bindings.
+[Pricing](../crates/compiler/tests/rules/pricing.json) and
+[scheduling](../crates/compiler/tests/rules/schedule.json) use the same
+engine. Retain the checked integer add action and literal branch for
+existing signed definitions. No bespoke pricing parser was found in the
+shared flow path. PC-15 owns example migration after output, permission
+and restart parity. PC-17 owns release registry promotion. Keep historical
+guest binaries pinned for outstanding waits. [Qualification](../docs/evidence/PR-PC-06.md)
+records the candidate pins.

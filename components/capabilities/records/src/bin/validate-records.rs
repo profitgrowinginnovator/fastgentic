@@ -46,6 +46,15 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
     let (inputs, outputs) = match v["kind"].as_str()? {
         "fastgentic.flow@1" => {
             let f: Flow = serde_json::from_value(v["config"].clone()).ok()?;
+            // Attempt is a top-level effect. Require its route in the signed grant set.
+            for step in &f.steps {
+                if let fastgentic_records::flow::Action::Attempt { target, .. } = step {
+                    let grant = format!("invoke:{target}");
+                    if !v["permissions"].as_array()?.iter().any(|s| s == &grant) {
+                        return None;
+                    }
+                }
+            }
             if !f.validate() {
                 return None;
             }
