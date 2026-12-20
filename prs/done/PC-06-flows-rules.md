@@ -2,7 +2,7 @@
 
 **Depends on:** PC-01, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Accepted locally on 20 December 2026. [Local evidence](../../docs/evidence/PR-PC-06.md) at `ee9d5756ef0d7c0327b70fcf1945af9dadaf84682353ca83b8c382136362d9e2`. Hosted release checks remain separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,13 +22,13 @@ Existing DAG/flow/compiler, condition parser, effect ledger and registry; CEL fa
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Golden replay of same input and explicit time/config yields identical normalized outputs/effect plans and recorded version; tests for old/new digests across waits and restart.
-- [ ] Expression type mismatch, unknown variable, divide-by-zero, overflow, over-limit loops and invalid graph fail with typed errors.
-- [ ] Financial vector tests for decimal scale, half-even or explicitly declared rounding, bundled/tier amounts and tax; no binary floats in exact pricing. Effect retries preserve idempotency and uncertainty disposition.
-- [ ] Define/modify/test a flow purely with JSON, same host/renderer binary; compare performance versus existing rules.
+- [x] Golden replay of same input and explicit time/config yields identical normalized outputs/effect plans and recorded version; tests for old/new digests across waits and restart.
+- [x] Expression type mismatch, unknown variable, divide-by-zero, overflow, over-limit loops and invalid graph fail with typed errors.
+- [x] Financial vector tests for decimal scale, half-even or explicitly declared rounding, bundled/tier amounts and tax; no binary floats in exact pricing. Effect retries preserve idempotency and uncertainty disposition.
+- [x] Define/modify/test a flow purely with JSON, same host/renderer binary; compare performance versus existing rules.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

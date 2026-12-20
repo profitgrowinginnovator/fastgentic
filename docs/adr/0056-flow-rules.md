@@ -1,6 +1,6 @@
 # 0056 · Versioned calculations in durable flows
 
-Proposed for local review · 20 December 2026
+Accepted for the local profile · 20 December 2026
 
 ## Decision
 

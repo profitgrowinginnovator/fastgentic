@@ -4,7 +4,7 @@ The owner approved this nonvisual scope end to end. Branch
 `pc/06-flows-rules` starts at the accepted PC-05 commit
 `2bc6dd4675ba5208ed554de1b75558e20fa413fcce311848a88635cff974d1d9`.
 The implementation is `15f1168f1aa3496ba1c1ac97f2a808544030446f65ae1f3fbc707f0a30857b9f`.
-Independent decision pending.
+Independent local reviewer pc06_review accepted `ee9d5756ef0d7c0327b70fcf1945af9dadaf84682353ca83b8c382136362d9e2` on 20 December 2026. Hosted checks remain separate.
 
 ## What changed
 
@@ -116,5 +116,8 @@ PC-07 becomes eligible after independent acceptance and owner start approval.
 effect test, exact journal digests, native vectors, SDK totals and audit.
 The constitution check passed on all 12 documents. Execution store recovery,
 delegation and invoice restart passed. The separate PC-02 observer test
-requires its own fixture and remained ignored. Additional regression
-results are recorded at archival.
+requires its own fixture and remained ignored. All 14 applicable kernel regressions passed,
+including resource admission, SQLite process termination and six signed
+runtime checks. The independent reviewer verified all nine hashes, repeated
+the seven records tests, strict Clippy and formatting, and inspected both
+signed runs. Local acceptance satisfies the final prerequisite for PC-07.

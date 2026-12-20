@@ -89,7 +89,10 @@
     {
       "id": "PC-06",
       "title": "Deterministic flows and reusable rules/math",
-      "brief": "PRs/PC-06-flows-rules.md",
+      "brief": "done/PC-06-flows-rules.md",
+      "status": "accepted",
+      "reviewed_head": "ee9d5756ef0d7c0327b70fcf1945af9dadaf84682353ca83b8c382136362d9e2",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-01",
         "PC-02"
