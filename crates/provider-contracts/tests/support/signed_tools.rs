@@ -49,7 +49,11 @@ async fn kernel(f: &Fixture) -> Kernel {
     register(
         &kernel,
         &key,
-        "tool-agent",
+        if f.allowed.contains("invoke:worker") {
+            "worker"
+        } else {
+            "tool-agent"
+        },
         "local.tool-agent@1",
         std::fs::read(f.guests.join("tool-agent-runtime.wasm")).unwrap(),
         vec![],
@@ -354,12 +358,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     let policy = json!({"schema_version":1,"profile":"review","schema_binding":"tool-result","max_turns":3,"max_tools":1,"max_output_tokens":64,"tools":{"counter-once":{"target":"counter","contract":"fixture.counter@1","effects":"external-write","arguments":{"request_id":"fixture-effect"},"input":{"test":"increment"}}}});
     cli(
         &project,
-        &[
-            "add",
-            "tools.tool-agent",
-            "--value-json",
-            &policy.to_string(),
-        ],
+        &["add", "tools.worker", "--value-json", &policy.to_string()],
     );
     let profile = json!({"schema_version":1,"name":"review","scope":scope,"provider":"openai-compatible","model":"tool-model","endpoint_binding":"approved","secret_reference":null,"capabilities":["tools","continuations","structured"],"max_output_tokens":128,"timeout_ms":10000});
     cli(
@@ -377,14 +376,14 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     let (mut adapter, gateway) = start_adapter(&executable, &descriptor, &logs);
     std::fs::write(model_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["review"],"tools":["counter-once"],"schemas":["tool-result"],"endpoint":gateway}).to_string()).unwrap();
     std::fs::write(model_binding.join("token"), [b'a'; 64]).unwrap();
-    std::fs::write(config_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"allowed_keys":["tools.tool-agent"],"backend":"local-env"}).to_string()).unwrap();
+    std::fs::write(config_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"allowed_keys":["tools.worker"],"backend":"local-env"}).to_string()).unwrap();
     let mut dynamic = policy.clone();
     dynamic["tools"]["counter-once"]["arguments"] = json!({});
     dynamic["tools"]["counter-once"]["parameters"] =
         json!({"request_id":{"destination":"request","type":"identifier"}});
     let pin = fastgentic_provider_contracts::model::decision::digest(&dynamic);
     let mut allowed: BTreeSet<String> = [
-        "invoke:tool-agent",
+        "invoke:worker",
         "invoke:model",
         "invoke:config",
         "invoke:counter",
@@ -393,7 +392,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
         "fs:config-values",
         "fs:counter",
         "config:runtime:get",
-        "config:key:tools.tool-agent",
+        "config:key:tools.worker",
         "model:tools",
         "model:structured",
         "model:schema:tool-result",
@@ -441,7 +440,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
                 &store,
                 &principal,
                 name.into(),
-                "tool-agent".into(),
+                "worker".into(),
                 "local.tool-agent@1".into(),
                 json!({"prompt":name}).to_string(),
                 "fixture-policy@1".into(),
@@ -483,7 +482,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
         if name == "removed" {
             cli(
                 &f.project,
-                &["remove", "tools.tool-agent", "--expected-version", "1"],
+                &["remove", "tools.worker", "--expected-version", "1"],
             );
         }
         if name == "revoked" {
@@ -508,7 +507,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
                     &f.project,
                     &[
                         "update",
-                        "tools.tool-agent",
+                        "tools.worker",
                         "--expected-version",
                         "2",
                         "--value-json",
@@ -568,7 +567,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
             &f.project,
             &[
                 "update",
-                "tools.tool-agent",
+                "tools.worker",
                 "--expected-version",
                 "3",
                 "--value-json",
