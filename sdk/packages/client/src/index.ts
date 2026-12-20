@@ -1006,6 +1006,32 @@ export class FastgenticClient {
     }
   }
 
+  async workScreen(
+    queues: readonly string[],
+    page: { history: boolean; task: string | null; page: number },
+    submit?: { reference: string; text?: string },
+    signal?: AbortSignal,
+  ) {
+    if (!queues.length || queues.length > 8 ||
+        queues.some(q => !/^[a-zA-Z0-9_]{1,80}$/.test(q)) ||
+        (submit && !/^[0-9a-f]{64}$/.test(submit.reference)))
+      throw new FastgenticError("Invalid work request");
+    const data = await this.postJson("workforce/review", {
+      work: "screen", queues, history: page.history, task: page.task,
+      page: page.page, submit,
+    }, signal);
+    if (!record(data) || !record(data.page) || !record(data.spec) ||
+        !Array.isArray(data.actions) || data.actions.length > 32 ||
+        typeof data.page.history !== "boolean" ||
+        typeof data.page.page !== "number" || !Number.isSafeInteger(data.page.page) ||
+        data.page.page < 0 || data.page.page > 62 ||
+        !(data.page.task === null || (typeof data.page.task === "string" && data.page.task.length <= 256)))
+      throw new FastgenticError("Invalid work screen");
+    return { spec: data.spec, actions: data.actions, page: {
+      history: data.page.history, task: data.page.task, page: data.page.page,
+    }};
+  }
+
   async listTasks(
     signal?: AbortSignal,
   ): Promise<Array<{ task: string; revision: number }>> {

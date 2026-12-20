@@ -57,6 +57,16 @@ pub enum Action {
         #[serde(default)]
         child: Option<ChildPolicy>,
     },
+    WorkItem {
+        target: String,
+        contract: String,
+        policy: Box<work::Policy>,
+        subject: String,
+        document: String,
+        effect: String,
+        facts: BTreeMap<String, String>,
+        into: String,
+    },
     HumanChoice {
         when: Option<String>,
         assignee: String,
@@ -89,6 +99,8 @@ pub struct Checkpoint {
     pub waiting_until: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_read: Option<u32>,
 }
 #[derive(Deserialize, Debug, PartialEq)]
 #[serde(rename_all = "snake_case")]
@@ -249,6 +261,31 @@ impl Flow {
                             known.extend(output.values().cloned());
                             true
                         }
+                }
+                Action::WorkItem {
+                    target,
+                    contract,
+                    policy,
+                    subject,
+                    document,
+                    effect,
+                    facts,
+                    into,
+                } => {
+                    depth == 0
+                        && identifier(target)
+                        && !contract.trim().is_empty()
+                        && contract.len() <= 128
+                        && policy.valid()
+                        && [subject, document, effect]
+                            .iter()
+                            .all(|k| known.contains(*k) && self.fields.get(*k) == Some(&Ty::Text))
+                        && facts.len() == policy.fields.len()
+                        && facts.iter().all(|(k, v)| {
+                            known.contains(v) && policy.fields.get(k) == self.fields.get(v)
+                        })
+                        && self.fields.get(into) == Some(&Ty::Text)
+                        && known.insert(into.clone())
                 }
                 Action::HumanChoice {
                     when,

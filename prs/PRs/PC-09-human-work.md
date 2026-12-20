@@ -2,7 +2,7 @@
 
 **Depends on:** PC-03, PC-05, PC-06, PC-07
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Owner approved the interactive desktop and mobile prototype and implementation on 20 December 2026. Acceptance pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

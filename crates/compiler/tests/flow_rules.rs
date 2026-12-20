@@ -13,7 +13,12 @@ use std::{
 };
 use support::*;
 
+#[path = "work/signed.rs"]
+mod work;
 fn registry(base: &Path) -> PathBuf {
+    registry_for(base, "target/build6", None)
+}
+fn registry_for(base: &Path, build: &str, permissions: Option<Value>) -> PathBuf {
     let source = PathBuf::from(env::var_os("REGISTRY").unwrap());
     let reg = base.join("registry");
     fs::create_dir(&reg).unwrap();
@@ -22,6 +27,14 @@ fn registry(base: &Path) -> PathBuf {
         "capability-router.wasm",
         "flow.extension.json",
     ] {
+        if name == "flow.extension.json" && permissions.is_some() {
+            fs::write(
+                reg.join(name),
+                include_bytes!("../../../docs/evidence/pc08/decision/flow.extension.json"),
+            )
+            .unwrap();
+            continue;
+        }
         let bytes = fs::read(source.join(name)).unwrap();
         assert!(
             include_str!("../../events/tests/registry.sha256")
@@ -32,17 +45,17 @@ fn registry(base: &Path) -> PathBuf {
     }
     let path = reg.join("flow.extension.json");
     let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    if let Some(grants) = permissions {
+        ext["permissions"] = grants;
+        ext["conformance"] = json!(["review"]);
+    }
     for key in ["runtime", "lowering"] {
         let name = ext[key]["path"].as_str().unwrap();
         let file = reg.join(name);
         assert!(
             Command::new(Tools::qualified().wasm_tools)
                 .arg("strip")
-                .arg(
-                    root()
-                        .join("target/build6/wasm32-wasip3/release")
-                        .join(name)
-                )
+                .arg(root().join(build).join("wasm32-wasip3/release").join(name))
                 .arg("-o")
                 .arg(&file)
                 .status()

@@ -81,6 +81,7 @@ fn block<'a>(
             match op {
                 Action::Timer { .. }
                 | Action::Attempt { .. }
+                | Action::WorkItem { .. }
                 | Action::HumanChoice { .. }
                 | Action::Call { child: Some(_), .. } => {
                     return Err(fail(ErrorCode::Incompatible));
@@ -207,6 +208,7 @@ async fn run(
             vars,
             waiting_until: None,
             child: None,
+            work_read: None,
         }
     };
     let op = f
@@ -269,6 +271,85 @@ async fn run(
             return wait(&state, "retry".into(), now_ms()?.saturating_add(*delay_ms));
         }
         state.vars.insert(into.clone(), json!(applied));
+    } else if let Action::WorkItem {
+        target,
+        contract,
+        policy,
+        subject,
+        document,
+        effect,
+        facts,
+        into,
+    } = op
+    {
+        // Resume payloads only wake the flow. The authenticated transaction
+        // receipt, never a producer-supplied choice, decides the result.
+        let policy_digest = policy.digest();
+        let task = format!("{}.{}", ctx.execution, state.step);
+        let ordinal = state.work_read.unwrap_or(0);
+        let proposal = json!({"subject":state.vars[subject],"document":state.vars[document],"effect":state.vars[effect],"facts":project(facts,&state.vars).ok_or_else(||fail(ErrorCode::InvalidInput))?});
+        let request = if ordinal == 0 {
+            json!({"work":"start","policy":policy,"proposal":proposal,"step":state.step})
+        } else {
+            json!({"work":"collect","step":state.step,"policy_digest":policy_digest})
+        };
+        let result = host::dispatch(
+            format!("invoke:{target}"),
+            target.clone(),
+            contract.clone(),
+            request.to_string().into_bytes(),
+            format!("{}.work.{ordinal}", state.step),
+        )
+        .await;
+        let StepResult::Completed(bytes) = result else {
+            return Err(match result {
+                StepResult::Failed(_) => result,
+                _ => fail(ErrorCode::Incompatible),
+            });
+        };
+        let reply: Value =
+            serde_json::from_slice(&bytes).map_err(|_| fail(ErrorCode::Incompatible))?;
+        if reply["task"] != task {
+            return Err(fail(ErrorCode::Incompatible));
+        }
+        if reply["outcome"].is_null() {
+            if reply["proposal"] != proposal {
+                return Err(fail(ErrorCode::Conflict));
+            }
+            let deadline = reply[if reply["escalated"] == true {
+                "expiry"
+            } else {
+                "due"
+            }]
+            .as_u64()
+            .ok_or_else(|| fail(ErrorCode::Incompatible))?;
+            state.work_read = Some(
+                ordinal
+                    .checked_add(1)
+                    .ok_or_else(|| fail(ErrorCode::Exhausted))?,
+            );
+            return wait(&state, policy.subscription.clone(), deadline);
+        }
+        if ordinal == 0
+            || reply["policy"] != policy_digest
+            || reply["document"] != proposal["document"]
+            || reply["effect"] != proposal["effect"]
+            || reply["proposal"] != proposal
+        {
+            return Err(fail(ErrorCode::Conflict));
+        }
+        let answer = reply["outcome"]
+            .as_str()
+            .ok_or_else(|| fail(ErrorCode::Incompatible))?;
+        match answer {
+            "expired" => return Err(fail(ErrorCode::Timeout)),
+            "cancelled" => return Err(fail(ErrorCode::Cancelled)),
+            key if policy.decisions.contains_key(key) => {
+                state.vars.insert(into.clone(), json!(key));
+            }
+            _ => return Err(fail(ErrorCode::Incompatible)),
+        }
+        state.work_read = None;
     } else if let Action::HumanChoice {
         when,
         assignee,

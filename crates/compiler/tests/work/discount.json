@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0",
+  "application_id": "discount",
+  "version": "1.0.0",
+  "capabilities": {
+    "review": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:workforce"
+      ],
+      "config": {
+        "fields": {
+          "percentage": "integer",
+          "subject": "text",
+          "document": "text",
+          "effect": "text",
+          "result": "text",
+          "released": "boolean"
+        },
+        "inputs": [
+          "percentage",
+          "subject",
+          "document",
+          "effect"
+        ],
+        "steps": [
+          {
+            "op": "work_item",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "subject": "subject",
+            "document": "document",
+            "effect": "effect",
+            "facts": {
+              "percentage": "percentage"
+            },
+            "policy": {
+              "version": 1,
+              "queue": "discount",
+              "role": "lead",
+              "skill": "pricing",
+              "firm": "office",
+              "jurisdiction": "GB",
+              "escalation_role": "manager",
+              "quorum": 1,
+              "due_ms": 3600000,
+              "timeout_ms": 7200000,
+              "fields": {
+                "percentage": "integer"
+              },
+              "decisions": {
+                "approve": {
+                  "approve": true,
+                  "form": {}
+                },
+                "reject": {
+                  "approve": false,
+                  "form": {
+                    "reason": "text"
+                  }
+                }
+              },
+              "subscription": "review"
+            },
+            "into": "result"
+          },
+          {
+            "op": "branch",
+            "field": "result",
+            "equals": "approve",
+            "yes": [
+              {
+                "op": "set",
+                "into": "released",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "released",
+                "value": false
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "released": "released",
+          "decision": "result"
+        }
+      }
+    }
+  },
+  "exports": {
+    "review": {
+      "protocols": []
+    }
+  }
+}
