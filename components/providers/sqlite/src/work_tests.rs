@@ -33,11 +33,10 @@ fn ctx(actor: &str, p: &Policy) -> Context {
 fn setup(db: &Connection, p: &Policy) {
     db.execute_batch(include_str!("../workforce/schema.sql"))
         .unwrap();
-    db.execute_batch(include_str!("../workforce/work.sql"))
-        .unwrap();
+
     db.execute(
         "INSERT INTO work_evidence VALUES('acme','record',?,'Proposal','Verified version',1)",
-        ["a".repeat(64)],
+        [hex::encode(Sha256::digest("Verified version"))],
     )
     .unwrap();
     for actor in ["alice", "bob", "chris", "drew", "manager"] {
@@ -70,7 +69,7 @@ fn call(db: &mut Connection, c: &Context, v: Value, now: i64) -> Result<Value> {
 }
 fn start(db: &mut Connection, p: &Policy) -> Value {
     let field = p.fields.keys().next().unwrap();
-    call(db,&ctx("alice",p),json!({"work":"start","step":0,"policy":p,"proposal":{"subject":"record","document":"a".repeat(64),"effect":"b".repeat(64),"facts":{(field):15}}}),1).unwrap()
+    call(db,&ctx("alice",p),json!({"work":"start","step":0,"policy":p,"proposal":{"subject":"record","document":hex::encode(Sha256::digest("Verified version")),"effect":"b".repeat(64),"facts":{(field):15}}}),1).unwrap()
 }
 fn act(item: &Value, action: Value) -> Value {
     json!({"work":"act","task":item["task"],"revision":item["revision"],"binding":item["binding"],"action":action})
@@ -161,13 +160,13 @@ fn delegation_replacement_and_expiry() {
         .unwrap();
         assert!(call(&mut db, &bob, approve(&moved), 5).is_err());
         let mut proposal = item["proposal"].clone();
-        proposal["document"] = json!("c".repeat(64));
+        proposal["document"] = json!(hex::encode(Sha256::digest("Revised text")));
         db.execute("UPDATE work_evidence SET current=0", [])
             .unwrap();
         assert!(call(&mut db, &chris, approve(&moved), 6).is_err());
         db.execute(
             "INSERT INTO work_evidence VALUES('acme','record',?,'Revision','Revised text',1)",
-            ["c".repeat(64)],
+            [hex::encode(Sha256::digest("Revised text"))],
         )
         .unwrap();
         let changed = call(
@@ -179,6 +178,10 @@ fn delegation_replacement_and_expiry() {
         .unwrap();
         assert!(call(&mut db, &chris, approve(&moved), 7).is_err());
         assert_eq!(changed["votes"], 0);
+        assert_eq!(changed["outcome"], "cancelled");
+        let mut db = Connection::open_in_memory().unwrap();
+        setup(&db, &p);
+        start(&mut db, &p);
         let list = json!({"work":"list","history":false,"queue":queue});
         assert_eq!(
             call(&mut db, &bob, list.clone(), 3600001).unwrap()["items"],
@@ -264,10 +267,189 @@ fn change_invalidates_prior_vote_and_cancellation_closes_once() {
     .unwrap();
     assert_eq!(revised["votes"], 0);
     assert!(call(&mut db, &ctx("chris", &p), claim(&voted), 5).is_err());
-    let cancel = act(&revised, json!({"op":"cancel"}));
+    assert_eq!(revised["outcome"], "cancelled");
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    let cancel = act(&start(&mut db, &p), json!({"op":"cancel"}));
     assert!(call(&mut db, &bob, cancel.clone(), 6).is_err());
     let cancelled = call(&mut db, &requester, cancel.clone(), 7).unwrap();
     assert_eq!(cancelled["outcome"], "cancelled");
     assert!(call(&mut db, &requester, cancel, 8).is_err());
     assert!(call(&mut db, &bob, claim(&cancelled), 9).is_err());
+}
+#[test]
+fn tampering_revocation_and_replay_never_release() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    let bob = ctx("bob", &p);
+    let chris = ctx("chris", &p);
+    let item = start(&mut db, &p);
+    let held = call(&mut db, &bob, claim(&item), 2).unwrap();
+    db.execute("UPDATE work_evidence SET preview='Different'", [])
+        .unwrap();
+    assert!(call(&mut db, &bob, approve(&held), 3).is_err());
+    db.execute("UPDATE work_evidence SET preview='Verified version'", [])
+        .unwrap();
+    let voted = call(&mut db, &bob, approve(&held), 4).unwrap();
+    let second = call(&mut db, &chris, claim(&voted), 5).unwrap();
+    db.execute("UPDATE worker SET active=0 WHERE actor='bob'", [])
+        .unwrap();
+    assert!(call(&mut db, &chris, approve(&second), 6).is_err());
+    db.execute("UPDATE worker SET active=1 WHERE actor='bob'", [])
+        .unwrap();
+    call(&mut db, &chris, approve(&second), 7).unwrap();
+    let read = json!({"work":"collect","step":0,"policy_digest":p.digest()});
+    let requester = ctx("alice", &p);
+    let receipt = call(&mut db, &requester, read.clone(), 8).unwrap();
+    for (k, v) in [
+        ("approvals", json!(["chris", "chris"])),
+        ("approvals", json!(["alice", "chris"])),
+        ("revision", json!(999)),
+        ("binding", json!("a".repeat(64))),
+    ] {
+        let mut broken = receipt.clone();
+        broken[k] = v;
+        let r: fastgentic_records::work::Receipt = serde_json::from_value(broken).unwrap();
+        assert!(!r.verify(&p, "parent.0", "alice"))
+    }
+    db.execute("UPDATE worker SET active=0 WHERE actor='chris'", [])
+        .unwrap();
+    assert!(call(&mut db, &requester, read, 9).is_err());
+}
+#[test]
+fn eligibility_precedes_paging() {
+    let p = policy("sale");
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    start(&mut db, &p);
+    db.execute_batch("WITH RECURSIVE hidden(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM hidden WHERE n<510)
+ INSERT INTO work_item SELECT tenant,'hidden'||n,queue,'bob',revision,assignee,due,expiry,terminal,json_set(state,'$.requester','bob','$.task','hidden'||n) FROM work_item,hidden WHERE task='parent.0';").unwrap();
+    let bob = ctx("bob", &p);
+    let list = call(
+        &mut db,
+        &bob,
+        json!({"work":"list","queue":"sale","history":false}),
+        2,
+    )
+    .unwrap();
+    assert!(list["next"].is_null());
+    assert_eq!(list["items"][0]["task"], "parent.0");
+    let inbox = call(
+        &mut db,
+        &bob,
+        json!({"work":"screen","queues":["sale"],"history":false,"page":0}),
+        2,
+    )
+    .unwrap();
+    assert!(offered(&inbox, "Open & claim").is_string());
+}
+
+/// Test-only browser transport. It uses the same transaction and renderer
+/// as the guest, but fixes the authenticated reviewer and clock.
+#[test]
+#[ignore = "requires Node, Playwright and axe-core"]
+fn browser_work() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::{Command as Process, Stdio};
+    let mut db = Connection::open_in_memory().unwrap();
+    let sale = policy("sale");
+    let discount = policy("discount");
+    setup(&db, &sale);
+    db.execute_batch("UPDATE worker SET capacity=3;INSERT INTO qualification VALUES('acme','bob','GB','pricing');INSERT INTO worker_role VALUES('acme','bob','lead');").unwrap();
+    let mut reviewer = ctx("bob", &sale);
+    reviewer.scopes.extend(ctx("bob", &discount).scopes);
+    let now = 4_680_000;
+    for (p, subject, name, preview, value, created) in [
+        (
+            &sale,
+            "18 Willow Avenue",
+            "Sale contract · v4",
+            "Clause 7 · Completion is due by 14:00 on 12 February. The buyer must transfer the balance to the seller’s conveyancer on completion.",
+            625000,
+            now - 4_680_000,
+        ),
+        (
+            &discount,
+            "Northstar Studio",
+            "Renewal quote · v2",
+            "Annual billing for 24 months. The discount applies to the first year only. The standard annual fee is £24,000.",
+            15,
+            now - 1_080_000,
+        ),
+    ] {
+        let doc = hex::encode(Sha256::digest(preview));
+        db.execute(
+            "INSERT INTO work_evidence VALUES('acme',?,?,?,?,1)",
+            params![subject, doc, name, preview],
+        )
+        .unwrap();
+        db.execute("INSERT INTO clearance VALUES('acme','bob',?)", [subject])
+            .unwrap();
+        let mut owner = ctx("alice", p);
+        owner.execution = p.queue.clone();
+        let field = p.fields.keys().next().unwrap();
+        let item=call(&mut db,&owner,json!({"work":"start","step":0,"policy":p,"proposal":{"subject":subject,"document":doc,"effect":digest(&subject).unwrap(),"facts":{(field):value}}}),created).unwrap();
+        if p.queue == "discount" {
+            call(&mut db, &reviewer, claim(&item), created + 1).unwrap();
+        }
+    }
+    db.execute("INSERT INTO worker_role VALUES('acme','bob','manager')", [])
+        .unwrap();
+    let mut child = Process::new("node")
+        .current_dir("../../../sdk")
+        .arg("tests/work-browser.mjs")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut out = child.stdin.take().unwrap();
+    for line in BufReader::new(child.stdout.take().unwrap())
+        .lines()
+        .take(120)
+    {
+        let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
+        assert_eq!(request["work"], "screen");
+        let answer = call(&mut db, &reviewer, request, now).unwrap();
+        writeln!(out, "{answer}").unwrap();
+    }
+    drop(out);
+    assert!(child.wait().unwrap().success());
+    assert_eq!(
+        db.query_row("select count(*) from work_event", [], |r| r
+            .get::<_, u32>(0))
+            .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn direct_assignment_and_structured_form() {
+    let mut p = policy("discount");
+    p.assign_to = Some("bob".into());
+    p.decisions.get_mut("approve").unwrap().form =
+        serde_json::from_value(json!({"count":"integer","confirmed":"boolean","note":"text"}))
+            .unwrap();
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    let item = start(&mut db, &p);
+    assert_eq!(item["owner"], "bob");
+    let bob = ctx("bob", &p);
+    let mut request =
+        json!({"work":"screen","queues":["discount"],"task":item["task"],"history":false,"page":0});
+    let response = call(&mut db, &bob, request.clone(), 3).unwrap();
+    let reference = offered(&response, "Approve");
+    request["submit"] = json!({"reference":reference,"text":"{}"});
+    assert!(call(&mut db, &bob, request.clone(), 4).is_err());
+    request["submit"]["text"] =
+        json!(json!({"f0":"true","f1":"7","f2":"Approved terms"}).to_string());
+    call(&mut db, &bob, request, 5).unwrap();
+    let receipt = call(
+        &mut db,
+        &ctx("alice", &p),
+        json!({"work":"collect","step":0,"policy_digest":p.digest()}),
+        6,
+    )
+    .unwrap();
+    assert_eq!(receipt["outcome"], "approve");
 }

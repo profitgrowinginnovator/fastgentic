@@ -6,6 +6,17 @@ import { build } from "esbuild";
 if (process.argv.length !== 4)
   throw Error("Usage: build-workspace.mjs workspace.json output-directory");
 const config = JSON.parse(await readFile(process.argv[2], "utf8"));
+if (
+  config.workQueues !== undefined &&
+  (!Array.isArray(config.workQueues) ||
+    !config.workQueues.length ||
+    config.workQueues.length > 8 ||
+    new Set(config.workQueues).size !== config.workQueues.length ||
+    config.workQueues.some(
+      (q) => typeof q !== "string" || !/^[A-Za-z0-9_]{1,80}$/.test(q),
+    ))
+)
+  throw Error("Invalid work queues");
 const key = /^[a-z][a-z0-9_]{0,63}$/;
 for (const field of [
   config.list?.application,
@@ -112,7 +123,9 @@ if (
         (typeof task.review?.subjectInput !== "string" ||
           !key.test(task.review.subjectInput) ||
           typeof task.review.upload !== "boolean" ||
-          (task.review.receivedOutput!==undefined && (typeof task.review.receivedOutput!=="string" || !key.test(task.review.receivedOutput))) ||
+          (task.review.receivedOutput !== undefined &&
+            (typeof task.review.receivedOutput !== "string" ||
+              !key.test(task.review.receivedOutput))) ||
           task.review.comparison?.component !== "DocumentComparison@1" ||
           typeof task.review.comparison.title !== "string" ||
           !task.review.comparison.title.trim() ||

@@ -339,3 +339,19 @@
   gap: 0.6rem;
   margin-block: 0.6rem 0.9rem;
 }
+
+/* Shared work queues use the catalogue grid, including inside compact chat. */
+.fg-work-inbox .fg-stack > button { justify-self: start; }
+.fg-work-inbox .fg-card > .fg-badge { display: flex; width: fit-content; margin-bottom: 0.875rem; }
+.fg-work-inbox .fg-card > .fg-record-detail + .fg-action-disclosure { margin-top: 1rem; }
+@container (max-width: 640px) {
+  .fg-work-inbox .fg-grid[data-columns="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .fg-work-inbox .fg-metric { padding: 0.625rem; font-size: 0.8125rem; }
+  .fg-work-inbox .fg-metric dd { font-size: 1.6rem; }
+}
+.fg-action-disclosure fieldset { display: grid; gap: 1rem; min-width: 0; border: 0; padding: 1rem 0; }
+.fg-action-disclosure fieldset label { display: grid; gap: 0.5rem; }
+.fg-action-disclosure fieldset :is(textarea,select) { width: 100%; font: inherit; padding: 0.625rem; border-radius: 0.5rem; border: 1px solid var(--fg-border); background: var(--fg-panel); color: var(--fg-text); }

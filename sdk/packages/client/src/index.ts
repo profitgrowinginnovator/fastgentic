@@ -1024,7 +1024,7 @@ export class FastgenticClient {
         !Array.isArray(data.actions) || data.actions.length > 32 ||
         typeof data.page.history !== "boolean" ||
         typeof data.page.page !== "number" || !Number.isSafeInteger(data.page.page) ||
-        data.page.page < 0 || data.page.page > 62 ||
+        data.page.page < 0 || data.page.page > 1_000_000 ||
         !(data.page.task === null || (typeof data.page.task === "string" && data.page.task.length <= 256)))
       throw new FastgenticError("Invalid work screen");
     return { spec: data.spec, actions: data.actions, page: {

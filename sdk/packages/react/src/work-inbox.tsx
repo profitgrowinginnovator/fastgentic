@@ -46,26 +46,28 @@ export function FastgenticWorkInbox({ client, queues, theme }: Props) {
     );
   if (!screen) return <p role="status">Loading work inbox…</p>;
   return (
-    <FastgenticSignedPresentation
-      key={JSON.stringify(screen.page) + refresh}
-      theme={theme}
-      spec={screen.spec}
-      actions={screen.actions}
-      onAction={async (reference, text) => {
-        const signal = lifetime.current?.signal;
-        if (!signal || signal.aborted) return;
-        try {
-          const next = await client.workScreen(
-            queues,
-            screen.page,
-            { reference, text },
-            signal,
-          );
-          if (!signal.aborted) setScreen(next);
-        } catch {
-          if (!signal.aborted) setError(true);
-        }
-      }}
-    />
+    <section className="fg-work-inbox" aria-label="Reviewer workspace">
+      <FastgenticSignedPresentation
+        key={JSON.stringify(screen.page) + refresh}
+        theme={theme}
+        spec={screen.spec}
+        actions={screen.actions}
+        onAction={async (reference, text) => {
+          const signal = lifetime.current?.signal;
+          if (!signal || signal.aborted) return;
+          try {
+            const next = await client.workScreen(
+              queues,
+              screen.page,
+              { reference, text },
+              signal,
+            );
+            if (!signal.aborted) setScreen(next);
+          } catch {
+            if (!signal.aborted) setError(true);
+          }
+        }}
+      />
+    </section>
   );
 }

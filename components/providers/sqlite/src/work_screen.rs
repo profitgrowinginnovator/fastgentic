@@ -68,6 +68,20 @@ fn authorized(item: &Item, db: &Connection, c: &Context, view: &Page, now: i64) 
     Ok(view.queues.contains(&item.policy.queue)
         && item.allowed(db, &c.tenant, &c.actor, false, now)?)
 }
+fn work_title(item: &Item) -> String {
+    item.policy
+        .display
+        .as_ref()
+        .map(|v| v.title.clone())
+        .unwrap_or_else(|| title(&item.policy.queue))
+}
+fn owner<'a>(item: &'a Item, c: &Context) -> &'a str {
+    match item.owner.as_deref() {
+        Some(id) if id == c.actor => "You",
+        Some(id) => id,
+        None => "Unclaimed",
+    }
+}
 fn status(v: &mut View, item: &Item, now: i64) -> String {
     let (label, tone) = if let Some(done) = &item.outcome {
         (title(done), "neutral")
@@ -94,15 +108,29 @@ fn details(db: &Connection, v: &mut View, item: &Item, c: &Context, now: i64) ->
     let badge = status(v, item, now);
     let mut rows = vec![];
     for (k, value) in &item.proposal.facts {
-        rows.push(json!({"label":title(k),"value":value.as_str().map(str::to_owned).unwrap_or_else(||value.to_string())}))
+        rows.push(json!({"label":p.display.as_ref().and_then(|d|d.labels.get(k)).cloned().unwrap_or_else(||title(k)),"value":value.as_str().map(str::to_owned).unwrap_or_else(||value.to_string())}))
     }
     let facts = v.leaf("RecordDetail", json!({"title":"Proposal","rows":rows}));
     let ids=v.leaf("RecordDetail",json!({"title":"Bound evidence","rows":[{"label":"Document SHA-256","value":item.proposal.document},{"label":"Effect SHA-256","value":item.proposal.effect}]}));
     let (name, preview) = evidence(db, &c.tenant, &item.proposal, item.outcome.is_none())?;
     let document = v.leaf("Answer", json!({"text":preview}));
-    let evidence = v.node("Accordion", json!({"title":name}), vec![document, ids]);
-    let summary=v.node("Card",json!({"title":item.proposal.subject,"description":format!("{} · Revision {}",title(&p.queue),item.revision)}),vec![badge,facts,evidence]);
-    let policy=v.leaf("RecordDetail",json!({"title":"Approval policy","rows":[{"label":"Reviewer","value":item.owner.as_deref().unwrap_or("Unassigned")},{"label":"Skill","value":title(&p.skill)},{"label":"Recorded","value":format!("{} of {}",item.votes.len(),p.quorum)}]}));
+    let verification = v.node(
+        "Accordion",
+        json!({"title":"Verify document and effect"}),
+        vec![ids],
+    );
+    let evidence = v.node(
+        "Accordion",
+        json!({"title":name}),
+        vec![document, verification],
+    );
+    let mut contents = vec![badge];
+    if let Some(display) = &p.display {
+        contents.push(v.leaf("Answer", json!({"text":display.guidance})))
+    }
+    contents.extend([facts, evidence]);
+    let summary=v.node("Card",json!({"title":item.proposal.subject,"description":format!("{} · Revision {}",work_title(item),item.revision)}),contents);
+    let policy=v.leaf("RecordDetail",json!({"title":"Approval policy","rows":[{"label":"Reviewer","value":owner(item,c)},{"label":"Skill","value":title(&p.skill)},{"label":"Recorded","value":format!("{} of {}",item.votes.len(),p.quorum)}]}));
     let mut controls = vec![policy];
     if item.outcome.is_none() && item.owner.as_ref() == Some(&c.actor) {
         for approve in [true, false] {
@@ -110,21 +138,30 @@ fn details(db: &Connection, v: &mut View, item: &Item, c: &Context, now: i64) ->
                 if choice.approve != approve {
                     continue;
                 }
-                let field = match choice.form.len() {
-                    0 => None,
-                    1 if choice.form.values().next() == Some(&fastgentic_records::Ty::Text) => {
-                        choice.form.keys().next().cloned()
-                    }
-                    _ => {
-                        controls.push(v.leaf(
-                            "Answer",
-                            json!({"text":format!("{} requires a structured form.",title(name))}),
-                        ));
-                        continue;
-                    }
+                let simple = choice.form.len() == 1
+                    && choice.form.values().next() == Some(&fastgentic_records::Ty::Text);
+                let label = if simple {
+                    choice.form.keys().next().map(|key| title(key))
+                } else {
+                    None
                 };
                 let cmd = make_action(item, json!({"op":"decide","choice":name,"form":{}}))?;
-                controls.push(v.button(&title(name), cmd, !approve, field.as_deref())?);
+                let button = v.button(&title(name), cmd, !approve, label.as_deref())?;
+                if !simple && !choice.form.is_empty() {
+                    let fields:Vec<_>=choice.form.iter().enumerate().map(|(i,(field,ty))|{
+                        let id=format!("f{i}");
+                        let label=title(field);
+                        match ty{
+                            fastgentic_records::Ty::Boolean=>json!({"id":id,"label":label,"type":"choice","options":[{"value":"true","label":"Yes"},{"value":"false","label":"No"}]}),
+                            t=>json!({"id":id,"type":"text","label":match t{fastgentic_records::Ty::Integer=>format!("{label} (whole number)"),fastgentic_records::Ty::Integers=>format!("{label} (comma-separated numbers)"),_=>label},"maxLength":192})
+                        }
+                    }).collect();
+                    let offer = v.actions.last_mut().ok_or(E::Internal)?;
+                    offer["form"] = json!({"component":"DynamicForm@1","action":offer["id"],"title":title(name),"submitLabel":title(name),"fields":fields});
+                    v.elements.get_mut(&button).ok_or(E::Internal)?["props"]["disclosure"] =
+                        json!(format!("{}…", title(name)));
+                }
+                controls.push(button);
             }
         }
         if grant(c, &format!("workforce:delegate:{}", p.queue)).is_ok() {
@@ -151,26 +188,39 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
         nodes.push(v.button("Back to inbox", json!({"history":false}), true, None)?);
         nodes.push(details(db, &mut v, &item, c, now)?);
     } else {
-        let mut stmt=db.prepare("SELECT state FROM work_item WHERE tenant=? AND terminal=? AND queue IN (SELECT value FROM json_each(?)) ORDER BY due,task LIMIT 501").map_err(db_error)?;
+        let mut stmt = db
+            .prepare(include_str!("../workforce/eligible.sql"))
+            .map_err(db_error)?;
+        let offset = page.page * 8;
         let mut cursor = stmt
-            .query(params![c.tenant, page.history, encode(&page.queues)?])
+            .query(params![
+                c.tenant,
+                c.actor,
+                page.history,
+                encode(&page.queues)?,
+                now,
+                "",
+                true,
+                8,
+                offset
+            ])
             .map_err(db_error)?;
         let mut items = vec![];
-        let mut scanned = 0;
+        let mut counts = [0u32; 3];
         while let Some(row) = cursor.next().map_err(db_error)? {
-            scanned += 1;
-            if scanned > 500 {
-                return Err(E::Exhausted);
+            for (i, n) in counts.iter_mut().enumerate() {
+                *n = row
+                    .get::<_, Option<u32>>(i + 2)
+                    .map_err(db_error)?
+                    .unwrap_or_default()
             }
-            let mut item: Item = serde_json::from_str(&row.get::<_, String>(0).map_err(db_error)?)
+            let item: Item = serde_json::from_str(&row.get::<_, String>(1).map_err(db_error)?)
                 .map_err(|_| E::Internal)?;
+            items.push(item)
+        }
+        drop(cursor);
+        for item in &mut items {
             item.tick(db, &c.tenant, now)?;
-            if page.history == item.outcome.is_some()
-                && authorized(&item, db, c, page, now)?
-                && (page.history || !item.votes.contains(&c.actor))
-            {
-                items.push(item)
-            }
         }
         nodes.push(v.leaf(
             "Heading",
@@ -178,15 +228,9 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
         ));
         if !page.history {
             let metrics = [
-                ("Open", items.len()),
-                (
-                    "Mine",
-                    items
-                        .iter()
-                        .filter(|i| i.owner.as_ref() == Some(&c.actor))
-                        .count(),
-                ),
-                ("Overdue", items.iter().filter(|i| i.escalated).count()),
+                ("Open", counts[0]),
+                ("Mine", counts[1]),
+                ("Overdue", counts[2]),
             ]
             .into_iter()
             .map(|(label, count)| v.leaf("KPI", json!({"label":label,"value":count.to_string()})))
@@ -194,10 +238,10 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
             nodes.push(v.node("Grid", json!({"columns":3}), metrics));
         }
         let mut cards = vec![];
-        let offset = page.page as usize * 8;
-        for item in items.iter().skip(offset).take(8) {
+
+        for item in &items {
             let badge = status(&mut v, item, now);
-            let assignment=v.leaf("RecordDetail",json!({"title":"Assignment","rows":[{"label":"Reviewer","value":item.owner.as_deref().unwrap_or("Unclaimed")},{"label":"Skill","value":title(&item.policy.skill)},{"label":"Evidence","value":format!("Revision {}",item.revision)}]}));
+            let assignment=v.leaf("RecordDetail",json!({"title":"Assignment","rows":[{"label":"Reviewer","value":owner(item,c)},{"label":"Skill","value":title(&item.policy.skill)},{"label":"Evidence","value":format!("Revision {}",item.revision)}]}));
             let claim = item.owner.is_none()
                 && !page.history
                 && item.allowed(db, &c.tenant, &c.actor, true, now)?;
@@ -220,7 +264,7 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
             )?;
             cards.push(v.node(
                 "Card",
-                json!({"title":item.proposal.subject,"description":title(&item.policy.queue)}),
+                json!({"title":item.proposal.subject,"description":work_title(item)}),
                 vec![badge, assignment, open],
             ))
         }
@@ -232,7 +276,7 @@ fn build(db: &Connection, c: &Context, page: &Page, now: i64) -> Result<(View, S
         if page.page > 0 {
             nodes.push(v.button("Previous page", json!({"page":page.page-1}), true, None)?)
         }
-        if items.len() > offset + 8 {
+        if counts[0] > offset + 8 {
             nodes.push(v.button("Next page", json!({"page":page.page+1}), true, None)?)
         }
         nodes.push(v.button(
@@ -256,7 +300,7 @@ pub(super) fn render(
     submit: Option<Submit>,
     now: i64,
 ) -> Result<Value> {
-    if page.queues.is_empty() || page.queues.len() > 8 || page.page > 62 {
+    if page.queues.is_empty() || page.queues.len() > 8 || page.page > 1_000_000 {
         return Err(E::InvalidInput);
     }
     for queue in &page.queues {
@@ -279,7 +323,7 @@ pub(super) fn render(
         } else {
             let task = cmd["task"].as_str().ok_or(E::InvalidInput)?.to_owned();
             if let Some(text) = submit.text {
-                if text.trim().is_empty() || text.len() > 256 {
+                if text.trim().is_empty() || text.len() > 12288 {
                     return Err(E::InvalidInput);
                 }
                 if cmd["action"]["op"] == "reassign" {
@@ -287,13 +331,8 @@ pub(super) fn render(
                 } else {
                     let item = load(db, &c.tenant, &task)?.ok_or(E::Denied)?;
                     let name = cmd["action"]["choice"].as_str().ok_or(E::InvalidInput)?;
-                    let field = item
-                        .policy
-                        .decisions
-                        .get(name)
-                        .and_then(|d| d.form.keys().next())
-                        .ok_or(E::InvalidInput)?;
-                    cmd["action"]["form"][field] = json!(text);
+                    let fields = &item.policy.decisions.get(name).ok_or(E::InvalidInput)?.form;
+                    cmd["action"]["form"] = decode_form(fields, &text)?;
                 }
             }
             run(
@@ -309,4 +348,38 @@ pub(super) fn render(
     Ok(
         json!({"spec":{"catalogue":"fastgentic.presentation@1","root":root,"elements":view.elements},"actions":view.actions,"page":page}),
     )
+}
+
+fn decode_form(fields: &fastgentic_records::Fields, text: &str) -> Result<Value> {
+    use fastgentic_records::Ty;
+    if fields.len() == 1 && fields.values().next() == Some(&Ty::Text) {
+        if text.len() > 256 {
+            return Err(E::InvalidInput);
+        }
+        let field = fields.keys().next().ok_or(E::InvalidInput)?;
+        return Ok(json!({(field):text}));
+    }
+    let raw: BTreeMap<String, String> = serde_json::from_str(text).map_err(|_| E::InvalidInput)?;
+    if raw.len() != fields.len() {
+        return Err(E::InvalidInput);
+    }
+    let mut form = json!({});
+    for (i, (key, ty)) in fields.iter().enumerate() {
+        let v = raw.get(&format!("f{i}")).ok_or(E::InvalidInput)?;
+        if v.chars().count() > 192 {
+            return Err(E::InvalidInput);
+        }
+        form[key] = match ty {
+            Ty::Boolean => json!(v.parse::<bool>().map_err(|_| E::InvalidInput)?),
+            Ty::Integer => json!(v.parse::<i64>().map_err(|_| E::InvalidInput)?),
+            Ty::Integers => json!(
+                v.split(',')
+                    .map(|s| s.trim().parse::<i64>())
+                    .collect::<std::result::Result<Vec<_>, _>>()
+                    .map_err(|_| E::InvalidInput)?
+            ),
+            Ty::Text => json!(v),
+        };
+    }
+    Ok(form)
 }

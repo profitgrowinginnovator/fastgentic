@@ -4,13 +4,17 @@ use fastgentic_records::work::Policy;
 fn directory(base: &Path, policy: &Policy, subject: &str, filename: &str, preview: &str) {
     let dir = base.join("people");
     fs::create_dir_all(&dir).unwrap();
-    let sql=format!("{}\n{}\nINSERT INTO worker VALUES('acme','bob','office',2,1),('acme','carol','office',2,1);
+    let sql = format!(
+        "{}\nINSERT INTO worker VALUES('acme','bob','office',2,1),('acme','carol','office',2,1);
  INSERT INTO qualification SELECT tenant,actor,'GB','{}' FROM worker;
  INSERT INTO worker_role SELECT tenant,actor,'{}' FROM worker;
  INSERT INTO clearance SELECT tenant,actor,'{subject}' FROM worker;
  INSERT INTO work_evidence VALUES('acme','{subject}','{}','{filename}','{preview}',1);",
- include_str!("../../../../components/providers/sqlite/workforce/schema.sql"),
- include_str!("../../../../components/providers/sqlite/workforce/work.sql"),policy.skill,policy.role,digest(preview.as_bytes()));
+        include_str!("../../../../components/providers/sqlite/workforce/schema.sql"),
+        policy.skill,
+        policy.role,
+        digest(preview.as_bytes())
+    );
     assert!(
         Command::new("sqlite3")
             .arg(dir.join("workforce.db"))
@@ -23,17 +27,27 @@ fn directory(base: &Path, policy: &Policy, subject: &str, filename: &str, previe
 async fn worker(k: &Kernel, person: &str, scopes: &[String], request: Value) -> Value {
     let mut p = actor("workforce", scopes);
     p.actor = person.into();
-    value(
+    let submit = |id: &str| {
         k.invoke(
-            p,
+            p.clone(),
             "workforce".into(),
             contract("workforce"),
-            "interaction".into(),
+            id.to_owned(),
             serde_json::to_vec(&request).unwrap(),
             Default::default(),
         )
-        .await,
-    )
+    };
+    if request.get("submit").is_none() {
+        return value(submit("read").await);
+    }
+    use fastgentic_kernel::contracts::StepResult;
+    // Separate invocations through the same registered, file-owning route.
+    let (left, right) = tokio::join!(submit("first"), submit("second"));
+    match (left, right) {
+        (ok @ StepResult::Completed(_), StepResult::Failed(_))
+        | (StepResult::Failed(_), ok @ StepResult::Completed(_)) => value(ok),
+        pair => panic!("expected exactly one accepted action: {pair:?}"),
+    }
 }
 async fn drive_work(k: &Kernel, b: &ExecutionStoreBinding, p: &Principal, id: &str) -> Execution {
     for _ in 0..8 {
@@ -161,7 +175,15 @@ async fn signed_work() {
                     request["submit"]["text"] = json!("Revise terms")
                 }
             }
-            pending = wake(&k, &b, &pending, &parent).await;
+            tokio::time::sleep(std::time::Duration::from_millis(7100)).await;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as u64;
+            k.store_request(&b, &Request::WakeTimers { now })
+                .await
+                .unwrap();
+            pending = drive_work(&k, &b, &parent, id).await;
             if id == "sale" && who == "bob" {
                 assert_eq!(pending.status, Status::Waiting)
             }

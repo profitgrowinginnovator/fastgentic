@@ -1,3 +1,4 @@
+import { FastgenticDynamicForm } from "./form.js";
 import { PresentationSourcesContext, sourcedRegistry, type PresentationSource } from "./presentation-sources.js";
 import { createContext, useContext, useRef, useState } from "react";
 import {
@@ -25,7 +26,12 @@ function IssuedActionButton({ actionId, confirmation, emphasis, disclosure }: Ac
   if (!context || !action) return null;
   const signing = action.sandbox_document;
   const confirmationLabel = signing ? "I intend to sign this sandbox document" : confirmation;
-  const content = confirmationLabel || action.text_input ? (
+  if (action.form && confirmationLabel) return <p role="alert">Unsupported confirmation.</p>;
+  const content = action.form ? (
+    <FastgenticDynamicForm key={action.reference} spec={action.form} initial={{}}
+      busy={context.disabled(action.reference)}
+      commands={{[action.id]: values => void context.submit(action.reference, JSON.stringify(values))}} />
+  ) : confirmationLabel || action.text_input ? (
     <form key={JSON.stringify([action.reference, action.label, confirmationLabel, signing])}
       className="fg-confirmation" onSubmit={(event) => {
       event.preventDefault();

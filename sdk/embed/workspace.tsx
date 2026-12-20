@@ -30,6 +30,7 @@ type TaskOffer = CaseTask & {
   input: Record<string, string | number | boolean>;
 };
 type Workspace = {
+  workQueues?: string[];
   name: string;
   list: Route & { key: string; label: string; status: string };
   detail: Route & {
@@ -808,6 +809,7 @@ function Session({
               allowLocalHttp
               getAccessToken={getAccessToken}
               sessionKey={identity}
+              workQueues={workspace.workQueues}
               thread={thread}
               layout="compact"
               encodeTurn={({ text }) =>

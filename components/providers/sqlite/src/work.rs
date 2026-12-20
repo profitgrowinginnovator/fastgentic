@@ -163,7 +163,7 @@ impl Item {
         )
         .map_err(db_error)?;
         if let Some(outcome) = &self.outcome {
-            let receipt = json!({"task":self.task,"revision":self.revision,"policy":self.policy.digest(),"document":self.proposal.document,"effect":self.proposal.effect,"outcome":outcome,"proposal":self.proposal,"approvals":self.votes,"binding":binding});
+            let receipt = json!({"task":self.task,"revision":self.revision,"policy":self.policy.digest(),"reviewer":actor,"outcome":outcome,"proposal":self.proposal,"approvals":self.votes,"binding":binding});
             db.execute(
                 "INSERT INTO work_event VALUES(?,?,?,?)",
                 params![
@@ -186,9 +186,19 @@ impl Item {
             self.owner = None;
             self.save(db, tenant, "", "expiry", Value::Null, now)?
         } else if !self.escalated && now >= self.due {
+            // The escalation role is a new quorum. Earlier votes stay in audit.
+            self.votes.clear();
             self.escalated = true;
             self.owner = None;
             self.save(db, tenant, "", "escalate", Value::Null, now)?
+        }
+        Ok(())
+    }
+    fn reauthorize(&self, db: &Connection, tenant: &str, now: i64) -> Result<()> {
+        for voter in &self.votes {
+            if !self.allowed(db, tenant, voter, false, now)? {
+                return Err(E::Denied);
+            }
         }
         Ok(())
     }
@@ -207,7 +217,9 @@ impl Item {
                         return Err(E::InvalidInput);
                     }
                     evidence(db, &c.tenant, &proposal, true)?;
-                    self.proposal = proposal;
+                    // A changed proposal requires a new signed parent execution.
+                    // The old parent must collect cancellation against its original values.
+                    self.outcome = Some("cancelled".into());
                     self.votes.clear();
                     "replace"
                 } else {
@@ -219,6 +231,7 @@ impl Item {
             action => {
                 grant(c, &format!("workforce:review:{}", self.policy.queue))?;
                 evidence(db, &c.tenant, &self.proposal, true)?;
+                self.reauthorize(db, &c.tenant, now)?;
                 if !self.allowed(db, &c.tenant, actor, matches!(action, Action::Claim), now)?
                     || self.votes.contains(actor)
                 {
@@ -284,7 +297,11 @@ fn evidence(
     proposal: &Proposal,
     current: bool,
 ) -> Result<(String, String)> {
-    db.query_row("SELECT title,preview FROM work_evidence WHERE tenant=? AND subject=? AND document=? AND (current=1 OR NOT ?)",params![tenant,proposal.subject,proposal.document,current],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(db_error)?.ok_or(E::Conflict)
+    let row:(String,String)=db.query_row("SELECT title,preview FROM work_evidence WHERE tenant=? AND subject=? AND document=? AND (current=1 OR NOT ?)",params![tenant,proposal.subject,proposal.document,current],|r|Ok((r.get(0)?,r.get(1)?))).optional().map_err(db_error)?.ok_or(E::Conflict)?;
+    if hex::encode(Sha256::digest(row.1.as_bytes())) != proposal.document {
+        return Err(E::Conflict);
+    }
+    Ok(row)
 }
 fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
     let tenant = &c.tenant;
@@ -344,6 +361,12 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
                 escalated: false,
                 outcome: None,
             };
+            if let Some(actor) = &item.policy.assign_to {
+                if !item.allowed(db, tenant, actor, true, now)? {
+                    return Err(E::Denied);
+                }
+                item.owner = Some(actor.clone());
+            }
             item.save(
                 db,
                 tenant,
@@ -371,6 +394,7 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
                 .is_some_and(|answer| item.policy.decisions.contains_key(answer))
             {
                 evidence(db, tenant, &item.proposal, true)?;
+                item.reauthorize(db, tenant, now)?;
             }
             if item.outcome.is_some() {
                 let receipt: String = db
@@ -380,7 +404,16 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
                         |r| r.get(0),
                     )
                     .map_err(db_error)?;
-                return serde_json::from_str(&receipt).map_err(|_| E::Internal);
+                let decoded: fastgentic_records::work::Receipt =
+                    serde_json::from_str(&receipt).map_err(|_| E::Internal)?;
+                if decoded.revision != item.revision
+                    || !decoded.verify(&item.policy, &item.task, &item.requester)
+                    || (item.policy.decisions.contains_key(&decoded.outcome)
+                        && !item.allowed(db, tenant, &decoded.reviewer, false, now)?)
+                {
+                    return Err(E::Denied);
+                }
+                return serde_json::to_value(decoded).map_err(|_| E::Internal);
             }
             item.view()
         }
@@ -411,10 +444,22 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
                 return Err(E::InvalidInput);
             }
             grant(c, &format!("workforce:review:{queue}"))?;
-            let mut stmt=db.prepare("SELECT task FROM work_item WHERE tenant=? AND queue=? AND terminal=? AND task>? ORDER BY task LIMIT 26").map_err(db_error)?;
+            let mut stmt = db
+                .prepare(include_str!("../workforce/eligible.sql"))
+                .map_err(db_error)?;
             let tasks = stmt
                 .query_map(
-                    params![tenant, queue, history, after.unwrap_or_default()],
+                    params![
+                        tenant,
+                        c.actor,
+                        history,
+                        encode(&[queue])?,
+                        now,
+                        after.unwrap_or_default(),
+                        false,
+                        26,
+                        0
+                    ],
                     |r| r.get::<_, String>(0),
                 )
                 .map_err(db_error)?

@@ -328,19 +328,24 @@ async fn run(
                     .checked_add(1)
                     .ok_or_else(|| fail(ErrorCode::Exhausted))?,
             );
-            return wait(&state, policy.subscription.clone(), deadline);
+            // Existing durable timers recover a missed wake-up. Limit the number
+            // of reconciliation reads for long-running work.
+            let interval = policy.timeout_ms.div_ceil(1024).clamp(5_000, 3_600_000);
+            return wait(
+                &state,
+                policy.subscription.clone(),
+                deadline.min(now_ms()?.saturating_add(interval)),
+            );
         }
+        let receipt: work::Receipt =
+            serde_json::from_slice(&bytes).map_err(|_| fail(ErrorCode::Incompatible))?;
         if ordinal == 0
-            || reply["policy"] != policy_digest
-            || reply["document"] != proposal["document"]
-            || reply["effect"] != proposal["effect"]
+            || !receipt.verify(policy, &task, &ctx.actor)
             || reply["proposal"] != proposal
         {
             return Err(fail(ErrorCode::Conflict));
         }
-        let answer = reply["outcome"]
-            .as_str()
-            .ok_or_else(|| fail(ErrorCode::Incompatible))?;
+        let answer = receipt.outcome.as_str();
         match answer {
             "expired" => return Err(fail(ErrorCode::Timeout)),
             "cancelled" => return Err(fail(ErrorCode::Cancelled)),

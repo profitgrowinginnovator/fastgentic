@@ -60,7 +60,14 @@
                   }
                 }
               },
-              "subscription": "review"
+              "subscription": "review",
+              "display": {
+                "title": "Discount approval",
+                "guidance": "The proposed renewal exceeds the team limit. Check the two-year commitment before approving.",
+                "labels": {
+                  "percentage": "Discount (%)"
+                }
+              }
             },
             "into": "result"
           },

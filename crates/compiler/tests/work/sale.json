@@ -60,7 +60,14 @@
                   }
                 }
               },
-              "subscription": "review"
+              "subscription": "review",
+              "display": {
+                "title": "Contract review",
+                "guidance": "Check the revised completion date against the parties’ instructions. Two independent reviewers must agree.",
+                "labels": {
+                  "price": "Sale price (GBP)"
+                }
+              }
             },
             "into": "result"
           },
