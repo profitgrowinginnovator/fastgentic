@@ -100,11 +100,49 @@ impl Stock {
             seed.clone(),
         )
         .await;
-        for (i,arguments) in [json!({}),json!({"request_id":"first","id":"a","supplier":"s","name":"factory","price":105,"units":1,"sku":"part1"}),
-            json!({"request_id":"second","id":"b","supplier":"s","price":104,"units":1,"sku":"part2"})].into_iter().enumerate(){
-            let result=runtime.invoke(Principal{tenant:"acme".into(),actor:"alice".into(),scopes:seed.clone()},
-                "sql".into(),"local.sql@1".into(),format!("seed-{i}"),json!({"records":self.plans[i]["config"],"arguments":arguments}).to_string().into_bytes(),Default::default()).await;
-            assert!(matches!(result,StepResult::Completed(_)),"seed {i} {result:?}");
+        // The second supplier also matches "part2". Without the fixed
+        // supplier filter, the single-row page would report more=true.
+        let inventory = [
+            (0, json!({})),
+            (
+                1,
+                json!({"request_id":"first","id":"a","supplier":"s","name":"factory","price":105,"units":1,"sku":"part1"}),
+            ),
+            (
+                2,
+                json!({"request_id":"second","id":"b","supplier":"s","price":104,"units":1,"sku":"part2"}),
+            ),
+            (
+                1,
+                json!({"request_id":"foreign","id":"c","supplier":"other","name":"warehouse","price":999,"units":1,"sku":"part2-private"}),
+            ),
+        ];
+        for (i, (plan, arguments)) in inventory.into_iter().enumerate() {
+            let result = runtime
+                .invoke(
+                    Principal {
+                        tenant: "acme".into(),
+                        actor: "alice".into(),
+                        scopes: seed.clone(),
+                    },
+                    "sql".into(),
+                    "local.sql@1".into(),
+                    format!("seed-{i}"),
+                    json!({"records":self.plans[plan]["config"],"arguments":arguments})
+                        .to_string()
+                        .into_bytes(),
+                    Default::default(),
+                )
+                .await;
+            let StepResult::Completed(bytes) = result else {
+                panic!("seed {i} {result:?}")
+            };
+            let output: Value = serde_json::from_slice(&bytes).unwrap();
+            if plan == 0 {
+                assert_eq!(output["version"], 1)
+            } else {
+                assert_eq!(output["committed"], true)
+            }
         }
         cli(
             &f.project,
