@@ -6,6 +6,14 @@ Retrieval is a capability with its own provider contract, ACL and document
 versions. The invoice worker uses policy cards as synthetic finance knowledge;
 retrieved text is evidence, not authority to grant a payment or permission.
 
+## Trace an answer to a source
+
+[Build the document collection](../../examples/knowledge/README.md) to see
+how a search result points to a specific PDF page, text range or JSON field.
+The [labelled examples](../../examples/knowledge/corpus.json) include a
+changed warranty. Compare the source hash, version and locator before and
+after the change. The old version should no longer justify an answer.
+
 ## Use the composed invoice fixture
 
 The source preparation below builds the invoice application with its policy

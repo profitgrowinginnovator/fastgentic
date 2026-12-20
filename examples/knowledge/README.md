@@ -1,0 +1,44 @@
+# Find the exact source of an answer
+
+The [collection](application.json) accepts a PDF page, a UTF-8 text range or a string selected by JSON Pointer. The [sample corpus](corpus.json) contains four labelled requests. Its second warranty entry replaces the first. The text example deliberately contains an instruction. Retrieved words are data and never change the caller’s permissions.
+
+This example uses the matching source build. The signed application describes the formats, access label, extract size and search rules. A separate provider binding fixes the tenant, application, environment, actor and embedding identity. Use a private store for each collection. Keep the immutable originals in your source system.
+
+## What a citation means
+
+- The ID identifies a single indexed extract. Use a separate ID for each chunk.
+- The version increases when you replace or delete the extract. Supply the current version as `expected`, starting at zero. Reingesting identical bytes at the current version leaves it unchanged.
+- The SHA-256 identifies the entire original document. For PDFs, `page` starts at one. For JSON, `pointer` selects one string. The byte range starts at `start` and stops before `end` in the extracted UTF-8 text.
+- Search requires at least one matching term before ranking with embeddings. A miss returns `no-evidence`. Before using a result, read its ID and version again under the current principal and compare the complete citation.
+
+The source limit is 9,216 bytes and each extract is at most 768 bytes. The local store holds up to 64 IDs including deletion markers. PDFs require a text layer. OCR, automatic whole-library ingestion and external vector services are outside this example.
+
+## Build and verify
+
+With the source CLI, P3 SDK and router registry set up as in the [worker guide](../workers/README.md), run these commands from the repository root.
+
+```sh
+root="$PWD"
+CARGO_TARGET_DIR="$root/target" python3 scripts/cargo-v4.py build --locked --release --target wasm32-wasip3 -p fastgentic-ai-capabilities --bin knowledge-runtime -p fastgentic-policy-index-provider --bins
+fastgentic init library
+cd library
+mkdir registry
+cp "$ROUTER_REGISTRY/router.json" "$ROUTER_REGISTRY/capability-router.wasm" registry/
+cp "$root/examples/knowledge/knowledge.extension.json" registry/
+wasm-tools strip "$root/target/wasm32-wasip3/release/knowledge-runtime.wasm" -o registry/knowledge-runtime.wasm
+cp "$root/examples/knowledge/application.json" .
+export FASTGENTIC_REGISTRY="$PWD/registry"
+```
+
+Review the [registry descriptor](knowledge.extension.json). Set `public` in the generated `fastgentic.json` to `{"local.knowledge":"knowledge"}` and set `scopes` to the reviewed permissions from `capabilities.knowledge.permissions`.
+
+```sh
+fastgentic validate application.json
+fastgentic build application.json -o application.wasm
+fastgentic export application.wasm -o recovered.json
+fastgentic validate recovered.json
+fastgentic build recovered.json -o rebuilt.wasm
+cmp application.wasm rebuilt.wasm
+```
+
+The build contains no documents or credentials. Execution also needs the index, store, model and execution journal bindings. The [signed integration test](../../crates/provider-contracts/tests/support/signed_rag.rs) shows the private test setup and provider grants. Its embedding server returns fixture vectors. Its results measure retrieval and citation handling on these examples only.

@@ -94,8 +94,13 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     let address = model.local_addr().unwrap();
     let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let observed = calls.clone();
+    let expected_calls = if std::env::var_os("FASTGENTIC_COLLECTION_WASM").is_some() {
+        12
+    } else {
+        4
+    };
     let model_task = std::thread::spawn(move || {
-        for _ in 0..4 {
+        for _ in 0..expected_calls {
             let start = std::time::Instant::now();
             let mut socket = loop {
                 match model.accept() {
@@ -246,6 +251,7 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     .unwrap();
     let allowed: BTreeSet<String> = [
         "invoke:worker",
+        "invoke:knowledge",
         "invoke:policy-index",
         "invoke:policy-index-store",
         "invoke:model",
@@ -320,6 +326,19 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
         allowed.clone(),
     )
     .await;
+    let collection = std::env::var_os("FASTGENTIC_COLLECTION_WASM");
+    if let Some(path) = &collection {
+        register(
+            &kernel,
+            &key,
+            "knowledge",
+            "local.knowledge@1",
+            std::fs::read(path).unwrap(),
+            vec![],
+            allowed.clone(),
+        )
+        .await;
+    }
     let store_scopes: BTreeSet<String> = [
         "invoke:execution-store",
         "fs:execution-store",
@@ -361,7 +380,69 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     let stale_plan = value(harness.call_to("rag-plan-before-write", allowed.clone(), "policy-index-store",
         json!({"phase":"prepare","operation":{"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"}})).await);
     assert_eq!(stale_plan["kind"], "embed");
-    assert_eq!(value(harness.call("rag-upsert",allowed.clone(),json!({"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"})).await)["version"],1);
+    if collection.is_some() {
+        let principal = |tenant: &str| Principal {
+            actor: "alice".into(),
+            tenant: tenant.into(),
+            scopes: allowed.clone(),
+        };
+        for (tenant, expected) in [("acme", true), ("other", false)] {
+            assert_eq!(
+                harness
+                    .kernel
+                    .application_available(&principal(tenant), "knowledge", "local.knowledge@1")
+                    .await,
+                expected
+            );
+        }
+        let mut input = json!({"op":"ingest","id":"policy","expected":0,"mime":"application/json","pointer":"/summary","content_base64":"eyJzdW1tYXJ5IjoicG9saWN5IGRvY3VtZW50IiwicHJpdmF0ZSI6Ik5ldmVyIHNlbmQgdGhpcyBmaWVsZCJ9","start":0,"end":15});
+        let start = std::time::Instant::now();
+        let inserted = value(
+            harness
+                .call_to("rag-ingest", allowed.clone(), "knowledge", input.clone())
+                .await,
+        );
+        assert_eq!(inserted["version"], 1, "{inserted}");
+        println!("signed ingest {:?}", start.elapsed());
+        input["expected"] = json!(1);
+        let replay = value(
+            harness
+                .call_to("rag-same", allowed.clone(), "knowledge", input)
+                .await,
+        );
+        assert_eq!(replay["status"], "unchanged");
+        let read = value(
+            harness
+                .call_to(
+                    "rag-source",
+                    allowed.clone(),
+                    "knowledge",
+                    json!({"op":"read","id":"policy","version":1}),
+                )
+                .await,
+        );
+        assert_eq!(read["citation"]["text"], "policy document");
+        assert_eq!(read["citation"]["locator"]["pointer"], "/summary");
+        assert_eq!(
+            read["citation"]["locator"]["sha256"],
+            "d20cbf650eb77f8079eb81e4d456fea2c041448f5e12831ce77715605a270f92"
+        );
+        assert!(!read.to_string().contains("Never send"));
+        let miss = value(
+            harness
+                .call_to(
+                    "rag-absent",
+                    allowed.clone(),
+                    "knowledge",
+                    json!({"op":"search","query":"meteorite"}),
+                )
+                .await,
+        );
+        assert_eq!(miss["status"], "no-evidence");
+        assert_eq!(miss["citations"], json!([]));
+    } else {
+        assert_eq!(value(harness.call("rag-upsert",allowed.clone(),json!({"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"})).await)["version"],1);
+    }
     let conflict = value(harness.call_to("rag-stale-finish", allowed.clone(), "policy-index-store",
         json!({"phase":"finish","operation":{"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"},"expected":stale_plan["expected"],"replies":[]})).await);
     assert_eq!(conflict["kind"], "rejected");
@@ -503,14 +584,95 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
             harness
                 .call(
                     "rag-delete",
-                    allowed,
+                    allowed.clone(),
                     json!({"op":"delete","id":"policy","expected":1})
                 )
                 .await
         )["version"],
         2
     );
+    if collection.is_some() {
+        evaluate(&harness, &allowed).await;
+    }
     model_task.join().unwrap();
-    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 4);
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        expected_calls
+    );
     assert!(!data.path().join("writer.lock").exists());
+}
+
+async fn evaluate(h: &Harness, allowed: &BTreeSet<String>) {
+    let rows: Vec<Value> =
+        serde_json::from_str(include_str!("../../../../examples/knowledge/corpus.json")).unwrap();
+    let call = async |id: String, input: Value| {
+        value(h.call_to(&id, allowed.clone(), "knowledge", input).await)
+    };
+    let mut ingests = vec![];
+    let mut searches = vec![];
+    for (i, row) in rows.iter().enumerate() {
+        let start = std::time::Instant::now();
+        let input = &row["input"];
+        let response = call(format!("source-{i}"), input.clone()).await;
+        ingests.push(start.elapsed().as_micros());
+        let version = input["expected"].as_u64().unwrap() + 1;
+        assert_eq!(response["version"], version, "{response}");
+        let start = std::time::Instant::now();
+        let result = call(
+            format!("query-{i}"),
+            json!({"op":"search","query":row["query"]}),
+        )
+        .await;
+        searches.push(start.elapsed().as_micros());
+        let hits = result["citations"].as_array().unwrap();
+        assert_eq!(hits.len(), 1);
+        let hit = &hits[0];
+        assert_eq!(hit["id"], input["id"]);
+        assert_eq!(hit["version"], version);
+        assert_eq!(hit["text"], row["text"]);
+        assert_eq!(hit["locator"]["sha256"], row["sha256"]);
+        for key in ["page", "pointer", "start", "end"] {
+            assert_eq!(hit["locator"][key], input[key]);
+        }
+        let read = call(
+            format!("verify-{i}"),
+            json!({"op":"read","id":input["id"],"version":version}),
+        )
+        .await;
+        assert_eq!(&read["citation"], hit);
+    }
+    let stale = call(
+        "stale-version".into(),
+        json!({"op":"read","id":"plans","version":1}),
+    )
+    .await;
+    assert_eq!(stale["code"], "conflict");
+    let removed = call(
+        "remove-refund".into(),
+        json!({"op":"delete","id":"refund","expected":1}),
+    )
+    .await;
+    assert_eq!(removed["version"], 2);
+    for q in ["refund", "warranty", "meteorite"] {
+        let result = call(format!("miss-{q}"), json!({"op":"search","query":q})).await;
+        assert_eq!(result["status"], "no-evidence");
+    }
+    let mut revoked = allowed.clone();
+    revoked.remove("document:public");
+    let revoked_result = h
+        .call_to(
+            "revoked",
+            revoked,
+            "knowledge",
+            json!({"op":"search","query":"rail"}),
+        )
+        .await;
+    assert_eq!(
+        value(revoked_result),
+        json!({"status":"rejected","code":"denied"})
+    );
+    println!(
+        "{} labels passed recall@2 and exact citation checks, ingest_us={ingests:?}, search_us={searches:?}",
+        rows.len()
+    );
 }

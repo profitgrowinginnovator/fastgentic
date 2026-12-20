@@ -2,7 +2,7 @@
 
 **Depends on:** PC-07, PC-08
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Owner authorized backend implementation after PC-08. Signed local qualification in progress. Acceptance pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
