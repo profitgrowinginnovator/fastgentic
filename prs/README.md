@@ -11,7 +11,7 @@ approval alone cannot start the next PC.
 
 PC-00 through PC-20 govern delivery. Read the [ownership map](BACKLOG.md),
 [dependencies](DEPENDENCIES.md) and [delivery contract](DELIVERY-CONTRACT.md).
-Apply the owner approval rule to [PC-00](PRs/PC-00-baseline.md). Continue the immediate house-buying
+[PC-00](done/PC-00-baseline.md) was accepted on 20 December 2026. [PC-01](PRs/PC-01-reuse-qualification.md) is eligible for start approval. Continue the immediate house-buying
 release repair alongside inventory. Keep the [worker authoring programme](AUTHORING.md)
 for after PC-20. Approval of the plan grants no release or deployment permission.
 
@@ -25,7 +25,7 @@ A normal application must not require its own Rust, JavaScript, React, CSS, back
 
 1. Read [START-CODEX.md](START-CODEX.md), the delivery contract, technology decisions, migration matrix, dependency graph and CPQ conformance fixtures in this directory.
 2. Inspect the live checkout, repository instructions, design, orchestration, open work and release state. Compare the implementation with the archived requirements and existing evidence.
-3. Complete PC-00 and obtain owner review of its inventory and ownership map before dependent implementation. Reuse the benchmark harness and collect cold and warm measurements before tuning.
+3. Use the [accepted baseline](../docs/evidence/PR-PC-00.md) and check the current graph before each PC. Reuse the benchmark harness and collect cold and warm measurements before tuning.
 4. Work locally in coherent batches. Review each exact commit independently, record acceptance and give a brief outcome. Push grouped changes for hosted checks. Keep protected merge and release approvals separate.
 
 ## Baseline and evidence
@@ -41,7 +41,7 @@ Critically, `fastgentic.agent@1` is invoice-specific, the old human capability a
 
 ## Programme
 
-The 21 briefs under PRs/ cover baseline, dependency qualification, instrumentation, business events, Rauthy/OIDC, Cedar, flows/CEL/decimal, declarative SoR, Rig agents, workforce, retrieval, evaluations, protocols and UI, product lifecycle, performance, small examples, network/travel, home buying, generic CPQ, Operations Centre and final cutover. The approved graph defines readiness and each brief includes concrete deliverables and exit criteria. Follow the local sequencing rules in [ORCHESTRATION.md](../ORCHESTRATION.md). Keep shared host, contracts, compiler, lockfiles and release assets under one writer.
+The 21 briefs in PRs/ and done/ cover baseline, dependency qualification, instrumentation, business events, Rauthy/OIDC, Cedar, flows/CEL/decimal, declarative SoR, Rig agents, workforce, retrieval, evaluations, protocols and UI, product lifecycle, performance, small examples, network/travel, home buying, generic CPQ, Operations Centre and final cutover. The approved graph defines readiness and each brief includes concrete deliverables and exit criteria. Follow the local sequencing rules in [ORCHESTRATION.md](../ORCHESTRATION.md). Keep shared host, contracts, compiler, lockfiles and release assets under one writer.
 
 ## Final outcome
 

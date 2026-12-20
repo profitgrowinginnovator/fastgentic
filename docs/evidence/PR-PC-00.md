@@ -219,5 +219,17 @@ npm test --prefix sdk
 No full workspace Clippy, live providers, hosted checks, device runs,
 release signing, cloud changes or full sale rehearsal were performed for
 this planning and evidence change. UI and product behaviour are unchanged.
-Independent review and owner acceptance are separate decisions. Keep
-PC-00 open until recorded. No dependent implementation starts automatically.
+
+## Acceptance · 20 December 2026
+
+Independent reviewer pc00_review accepted candidate
+`a1d8a4d37dca164078f50d7851a16f0781c5296a1caa6e6e3221c4222768b09b`.
+The reviewer reproduced the inventory digest, checked 3,144 paths, all
+example groups and the graph, recomputed nine timing rows, verified five
+host samples and checked the host, WASM and React entry hashes. Inventory,
+benchmark, tracker, security, constitution and diff checks passed. The
+review did not repeat the full timed batch or access live services.
+
+The owner explicitly accepted this baseline and requested archival. The
+16 unsupported cases and 17 licence review entries remain with their named
+owners. PC-01 is eligible for a separate start decision.

@@ -21,7 +21,10 @@
     {
       "id": "PC-00",
       "title": "Baseline, ownership and inventory",
-      "brief": "PRs/PC-00-baseline.md",
+      "brief": "done/PC-00-baseline.md",
+      "status": "accepted",
+      "reviewed_head": "a1d8a4d37dca164078f50d7851a16f0781c5296a1caa6e6e3221c4222768b09b",
+      "accepted_on": "2026-12-20",
       "depends_on": []
     },
     {

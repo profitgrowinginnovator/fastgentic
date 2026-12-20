@@ -18,7 +18,9 @@ Use the [backlog map](BACKLOG.md) for ownership. Keep the immediate release repa
 | new examples/cpq | one configurable CPQ, four synthetic datasets | PC-18 | Same definition/component hash across datasets in compatible environments; complete quote → order and all cross-capability gates |
 | scripts, CI gates, docs, demo publication manifests, historical package links | generic Rust CLI build/prepare/run/watch/export/activate; test-only scripts allowed | PC-13 / PC-20 | Installed, compatible fresh demos; all active references removed before deleting old production code; keep CI evidence and historical release assets |
 
-## Legacy ledger (mandatory machine-readable companion to produce in PC-00)
+## Legacy ledger
+
+The [accepted PC-00 path ledger](../docs/evidence/pc00/ledger.tsv) and [reference candidates](../docs/evidence/pc00/references.tsv) freeze the baseline. Each owner must resolve dynamic callers and document the decision before removing anything.
 
 For every entry: path(s), owner, current caller(s), purpose, baseline LOC/language/runtime dependency, replacement app/extension/provider, test IDs and evidence, supported old install/session scope, migration or recovery plan, deletion condition, exact deletion commit or retained-exception issue and owner/deadline. Use statuses keep/reuse, migrate, test-only, retire-after-parity, explicitly-retain-supported, blocked. Audit all transitive references, release packages and workflow artifacts before removal.
 
