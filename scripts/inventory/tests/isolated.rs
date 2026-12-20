@@ -38,10 +38,19 @@ fn dependency_spikes_are_isolated() {
     assert!(!candidates.is_empty());
     // Block candidates rejected before runtime probing as well.
     candidates.extend(["openidconnect", "docling_rs", "a2a-sdk"]);
-    // tracing is already transitive in the frozen runtime.
+    // ADR 0053 admits optional JetStream, ADR 0055 admits Cedar and
+    // ADR 0056 admits CEL and decimal arithmetic. Keep the pre-existing
+    // transitive tracing pin and reject any other versions or candidates.
     assert_eq!(
         packages(include_str!("../../../Cargo.lock"), &candidates),
-        vec![("tracing".to_owned(), "0.1.44".to_owned())]
+        [
+            ("async-nats", "0.53.0"),
+            ("cedar-policy", "4.16.0"),
+            ("cel", "0.16.1"),
+            ("rust_decimal", "1.43.0"),
+            ("tracing", "0.1.44"),
+        ]
+        .map(|(name, version)| (name.to_owned(), version.to_owned()))
     );
 }
 
