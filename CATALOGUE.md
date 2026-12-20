@@ -32,3 +32,13 @@ limit when serving assigned records.
 ## Operator workspace
 
 The shared React SDK exposes FastgenticOperations and operations.css. Its bounded JSON-render registry composes Workspace, Summary and Records for authenticated Explorer sources and reuses AuditTimeline@1. This operator surface is outside the untrusted application catalogue. It accepts no executable actions from observed workflows. See [operator history](CONTRACTS.md#operator-history-and-metrics).
+
+### Reviewer workspace
+
+A workforce screen supplies an ordinary catalogue spec and action references
+to webchat. Queue cards, counts, due status, evidence, decision controls and
+history use the same shared components as other signed presentations. A
+decision with typed input uses the existing form renderer. The provider
+validates the selected form against the signed policy. A reference is valid
+only for the current authorized view. Queue configuration cannot grant
+access. See [human work](HUMAN_WORK.md#authoring-a-shared-queue).

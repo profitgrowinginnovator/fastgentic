@@ -6,6 +6,15 @@
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
+## Owner-approved handoff from PC-09 · 20 December 2026
+
+PC-17 owns the live workforce integration and retirement of the old
+conveyancing task and review paths. Use the shared queue and webchat with
+real authenticated workers and a single writable workforce owner. Bind
+decisions to original DOCX and PMD bytes and verify revision, signature,
+independent peer authority and revocation. Preserve historic approvals.
+See [PC-09 evidence](../../docs/evidence/PR-PC-09.md).
+
 ## Objective
 
 Preserve qualified home-sale semantics while eliminating remaining domain-specific runtime and prepared profiles.
@@ -22,6 +31,8 @@ examples/house-buying, RD-14, existing signed P3 records, settlement, review/sig
 - Maintain old/new digest behavior, actor separation, idempotent effects, cross-org correlation and document/version pinning; add robust failure/recovery scenarios.
 
 ## Acceptance criteria (all applicable mandatory)
+
+- [ ] Prove shared work from installed five-role clients with simultaneous claims, interrupted review, stale originals, countersigning and cross-firm attestations for DOCX and PMD. Verify old signed approvals through restart and rollback before retiring the superseded engine branches and screens. A text projection alone is insufficient.
 
 - [ ] From clean candidate install, run uninterrupted multi-role home purchase/sale rehearsal through shared CLI/browser: offer, checks/research, funding, human decisions and signatures, settlement, and receipts, covering all prior integrated gates. No manual DB/SQL, code patch, fake model or action receipt; external funding/settlement simulation is explicitly labelled.
 - [ ] Verify actual retrieval from exact authorised document version, funding stage integrated in entire run, distinct actor approval/signature, settlement decision tied to valid inputs, and no duplicate settlement on replay/restart. Cross-organisation unauthorized access denied.

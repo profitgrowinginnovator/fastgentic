@@ -105,3 +105,16 @@ retrieval, human review and recovery through ordinary installation. The
 0.44 adapter and its continuation data stay available for pinned releases.
 PC-08 owns candidate packaging and isolated continuation migration after
 engine qualification. Never point an older deployment at the new store.
+
+### PC-09 · Work queues and approvals
+
+The [shared implementation](../docs/evidence/PR-PC-09.md) adds a flow
+step and reuses the workforce database, timers and webchat catalogue.
+Retain components/providers/sqlite/src/workforce.rs, the existing review
+and signature paths and sdk/embed/workspace-documents.tsx for signed
+legacy consumers. The two new workflows use text evidence. They cannot
+stand in for the five-role sale or independently signed DOCX and PMD.
+On 20 December 2026 the owner assigned this live integration and retirement to PC-17.
+Before retirement, verify original bytes, counter-signatures, peer authority,
+revocation and unchanged historic approvals through installation, restart
+and rollback. Keep supported old releases pinned. No deletion yet.
