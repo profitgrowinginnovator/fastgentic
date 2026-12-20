@@ -124,10 +124,14 @@ fn approval_is_independent_and_pinned() {
     let root = key();
     let person = key();
     let mut d = profile();
+    d["resources"][0]["operation"] = json!("dispatch");
     d["resources"][0]["approval"] = json!(true);
     d["actors"].as_array_mut().unwrap().push(json!({"tenant":"local","id":"reviewer","roles":["approver"],"kind":"human","approval_key":public(&person)}));
     let mut env = signed(&root, &d);
-    let c = check();
+    let c = Check {
+        action: "dispatch".into(),
+        ..check()
+    };
     let open = |v: &Value| Engine::new(&public(&root), 1, &bytes(v), |_| true);
     assert!(!open(&env).unwrap().permit(&c));
     let sign = |doc: &Value, name: &str| {
@@ -260,6 +264,7 @@ async fn signed_effect() {
         ("read", "open_case"),
         ("export", "open_case"),
         ("gateway:invoke", "open_case"),
+        ("gateway:resume", "execution"),
         ("invoke", "execution-store"),
         ("dispatch", "sql"),
         ("effect", "sql"),
@@ -291,10 +296,34 @@ async fn signed_effect() {
     assert!(!engine.permit(&probe));
     let allowed = Engine::new(&public(&k), 1, &activate(&d, 2, "none"), |_| true).unwrap();
     assert!(allowed.permit(&probe));
-    let host =
-        ResidentHost::load_governed(&dir.path().join("deployment.json"), None, engine.clone())
-            .await
-            .unwrap();
+    // Deterministic activation between journal admission and provider invocation.
+    struct RevokeAfterAdmission {
+        engine: Arc<Engine>,
+        update: Mutex<Option<Vec<u8>>>,
+        denied: std::sync::atomic::AtomicBool,
+    }
+    use std::sync::atomic::Ordering;
+    impl AccessPolicy for RevokeAfterAdmission {
+        fn permit(&self, c: &Check) -> bool {
+            let result = self.engine.permit(c);
+            if c.action == "dispatch" {
+                if !result {
+                    self.denied.store(true, Ordering::SeqCst);
+                } else if let Some(profile) = self.update.lock().unwrap().take() {
+                    self.engine.activate(&profile).unwrap();
+                }
+            }
+            result
+        }
+    }
+    let gate = Arc::new(RevokeAfterAdmission {
+        engine: engine.clone(),
+        update: Mutex::new(None),
+        denied: false.into(),
+    });
+    let host = ResidentHost::load_governed(&dir.path().join("deployment.json"), None, gate.clone())
+        .await
+        .unwrap();
     let op = |id: &str| HostOperation::Run {
         route: "open_case".into(),
         contract: "travel.open_case@1".into(),
@@ -305,7 +334,7 @@ async fn signed_effect() {
         rusqlite::Connection::open(dir.path().join("state/business/business.sqlite"))
             .unwrap()
             .query_row(
-                "SELECT count(*) FROM disruption WHERE case_id IN ('PC5A','PC5B')",
+                "SELECT count(*) FROM disruption WHERE case_id IN ('PC5A','PC5B','PC5C','PC5D')",
                 [],
                 |r| r.get::<_, i64>(0),
             )
@@ -333,6 +362,36 @@ async fn signed_effect() {
     assert_eq!(host.dispatch("caller", op("PC5B")).await.unwrap(), receipt);
     assert_eq!(count(), 1);
     println!("denied SQL rows 0, authorized rows 1, receipt revoked and restored without replay");
+    engine.activate(&activate(&d, 5, "resume")).unwrap();
+    assert!(
+        host.dispatch("caller", op("PC5C"))
+            .await
+            .unwrap_err()
+            .contains("Denied")
+    );
+    let saved = || async {
+        serde_json::from_slice::<Value>(&host.dispatch("caller", op("PC5C")).await.unwrap())
+            .unwrap()
+    };
+    let before = saved().await;
+    let resume = HostOperation::Resume {
+        execution: before["execution"].as_str().unwrap().to_string(),
+        expected_revision: before["revision"].as_u64(),
+    };
+    assert!(
+        host.dispatch("caller", resume)
+            .await
+            .unwrap_err()
+            .contains("Denied")
+    );
+    assert_eq!(before, saved().await);
+    assert_eq!(count(), 1);
+    engine.activate(&activate(&d, 6, "none")).unwrap();
+    *gate.update.lock().unwrap() = Some(activate(&d, 7, "dispatch"));
+    let _ = host.dispatch("caller", op("PC5D")).await;
+    assert!(gate.denied.load(Ordering::SeqCst));
+    assert_eq!(count(), 1);
+    println!("denied resume preserved revision and dispatch revocation prevented the queued write");
 }
 
 #[tokio::test]
@@ -481,6 +540,21 @@ async fn signed_invoice_direct_invocation() {
         None,
     )
     .await;
+    let baseline = fastgentic_kernel::artifact::Manifest {
+        schema: 1,
+        abi: fastgentic_kernel::contracts::ABI.into(),
+        sha256: digest(&app),
+        tenant: "acme".into(),
+        capability: "validate".into(),
+        contract: "invoice.validate@1".into(),
+        max_grants: Default::default(),
+        valid_until_unix_ms: fixtures::EXP,
+    };
+    let changes = [("validate".into(), baseline, digest(&app))];
+    kernel
+        .activate_applications(&changes, vec![])
+        .await
+        .unwrap();
     let invoke = |v| {
         kernel.invoke(
             fixtures::actor("validate", &[]),
@@ -502,6 +576,12 @@ async fn signed_invoice_direct_invocation() {
     doc["policies"] = json!(["forbid(principal,action,resource);"]);
     engine.activate(&bytes(&signed(&root, &doc))).unwrap();
     assert!(matches!(invoke(input).await,StepResult::Failed(f) if f.code==ErrorCode::Denied));
+    assert!(
+        kernel
+            .activate_applications(&changes, vec![])
+            .await
+            .is_err()
+    );
 }
 
 #[test]

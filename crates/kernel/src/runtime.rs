@@ -152,6 +152,11 @@ pub struct Kernel(
     Arc<Inner>,
     pub(crate) Option<Arc<dyn crate::access::AccessPolicy>>,
 );
+struct DispatchBinding {
+    origin: String,
+    target_digest: String,
+    payload: Vec<u8>,
+}
 struct State {
     journal: Option<crate::execution::Journal>,
     kernel: Kernel,
@@ -529,6 +534,7 @@ impl Kernel {
             }
         }
         let mut selected = BTreeMap::new();
+        let mut routes = self.0.routes.write().await;
         for (route, baseline, digest) in changes {
             self.authorize(
                 &baseline.tenant,
@@ -557,7 +563,6 @@ impl Kernel {
                 return Err(LoadError::Manifest);
             }
         }
-        let mut routes = self.0.routes.write().await;
         versions.extend(new_versions);
         routes.extend(selected);
         Ok(())
@@ -582,7 +587,7 @@ impl Kernel {
             idempotency: execution,
             scopes: principal.scopes.into_iter().collect(),
         };
-        self.call(context, 0, cancel, route, contract, input, None, None)
+        self.call(context, 0, cancel, route, contract, input, None, None, None)
             .await
     }
     /// Check whether this principal may invoke the current signed application.
@@ -1062,6 +1067,7 @@ impl Kernel {
             execution.next_input_json.as_bytes().to_vec(),
             Some(journal),
             Some((execution.application_digest.clone(), checkpoint)),
+            None,
         )
         .await
     }
@@ -1076,6 +1082,7 @@ impl Kernel {
         input: Vec<u8>,
         journal: Option<crate::execution::Journal>,
         resume: Option<(String, Option<Vec<u8>>)>,
+        dispatch: Option<DispatchBinding>,
     ) -> Pin<Box<dyn Future<Output = StepResult> + Send + '_>> {
         Box::pin(async move {
             use tracing::Instrument;
@@ -1182,6 +1189,15 @@ impl Kernel {
                         &context.execution,
                         &input,
                     )?;
+                    if let Some(binding) = dispatch {
+                        if binding.target_digest != entry.manifest.sha256 {
+                            return Err(ErrorCode::Denied);
+                        }
+                        self.authorize(
+                            &context.tenant, &context.actor, "dispatch", &route,
+                            &binding.origin, &context.execution, &binding.payload,
+                        )?;
+                    }
                     let (mut store, instance) = self
                         .instantiate(
                             &entry,
@@ -1414,6 +1430,11 @@ impl Kernel {
                             {
                                 return StepResult::failed(ErrorCode::Denied);
                             }
+                            let dispatch = DispatchBinding {
+                                origin: origin.manifest.sha256,
+                                target_digest: callee.manifest.sha256.clone(),
+                                payload: binding,
+                            };
                             let pin = (callee.files.is_none() && callee.transport.is_none())
                                 .then_some((callee.manifest.sha256, None));
                             let action = child.call(
@@ -1425,6 +1446,7 @@ impl Kernel {
                                 input.clone(),
                                 journal.as_ref().map(|j| j.child(&effect)),
                                 pin,
+                                Some(dispatch),
                             );
                             if let Some(journal) = journal {
                                 journal
