@@ -1,0 +1,290 @@
+[
+  {
+    "crate": "ar_archive_writer",
+    "version": "0.5.5",
+    "license": "Apache-2.0 WITH LLVM-exception",
+    "sha256": "523e5e187fff36fcb8d1d19ccf0ca4ca43ec3d158316057f66dc6f72716bc5ec"
+  },
+  {
+    "crate": "arrayvec",
+    "version": "0.5.2",
+    "license": "MIT/Apache-2.0",
+    "sha256": "23b62fc65de8e4e7f52534fb52b0f3ed04746ae267519eef2a83941e8085068b"
+  },
+  {
+    "crate": "ascii-canvas",
+    "version": "4.0.0",
+    "license": "Apache-2.0/MIT",
+    "sha256": "ef1e3e699d84ab1b0911a1010c5c106aa34ae89aeac103be5ce0c3859db1e891"
+  },
+  {
+    "crate": "bit-set",
+    "version": "0.11.1",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "56d87354e4229f54a44f7bf2435906a4656dba36026ab6eaca629a2c436a691c"
+  },
+  {
+    "crate": "bit-vec",
+    "version": "0.10.2",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "72503af1e72be411d74ca45cd6b309878fcb35354e252fc2a3a8bda3a97082a0"
+  },
+  {
+    "crate": "borsh",
+    "version": "1.9.0",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "8a1f4a482976d8fcdf7c3077aace5d52caadd1a736cd79dbceeb339a934c6706"
+  },
+  {
+    "crate": "cedar-policy",
+    "version": "4.16.0",
+    "license": "Apache-2.0",
+    "sha256": "0133c16e9aa589a85f421b127b5bcc50f9a67aeb53bf7e7f7928b59b187cc528"
+  },
+  {
+    "crate": "cedar-policy-core",
+    "version": "4.16.0",
+    "license": "Apache-2.0",
+    "sha256": "e29a1aa8dc3605a1b77f5b91c1d13505dd1badec104ec539b7900ab12fc7228d"
+  },
+  {
+    "crate": "cedar-policy-formatter",
+    "version": "4.16.0",
+    "license": "Apache-2.0",
+    "sha256": "37944980bc02adb777e724870c4d85185a05fe92baa70ab555f6ac59d487ff10"
+  },
+  {
+    "crate": "cpufeatures",
+    "version": "0.3.2",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
+  },
+  {
+    "crate": "educe",
+    "version": "0.8.2",
+    "license": "MIT",
+    "sha256": "a00371d2607edea062396ef1ce6ade65c8e915ac7a1277daa198208420f682c6"
+  },
+  {
+    "crate": "ena",
+    "version": "0.14.4",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "eabffdaee24bd1bf95c5ef7cec31260444317e72ea56c4c91750e8b7ee58d5f1"
+  },
+  {
+    "crate": "enum-ordinalize",
+    "version": "4.4.2",
+    "license": "MIT",
+    "sha256": "89dd01549b09589510cf0647475075d12071456586d70f5c75c98ae2a5537677"
+  },
+  {
+    "crate": "enum-ordinalize-derive",
+    "version": "4.4.2",
+    "license": "MIT",
+    "sha256": "a65863d15a4ce2888bd2f0f543cc963d3879c3a022c8ee43f6141d479a3ac815"
+  },
+  {
+    "crate": "fixedbitset",
+    "version": "0.5.9",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
+  },
+  {
+    "crate": "foldhash",
+    "version": "0.1.5",
+    "license": "Zlib",
+    "sha256": "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
+  },
+  {
+    "crate": "hashbrown",
+    "version": "0.15.5",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
+  },
+  {
+    "crate": "keccak",
+    "version": "0.2.4",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "28996985e93b439ec41d932c04b414f8cdfacc0d6b7e98814eee1fe68f1eceb8"
+  },
+  {
+    "crate": "lalrpop",
+    "version": "0.23.2",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "6d315a5ee87f679f2e7caead474b08ec8de60de01a08c942248d4e3c2754565d"
+  },
+  {
+    "crate": "lalrpop-util",
+    "version": "0.23.2",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "364b49d1c98c07972e16fe1346463becc08bcd663da04e6e37ab1bea068dce6a"
+  },
+  {
+    "crate": "linked-hash-map",
+    "version": "0.5.6",
+    "license": "MIT/Apache-2.0",
+    "sha256": "0717cef1bc8b636c6e1c1bbdefc09e6322da8a9321966e8928ef80d20f7f770f"
+  },
+  {
+    "crate": "linked_hash_set",
+    "version": "0.1.6",
+    "license": "Apache-2.0",
+    "sha256": "984fb35d06508d1e69fc91050cceba9c0b748f983e6739fa2c7a9237154c52c8"
+  },
+  {
+    "crate": "logos",
+    "version": "0.16.2",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "43aa7fd33c3475f72ae40d32be4e4b317123328ccd0d82bc6e5d201255b43a2b"
+  },
+  {
+    "crate": "logos-codegen",
+    "version": "0.16.2",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "5b90b35c1a21797fd0906d863686fb868f7320207e4181c0806ed35492a8524a"
+  },
+  {
+    "crate": "logos-derive",
+    "version": "0.16.2",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "8b915f4c80ef3d8d1108ceb52f698129f02f7d9c1b30b82b2c57b7aa391b4735"
+  },
+  {
+    "crate": "miette",
+    "version": "7.6.0",
+    "license": "Apache-2.0",
+    "sha256": "5f98efec8807c63c752b5bd61f862c165c115b0a35685bdcfd9238c7aeb592b7"
+  },
+  {
+    "crate": "miette-derive",
+    "version": "7.6.0",
+    "license": "Apache-2.0",
+    "sha256": "db5b29714e950dbb20d5e6f74f9dcec4edbcc1067bb7f8ed198c097b8c1a818b"
+  },
+  {
+    "crate": "new_debug_unreachable",
+    "version": "1.0.6",
+    "license": "MIT",
+    "sha256": "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+  },
+  {
+    "crate": "nonempty",
+    "version": "0.12.0",
+    "license": "MIT",
+    "sha256": "9737e026353e5cd0736f98eddae28665118eb6f6600902a7f50db585621fecb6"
+  },
+  {
+    "crate": "object",
+    "version": "0.39.1",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b"
+  },
+  {
+    "crate": "petgraph",
+    "version": "0.8.3",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "8701b58ea97060d5e5b155d383a69952a60943f0e6dfe30b04c287beb0b27455"
+  },
+  {
+    "crate": "pico-args",
+    "version": "0.5.0",
+    "license": "MIT",
+    "sha256": "5be167a7af36ee22fe3115051bc51f6e6c7054c9348e28deb4f49bd6f705a315"
+  },
+  {
+    "crate": "precomputed-hash",
+    "version": "0.1.1",
+    "license": "MIT",
+    "sha256": "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
+  },
+  {
+    "crate": "pretty",
+    "version": "0.12.5",
+    "license": "MIT",
+    "sha256": "0d22152487193190344590e4f30e219cf3fe140d9e7a3fdb683d82aa2c5f4156"
+  },
+  {
+    "crate": "psm",
+    "version": "0.1.32",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "4dcd034599e63b970727f70d79e02d62390a4a84f7c6b827c27c46d5ac3fa622"
+  },
+  {
+    "crate": "rustc-literal-escaper",
+    "version": "0.0.8",
+    "license": "Apache-2.0 OR MIT",
+    "sha256": "bfe6f213fb658c8fb95baabd5420393438cf5a98d707f5dd701d9197c705f71e"
+  },
+  {
+    "crate": "sha3",
+    "version": "0.12.0",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "bc9bad02c26382724b2d2692c6f179285e4b54eeecd7968f52a50059c3c11759"
+  },
+  {
+    "crate": "smol_str",
+    "version": "0.3.7",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "eeb7109d23f319619d4cc0de5464613c8b7b1a09db2774a58101459cf6be2f10"
+  },
+  {
+    "crate": "sponge-cursor",
+    "version": "0.1.0",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "3a0219bd7d979d58245a4f41f695e1ac9f8befdffadd7f61f1bae9e39abc6620"
+  },
+  {
+    "crate": "stacker",
+    "version": "0.1.25",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "707f49d46706bacf8a2b00d51dace3f9de527c13eec3778f570c411f89e69967"
+  },
+  {
+    "crate": "string_cache",
+    "version": "0.11.0",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "ffa8a5dbe8b3f0bbe29d4c3225daafaeead63afdc1b65fc4c01a1384166038e6"
+  },
+  {
+    "crate": "term",
+    "version": "1.2.1",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "d8c27177b12a6399ffc08b98f76f7c9a1f4fe9fc967c784c5a071fa8d93cf7e1"
+  },
+  {
+    "crate": "typed-arena",
+    "version": "2.0.2",
+    "license": "MIT",
+    "sha256": "6af6ae20167a9ece4bcb41af5b80f8a1f1df981f6391189ce00fd257af04126a"
+  },
+  {
+    "crate": "unicode-script",
+    "version": "0.5.9",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "aa04c955db05429d464c74d495c1ee677e1866e783a4c3747f9c0cef7756cabf"
+  },
+  {
+    "crate": "unicode-security",
+    "version": "0.1.3",
+    "license": "MIT/Apache-2.0",
+    "sha256": "4a23f3d0a5f302dbfdc8c5303c943c325e67cb478611bf1f44fb4c1520c64eb7"
+  },
+  {
+    "crate": "unicode-width",
+    "version": "0.1.14",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af"
+  },
+  {
+    "crate": "unicode-width",
+    "version": "0.2.3",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
+  },
+  {
+    "crate": "unicode-xid",
+    "version": "0.2.6",
+    "license": "MIT OR Apache-2.0",
+    "sha256": "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
+  }
+]
