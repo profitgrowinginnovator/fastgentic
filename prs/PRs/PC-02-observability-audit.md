@@ -2,7 +2,7 @@
 
 **Depends on:** PC-00, PC-01
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Owner approved the prototype and working screens on 20 December 2026. [Engineering review](../../docs/evidence/PR-PC-02.md) pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

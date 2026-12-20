@@ -40,3 +40,5 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 The trusted controller may dispatch eligible work using approved permissions. If not available, use sequential owner-approved worktrees; do not treat a coordinator-only completion as a worker result. Lock shared contracts, compiler, native host, lockfiles and release assets to one writer or sequence them. Never bypass protected branch rules. Stop at unresolved policy/schema/permission blockers.
 
 Machine-readable source: [dependency-graph.json](dependency-graph.json).
+
+PC-02 has accepted PC-00 and PC-01 prerequisites. Keep PC-03 and PC-04 gated on the [PC-02 engineering decision](../docs/evidence/PR-PC-02.md) and the owner's separate start decision.

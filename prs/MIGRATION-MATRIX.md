@@ -35,3 +35,5 @@ prepared state. No app, provider or session is retired. The unqualified
 PostgreSQL direct build stays excluded. PC-07 owns the isolated provider,
 PC-08 the native Rig boundary, PC-12 the protocol SDKs and PC-14 the
 remaining performance and persistence checks.
+
+PC-02 extends the existing signed Explorer observer and the shared execution journal. Preserve outbox, old histories and the separate protocol audit until PC-19 demonstrates parity for the remaining operator surfaces. [Local evidence](../docs/evidence/PR-PC-02.md) records the limits.

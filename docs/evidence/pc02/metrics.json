@@ -1,0 +1,9 @@
+{
+  "calls": 8,
+  "failures": 0,
+  "elapsed_us": 291679,
+  "dropped": 8,
+  "cache_hits": 0,
+  "preparations": 2,
+  "retained_source_bytes": 5059626
+}
