@@ -227,8 +227,14 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
             "index:read"
         },
     )?;
-    let binding: Binding = serde_json::from_slice(&read(Path::new("/binding/config.json"), 16384)?)
-        .map_err(|_| ErrorCode::Incompatible)?;
+    let bytes = read(Path::new("/binding/config.json"), 16384)?;
+    if let Ok(snapshot) = serde_json::from_slice::<source::Snapshot>(&bytes) {
+        if call.phase != "prepare" || !call.replies.is_empty() || call.expected.is_some() {
+            return Err(ErrorCode::InvalidInput);
+        }
+        return snapshot.read(ctx, op);
+    }
+    let binding: Binding = serde_json::from_slice(&bytes).map_err(|_| ErrorCode::Incompatible)?;
     if binding.schema_version != 1
         || binding.scope.validate().is_err()
         || binding.identity.validate().is_err()

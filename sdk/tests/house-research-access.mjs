@@ -48,7 +48,7 @@ const state = new DatabaseSync(join(project, "state/executions.sqlite"), {
 const calls = () =>
   state
     .prepare(
-      "SELECT count(*) AS n FROM effects WHERE target IN ('model-compose','policy-index')",
+      "SELECT count(*) AS n FROM effects WHERE target IN ('model-compose','collection','policy-index','policy-index-store')",
     )
     .get().n;
 const before = calls();
@@ -59,7 +59,7 @@ await assert.rejects(
   () => read(other, "research", input),
   (e) => e.status === 403,
 );
-for (const capability of ["draft", "research_check"]) {
+for (const capability of ["draft", "research_check", "collection"]) {
   await assert.rejects(
     () => read(actor, capability, input),
     (e) => [403, 404].includes(e.status),

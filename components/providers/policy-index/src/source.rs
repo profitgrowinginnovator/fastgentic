@@ -153,3 +153,57 @@ mod tests {
         assert!(missing.extract().is_err());
     }
 }
+
+// A custodian can mount immutable, content-addressed extracts for exact reads.
+// The logical name, expected hash and version come from the caller's authorized
+// record. This path has no writable filesystem, search or model capability.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Snapshot {
+    pub schema_version: u32,
+    pub tenant: String,
+    pub actors: BTreeSet<String>,
+    pub access: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    version: u64,
+    source: Source,
+}
+
+impl Snapshot {
+    pub fn read(self, ctx: &Context, op: Op) -> Result<Value, ErrorCode> {
+        if self.schema_version != 1
+            || self.tenant != ctx.tenant
+            || !self.actors.contains(&ctx.actor)
+            || !key(&self.access)
+        {
+            return Err(ErrorCode::Denied);
+        }
+        require(ctx, &format!("document:{}", self.access))?;
+        let Op::Read { id, version } = op else {
+            return Err(ErrorCode::Denied);
+        };
+        if version == 0
+            || id.len() != 64
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
+            return Err(ErrorCode::InvalidInput);
+        }
+        let path = Path::new("/binding").join(format!("{id}-{version}.json"));
+        let entry: Entry =
+            serde_json::from_slice(&read(&path, 16384)?).map_err(|_| ErrorCode::Incompatible)?;
+        if entry.version != version {
+            return Err(ErrorCode::Conflict);
+        }
+        let (text, locator) = entry.source.extract()?;
+        if locator.sha256 != id {
+            return Err(ErrorCode::Incompatible);
+        }
+        Ok(json!({"citation":{"id":id,"version":version,"text":text,"locator":locator}}))
+    }
+}

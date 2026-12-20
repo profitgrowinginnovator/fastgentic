@@ -12,7 +12,8 @@ for (const p of [
   db.exec(read(p));
 db.exec(`INSERT INTO sale VALUES ('sale','Test','Address',100);
 INSERT INTO matter_assignment(tenant,actor,case_id) VALUES ('firm','reviewer','sale'),('firm','other','sale');
-INSERT INTO research_grant VALUES ('firm','reviewer','sale',1);`);
+INSERT INTO research_grant VALUES ('firm','reviewer','sale',1);
+INSERT INTO research_source VALUES ('firm','reviewer','sale',1,'agreement',3,lower(hex(zeroblob(32))));`);
 const config = JSON.parse(read("application.json"));
 const access = db.prepare(read("statements/research_access.sql"));
 const check = db.prepare(read("statements/research_check.sql"));
@@ -38,6 +39,8 @@ assert.equal(check.get(...identity, 2).eligible, 0);
 for (const [i, value] of ["another", "other", "different"].entries())
   denied(identity.with(i, value));
 for (const mutation of [
+  "DELETE FROM research_source",
+  "UPDATE research_source SET revision=2",
   "DELETE FROM research_grant",
   "DELETE FROM matter_assignment",
   "INSERT INTO offer(case_id,revision,price_pence,status) VALUES ('sale',2,120,'proposed')",
@@ -49,6 +52,10 @@ for (const mutation of [
   denied(identity);
   db.exec("ROLLBACK TO prior; RELEASE prior");
 }
+assert.deepEqual(JSON.parse(check.get(...identity, 1).sources), {
+  agreement: { version: 3, sha256: "0".repeat(64) },
+});
+assert(!("collection" in config.exports));
 assert(!("draft" in config.exports));
 assert(!("research_check" in config.exports));
 assert.deepEqual(

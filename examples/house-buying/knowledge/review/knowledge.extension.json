@@ -1,0 +1,101 @@
+{
+  "id": "fastgentic.knowledge@1",
+  "definition_schema": {
+    "type": "object",
+    "required": [
+      "kind",
+      "config"
+    ],
+    "properties": {
+      "kind": {
+        "const": "fastgentic.knowledge@1"
+      },
+      "config": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "contract": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        },
+        "required": [
+          "index",
+          "contract",
+          "top_k"
+        ],
+        "additionalProperties": false
+      },
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      },
+      "effects": {
+        "type": "string"
+      },
+      "permissions": {
+        "type": "array"
+      }
+    },
+    "additionalProperties": false
+  },
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "op": {
+        "const": "read"
+      },
+      "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "required": [
+      "op",
+      "id",
+      "version"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object"
+  },
+  "lowering": null,
+  "requires": [],
+  "bindings": {},
+  "effects": "calls",
+  "execution": "read",
+  "permissions": [
+    "document:evidence",
+    "fs:policy-index",
+    "index:read",
+    "invoke:policy-index",
+    "invoke:policy-index-store"
+  ],
+  "conformance": [
+    "invoice-ai"
+  ],
+  "runtime": {
+    "world": "fastgentic:runtime/application@0.1.0",
+    "path": "knowledge-runtime.wasm",
+    "sha256": "da1e887bd87df9417bcd0d8e5500bc67ac3cef7d9450fc5f44af1ef517df6822"
+  }
+}

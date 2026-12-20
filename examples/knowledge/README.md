@@ -46,3 +46,21 @@ cmp application.wasm rebuilt.wasm
 ```
 
 The build contains no documents or credentials. Execution also needs the index, store, model and execution journal bindings. The [signed integration test](../../crates/provider-contracts/tests/support/signed_rag.rs) shows the private test setup and provider grants. Its embedding server returns fixture vectors. Its results measure retrieval and citation handling on these examples only.
+
+## Read an immutable snapshot
+
+If a system of record already identifies the authorized version, a private read-only snapshot can supply the exact extract without an embedding call. This uses the same policy index provider and source parsers. The signed application supplies the original file hash as the lookup ID and a positive integer version. Use a new private directory per tenant and collection.
+
+Place a `config.json` like this in that directory. Replace all sample values with the deployment's authenticated identities and access label.
+
+```json
+{"schema_version":1,"tenant":"example","actors":["reviewer"],"access":"evidence"}
+```
+
+Name each entry `SHA256-VERSION.json` using the lowercase hexadecimal hash of the original bytes. The following example stores the full UTF-8 text “Hello”.
+
+```json
+{"version":1,"source":{"mime":"text/plain","content_base64":"SGVsbG8="}}
+```
+
+Use the verified source bytes, MIME type and optional page, JSON pointer or byte range from the ordinary ingestion contract. Mount this directory read-only at `/binding`. Grant the store `fs:policy-index`, `index:read` and `document:evidence`. A read checks the tenant, actor, label, version and digest. No request may select an arbitrary file path. This profile rejects writes and similarity searches. Keep per-record authorization in the calling application and recheck it before disclosure.
