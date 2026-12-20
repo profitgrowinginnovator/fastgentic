@@ -1,0 +1,42 @@
+# PC-17 — Complete home-buying migration and integrated proof
+
+**Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15
+
+**Planning status:** Approved scope. Acceptance pending.
+
+**Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
+
+## Objective
+
+Preserve qualified home-sale semantics while eliminating remaining domain-specific runtime and prepared profiles.
+
+## Inspect and reuse first
+
+examples/house-buying, RD-14, existing signed P3 records, settlement, review/signatures, receiver supervisor, five-role integrated rehearsal; funding/knowledge remaining gaps.
+
+## Implementation scope
+
+- Reconcile [PR #79 release evidence](../BACKLOG.md#immediate-home-buying-release-repair) against the [RD-14 requirements](../archived/PR-RD-14.md). Keep all unverified gates open. Verify separate firm enrolment, declaration review, private gift and funding handoffs, DOCX and PMD preview and download, and recovery before and after receipt journalling. Preserve prior sessions until migration and rollback are proven. No dependency on PC-16 or RD-13.
+- Map existing roles, transaction sequence and capabilities exactly from current evidence. Express parties, property, offers, conveyancing case, funding, tasks, documents, signatures, settlement and relevant events as declarative SoR/flow/rule/agent/human/knowledge definitions; preserve multi-organisation federation and trust boundaries as independently signed applications where required.
+- Use generic records/SQL generation, Rig dynamic tools, generic task queues, exact-document citations, shared document review/signature renderer, authorization/approval and event-triggered continuation. Move domain logic to approved app definitions and synthetic seed/assets. Funding and settlement are simulated business examples, no actual transfers. Remove all required preinstalled SQL and manual prepared profile bootstrap.
+- Maintain old/new digest behavior, actor separation, idempotent effects, cross-org correlation and document/version pinning; add robust failure/recovery scenarios.
+
+## Acceptance criteria (all applicable mandatory)
+
+- [ ] From clean candidate install, run uninterrupted multi-role home purchase/sale rehearsal through shared CLI/browser: offer, checks/research, funding, human decisions and signatures, settlement, and receipts, covering all prior integrated gates. No manual DB/SQL, code patch, fake model or action receipt; external funding/settlement simulation is explicitly labelled.
+- [ ] Verify actual retrieval from exact authorised document version, funding stage integrated in entire run, distinct actor approval/signature, settlement decision tied to valid inputs, and no duplicate settlement on replay/restart. Cross-organisation unauthorized access denied.
+- [ ] Record role-by-role browser evidence and full event/audit trace; compare previously recorded 208 executions/275 effects as contextual baseline, not arbitrary required exact count. Report differences with reason.
+- [ ] Change a document checklist, record field, policy, task UI and event subscription in JSON and demonstrate new signed deployment while in-flight waits retain old digest. Evaluate and benchmark full workflow.
+
+- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+
+## Migration and retirement
+
+Retire conveyancing-specific native branches, prepared profiles, custom SQL and dedicated UI/lifecycle glue after parity. Preserve historic artifacts, old digests and evidence.
+
+## Required outputs
+
+- Working changes and tests in the mapped repository workstream; updated contract/catalogue/docs and migration ledger as applicable.
+- `docs/evidence/PR-PC-17.md` (or mapped RD evidence) with reproducible commands, artifact hashes, actual results and reviewer decision.
+- Explicit remaining gaps, risk, rollback and eligibility of downstream briefs. No placeholder implementation or claim of acceptance where qualification remains open.

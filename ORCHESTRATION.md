@@ -29,27 +29,18 @@ Roles describe responsibility, not a requirement to run eight agents concurrentl
 
 ## Backlog and dependency graph
 
-Seed tasks idempotently using the existing `prs/PR-RD-N.md` as canonical brief, with stable ID RD-N and brief revision/hash. Reconcile with active work including PR-20 addenda and release repair; do not duplicate or overwrite it. Add RD-0 as prerequisite to RD-1 for this programme. Use the following graph from the redesign README (transitive prerequisites still apply). Where a brief omits a transitive dependency, the graph is conservative; any actual conflict must be reconciled before scheduling.
+Use the [PC dependency graph](prs/dependency-graph.json) and
+[ownership map](prs/BACKLOG.md). Track each PC ID once, with its brief
+path, revision and hash. Reconcile archived requirements and evidence in
+PC-00. Only independently accepted prerequisites unlock dependent work.
+Use local sequencing when the controller cannot represent PC IDs.
+The RD seed and issue registry in `docs/orchestration` remain historical
+fixtures. Do not dispatch them as current work.
 
-| ID | Work | Required accepted predecessors | Suggested owner |
-|---|---|---|---|
-| RD-0 | Orchestration pilot and operating policy | — | Orchestrator |
-| RD-1 | Constitution and architectural alignment | 0 | Architect |
-| RD-2 | Inventory and simplification baseline | 1 | Architect / QA |
-| RD-3 | Canonical JSON and compiler | 1, 2 | Runtime |
-| RD-4 | Persistent runtime and gateway | 1, 2, 3 | Runtime |
-| RD-5 | Business capabilities/providers | 3, 4 | Business capability |
-| RD-6 | Signed registry/live activation | 3, 4 | Platform |
-| RD-7 | Conversation and UI/action stream | 3, 4 | Runtime / frontend |
-| RD-8 | JSON-render catalogue and design system | 7 | Frontend |
-| RD-9 | Universal webchat / React | 7, 8 | Frontend |
-| RD-10 | React Native and protocol parity | 4, 7, 8, 9 | Integration |
-| RD-11 | CLI/dev/publish/operate | 5, 6, 9 | Platform |
-| RD-12 | Hello, invoice, onboarding, fixtures | 5, 9, 11 | Applications |
-| RD-13 | Network and travel | 5, 9, 10, 11 | Applications |
-| RD-14 | House buying | 5, 9, 10, 11, 13 | Applications |
-| RD-15 | Explorer and cloud/security/performance qualification | 6, 10, 11, 12, 13, 14 | QA / platform |
-| RD-16 | Remove obsolete paths, final challenge, release | 12, 13, 14, 15 | Architect / QA |
+The bounded home-buying release repair may run alongside PC-00 in a
+separate checkout. Keep one writer per shared resource. The full migration
+belongs to PC-17, independent of network and travel. Defer the
+[worker authoring programme](prs/AUTHORING.md) until PC-20 passes.
 
 Track each milestone's acceptance within a coherent delivery batch.
 Keep read-only reviews and qualification scoped to the current milestone.

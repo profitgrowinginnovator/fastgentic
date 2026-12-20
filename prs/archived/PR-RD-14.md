@@ -34,7 +34,7 @@ Its list and detail queries share the coordinator system of record and
 apply actor and tenant membership before keyset pagination or direct
 case lookup. The shared workspace embed opens a signed detail execution
 as a conversation. The proposed principal binding is documented in
-[ADR 0041](../docs/adr/0041-principal-bindings-for-record-reads.md).
+[ADR 0041](../../docs/adr/0041-principal-bindings-for-record-reads.md).
 
 Document access and action redemption still need the same membership
 checks. Task completion must use signed action references, with stale
@@ -68,17 +68,17 @@ or conversion of existing signed artifacts.
 
 The local signed workspace delivers published PMD pages and format
 downloads through an authenticated, content-addressed gateway read.
-See [ADR 0042](../docs/adr/0042-authorized-artifact-delivery.md).
+See [ADR 0042](../../docs/adr/0042-authorized-artifact-delivery.md).
 The shared composer offers an upload when the signed detail result exposes
 an open request for the authenticated principal. The gateway validates
 the PMD and records the submission through the signed application.
 Assigned reviewers can record review of the current document digest
-through a signed action. [Local qualification](../docs/evidence/PR-RD-14.md)
+through a signed action. [Local qualification](../../docs/evidence/PR-RD-14.md)
 records the tested paths and remaining acceptance gates.
 
 ### Current acceptance status
 
-The [local evidence](../docs/evidence/PR-RD-14.md) now covers recovery
+The [local evidence](../../docs/evidence/PR-RD-14.md) now covers recovery
 after a renderer crash before receipt journalling, a compatible JSON-only
 approval upgrade with a waiting review, and an uninterrupted browser
 sale from revised-price consent through simulated registration. The sale
@@ -89,14 +89,14 @@ The signed research workflow now answers questions using two pinned
 records and live local inference. Buyer and seller firm isolation,
 revocation and webchat follow-ups passed on a separate synthetic matter
 profile. The draft carries no legal authority. See [the handoff design
-proposal](../docs/adr/0047-independent-approval-delivery.md).
+proposal](../../docs/adr/0047-independent-approval-delivery.md).
 
 The native workspace factory now provisions the five-perspective
 review slice with fresh invitations, journals and signing keys.
 The test seeds synthetic assignments after provisioning. Both DOCX and
 PMD passed browser import from empty staging, download, comparison,
 reopening and countersigning. A separate session resumed after manual
-journal recovery. See the [review and delivery procedure](../examples/house-buying/signing/delivery/README.md). The signed receipt workflow passed
+journal recovery. See the [review and delivery procedure](../../examples/house-buying/signing/delivery/README.md). The signed receipt workflow passed
 A2A transfer to a separate local receiver, duplicate delivery after
 restart, changed message ID rejection and sender acknowledgement
 recording. For opted-in assignments the signed countersignature workflow now
@@ -132,12 +132,12 @@ the Explorer dependency and the Travel isolation gate. Do not remove old
 installations or reset their stores. The RD-14 owner can delete the legacy
 package after migration, release qualification and feature parity.
 
-RD-14 remains open. The [clearance application](../examples/house-buying/clearance/README.md)
+RD-14 remains open. The [clearance application](../../examples/house-buying/clearance/README.md)
 still relies on synthetic settlement, a fixed enquiry and one replacement
 date. Integrate funding, gifts, permissioned research, broader enquiry and
 date handling and notifications. Package the two supervised services with
 independent enrolment and no test setup. Address the receiver lease conflict,
 idle journal growth, rebind gaps, earlier HTTP 422 and cold-start delays.
 Complete visual regression and human approval. See the
-[service proposal](../docs/adr/0048-supervised-protocol-receiver.md)
-and [qualification evidence](../docs/evidence/PR-RD-14.md).
+[service proposal](../../docs/adr/0048-supervised-protocol-receiver.md)
+and [qualification evidence](../../docs/evidence/PR-RD-14.md).

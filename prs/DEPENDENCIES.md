@@ -1,0 +1,42 @@
+# Dependency and merge order
+
+The explicit AND-dependencies below determine readiness; the numeric order is a safe serial path, not a request to run everything in parallel. Use the [ownership map](BACKLOG.md) to reconcile archived gates and exact source and contract ownership in PC-00. Dependency closure is required at reviewed exact heads. If a prerequisite contract changes, re-review dependent evidence. Independent review and explicit owner approval govern merges and release.
+
+| Work item | Deliverable | Prerequisites |
+|---|---|---|
+| [PC-00](PRs/PC-00-baseline.md) | Baseline, ownership and inventory | — |
+| [PC-01](PRs/PC-01-reuse-qualification.md) | Dependency qualification and WASI P3 boundaries | PC-00 |
+| [PC-02](PRs/PC-02-observability-audit.md) | Tracing, logs, metrics and immutable audit evidence | PC-00, PC-01 |
+| [PC-03](PRs/PC-03-business-events.md) | Durable business events and event-driven subscriptions | PC-01, PC-02 |
+| [PC-04](PRs/PC-04-identity.md) | Rauthy and standard OIDC authentication | PC-01, PC-02 |
+| [PC-05](PRs/PC-05-authorization.md) | Cedar policy and delegated capability authorization | PC-04, PC-02 |
+| [PC-06](PRs/PC-06-flows-rules.md) | Deterministic flows and reusable rules/math | PC-01, PC-02 |
+| [PC-07](PRs/PC-07-system-of-record.md) | Declarative SoR schema, capabilities and migrations | PC-03, PC-05, PC-06 |
+| [PC-08](PRs/PC-08-rig-agents.md) | Generic agentic workers using Rig | PC-01, PC-02, PC-05, PC-06, PC-07 |
+| [PC-09](PRs/PC-09-human-work.md) | First-class generic human workers | PC-03, PC-05, PC-06, PC-07 |
+| [PC-10](PRs/PC-10-knowledge.md) | Generic knowledge, retrieval and citation contracts | PC-07, PC-08 |
+| [PC-11](PRs/PC-11-evaluation.md) | Rig evaluations and cross-platform conformance | PC-08, PC-09, PC-10, PC-02 |
+| [PC-12](PRs/PC-12-interfaces.md) | Shared UI, SDK and protocol adapters | PC-03, PC-05, PC-08, PC-09, PC-10 |
+| [PC-13](PRs/PC-13-lifecycle.md) | Clean install, compile, sign, deploy and edit | PC-12, PC-03, PC-04, PC-05, PC-08, PC-10 |
+| [PC-14](PRs/PC-14-performance.md) | Performance, scale and resource efficiency | PC-13, PC-02 |
+| [PC-15](PRs/PC-15-small-examples.md) | Migrate small, technical and embedded examples | PC-11, PC-12, PC-13, PC-14 |
+| [PC-16](PRs/PC-16-network-travel.md) | Migrate network and travel applications | PC-11, PC-12, PC-13, PC-14, PC-15 |
+| [PC-17](PRs/PC-17-house-buying.md) | Complete home-buying migration and integrated proof | PC-11, PC-12, PC-13, PC-14, PC-15 |
+| [PC-18](PRs/PC-18-generic-cpq.md) | Generic Configure Price Quote and order example | PC-11, PC-12, PC-13, PC-14, PC-15 |
+| [PC-19](PRs/PC-19-operations-centre.md) | Shared Operations Centre and Explorer migration | PC-02, PC-03, PC-05, PC-12, PC-13, PC-14 |
+| [PC-20](PRs/PC-20-cutover.md) | Final deletion, migration, deployment and release challenges | PC-15, PC-16, PC-17, PC-18, PC-19 |
+
+## Suggested execution waves (readiness still checked individually)
+
+- PC-00 measures the baseline with PR #75 while the independent PR #79 release repair proceeds. PC-01 starts safe cache and warmup work after PC-00 acceptance. PC-02 adds measurement. PC-14 verifies final performance against the same budgets.
+- PC-17 owns full home-buying migration independently of PC-16. The release repair does not satisfy PC-17.
+- [Worker authoring](AUTHORING.md) follows accepted PC-20 and introduces no prerequisites for PC-20.
+- After PC-02: business events PC-03, identity PC-04, deterministic PC-06 can be isolated if lockfiles/contracts have a single owner; PC-05 after identity.
+- Core record and workforce: PC-07 after event/policy/flow; PC-08 and PC-09 after record capability; PC-10 after agent.
+- Conformance/UI: PC-11 and PC-12 once eligible; PC-13 lifecycle then PC-14 performance. Coordinate shared engine ownership.
+- Migration: PC-15 small/SDK first; PC-16, PC-17 and PC-18 may run independently after accepted PC-15, provided they change separate example directories and route generic gaps back to owning platform briefs. PC-19 may be eligible earlier, but coordinate Explorer edits and shared admin contracts.
+- Final integration PC-20 only once every migration and Operations Centre has accepted evidence.
+
+The trusted controller may dispatch eligible work using approved permissions. If not available, use sequential owner-approved worktrees; do not treat a coordinator-only completion as a worker result. Lock shared contracts, compiler, native host, lockfiles and release assets to one writer or sequence them. Never bypass protected branch rules. Stop at unresolved policy/schema/permission blockers.
+
+Machine-readable source: [dependency-graph.json](dependency-graph.json).

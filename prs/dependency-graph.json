@@ -1,0 +1,240 @@
+{
+  "baseline": "f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714",
+  "original_baseline": "2f7a2447d83b0ce95579b1eedee78831b4238ba8e41689fce36dbe22e1950515",
+  "dependency_semantics": "All prerequisites require independent acceptance at the reviewed revision. PC-00 includes owner review.",
+  "decisions": "BACKLOG.md",
+  "parallel_release_repair": {
+    "pull_request": 79,
+    "during": "PC-00",
+    "migration_owner": "PC-17"
+  },
+  "follow_on": {
+    "after": "PC-20",
+    "plan": "AUTHORING.md",
+    "briefs": [
+      "PR-28",
+      "PR-29",
+      "PR-30"
+    ]
+  },
+  "items": [
+    {
+      "id": "PC-00",
+      "title": "Baseline, ownership and inventory",
+      "brief": "PRs/PC-00-baseline.md",
+      "depends_on": []
+    },
+    {
+      "id": "PC-01",
+      "title": "Dependency qualification and WASI P3 boundaries",
+      "brief": "PRs/PC-01-reuse-qualification.md",
+      "depends_on": [
+        "PC-00"
+      ]
+    },
+    {
+      "id": "PC-02",
+      "title": "Tracing, logs, metrics and immutable audit evidence",
+      "brief": "PRs/PC-02-observability-audit.md",
+      "depends_on": [
+        "PC-00",
+        "PC-01"
+      ]
+    },
+    {
+      "id": "PC-03",
+      "title": "Durable business events and event-driven subscriptions",
+      "brief": "PRs/PC-03-business-events.md",
+      "depends_on": [
+        "PC-01",
+        "PC-02"
+      ]
+    },
+    {
+      "id": "PC-04",
+      "title": "Rauthy and standard OIDC authentication",
+      "brief": "PRs/PC-04-identity.md",
+      "depends_on": [
+        "PC-01",
+        "PC-02"
+      ]
+    },
+    {
+      "id": "PC-05",
+      "title": "Cedar policy and delegated capability authorization",
+      "brief": "PRs/PC-05-authorization.md",
+      "depends_on": [
+        "PC-04",
+        "PC-02"
+      ]
+    },
+    {
+      "id": "PC-06",
+      "title": "Deterministic flows and reusable rules/math",
+      "brief": "PRs/PC-06-flows-rules.md",
+      "depends_on": [
+        "PC-01",
+        "PC-02"
+      ]
+    },
+    {
+      "id": "PC-07",
+      "title": "Declarative SoR schema, capabilities and migrations",
+      "brief": "PRs/PC-07-system-of-record.md",
+      "depends_on": [
+        "PC-03",
+        "PC-05",
+        "PC-06"
+      ]
+    },
+    {
+      "id": "PC-08",
+      "title": "Generic agentic workers using Rig",
+      "brief": "PRs/PC-08-rig-agents.md",
+      "depends_on": [
+        "PC-01",
+        "PC-02",
+        "PC-05",
+        "PC-06",
+        "PC-07"
+      ]
+    },
+    {
+      "id": "PC-09",
+      "title": "First-class generic human workers",
+      "brief": "PRs/PC-09-human-work.md",
+      "depends_on": [
+        "PC-03",
+        "PC-05",
+        "PC-06",
+        "PC-07"
+      ]
+    },
+    {
+      "id": "PC-10",
+      "title": "Generic knowledge, retrieval and citation contracts",
+      "brief": "PRs/PC-10-knowledge.md",
+      "depends_on": [
+        "PC-07",
+        "PC-08"
+      ]
+    },
+    {
+      "id": "PC-11",
+      "title": "Rig evaluations and cross-platform conformance",
+      "brief": "PRs/PC-11-evaluation.md",
+      "depends_on": [
+        "PC-08",
+        "PC-09",
+        "PC-10",
+        "PC-02"
+      ]
+    },
+    {
+      "id": "PC-12",
+      "title": "Shared UI, SDK and protocol adapters",
+      "brief": "PRs/PC-12-interfaces.md",
+      "depends_on": [
+        "PC-03",
+        "PC-05",
+        "PC-08",
+        "PC-09",
+        "PC-10"
+      ]
+    },
+    {
+      "id": "PC-13",
+      "title": "Clean install, compile, sign, deploy and edit",
+      "brief": "PRs/PC-13-lifecycle.md",
+      "depends_on": [
+        "PC-12",
+        "PC-03",
+        "PC-04",
+        "PC-05",
+        "PC-08",
+        "PC-10"
+      ]
+    },
+    {
+      "id": "PC-14",
+      "title": "Performance, scale and resource efficiency",
+      "brief": "PRs/PC-14-performance.md",
+      "depends_on": [
+        "PC-13",
+        "PC-02"
+      ]
+    },
+    {
+      "id": "PC-15",
+      "title": "Migrate small, technical and embedded examples",
+      "brief": "PRs/PC-15-small-examples.md",
+      "depends_on": [
+        "PC-11",
+        "PC-12",
+        "PC-13",
+        "PC-14"
+      ]
+    },
+    {
+      "id": "PC-16",
+      "title": "Migrate network and travel applications",
+      "brief": "PRs/PC-16-network-travel.md",
+      "depends_on": [
+        "PC-11",
+        "PC-12",
+        "PC-13",
+        "PC-14",
+        "PC-15"
+      ]
+    },
+    {
+      "id": "PC-17",
+      "title": "Complete home-buying migration and integrated proof",
+      "brief": "PRs/PC-17-house-buying.md",
+      "depends_on": [
+        "PC-11",
+        "PC-12",
+        "PC-13",
+        "PC-14",
+        "PC-15"
+      ]
+    },
+    {
+      "id": "PC-18",
+      "title": "Generic Configure Price Quote and order example",
+      "brief": "PRs/PC-18-generic-cpq.md",
+      "depends_on": [
+        "PC-11",
+        "PC-12",
+        "PC-13",
+        "PC-14",
+        "PC-15"
+      ]
+    },
+    {
+      "id": "PC-19",
+      "title": "Shared Operations Centre and Explorer migration",
+      "brief": "PRs/PC-19-operations-centre.md",
+      "depends_on": [
+        "PC-02",
+        "PC-03",
+        "PC-05",
+        "PC-12",
+        "PC-13",
+        "PC-14"
+      ]
+    },
+    {
+      "id": "PC-20",
+      "title": "Final deletion, migration, deployment and release challenges",
+      "brief": "PRs/PC-20-cutover.md",
+      "depends_on": [
+        "PC-15",
+        "PC-16",
+        "PC-17",
+        "PC-18",
+        "PC-19"
+      ]
+    }
+  ]
+}

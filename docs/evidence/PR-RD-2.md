@@ -2,7 +2,7 @@
 
 ## Scope and provenance
 
-- Brief: [PR-RD-2](../../prs/PR-RD-2.md), SHA-256 `02b00032239c52f5ffec95cc959e4e4e3841dcea937d8c32790bb907b16df894`.
+- Brief: [PR-RD-2](../../prs/archived/PR-RD-2.md), SHA-256 `02b00032239c52f5ffec95cc959e4e4e3841dcea937d8c32790bb907b16df894`.
 - Accepted prerequisite: RD-1 at `a2b92c0155fee65743f868e2457db32b9922588d03255e6b0a6a2cbf61f75cab`.
 - RD-2 admission baseline: `10f8147c9905b5f4e00e78106f9c5268d21500187ead07f5df4b5ece2a69d7ce`.
 - Authorized changes: `scripts/inventory`, `docs/inventory`, and this record. The migration ledger sets parity and evidence requirements for future changes. RD-2 removed zero product source paths.
