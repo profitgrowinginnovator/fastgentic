@@ -24,7 +24,7 @@ This table describes the source project. The five demos below use a published re
 
 ### Change the rule, keep the application
 
-Suppose an outage affects eleven customers. Should the team close it automatically if the model says everything looks fine? This rule in the [incident worker](examples/workers/incident.json) sends it to a person.
+Suppose an outage affects eleven customers. Should the team close it automatically if the model says everything looks fine? This rule in the [incident worker](examples/workers/incident.json) marks it for human review. A [flow with a work queue](docs/application-blueprint.md#put-the-decision-in-the-right-inbox) can then assign the review.
 
 ```json
 {
@@ -150,7 +150,7 @@ The completed execution contains the output `{"message":"hello"}` in its `output
 
 Open `exported.json`. Fastgentic recovered the canonical application definition from the verified component. Formatting and file includes may differ from the original. The definition excludes your private key, credentials, database contents and execution history.
 
-Try changing the output key in the flow and its expected test result. Build the edited JSON under a new filename, then inspect and export it again.
+First rebuild the export unchanged. Then try changing the branch’s `equals` value from `""` to `"blocked"`. The revised flow rejects that word instead of an empty message. Keep the same field names so the exported input and output schemas still match. Use a new output filename for each revision.
 
 ```sh
 fastgentic validate exported.json

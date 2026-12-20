@@ -9,7 +9,7 @@ specific branches.
 ## Read the composition
 
 ```sh
-rg -n '"intake"|"validate"|"save"|fastgentic\.knowledge@1|fastgentic\.agent@1' \
+rg -n '"intake"|"validate"|"save"|fastgentic\.knowledge@1|fastgentic\.worker@1' \
   examples/invoice/application-ai.json examples/invoice/application.json
 ```
 

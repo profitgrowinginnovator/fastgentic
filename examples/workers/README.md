@@ -40,3 +40,18 @@ fastgentic install worker.oci releases --trust .fastgentic/development.pub.pem
 Installation puts verified files on disk. To answer queries the worker still needs a model profile, a private adapter binding and an inventory service with read grants. The [signed integration test](../../crates/provider-contracts/tests/support/stock_worker.rs) provisions test records, binds scoped permissions before signing and checks two searches with different results. Its [installation step](../../crates/provider-contracts/tests/support/installed_worker.rs) uses a fresh development key. See [qualification notes](../../docs/evidence/PR-PC-08.md) for model and test setup.
 
 Changing a supplier or tool destination changes the plan. Review and authorize the new digest before deployment. Keep credentials and records outside the application.
+
+## Compare an incident assessment
+
+[incident.json](incident.json) uses the same guest binary with a different input schema, policy and grants. It flags an outage affecting more than ten people for review. It returns a recommendation. Assignment requires a human work step in the calling flow.
+
+Use a **separate registry** for this example. Each registry binds one definition of `fastgentic.worker@1`. The stock extension expects tool parameters. The [incident extension](incident/worker.extension.json) expects an assessment and allows calls to the incident policy and model services. From the repository root, with the previous build in `warehouse` and the matching compiler on PATH, run the following.
+
+```sh
+mkdir -p target/incident-registry
+cp warehouse/registry/router.json warehouse/registry/capability-router.wasm warehouse/registry/worker-runtime.wasm target/incident-registry/
+cp examples/workers/incident/worker.extension.json target/incident-registry/
+fastgentic-compiler build examples/workers/incident.json target/incident-registry target/worker-assessments/incident
+```
+
+This composes the test artifact. The [kernel test](../../crates/kernel/tests/support/operations.rs) signs it with a fixture key and supplies synthetic model and policy responses. For a deployment, configure a separate project with its own trusted services, scope list and signing identity.

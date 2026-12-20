@@ -123,4 +123,10 @@ with tempfile.TemporaryDirectory(
                 assert invocation["status"] == "completed" and json.loads(
                     invocation["output_json"]
                 ) == {"message": "hello"}
+    exported = json.loads((cwd / "exported.json").read_text())
+    run(cli, "validate", "exported.json", cwd=cwd)
+    run(cli, "build", "exported.json", "-o", "revised.wasm", cwd=cwd)
+    run(cli, "export", "revised.wasm", "-o", "revised.json", cwd=cwd)
+    if exported != json.loads((cwd / "revised.json").read_text()):
+        raise ValueError("The canonical JSON changed during the README round trip")
     print("README quickstart seconds", round(time.monotonic() - tic, 3), flush=True)

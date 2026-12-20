@@ -30,7 +30,7 @@ operator-managed settings and credentials.
 Check the worker and its model grants before running it:
 
 ```sh
-rg -n 'fastgentic\.agent@1|model:assess|max_tokens|invoke:policy' \
+rg -n 'fastgentic\.worker@1|model:assess|max_tokens|invoke:policy' \
   examples/invoice/application-ai.json
 ```
 
