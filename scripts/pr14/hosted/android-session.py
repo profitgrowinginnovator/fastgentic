@@ -199,7 +199,18 @@ adb("reverse", "tcp:49415", "tcp:49415")
 tap("Return to starter")
 tap("Test signed handoff")
 tap("Signed catalogue credential")
-adb("shell", stdin=("input text " + catalogue_token + "\ninput keyevent 4\n").encode())
+# Wait for native focus before injecting text. Keep the keyboard open until
+# React Native has accepted the complete input and enabled the action.
+wait("signed credential focus", lambda nodes: any(
+    n.get("class") == "android.widget.EditText" and n.get("focused") == "true"
+    and n.get("package") == "com.helloworld" for n in nodes))
+adb("shell", stdin=("input text " + catalogue_token + "\n").encode())
+wait("signed credential accepted", lambda nodes: controls(nodes, "Open signed handoff"))
+# Back would leave the app on an emulator with a hardware keyboard.
+if b"mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+
+
 def signed_state(label, predicate):
     def check(nodes):
         messages = [n.get("text", "") for n in nodes]

@@ -127,8 +127,18 @@ final class SignedSession: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 30))
         cancel.tap()
         XCTAssertTrue(app.staticTexts["Selection cancelled"].waitForExistence(timeout: 30))
+        // UIKit may still be dismissing the sheet when the callback fires.
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !cancel.exists && choose.exists && choose.isEnabled && choose.isHittable
+        }, object: nil)
+        guard XCTWaiter.wait(for: [dismissed], timeout: 30) == .completed else {
+            return XCTFail("The first picker did not dismiss cleanly")
+        }
         choose.tap()
-        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        // Each selection first reauthorizes the execution with the gateway.
+        guard cancel.waitForExistence(timeout: 150) else {
+            return XCTFail("The photo picker did not reopen after cancellation")
+        }
         // The system sheet also contains an image in its privacy banner. Its
         // square photo tiles are separate accessibility elements in the grid.
         // The system picker updates its hierarchy as it loads thumbnails.
