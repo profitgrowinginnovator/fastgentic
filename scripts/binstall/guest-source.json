@@ -101,7 +101,7 @@
     "components/providers/model-adapter/Cargo.toml": "4c4037f328254dbf014bcc9859d376e5a648bfe39d0568fa3eb0924ea2e825eb",
     "components/providers/model-adapter/src/bin/decision-runtime.rs": "fe4c2e9750dbdbf421c26b918765822e2bd1a1584ff28f412a70186b06773dee",
     "components/providers/model-adapter/src/bin/tool-agent-runtime.rs": "86c16d2fd832bd833d4acb4751c8d3fe2c1dc8777164491be9057895dd70e518",
-    "components/providers/model-adapter/src/main.rs": "7666bdbb88edc710d04467bcadc47f14c214fda6c54ee57fc03ee8b48c4ba322",
+    "components/providers/model-adapter/src/main.rs": "f4d96d7c12138335332ff0e7eb9c07b77591ddc899b378877bd3f0cc7df6275c",
     "components/providers/model-assessment.rs": "1196b67af0de29809a3ccff89d07506281ed46fde1759bf2814baf52e7d99519",
     "components/providers/model/Cargo.toml": "7f3388b3f1d132b69955a0e6053771326ff83846d32e1809fc30bcff35d50398",
     "components/providers/model/src/main.rs": "7493e259b5db1a2564bf475fcfbeabf49f02fd8aaa9eb13182097a8ef821aa8d",

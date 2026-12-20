@@ -1,6 +1,9 @@
 //! Interactive operator check. Device credentials stay in process memory.
 use fastgentic_oidc::client::Login;
-use std::{io::IsTerminal, time::Duration};
+use std::{
+    io::{IsTerminal, Write},
+    time::Duration,
+};
 use url::Url;
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), &'static str> {
@@ -11,6 +14,14 @@ async fn main() -> Result<(), &'static str> {
     if !std::io::stderr().is_terminal() {
         return Err("device sign-in requires an interactive terminal");
     }
+    // Use the controlling console directly. Never put a pairing code on
+    // stdout or stderr, which may be copied to an operator log.
+    let mut console = std::fs::OpenOptions::new()
+        .write(true)
+        .open(if cfg!(windows) { "CONOUT$" } else { "/dev/tty" })
+        .ok()
+        .filter(|file| file.is_terminal())
+        .ok_or("interactive console unavailable")?;
     let mut target = Url::parse(gateway).map_err(|_| "invalid gateway")?;
     if target.scheme() != "https"
         || !target.username().is_empty()
@@ -27,7 +38,13 @@ async fn main() -> Result<(), &'static str> {
     let session = login
         .device(
             &["openid".into(), "profile".into(), "groups".into()],
-            |uri, code| eprintln!("Open {uri} and enter {code}"),
+            |uri, code| {
+                for part in ["Open ", uri, " and enter ", code, "\n"] {
+                    if console.write_all(part.as_bytes()).is_err() {
+                        return;
+                    }
+                }
+            },
         )
         .await
         .ok_or("device login unavailable or denied")?;
