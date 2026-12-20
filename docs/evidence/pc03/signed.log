@@ -1,0 +1,17 @@
+
+running 1 test
+invoice pin=474b57b1b51898301da9968b723a488d8dd26e86d59055bd0b525dc2a6606cf6
+compiled pin=593c5c665c59331d9b6cfd268711e80160f7ad18e74d2775b50603827b139af2
+test signed has been running for over 60 seconds
+host ready
+local upgrade b9f662f5b541cbd928fcc872e8d87983082cd0076acf8d6d6fc1770494ae01e9 -> 001e1e77bd6966339c1cec0f3f5608249ecbdb63c5dcf936683e476c54f0c912
+local status Disposition { id: "b6dd3b9ca1042207d7f13444892285521fad8200d9715dc2e94fbe06359590f8", pin: "b9f662f5b541cbd928fcc872e8d87983082cd0076acf8d6d6fc1770494ae01e9", state: "done", execution: Some("evt-b6dd3b9ca1042207d7f13444892285521fad8200d9715dc2e94fbe06359590f8"), failures: 0, lag_ms: 1590, reason: None }
+local effect receipts 2
+broker upgrade b9f662f5b541cbd928fcc872e8d87983082cd0076acf8d6d6fc1770494ae01e9 -> 001e1e77bd6966339c1cec0f3f5608249ecbdb63c5dcf936683e476c54f0c912
+broker status Disposition { id: "5e4bed1b9de11db9266a97dbf342b4ccb2c0af5fae51cd188fbb2c8c38ecf5a5", pin: "b9f662f5b541cbd928fcc872e8d87983082cd0076acf8d6d6fc1770494ae01e9", state: "done", execution: Some("evt-5e4bed1b9de11db9266a97dbf342b4ccb2c0af5fae51cd188fbb2c8c38ecf5a5"), failures: 0, lag_ms: 1643, reason: None }
+broker effect receipts 2
+invoice done
+test signed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 132.94s
+

@@ -1,0 +1,4 @@
+deee0369554f7dde91d03f292a2deb9fba1436fd153c4a0766483829997412a5  target/wasm32-wasip3/debug/kernel-fixture.wasm
+cac6d8869794d5aacb40aafebc25b77b4450de453c68b61227ee6c382b73fb86  target/wasm32-wasip3/debug/lowering-fixture.wasm
+beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e  target/wasm32-wasip3/debug/sqlite-provider.wasm
+5c771df79c7c24cd000cb2ac4ce4bcac0ac602f3634c2a523b05dc4b216892bf  target/pr-09/child-fixture.wasm
