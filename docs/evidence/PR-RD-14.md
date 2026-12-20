@@ -1489,3 +1489,37 @@ with 1,662 advisories loaded. The workspace retained non-fatal chrono and
 serde-family warnings. The P3 native boundary check passed with the same
 170 kernel and 171 host packages and matching WIT copies. The SDK suite
 passed 68/68 after strengthening the signed presentation escaping test.
+
+### 0.4.0 main retry and resident workforce repair
+
+[Run 50525763185](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50525763185)
+tested 2e21750faab963d23d6784b1c51fec6c3f9147380e46fde5f0c32e7356fff298.
+All six installed builds, the production fixture, Linux packaging, demo build
+and four other demo journeys succeeded. The house-buying browser timed out
+waiting for the gift review claim after upload. Publication was skipped.
+
+A fresh local copy reproduced HTTP 422 on the inbox list with one unclaimed
+offer in the synthetic workforce store. Loading a second host on the same
+deployment failed with exclusive resource unavailable. The repair in
+689b91350bf39c2e24fb5a3577915b3dd0f3bb8ee7ae58b7b5cdc87e21444840
+uses the resident workspace provider. An offline debug CLI build with the
+original package assets and a fresh factory session reached the real
+browser list, claim and seller exclusion assertions. The workforce record
+had one assigned offer at revision 1. Seven host library tests, four SDK
+server tests and four security boundary tests passed locally, as did
+formatting, Clippy for the host and CLI, and the constitution check.
+
+The subsequent intake assertion failed. Two client instruction downloads
+produced zero participant rows. A separate read of assigned_case through
+the packaged host also encountered exclusive resource unavailable while
+the sale gateway was open. The legacy carrier still starts a second host.
+Keep the signed instruction, independent enquiry delivery, full browser
+journey, production and publication gates. No release acceptance is
+claimed for this diagnostic run.
+
+The same assigned_case read completed after stopping the test gateway.
+[Engine run 50531318590](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50531318590)
+built the literal repair revision on all six native runners. The twelve
+downloaded file hashes matched the generated inventory. All six hosts
+changed. The two Windows compiler binaries also changed. The four Unix
+compiler hashes remained identical. These are candidate pins for review.

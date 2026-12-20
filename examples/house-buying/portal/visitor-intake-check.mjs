@@ -201,7 +201,19 @@ export async function checkVisitorIntake(
     );
   await button(buyer, "Submit gift evidence").click();
   const upload = await buyer.locator("samp").innerText();
+  const inbox = lawyer.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname === "/workforce/review",
+  );
   await button(lawyer, "Refresh gift inbox").click();
+  const response = await inbox;
+  assert.equal(response.status(), 200, "Gift inbox request rejected");
+  const { tasks } = await response.json();
+  assert.ok(
+    Array.isArray(tasks) && tasks.some((item) => item.revision === 0),
+    "Gift upload did not create an available review",
+  );
   await button(lawyer, "Claim declaration review").click();
   await lawyer
     .getByText("Claimed review · revision 1", { exact: true })
