@@ -1,6 +1,6 @@
 # 0051 · Reuse prepared component interfaces within a kernel
 
-Status: proposed for independent PC-01 review. No ABI or grant change.
+Status: accepted in PC-01 on 20 December 2026. No ABI or grant change.
 
 ## Context
 

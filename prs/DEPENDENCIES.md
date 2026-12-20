@@ -5,7 +5,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | Work item | Deliverable | Prerequisites |
 |---|---|---|
 | [PC-00](done/PC-00-baseline.md) | Baseline, ownership and inventory | — |
-| [PC-01](PRs/PC-01-reuse-qualification.md) | Dependency qualification and WASI P3 boundaries | PC-00 |
+| [PC-01](done/PC-01-reuse-qualification.md) | Dependency qualification and WASI P3 boundaries | PC-00 |
 | [PC-02](PRs/PC-02-observability-audit.md) | Tracing, logs, metrics and immutable audit evidence | PC-00, PC-01 |
 | [PC-03](PRs/PC-03-business-events.md) | Durable business events and event-driven subscriptions | PC-01, PC-02 |
 | [PC-04](PRs/PC-04-identity.md) | Rauthy and standard OIDC authentication | PC-01, PC-02 |

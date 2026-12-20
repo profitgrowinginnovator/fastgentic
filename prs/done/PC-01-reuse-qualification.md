@@ -2,7 +2,7 @@
 
 **Depends on:** PC-00
 
-**Planning status:** Owner approved implementation. [Local qualification](../../docs/evidence/PR-PC-01.md) awaits independent review.
+**Planning status:** Accepted on 20 December 2026. [Local qualification](../../docs/evidence/PR-PC-01.md) at `b99614c2c42b5a6d0b4e755a49a17307fcf180a195bb316760d85b3120b6e790`.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,14 +22,14 @@ TECHNOLOGY-DECISIONS.md; existing catalogue/WIT, host bridges, Rig spike, lockfi
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Compare cached and uncached signed results. Verify rejection of incompatible or corrupt entries, tenant isolation, revocation, bounded resources and safe fallback. Record any deferred optimisation and its PC-14 verification case.
-- [ ] One decision record per candidate with measured size and compatibility, including current Rig native-versus-component results, and known limitations of rig-evals and rig-otel.
-- [ ] Local bare-minimum deployment starts without Java/Python, identity server, broker, external telemetry or vector service; optional profile dependencies are explicit.
-- [ ] One actual signed component calling any approved bridge completes with durable evidence; no undisclosed P2 or native business logic fallback.
-- [ ] Version/license/security inventory and CI allowlist agreed; rejected libraries not pulled into default binary.
+- [x] Compare cached and uncached signed results. Verify rejection of incompatible or corrupt entries, tenant isolation, revocation, bounded resources and safe fallback. Record any deferred optimisation and its PC-14 verification case.
+- [x] One decision record per candidate with measured size and compatibility, including current Rig native-versus-component results, and known limitations of rig-evals and rig-otel.
+- [x] Local bare-minimum deployment starts without Java/Python, identity server, broker, external telemetry or vector service; optional profile dependencies are explicit.
+- [x] One actual signed component calling any approved bridge completes with durable evidence; no undisclosed P2 or native business logic fallback.
+- [x] Version/license/security inventory and CI allowlist agreed; rejected libraries not pulled into default binary.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

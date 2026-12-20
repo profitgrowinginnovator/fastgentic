@@ -363,4 +363,15 @@ resource tests passed. The separately invoked paired test also passed.
 Kernel all-target Clippy with warnings denied, formatting, security,
 native boundaries, WIT and constitution checks passed. The execution
 store uses the same hash-checked kernel, lowering and SQLite components.
-The acceptance record below must confirm the restart results.
+
+## Acceptance · 20 December 2026
+
+Independent reviewer pc01_review accepted
+`b99614c2c42b5a6d0b4e755a49a17307fcf180a195bb316760d85b3120b6e790` for local qualification.
+The reviewer independently reran the revocation regression in 21.07 s,
+verified all 24 manifest hashes, recomputed the paired measurements
+and checked the clean diff. The post-fix execution-store run passed all
+three cases in 290.48 s, including delegated restart and the reopened
+pinned checkpoint. The controller verified this result before archival.
+PC-02 is eligible for separate owner approval. Performance and hosted
+release gates remain with their named owners.

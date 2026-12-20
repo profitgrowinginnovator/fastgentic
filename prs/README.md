@@ -11,8 +11,10 @@ approval alone cannot start the next PC.
 
 PC-00 through PC-20 govern delivery. Read the [ownership map](BACKLOG.md),
 [dependencies](DEPENDENCIES.md) and [delivery contract](DELIVERY-CONTRACT.md).
-[PC-00](done/PC-00-baseline.md) was accepted on 20 December 2026. [PC-01](PRs/PC-01-reuse-qualification.md) is eligible for start approval. Continue the immediate house-buying
-release repair alongside inventory. Keep the [worker authoring programme](AUTHORING.md)
+[PC-00](done/PC-00-baseline.md) and [PC-01](done/PC-01-reuse-qualification.md)
+were accepted on 20 December 2026. [PC-02](PRs/PC-02-observability-audit.md)
+is eligible for separate start approval. Keep the house-buying release repair
+independent. Keep the [worker authoring programme](AUTHORING.md)
 for after PC-20. Approval of the plan grants no release or deployment permission.
 
 ## Objective

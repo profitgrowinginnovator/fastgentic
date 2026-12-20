@@ -30,7 +30,10 @@
     {
       "id": "PC-01",
       "title": "Dependency qualification and WASI P3 boundaries",
-      "brief": "PRs/PC-01-reuse-qualification.md",
+      "brief": "done/PC-01-reuse-qualification.md",
+      "status": "accepted",
+      "reviewed_head": "b99614c2c42b5a6d0b4e755a49a17307fcf180a195bb316760d85b3120b6e790",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-00"
       ]
