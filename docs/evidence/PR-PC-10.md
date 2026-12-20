@@ -28,3 +28,16 @@ The two CLI applications were signed with a fresh key for the synthetic acme ten
 The [review guide](../../examples/house-buying/knowledge/review/README.md) describes migration, required mounts and rollback. The system of record supplies grants per tenant, actor, case and accepted revision. Snapshots use the same source extraction and hash verification without running an embedding job for an exact lookup. The prior private case profile supplied a synthetic sale, existing portfolio components and the unchanged webchat. A disposable copy used new test identities and a new signing key for the migrated routes, a clean execution store and a dedicated read-only snapshot. No retained sale database was migrated in place.
 
 The initial debug gateway hit the 180-second deadline twice while loading the workspace and produced no execution data. The revised gateway starts loading its single resident workspace independently of HTTP requests, with a bounded startup timeout. It preserves operation deadlines and uses the same initialization cell as an incoming request. The SQL checks, native component boundary, WIT copies, constitution and 70 SDK tests passed.
+
+### Live workspace qualification
+
+At revision `0792593` the unchanged webchat bundle (app.js SHA-256 `df44a781ebc2a37dc003d44e408f39179f871792ee16d42f014ca3e008f652a8`) used the new signed case_research application (`4b2d8f6c8176f179da5fbc4b92aaa9b3dd2bae05bc5a59c17525d482329cc7e1`). Follow the review guide with an isolated synthetic workspace. Set ROOT to its profile directory and CHROMIUM_PATH to Chrome for Testing. The default Playwright headless shell was absent. Chrome for Testing build 1255 ran both browser roles with Node 24.18.0.
+
+```sh
+node sdk/tests/house-research.mjs "$ROOT" "$ROOT/screens"
+node sdk/tests/house-research-access.mjs "$ROOT" --revoke-fixture
+```
+
+The first read returned 503 after 180047 ms. The second completed at 222620 ms elapsed, without restarting the gateway. Only the read was retried. The buyer firm's signed review and follow-up produced four collection receipts, four store receipts and two model receipts. Local Gemma 3 (`a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a`) returned HTTP 200 in 11.78 and 3.90 seconds. The browser checked both follow-up citations against the original property form and title register hashes and versions, positive model token counts and visible response text. The seller firm had no buyer research action. Private calls, the wrong matter, a stale revision, seller access and grant removal added zero retrieval or model calls. Strict Clippy including the CLI and distribution check-sources passed.
+
+The signed workspace no longer mounts or queries the old legal index for this review. The separately packaged buyerfirmadvice client and previously pinned sessions retain their own compatible bindings. Full sale qualification remains in PC-17. PC-11 owns broader ranking evaluation. The live run used a synthetic matter with approved originals, real SQLite, a local model and no external vector service. No production records or cloud resources changed.
