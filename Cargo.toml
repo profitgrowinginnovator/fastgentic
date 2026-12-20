@@ -80,6 +80,7 @@ members = [
     "crates/value-secrets",
     "crates/host",
     "crates/events",
+    "crates/oidc",
     "crates/kernel",
     "crates/release-installer",
     "crates/distribution",

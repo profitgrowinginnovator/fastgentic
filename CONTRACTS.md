@@ -82,3 +82,11 @@ The resident HTTP service exposes GET /metrics only with FASTGENTIC_PLATFORM_MET
 The [operator contract](crates/events/README.md) accepts a closed CloudEvents 1.0 structured JSON profile. Required attributes are specversion, id, source, type, subject, tenant, dataschema, time (RFC 3339), correlation and data. Causation is optional. Source and schema use bounded URNs or HTTPS identifiers. Schema ends in a positive integer version after a colon or slash. Event identity combines tenant, subscription, source and ID. A repeated canonical envelope and schedule reuse the first admission. Changed content conflicts.
 
 Version 1 signed subscriptions declare exact scalar fields (text, integer, boolean), equality filters, target-to-source mappings, optional ordering key, workflow and policy pins, retries, dead letter and optional successful output projection. Limit plans to 16,384 bytes, events and mapped inputs to 12,000 bytes, maps to 32 declared fields, text values to 2,048 bytes and attempts to 1–10. Reject unknown attributes, invalid grants or incompatible versions. Internal sources under urn:fastgentic: require a committed emission. See [delivery semantics](docs/adr/0053-business-events.md).
+
+## Federated gateway authentication
+
+A gateway can opt into [external identity](docs/operations/oidc.md) at deployment.
+The HTTP bearer interface stays unchanged. Verified issuer, client and subject map to
+one deployment identity. Tenant, required membership, current grants and expiration
+remain mandatory. Only humans can use interactive turn, presentation and delivery
+operations under this profile. Scope claims never add host permissions.

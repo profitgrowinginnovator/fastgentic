@@ -1,3 +1,5 @@
+mod federated;
+pub use federated::{IdentityVerifier, PrincipalKind, Verification, VerifiedPrincipal};
 mod events;
 pub use events::EventInvocation;
 mod application_registry;
@@ -193,6 +195,7 @@ pub enum HostOperation {
 /// the lifetime of the service. Cloning the underlying kernel is unnecessary:
 /// callers can share this value behind an `Arc` and dispatch concurrently.
 pub struct ResidentHost {
+    verifier: Option<Box<dyn IdentityVerifier>>,
     deployment: Deployment,
     kernel: Kernel,
     revocation_file: Option<PathBuf>,
@@ -410,6 +413,7 @@ impl ResidentHost {
             registry.refresh(&kernel, !application_validation).await?;
         }
         Ok(Self {
+            verifier: None,
             deployment,
             kernel,
             revocation_file,
@@ -591,7 +595,9 @@ impl ResidentHost {
         operation: HostOperation,
         admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<Vec<u8>, String> {
-        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let binding = self
+            .request_binding(bearer, identity_hint, Some(&operation))
+            .await?;
         let action = match &operation {
             HostOperation::Run { .. } => "invoke",
             HostOperation::RecordPage { .. } => "record-page",
@@ -634,7 +640,7 @@ impl ResidentHost {
         identity_hint: Option<&str>,
         admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<fastgentic_kernel::RuntimeMetrics, String> {
-        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let binding = self.request_binding(bearer, identity_hint, None).await?;
         let read = async {
             let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
             admit(binding.name)?;
@@ -668,7 +674,7 @@ impl ResidentHost {
         public: &BTreeMap<String, PublicCapability>,
         admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<BTreeSet<String>, String> {
-        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let binding = self.request_binding(bearer, identity_hint, None).await?;
         let discover = async {
             let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
             admit(binding.name)?;
@@ -1703,6 +1709,7 @@ mod tests {
 
     fn host(identity: Identity) -> ResidentHost {
         ResidentHost {
+            verifier: None,
             deployment: Deployment {
                 trust_roots: BTreeMap::new(),
                 identities: BTreeMap::from([("user".into(), identity)]),

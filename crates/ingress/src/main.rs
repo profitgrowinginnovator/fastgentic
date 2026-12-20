@@ -223,6 +223,23 @@ impl Service {
             ResidentHost::load(&deployment).await
         }
         .map_err(|error| format!("deployment host initialization failed: {error}"))?;
+        let host = if inventory.contains_key("oidc.json") {
+            let bytes = fs::read(root.join("oidc.json"))?;
+            if bytes.len() > 1_048_576
+                || inventory["oidc.json"] != hex::encode(Sha256::digest(&bytes))
+            {
+                return Err("invalid OIDC profile".into());
+            }
+            let verifier = fastgentic_oidc::Verifier::discover(serde_json::from_slice(&bytes)?)
+                .await
+                .ok_or("OIDC discovery failed")?;
+            host.with_verifier(Box::new(verifier))?
+        } else {
+            if root.join("oidc.json").try_exists()? {
+                return Err("untracked OIDC profile".into());
+            }
+            host
+        };
         let max_concurrency = public["gateway"]["max_concurrency"].as_u64().unwrap_or(32);
         if !(1..=256).contains(&max_concurrency) {
             return Err("invalid gateway concurrency limit".into());
@@ -772,6 +789,43 @@ async fn main() -> Result<()> {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn optional_identity_profile_requires_inventory_and_production_issuer() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut public = json!({"files":{},"secret_paths":[],"routes":{}});
+        for (name, value) in [
+            (
+                "deployment.json",
+                json!({"routes":{},"identities":{},"trust_roots":{}}),
+            ),
+            (HEALTH_REQUEST_PATH, json!({"op":"health"})),
+            (
+                "oidc.json",
+                json!({"issuer":"https://127.0.0.2","format":"rauthy","audience":"test","bindings":[{"client":"reader","subject":"alice","tenant":"org","identity":"user","kind":"human"}]}),
+            ),
+        ] {
+            let data = serde_json::to_vec(&value).unwrap();
+            fs::write(root.join(name), &data).unwrap();
+            if name == "oidc.json" {
+                assert!(
+                    matches!(Service::prepare(root.into()).await,Err(e) if e.to_string()=="untracked OIDC profile")
+                );
+            }
+            public["files"][name] = json!(hex::encode(Sha256::digest(&data)));
+            fs::write(root.join("ingress.json"), public.to_string()).unwrap();
+            if name == HEALTH_REQUEST_PATH {
+                Service::prepare(root.into()).await.unwrap();
+            }
+        }
+        assert!(
+            matches!(Service::prepare(root.into()).await,Err(e) if e.to_string()=="OIDC discovery failed")
+        );
+        fs::write(root.join("oidc.json"), b"{}").unwrap();
+        assert!(
+            matches!(Service::prepare(root.into()).await,Err(e) if e.to_string()=="image payload digest mismatch")
+        );
+    }
     #[test]
     fn bearer_scheme_is_case_insensitive_but_requires_a_bounded_token() {
         let headers = |value: &str| {

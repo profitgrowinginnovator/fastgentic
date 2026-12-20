@@ -39,3 +39,12 @@ remaining performance and persistence checks.
 PC-02 extends the existing signed Explorer observer and the shared execution journal. Preserve outbox, old histories and the separate protocol audit until PC-19 demonstrates parity for the remaining operator surfaces. [Local evidence](../docs/evidence/PR-PC-02.md) records the limits.
 
 PC-03 adds the first business event adapter in crates/events. There is no previous business subscription store to migrate or delete. Retain components/providers/jetstream for its P3 job and blob responsibilities until a P3 replacement passes the same component, resource and consumer tests. PC-07 owns direct general record mutation outboxes. PC-12 owns network-facing integrations. [Recovery and coexistence](../docs/adr/0053-business-events.md).
+
+## PC-04 identity boundary
+
+Native ingress, the resident host and the client SDK share the [external identity profile](../docs/operations/oidc.md).
+Production federation excludes static fallback. Keep the existing isolated local identity and
+Vault grant paths for their own deployments. The optional provider owns accounts and sign-in.
+No existing application login was deleted in this slice. PC-12 and PC-17 own retirement of
+onboarding and portal invitation paths after equivalent principal, recovery and tenant checks.
+PC-05 consumes verified attributes for policy. PC-13 owns distribution qualification.
