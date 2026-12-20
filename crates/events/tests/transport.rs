@@ -75,6 +75,34 @@ async fn redelivery() {
         .await
         .unwrap();
     assert!(!broker.receive(&mut bus).await.unwrap());
+    // Crash after inbox commit but before broker ack. The local transfer
+    // commits the same receive transaction while the pull remains outstanding.
+    let mut event: Value = serde_json::from_slice(&body).unwrap();
+    event["id"] = json!("ack-lost");
+    let body = serde_json::to_vec(&event).unwrap();
+    let Admission::Queued(next) = bus
+        .webhook(&body, &sign(b"fastgentic.webhook.v1\0", &body))
+        .unwrap()
+    else {
+        panic!()
+    };
+    js.publish(binding.subject.clone(), next.clone().into())
+        .await
+        .unwrap()
+        .await
+        .unwrap();
+    let mut batch = consumer.fetch().max_messages(1).messages().await.unwrap();
+    let message = batch.next().await.unwrap().unwrap();
+    assert_eq!(message.payload.as_ref(), next.as_bytes());
+    assert!(bus.transfer_local().unwrap());
+    drop(bus);
+    drop(message);
+    drop(batch);
+    tokio::time::sleep(Duration::from_millis(650)).await;
+    let mut bus = reopen();
+    assert!(!broker.receive(&mut bus).await.unwrap());
+    let mut consumer = consumer;
+    assert_eq!(consumer.info().await.unwrap().num_ack_pending, 0);
     js.publish(binding.subject, "poison".into())
         .await
         .unwrap()

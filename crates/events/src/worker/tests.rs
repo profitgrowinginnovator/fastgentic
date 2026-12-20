@@ -288,3 +288,44 @@ fn full_outbox_still_recognises_retries() {
         Admission::Duplicate(id)
     );
 }
+#[test]
+fn live_kernel_lease_holds_order_without_spending_attempts() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("bus");
+    let mut j = open(&path);
+    let pin = install(&mut j, &plan()).unwrap();
+    let plan = j.plan(&pin).unwrap();
+    let first = queue(&mut j, 1, "a");
+    let second = queue(&mut j, 2, "a");
+    assert!(j.transfer_local().unwrap());
+    assert!(j.transfer_local().unwrap());
+    let abandoned = j.claim(now().unwrap()).unwrap().unwrap();
+    drop(j);
+    let mut j = open(&path);
+    for i in 1..=plan.attempts + 1 {
+        let job = j
+            .claim(now().unwrap() + 60000 + i64::from(i) * 1000)
+            .unwrap()
+            .unwrap();
+        assert_eq!(job.id, first);
+        assert!(job.fence > abandoned.fence);
+        let e = serde_json::from_str(&job.body).unwrap();
+        let state = j
+            .finish(job, &plan, &e, Ok(json!({"status":"running"})))
+            .unwrap();
+        assert_eq!(state.failures, 0);
+        assert_eq!(state.state, "waiting");
+        assert!(j.claim(now().unwrap()).unwrap().is_none());
+    }
+    let job = j.claim(now().unwrap() + 300001).unwrap().unwrap();
+    assert_eq!(job.id, first);
+    let e = serde_json::from_str(&job.body).unwrap();
+    j.finish(
+        job,
+        &plan,
+        &e,
+        Ok(json!({"status":"completed","output_json":"{\"article\":\"a\"}"})),
+    )
+    .unwrap();
+    assert_eq!(j.claim(now().unwrap()).unwrap().unwrap().id, second);
+}

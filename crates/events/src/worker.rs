@@ -92,7 +92,7 @@ impl Journal {
                     "dead"
                 }
             },
-            Some("waiting") => {
+            Some("waiting" | "running") => {
                 due += 1000;
                 "waiting"
             }

@@ -116,7 +116,14 @@ impl ResidentHost {
                 .authorized_saved_receipt(&actor, record)
                 .await
                 .map_err(|_| "receipt denied")?;
+            // A journal worker can return before the independent kernel lease
+            // expires. Report the live execution without attempting a new claim.
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|_| "clock unavailable")?
+                .as_millis();
             let state = match record.status {
+                Status::Running if u128::from(record.lease_until) > now => record,
                 Status::Runnable | Status::Running => self
                     .kernel
                     .drive_step_at_revision(
