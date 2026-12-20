@@ -41,6 +41,20 @@ fn schema(fields: &fastgentic_records::Fields) -> Value {
         .collect();
     json!({"type":"object","properties":properties,"required":fields.keys().collect::<Vec<_>>(),"additionalProperties":false})
 }
+fn portable_schema(fields: &fastgentic_records::Fields) -> Value {
+    let mut result = schema(fields);
+    for (name, ty) in fields {
+        if *ty == fastgentic_records::Ty::Text {
+            // JSON Schema maxLength counts code points. The byte ceiling
+            // is also carried explicitly for UTF-8 aware SDKs.
+            result["properties"][name] = serde_json::json!({
+                "type":"string","maxLength":512,"x-max-utf8-bytes":512,
+                "pattern":r"^[^\u0000]*$","description":"Maximum 512 UTF-8 bytes. NUL is forbidden."
+            });
+        }
+    }
+    result
+}
 fn validate(input: &[u8]) -> Option<Vec<u8>> {
     let mut v: Value = serde_json::from_slice(input).ok()?;
     let (inputs, outputs) = match v["kind"].as_str()? {
@@ -84,8 +98,12 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
                         return None;
                     }
                 }
-                v["input_schema"] = schema(&contract.inputs);
-                let row = schema(&contract.outputs);
+                v["input_schema"] = portable_schema(&contract.inputs);
+                if contract.page.is_some() {
+                    v["input_schema"]["properties"]["offset"] =
+                        serde_json::json!({"type":"integer","minimum":0,"maximum":1000000});
+                }
+                let row = portable_schema(&contract.outputs);
                 v["output_schema"] = if let Some(size) = contract.page {
                     serde_json::json!({"type":"object","properties":{"rows":{"type":"array","items":row,"maxItems":size},"more":{"type":"boolean"}},"required":["rows","more"],"additionalProperties":false})
                 } else {
@@ -131,3 +149,36 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
 }
 export!(Validator);
 fn main() {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn portable_limits_only_apply_to_plans() {
+        let mut plan: Value = serde_json::from_str(include_str!(
+            "../../../../../crates/compiler/tests/records/stock.json"
+        ))
+        .unwrap();
+        plan["operation"] = json!({"op":"list","entity":"item","projection":{"name":"sku"},"size":10,"sort":"id","descending":false,"search":"sku"});
+        let p: fastgentic_records::catalog::Plan = serde_json::from_value(plan.clone()).unwrap();
+        let input = json!({"kind":"fastgentic.sor@1","config":plan,"permissions":["invoke:sql","fs:sql",p.grant().unwrap()]});
+        let validated: Value =
+            serde_json::from_slice(&validate(&serde_json::to_vec(&input).unwrap()).unwrap())
+                .unwrap();
+        let props = &validated["input_schema"]["properties"];
+        assert_eq!(
+            props["offset"],
+            json!({"type":"integer","minimum":0,"maximum":1000000})
+        );
+        assert_eq!(props["search"]["x-max-utf8-bytes"], 512);
+        assert_eq!(
+            validated["output_schema"]["properties"]["rows"]["items"]["properties"]["name"]["maxLength"],
+            512
+        );
+        assert_eq!(
+            schema(&[("text".into(), fastgentic_records::Ty::Text)].into())["properties"]["text"]["maxLength"],
+            4096
+        );
+    }
+}

@@ -26,7 +26,7 @@
     "components/capabilities/records/src/bin/flow-runtime.rs": "6a795f36c084400f468abc5d4528cd6546d97f0c1d5d7a43a9bf92a742aa5c21",
     "components/capabilities/records/src/bin/mcp-tool-runtime.rs": "7588fca954f963c6a0bcb749a15a30fdbb591c0dface75d3124beca503719bc0",
     "components/capabilities/records/src/bin/sor-runtime.rs": "80f21969f52c8e9466193a2d9100dd1575bdaec851cc85cfbe7f99ee6ecceef5",
-    "components/capabilities/records/src/bin/validate-records.rs": "0a55ec513fe8109eb513214c66ecf676e153df22279ce2bdd151caa2cf17f2ee",
+    "components/capabilities/records/src/bin/validate-records.rs": "91e55a66b06218433547b9133ea0603f171e499b451d5480f403e5c4f7cd4b12",
     "components/capabilities/records/src/catalog.rs": "36ba7397cd93771c802b8aef084f995dae8e7a14c4556a1682f64d71d8278db0",
     "components/capabilities/records/src/contracts.rs": "c6dc5a227f56764c8f6de320c566745e218f1db283f23ea61223d3984c38bf70",
     "components/capabilities/records/src/flow.rs": "a54457e539ed649d5d8f77975b4edf0ff77b1775a8ef06a642bc3b421e96c044",

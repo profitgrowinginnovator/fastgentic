@@ -510,3 +510,61 @@ async fn waiting_invoice() {
         json!({"amount":12345,"memo":"","locked":true})
     );
 }
+
+/// Rehearse export and import on the synthetic old invoice profile only.
+/// The legacy test assigned these rows to acme/alice at invocation.
+#[tokio::test]
+#[ignore = "requires the synthetic invoice_restart_and_transactions database and P3 SQLite"]
+async fn import_previous_invoice() {
+    let source = PathBuf::from(env::var_os("LEGACY_INVOICE_TEST_DB").unwrap());
+    let before = digest(&fs::read(&source).unwrap());
+    let read = |query: &str| {
+        let output = std::process::Command::new("sqlite3")
+            .args(["-readonly", "-json"])
+            .arg(&source)
+            .arg(query)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        serde_json::from_slice::<Vec<Value>>(&output.stdout).unwrap()
+    };
+    let suppliers = read("SELECT id FROM supplier ORDER BY id");
+    let invoices = read("SELECT id,supplier,total FROM invoice ORDER BY id");
+    assert_eq!(suppliers, vec![json!({"id":"synthetic"})]);
+    assert_eq!(
+        invoices,
+        vec![json!({"id":"inv-1","supplier":"synthetic","total":21})]
+    );
+    let save: Value =
+        serde_json::from_str(include_str!("../../../examples/invoice/records.json")).unwrap();
+    let migrate = op(&save, json!({"op":"migrate","dry_run":false}));
+    let supplier = op(
+        &save,
+        json!({"op":"transaction","changes":[{"entity":"supplier","id":"id","values":{"label":"id"}}]}),
+    );
+    let export = op(
+        &save,
+        json!({"op":"list","entity":"invoice","projection":{"id":"id","supplier":"supplier","total":"total"},"sort":"id","descending":false,"size":25}),
+    );
+    let k = kernel7();
+    let dest = root().join(format!("target/import-{}", std::process::id()));
+    fs::create_dir(&dest).unwrap();
+    let scopes = provider(&k, false, dest, &[&save, &supplier, &migrate, &export]).await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    for _ in 0..2 {
+        for (plan, rows) in [(&supplier, &suppliers), (&save, &invoices)] {
+            for row in rows {
+                let mut input = row.clone();
+                input["request_id"] = json!(format!("{}-{}", grant(plan), row["id"]));
+                db.ok(plan, input).await;
+            }
+        }
+        let page = db.ok(&export, json!({"offset":0})).await;
+        assert_eq!(page, json!({"rows":invoices,"more":false}));
+    }
+    assert_eq!(digest(&fs::read(source).unwrap()), before);
+    println!(
+        "preserved legacy database {before}, two imports, one supplier and invoice, 21 minor units"
+    );
+}
