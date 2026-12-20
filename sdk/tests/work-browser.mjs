@@ -39,7 +39,19 @@ try {
   const p = await browser.newPage();
   p.setDefaultTimeout(7000);
   p.on("pageerror", (error) => console.error(error.message));
+  // Interrupt the first read before it reaches the provider. A retry must
+  // reload current state without replaying any action.
+  let disconnect;
+  const firstRead = new Promise((resolve) => {
+    disconnect = resolve;
+  });
+  let offline = true;
   await p.exposeFunction("screenRequest", async (payload) => {
+    if (offline) {
+      offline = false;
+      await firstRead;
+      throw Error("offline");
+    }
     console.log(JSON.stringify(payload));
     return JSON.parse((await replies.next()).value);
   });
@@ -102,6 +114,19 @@ try {
     }
     console.error(stage + " passed");
   }
+  await p
+    .getByRole("status")
+    .filter({ hasText: "Loading work inbox…" })
+    .waitFor();
+  disconnect();
+  await p.getByRole("alert").waitFor();
+  await button("Reload inbox").focus();
+  await p.keyboard.press("Enter");
+  await button("Open & claim").waitFor();
+  await button("Work history").click();
+  await p.getByText("No items to show.", { exact: true }).waitFor();
+  await check("empty");
+  await button("Back to inbox").click();
   await button("Open & claim").waitFor();
   await check("inbox");
   await button("Open & claim").click();
