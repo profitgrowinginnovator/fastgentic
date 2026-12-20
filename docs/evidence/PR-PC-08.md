@@ -6,6 +6,28 @@ in fastgentic-pc. The accepted base is `83be933`. The initial implementation
 was `22668836`, the compiler and recovery changes were `2ad7399`, and
 `23725df` corrected the review flow's capability name.
 
+## Native engine qualification for draft PR 81
+
+[Run 50663290708](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50663290708)
+at workflow revision `3dfd689` built frozen source `f66886b` on both
+architectures for Linux, macOS and Windows. All six jobs passed. Downloaded
+the six artifact pairs with `gh run download 50663290708 --pattern 'native-engines-*'`
+into a clean directory. Used the distribution tool's `propose-engine-pins`
+command and verified all twelve file formats, architectures and SHA-256
+values independently. See [the inventory](../../scripts/binstall/engine-pins.json).
+Independent review approved the extracted binaries and inventory through
+`b2ad546`. Archive ZIP digests were not separately rechecked.
+This resolves the old engine mismatch recorded below. It does not qualify
+the candidate Rig adapter for distribution or authorize publication.
+
+The latest signed crash and cancellation rerun passed in 417.70 s.
+The policy fixture initially failed because the temporary directory name
+was too short. The revised fixture uses a digest and passed all six active
+access tests, with two retained fixture tests skipped. The isolated Rig
+candidate suite passed 36 tests with three ignored on the dated nightly.
+The candidate now has a separate Linux CI job alongside the compatibility
+matrix. The draft remains open pending the other acceptance items.
+
 ## Qualification update at 8c1da72
 
 This update supersedes the open local test items below. Distribution and
@@ -146,7 +168,7 @@ unmaintained chrono, chrono-tz, humantime, number_prefix, paste and
 unsafe-libyaml. No blocking advisory was reported. Review these warnings
 before any promotion. SQLite's vendored C sources produced 33 warnings.
 
-**Packaging is blocked.** The final distribution command rejects changes to
+**Earlier packaging failure.** The final distribution command rejects changes to
 the native inputs since engine revision `63d5d5e`. This includes earlier
 work on the compiler, host, kernel and contracts. Requalify on the protected
 runner before packaging. No native pin, public tag or release was changed.
