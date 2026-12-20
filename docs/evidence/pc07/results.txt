@@ -1,0 +1,80 @@
+test json::tests::preserve_numbers_and_reject_ambiguity ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test flow::tests::execution_actor_can_only_be_assigned_to_non_independent_work ... ok
+test flow::tests::durable_calls_require_a_bounded_top_level_wait_and_valid_output_selectors ... ok
+test rules::tests::exact_prices ... ok
+test catalog::tests::reject_breaking_or_unbound_definitions ... ok
+test flow::tests::conditional_human_task_requires_a_typed_condition_and_a_default_answer ... ok
+test flow::tests::reject_bad_graphs_before_signing ... ok
+test rules::tests::typed_and_bounded ... ok
+test rules::tests::snapshot_join_and_cost ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test sql::tests::interruption_after_ddl_rolls_back_and_retries ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+sqlite-provider 26bd8f0f48ccb643ea89f16e1c31640afb4fdea8524c0111ead2ae80561aa2ef
+fastgentic-postgres-provider 140379f2e5ab0ea6e5273ba1aab83e63f17f54fdf3a1033afb090450aee2f355
+pg=true namespace=stock21379
+pg=true signed page p50 58.427416ms p95 60.144667ms
+test postgres ... ok
+pg=false namespace=stock21379
+pg=false signed page p50 3.959917ms p95 4.121125ms
+test sqlite ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 48.25s
+invoice pin=9afb71967253ac71f336ccb3c0669526e911132f72905a71f7c62abf866538f3
+sqlite-provider 26bd8f0f48ccb643ea89f16e1c31640afb4fdea8524c0111ead2ae80561aa2ef
+test waiting_invoice ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 173.90s
+test invoice_restart_and_transactions ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 145.35s
+test signatures_and_tampering_fail_closed ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test signed_component_identity_and_boundaries ... ok
+test prepared_code_is_shared_but_identity_and_admission_are_not ... ok
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test revocation_during_preparation_preserves_the_active_route ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.86s
+✔ Follow-up bindings keep the record key fixed and the webchat reusable (706.498291ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 69
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 911.245375
+    Scanning Cargo.lock for vulnerabilities (568 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+
+Crate:     serde
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_core
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_derive
+Version:   1.0.229
+Warning:   yanked
+
+warning: 4 allowed warnings found
+    Scanning scripts/pr10/postgres.lock for vulnerabilities (154 crate dependencies)
+Crate:     serde
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_core
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_derive
+Version:   1.0.229
+Warning:   yanked
+
+warning: 3 allowed warnings found

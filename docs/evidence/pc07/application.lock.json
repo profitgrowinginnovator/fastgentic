@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "definition_sha256": "37c317415b043f7c782f20b99e7d583d9ce1583f88e5e8146d53878e67bdcc77",
+  "sources": {
+    "application.json": "02fea32cd7e5fe11c08ad4cbe833c37ac10ec15badcb70fec543e909fe04d1ab"
+  },
+  "components": {
+    "$router": {
+      "path": "capability-router.wasm",
+      "sha256": "1f560cfaf44026446fd6eaed08beecd136aa22a2b22caabbf6491abf06e45877",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.flow@1": {
+      "path": "flow-runtime.wasm",
+      "sha256": "08dabe07b63d225277ff6dba19a9d1591bdbaa3acbce6bc21c2ced60c7ffaf6b",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.flow@1#lowering": {
+      "path": "validate-records.wasm",
+      "sha256": "51153d451c4c8a773f45c2f53e3ac3b2b1f1d49b2cb44b7d88ff45e3d9744df2",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.sor@1": {
+      "path": "sor-runtime.wasm",
+      "sha256": "60901863b07b830d7f8d335604a0105098494732562be034438d0a68ff681cc7",
+      "world": "fastgentic:runtime/application@0.1.0"
+    },
+    "fastgentic.sor@1#lowering": {
+      "path": "validate-records.wasm",
+      "sha256": "51153d451c4c8a773f45c2f53e3ac3b2b1f1d49b2cb44b7d88ff45e3d9744df2",
+      "world": "fastgentic:runtime/application@0.1.0"
+    }
+  },
+  "manifests": {
+    "fastgentic.flow@1": "3b57a0629c22126db1ff0e94c2af2e991c35ecb4a27f91562f72fffa0c0f8c86",
+    "fastgentic.sor@1": "47364a101fc996569fae7c4c0e751357e649c1932f62565fb198838e70e83a62"
+  },
+  "graph": {
+    "fastgentic.flow@1": [],
+    "fastgentic.sor@1": []
+  }
+}
