@@ -164,7 +164,7 @@ fn approval_is_independent_and_pinned() {
 async fn host_and_events() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("deployment.json");
-    let token = dir.path().file_name().unwrap().to_str().unwrap();
+    let token = digest(dir.path().as_os_str().as_encoded_bytes());
     let d = json!({"authorization_required":true,"trust_roots":{},"routes":{},"identities":{
  "service":{"tenant":"local","actor":"store","scopes":["events:emit:cases","events:replay:cases"]},
  "caller":{"tenant":"local","actor":"developer","scopes":["platform:metrics"],"bearer_sha256":digest(token.as_bytes()),"expires_unix_ms":(now()+300)*1000}}});
@@ -183,7 +183,7 @@ async fn host_and_events() {
     let host = ResidentHost::load_governed(&path, None, engine.clone())
         .await
         .unwrap();
-    host.metrics_bearer(token, None, |_| Ok(())).await.unwrap();
+    host.metrics_bearer(&token, None, |_| Ok(())).await.unwrap();
     host.authorize_event("service", "local", "events:emit:cases")
         .await
         .unwrap();
@@ -200,7 +200,7 @@ async fn host_and_events() {
     policy["revision"] = json!(2);
     policy["policies"] = json!(["forbid(principal,action,resource);"]);
     engine.activate(&bytes(&signed(&root, &policy))).unwrap();
-    assert!(host.metrics_bearer(token, None, |_| Ok(())).await.is_err());
+    assert!(host.metrics_bearer(&token, None, |_| Ok(())).await.is_err());
     assert!(
         host.authorize_event("service", "local", "events:emit:cases")
             .await
