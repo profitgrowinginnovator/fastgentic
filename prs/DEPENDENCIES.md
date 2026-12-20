@@ -13,7 +13,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-06](done/PC-06-flows-rules.md) | Deterministic flows and reusable rules/math | PC-01, PC-02 |
 | [PC-07](done/PC-07-system-of-record.md) | Declarative SoR schema, capabilities and migrations | PC-03, PC-05, PC-06 |
 | [PC-08](PRs/PC-08-rig-agents.md) | Generic agentic workers using Rig | PC-01, PC-02, PC-05, PC-06, PC-07 |
-| [PC-09](PRs/PC-09-human-work.md) | First-class generic human workers | PC-03, PC-05, PC-06, PC-07 |
+| [PC-09](done/PC-09-human-work.md) | First-class generic human workers | PC-03, PC-05, PC-06, PC-07 |
 | [PC-10](PRs/PC-10-knowledge.md) | Generic knowledge, retrieval and citation contracts | PC-07, PC-08 |
 | [PC-11](PRs/PC-11-evaluation.md) | Rig evaluations and cross-platform conformance | PC-08, PC-09, PC-10, PC-02 |
 | [PC-12](PRs/PC-12-interfaces.md) | Shared UI, SDK and protocol adapters | PC-03, PC-05, PC-08, PC-09, PC-10 |
@@ -43,6 +43,6 @@ Machine-readable source: [dependency-graph.json](dependency-graph.json).
 
 [PC-02 local acceptance](../docs/evidence/PR-PC-02.md) satisfies the engineering dependency for PC-03 and PC-04. [PC-03 acceptance](../docs/evidence/PR-PC-03.md) satisfies the event prerequisite for PC-07, PC-09, PC-12, PC-13 and PC-19. Each still needs its other prerequisites. [PC-04 acceptance](../docs/evidence/PR-PC-04.md) satisfies the identity prerequisite for PC-05 and PC-13. [PC-05 acceptance](../docs/evidence/PR-PC-05.md) satisfies the policy prerequisite for PC-07, PC-08, PC-09, PC-12, PC-13 and PC-19. Each requires its remaining prerequisites. [PC-06 acceptance](../docs/evidence/PR-PC-06.md) satisfies the rules prerequisite for PC-07, PC-08 and PC-09. [PC-07 acceptance](../docs/evidence/PR-PC-07.md) satisfies the records prerequisite for PC-08 and PC-09. PC-08 is [in progress](../docs/evidence/PR-PC-08.md) with owner approval.
 
-[PC-09 qualification](../docs/evidence/PR-PC-09.md) is in progress.
-Its prototype and implementation have owner approval. Acceptance is
-pending, so PC-11 and PC-12 cannot count this prerequisite yet.
+[PC-09 local acceptance](../docs/evidence/PR-PC-09.md#independent-acceptance)
+satisfies the human-work prerequisite for PC-11 and PC-12. Each still
+requires its other prerequisites. PC-17 owns live migration and retirement.

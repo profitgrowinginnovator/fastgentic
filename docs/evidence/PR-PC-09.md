@@ -132,3 +132,16 @@ Read-only SQLite checks after exit confirmed five revisions with two approvals
 in the sale and three revisions with rejection in the discount case. Each
 had one terminal receipt. The final outputs were approve with released=true
 and reject with released=false respectively.
+
+## Independent acceptance
+
+Local engineering acceptance on 20 December 2026 for
+`e5024569c90ce26349ee94b96cbfe7f8434679f9144585a952281420e5132f3a`.
+Independent reviewer pc09_review confirmed the corrected receipt check and
+reran the SQLite suite with nine passes. The ignored browser test ran
+separately as recorded above. The reviewer matched eight input hashes, 40
+screenshots, nine screen exchanges and both application binaries with their
+locks and resource records. Direct inspection of both closed databases
+confirmed the votes and one event each. Gitleaks scanned six local commits
+with no findings. This acceptance covers the owner-approved scope only.
+Native requalification is still required before packaging.
