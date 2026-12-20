@@ -8,7 +8,7 @@ Review of 794a240 found two issues. Correction
 keeps bounded OAuth error responses intact for the library and requires RFC 9068
 subjects. A synthetic HTTP 400 access_denied response after real device registration
 ended polling within the eight-second test limit. The ordinary device grant still passed.
-Independent decision pending.
+Independent local reviewer pc04_review accepted `0f4f8c5f8783d02680f1ed8688d22e3c3f31377eaffc6b326e26cf15f78009db` on 20 December 2026. Hosted checks remain separate.
 
 ## Reproduction
 

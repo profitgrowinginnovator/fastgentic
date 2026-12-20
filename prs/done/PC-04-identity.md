@@ -2,7 +2,7 @@
 
 **Depends on:** PC-01, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Accepted locally on 20 December 2026. [Local evidence](../../docs/evidence/PR-PC-04.md) at `0f4f8c5f8783d02680f1ed8688d22e3c3f31377eaffc6b326e26cf15f78009db`. Hosted release checks remain separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,12 +22,12 @@ Current authentication, Vault-specific OIDC, gateway, authentication models and 
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Real disposable Rauthy and independent OIDC integration tests: login, refresh/session expiry, logout and role claims; CLI/SDK supported flows verified. Demonstrate key rotation with valid tokens and rejection of invalid issuer/audience/signature/expired tokens.
-- [ ] Anonymous, cross-tenant, privilege-spoofed and production dev identities cannot gain authenticated access. Agent identity not substituted for human approval.
-- [ ] Existing local dev setup still works without mandatory IdP service; production profile refuses unsafe dev configuration. Installation/upgrade/rollback evidence with no Java service.
+- [x] Real disposable Rauthy and independent OIDC integration tests: login, refresh/session expiry, logout and role claims; CLI/SDK supported flows verified. Demonstrate key rotation with valid tokens and rejection of invalid issuer/audience/signature/expired tokens.
+- [x] Anonymous, cross-tenant, privilege-spoofed and production dev identities cannot gain authenticated access. Agent identity not substituted for human approval.
+- [x] Existing local dev setup still works without mandatory IdP service; production profile refuses unsafe dev configuration. Installation/upgrade/rollback evidence with no Java service.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

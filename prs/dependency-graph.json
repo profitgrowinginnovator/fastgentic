@@ -65,7 +65,10 @@
     {
       "id": "PC-04",
       "title": "Rauthy and standard OIDC authentication",
-      "brief": "PRs/PC-04-identity.md",
+      "brief": "done/PC-04-identity.md",
+      "status": "accepted",
+      "reviewed_head": "0f4f8c5f8783d02680f1ed8688d22e3c3f31377eaffc6b326e26cf15f78009db",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-01",
         "PC-02"
