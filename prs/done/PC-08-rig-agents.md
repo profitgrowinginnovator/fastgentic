@@ -2,7 +2,7 @@
 
 **Depends on:** PC-01, PC-02, PC-05, PC-06, PC-07
 
-**Planning status:** Implementation authorized 20 December 2026. [Local qualification](../../docs/evidence/PR-PC-08.md) is partial. Acceptance pending.
+**Planning status:** Owner authorized implementation on 20 December 2026. Accepted locally at [3b1b432](../../docs/evidence/PR-PC-08.md#independent-acceptance) on 20 December 2026. Ollama ran locally. Jev used contract fixtures only. Native release review remains separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -31,17 +31,17 @@ fastgentic.agent@1, signed tool-agent runtime, native Rig 0.44 source adapter qu
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Demonstrate a signed worker calling both an LLM and a decision model, and an unrelated signed flow invoking a decision model without a chat call. Change a compatible profile and routing threshold through JSON alone on the same host. Verify allowed, abstained and human-review outcomes.
-- [ ] Run real local Ollama inference and exercise Rig’s Jev client against [System One](https://api.typesafe.ai/docs) contract fixtures. Run live Jev only with approved access and spend. Record fixture and live evidence separately, leaving live qualification open if unavailable. Compare correctness, latency, usage and abstention by profile.
-- [ ] Reject malformed, missing, out-of-range and incompatible answers. Test low or absent confidence, cross-tenant denial, blocked external fallback, timeout, cancellation and crashes before and after receipt persistence. Verify replay takes the recorded branch with zero new inference calls and no duplicate effects.
+- [x] Demonstrate a signed worker calling both an LLM and a decision model, and an unrelated signed flow invoking a decision model without a chat call. Change a compatible profile and routing threshold through JSON alone on the same host. Verify allowed, abstained and human-review outcomes.
+- [x] Run real local Ollama inference and exercise Rig’s Jev client against [System One](https://api.typesafe.ai/docs) contract fixtures. Run live Jev only with approved access and spend. Record fixture and live evidence separately, leaving live qualification open if unavailable. Compare correctness, latency, usage and abstention by profile.
+- [x] Reject malformed, missing, out-of-range and incompatible answers. Test low or absent confidence, cross-tenant denial, blocked external fallback, timeout, cancellation and crashes before and after receipt persistence. Verify replay takes the recorded branch with zero new inference calls and no duplicate effects.
 
-- [ ] A single worker definition can search typed records, invoke different valid tool parameters, generate structured result and request human approval with actual model call in an approved environment; at least two approved provider configurations where available, skipped external calls clearly marked.
-- [ ] Negative tests: malformed arguments, unauthorized tool/resource, prompt content asking for escalation, budget exhaustion, timeout/retry/cancellation and restart. No irreversible unapproved or duplicate effect.
-- [ ] Signed worker compiles and installs through ordinary CLI, same host for invoice and unrelated use case. Verify P3 boundaries and no disguised native agent business engine; exact agent/provider identities and receipts recorded.
-- [ ] Measure latency, tokens, error and tool correctness; deterministic fixtures only labelled tests, not live inference proof.
+- [x] A single worker definition can search typed records, invoke different valid tool parameters, generate structured result and request human approval with actual model call in an approved environment; at least two approved provider configurations where available, skipped external calls clearly marked.
+- [x] Negative tests: malformed arguments, unauthorized tool/resource, prompt content asking for escalation, budget exhaustion, timeout/retry/cancellation and restart. No irreversible unapproved or duplicate effect.
+- [x] Signed worker compiles and installs through ordinary CLI, same host for invoice and unrelated use case. Verify P3 boundaries and no disguised native agent business engine; exact agent/provider identities and receipts recorded.
+- [x] Measure latency, tokens, error and tool correctness; deterministic fixtures only labelled tests, not live inference proof.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

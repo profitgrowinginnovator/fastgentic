@@ -96,6 +96,9 @@ protocol, deployment and rollback coverage.
 
 ### PC-08 · Model workers
 
+Local review passed at `3b1b432` on `pc/08-completion`. Frozen source
+`7db5a19` requires separate distribution qualification.
+
 The [signed worker](../examples/workers/README.md) accepts typed tool
 parameters or a cited assessment. Invoice now uses the assessment mode.
 The former agent guest and its example extension were removed. Compiled

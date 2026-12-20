@@ -13,7 +13,7 @@ PC-00 through PC-20 govern delivery. Read the [ownership map](BACKLOG.md),
 [dependencies](DEPENDENCIES.md) and [delivery contract](DELIVERY-CONTRACT.md).
 [PC-00](done/PC-00-baseline.md) and [PC-01](done/PC-01-reuse-qualification.md)
 were accepted on 20 December 2026. [PC-02](done/PC-02-observability-audit.md)
-passed local acceptance on 20 December 2026. [PC-03](done/PC-03-business-events.md) passed local acceptance on 20 December 2026. [PC-04](done/PC-04-identity.md) passed local acceptance on 20 December 2026. [PC-05](done/PC-05-authorization.md) passed local acceptance on 20 December 2026. [PC-06](done/PC-06-flows-rules.md) passed local acceptance on 20 December 2026. [PC-07](done/PC-07-system-of-record.md) passed local acceptance on 20 December 2026. [PC-08](PRs/PC-08-rig-agents.md) is [in progress](../docs/evidence/PR-PC-08.md) with owner approval. Keep the house-buying release repair
+passed local acceptance on 20 December 2026. [PC-03](done/PC-03-business-events.md) passed local acceptance on 20 December 2026. [PC-04](done/PC-04-identity.md) passed local acceptance on 20 December 2026. [PC-05](done/PC-05-authorization.md) passed local acceptance on 20 December 2026. [PC-06](done/PC-06-flows-rules.md) passed local acceptance on 20 December 2026. [PC-07](done/PC-07-system-of-record.md) passed local acceptance on 20 December 2026. [PC-08](done/PC-08-rig-agents.md) passed [independent local acceptance](../docs/evidence/PR-PC-08.md#independent-acceptance) on 20 December 2026. Keep the house-buying release repair
 independent. Keep the [worker authoring programme](AUTHORING.md)
 for after PC-20. Approval of the plan grants no release or deployment permission.
 

@@ -114,7 +114,10 @@
     {
       "id": "PC-08",
       "title": "Generic agentic workers using Rig",
-      "brief": "PRs/PC-08-rig-agents.md",
+      "brief": "done/PC-08-rig-agents.md",
+      "status": "accepted",
+      "reviewed_head": "3b1b43287a2a7fcbe65f340b9288863e79193339a11eccb8b78883ef655ff080",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-01",
         "PC-02",

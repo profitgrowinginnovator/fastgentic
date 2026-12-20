@@ -1,10 +1,20 @@
 # PC-08 · Rig workers and decisions
 
-20 December 2026 · Local implementation, partial qualification. No distribution,
-deployment or downstream acceptance. The source branch is `pc/08-rig-workers`
-in fastgentic-pc. The accepted base is `83be933`. The initial implementation
-was `22668836`, the compiler and recovery changes were `2ad7399`, and
-`23725df` corrected the review flow's capability name.
+## Independent acceptance
+
+Accepted locally on 20 December 2026 on `pc/08-completion` at
+`3b1b43287a2a7fcbe65f340b9288863e79193339a11eccb8b78883ef655ff080`. The frozen engine source
+is `7db5a192d9289056e4d6a3ad8ce58632476ed96f88f1dead48e9293cc4740c17`.
+Independent reviewer pc08_review reran 24 model contract tests, verified
+six artifact hashes and checked three completed executions across two
+traces with one authorized delivery. The reviewer accepted local CLI
+installation, same-host reuse, recovery and documentation. PC-10 may start.
+
+The local installation exercised the Unix adapter. Live Jev, Windows
+adapter support and production deployment remain unqualified. The six
+native compiler and host outputs require separate distribution review.
+[GitHub qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50681639551)
+is tied to the frozen source. No publication is implied.
 
 ## Installation and reuse on 20 December 2026
 
@@ -95,6 +105,11 @@ to blocked validated and produced
 `ae475d3628718cc302997473aa67680ed36fc7b1de6c7423dceab42b007e3393`.
 These checks used the source CLI. The website launch pairs target the
 v0.3.1 publications. The five browsers were not relaunched in this check.
+
+## Historical qualification notes
+
+The sections below describe earlier revisions. For acceptance, installation
+and remaining limits use the independent review above.
 
 ## Native engine qualification for draft PR 81
 
