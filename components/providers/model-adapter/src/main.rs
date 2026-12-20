@@ -236,10 +236,10 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     }
     let mut bytes = vec![0; length];
     socket.read_exact(&mut bytes).map_err(uncertain)?;
+    let frame = CheckedFrame::validate(&bytes, &request)?;
     match request {
         Request::Tools(request) => {
-            let reply: ToolReply =
-                serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+            let reply: ToolReply = frame.decode()?;
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_err(|_| ErrorCode::UnknownEffect)?
@@ -254,26 +254,86 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
             Ok(Reply::Tools(reply))
         }
         Request::Embedding(request) => {
-            let reply: EmbeddingReply =
-                serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+            let reply: EmbeddingReply = frame.decode()?;
             reply
                 .validate(&binding.scope, &request)
                 .map_err(|_| ErrorCode::UnknownEffect)?;
             Ok(Reply::Embedding(reply))
         }
-        Request::Structured(_) => serde_json::from_slice(&bytes).map(Reply::Structured),
-        Request::Chat(_) => serde_json::from_slice(&bytes).map(Reply::Chat),
+        Request::Structured(_) => frame.decode().map(Reply::Structured),
+        Request::Chat(_) => frame.decode().map(Reply::Chat),
         Request::Stream(request) => {
-            let reply: StreamReply =
-                serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+            let reply: StreamReply = frame.decode()?;
             reply
                 .validate(&binding.scope, &request.profile)
                 .map_err(|_| ErrorCode::UnknownEffect)?;
             Ok(Reply::Stream(reply))
         }
-        Request::Discovery(_) => serde_json::from_slice(&bytes).map(Reply::Discovery),
+        Request::Discovery(_) => frame.decode().map(Reply::Discovery),
     }
-    .map_err(|_| ErrorCode::UnknownEffect)
+}
+
+// Only the local request selects a reply type. Validate the entire wire
+// envelope before admitting it to any of the six typed decoders.
+struct CheckedFrame<'a>(&'a str);
+impl<'a> CheckedFrame<'a> {
+    fn validate(bytes: &'a [u8], request: &Request) -> Result<Self, ErrorCode> {
+        #[derive(Deserialize)]
+        struct Header {
+            kind: String,
+            result: Option<ResultHeader>,
+        }
+        #[derive(Deserialize)]
+        struct ResultHeader {
+            schema_version: Option<u32>,
+            profile: Option<String>,
+            schema_binding: Option<String>,
+        }
+        let bad = ErrorCode::UnknownEffect;
+        let text = std::str::from_utf8(bytes)
+            .map_err(|_| bad)?
+            .trim_matches([' ', '\n', '\r', '\t']);
+        if bytes.len() > 1024 * 1024 || !text.starts_with('{') || !text.ends_with('}') {
+            return Err(bad);
+        }
+        let mut decoder = serde_json::Deserializer::from_str(text);
+        let header = Header::deserialize(&mut decoder).map_err(|_| bad)?;
+        decoder.end().map_err(|_| bad)?;
+        let valid = match (header.kind.as_str(), request) {
+            ("rejected", _) => header.result.is_none(),
+            (_, Request::Discovery(r)) => {
+                header.kind == "discovered"
+                    && header.result.is_some_and(|v| {
+                        v.schema_version == Some(1) && v.profile.as_ref() == Some(&r.profile)
+                    })
+            }
+            ("unknown-effect", _) => header.result.is_none(),
+            (
+                "invalid-output",
+                Request::Tools(_) | Request::Embedding(_) | Request::Structured(_),
+            )
+            | ("reindex-required", Request::Embedding(_)) => header.result.is_none(),
+            ("completed", Request::Chat(r)) => header.result.is_some_and(|v| {
+                v.schema_version == Some(1) && v.profile.as_ref() == Some(&r.profile)
+            }),
+            ("completed", Request::Structured(r)) => header.result.is_some_and(|v| {
+                v.schema_version == Some(1)
+                    && v.profile.as_ref() == Some(&r.profile)
+                    && v.schema_binding.as_ref() == Some(&r.schema_binding)
+            }),
+            ("proposed" | "completed", Request::Tools(_))
+            | ("failed" | "completed", Request::Stream(_))
+            | ("completed", Request::Embedding(_)) => header.result.is_some(),
+            _ => false,
+        };
+        valid.then_some(Self(text)).ok_or(bad)
+    }
+    fn decode<T: serde::de::DeserializeOwned>(&self) -> Result<T, ErrorCode> {
+        let mut decoder = serde_json::Deserializer::from_str(self.0);
+        let value = T::deserialize(&mut decoder).map_err(|_| ErrorCode::UnknownEffect)?;
+        decoder.end().map_err(|_| ErrorCode::UnknownEffect)?;
+        Ok(value)
+    }
 }
 struct ModelAdapter;
 impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
@@ -309,3 +369,85 @@ impl exports::fastgentic::runtime::application::Guest for ModelAdapter {
 }
 export!(ModelAdapter);
 fn main() {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fastgentic_provider_contracts::model::{DiscoveryOperation, StructuredOperation};
+    #[test]
+    fn bind_result_to_operation_profile_and_schema() {
+        let req = Request::Structured(StructuredRequest {
+            schema_version: 1,
+            operation: StructuredOperation::Structured,
+            profile: "local".into(),
+            schema_binding: "rating".into(),
+            prompt: "rate".into(),
+            max_output_tokens: 8,
+        });
+        let frame = r#"{"kind":"completed","result":{"schema_version":1,"profile":"local","schema_binding":"rating","provider":"ollama","model":"local","value":true,"usage":{"input_tokens":1,"output_tokens":1}}}"#;
+        let reply: StructuredReply = CheckedFrame::validate(frame.as_bytes(), &req)
+            .unwrap()
+            .decode()
+            .unwrap();
+        assert!(matches!(reply, StructuredReply::Completed { .. }));
+        let escaped = frame.replace("local", r"loc\u0061l");
+        assert!(
+            CheckedFrame::validate(escaped.as_bytes(), &req)
+                .unwrap()
+                .decode::<StructuredReply>()
+                .is_ok()
+        );
+        for bad in [
+            frame.replace("local", "other"),
+            frame.replace("rating", "other"),
+            frame.replace("completed", "proposed"),
+            frame.replace("version\":1", "version\":2"),
+            format!("{frame}{frame}"),
+        ] {
+            assert!(CheckedFrame::validate(bad.as_bytes(), &req).is_err());
+        }
+        let discovery = Request::Discovery(DiscoveryRequest {
+            schema_version: 1,
+            operation: DiscoveryOperation::Discover,
+            profile: "local".into(),
+        });
+        assert!(CheckedFrame::validate(frame.as_bytes(), &discovery).is_err());
+    }
+
+    #[test]
+    fn unknown_malformed_and_oversized_replies_fail_closed() {
+        let req = Request::Chat(ChatRequest {
+            schema_version: 1,
+            profile: "local".into(),
+            prompt: "hello".into(),
+            max_output_tokens: 8,
+        });
+        for bad in [
+            b"".as_slice(),
+            b"{",
+            b"{\xff}",
+            br#"{"kind":"rejected","kind":"rejected"}"#,
+            br#"{"kind":"completed"}"#,
+            br#"{"kind":"unknown"}"#,
+            &vec![b' '; 1024 * 1024 + 1],
+        ] {
+            assert!(CheckedFrame::validate(bad, &req).is_err());
+        }
+        let extra = br#"{"kind":"rejected","code":"denied","extra":true}"#;
+        assert!(
+            CheckedFrame::validate(extra, &req)
+                .unwrap()
+                .decode::<ChatReply>()
+                .is_err()
+        );
+        let known = br#"{"kind":"rejected","code":"denied"}"#;
+        assert!(matches!(
+            CheckedFrame::validate(known, &req)
+                .unwrap()
+                .decode::<ChatReply>(),
+            Ok(ChatReply::Rejected {
+                code: ModelError::Denied
+            })
+        ));
+    }
+}
