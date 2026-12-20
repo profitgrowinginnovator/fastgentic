@@ -6,6 +6,32 @@ in fastgentic-pc. The accepted base is `83be933`. The initial implementation
 was `22668836`, the compiler and recovery changes were `2ad7399`, and
 `23725df` corrected the review flow's capability name.
 
+## Qualification update at 8c1da72
+
+This update supersedes the open local test items below. Distribution and
+acceptance are still pending. The tests used the development toolchain
+before the 0.5.0 version change. The earlier artifact list is historical.
+See [the new run's inputs](pc08/signed-local.sha256).
+
+With the signed model environment described below, run
+`cargo test --offline --locked -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture`.
+The 274.41 s run used Rig with local Llama 3.2 1B to select the stock
+query argument. The signed SQLite list scoped both overlapping searches
+to a single supplier. The reviewer approved part and rejected part2.
+Their authoritative pagination flags were true and false. A separate
+model-selected classification abstained after one call and required
+approval. Only explicit unavailability from the primary fixture permitted
+local Gemma fallback. Denial failed closed and a lost reply stayed unknown.
+The signed approval and durable effect regression passed in 274.12 s.
+
+The earlier crash and cancellation probe passed in 377.35 s. It killed
+drivers on either side of journalling, changed the local model via adapter
+restart, exercised an outstanding request during cancellation and checked
+that a late result could not commit. An uncertain effect waited for
+resolution and a recorded decision replayed without the adapter.
+No paid Jev call was made. The ordinary installer, supported adapter
+platforms and migration parity still need evidence.
+
 ## Results
 
 | Path | Observations | Boundary |

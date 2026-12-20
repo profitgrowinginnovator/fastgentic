@@ -164,7 +164,7 @@ fn approval_is_independent_and_pinned() {
 async fn host_and_events() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("deployment.json");
-    let token = "pc05-disposable-test";
+    let token = dir.path().file_name().unwrap().to_str().unwrap();
     let d = json!({"authorization_required":true,"trust_roots":{},"routes":{},"identities":{
  "service":{"tenant":"local","actor":"store","scopes":["events:emit:cases","events:replay:cases"]},
  "caller":{"tenant":"local","actor":"developer","scopes":["platform:metrics"],"bearer_sha256":digest(token.as_bytes()),"expires_unix_ms":(now()+300)*1000}}});
