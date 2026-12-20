@@ -568,3 +568,44 @@ async fn import_previous_invoice() {
         "preserved legacy database {before}, two imports, one supplier and invoice, 21 minor units"
     );
 }
+
+#[tokio::test]
+#[ignore = "requires P3 SQLite and sqlite3"]
+async fn imported_device_projection() {
+    let seed = include_str!("../../../examples/embedded-react/release/seed.sql");
+    let read_node = include_str!("../../../examples/network/read_node.sql");
+    let result = std::process::Command::new("sqlite3")
+        .args([
+            "-json",
+            ":memory:",
+            seed,
+            ".parameter init",
+            ".parameter set ?1 edge-a",
+            read_node,
+        ])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let old: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(
+        old,
+        vec![json!({"node":"edge-a","link":"down","engineer":"field-tech"})]
+    );
+    let get: Value =
+        serde_json::from_str(include_str!("../../../examples/network/records.json")).unwrap();
+    let migrate = op(&get, json!({"op":"migrate","dry_run":false}));
+    let import = op(
+        &get,
+        json!({"op":"transaction","changes":[{"entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}}]}),
+    );
+    let k = kernel7();
+    let dest = root().join(format!("target/device-import-{}", std::process::id()));
+    fs::create_dir(&dest).unwrap();
+    let scopes = provider(&k, false, dest, &[&import, &get, &migrate]).await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    let mut input = old[0].clone();
+    input["request_id"] = json!("seed");
+    db.ok(&import, input).await;
+    assert_eq!(db.ok(&get, json!({"id":"edge-a"})).await, old[0]);
+}

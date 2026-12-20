@@ -4,7 +4,12 @@ The owner approved nonvisual PC-07 end to end. Local branch
 `pc/07-system-of-record` started from accepted PC-06
 `2405f10282d47000a746d4ab582dff87fe533e70c2a89f7c72c4521a7cdc0378`.
 Implementation `29445fde8952f9d3d09becc4d9799859cd50f2bdcdbc45616135adae4d8b0667`.
-Independent decision pending. Legacy migration scope remains open.
+The independent reviewer accepted the reusable implementation at
+`e3cac307ba87b30938eb68f8c07068c3995cae9892df4803d4d9a1b9cc3059c4`
+and verified 12 artifact pins and ten native tests. Review identified a
+client schema mismatch. Revision `5bd5859` exposes the 512-byte UTF-8
+boundary and pagination range without changing legacy validation.
+Final review pending. Legacy migration scope remains open.
 
 ## Reproduction
 
@@ -35,9 +40,13 @@ python3 scripts/pr10/build-native-tls.py --postgres
 export P3_DEV_ROOT="$TOOLS_ROOT"
 cargo run --offline --locked -p fastgentic-compiler --example record-plan -- examples/invoice/records.json
 cargo test --offline --locked -p fastgentic-records -p fastgentic-compiler -p fastgentic-sqlite-provider --lib --bin sqlite-provider
-cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --nocapture --skip waiting
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --nocapture --skip waiting --skip import
 cargo test --offline --locked -p fastgentic-compiler --test records_catalog waiting -- --ignored --nocapture
 cargo test --offline --locked -p fastgentic-kernel --test invoice --test signed_runtime
+cargo test --offline --locked -p fastgentic-records --bin validate-records
+# Set LEGACY_INVOICE_TEST_DB to the fresh target/pr-06/invoice-PID/sql/business.sqlite from the kernel invoice test.
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog import_previous_invoice -- --ignored --nocapture
+cargo test --offline --locked -p fastgentic-compiler --test records_catalog imported_device_projection -- --ignored --nocapture
 cargo fmt --all -- --check
 cargo clippy --offline --locked -p fastgentic-records -p fastgentic-compiler -p fastgentic-sqlite-provider -p fastgentic-postgres-provider --all-targets -- -D warnings
 python3 scripts/check-native-boundary.py
@@ -51,9 +60,9 @@ npm test --prefix sdk
 
 ## Results
 
-The [test output](pc07/results.txt) includes three signed tests, the
-ten native unit tests, seven kernel regressions and 69 SDK checks.
-All listed final commands passed, including four security checks and
+The [test output](pc07/results.txt) includes five signed tests, the
+eleven native unit tests, seven kernel regressions and 69 SDK checks.
+All listed final Cargo tests passed, including four security checks and
 the native/WIT boundary. All 149 guest pins match. Offline audits
 retained warnings about the existing yanked Serde family in both
 locks and unmaintained chrono in the workspace. The isolated lock
@@ -61,7 +70,7 @@ adds [64 crates.io entries](pc07/dependencies.json) with declared
 licences. No new registry package in the workspace lock. The existing
 SQLite C shim produced unused-parameter and initializer warnings.
 
-* Two unrelated JSON plans use the shared records library. The signed
+* Three unrelated JSON plans use the shared records library. The signed
   stock tests call both providers directly. They check relation and
   uniqueness failure, a failed second insert with a reusable request ID,
   exact retries, changed payload rejection, invariant enforcement, read
@@ -81,7 +90,7 @@ SQLite C shim produced unused-parameter and initializer warnings.
   Independent SQLite inspection found both save and sql receipts, the
   two schema versions and one final invoice. The first test stopped one
   runnable step too early after its branch. The corrected run drove the
-  remaining step and passed in 173.90 s. Both examples share the same
+  remaining step and passed in 161.37 s after the schema correction. Both examples share the same
   SQLite provider. The stock provider test does not use the compiler.
 * [Hashes](pc07/artifacts.sha256), [application lock](pc07/application.lock.json),
   [initial resource footprint](pc07/application.resources.json) and
@@ -125,3 +134,24 @@ scoping cannot substitute for shared matters, conditional uniqueness
 or status-audit triggers. Historical principal mappings require review
 before import. Existing examples remain pinned pending parity or an
 explicit change to the migration scope. PC-07 is not archived.
+
+## Legacy rehearsals
+
+The invoice import reads only the synthetic database from the kernel
+regression. The test requires the expected fixture rows before importing.
+Two passes returned a single supplier and one invoice with the original
+total of 21. The old database SHA-256 was unchanged. The device test
+loaded the original embedded React seed in memory, used the existing
+network lookup, then matched all three fields against the
+[device record plan](../../examples/network/records.json) through the
+signed SQLite provider. Neither rehearsal changes active applications.
+Do not infer shared ownership from these private test identities.
+
+For stock21379 the final denial test also attempted writes with another
+actor, another tenant and an omitted operation grant. None could delete
+the record. The volume and outbox inspection used stock8997 with the
+same provider digests before extending the denial matrix.
+
+The ad hoc zsh logging wrapper assigned the reserved variable status after
+Cargo returned. This caused a wrapper error. The Cargo summaries in
+results.txt and the independent SQLite inspection above confirm completion.

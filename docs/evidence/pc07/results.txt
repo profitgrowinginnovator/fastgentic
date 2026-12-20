@@ -11,6 +11,8 @@ test rules::tests::snapshot_join_and_cost ... ok
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 test sql::tests::interruption_after_ddl_rolls_back_and_retries ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test tests::portable_limits_only_apply_to_plans ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 sqlite-provider 26bd8f0f48ccb643ea89f16e1c31640afb4fdea8524c0111ead2ae80561aa2ef
 fastgentic-postgres-provider 140379f2e5ab0ea6e5273ba1aab83e63f17f54fdf3a1033afb090450aee2f355
 pg=true namespace=stock21379
@@ -20,10 +22,17 @@ pg=false namespace=stock21379
 pg=false signed page p50 3.959917ms p95 4.121125ms
 test sqlite ... ok
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 48.25s
-invoice pin=9afb71967253ac71f336ccb3c0669526e911132f72905a71f7c62abf866538f3
+invoice pin=038fd2980e186bee24738deb27eef555d355cc7b9f827526567a4d97cece7d71
 sqlite-provider 26bd8f0f48ccb643ea89f16e1c31640afb4fdea8524c0111ead2ae80561aa2ef
 test waiting_invoice ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 173.90s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 161.37s
+sqlite-provider 26bd8f0f48ccb643ea89f16e1c31640afb4fdea8524c0111ead2ae80561aa2ef
+preserved legacy database a67b377a46d14c9e6b3fb678b1a94dceb593fcee60374259a7aefd3eca2af2ed, two imports, one supplier and invoice, 21 minor units
+test import_previous_invoice ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 46.87s
+sqlite-provider 26bd8f0f48ccb643ea89f16e1c31640afb4fdea8524c0111ead2ae80561aa2ef
+test imported_device_projection ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 44.93s
 test invoice_restart_and_transactions ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 145.35s
 test signatures_and_tampering_fail_closed ... ok
