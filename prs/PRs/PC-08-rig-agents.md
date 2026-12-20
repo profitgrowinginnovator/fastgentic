@@ -8,7 +8,7 @@
 
 ## Objective
 
-Replace invoice-specific and fixed-argument agent paths with reusable Rig-backed workers.
+Replace invoice-specific and fixed-argument agent paths with reusable Rig-backed workers. Let a worker use an LLM and a separate decision model in the same run. Let signed deterministic flows invoke the same decision capability directly without an agent loop.
 
 ## Inspect and reuse first
 
@@ -20,7 +20,18 @@ fastgentic.agent@1, signed tool-agent runtime, native Rig 0.44 source adapter qu
 - Keep workflow/admission/recovery/durable side effects under Fastgentic's existing runtime authority; use Rig direct P3 where supported or minimum native provider bridge only under PC-01 ADR. Package qualified adapter in generic CLI install; no manual prepared invoice profile. Model routing, retries and streaming with bounded session/context and no secrets in prompts. Support explicit provider fallback with recorded model identity; prevent duplicate effects on uncertain result.
 - Expose cancellation/timeouts, structured failure and deterministic flow fallback; capture audit and model/usage metrics through PC-02.
 
+### Decision models for agents and flows
+
+- Define one versioned, provider-neutral decision capability in signed JSON. Bind approved state fields and typed questions to a model profile independent of the chat model. Support fixed choices, rubric scores and statement judgments. Validate question IDs, answer cardinality, allowed values, finite ranges and optional probability semantics. Represent missing confidence explicitly. Never treat an LLM's self-reported score as a calibrated probability.
+- Qualify [TypeSafe Jev](https://api.typesafe.ai/docs) through its System One API and a local [Ollama structured-output model](https://docs.ollama.com/capabilities/structured-outputs) through Rig. Reuse maintained Rig providers where supported, otherwise use a minimal provider adapter behind the existing boundary. Declare supported question types and confidence semantics per profile. Reject incompatible substitutions. Keep local-only data local, including on failure.
+- Expose the capability as a scoped Rig tool and a typed external operation in the existing PC-06 flow engine. The worker can combine the validated answer with LLM reasoning. A flow can use the answer directly in deterministic rules. Keep inference outside pure expressions. Signed rules define thresholds, abstention, error and human review paths. Model answers cannot authorize actions or change grants.
+- Apply tenant policy, field minimization, budgets and cancellation to both entry points. Durably record the validated result before routing, bound to the execution, step instance, input digest, question version and model identity. Reuse it on resume and replay even after a model upgrade. Reconcile an uncertain dispatch or pause for review. Never silently repeat it. Keep sensitive state out of telemetry.
+
 ## Acceptance criteria (all applicable mandatory)
+
+- [ ] Demonstrate a signed worker calling both an LLM and a decision model, and an unrelated signed flow invoking a decision model without a chat call. Change a compatible profile and routing threshold through JSON alone on the same host. Verify allowed, abstained and human-review outcomes.
+- [ ] Run real local Ollama inference and verify Jev request/response mapping against the published contract. Run live Jev only with approved access and spend. Record fixture and live evidence separately, leaving live qualification open if unavailable. Compare correctness, latency, usage and abstention by profile.
+- [ ] Reject malformed, missing, out-of-range and incompatible answers. Test low or absent confidence, cross-tenant denial, blocked external fallback, timeout, cancellation and crashes before and after receipt persistence. Verify replay takes the recorded branch with zero new inference calls and no duplicate effects.
 
 - [ ] A single worker definition can search typed records, invoke different valid tool parameters, generate structured result and request human approval with actual model call in an approved environment; at least two approved provider configurations where available, skipped external calls clearly marked.
 - [ ] Negative tests: malformed arguments, unauthorized tool/resource, prompt content asking for escalation, budget exhaustion, timeout/retry/cancellation and restart. No irreversible unapproved or duplicate effect.
