@@ -180,6 +180,34 @@ impl DecisionPlan {
     }
 }
 
+/// A decision must be the only proposal in its turn. Never let an
+/// adjacent write run while the decision is unresolved.
+pub fn tool_answer(receipt: &Value) -> Result<Option<&Value>, ModelError> {
+    match (
+        receipt.get("abstained").and_then(Value::as_bool),
+        receipt.get("answer"),
+    ) {
+        (Some(true), Some(Value::Null)) => Ok(None),
+        (Some(false), Some(v @ (Value::String(_) | Value::Number(_) | Value::Bool(_)))) => {
+            Ok(Some(v))
+        }
+        _ => Err(ModelError::InvalidRequest),
+    }
+}
+
+pub fn validate_turn(
+    contracts: impl IntoIterator<Item = impl AsRef<str>>,
+) -> Result<(), ModelError> {
+    let mut decision = false;
+    for (i, contract) in contracts.into_iter().enumerate() {
+        decision |= contract.as_ref() == "local.decision@1";
+        if decision && i > 0 {
+            return Err(ModelError::Denied);
+        }
+    }
+    Ok(())
+}
+
 pub fn digest(value: &Value) -> String {
     use sha2::{Digest, Sha256};
     let mut canonical = value.clone();
@@ -246,6 +274,32 @@ mod tests {
         let mut result = response(json!({"id":"priority","answer":"low","confidence_bps":8000}));
         result.model = "other".into();
         assert!(p.receipt(result).is_err());
+    }
+    #[test]
+    fn decision_turns_stop_before_writes_and_abstentions_never_reach_chat() {
+        let decision = "local.decision@1";
+        let write = "local.write@1";
+        for batch in [[decision, write], [write, decision], [decision, decision]] {
+            assert_eq!(validate_turn(batch), Err(ModelError::Denied));
+        }
+        assert!(validate_turn([decision]).is_ok());
+        assert!(validate_turn([write, write]).is_ok());
+        assert_eq!(
+            tool_answer(&json!({"answer":null,"abstained":true})).unwrap(),
+            None
+        );
+        for value in [json!(false), json!(0), json!("billing")] {
+            let receipt = json!({"answer":value,"abstained":false,"model":"private"});
+            assert_eq!(tool_answer(&receipt).unwrap(), Some(&value));
+        }
+        for bad in [
+            json!({"answer":true}),
+            json!({"answer":true,"abstained":true}),
+            json!({"answer":null,"abstained":false}),
+            json!({"abstained":false,"answer":{}}),
+        ] {
+            assert!(tool_answer(&bad).is_err());
+        }
     }
     #[test]
     fn thresholds_and_types() {

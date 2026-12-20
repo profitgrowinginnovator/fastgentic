@@ -189,3 +189,10 @@ must recheck the proposal identity, current revision and authority.
 The test binds the deployment's exact loopback address and policy digest
 before signing. See the [local qualification](../evidence/PR-PC-08.md) for
 the commands and installation boundary.
+
+A discretionary decision must be the sole proposal in its turn. The worker
+rejects a mixed batch before executing any proposal. The validated answer
+is the only decision field returned to chat. Abstention stops the worker
+and returns approval-required. A policy containing a decision cannot
+include a preapproved constant write. A dynamic write remains a proposal
+for separate authorization.

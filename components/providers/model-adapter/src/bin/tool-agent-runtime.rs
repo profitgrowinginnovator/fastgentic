@@ -9,6 +9,7 @@ use fastgentic_provider_contracts::{
     ConfigReply, Resolution, Source,
     model::{
         ToolOperation, ToolReply, ToolRequest, ToolResult,
+        decision::{tool_answer, validate_turn},
         protocol::{ContinuationReference, ToolProposal},
     },
 };
@@ -153,6 +154,13 @@ fn preflight(
     {
         return Err(ErrorCode::Exhausted);
     }
+    validate_turn(proposals.iter().map(|p| {
+        policy
+            .tools
+            .get(&p.name)
+            .map_or("", |t| t.contract.as_str())
+    }))
+    .map_err(|_| ErrorCode::Denied)?;
     let mut ids = BTreeSet::new();
     for proposal in proposals {
         proposal.validate().map_err(|_| ErrorCode::InvalidInput)?;
@@ -259,7 +267,20 @@ async fn run(
     }
     let policy: Policy =
         serde_json::from_value(policy_value.clone()).map_err(|_| ErrorCode::Incompatible)?;
-    if policy.required_read.is_some()
+    let uses_decision = policy
+        .tools
+        .values()
+        .any(|t| t.contract == "local.decision@1");
+    if uses_decision
+        && policy.tools.values().any(|t| {
+            matches!(t.effects, Effects::ExternalWrite)
+                && (t.contract == "local.decision@1" || t.parameters.is_empty())
+        })
+    {
+        return Err(ErrorCode::Denied);
+    }
+    if uses_decision
+        || policy.required_read.is_some()
         || policy.instructions.is_some()
         || policy
             .tools
@@ -369,7 +390,11 @@ async fn run(
                 }
                 let output: Value =
                     serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
-                if output.get("abstained") == Some(&Value::Bool(true)) {
+                if tool.contract == "local.decision@1"
+                    && tool_answer(&output)
+                        .map_err(|_| ErrorCode::Incompatible)?
+                        .is_none()
+                {
                     return Ok(StepResult::Completed(json!({"status":"approval-required","reason":"abstained","tools_executed":1}).to_string().into_bytes()));
                 }
                 if let Some(field) = &policy.result_field {
@@ -403,12 +428,7 @@ async fn run(
             }
             let request = ToolRequest {
                 schema_version: 1,
-                operation: if policy.required_read.is_some()
-                    || policy
-                        .tools
-                        .values()
-                        .any(|t| t.contract == "local.decision@1")
-                {
+                operation: if policy.required_read.is_some() || uses_decision {
                     ToolOperation::LocalTools
                 } else {
                     ToolOperation::Tools
@@ -540,8 +560,15 @@ async fn run(
                 if bytes.len() > 8192 {
                     return Err(ErrorCode::Exhausted);
                 }
-                let output =
+                let mut output: Value =
                     serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+                if tool.contract == "local.decision@1" {
+                    let Some(answer) = tool_answer(&output).map_err(|_| ErrorCode::Incompatible)?
+                    else {
+                        return Ok(StepResult::Completed(json!({"status":"approval-required","reason":"abstained","tools_executed":state.total_tools}).to_string().into_bytes()));
+                    };
+                    output = json!({"answer":answer});
+                }
                 results.push(ToolResult {
                     call_id: proposal.call_id,
                     name: proposal.name,
