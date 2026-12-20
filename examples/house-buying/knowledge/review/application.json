@@ -230,47 +230,89 @@
             "op": "branch",
             "field": "eligible",
             "equals": true,
-            "yes": [],
+            "yes": [
+              {
+                "op": "call",
+                "target": "research_check",
+                "contract": "case_research.research_check@1",
+                "input": {
+                  "case_id": "case_id",
+                  "revision": "revision"
+                },
+                "output": {
+                  "eligible": "eligible"
+                }
+              },
+              {
+                "op": "branch",
+                "field": "eligible",
+                "equals": true,
+                "yes": [
+                  {
+                    "op": "call",
+                    "target": "draft",
+                    "contract": "case_research.draft@1",
+                    "input": {
+                      "case_id": "case_id",
+                      "question": "question",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "text": "text",
+                      "/citations/0/id": "citation",
+                      "model": "model",
+                      "status": "status"
+                    }
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "text",
+                    "value": ""
+                  },
+                  {
+                    "op": "set",
+                    "into": "citation",
+                    "value": ""
+                  },
+                  {
+                    "op": "set",
+                    "into": "model",
+                    "value": ""
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": ""
+                  },
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
             "no": [
               {
-                "op": "reject"
-              }
-            ]
-          },
-          {
-            "op": "call",
-            "target": "draft",
-            "contract": "case_research.draft@1",
-            "input": {
-              "case_id": "case_id",
-              "question": "question",
-              "revision": "revision"
-            },
-            "output": {
-              "text": "text",
-              "/citations/0/id": "citation",
-              "model": "model",
-              "status": "status"
-            }
-          },
-          {
-            "op": "call",
-            "target": "research_check",
-            "contract": "case_research.research_check@1",
-            "input": {
-              "case_id": "case_id",
-              "revision": "revision"
-            },
-            "output": {
-              "eligible": "eligible"
-            }
-          },
-          {
-            "op": "branch",
-            "field": "eligible",
-            "equals": true,
-            "yes": [],
-            "no": [
+                "op": "set",
+                "into": "text",
+                "value": ""
+              },
+              {
+                "op": "set",
+                "into": "citation",
+                "value": ""
+              },
+              {
+                "op": "set",
+                "into": "model",
+                "value": ""
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": ""
+              },
               {
                 "op": "reject"
               }

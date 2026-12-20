@@ -90,14 +90,23 @@ try {
         const row = query.get(turn.execution);
         assert.ok(row);
         const manifest = JSON.parse(
-          readFileSync(new URL("../../examples/house-buying/knowledge/documents/index.json", import.meta.url)),
+          readFileSync(
+            new URL(
+              "../../examples/house-buying/knowledge/documents/index.json",
+              import.meta.url,
+            ),
+          ),
         );
-        const reads = db.prepare(
-          "SELECT receipt FROM effects WHERE execution=? AND target='collection' AND state='receipt'",
-        ).all(turn.execution);
+        const reads = db
+          .prepare(
+            "SELECT receipt FROM effects WHERE execution=? AND target='collection' AND state='receipt'",
+          )
+          .all(turn.execution);
         assert.equal(reads.length, 2);
-        const sources = reads.map(({ receipt }) =>
-          JSON.parse(Buffer.from(JSON.parse(receipt).completed).toString()).citation,
+        const sources = reads.map(
+          ({ receipt }) =>
+            JSON.parse(Buffer.from(JSON.parse(receipt).completed).toString())
+              .citation,
         );
         for (const name of ["property-form", "title-register"]) {
           const original = manifest.find((entry) => entry.id === name);

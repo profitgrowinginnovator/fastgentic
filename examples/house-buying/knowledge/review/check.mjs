@@ -58,12 +58,22 @@ assert.deepEqual(JSON.parse(check.get(...identity, 1).sources), {
 assert(!("collection" in config.exports));
 assert(!("draft" in config.exports));
 assert(!("research_check" in config.exports));
-assert.deepEqual(
-  config.capabilities.research.config.steps
-    .filter((s) => s.op === "call")
-    .map((s) => s.target),
-  ["research_check", "draft", "research_check"],
-);
+// Only the initial access check can checkpoint. Never persist a draft or
+// an authorization decision between generation and disclosure.
+const steps = config.capabilities.research.config.steps;
+assert.equal(steps.length, 2);
+assert.equal(steps[0].target, "research_check");
+const final = steps[1];
+assert.equal(final.yes.length, 2);
+assert.equal(final.yes[0].target, "research_check");
+for (const gate of [final, final.yes[1]]) {
+  assert.equal(gate.op, "branch");
+  assert.equal(gate.field, "eligible");
+  assert.equal(gate.equals, true);
+  assert.equal(gate.no.at(-1).op, "reject");
+}
+assert.deepEqual(final.yes[1].yes.map((call) => call.target), ["draft"]);
+assert.equal(config.capabilities.draft.config.resolver.target, "research_check");
 db.close();
 console.log(
   "Research access, revocation, pending offers, stale revision and closed matters passed",

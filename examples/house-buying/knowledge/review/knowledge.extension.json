@@ -91,7 +91,7 @@
     "invoke:policy-index-store"
   ],
   "conformance": [
-    "invoice-ai"
+    "exact-evidence"
   ],
   "runtime": {
     "world": "fastgentic:runtime/application@0.1.0",

@@ -70,6 +70,7 @@ for (const changes of [{ revision: 2 }, { case_id: "CASE-02" }]) {
   assert.equal(denied.status, "failed");
   assert.equal(denied.failure, "invalid-input");
 }
+assert.equal(calls(), before);
 if (process.argv[3] === "--revoke-fixture") {
   const db = new DatabaseSync(join(project, "sql/business.sqlite"));
   try {
@@ -78,6 +79,51 @@ if (process.argv[3] === "--revoke-fixture") {
         .address,
       "18 Willow Avenue",
     );
+    const pause = async () => {
+      const pending = await actor.invoke({
+        application: "case_research",
+        capability: "research",
+        input,
+      });
+      assert.equal(pending.status, "runnable");
+      assert.ok(!pending.output_json);
+      return () => actor.resume(pending.execution, undefined, pending.revision);
+    };
+    const resumeChanged = await pause();
+    assert.equal(calls(), before);
+    // Keep a valid assignment, but remove one of its two approved originals.
+    const remaining = db
+      .prepare(
+        "SELECT sha256 FROM research_source WHERE tenant='local' AND actor='buyer_conveyancer' AND case_id='CASE-01' AND revision=1 AND name='title-register'",
+      )
+      .get();
+    assert.ok(remaining);
+    assert.equal(
+      db
+        .prepare(
+          "DELETE FROM research_source WHERE tenant='local' AND actor='buyer_conveyancer' AND case_id='CASE-01' AND revision=1 AND name='property-form'",
+        )
+        .run().changes,
+      1,
+    );
+    const changed = await resumeChanged();
+    assert.equal(changed.status, "completed");
+    assert.equal(JSON.parse(changed.output_json).citation, "title-register");
+    const receipts = state
+      .prepare(
+        "SELECT receipt FROM effects WHERE execution=? AND target='collection' AND state='receipt'",
+      )
+      .all(changed.execution);
+    assert.equal(receipts.length, 1);
+    const bytes = JSON.parse(receipts[0].receipt).completed;
+    assert.equal(
+      JSON.parse(Buffer.from(bytes).toString()).citation.id,
+      remaining.sha256,
+    );
+    console.log("Resumed review used only the remaining authorized original");
+
+    const afterChange = calls();
+    const resumeRevoked = await pause();
     assert.equal(
       db
         .prepare(
@@ -86,18 +132,21 @@ if (process.argv[3] === "--revoke-fixture") {
         .run().changes,
       1,
     );
+    const revoked = await resumeRevoked();
+    assert.equal(revoked.status, "failed");
+    assert.ok(!revoked.output_json);
     assert.equal((await read(actor, "research", input)).status, "failed");
     assert.equal(
       JSON.parse((await read(actor, "research_access", key)).output_json)
         .research_task,
       "",
     );
-    console.log("Revoked synthetic research grant denied");
+    assert.equal(calls(), afterChange);
+    console.log("Revoked grant denied on resume and fresh invocation");
   } finally {
     db.close();
   }
 }
-assert.equal(calls(), before);
 state.close();
 console.log(
   "Private routes, seller, stale revision and wrong case denied before retrieval",
