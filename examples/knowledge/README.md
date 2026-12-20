@@ -11,6 +11,8 @@ This example uses the matching source build. The signed application describes th
 - The SHA-256 identifies the entire original document. For PDFs, `page` starts at one. For JSON, `pointer` selects one string. The byte range starts at `start` and stops before `end` in the extracted UTF-8 text.
 - Search requires at least one matching term before ranking with embeddings. A miss returns `no-evidence`. Before using a result, read its ID and version again under the current principal and compare the complete citation.
 
+The [staff handbook](handbook.json) shows how to grant a reader access to a different set of documents. It limits search to one result, requires `document:staff` and omits `index:write`. Use its own matching registry permissions. A caller who can write elsewhere still cannot delete through this reader.
+
 The source limit is 9,216 bytes and each extract is at most 768 bytes. The local store holds up to 64 IDs including deletion markers. PDFs require a text layer. OCR, automatic whole-library ingestion and external vector services are outside this example.
 
 ## Build and verify
@@ -29,6 +31,8 @@ wasm-tools strip "$root/target/wasm32-wasip3/release/knowledge-runtime.wasm" -o 
 cp "$root/examples/knowledge/application.json" .
 export FASTGENTIC_REGISTRY="$PWD/registry"
 ```
+
+For execution, bind your own tenant and adapter before signing. Set `signing.tenant` to the trusted deployment tenant. Add the adapter's exact `tcp:connect:HOST:PORT` grant to the application permissions and the registry permissions. Only grant the address approved for your model binding. The CLI tests allocate a loopback port for each run, so the resulting release digests vary.
 
 Review the [registry descriptor](knowledge.extension.json). Set `public` in the generated `fastgentic.json` to `{"local.knowledge":"knowledge"}` and set `scopes` to the reviewed permissions from `capabilities.knowledge.permissions`.
 

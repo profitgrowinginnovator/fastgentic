@@ -246,7 +246,7 @@
   "requires": [],
   "bindings": {},
   "effects": "calls",
-  "execution": "read",
+  "execution": "checkpointed",
   "permissions": [
     "document:public",
     "fs:policy-index",
