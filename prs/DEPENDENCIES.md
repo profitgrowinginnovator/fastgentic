@@ -16,7 +16,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-09](done/PC-09-human-work.md) | First-class generic human workers | PC-03, PC-05, PC-06, PC-07 |
 | [PC-10](PRs/PC-10-knowledge.md) | Generic knowledge, retrieval and citation contracts | PC-07, PC-08 |
 | [PC-11](PRs/PC-11-evaluation.md) | Rig evaluations and cross-platform conformance | PC-08, PC-09, PC-10, PC-02 |
-| [PC-12](PRs/PC-12-interfaces.md) | Shared UI, SDK and protocol adapters | PC-03, PC-05, PC-08, PC-09, PC-10 |
+| [PC-12](PRs/PC-12-interfaces.md) | Shared UI, SDK, protocol adapters and scheduling | PC-03, PC-05, PC-08, PC-09, PC-10 |
 | [PC-13](PRs/PC-13-lifecycle.md) | Clean install, compile, sign, deploy and edit | PC-12, PC-03, PC-04, PC-05, PC-08, PC-10 |
 | [PC-14](PRs/PC-14-performance.md) | Performance, scale and resource efficiency | PC-13, PC-02 |
 | [PC-15](PRs/PC-15-small-examples.md) | Migrate small, technical and embedded examples | PC-11, PC-12, PC-13, PC-14 |
