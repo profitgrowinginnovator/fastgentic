@@ -279,16 +279,15 @@ struct CheckedFrame<'a>(&'a str);
 impl<'a> CheckedFrame<'a> {
     fn validate(bytes: &'a [u8], request: &Request) -> Result<Self, ErrorCode> {
         #[derive(Deserialize)]
-        struct Header<'a> {
-            kind: &'a str,
-            #[serde(borrow)]
-            result: Option<ResultHeader<'a>>,
+        struct Header {
+            kind: String,
+            result: Option<ResultHeader>,
         }
         #[derive(Deserialize)]
-        struct ResultHeader<'a> {
+        struct ResultHeader {
             schema_version: Option<u32>,
-            profile: Option<&'a str>,
-            schema_binding: Option<&'a str>,
+            profile: Option<String>,
+            schema_binding: Option<String>,
         }
         let bad = ErrorCode::UnknownEffect;
         let text = std::str::from_utf8(bytes)
@@ -300,12 +299,12 @@ impl<'a> CheckedFrame<'a> {
         let mut decoder = serde_json::Deserializer::from_str(text);
         let header = Header::deserialize(&mut decoder).map_err(|_| bad)?;
         decoder.end().map_err(|_| bad)?;
-        let valid = match (header.kind, request) {
+        let valid = match (header.kind.as_str(), request) {
             ("rejected", _) => header.result.is_none(),
             (_, Request::Discovery(r)) => {
                 header.kind == "discovered"
                     && header.result.is_some_and(|v| {
-                        v.schema_version == Some(1) && v.profile == Some(&r.profile)
+                        v.schema_version == Some(1) && v.profile.as_ref() == Some(&r.profile)
                     })
             }
             ("unknown-effect", _) => header.result.is_none(),
@@ -314,13 +313,13 @@ impl<'a> CheckedFrame<'a> {
                 Request::Tools(_) | Request::Embedding(_) | Request::Structured(_),
             )
             | ("reindex-required", Request::Embedding(_)) => header.result.is_none(),
-            ("completed", Request::Chat(r)) => header
-                .result
-                .is_some_and(|v| v.schema_version == Some(1) && v.profile == Some(&r.profile)),
+            ("completed", Request::Chat(r)) => header.result.is_some_and(|v| {
+                v.schema_version == Some(1) && v.profile.as_ref() == Some(&r.profile)
+            }),
             ("completed", Request::Structured(r)) => header.result.is_some_and(|v| {
                 v.schema_version == Some(1)
-                    && v.profile == Some(&r.profile)
-                    && v.schema_binding == Some(&r.schema_binding)
+                    && v.profile.as_ref() == Some(&r.profile)
+                    && v.schema_binding.as_ref() == Some(&r.schema_binding)
             }),
             ("proposed" | "completed", Request::Tools(_))
             | ("failed" | "completed", Request::Stream(_))
@@ -391,6 +390,13 @@ mod tests {
             .decode()
             .unwrap();
         assert!(matches!(reply, StructuredReply::Completed { .. }));
+        let escaped = frame.replace("local", r"loc\u0061l");
+        assert!(
+            CheckedFrame::validate(escaped.as_bytes(), &req)
+                .unwrap()
+                .decode::<StructuredReply>()
+                .is_ok()
+        );
         for bad in [
             frame.replace("local", "other"),
             frame.replace("rating", "other"),
