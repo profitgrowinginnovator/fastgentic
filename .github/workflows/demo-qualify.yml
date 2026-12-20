@@ -86,6 +86,7 @@ jobs:
       - name: Preserve only public qualification metadata, never private cases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: ${{ github.run_attempt > 1 }}
           name: demo-receipt-${{ matrix.demo }}
           path: target/demo-qualification-records/${{ matrix.demo }}.json
           if-no-files-found: error
