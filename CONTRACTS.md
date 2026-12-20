@@ -182,3 +182,26 @@ cargo run --locked -p fastgentic-compiler --example record-plan -- examples/invo
 See the [invoice write](examples/invoice/records.json), [related stock
 import](crates/compiler/tests/records/stock.json) and [trust and migration
 decision](docs/adr/0057-record-plans.md).
+
+## Decision operations and tool proposals
+
+The candidate [decision contract](crates/provider-contracts/src/model/decision.rs)
+is a signed external call to `local.decision@1`. The operation accepts exactly
+the policy's scalar inputs. A scoped configuration read selects the versioned
+question and model. The plan grant binds canonical JSON. The reply identifies
+the provider, model, profile, question ID, question version, plan digest,
+input digest and available usage. The enclosing execution journal binds the
+step and stores the reply before any downstream rule runs.
+
+A flow must inspect `abstained` before consuming `choice`, `score_millis`
+or `statement`. These projections keep their types on abstention. Their
+placeholder values are empty text, -1 and false respectively. Only `answer`
+preserves the original precision. On abstention it is null. A missing
+confidence value never meets an explicit threshold. Unknown outcomes require
+reconciliation. Malformed data cannot approve a request.
+
+A worker with a required read projects a single approved scalar into a
+local-only chat turn. A proposed dynamic write must return to an independently
+authorized flow for approval. The proposal grants no execution authority.
+See [model tools](docs/demos/model-tools.md) and the
+[decision ADR](docs/adr/0058-decision-models.md) for scope and limitations.

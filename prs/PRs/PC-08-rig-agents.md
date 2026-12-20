@@ -2,7 +2,7 @@
 
 **Depends on:** PC-01, PC-02, PC-05, PC-06, PC-07
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Implementation authorized 20 December 2026. [Local qualification](../../docs/evidence/PR-PC-08.md) is partial. Acceptance pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

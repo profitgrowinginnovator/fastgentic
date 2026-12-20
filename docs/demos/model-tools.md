@@ -166,3 +166,26 @@ A [decision guest](../../components/providers/model-adapter/src/bin/decision-run
 A score uses an ordered array of two to ten descriptions. A statement uses the string "statement". Each installed response schema requires id and answer. Jev additionally requires confidence_bps. Select the jev provider with an exact model version, scoped credential reference, a structured-only grant and the operator-approved System One URL. Use separate endpoints, tokens and bindings for chat and decision calls.
 
 Bind decision:plan:DIGEST and tool:plan:DIGEST to their respective plans. DIGEST is lowercase SHA-256 of compact recursively key-sorted JSON encoded as UTF-8. The [signed integration test](../../crates/provider-contracts/tests/support/signed_tools.rs) demonstrates both grants, the private bindings and the [flow definition](../../crates/provider-contracts/tests/support/triage.json). Adding minimum_confidence_bps to the plan routes local results to review because there is no provider confidence. The flow binds choice and abstained together. The choice is empty on abstention and the raw answer is null. Reauthorize the updated plan with its new digest.
+
+### Running the signed examples
+
+For required reads, result_field is mandatory. The worker sends just that
+field from the read to the chat model together with the original task.
+Both required reads and tools using local.decision@1 require the LocalTools
+operation on the chat route. The adapter restricts that operation to a
+credential-free Ollama profile on a loopback IP. Keep cloud forwarding
+disabled in the operator-managed daemon.
+
+Map a score to score_millis in an integer flow field. A score of 1.25
+maps to 1250. Map a statement to statement in a boolean field. Always map
+abstained to a boolean and evaluate it first. A false statement and an
+abstention need different handling.
+
+The [review flow](../../crates/provider-contracts/tests/support/review.json)
+demonstrates a proposal for one change and an independent approve or reject
+event. Its output records that human decision, the request ID and policy
+digest. It has no permission to perform the write. A subsequent writer
+must recheck the proposal identity, current revision and authority.
+The test binds the deployment's exact loopback address and policy digest
+before signing. See the [local qualification](../evidence/PR-PC-08.md) for
+the commands and installation boundary.

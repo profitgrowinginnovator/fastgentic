@@ -1,0 +1,183 @@
+# PC-08 · Rig workers and decisions
+
+20 December 2026 · Local implementation, partial qualification. No distribution,
+deployment or downstream acceptance. The source branch is `pc/08-rig-workers`
+in fastgentic-pc. The accepted base is `83be933`. The initial implementation
+was `22668836`, the compiler and recovery changes were `2ad7399`, and
+`23725df` corrected the review flow's capability name.
+
+## Results
+
+| Path | Observations | Boundary |
+|---|---|---|
+| Direct decision | Gemma 3 via Rig Ollama classified the duplicate charge as billing in 4,607 ms, 105 input and 13 output tokens. An earlier run took 5,571 ms and produced 11 output tokens. | Real local Gemma, single example, no trusted confidence |
+| System One | Rig TypeSafe evaluated a choice using the loopback fixture in 3 ms. Billing had 9,200 basis points and abstained at 9,500. The fixture reported 42 input and 8 output tokens. | Synthetic Jev 1.13.0. No external request or spend. Fixture timing does not predict service latency. |
+| Signed triage | Refund routed to accounts. On the same host a scoped configuration update and new plan grant required 9,200 basis points. Missing confidence caused a durable wait. Independent reviewer selected technical and the flow returned support. | Real Gemma. The flow has no chat route grant. The threshold changed, the model profile stayed fixed. |
+| Signed worker | Required typed read called Gemma before a Llama 3.2 1B chat turn. The chat turn used 67 input and 2 output tokens on the compiler-signed run. The worker returned billing and recorded model_agreed=false. | The small model previously supplied malformed arguments or contradicted the decision. The JSON policy requires this lookup and binds the authoritative answer. Autonomous tool choice by this LLM remains unproven. |
+| Invoice | Signed assessment, human event, restart and diagnostics passed in 173.32 s. JSON now holds the review condition. The evaluator also handles an unrelated outage policy. | Real signed WASM with synthetic model and retrieval. This still uses the existing assessment protocol. |
+| Provider compatibility | 33 baseline and 35 candidate tests passed with 2 and 3 ignored respectively. The separate candidate decisions run passed all 3 tests including live Gemma. | Includes streaming, tool calls, continuation protection, actor checks, endpoint denial, uncertain delivery and no automatic retry. The private TLS Vault and pinned standalone daemon tests were skipped. |
+| Contract and platform | 29 provider library and 4 AI library tests passed. SDK passed 69 tests. The native boundary, WIT copies, four security tests and constitution checks passed. | No UI changes. Coverage is targeted. |
+
+Single-run timings include local startup where applicable. They cannot establish
+production throughput, p95 latency or accuracy. The signed harness uses
+application grants plus tenant and actor checks. It does not exercise a fresh
+Cedar policy deployment. Scope checks and controls around provider secrets
+remain mandatory. The two models were installed locally as gemma3:latest
+(a2af6cc3eb7f) and llama3.2:1b (baf6a787fdff). Tags are mutable. The daemon's
+operator must verify model weights and prevent cloud forwarding.
+
+## Reproduction
+
+Tested on Apple Silicon macOS, Rust 1.97.0 for the workspace, Rust
+1.102.0-nightly (61893d563, dated toolchain 2026-12-05) for Rig 0.47.2,
+WASI SDK 34, wac 0.12.0, wasm-tools 1.264.0 and Node 24.
+The Rig facade needs Rust 1.97.1 or higher. The candidate is isolated from
+the 0.44 build and shares the native provider source. The [artifact list](pc08/artifacts.sha256)
+records the binaries used, including the separate execution-history fixture.
+The loopback ports change per run. The tests bind those ports and exact plan
+digests before signing, so runtime-generated application hashes also change.
+
+Use a clean local qualification tree with the PC-01 P3 toolchain and its
+compiler tools. Set SDK_ROOT to the directory containing rustup and the
+WASI SDK, and P3_DEV_ROOT to the compiler tools directory. Use a private
+test database and an Ollama daemon with the above models.
+
+```sh
+export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=2 RAYON_NUM_THREADS=3
+export OPENSSL_NO_PKG_CONFIG=1 PKG_CONFIG=/opt/homebrew/bin/pkg-config
+cargo build --locked -p fastgentic -p fastgentic-compiler
+cargo test --offline --locked -p fastgentic-provider-contracts -p fastgentic-ai-capabilities --lib
+cargo test --offline --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --no-fail-fast
+cargo +nightly-2026-12-05 test --offline --locked --manifest-path spikes/rig-workers/Cargo.toml --features http-tls --no-fail-fast
+cargo +nightly-2026-12-05 test --offline --locked --manifest-path spikes/rig-workers/Cargo.toml --features http-tls --test decisions -- --include-ignored --nocapture
+export FASTGENTIC_MODEL_GUESTS="$PWD/target/build8/wasm32-wasip3/release"
+P3_DEV_ROOT="$SDK_ROOT" CARGO_TARGET_DIR="$PWD/target/build8" python3 scripts/cargo-v4.py build --offline --locked --release --target wasm32-wasip3 -p fastgentic-model-adapter-provider --bins -p fastgentic-config-provider -p fastgentic-kernel-fixture -p fastgentic-sqlite-provider -p fastgentic-records --features fastgentic-sqlite-provider/execution-history
+export FASTGENTIC_TEST_CLI="$PWD/target/debug/fastgentic"
+export FASTGENTIC_COMPILER="$PWD/target/debug/fastgentic-compiler"
+export FASTGENTIC_RIG_ADAPTER="$PWD/spikes/rig-workers/target/debug/rig-adapter"
+export FASTGENTIC_CONFIG_STORE_WASM="$FASTGENTIC_MODEL_GUESTS/sqlite-provider.wasm"
+export FASTGENTIC_DECISION_REGISTRY="$PWD/target/reg8"
+```
+
+Prepare target/reg8 with the approved capability-router.wasm and router.json
+verified against crates/events/tests/registry.sha256. Strip flow-runtime.wasm
+and validate-records.wasm from the P3 build with wasm-tools strip and place
+them alongside [the flow descriptor](pc08/decision/flow.extension.json).
+The test generates a temporary registry, test key and signed envelope. All
+fixtures use disposable local principals. The source-built CLI manages
+configuration. The test harness registers the resulting components directly.
+
+```sh
+cargo test --offline --locked -p fastgentic-provider-contracts --test signed_model signed_tools:: -- --ignored --nocapture
+PC08_CRASH=1 cargo test --offline --locked -p fastgentic-provider-contracts --features fastgentic-kernel/crash-probe --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+```
+
+For the separate invoice check, copy the router, flow and validator artifacts
+into target/invreg8. Use the [invoice descriptors](pc08/invoice) and the
+stripped agent, knowledge and sor runtimes there. The guest hashes must
+match before compilation. Keep the delegation fixture separate from the
+counter test. Retain the PC-02 history guest at the path in the artifact list.
+
+```sh
+target/debug/fastgentic-compiler build examples/invoice/application-ai.json target/invreg8 target/inv8
+P3_DEV_ROOT="$SDK_ROOT" CARGO_TARGET_DIR="$PWD/target/delegated" python3 scripts/cargo-v4.py build --offline --locked --release --target wasm32-wasip3 -p fastgentic-kernel-fixture --features delegation
+cp target/delegated/wasm32-wasip3/release/kernel-fixture.wasm target/inv8/review.wasm
+cargo test --offline --locked -p fastgentic-kernel --test execution_store operations::configured_assessment -- --ignored --nocapture
+```
+
+## Checks, failures and release boundary
+
+```sh
+cargo fmt --all -- --check
+cargo fmt --manifest-path spikes/rig-p3/Cargo.toml -- --check
+cargo fmt --manifest-path spikes/rig-workers/Cargo.toml -- --check
+cargo clippy --offline --locked -p fastgentic-provider-contracts -p fastgentic-ai-capabilities -p fastgentic-model-adapter-provider --all-targets -- -D warnings
+cargo +nightly-2026-12-05 clippy --offline --manifest-path spikes/rig-workers/Cargo.toml --locked --features http-tls --all-targets -- -D warnings
+python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+node scripts/orchestration/check-constitution.mjs
+npm ci --offline --prefix sdk --no-audit
+npm test --prefix sdk
+cargo audit --no-fetch --file Cargo.lock
+cargo audit --no-fetch --file spikes/rig-p3/Cargo.lock
+cargo audit --no-fetch --file spikes/rig-workers/Cargo.lock
+cargo run --offline --locked -p fastgentic-distribution -- check-sources
+```
+
+The cached audit used 1,662 advisories. The workspace reported unmaintained
+chrono and yanked serde, serde_core and serde_derive. The candidate reported
+unmaintained chrono, chrono-tz, humantime, number_prefix, paste and
+unsafe-libyaml. No blocking advisory was reported. Review these warnings
+before any promotion. SQLite's vendored C sources produced 33 warnings.
+
+**Packaging is blocked.** The final distribution command rejects changes to
+the native inputs since engine revision `63d5d5e`. This includes earlier
+work on the compiler, host, kernel and contracts. Requalify on the protected
+runner before packaging. No native pin, public tag or release was changed.
+The candidate has no approved installer yet. Roll back by keeping Rig 0.44,
+its original continuation directory, grants and signed application versions.
+Preserve journals for in-flight work and reconcile unknown effects.
+
+## Review questions and remaining acceptance
+
+1. JSON controls the plan, field boundaries, mandatory read, model selection,
+   thresholds and routing. New profile deployments still need operator
+   configuration and a corresponding grant. No presentation change.
+2. The assessment evaluator and decision interface are generic. A new
+   combined example must still demonstrate live typed SoR search, retrieval,
+   structured output and an independent human decision in one worker.
+3. The existing host runs the guests through standard P3 dispatch. Verify
+   discovery from the unchanged gateway and fresh CLI installation after
+   adding the qualified adapter to distribution.
+4. Reusing Rig and PC-06 avoids an additional business engine. Two local
+   adapters and separate toolchains add deployment overhead. The candidate
+   must close that gap before replacing the default.
+5. Contract, failure and signed execution results cover specific cases.
+   Outstanding tests include cancellation during a decision, explicit
+   permitted fallback and audit, model profile change across replay,
+   operator policy enforcement and production latency. Live Jev requires
+   separate authorized access and spend. Database-backed decision credentials
+   remain disabled.
+6. The hard-coded invoice condition was removed. Keep the old assessment
+   protocol and fixed bindings until replacement parity. See the
+   [migration ledger](../../prs/MIGRATION-MATRIX.md).
+
+Independent review of 22668836 withheld acceptance. The test originally
+re-signed a flow with excess grants. It now loads the compiler envelope
+unchanged and binds the endpoint and plan digests before signing. Added
+integer score and boolean projections, moved chat grant checks before the
+required read, limited the prompt to one result field and restricted the
+chat endpoint. The first crash harness tried to open a journal owned by
+another host. The revised driver has exclusive ownership. The approval
+flow initially failed validation because the route contained a hyphen.
+It now uses the valid worker name. No dependency is unlocked.
+
+## Process recovery
+
+The 323.68 s signed run used compiler definition digest
+`1a68c5ea398a423dcef074f041bc730112c737ebdcf91df09bc9b3e42a29e227`.
+The harness killed one driver after the inference effect and before its
+receipt, and a second driver after journalling the outer decision. A fresh
+host acquired the journal. The test changed the threshold, stopped both
+adapters and retried with the original caller's grants. The first execution
+reported Waiting, unknown-effect, subscription effects. The second returned
+Runnable and completed the accounts branch without a reachable model.
+This tests policy change and restart. It does not replace the model weights.
+The live worker on this run used 67 input and 3 output tokens and again
+retained the validated billing answer. The kernel change only filters the
+existing crash-probe feature by target at the receipt boundary.
+
+## Signed change review
+
+The 202.07 s run used definition digest
+`1bc55a7a5abdd358997457041d57f6049b8d36d928ff92d358537db09936e75f`.
+Ten requests went through Rig to the local OpenAI-compatible fixture.
+The legacy checkpoint cases covered denial, quotas, policy removal,
+revocation, adapter and host restart, structured completion and a lost
+continuation response. Two authorized counter writes occurred. The signed
+review flow then passed two distinct proposed request IDs through the
+same worker. Both executions transitioned through Runnable, Waiting and
+Completed. The reviewer approved change-a and rejected change-b. Both
+outputs matched the request and plan digest. The counter stayed at two.
+This proves proposal handling and review, with no write grant on this
+flow. It does not demonstrate a live LLM selecting those parameters.

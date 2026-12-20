@@ -93,3 +93,15 @@ cross-principal access, conditional uniqueness and atomic status audit.
 Travel needs guarded state transitions. No implicit reassignment of old
 rows to the importing actor is allowed. Keep test fixtures for separate
 protocol, deployment and rollback coverage.
+
+### PC-08 · Model workers
+
+See [qualification](../docs/evidence/PR-PC-08.md). The worker now validates
+typed parameters, and the signed assessment uses a JSON review rule. The
+previous amount and duplicate checks have left the assessment evaluator.
+PC-08 retains the invoice assessment protocol and constant tool bindings
+for existing consumers until a signed worker covers typed record lookup,
+retrieval, human review and recovery through ordinary installation. The
+0.44 adapter and its continuation data stay available for pinned releases.
+PC-08 owns candidate packaging and isolated continuation migration after
+engine qualification. Never point an older deployment at the new store.
