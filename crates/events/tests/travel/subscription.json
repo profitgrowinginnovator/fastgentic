@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "tenant": "local",
+  "subscription": "journeys",
+  "revision": 1,
+  "source": "urn:operator:rail",
+  "kind": "travel.disruption",
+  "schema": "urn:travel:disruption:1",
+  "emitter": "developer",
+  "consumer": "caller",
+  "route": "itinerary",
+  "capability": "itinerary",
+  "contract": "travel.itinerary@1",
+  "policy": "local",
+  "fields": {"reference":"text","service":"text","request":"text","confirmed":"boolean"},
+  "mapping": {"case_id":"reference","original_flight":"service","preference":"request"},
+  "filter": {"confirmed":true},
+  "order_by": "reference",
+  "attempts": 3,
+  "retry_ms": 50,
+  "dead_letter": "journeys-failed",
+  "emit": {"kind":"journey.reviewed","schema":"urn:travel:reviewed:1","mapping":{"case":"case_id","selected":"choice"}}
+}

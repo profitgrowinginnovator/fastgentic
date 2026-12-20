@@ -79,6 +79,7 @@ members = [
     "crates/local-values",
     "crates/value-secrets",
     "crates/host",
+    "crates/events",
     "crates/kernel",
     "crates/release-installer",
     "crates/distribution",

@@ -37,3 +37,5 @@ PC-08 the native Rig boundary, PC-12 the protocol SDKs and PC-14 the
 remaining performance and persistence checks.
 
 PC-02 extends the existing signed Explorer observer and the shared execution journal. Preserve outbox, old histories and the separate protocol audit until PC-19 demonstrates parity for the remaining operator surfaces. [Local evidence](../docs/evidence/PR-PC-02.md) records the limits.
+
+PC-03 adds the first business event adapter in crates/events. There is no previous business subscription store to migrate or delete. Retain components/providers/jetstream for its P3 job and blob responsibilities until a P3 replacement passes the same component, resource and consumer tests. PC-07 owns direct general record mutation outboxes. PC-12 owns network-facing integrations. [Recovery and coexistence](../docs/adr/0053-business-events.md).

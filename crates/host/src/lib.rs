@@ -1,3 +1,5 @@
+mod events;
+pub use events::EventInvocation;
 mod application_registry;
 pub use fastgentic_contracts::conversation::{
     ConversationMessageQuery, ConversationQuery, ConversationTurnInput,

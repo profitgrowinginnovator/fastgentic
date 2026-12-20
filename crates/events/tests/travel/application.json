@@ -1,0 +1,155 @@
+{
+  "schema_version": "1.0",
+  "application_id": "travel",
+  "version": "1.0.0",
+  "capabilities": {
+    "itinerary": {
+      "kind": "fastgentic.flow@1",
+      "config": {
+        "inputs": [
+          "case_id",
+          "original_flight",
+          "preference"
+        ],
+        "fields": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "choice": "text"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "open_case",
+            "contract": "travel.open_case@1",
+            "input": {
+              "case_id": "case_id",
+              "original_flight": "original_flight",
+              "preference": "preference"
+            },
+            "output": {}
+          },
+          {
+            "op": "human_choice",
+            "assignee": "traveller",
+            "subscription": "traveller_decision",
+            "choices": [
+              "train-1840",
+              "flight-1930"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          }
+        ],
+        "outputs": {
+          "case_id": "case_id",
+          "choice": "choice"
+        }
+      },
+      "permissions": [
+        "invoke:open_case",
+        "invoke:sql",
+        "fs:sql",
+        "sql:confirm_open",
+        "sql:open_case"
+      ]
+    },
+    "open_case": {
+      "kind": "fastgentic.sor@1",
+      "config": {
+        "entities": {
+          "disruption": {
+            "fields": {
+              "case_id": "text",
+              "original_flight": "text",
+              "preference": "text",
+              "status": "text",
+              "choice": "text"
+            },
+            "key": "case_id",
+            "relations": []
+          }
+        },
+        "inputs": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text"
+        },
+        "output_types": {
+          "case_id": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "status": "text",
+          "choice": "text"
+        },
+        "outputs": {
+          "case_id": "case_id",
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "status": "status",
+          "choice": "choice"
+        },
+        "schema_version": 1,
+        "statements": [
+          {
+            "id": "open_case",
+            "entity": "disruption",
+            "mode": "write",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "original_flight",
+                "original_flight"
+              ],
+              [
+                "preference",
+                "preference"
+              ]
+            ],
+            "columns": []
+          },
+          {
+            "id": "confirm_open",
+            "entity": "disruption",
+            "mode": "read",
+            "parameters": [
+              [
+                "case_id",
+                "case_id"
+              ],
+              [
+                "original_flight",
+                "original_flight"
+              ],
+              [
+                "preference",
+                "preference"
+              ]
+            ],
+            "columns": [
+              "case_id",
+              "original_flight",
+              "preference",
+              "choice",
+              "status"
+            ]
+          }
+        ]
+      },
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:confirm_open",
+        "sql:open_case"
+      ]
+    }
+  },
+  "exports": {
+    "itinerary": {
+      "protocols": []
+    }
+  }
+}
