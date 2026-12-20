@@ -1,4 +1,6 @@
 //! Versioned model DTOs. Rig and credentials stay inside the native adapter.
+pub mod bindings;
+pub mod decision;
 mod embeddings;
 pub mod protocol;
 mod streamed;
@@ -26,6 +28,7 @@ pub enum Capability {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Provider {
+    Jev,
     Ollama,
     OpenaiCompatible,
 }
@@ -192,6 +195,12 @@ impl Profile {
             || self.capabilities.is_empty()
             || !(1..=32768).contains(&self.max_output_tokens)
             || !(100..=120000).contains(&self.timeout_ms)
+        {
+            return Err(ModelError::InvalidProfile);
+        }
+        if self.provider == Provider::Jev
+            && (self.capabilities != BTreeSet::from([Capability::Structured])
+                || self.secret_reference.is_none())
         {
             return Err(ModelError::InvalidProfile);
         }

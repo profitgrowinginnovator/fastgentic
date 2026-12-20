@@ -119,3 +119,50 @@ profile grants. This allows a flow to use one carrier for Rig embeddings
 and a different carrier for Rig tool completion. Existing policies use
 the `model` route. Raw URLs and credentials remain in the authorized
 provider bindings.
+
+## Typed tools and decision models
+
+The [candidate native adapter](../../spikes/rig-workers/Cargo.toml) uses Rig 0.47.2. See the [rollout limits](../adr/0058-decision-models.md). The original 0.44 service cannot run decision requests.
+
+A tool can bind parameters alongside constant arguments. Every parameter is required. The worker rejects additional arguments, duplicate destinations and collisions with fixed input fields. A read-only record lookup could use this binding in the tools map.
+
+```json
+{
+  "target": "lookup",
+  "contract": "local.lookup@1",
+  "effects": "read-only",
+  "arguments": {},
+  "parameters": {
+    "id": {"type":"identifier", "destination":"record"},
+    "count": {"type":"integer", "min":1, "max":5, "destination":"limit"}
+  },
+  "input": {"operation":"search"}
+}
+```
+
+The provider's installed tool schema must independently describe the proposed arguments. The destination capability still checks access to each record. Other scalar types are boolean, text with max_bytes, and choice with options. Set required_read to the name of a read-only tool to run it before the first model turn. Supply arguments beside the prompt. Set result_field to the validated scalar field whose value must be returned even if the LLM disagrees. This projection and an LLM output schema are mutually exclusive.
+
+A [decision guest](../../components/providers/model-adapter/src/bin/decision-runtime.rs) receives only the state object. For a capability named judgment install the following nonsecret configuration as decision.judgment using the scoped config CLI.
+
+```json
+{
+  "schema_version": 1,
+  "route": "judge-model",
+  "profile": "triage",
+  "provider": "ollama",
+  "model": "gemma3:latest",
+  "schema_binding": "route-v1",
+  "fields": ["message"],
+  "max_output_tokens": 128,
+  "question": {
+    "id": "route",
+    "version": 1,
+    "kind": {"choice":["billing","technical"]},
+    "instructions": "Choose billing for payments or refunds, technical for software problems."
+  }
+}
+```
+
+A score uses an ordered array of two to ten descriptions. A statement uses the string "statement". Each installed response schema requires id and answer. Jev additionally requires confidence_bps. Select the jev provider with an exact model version, scoped credential reference, a structured-only grant and the operator-approved System One URL. Use separate endpoints, tokens and bindings for chat and decision calls.
+
+Bind decision:plan:DIGEST and tool:plan:DIGEST to their respective plans. DIGEST is lowercase SHA-256 of compact recursively key-sorted JSON encoded as UTF-8. The [signed integration test](../../crates/provider-contracts/tests/support/signed_tools.rs) demonstrates both grants, the private bindings and the [flow definition](../../crates/provider-contracts/tests/support/triage.json). Adding minimum_confidence_bps to the plan routes local results to review because there is no provider confidence. The flow binds choice and abstained together. The choice is empty on abstention and the raw answer is null. Reauthorize the updated plan with its new digest.

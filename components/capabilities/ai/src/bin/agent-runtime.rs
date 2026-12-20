@@ -10,17 +10,10 @@ struct Config {
     model_contract: String,
     policy: String,
     findings: Option<Vec<String>>,
-    review_amount: u64,
+    review: fastgentic_ai_capabilities::review::Review,
     max_tokens: u32,
     output_tokens: u32,
     max_tools: u8,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Invoice {
-    amount: u64,
-    duplicate: Option<bool>,
-    note: String,
 }
 use fastgentic_ai_capabilities::{Rejection, authorize_reply};
 async fn run(
@@ -31,14 +24,10 @@ async fn run(
     let cfg: Config = config(&ctx)?;
     let facts: Value =
         serde_json::from_slice(input).map_err(|_| failure(ErrorCode::InvalidInput))?;
-    let invoice: Invoice =
-        serde_json::from_value(facts.clone()).map_err(|_| failure(ErrorCode::InvalidInput))?;
-    if invoice.amount > 9_007_199_254_740_991
-        || facts.get("duplicate").is_none()
-        || invoice.note.len() > 512
-    {
-        return Err(failure(ErrorCode::InvalidInput));
-    }
+    let mandatory = cfg
+        .review
+        .required(&facts)
+        .ok_or_else(|| failure(ErrorCode::InvalidInput))?;
     if cfg.max_tools == 0
         || cfg.output_tokens == 0
         || cfg.output_tokens > 64
@@ -109,7 +98,6 @@ async fn run(
         }
         citations.push(json!({"id":hit["id"],"version":hit["version"]}));
     }
-    let mandatory = invoice.amount >= cfg.review_amount || invoice.duplicate != Some(false);
     let mut result = json!({"recommendation":if mandatory{"review"}else{&reply.decision},"mandatory_review":mandatory,
         "model":model["model"],"tokens":model["tokens"],"citations":citations,"tool":reply.tool});
     if let Some(finding) = reply.finding {

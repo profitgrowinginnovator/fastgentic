@@ -20,6 +20,8 @@ use std::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Binding {
+    #[serde(default)]
+    capability: Option<String>,
     schema_version: u32,
     actor: String,
     scope: Scope,
@@ -69,7 +71,7 @@ impl From<ChatReply> for Reply {
     }
 }
 fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
-    if ctx.capability != "model" || !ctx.scopes.iter().any(|value| value == "fs:model") {
+    if !ctx.scopes.iter().any(|value| value == "fs:model") {
         return Ok(rejected(ModelError::Denied).into());
     }
     if input.len() > 70 * 1024 {
@@ -99,7 +101,8 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     {
         return Err(ErrorCode::Incompatible);
     }
-    if binding.actor != ctx.actor
+    if binding.capability.as_deref().unwrap_or("model") != ctx.capability
+        || binding.actor != ctx.actor
         || binding.scope.tenant != ctx.tenant
         || !binding.profiles.contains(profile)
         || !ctx.scopes.contains(&format!("model:profile:{profile}"))

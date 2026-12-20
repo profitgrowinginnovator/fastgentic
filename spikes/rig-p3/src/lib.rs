@@ -3,6 +3,12 @@
 pub mod continuations;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod database;
+#[cfg(all(
+    feature = "http-tls",
+    feature = "decision-models",
+    not(target_arch = "wasm32")
+))]
+mod decisions;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]
 pub mod embeddings;
 #[cfg(all(feature = "http-tls", not(target_arch = "wasm32")))]

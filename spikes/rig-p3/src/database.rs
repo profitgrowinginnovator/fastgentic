@@ -283,7 +283,9 @@ impl Bindings<'_> {
         Assertion: Future<Output = Result<zeroize::Zeroizing<String>, Error>>,
     {
         use fastgentic_provider_contracts::model::StructuredReply;
-        if fastgentic_provider_contracts::identifier(&request.schema_binding).is_err()
+        if request.operation
+            != fastgentic_provider_contracts::model::StructuredOperation::Structured
+            || fastgentic_provider_contracts::identifier(&request.schema_binding).is_err()
             || request.schema_version != 1
             || request.prompt.is_empty()
             || request.prompt.len() > 65536

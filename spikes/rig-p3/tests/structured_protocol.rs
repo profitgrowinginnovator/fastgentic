@@ -80,6 +80,7 @@ async fn genuine_rig_openai_and_ollama_outputs_must_pass_fastgentic_schema() {
         };
         let url = match provider {
             Provider::OpenaiCompatible => format!("http://{address}/v1"),
+            Provider::Jev => unreachable!(),
             Provider::Ollama => format!("http://{address}"),
         };
         let endpoint = Endpoint::new(

@@ -1,0 +1,98 @@
+[package]
+name = "fastgentic-rig-p3-probe"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+rust-version = "1.97.1"
+
+[workspace]
+
+[lib]
+path = "../rig-p3/src/lib.rs"
+
+[[bin]]
+name = "rig-adapter"
+path = "../rig-p3/src/bin/rig-adapter.rs"
+required-features = ["http-tls"]
+
+[features]
+decision-models = ["dep:rig"]
+http-tls = ["decision-models", "rig-core/reqwest", "rig-core/rustls", "dep:rig-reqwest", "dep:bytes", "dep:jsonschema", "dep:futures-util"]
+signed-database = ["http-tls", "dep:fastgentic-kernel", "dep:tokio-util", "dep:rustls-pki-types", "fastgentic-value-secrets/signed-key-route"]
+
+[dependencies]
+rig = { version = "=0.47.2", default-features = false, features = ["typesafeai","agent","reqwest","rustls"], optional = true }
+rig-core = { version = "=0.47.2", default-features = false }
+fastgentic-provider-contracts = { path = "../../crates/provider-contracts" }
+rig-reqwest = { version = "=0.47.2", default-features = false, features = ["rustls"], optional = true }
+bytes = { version = "=1.12.2", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+fastgentic-kernel = { path = "../../crates/kernel", optional = true }
+tokio-util = { version = "=0.7.20", optional = true }
+rustls-pki-types = { version = "=1.16.0", optional = true }
+fastgentic-local-values = { path = "../../crates/local-values" }
+fastgentic-value-secrets = { path = "../../crates/value-secrets", features = ["native-sdk-tls"] }
+zeroize = "=1.9.2"
+getrandom = "=0.4.4"
+hex = "=0.4.3"
+tokio = { version = "=1.54.2", features = ["macros", "rt-multi-thread", "time", "net", "io-util", "sync", "signal", "process"] }
+jsonschema = { version = "=0.65.0", default-features = false, features = ["arbitrary-precision"], optional = true }
+futures-util = { version = "=0.3.34", default-features = false, features = ["std", "async-await"], optional = true }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "=1.1.6", features = ["fs", "process"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+fastgentic-contracts = { path = "../../crates/contracts" }
+hex = "=0.4.3"
+serde_json = "=1.0.157"
+rustls = { version = "=0.23.49", default-features = false, features = ["std", "ring", "tls12"] }
+base64 = "=0.23.1"
+ring = "=0.17.14"
+tempfile = "=3.27.0"
+
+[[test]]
+name = "continuation_protocol"
+path = "../rig-p3/tests/continuation_protocol.rs"
+
+[[test]]
+name = "database_protocol"
+path = "../rig-p3/tests/database_protocol.rs"
+
+[[test]]
+name = "database_vault_protocol"
+path = "../rig-p3/tests/database_vault_protocol.rs"
+
+[[test]]
+name = "deployment_cli"
+path = "../rig-p3/tests/deployment_cli.rs"
+
+[[test]]
+name = "discovery_protocol"
+path = "../rig-p3/tests/discovery_protocol.rs"
+
+[[test]]
+name = "embedding_protocol"
+path = "../rig-p3/tests/embedding_protocol.rs"
+
+[[test]]
+name = "live_ollama"
+path = "../rig-p3/tests/live_ollama.rs"
+
+[[test]]
+name = "native_protocol"
+path = "../rig-p3/tests/native_protocol.rs"
+
+[[test]]
+name = "stream_protocol"
+path = "../rig-p3/tests/stream_protocol.rs"
+
+[[test]]
+name = "structured_protocol"
+path = "../rig-p3/tests/structured_protocol.rs"
+
+[[test]]
+name = "tool_protocol"
+path = "../rig-p3/tests/tool_protocol.rs"

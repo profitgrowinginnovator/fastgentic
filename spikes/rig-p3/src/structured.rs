@@ -148,6 +148,15 @@ where
     {
         return StructuredReply::Rejected { code };
     }
+    if request.operation != fastgentic_provider_contracts::model::StructuredOperation::Structured {
+        #[cfg(feature = "decision-models")]
+        return crate::decisions::evaluate(profile, request, endpoint, schema, resolve, deadline)
+            .await;
+        #[cfg(not(feature = "decision-models"))]
+        return StructuredReply::Rejected {
+            code: ModelError::UnsupportedCapability,
+        };
+    }
     let completion = schema.completion(request);
     let attempted = Arc::new(AtomicBool::new(false));
     let response = completion_before_tracked(

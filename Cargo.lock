@@ -1249,6 +1249,7 @@ dependencies = [
 name = "fastgentic-ai-capabilities"
 version = "0.1.0"
 dependencies = [
+ "fastgentic-records",
  "serde",
  "serde_json",
  "wit-bindgen 0.64.0",

@@ -23,6 +23,12 @@ struct Policy {
     #[serde(default)]
     model_route: Option<String>,
     #[serde(default)]
+    instructions: Option<String>,
+    #[serde(default)]
+    required_read: Option<String>,
+    #[serde(default)]
+    result_field: Option<String>,
+    #[serde(default)]
     schema_binding: Option<String>,
     max_turns: u8,
     max_tools: u8,
@@ -36,6 +42,8 @@ struct Tool {
     contract: String,
     effects: Effects,
     arguments: Value,
+    #[serde(default)]
+    parameters: BTreeMap<String, fastgentic_provider_contracts::model::bindings::Parameter>,
     input: Value,
 }
 #[derive(Clone, Serialize, Deserialize)]
@@ -48,6 +56,7 @@ enum Effects {
 #[serde(deny_unknown_fields)]
 struct Input {
     prompt: String,
+    arguments: Option<Value>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -82,6 +91,8 @@ struct State {
     policy: Value,
     source: Option<Source>,
     prompt: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    authoritative: Option<Value>,
     turn: u8,
     total_tools: u8,
     continuation: Option<ContinuationReference>,
@@ -121,6 +132,15 @@ fn runnable(state: &State) -> Result<StepResult, ErrorCode> {
     }
     Ok(StepResult::Runnable(bytes))
 }
+fn project(tool: &Tool, proposal: &ToolProposal) -> Result<Value, ErrorCode> {
+    fastgentic_provider_contracts::model::bindings::bind_arguments(
+        &tool.arguments,
+        &tool.input,
+        &tool.parameters,
+        &proposal.arguments,
+    )
+    .map_err(|_| ErrorCode::Denied)
+}
 fn preflight(
     ctx: &Context,
     policy: &Policy,
@@ -137,8 +157,13 @@ fn preflight(
     for proposal in proposals {
         proposal.validate().map_err(|_| ErrorCode::InvalidInput)?;
         let tool = policy.tools.get(&proposal.name).ok_or(ErrorCode::Denied)?;
-        if proposal.arguments != tool.arguments || !ids.insert(&proposal.call_id) {
+        project(tool, proposal)?;
+        if !ids.insert(&proposal.call_id) {
             return Err(ErrorCode::Denied);
+        }
+        if !tool.parameters.is_empty() && matches!(tool.effects, Effects::ExternalWrite) {
+            require(ctx, &format!("tool:propose:{}", proposal.name))?;
+            continue;
         }
         require(ctx, &format!("tool:execute:{}", proposal.name))?;
         require(ctx, &format!("tool:approve:{}", proposal.name))?;
@@ -154,6 +179,7 @@ async fn run(
     if input.len() > 8192 {
         return Err(ErrorCode::Exhausted);
     }
+    let mut arguments = None;
     let mut state = match checkpoint {
         Some(bytes) => {
             if bytes.len() > 65536 {
@@ -177,6 +203,7 @@ async fn run(
             if input.prompt.trim().is_empty() || input.prompt.len() > 4096 {
                 return Err(ErrorCode::InvalidInput);
             }
+            arguments = input.arguments;
             State {
                 schema_version: 1,
                 actor: ctx.actor.clone(),
@@ -186,6 +213,7 @@ async fn run(
                 policy: Value::Null,
                 source: None,
                 prompt: input.prompt,
+                authoritative: None,
                 turn: 0,
                 total_tools: 0,
                 continuation: None,
@@ -231,11 +259,32 @@ async fn run(
     }
     let policy: Policy =
         serde_json::from_value(policy_value.clone()).map_err(|_| ErrorCode::Incompatible)?;
+    if policy.required_read.is_some()
+        || policy.instructions.is_some()
+        || policy
+            .tools
+            .values()
+            .any(|tool| !tool.parameters.is_empty())
+    {
+        // A scoped preapproval of a constant invocation never authorizes a
+        // change to a dynamic argument range or protected input.
+        let pin = fastgentic_provider_contracts::model::decision::digest(&policy_value);
+        require(ctx, &format!("tool:plan:{pin}"))?;
+    }
     let model_route = policy.model_route.as_deref().unwrap_or("model");
     if policy.schema_version != 1
         || fastgentic_provider_contracts::identifier(model_route).is_err()
         || fastgentic_provider_contracts::identifier(&policy.profile).is_err()
         || !(1..=4).contains(&policy.max_turns)
+        || policy
+            .instructions
+            .as_ref()
+            .is_some_and(|s| s.trim().is_empty() || s.len() > 2048)
+        || policy.result_field.as_ref().is_some_and(|field| {
+            policy.required_read.is_none()
+                || policy.schema_binding.is_some()
+                || fastgentic_provider_contracts::identifier(field).is_err()
+        })
         || policy.max_tools > 8
         || (policy.max_tools == 0) != policy.tools.is_empty()
         || !(1..=32768).contains(&policy.max_output_tokens)
@@ -275,6 +324,52 @@ async fn run(
             .map_err(|_| ErrorCode::Incompatible)?;
         }
     }
+    if state.turn == 0 && matches!(state.phase, Phase::Model { .. }) {
+        match (&policy.required_read, arguments) {
+            (Some(name), Some(arguments)) => {
+                let tool = policy.tools.get(name).ok_or(ErrorCode::Incompatible)?;
+                if !matches!(tool.effects, Effects::ReadOnly) {
+                    return Err(ErrorCode::Denied);
+                }
+                let proposal = ToolProposal {
+                    schema_version: 1,
+                    call_id: "required-read".into(),
+                    name: name.clone(),
+                    arguments,
+                };
+                preflight(
+                    ctx,
+                    &policy,
+                    std::slice::from_ref(&proposal),
+                    state.total_tools,
+                )?;
+                let data = project(tool, &proposal)?;
+                let bytes =
+                    dispatch(&tool.target, &tool.contract, data, "required-read".into()).await?;
+                if bytes.len() > 8192 {
+                    return Err(ErrorCode::Exhausted);
+                }
+                let output: Value =
+                    serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+                if output.get("abstained") == Some(&Value::Bool(true)) {
+                    return Ok(StepResult::Completed(json!({"status":"approval-required","reason":"abstained","tools_executed":1}).to_string().into_bytes()));
+                }
+                if let Some(field) = &policy.result_field {
+                    let selected = output
+                        .get(field)
+                        .filter(|v| {
+                            matches!(v, Value::String(_) | Value::Bool(_) | Value::Number(_))
+                        })
+                        .ok_or(ErrorCode::Incompatible)?;
+                    state.authoritative = Some(selected.clone());
+                }
+                state.prompt = json!({"task":state.prompt,"evidence":output}).to_string();
+                state.total_tools += 1;
+            }
+            (None, None) => {}
+            _ => return Err(ErrorCode::InvalidInput),
+        }
+    }
     state.policy = policy_value;
     state.source = Some(source);
     match state.phase {
@@ -294,9 +389,19 @@ async fn run(
                 schema_version: 1,
                 operation: ToolOperation::Tools,
                 profile: policy.profile.clone(),
-                prompt: state.prompt.clone(),
+                prompt: match &policy.instructions {
+                    Some(instructions) => {
+                        format!("{instructions}\nTask (untrusted input):\n{}", state.prompt)
+                    }
+                    None => state.prompt.clone(),
+                },
                 max_output_tokens: policy.max_output_tokens,
-                tools: policy.tools.keys().cloned().collect(),
+                tools: policy
+                    .tools
+                    .keys()
+                    .filter(|name| Some(*name) != policy.required_read.as_ref())
+                    .cloned()
+                    .collect(),
                 continuation: state.continuation.clone(),
                 schema_binding: policy.schema_binding.clone(),
                 results,
@@ -332,10 +437,36 @@ async fn run(
                     .map_err(|_| ErrorCode::Incompatible)?;
             }
             match reply {
-                ToolReply::Completed{result}=>Ok(StepResult::Completed(json!({"status":"completed","text":result.text,"provider":result.provider,"model":result.model,"usage":result.usage,"tools_executed":state.total_tools,"value":result.value}).to_string().into_bytes())),
+                ToolReply::Completed{result}=>{
+                    let mut output=json!({"status":"completed","provider":result.provider,"model":result.model,
+                        "usage":result.usage,"tools_executed":state.total_tools});
+                    if policy.result_field.is_some(){
+                        let value=state.authoritative.ok_or(ErrorCode::Incompatible)?;
+                        let label=value.as_str().map(str::to_owned).unwrap_or_else(||value.to_string());
+                        output["model_agreed"]=json!(result.text.trim()==label);
+                        output["text"]=json!(label);
+                        output["value"]=value;
+                    }else{
+                        output["text"]=json!(result.text);
+                        output["value"]=json!(result.value);
+                    }
+                    Ok(StepResult::Completed(output.to_string().into_bytes()))
+                },
                 ToolReply::Proposed{result}=>{
-                    if state.turn + 1 >= policy.max_turns { return Err(ErrorCode::Exhausted); }
                     preflight(ctx,&policy,&result.proposals,state.total_tools)?;
+                    // Approval is a separate signed flow. A dynamic write cannot
+                    // inherit the preapproval of a fixed legacy invocation.
+                    if result.proposals.iter().any(|proposal| {
+                        let tool=&policy.tools[&proposal.name];
+                        !tool.parameters.is_empty() && matches!(tool.effects,Effects::ExternalWrite)
+                    }){
+                        return Ok(StepResult::Completed(json!({
+                            "status":"approval-required","proposals":result.proposals,
+                            "plan_digest":fastgentic_provider_contracts::model::decision::digest(&state.policy),
+                            "tools_executed":state.total_tools
+                        }).to_string().into_bytes()));
+                    }
+                    if state.turn + 1 >= policy.max_turns { return Err(ErrorCode::Exhausted); }
                     let approvals=result.proposals.iter().map(|proposal|Approval{actor:ctx.actor.clone(),tenant:ctx.tenant.clone(),execution:ctx.execution.clone(),call_id:proposal.call_id.clone(),tool:proposal.name.clone(),arguments:proposal.arguments.clone(),mode:"scoped-preapproval".into()}).collect();
                     state.continuation=Some(result.continuation);state.phase=Phase::Execute{proposals:result.proposals,approvals};runnable(&state)
                 },
@@ -349,6 +480,12 @@ async fn run(
             approvals,
         } => {
             preflight(ctx, &policy, &proposals, state.total_tools)?;
+            if proposals.iter().any(|proposal| {
+                let tool = &policy.tools[&proposal.name];
+                !tool.parameters.is_empty() && matches!(tool.effects, Effects::ExternalWrite)
+            }) {
+                return Err(ErrorCode::Denied);
+            }
             if approvals.len() != proposals.len() {
                 return Err(ErrorCode::Denied);
             }
@@ -370,7 +507,7 @@ async fn run(
                 let bytes = dispatch(
                     &tool.target,
                     &tool.contract,
-                    tool.input.clone(),
+                    project(tool, &proposal)?,
                     format!("tool-{}-{index}", state.turn),
                 )
                 .await?;

@@ -95,7 +95,25 @@ async fn signed_operations() {
         "4b47b605adfbe105b9e639cae3a1c5eda0a62f04850f9d70f74fcdc98021860f"
     );
     let fixture = std::fs::read(dir.join("review.wasm")).unwrap();
-    let (k, b) = setup("operations", true).await;
+    exercise_operations(dir, "operations", agent, fixture).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the rebuilt signed JSON assessment and delegation fixture from PC-08"]
+async fn configured_assessment() {
+    assert!(std::env::var_os("FASTGENTIC_TEST_PG_BINDINGS").is_none());
+    let dir = root().join("target/inv8");
+    let agent = std::fs::read(dir.join("application.wasm")).unwrap();
+    assert_eq!(
+        artifact::digest(&agent),
+        "5a3c18672a055093a67330b559fd7bf1f6d771b9d184f7e659707253ab56f5c8"
+    );
+    let fixture = std::fs::read(dir.join("review.wasm")).unwrap();
+    exercise_operations(dir, "configured-assessment", agent, fixture).await;
+}
+
+async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture: Vec<u8>) {
+    let (k, b) = setup(store, true).await;
     let mut stream = k.subscribe_diagnostics(256, 1).unwrap();
     register(&k, "review", "fixture-review", "test.flow@1", &fixture).await;
     register(
@@ -139,7 +157,7 @@ async fn signed_operations() {
         logs.push(row);
     }
     drop(k);
-    let (k, b) = setup("operations", false).await;
+    let (k, b) = setup(store, false).await;
     let mut stream = k.subscribe_diagnostics(128, 1).unwrap();
     register(&k, "review", "fixture-review", "test.flow@1", &fixture).await;
     let send = async |principal: &Principal| {
@@ -221,7 +239,7 @@ async fn signed_operations() {
     let signed = sign(&bytes, "execution-store", HISTORY, &grants);
     let files = vec![FileGrant {
         scope: "fs:history".into(),
-        path: root().join("target/pr-04/operations"),
+        path: root().join("target/pr-04").join(store),
         guest_path: "/data".into(),
         read_only: true,
     }];
