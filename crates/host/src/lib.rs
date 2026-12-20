@@ -29,6 +29,8 @@ use tokio_util::sync::CancellationToken;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Deployment {
+    #[serde(default)]
+    authorization_required: bool,
     trust_roots: BTreeMap<String, Root>,
     identities: BTreeMap<String, Identity>,
     routes: BTreeMap<String, Route>,
@@ -135,6 +137,7 @@ pub struct PublicCapability {
 /// The operation contains only request data. Identity, artifact and execution
 /// authorization remain inside [`ResidentHost`] and are rechecked for every
 /// call, including resume and durable-store access.
+#[derive(serde::Serialize)]
 pub enum HostOperation {
     RecordPage {
         route: String,
@@ -191,6 +194,35 @@ pub enum HostOperation {
     },
 }
 
+fn operation_name(operation: &HostOperation) -> &'static str {
+    match operation {
+        HostOperation::Run { .. } => "invoke",
+        HostOperation::RecordPage { .. } => "record-page",
+        HostOperation::Resume { .. } => "resume",
+        HostOperation::Status { .. } => "status",
+        HostOperation::Presentation { .. } => "presentation",
+        HostOperation::PresentationAction(_) => "presentation-action",
+        HostOperation::PresentationActions { .. } => "presentation-actions",
+        HostOperation::Conversation(_) => "conversation",
+        HostOperation::ConversationMessage(_) => "conversation-message",
+        HostOperation::ConversationTurn { .. } => "conversation-turn",
+        HostOperation::ExecutionState { .. } => "execution-state",
+        HostOperation::ExecutionTransitions { .. } => "execution-transitions",
+        HostOperation::Deliver { .. } => "deliver",
+        HostOperation::Cancel { .. } => "cancel",
+    }
+}
+
+pub fn gateway_access(operation: &HostOperation) -> (&'static str, &str) {
+    let target = match operation {
+        HostOperation::Run { route, .. }
+        | HostOperation::RecordPage { route, .. }
+        | HostOperation::ConversationTurn { route, .. } => route.as_str(),
+        _ => "execution",
+    };
+    (operation_name(operation), target)
+}
+
 /// A loaded deployment whose verified components and Wasmtime engine live for
 /// the lifetime of the service. Cloning the underlying kernel is unnecessary:
 /// callers can share this value behind an `Arc` and dispatch concurrently.
@@ -237,18 +269,27 @@ impl ResidentHost {
     /// Load and verify a deployment once, retaining its Wasmtime engine and
     /// compiled components for subsequent requests.
     pub async fn load(path: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, None, false).await
+        Self::load_deployment(path, None, false, None).await
     }
 
     /// Load a frozen deployment copy while resolving the registry from its original directory.
     pub async fn load_relocated(path: &Path, registry_base: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, Some(registry_base), false).await
+        Self::load_deployment(path, Some(registry_base), false, None).await
+    }
+
+    pub async fn load_governed(
+        path: &Path,
+        registry_base: Option<&Path>,
+        access: std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>,
+    ) -> Result<Self, String> {
+        Self::load_deployment(path, registry_base, false, Some(access)).await
     }
 
     async fn load_deployment(
         path: &Path,
         registry_base: Option<&Path>,
         application_validation: bool,
+        access: Option<std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>>,
     ) -> Result<Self, String> {
         let mut deployment: Deployment =
             serde_json::from_slice(&read(path, 1_048_576)?).map_err(|_| "invalid deployment")?;
@@ -304,6 +345,22 @@ impl ResidentHost {
             deployment.infrastructure_fuel.clone(),
         )
         .map_err(|e| format!("engine initialization failed: {e}"))?;
+        if deployment.authorization_required && access.is_none() {
+            return Err("authorization profile required".into());
+        }
+        let kernel = if let Some(policy) = access {
+            let mut subjects = BTreeSet::new();
+            if deployment
+                .identities
+                .values()
+                .any(|i| i.actor == "@registry" || !subjects.insert((&i.tenant, &i.actor)))
+            {
+                return Err("ambiguous policy principal".into());
+            }
+            kernel.governed(policy)
+        } else {
+            kernel
+        };
         // One bounded channel per host. A blocked collector cannot hold up dispatch.
         if let Ok(rate) = std::env::var("FASTGENTIC_DIAGNOSTICS_EVERY")
             && let Ok(every) = rate.parse::<u32>()
@@ -427,7 +484,7 @@ impl ResidentHost {
         expected_revision: u64,
         candidate: &[u8],
     ) -> Result<u64, String> {
-        let validator = Self::load_deployment(deployment, None, true).await?;
+        let validator = Self::load_deployment(deployment, None, true, None).await?;
         let registry = validator
             .application_registry
             .as_ref()
@@ -478,6 +535,21 @@ impl ResidentHost {
         (principal, actor_expiry): (Principal, Option<tokio::time::Instant>),
         operation: HostOperation,
     ) -> Result<Vec<u8>, String> {
+        let (op, target) = gateway_access(&operation);
+        if self.kernel.has_access_policy() {
+            let payload = serde_json::to_vec(&operation).map_err(|_| "operation denied")?;
+            self.kernel
+                .authorize(
+                    &principal.tenant,
+                    &principal.actor,
+                    &format!("gateway:{op}"),
+                    target,
+                    "",
+                    "",
+                    &payload,
+                )
+                .map_err(|_| "operation denied")?;
+        }
         self.refresh_applications().await;
         let store_config = if self.deployment.execution_stores.is_empty() {
             self.deployment.execution_store.as_ref()
@@ -598,22 +670,7 @@ impl ResidentHost {
         let binding = self
             .request_binding(bearer, identity_hint, Some(&operation))
             .await?;
-        let action = match &operation {
-            HostOperation::Run { .. } => "invoke",
-            HostOperation::RecordPage { .. } => "record-page",
-            HostOperation::Resume { .. } => "resume",
-            HostOperation::Status { .. } => "status",
-            HostOperation::Presentation { .. } => "presentation",
-            HostOperation::PresentationAction(_) => "presentation-action",
-            HostOperation::PresentationActions { .. } => "presentation-actions",
-            HostOperation::Conversation(_) => "conversation",
-            HostOperation::ConversationMessage(_) => "conversation-message",
-            HostOperation::ConversationTurn { .. } => "conversation-turn",
-            HostOperation::ExecutionState { .. } => "execution-state",
-            HostOperation::ExecutionTransitions { .. } => "execution-transitions",
-            HostOperation::Deliver { .. } => "deliver",
-            HostOperation::Cancel { .. } => "cancel",
-        };
+        let action = operation_name(&operation);
         let dispatch = async {
             let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
             admit(binding.name)?;
@@ -647,6 +704,9 @@ impl ResidentHost {
             if !actor.0.scopes.contains("platform:metrics") {
                 return Err("metrics denied".into());
             }
+            self.kernel
+                .check_access(&actor.0, "metrics", "platform")
+                .map_err(|_| "metrics denied")?;
             let metrics = self.runtime_metrics().await;
             if [actor.1, binding.expiry]
                 .into_iter()
@@ -708,6 +768,9 @@ impl ResidentHost {
         (principal, grant_expiry): (Principal, Option<tokio::time::Instant>),
         public: &BTreeMap<String, PublicCapability>,
     ) -> Result<BTreeSet<String>, String> {
+        self.kernel
+            .check_access(&principal, "catalogue", "platform")
+            .map_err(|_| "discovery denied")?;
         if !self.deployment.execution_stores.is_empty()
             && !self
                 .deployment
@@ -1711,6 +1774,7 @@ mod tests {
         ResidentHost {
             verifier: None,
             deployment: Deployment {
+                authorization_required: false,
                 trust_roots: BTreeMap::new(),
                 identities: BTreeMap::from([("user".into(), identity)]),
                 routes: BTreeMap::new(),

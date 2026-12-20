@@ -146,7 +146,9 @@ impl Journal {
         identity: &str,
         after: i64,
     ) -> Result<Vec<(i64, String, String, String)>> {
-        let actor = self.authorize(host, identity, "inspect").await?;
+        let actor = self
+            .authorize(host, identity, "inspect", &after.to_be_bytes())
+            .await?;
         let mut q = self.db.prepare(
             "SELECT a.seq, d.id, d.pin, d.reason
              FROM audit a JOIN deliveries d USING(id)
@@ -173,7 +175,9 @@ impl Journal {
     }
     /// Retain the exact subscriber, execution key and all effect receipts.
     pub async fn replay(&mut self, host: &ResidentHost, identity: &str, id: &str) -> Result<()> {
-        let actor = self.authorize(host, identity, "replay").await?;
+        let actor = self
+            .authorize(host, identity, "replay", id.as_bytes())
+            .await?;
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -192,7 +196,9 @@ impl Journal {
         identity: &str,
         after: i64,
     ) -> Result<Vec<(i64, String)>> {
-        let actor = self.authorize(host, identity, "inspect").await?;
+        let actor = self
+            .authorize(host, identity, "inspect", &after.to_be_bytes())
+            .await?;
         let mut q=self.db.prepare("SELECT e.seq,e.id FROM emissions e JOIN deliveries d USING(id) WHERE d.name=? AND e.seq>? ORDER BY e.seq LIMIT 32")?;
         let rows = q
             .query_map(params![self.name, after], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -215,10 +221,22 @@ impl Journal {
         origin: &str,
         id: &str,
     ) -> Result<Admission> {
-        let actor = self.authorize(host, identity, "forward").await?;
-        host.authorize_event(identity, &self.tenant, &format!("events:inspect:{origin}"))
-            .await
-            .map_err(|_| Error::Denied)?;
+        let actor = self
+            .authorize(
+                host,
+                identity,
+                "forward",
+                &serde_json::to_vec(&(origin, id))?,
+            )
+            .await?;
+        host.authorize_event_data(
+            identity,
+            &self.tenant,
+            &format!("events:inspect:{origin}"),
+            id.as_bytes(),
+        )
+        .await
+        .map_err(|_| Error::Denied)?;
         let (pin, p) = self.active()?;
         if p.emitter != actor
             || p.source != format!("urn:fastgentic:{origin}")
@@ -234,7 +252,9 @@ impl Journal {
         self.stage(&pin, &p, data.as_bytes(), None, &actor)
     }
     pub async fn emission(&self, host: &ResidentHost, identity: &str, id: &str) -> Result<Event> {
-        let actor = self.authorize(host, identity, "inspect").await?;
+        let actor = self
+            .authorize(host, identity, "inspect", id.as_bytes())
+            .await?;
         let data: String = self.db.query_row(
             "SELECT e.event FROM emissions e JOIN deliveries d USING(id) WHERE name=? AND id=?",
             params![self.name, id],

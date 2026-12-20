@@ -148,7 +148,10 @@ struct Inner {
     infrastructure_fuel: BTreeMap<String, u64>,
 }
 #[derive(Clone)]
-pub struct Kernel(Arc<Inner>);
+pub struct Kernel(
+    Arc<Inner>,
+    pub(crate) Option<Arc<dyn crate::access::AccessPolicy>>,
+);
 struct State {
     journal: Option<crate::execution::Journal>,
     kernel: Kernel,
@@ -267,17 +270,24 @@ impl Kernel {
             .wasm_component_model_async(true)
             .wasm_component_model_threading(true)
             .consume_fuel(true);
-        Ok(Self(Arc::new(Inner {
-            engine: Engine::new(&config)?,
-            roots: RwLock::new(roots),
-            routes: RwLock::new(BTreeMap::new()),
-            versions: RwLock::new(BTreeMap::new()),
-            compiled: prepared::CodeCache::default(),
-            diagnostics: telemetry::Diagnostics::default(),
-            resources,
-            limits,
-            infrastructure_fuel,
-        })))
+        Ok(Self(
+            Arc::new(Inner {
+                engine: Engine::new(&config)?,
+                roots: RwLock::new(roots),
+                routes: RwLock::new(BTreeMap::new()),
+                versions: RwLock::new(BTreeMap::new()),
+                compiled: prepared::CodeCache::default(),
+                diagnostics: telemetry::Diagnostics::default(),
+                resources,
+                limits,
+                infrastructure_fuel,
+            }),
+            None,
+        ))
+    }
+    pub fn governed(mut self, policy: Arc<dyn crate::access::AccessPolicy>) -> Self {
+        self.1 = Some(policy);
+        self
     }
     pub(crate) fn execution_lease_ms(&self) -> u64 {
         (self.0.limits.timeout.as_millis() as u64 * 3).clamp(1000, 300_000)
@@ -333,6 +343,16 @@ impl Kernel {
         if entry.manifest.valid_until_unix_ms <= now {
             return Err(LoadError::Manifest);
         }
+        self.authorize(
+            &entry.manifest.tenant,
+            "@registry",
+            "deploy",
+            &route,
+            &digest,
+            "",
+            &[],
+        )
+        .map_err(|_| LoadError::Manifest)?;
         if entry.files.is_none() && entry.transport.is_none() {
             versions.insert(entry.version_key(), entry.clone());
         }
@@ -510,6 +530,16 @@ impl Kernel {
         }
         let mut selected = BTreeMap::new();
         for (route, baseline, digest) in changes {
+            self.authorize(
+                &baseline.tenant,
+                "@registry",
+                "deploy",
+                route,
+                digest,
+                "",
+                &[],
+            )
+            .map_err(|_| LoadError::Manifest)?;
             if self.0.resources.is_infrastructure(route) {
                 return Err(LoadError::Manifest);
             }
@@ -581,6 +611,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Incompatible);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "discover",
+            route,
+            &entry.manifest.sha256,
+            "",
+            &[],
+        )?;
         Ok(entry.manifest)
     }
     pub async fn export_pinned_definition(
@@ -666,6 +705,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         let redacted = !entry.manifest.max_grants.is_subset(&principal.scopes)
             && record.output_json.take().is_some();
@@ -726,6 +774,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         if !entry.manifest.max_grants.is_subset(&principal.scopes) {
             return Err(ErrorCode::Denied);
@@ -778,6 +835,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         let definition = self
             .export_entry_definition(principal.clone(), entry)
@@ -808,6 +874,15 @@ impl Kernel {
         else {
             return Err(ErrorCode::Incompatible);
         };
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         let definition = self
             .export_entry_definition(principal.clone(), entry)
@@ -820,6 +895,15 @@ impl Kernel {
         principal: Principal,
         entry: Entry,
     ) -> Result<Vec<u8>, ErrorCode> {
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "export",
+            &entry.route,
+            &entry.manifest.sha256,
+            "",
+            &[],
+        )?;
         let _slot = self
             .0
             .resources
@@ -1089,6 +1173,15 @@ impl Kernel {
                         .acquire_owned()
                         .await
                         .map_err(|_| ErrorCode::Unavailable)?;
+                    self.authorize(
+                        &context.tenant,
+                        &context.actor,
+                        if depth == 0 { "invoke" } else { "effect" },
+                        &route,
+                        &entry.manifest.sha256,
+                        &context.execution,
+                        &input,
+                    )?;
                     let (mut store, instance) = self
                         .instantiate(
                             &entry,
@@ -1282,10 +1375,47 @@ impl Kernel {
                         if callee.files.is_some() && journal.is_none() {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
-                        let pin = (callee.files.is_none() && callee.transport.is_none())
-                            .then_some((callee.manifest.sha256, None));
                         let child = kernel.clone();
                         let mut task = tokio::spawn(async move {
+                            // Run the policy engine on the executor stack, outside the guest fiber.
+                            if child
+                                .authorize(
+                                    &context.tenant,
+                                    &context.actor,
+                                    "effect",
+                                    &target,
+                                    &callee.manifest.sha256,
+                                    &context.execution,
+                                    &input,
+                                )
+                                .is_err()
+                            {
+                                return StepResult::failed(ErrorCode::Denied);
+                            }
+                            // Check before the journal can return an already completed effect.
+                            let binding = serde_json::to_vec(&(
+                                &effect,
+                                &contract,
+                                &callee.manifest.sha256,
+                                crate::artifact::digest(&input),
+                            ))
+                            .expect("strings");
+                            if child
+                                .authorize(
+                                    &context.tenant,
+                                    &context.actor,
+                                    "dispatch",
+                                    &target,
+                                    &origin.manifest.sha256,
+                                    &context.execution,
+                                    &binding,
+                                )
+                                .is_err()
+                            {
+                                return StepResult::failed(ErrorCode::Denied);
+                            }
+                            let pin = (callee.files.is_none() && callee.transport.is_none())
+                                .then_some((callee.manifest.sha256, None));
                             let action = child.call(
                                 context,
                                 depth + 1,

@@ -127,6 +127,16 @@ impl Journal {
         let key = serde_json::to_vec(&(&self.id, &self.namespace, self.attempt, effect))
             .map_err(|_| ErrorCode::Internal)?;
         let id = format!("child-{}", crate::artifact::digest(&key));
+        kernel.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "delegate",
+            &target,
+            origin_digest,
+            &id,
+            &serde_json::to_vec(&(&manifest.sha256, &grants, crate::artifact::digest(&input)))
+                .map_err(|_| ErrorCode::Internal)?,
+        )?;
         let execution = fastgentic_contracts::execution::NewExecution {
             state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
             trace_id: context.trace,
@@ -333,6 +343,15 @@ impl Kernel {
         policy_ref: String,
         manifest: crate::artifact::Manifest,
     ) -> Result<Execution, ErrorCode> {
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "create",
+            &route,
+            &manifest.sha256,
+            &id,
+            input_json.as_bytes(),
+        )?;
         let new = fastgentic_contracts::execution::NewExecution {
             state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
             trace_id: id.clone(),
@@ -370,6 +389,15 @@ impl Kernel {
         let (anchor, definition) = self
             .export_execution_definition(binding, principal.clone(), conversation)
             .await?;
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "turn",
+            route,
+            &anchor.application_digest,
+            &id,
+            input_json.as_bytes(),
+        )?;
         let definition: serde_json::Value =
             serde_json::from_slice(&definition).map_err(|_| ErrorCode::Incompatible)?;
         if anchor.parent.is_some()
@@ -442,6 +470,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            id,
+            &[],
+        )?;
         Ok(record)
     }
 
@@ -467,6 +504,15 @@ impl Kernel {
         expected_revision: Option<u64>,
     ) -> Result<Execution, ErrorCode> {
         let record = self.execution_status(binding, &principal, &id).await?;
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "resume",
+            &record.route,
+            &record.application_digest,
+            &id,
+            record.next_input_json.as_bytes(),
+        )?;
         if expected_revision.is_some_and(|revision| revision != record.revision) {
             return Err(ErrorCode::InvalidInput);
         }
@@ -584,6 +630,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "cancel",
+            &record.route,
+            &record.application_digest,
+            &id,
+            &serde_json::to_vec(&&revision).map_err(|_| ErrorCode::Internal)?,
+        )?;
         execution(
             self.store_request(
                 binding,
@@ -616,6 +671,20 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        let record = execution(
+            self.store_request(binding, &Request::Get { id: id.clone() })
+                .await?,
+        )?;
+        self.authorize(
+            &producer.tenant,
+            &producer.actor,
+            "deliver",
+            &record.route,
+            &record.application_digest,
+            &id,
+            &serde_json::to_vec(&(&revision, &subscription, &event_id, &payload_json))
+                .map_err(|_| ErrorCode::Internal)?,
+        )?;
         execution(
             self.store_request(
                 binding,

@@ -329,3 +329,71 @@ fn live_kernel_lease_holds_order_without_spending_attempts() {
     .unwrap();
     assert_eq!(j.claim(now().unwrap()).unwrap().unwrap().id, second);
 }
+
+#[tokio::test]
+async fn active_policy_controls_emission_and_replay() {
+    use fastgentic_policy::{Engine, signing_message};
+    let dir = tempfile::tempdir().unwrap();
+    let mut journal = open(&dir.path().join("events"));
+    install(&mut journal, &plan()).unwrap();
+    let path = dir.path().join("deployment.json");
+    std::fs::write(&path,json!({"trust_roots":{},"routes":{},"authorization_required":true,
+      "identities":{"actor":{"tenant":"t","actor":"supplier","scopes":["events:emit:stock","events:replay:stock"]}}
+    }).to_string()).unwrap();
+    let mut secret = [0; 32];
+    getrandom::fill(&mut secret).unwrap();
+    let signing = SigningKey::from_bytes(&secret);
+    let profile = |revision: u64, allowed: bool| {
+        let document=json!({"schema":1,"revision":revision,"expires":4102444800u64,
+          "actors":[{"id":"supplier","tenant":"t","kind":"service","roles":["publish"]}],
+          "resources":(["events:emit:stock","events:replay:stock"]).map(|target|json!({"operation":"event","tenant":"t","target":target,"class":"stock","owner":"supplier"})),
+          "policies":[if allowed{"permit(principal, action, resource);"}else{"forbid(principal, action, resource);"}]
+        }).to_string();
+        let signature = hex::encode(signing.sign(&signing_message(&document)).to_bytes());
+        json!({"document":document,"signature":signature})
+            .to_string()
+            .into_bytes()
+    };
+    let engine = std::sync::Arc::new(
+        Engine::new(
+            &hex::encode(signing.verifying_key().to_bytes()),
+            1,
+            &profile(1, false),
+            |_| true,
+        )
+        .unwrap(),
+    );
+    let host = ResidentHost::load_governed(&path, None, engine.clone())
+        .await
+        .unwrap();
+    let data = event(34, "one").to_string();
+    assert!(matches!(
+        journal.emit(&host, "actor", data.as_bytes(), None).await,
+        Err(Error::Denied)
+    ));
+    assert!(!journal.transfer_local().unwrap());
+    engine.activate(&profile(2, true)).unwrap();
+    journal
+        .emit(&host, "actor", data.as_bytes(), None)
+        .await
+        .unwrap();
+    assert!(journal.transfer_local().unwrap());
+    let id: String = journal
+        .db
+        .query_row("SELECT id FROM deliveries", [], |r| r.get(0))
+        .unwrap();
+    journal
+        .db
+        .execute(
+            "UPDATE deliveries SET state='dead',reason='unavailable'",
+            [],
+        )
+        .unwrap();
+    engine.activate(&profile(3, false)).unwrap();
+    assert!(matches!(
+        journal.replay(&host, "actor", &id).await,
+        Err(Error::Denied)
+    ));
+    engine.activate(&profile(4, true)).unwrap();
+    journal.replay(&host, "actor", &id).await.unwrap();
+}

@@ -14,6 +14,7 @@ use std::{
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Profile {
+    authorization: Option<fastgentic_policy::Profile>,
     tenant: String,
     subscription: String,
     public_key: String,
@@ -97,9 +98,18 @@ async fn main() -> Result<()> {
     let key = VerifyingKey::from_bytes(&key.try_into().map_err(|_| Error::Invalid)?)
         .map_err(|_| Error::Invalid)?;
     let mut journal = Journal::open(&config.database, &config.tenant, &config.subscription, key)?;
-    let host = ResidentHost::load(&config.deployment)
+    let governed = config.authorization.is_some();
+    let host = if let Some(profile) = config.authorization {
+        ResidentHost::load_governed(
+            &config.deployment,
+            None,
+            profile.open().map_err(|_| Error::Denied)?,
+        )
         .await
-        .map_err(|_| Error::Denied)?;
+    } else {
+        ResidentHost::load(&config.deployment).await
+    }
+    .map_err(|_| Error::Denied)?;
     let identity = &config.identity;
     #[cfg(feature = "jetstream")]
     let broker = if let Some(c) = config.broker {
@@ -120,12 +130,55 @@ async fn main() -> Result<()> {
         None
     };
     for command in commands {
+        if governed {
+            let operation = match &command {
+                Command::Install { .. } | Command::Webhook { .. } => "",
+                Command::Transfer {} => "transfer",
+                Command::Step {} => "step",
+                #[cfg(feature = "jetstream")]
+                Command::Publish {} => "publish",
+                #[cfg(feature = "jetstream")]
+                Command::Receive {} => "receive",
+                _ => "",
+            };
+            if !operation.is_empty() {
+                host.authorize_event(
+                    identity,
+                    &config.tenant,
+                    &format!("events:{operation}:{}", config.subscription),
+                )
+                .await
+                .map_err(|_| Error::Denied)?;
+            }
+        }
         let result = match command {
             Command::Install { body, signature } => {
-                json!(journal.install(&read(&body, 16384)?, &read(&signature, 64)?)?)
+                let data = read(&body, 16384)?;
+                if governed {
+                    host.authorize_event_data(
+                        identity,
+                        &config.tenant,
+                        &format!("events:install:{}", config.subscription),
+                        &data,
+                    )
+                    .await
+                    .map_err(|_| Error::Denied)?;
+                }
+                json!(journal.install(&data, &read(&signature, 64)?)?)
             }
             Command::Webhook { body, signature } => {
-                json!(journal.webhook(&read(&body, 12000)?, &read(&signature, 64)?)?)
+                let data = read(&body, 12000)?;
+                if governed {
+                    host.authorize_event_data(
+                        identity,
+                        &config.tenant,
+                        &format!("events:webhook:{}", config.subscription),
+                        &data,
+                    )
+                    .await
+                    .map_err(|_| Error::Denied)?;
+                }
+                json!(journal.webhook(&data, &read(&signature, 64)?)?)
             }
             Command::Emit { body, due_ms } => json!(
                 journal

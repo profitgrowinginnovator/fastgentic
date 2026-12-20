@@ -90,3 +90,12 @@ The HTTP bearer interface stays unchanged. Verified issuer, client and subject m
 one deployment identity. Tenant, required membership, current grants and expiration
 remain mandatory. Only humans can use interactive turn, presentation and delivery
 operations under this profile. Scope claims never add host permissions.
+
+## Scoped authorization
+
+The [signed authorization profile](docs/operations/authorization.md) narrows
+authenticated grants through a native [decision interface](crates/kernel/src/access.rs).
+Policy schema 1 binds the tenant, actor, operation, target, component digest,
+execution and input digest. Verified approvals cover this request and a single
+policy digest. Current authorization is applied before effect replay and execution.
+The [trust decision](docs/adr/0055-authorization.md) describes compatibility.

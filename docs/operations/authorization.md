@@ -1,0 +1,104 @@
+# Authorizing a resident deployment
+
+Use the same signed envelope for the gateway and event operator. Keep the
+policy signer outside the runtime. Provision a separate approval key for
+each authorized human. Store the trusted public key and minimum revision in
+the protected operator configuration. Never take these from request headers.
+
+## Prepare a profile
+
+Start with a minimal policy that permits one human to inspect metrics.
+Replace the example expiry with a short deployment lifetime in Unix seconds.
+
+```json
+{
+  "schema": 1,
+  "revision": 1,
+  "expires": 1893456000,
+  "actors": [
+    {"tenant":"north","id":"reader","kind":"human","roles":["operations"]}
+  ],
+  "resources": [
+    {"tenant":"north","operation":"metrics","target":"platform",
+     "owner":"reader","class":"operations"}
+  ],
+  "policies": [
+    "permit(principal, action, resource) when { principal.roles.contains(resource.class) && principal.tenant == resource.tenant };"
+  ]
+}
+```
+
+This deliberately cannot deploy routes. Provision a service actor named
+`@registry` and an explicit `deploy` resource per route before loading
+components. Require the approved component SHA-256 in each resource's
+`application` field. Deployment actors still need the underlying scopes.
+An OIDC deployment also needs `authenticate` with target `human`, `service`
+or `agent` matching the verified kind. A delegated agent names a human in
+`delegator`. Each actor ID must be unique within a tenant.
+
+1. Serialize the document once. Sign the bytes returned by
+   `fastgentic_policy::signing_message` over that exact UTF-8 string with
+   the policy key. The prefix is `fastgentic.policy.v1` followed by one zero byte.
+   Construct an envelope with the unmodified string in `document` and the
+   hex signature in `signature`. The envelope limit is 262144 bytes.
+2. Set `gateway.authorization` in the image specification or `authorization`
+   in the event operator profile to an object with `public_key` (hex),
+   `minimum_revision` (positive integer) and `envelope` (object).
+   The image builder inventories authorization.json and marks deployment.json
+   with `authorization_required: true`. Set this flag manually in a standalone
+   event deployment too. Use ResidentHost::load_governed for native embedding.
+3. Use the [schema](../../crates/policy/src/v1.cedarschema) to check fields.
+   Test a signed candidate in isolation with
+   `cargo run --locked -p fastgentic-policy -- simulate profile.json < check.json`.
+   Here profile.json is the authorization object and check.json matches
+   [Check](../../crates/kernel/src/access.rs). Use empty strings for absent
+   application and execution and the SHA-256 of empty bytes for empty inputs.
+   The command reports a simulated decision and request digest. Simulation
+   never invokes a capability or verifies a caller's deployment scopes.
+4. Only activate after positive and negative tests. Engine::activate validates
+   the entire replacement before swapping and rejects repeated or lower revisions.
+   For a packaged deployment, replace the signed configuration and restart
+   the replicas. Persist the new minimum revision independently before restart.
+   Do not run replicas with different policy versions during emergency revocation.
+   Roll back by signing the last known good rules at a higher revision after
+   reconciling revocations. Obtain new approvals. Retain the execution database.
+
+## Choose resources
+
+| Operation | Target and binding |
+| --- | --- |
+| gateway operations | `gateway:` plus the [operation name](../../crates/host/src/lib.rs), with the route for run, page and turn or `execution` otherwise. Input binds the serialized HostOperation. |
+| catalogue, metrics | `platform` |
+| deploy, discover, export | Route with component digest |
+| create, turn, resume, read, cancel, deliver | Route with execution ID and signed application digest. Delivery includes revision, subscription, event ID and payload. |
+| invoke | Top-level application or internal store route, component digest and actual input bytes |
+| effect | Provider or tool route, target digest and actual input bytes |
+| dispatch | Target route and calling component digest. Input binds effect name, contract, target digest and input digest. |
+| delegate | Child route, parent digest, child execution ID, child component, granted scopes and input digest |
+| event | Exact events scope including subscription. Emit includes due time and event digest. Replay binds the event ID. |
+| consume | Subscription, pinned application, stable key and mapped input |
+
+For private rows and knowledge, use `inputs` with allowed SHA-256 values
+over the exact serialized operations. Default to no resource binding for
+unqualified queries. Limit a store identity to its own execution-store route.
+Grant explicit event scopes for install, webhook, transfer, step, publish
+or receive when using the governed batch operator.
+
+## Approve and audit
+
+Set `approval: true` on the specific effect or dispatch resource that needs a
+second person. Require `dispatch` for origin and effect-name binding.
+Register an independent human with role `approver` and hex `approval_key`.
+The reviewer must inspect the real proposed input, context and target through
+a trusted channel and independently compute the request digest. Sign the
+bytes from `approval_message(policy_sha256,tenant,approver,request_sha256,expires)`.
+Add an object with tenant, approver, request, expires and hex signature to
+the envelope's approvals array. Bind to the exact intended document before
+activation. Expiry cannot exceed policy expiry. Identical retries retain the
+same binding. The effect journal still owns deduplication.
+
+Collect the native adapter's JSON stderr records in a protected audit sink.
+Each contains the revision, policy and request digests, outcome and reason.
+A write failure denies the operation. For durable acknowledgement supply an
+Engine audit callback that returns true only after successful persistence.
+Retain signed profiles for incident review. Never log raw tokens or inputs.

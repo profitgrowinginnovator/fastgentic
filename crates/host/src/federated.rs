@@ -82,6 +82,22 @@ impl ResidentHost {
         {
             return Err(denied.into());
         }
+        let kind = match principal.kind {
+            PrincipalKind::Human => "human",
+            PrincipalKind::Agent => "agent",
+            PrincipalKind::Service => "service",
+        };
+        self.kernel
+            .authorize(
+                &identity.tenant,
+                &identity.actor,
+                "authenticate",
+                kind,
+                "",
+                "",
+                &[],
+            )
+            .map_err(|_| denied)?;
         Ok(BearerBinding {
             name,
             identity,

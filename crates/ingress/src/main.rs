@@ -216,7 +216,22 @@ impl Service {
         }
         let deployment = active.path().join(name);
         fs::write(&deployment, serde_json::to_vec(&config)?)?;
-        let host = if config.get("application_registry").is_some() {
+        let policy_name = "authorization.json";
+        let host = if inventory.contains_key(policy_name) {
+            let bytes = fs::read(root.join(policy_name))?;
+            if bytes.len() > 524288 || inventory[policy_name] != hex::encode(Sha256::digest(&bytes))
+            {
+                return Err("invalid authorization profile".into());
+            }
+            let profile: fastgentic_policy::Profile =
+                serde_json::from_slice(&bytes).map_err(|_| "invalid authorization profile")?;
+            let registry = config
+                .get("application_registry")
+                .map(|_| Path::new("/run/fastgentic-applications"));
+            ResidentHost::load_governed(&deployment, registry, profile.open()?).await
+        } else if root.join(policy_name).try_exists()? {
+            return Err("untracked authorization profile".into());
+        } else if config.get("application_registry").is_some() {
             ResidentHost::load_relocated(&deployment, Path::new("/run/fastgentic-applications"))
                 .await
         } else {
@@ -789,6 +804,41 @@ async fn main() -> Result<()> {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn required_authorization_cannot_downgrade() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let mut public = json!({"files":{},"secret_paths":[],"routes":{}});
+        for (name, value) in [
+            (
+                "deployment.json",
+                json!({"authorization_required":true,"routes":{},"identities":{},"trust_roots":{}}),
+            ),
+            (HEALTH_REQUEST_PATH, json!({"op":"health"})),
+            (
+                "authorization.json",
+                json!({"minimum_revision":1,"public_key":"00".repeat(32),"envelope":{}}),
+            ),
+        ] {
+            let data = serde_json::to_vec(&value).unwrap();
+            fs::write(root.join(name), &data).unwrap();
+            if name == "authorization.json" {
+                assert!(
+                    matches!(Service::prepare(root.into()).await,Err(e) if e.to_string()=="untracked authorization profile")
+                );
+            }
+            public["files"][name] = json!(hex::encode(Sha256::digest(&data)));
+            fs::write(root.join("ingress.json"), public.to_string()).unwrap();
+            if name == HEALTH_REQUEST_PATH {
+                assert!(
+                    matches!(Service::prepare(root.into()).await,Err(e) if e.to_string().contains("authorization profile required"))
+                );
+            }
+        }
+        assert!(
+            matches!(Service::prepare(root.into()).await,Err(e) if e.to_string()=="invalid authorization profile")
+        );
+    }
     #[tokio::test]
     async fn optional_identity_profile_requires_inventory_and_production_issuer() {
         let tmp = tempfile::tempdir().unwrap();

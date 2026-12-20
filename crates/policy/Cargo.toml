@@ -1,0 +1,21 @@
+[package]
+name = "fastgentic-policy"
+version = "0.1.0"
+license.workspace = true
+edition = "2024"
+publish = false
+
+[dependencies]
+cedar-policy = { version = "=4.16.0", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+fastgentic-kernel = { path = "../kernel" }
+
+[dev-dependencies]
+fastgentic-host = { path = "../host" }
+tokio.workspace = true
+tempfile.workspace = true
+getrandom.workspace = true
+rusqlite.workspace = true

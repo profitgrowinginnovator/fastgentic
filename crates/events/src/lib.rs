@@ -163,11 +163,18 @@ impl Journal {
         }
         Ok(p)
     }
-    async fn authorize(&self, host: &ResidentHost, identity: &str, op: &str) -> Result<String> {
-        host.authorize_event(
+    async fn authorize(
+        &self,
+        host: &ResidentHost,
+        identity: &str,
+        op: &str,
+        data: &[u8],
+    ) -> Result<String> {
+        host.authorize_event_data(
             identity,
             &self.tenant,
             &format!("events:{op}:{}", self.name),
+            data,
         )
         .await
         .map_err(|_| Error::Denied)
@@ -184,6 +191,7 @@ impl Journal {
                 host,
                 identity,
                 if due.is_some() { "schedule" } else { "emit" },
+                &serde_json::to_vec(&(due, hash(bytes)))?,
             )
             .await?;
         let (pin, p) = self.active()?;

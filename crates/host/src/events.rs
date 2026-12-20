@@ -21,6 +21,16 @@ impl ResidentHost {
         tenant: &str,
         permission: &str,
     ) -> Result<String, String> {
+        self.authorize_event_data(identity, tenant, permission, &[])
+            .await
+    }
+    pub async fn authorize_event_data(
+        &self,
+        identity: &str,
+        tenant: &str,
+        permission: &str,
+        data: &[u8],
+    ) -> Result<String, String> {
         let bound = self
             .deployment
             .identities
@@ -34,6 +44,17 @@ impl ResidentHost {
         {
             return Err("event permission denied".into());
         }
+        self.kernel
+            .authorize(
+                &actor.tenant,
+                &actor.actor,
+                "event",
+                permission,
+                "",
+                "",
+                data,
+            )
+            .map_err(|_| "event permission denied")?;
         Ok(actor.actor)
     }
 
@@ -66,6 +87,17 @@ impl ResidentHost {
         {
             return Err("consumer denied".into());
         }
+        self.kernel
+            .authorize(
+                &actor.tenant,
+                &actor.actor,
+                "consume",
+                request.subscription,
+                request.digest,
+                request.key,
+                request.input.as_bytes(),
+            )
+            .map_err(|_| "consumer denied")?;
         let config = self
             .deployment
             .execution_stores

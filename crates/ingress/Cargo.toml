@@ -6,6 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+fastgentic-policy = { path = "../policy" }
 bytes.workspace = true
 futures-util.workspace = true
 hex.workspace = true

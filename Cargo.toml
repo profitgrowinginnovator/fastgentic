@@ -81,6 +81,7 @@ members = [
     "crates/host",
     "crates/events",
     "crates/oidc",
+    "crates/policy",
     "crates/kernel",
     "crates/release-installer",
     "crates/distribution",

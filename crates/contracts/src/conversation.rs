@@ -3,7 +3,7 @@ use crate::execution_state::valid_execution_id;
 use serde::Deserialize;
 use serde_json::Value;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConversationQuery {
     pub conversation: String,
@@ -17,7 +17,7 @@ impl ConversationQuery {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConversationTurnInput {
     pub conversation: String,
@@ -39,7 +39,7 @@ impl ConversationTurnInput {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ConversationMessageQuery {
     pub conversation: String,

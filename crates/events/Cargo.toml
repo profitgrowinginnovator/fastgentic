@@ -9,6 +9,7 @@ publish = false
 jetstream = ["dep:async-nats", "dep:futures-util"]
 
 [dependencies]
+fastgentic-policy = { path = "../policy" }
 serde_with = { version="3.25",default-features=false,features=["std"] }
 thiserror="2"
 fastgentic-host = { path = "../host" }

@@ -48,3 +48,14 @@ Vault grant paths for their own deployments. The optional provider owns accounts
 No existing application login was deleted in this slice. PC-12 and PC-17 own retirement of
 onboarding and portal invitation paths after equivalent principal, recovery and tenant checks.
 PC-05 consumes verified attributes for policy. PC-13 owns distribution qualification.
+
+## PC-05 policy boundary
+
+The resident gateway, event operator and kernel dispatch share the
+[signed authorization profile](../docs/operations/authorization.md).
+Keep existing signed application checks for monetary, ownership, assignment
+and revision semantics. No business-specific approval parser was removed.
+PC-07 owns declarative row filters, PC-08 scoped model tools and PC-09
+durable assignment and approval UX. Each must demonstrate its provider
+enforces the declared resource before retiring the existing behavior.
+PC-13 owns installation and persistence of operator revision floors.
