@@ -2,7 +2,7 @@
 
 **Depends on:** PC-00, PC-01
 
-**Planning status:** Owner approved the prototype and working screens on 20 December 2026. [Engineering review](../../docs/evidence/PR-PC-02.md) pending.
+**Planning status:** Accepted locally on 20 December 2026. [Local qualification](../../docs/evidence/PR-PC-02.md) at `53af6a1c7494105e9aaac45826f2df4c56b4f16db0c071e66030d924e833e301`. Owner approved prototype and working design. Live PostgreSQL, external OTLP and release qualification remain open.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -23,13 +23,13 @@ Existing execution/effect journal, host/gateway logs, secret redaction, review a
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] A real workflow across agent, human and deterministic step can be followed end-to-end via one correlation ID in logs, optional exported traces and durable audit query.
-- [ ] Test failure, denial, replay, restart, redelivery, exporter outage and log disk/resource limits; business operations and audit durability remain correct.
-- [ ] Secret/PII fixtures do not appear in logs/metrics/traces; cross-tenant audience cannot read audit. Audit authorization, actor attribution, checkpoint verification/alteration detection and retention tested separately.
-- [ ] Publish actual metrics example and a bounded local operations view; disabled external exporter incurs measurable overhead budget versus baseline.
+- [x] A real workflow across agent, human and deterministic step can be followed end-to-end via one correlation ID in logs, optional exported traces and durable audit query.
+- [x] Test failure, denial, replay, restart, redelivery, exporter outage and log disk/resource limits; business operations and audit durability remain correct.
+- [x] Secret/PII fixtures do not appear in logs/metrics/traces; cross-tenant audience cannot read audit. Audit authorization, actor attribution, checkpoint verification/alteration detection and retention tested separately.
+- [x] Publish actual metrics example and a bounded local operations view; disabled external exporter incurs measurable overhead budget versus baseline.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

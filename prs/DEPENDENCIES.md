@@ -6,7 +6,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 |---|---|---|
 | [PC-00](done/PC-00-baseline.md) | Baseline, ownership and inventory | — |
 | [PC-01](done/PC-01-reuse-qualification.md) | Dependency qualification and WASI P3 boundaries | PC-00 |
-| [PC-02](PRs/PC-02-observability-audit.md) | Tracing, logs, metrics and immutable audit evidence | PC-00, PC-01 |
+| [PC-02](done/PC-02-observability-audit.md) | Tracing, logs, metrics and immutable audit evidence | PC-00, PC-01 |
 | [PC-03](PRs/PC-03-business-events.md) | Durable business events and event-driven subscriptions | PC-01, PC-02 |
 | [PC-04](PRs/PC-04-identity.md) | Rauthy and standard OIDC authentication | PC-01, PC-02 |
 | [PC-05](PRs/PC-05-authorization.md) | Cedar policy and delegated capability authorization | PC-04, PC-02 |
@@ -41,4 +41,4 @@ The trusted controller may dispatch eligible work using approved permissions. If
 
 Machine-readable source: [dependency-graph.json](dependency-graph.json).
 
-PC-02 has accepted PC-00 and PC-01 prerequisites. Keep PC-03 and PC-04 gated on the [PC-02 engineering decision](../docs/evidence/PR-PC-02.md) and the owner's separate start decision.
+[PC-02 local acceptance](../docs/evidence/PR-PC-02.md) satisfies the engineering dependency for PC-03 and PC-04. Each still requires a separate owner start decision.

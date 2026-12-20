@@ -1,6 +1,6 @@
 # 0052 · Separate operational observations from durable execution evidence
 
-20 December 2026 · Proposed for independent review
+20 December 2026 · Accepted for the local profile
 
 ## Decision
 

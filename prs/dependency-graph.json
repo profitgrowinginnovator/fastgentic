@@ -41,7 +41,10 @@
     {
       "id": "PC-02",
       "title": "Tracing, logs, metrics and immutable audit evidence",
-      "brief": "PRs/PC-02-observability-audit.md",
+      "brief": "done/PC-02-observability-audit.md",
+      "status": "accepted",
+      "reviewed_head": "53af6a1c7494105e9aaac45826f2df4c56b4f16db0c071e66030d924e833e301",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-00",
         "PC-01"

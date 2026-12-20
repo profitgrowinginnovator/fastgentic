@@ -1,6 +1,6 @@
 # PC-02 · Signed local operations
 
-20 December 2026. Local implementation through 84547fc9a58e52407e7a241ce99a1e632a10aa74f6b238becf1b7e2fd72127ae on 324a3e8. The owner approved the prototype before implementation and the working screens after qualification. Independent review pending. [Architecture and rollback](../adr/0052-execution-audit.md).
+20 December 2026. Local implementation through 84547fc9a58e52407e7a241ce99a1e632a10aa74f6b238becf1b7e2fd72127ae on 324a3e8. The owner approved the prototype before implementation and the working screens after qualification. Independent local review passed. [Architecture and rollback](../adr/0052-execution-audit.md).
 
 ## What ran
 
@@ -76,3 +76,7 @@ cargo test --locked --offline -p fastgentic-kernel --test signed_runtime --test 
 ```
 
 After the gateway correction all three resource admission tests passed in 40.82 seconds and all six signed runtime tests passed in 31.95 seconds. Rechecked strict Clippy, formatting, security, native and WIT boundaries and constitution links.
+
+## Acceptance · 20 December 2026
+
+Independent reviewer pc02_review accepted `53af6a1c7494105e9aaac45826f2df4c56b4f16db0c071e66030d924e833e301` after checking the three corrections, 30 linked diagnostic records, nine artifact digests and qualification logs. The owner approved the prototype and working screens separately. The controller verified the passing results before archival. PC-03 awaits a separate start decision. Live PostgreSQL, external OTLP and production packaging remain unqualified.
