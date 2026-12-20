@@ -196,3 +196,47 @@ is the only decision field returned to chat. Abstention stops the worker
 and returns approval-required. A policy containing a decision cannot
 include a preapproved constant write. A dynamic write remains a proposal
 for separate authorization.
+
+### Asking a model to prepare a record lookup for review
+
+Use `review_read` when the caller supplies only a prompt. The worker asks the
+local model for the arguments to one named read. For instance, a stock
+search can accept a search term while the policy fixes the supplier and
+page offset.
+
+```json
+{
+  "schema_version": 1,
+  "profile": "assistant",
+  "review_read": "stock",
+  "result_field": "more",
+  "max_turns": 1,
+  "max_tools": 1,
+  "max_output_tokens": 256,
+  "tools": {
+    "stock": {
+      "target": "inventory",
+      "contract": "local.inventory@1",
+      "effects": "read-only",
+      "arguments": {},
+      "input": {"vendor":"s", "offset":0},
+      "parameters": {"query":{"type":"text","max_bytes":32,"destination":"search"}}
+    }
+  }
+}
+```
+
+Install the matching stock tool schema in the adapter and grant only
+the approved record search plan. The local adapter requests temperature
+zero for local-only tool turns. Sampling can still vary. The tool registry
+checks the model's arguments and the signed worker projects them into the
+fixed operation. An empty response, a second proposal, a write binding
+or an incompatible result fails closed.
+
+The worker returns approval-required with the validated arguments, policy
+digest, model identity, usage and one selected scalar. The record rows stay
+out of the model's context. The [review flow](../../crates/provider-contracts/tests/support/stock_review.json)
+maps those values to its checkpoint and waits for a separate principal.
+The example records the review outcome only. No inventory mutation is
+authorized. The test fills the permission list from the deployment before
+signing. The empty list in the template grants no access.

@@ -28,6 +28,8 @@ struct Policy {
     #[serde(default)]
     required_read: Option<String>,
     #[serde(default)]
+    review_read: Option<String>,
+    #[serde(default)]
     result_field: Option<String>,
     #[serde(default)]
     schema_binding: Option<String>,
@@ -124,6 +126,44 @@ async fn dispatch(
         StepResult::Completed(bytes) => Ok(bytes),
         StepResult::Failed(failure) => Err(failure.code),
         _ => Err(ErrorCode::UnknownEffect),
+    }
+}
+fn abstention() -> StepResult {
+    StepResult::Completed(
+        json!({"status":"approval-required","reason":"abstained","tools_executed":1})
+            .to_string()
+            .into_bytes(),
+    )
+}
+
+// Do not send a raw result or a private provider continuation to the reviewer.
+async fn read_scalar(
+    tool: &Tool,
+    proposal: &ToolProposal,
+    field: &str,
+    effect: &str,
+) -> Result<Option<Value>, ErrorCode> {
+    let bytes = dispatch(
+        &tool.target,
+        &tool.contract,
+        project(tool, proposal)?,
+        effect.into(),
+    )
+    .await?;
+    if bytes.len() > 8192 {
+        return Err(ErrorCode::Exhausted);
+    }
+    let output: Value = serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
+    if tool.contract == "local.decision@1"
+        && tool_answer(&output)
+            .map_err(|_| ErrorCode::Incompatible)?
+            .is_none()
+    {
+        return Ok(None);
+    }
+    match output.get(field) {
+        Some(v @ (Value::String(_) | Value::Bool(_) | Value::Number(_))) => Ok(Some(v.clone())),
+        _ => Err(ErrorCode::Incompatible),
     }
 }
 fn runnable(state: &State) -> Result<StepResult, ErrorCode> {
@@ -280,6 +320,7 @@ async fn run(
         return Err(ErrorCode::Denied);
     }
     if uses_decision
+        || policy.review_read.is_some()
         || policy.required_read.is_some()
         || policy.instructions.is_some()
         || policy
@@ -302,7 +343,7 @@ async fn run(
             .as_ref()
             .is_some_and(|s| s.trim().is_empty() || s.len() > 2048)
         || policy.result_field.as_ref().is_some_and(|field| {
-            policy.required_read.is_none()
+            (policy.required_read.is_none() && policy.review_read.is_none())
                 || policy.schema_binding.is_some()
                 || fastgentic_provider_contracts::identifier(field).is_err()
         })
@@ -316,6 +357,27 @@ async fn run(
             .is_some_and(|name| fastgentic_provider_contracts::identifier(name).is_err())
     {
         return Err(ErrorCode::Incompatible);
+    }
+    if let Some(name) = &policy.review_read {
+        let tool = policy.tools.get(name).ok_or(ErrorCode::Incompatible)?;
+        if policy.required_read.is_some()
+            || policy.result_field.is_none()
+            || policy.tools.len() != 1
+            || policy.max_tools != 1
+            || policy.max_turns != 1
+            || tool.parameters.is_empty()
+            || tool.arguments.as_object().is_none_or(|o| !o.is_empty())
+            || !matches!(tool.effects, Effects::ReadOnly)
+        {
+            return Err(ErrorCode::Incompatible);
+        }
+        for scope in [
+            format!("invoke:{}", tool.target),
+            format!("tool:execute:{name}"),
+            format!("tool:approve:{name}"),
+        ] {
+            require(ctx, &scope)?;
+        }
     }
     for (name, tool) in &policy.tools {
         if fastgentic_provider_contracts::identifier(name).is_err()
@@ -382,34 +444,14 @@ async fn run(
                     std::slice::from_ref(&proposal),
                     state.total_tools,
                 )?;
-                let data = project(tool, &proposal)?;
-                let bytes =
-                    dispatch(&tool.target, &tool.contract, data, "required-read".into()).await?;
-                if bytes.len() > 8192 {
-                    return Err(ErrorCode::Exhausted);
-                }
-                let output: Value =
-                    serde_json::from_slice(&bytes).map_err(|_| ErrorCode::UnknownEffect)?;
-                if tool.contract == "local.decision@1"
-                    && tool_answer(&output)
-                        .map_err(|_| ErrorCode::Incompatible)?
-                        .is_none()
-                {
-                    return Ok(StepResult::Completed(json!({"status":"approval-required","reason":"abstained","tools_executed":1}).to_string().into_bytes()));
-                }
-                if let Some(field) = &policy.result_field {
-                    let selected = output
-                        .get(field)
-                        .filter(|v| {
-                            matches!(v, Value::String(_) | Value::Bool(_) | Value::Number(_))
-                        })
-                        .ok_or(ErrorCode::Incompatible)?;
-                    state.authoritative = Some(selected.clone());
-                }
                 let field = policy
                     .result_field
                     .as_ref()
                     .ok_or(ErrorCode::Incompatible)?;
+                state.authoritative = read_scalar(tool, &proposal, field, "required-read").await?;
+                if state.authoritative.is_none() {
+                    return Ok(abstention());
+                }
                 state.prompt =
                     json!({"task":state.prompt,"evidence":{(field):&state.authoritative}})
                         .to_string();
@@ -428,7 +470,10 @@ async fn run(
             }
             let request = ToolRequest {
                 schema_version: 1,
-                operation: if policy.required_read.is_some() || uses_decision {
+                operation: if policy.required_read.is_some()
+                    || policy.review_read.is_some()
+                    || uses_decision
+                {
                     ToolOperation::LocalTools
                 } else {
                     ToolOperation::Tools
@@ -483,6 +528,7 @@ async fn run(
             }
             match reply {
                 ToolReply::Completed{result}=>{
+                    if policy.review_read.is_some(){return Err(ErrorCode::Incompatible)}
                     let mut output=json!({"status":"completed","provider":result.provider,"model":result.model,
                         "usage":result.usage,"tools_executed":state.total_tools});
                     if policy.result_field.is_some(){
@@ -499,6 +545,16 @@ async fn run(
                 },
                 ToolReply::Proposed{result}=>{
                     preflight(ctx,&policy,&result.proposals,state.total_tools)?;
+                    if let Some(name)=&policy.review_read {
+                        let [proposal]=result.proposals.as_slice() else {return Err(ErrorCode::Denied)};
+                        if &proposal.name!=name{return Err(ErrorCode::Denied)}
+                        let field=policy.result_field.as_deref().ok_or(ErrorCode::Incompatible)?;
+                        let Some(value)=read_scalar(&policy.tools[name],proposal,field,"review-read").await? else {return Ok(abstention())};
+                        let report=json!({"status":"approval-required","tool":name,"arguments":proposal.arguments,
+                            "value":value,"plan_digest":fastgentic_provider_contracts::model::decision::digest(&state.policy),
+                            "provider":result.provider,"model":result.model,"usage":result.usage,"tools_executed":1});
+                        return Ok(StepResult::Completed(report.to_string().into_bytes()))
+                    }
                     // Approval is a separate signed flow. A dynamic write cannot
                     // inherit the preapproval of a fixed legacy invocation.
                     if result.proposals.iter().any(|proposal| {

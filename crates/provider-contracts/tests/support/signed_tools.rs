@@ -844,7 +844,7 @@ async fn signed_local_judgments() {
     for (key, value) in [("decision.judgment", &plan), ("tools.tool-agent", &policy)] {
         cli(&project, &["add", key, "--value-json", &value.to_string()]);
     }
-    std::fs::write(config_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"allowed_keys":["tools.tool-agent","decision.judgment"],"backend":"local-env"}).to_string()).unwrap();
+    std::fs::write(config_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"allowed_keys":["tools.tool-agent","decision.judgment","tools.analyst"],"backend":"local-env"}).to_string()).unwrap();
     let executable = private.join("rig-adapter");
     std::fs::copy(
         std::env::var_os("FASTGENTIC_RIG_ADAPTER").unwrap(),
@@ -879,11 +879,17 @@ async fn signed_local_judgments() {
     .into_iter()
     .map(str::to_string)
     .collect();
+    let crash = std::env::var_os("PC08_CRASH").is_some();
     let mut strict = plan.clone();
+    if crash {
+        strict["model"] = json!("llama3.2:1b");
+    }
     strict["minimum_confidence_bps"] = json!(9200);
     allowed.insert(format!("decision:plan:{}", digest(&strict)));
     allowed.insert(format!("decision:plan:{}", digest(&plan)));
     allowed.insert(format!("tool:plan:{}", digest(&policy)));
+    let discretionary = json!({"schema_version":1,"profile":"assistant","max_turns":2,"max_tools":1,"max_output_tokens":256,"tools":policy["tools"]});
+    allowed.insert(format!("tool:plan:{}", digest(&discretionary)));
     let mut decision_endpoint = None;
     for (name, model, binding, token) in [
         ("triage", "gemma3:latest", &decision_binding, b'a'),
@@ -903,6 +909,7 @@ async fn signed_local_judgments() {
         if tools {
             deployment["continuation_directory"] = json!(dir("continuations"));
             deployment["tool_definitions"] = json!({"classify":{"description":"Classify a support request. Always call once before answering.","parameters":{"type":"object","properties":{"message":{"type":"string","maxLength":256}},"required":["message"],"additionalProperties":false}}});
+            deployment["tool_definitions"]["stock"] = json!({"description":"Search inventory by SKU prefix","parameters":{"type":"object","properties":{"query":{"type":"string","description":"SKU prefix","maxLength":32}},"required":["query"],"additionalProperties":false}});
         } else {
             deployment["structured_schemas"] = json!({"route-v1":{"type":"object","properties":{"id":{"type":"string","const":"route"},"answer":{"type":"string","enum":["billing","technical"]}},"required":["id","answer"],"additionalProperties":false}});
         }
@@ -911,11 +918,11 @@ async fn signed_local_judgments() {
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         let (adapter, address) = start_adapter(&executable, &path, &private.join("log"));
         if !tools {
-            decision_endpoint = Some(format!("tcp:connect:{address}"));
+            decision_endpoint = Some(address);
         }
         adapters.push(adapter);
         allowed.insert(format!("tcp:connect:{address}"));
-        std::fs::write(binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":[name],"capability":if tools{"model"}else{"judge-model"},"endpoint":address,"schemas":if tools{json!([])}else{json!(["route-v1"])},"tools":if tools{json!(["classify"])}else{json!([])}}).to_string()).unwrap();
+        std::fs::write(binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":[name],"capability":if tools{"model"}else{"judge-model"},"endpoint":address,"schemas":if tools{json!([])}else{json!(["route-v1"])},"tools":if tools{json!(["classify","stock"])}else{json!([])}}).to_string()).unwrap();
     }
     let stock = std::env::var_os("FASTGENTIC_RECORD_PLAN")
         .map(|planner| stock_worker::Stock::prepare(dir("stock"), planner, &mut allowed));
@@ -932,7 +939,8 @@ async fn signed_local_judgments() {
     let grants = app["capabilities"]["triage"]["permissions"]
         .as_array_mut()
         .unwrap();
-    grants.push(json!(decision_endpoint.unwrap()));
+    let address = decision_endpoint.unwrap();
+    grants.push(json!(format!("tcp:connect:{address}")));
     for version in [&plan, &strict] {
         grants.push(json!(format!("decision:plan:{}", digest(version))));
     }
@@ -943,7 +951,7 @@ async fn signed_local_judgments() {
         tenant: "acme".into(),
         scopes: f.allowed.clone(),
     };
-    let crash = std::env::var_os("PC08_CRASH").is_some();
+
     if crash {
         let mut caller = principal.clone();
         caller
@@ -987,6 +995,21 @@ async fn signed_local_judgments() {
             println!("killed driver {stage} on {target}");
         }
     }
+    let replace_adapter = |adapters: &mut Vec<OwnedAdapter>, upstream: Option<String>| {
+        drop(adapters.remove(0));
+        let path = private.join("triage");
+        let mut descriptor: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        descriptor["listen"] = json!(address.to_string());
+        descriptor["profile"]["model"] = strict["model"].clone();
+        if let Some(url) = upstream {
+            descriptor["endpoint_url"] = json!(url);
+            descriptor["allowed_authorities"] = json!([url]);
+        }
+        std::fs::write(&path, descriptor.to_string()).unwrap();
+        let (adapter, bound) = start_adapter(&executable, &path, &private.join("log"));
+        assert_eq!(address, bound);
+        adapters.insert(0, adapter);
+    };
     let runtime = decision_host(&f, decision_binding, &out).await;
     for (route, request, review) in [
         (
@@ -1002,6 +1025,10 @@ async fn signed_local_judgments() {
         ("triage", json!({"message":"The app keeps crashing."}), true),
     ] {
         if review {
+            if crash {
+                replace_adapter(&mut adapters, None);
+                println!("replaced decision model with {}", strict["model"]);
+            }
             cli(
                 &f.project,
                 &[
@@ -1109,10 +1136,78 @@ async fn signed_local_judgments() {
             Err(ErrorCode::Conflict)
         ));
     }
+    let policy_revision = if stock.is_some() { "2" } else { "1" };
     if let Some(stock) = stock {
         stock.exercise(&runtime, &f).await;
     }
+    if !crash {
+        cli(
+            &f.project,
+            &[
+                "update",
+                "tools.tool-agent",
+                "--expected-version",
+                policy_revision,
+                "--value-json",
+                &discretionary.to_string(),
+            ],
+        );
+        let mut caller = principal.clone();
+        caller
+            .scopes
+            .retain(|s| !s.starts_with("tool:plan:") && !s.starts_with("decision:plan:"));
+        caller
+            .scopes
+            .insert(format!("tool:plan:{}", digest(&discretionary)));
+        caller
+            .scopes
+            .insert(format!("decision:plan:{}", digest(&strict)));
+        let id = "discretionary".to_string();
+        runtime.start_execution(&store,&caller,id.clone(),"tool-agent".into(),"local.tool-agent@1".into(),
+            json!({"prompt":"Call the classify tool exactly once with message: My credit card was charged twice."}).to_string(),
+            "fixture-policy@1".into()).await.unwrap();
+        let proposal = runtime
+            .drive_step(
+                &store,
+                caller.clone(),
+                id.clone(),
+                "driver".into(),
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        println!(
+            "discretionary proposal {:?} {:?}",
+            proposal.status, proposal.output_json
+        );
+        let checkpoint: Value =
+            serde_json::from_slice(&hex::decode(proposal.checkpoint_hex.unwrap()).unwrap())
+                .unwrap();
+        assert_eq!(checkpoint["phase"]["proposals"][0]["name"], "classify");
+        let row = runtime
+            .drive_step(&store, caller, id, "driver".into(), Default::default())
+            .await
+            .unwrap();
+        println!("discretionary result {:?}", row.output_json);
+        assert_eq!(
+            serde_json::from_str::<Value>(&row.output_json.unwrap()).unwrap(),
+            json!({"status":"approval-required","reason":"abstained","tools_executed":1})
+        );
+    }
     if crash {
+        // Hold the inference response open after a genuine Rig request has reached
+        // a local test listener. Fence the driver before allowing the socket to close.
+        let stalled = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        stalled.set_nonblocking(true).unwrap();
+        replace_adapter(
+            &mut adapters,
+            Some(format!("http://{}", stalled.local_addr().unwrap())),
+        );
+        let mut caller = principal.clone();
+        caller
+            .scopes
+            .remove(&format!("decision:plan:{}", digest(&plan)));
+        cancel_during_dispatch(&runtime, &store, caller, stalled).await;
         // The policy has changed and neither adapter is still alive.
         drop(adapters);
         let mut caller = principal.clone();
@@ -1172,4 +1267,98 @@ async fn signed_local_judgments() {
             }
         }
     }
+}
+
+async fn cancel_during_dispatch(
+    runtime: &Kernel,
+    store: &ExecutionStoreBinding,
+    mut caller: Principal,
+    listener: std::net::TcpListener,
+) {
+    let id = "cancel-decision".to_owned();
+    let original = runtime
+        .start_execution(
+            store,
+            &caller,
+            id.clone(),
+            "judgment".into(),
+            "local.decision@1".into(),
+            json!({"message":"pending refund"}).to_string(),
+            "fixture-policy@1".into(),
+        )
+        .await
+        .unwrap();
+    let driver = runtime.drive_step(
+        store,
+        caller.clone(),
+        id.clone(),
+        "driver".into(),
+        Default::default(),
+    );
+    tokio::pin!(driver);
+    let wait = async {
+        loop {
+            match listener.accept() {
+                Ok((mut stream, _)) => {
+                    stream.set_nonblocking(false).unwrap();
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(3)))
+                        .unwrap();
+                    let mut prefix = [0; 4];
+                    stream.read_exact(&mut prefix).unwrap();
+                    assert_eq!(&prefix, b"POST");
+                    return stream;
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                    tokio::time::sleep(Duration::from_millis(5)).await
+                }
+                Err(err) => panic!("listener error {err}"),
+            }
+        }
+    };
+    let stream = tokio::select! {
+        result=&mut driver=>panic!("driver finished before cancellation {result:?}"),
+        result=tokio::time::timeout(Duration::from_secs(30),wait)=>result.unwrap(),
+    };
+    let running = runtime.execution_status(store, &caller, &id).await.unwrap();
+    assert!(matches!(
+        runtime
+            .cancel_execution(store, &caller, id.clone(), running.revision)
+            .await,
+        Err(ErrorCode::Denied)
+    ));
+    caller.scopes.insert("cancel:judgment".into());
+    assert!(matches!(
+        runtime
+            .cancel_execution(store, &caller, id.clone(), original.revision)
+            .await,
+        Err(ErrorCode::Conflict)
+    ));
+    let cancelled = runtime
+        .cancel_execution(store, &caller, id.clone(), running.revision)
+        .await
+        .unwrap();
+    assert_eq!(json!(cancelled.status), "cancelled");
+    drop(stream);
+    let late = tokio::time::timeout(Duration::from_secs(15), driver)
+        .await
+        .unwrap();
+    println!(
+        "late driver after cancellation {:?}",
+        late.as_ref().map(|r| r.status)
+    );
+    let row = runtime.execution_status(store, &caller, &id).await.unwrap();
+    assert_eq!(json!(row.status), "cancelled");
+    assert_eq!(row.revision, cancelled.revision);
+    assert!(row.output_json.is_none());
+    assert!(matches!(
+        runtime
+            .drive_step(store, caller, id, "duplicate".into(), Default::default())
+            .await,
+        Err(ErrorCode::Conflict)
+    ));
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
 }

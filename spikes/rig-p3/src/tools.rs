@@ -306,6 +306,11 @@ where
                 CompletionRequest::new(&prompt)
                     .messages(history.clone())
                     .tools(definitions)
+                    .temperature(
+                        (request.operation
+                            == fastgentic_provider_contracts::model::ToolOperation::LocalTools)
+                            .then_some(0.0),
+                    )
                     .max_tokens(u64::from(request.max_output_tokens)),
             )
             .await
