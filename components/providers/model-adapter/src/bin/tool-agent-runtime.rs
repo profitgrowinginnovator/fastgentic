@@ -324,6 +324,24 @@ async fn run(
             .map_err(|_| ErrorCode::Incompatible)?;
         }
     }
+    require(ctx, &format!("invoke:{model_route}"))?;
+    require(ctx, "model:tools")?;
+    require(ctx, "model:continuations")?;
+    require(ctx, &format!("model:profile:{}", policy.profile))?;
+    if let Some(name) = &policy.schema_binding {
+        require(ctx, "model:structured")?;
+        require(ctx, &format!("model:schema:{name}"))?;
+    }
+    for name in policy
+        .tools
+        .keys()
+        .filter(|name| Some(*name) != policy.required_read.as_ref())
+    {
+        require(ctx, &format!("model:tool:{name}"))?;
+    }
+    if policy.required_read.is_some() && policy.result_field.is_none() {
+        return Err(ErrorCode::Incompatible);
+    }
     if state.turn == 0 && matches!(state.phase, Phase::Model { .. }) {
         match (&policy.required_read, arguments) {
             (Some(name), Some(arguments)) => {
@@ -363,7 +381,13 @@ async fn run(
                         .ok_or(ErrorCode::Incompatible)?;
                     state.authoritative = Some(selected.clone());
                 }
-                state.prompt = json!({"task":state.prompt,"evidence":output}).to_string();
+                let field = policy
+                    .result_field
+                    .as_ref()
+                    .ok_or(ErrorCode::Incompatible)?;
+                state.prompt =
+                    json!({"task":state.prompt,"evidence":{(field):&state.authoritative}})
+                        .to_string();
                 state.total_tools += 1;
             }
             (None, None) => {}
@@ -377,17 +401,18 @@ async fn run(
             if state.turn >= policy.max_turns {
                 return Err(ErrorCode::Exhausted);
             }
-            require(ctx, &format!("invoke:{model_route}"))?;
-            require(ctx, "model:tools")?;
-            require(ctx, "model:continuations")?;
-            require(ctx, &format!("model:profile:{}", policy.profile))?;
-            if let Some(name) = &policy.schema_binding {
-                require(ctx, "model:structured")?;
-                require(ctx, &format!("model:schema:{name}"))?;
-            }
             let request = ToolRequest {
                 schema_version: 1,
-                operation: ToolOperation::Tools,
+                operation: if policy.required_read.is_some()
+                    || policy
+                        .tools
+                        .values()
+                        .any(|t| t.contract == "local.decision@1")
+                {
+                    ToolOperation::LocalTools
+                } else {
+                    ToolOperation::Tools
+                },
                 profile: policy.profile.clone(),
                 prompt: match &policy.instructions {
                     Some(instructions) => {

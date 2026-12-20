@@ -161,7 +161,16 @@ impl DecisionPlan {
         } else {
             answer.as_str().unwrap_or_default()
         };
+        // PC-06 only binds integral numbers. Keep the original answer for audit.
+        // The flow must branch on abstained before using either projection.
+        let score_millis = if abstain {
+            -1
+        } else {
+            answer.as_f64().map_or(-1, |n| (n * 1000.).round() as i64)
+        };
+        let statement = !abstain && answer.as_bool().unwrap_or(false);
         Ok(json!({
+            "score_millis":score_millis, "statement":statement,
             "id":self.question.id, "version":self.question.version,
             "answer":if abstain{Value::Null}else{answer.clone()},
             "choice":choice, "abstained":abstain, "confidence_bps":confidence,
@@ -254,7 +263,25 @@ mod tests {
         p.question.kind = Judgment::Score(vec!["no".into(), "yes".into()]);
         assert!(p.question.accepts(&json!(0.5)));
         assert!(!p.question.accepts(&json!(1.01)));
+        for (bps, score) in [(9000, 500), (8999, -1)] {
+            let r = p
+                .receipt(response(
+                    json!({"id":"priority","answer":0.5,"confidence_bps":bps}),
+                ))
+                .unwrap();
+            assert_eq!(r["score_millis"], score);
+            assert_eq!(r["abstained"], score < 0);
+        }
         p.question.kind = Judgment::Statement;
+        for (bps, answer) in [(9000, true), (8999, false)] {
+            let r = p
+                .receipt(response(
+                    json!({"id":"priority","answer":true,"confidence_bps":bps}),
+                ))
+                .unwrap();
+            assert_eq!(r["statement"], answer);
+            assert_eq!(r["abstained"], !answer);
+        }
         assert!(p.question.accepts(&json!(false)));
         assert!(!p.question.accepts(&json!("false")));
         p.provider = Provider::Ollama;

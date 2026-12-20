@@ -6,6 +6,7 @@ use serde_json::Value;
 #[serde(rename_all = "kebab-case")]
 pub enum ToolOperation {
     Tools,
+    LocalTools,
 }
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -123,6 +124,9 @@ impl Profile {
         scope: &Scope,
         request: &ToolRequest,
     ) -> Result<(), ModelError> {
+        if request.operation == ToolOperation::LocalTools && self.provider != Provider::Ollama {
+            return Err(ModelError::Denied);
+        }
         self.authorize(grant, actor, scope, Capability::Tools)?;
         self.authorize(grant, actor, scope, Capability::Continuations)?;
         if request.schema_binding.is_some() {

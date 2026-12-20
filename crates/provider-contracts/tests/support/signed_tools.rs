@@ -35,7 +35,11 @@ async fn kernel(f: &Fixture) -> Kernel {
         )]
         .into(),
         Limits {
-            timeout: Duration::from_secs(60),
+            timeout: Duration::from_secs(if std::env::var_os("PC08_CRASH_CHILD").is_some() {
+                15
+            } else {
+                60
+            }),
             memory: 32 << 20,
             fuel: 200_000_000,
             ..Limits::default()
@@ -256,8 +260,10 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     let address = upstream.local_addr().unwrap();
     let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let observed = calls.clone();
+    let with_review = std::env::var_os("FASTGENTIC_DECISION_REGISTRY").is_some();
+    let expected = if with_review { 10 } else { 8 };
     let model = std::thread::spawn(move || {
-        for _ in 0..8 {
+        for _ in 0..expected {
             let started = std::time::Instant::now();
             let mut socket = loop {
                 match upstream.accept() {
@@ -322,6 +328,10 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
                     let mut proposals = vec![
                         json!({"id":format!("call-{prompt}-one"),"type":"function","function":{"name":"counter-once","arguments":r#"{"request_id":"fixture-effect"}"#},"opaque_stamp":"workflow-private-provider-opaque"}),
                     ];
+                    if matches!(prompt, "change-a" | "change-b") {
+                        proposals[0]["function"]["arguments"] =
+                            json!(json!({"request_id":prompt}).to_string());
+                    }
                     if prompt == "quota" {
                         let mut second = proposals[0].clone();
                         second["id"] = "call-quota-two".into();
@@ -359,7 +369,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     let token = private.path().join("service.token");
     std::fs::write(&token, [b'a'; 64]).unwrap();
     std::fs::set_permissions(&token, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let mut deployment = json!({"schema_version":1,"local_development":true,"profile_config":{"project_root":project,"scope":scope,"key":"model.review"},"actor":"alice","capabilities":["tools","continuations","structured"],"secret_handles":[],"endpoint_url":format!("http://{address}/v1"),"allowed_authorities":[format!("http://{address}")],"token_file":token,"listen":"127.0.0.1:0","continuation_directory":native_cache,"structured_schemas":{"tool-result":{"type":"object","properties":{"decision":{"type":"string","const":"approved"},"effects":{"type":"integer","const":1}},"required":["decision","effects"],"additionalProperties":false}},"tool_definitions":{"counter-once":{"description":"Run the explicitly approved synthetic fixture operation once","parameters":{"type":"object","properties":{"request_id":{"type":"string","const":"fixture-effect"}},"required":["request_id"],"additionalProperties":false}}}});
+    let mut deployment = json!({"schema_version":1,"local_development":true,"profile_config":{"project_root":project,"scope":scope,"key":"model.review"},"actor":"alice","capabilities":["tools","continuations","structured"],"secret_handles":[],"endpoint_url":format!("http://{address}/v1"),"allowed_authorities":[format!("http://{address}")],"token_file":token,"listen":"127.0.0.1:0","continuation_directory":native_cache,"structured_schemas":{"tool-result":{"type":"object","properties":{"decision":{"type":"string","const":"approved"},"effects":{"type":"integer","const":1}},"required":["decision","effects"],"additionalProperties":false}},"tool_definitions":{"counter-once":{"description":"Run the explicitly approved synthetic fixture operation once","parameters":{"type":"object","properties":{"request_id":{"type":"string","enum":["fixture-effect","change-a","change-b"]}},"required":["request_id"],"additionalProperties":false}}}});
     let descriptor = private.path().join("adapter.json");
     std::fs::write(&descriptor, deployment.to_string()).unwrap();
     std::fs::set_permissions(&descriptor, std::fs::Permissions::from_mode(0o600)).unwrap();
@@ -368,7 +378,12 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     std::fs::write(model_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":["review"],"tools":["counter-once"],"schemas":["tool-result"],"endpoint":gateway}).to_string()).unwrap();
     std::fs::write(model_binding.join("token"), [b'a'; 64]).unwrap();
     std::fs::write(config_binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"allowed_keys":["tools.tool-agent"],"backend":"local-env"}).to_string()).unwrap();
-    let allowed: BTreeSet<String> = [
+    let mut dynamic = policy.clone();
+    dynamic["tools"]["counter-once"]["arguments"] = json!({});
+    dynamic["tools"]["counter-once"]["parameters"] =
+        json!({"request_id":{"destination":"request","type":"identifier"}});
+    let pin = fastgentic_provider_contracts::model::decision::digest(&dynamic);
+    let mut allowed: BTreeSet<String> = [
         "invoke:tool-agent",
         "invoke:model",
         "invoke:config",
@@ -392,6 +407,13 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     .map(str::to_owned)
     .chain([format!("tcp:connect:{gateway}")])
     .collect();
+    if with_review {
+        allowed.extend([
+            "invoke:review".into(),
+            "tool:propose:counter-once".into(),
+            format!("tool:plan:{pin}"),
+        ]);
+    }
     let f = Fixture {
         guests: pinned_guests,
         project,
@@ -541,8 +563,106 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
         ));
         assert_eq!(effects(&f.counter), if name == "approved" { 1 } else { 2 });
     }
+    if with_review {
+        cli(
+            &f.project,
+            &[
+                "update",
+                "tools.tool-agent",
+                "--expected-version",
+                "3",
+                "--value-json",
+                &dynamic.to_string(),
+            ],
+        );
+        let mut app: Value = serde_json::from_str(include_str!("review.json")).unwrap();
+        let grants = app["capabilities"]["review"]["permissions"]
+            .as_array_mut()
+            .unwrap();
+        grants.extend([
+            json!(format!("tcp:connect:{gateway}")),
+            json!(format!("tool:plan:{pin}")),
+        ]);
+        let mut scopes: BTreeSet<String> = serde_json::from_value(json!(grants)).unwrap();
+        scopes.insert("invoke:review".into());
+        let caller = Principal {
+            actor: "alice".into(),
+            tenant: "acme".into(),
+            scopes,
+        };
+        let out = compile_flow(private.path(), "review", &app);
+        runtime
+            .register_scoped(
+                "review".into(),
+                std::fs::read(out.join("application.wasm")).unwrap(),
+                std::fs::read(out.join("application.release.json")).unwrap(),
+                vec![],
+            )
+            .await
+            .unwrap();
+        let reviewer = Principal {
+            actor: "reviewer".into(),
+            tenant: "acme".into(),
+            scopes: ["deliver:review".into()].into(),
+        };
+        for (request, choice) in [("change-a", "approve"), ("change-b", "reject")] {
+            runtime
+                .start_execution(
+                    &store,
+                    &caller,
+                    request.into(),
+                    "review".into(),
+                    "local.review@1".into(),
+                    json!({"prompt":request}).to_string(),
+                    "fixture-policy@1".into(),
+                )
+                .await
+                .unwrap();
+            let mut reviewed = false;
+            for step in 0..5 {
+                let row = runtime
+                    .drive_step(
+                        &store,
+                        caller.clone(),
+                        request.into(),
+                        "driver".into(),
+                        Default::default(),
+                    )
+                    .await
+                    .unwrap();
+                println!("proposal {request} {:?} {:?}", row.status, row.failure);
+                assert!(row.failure.is_none());
+                if row.subscription.as_deref() == Some("review") {
+                    assert!(!reviewed);
+                    runtime
+                        .deliver_event(
+                            &store,
+                            &reviewer,
+                            request.into(),
+                            row.revision,
+                            "review".into(),
+                            format!("review-{request}"),
+                            json!({"choice":choice}).to_string(),
+                        )
+                        .await
+                        .unwrap();
+                    reviewed = true;
+                }
+                if let Some(output) = row.output_json {
+                    assert!(reviewed);
+                    assert_eq!(
+                        serde_json::from_str::<Value>(&output).unwrap(),
+                        json!({"decision":choice,"request":request,"plan":pin})
+                    );
+                    break;
+                }
+                assert!(step < 4);
+            }
+            assert_eq!(effects(&f.counter), 2);
+        }
+    }
     model.join().unwrap();
-    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 8);
+    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), expected);
     assert_eq!(effects(&f.counter), 2);
     let forbidden = b"workflow-private-provider-opaque";
     for entry in std::fs::read_dir(&f.journal).unwrap() {
@@ -565,9 +685,134 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     );
 }
 
+fn compile_flow(private: &Path, name: &str, app: &Value) -> PathBuf {
+    let key = SigningKey::from_bytes(&[42; 32]);
+    // Bind ephemeral deployment values before signing. Load the compiler envelope verbatim.
+    let registry = private.join("registry");
+    std::fs::create_dir(&registry).unwrap();
+    let source = PathBuf::from(std::env::var_os("FASTGENTIC_DECISION_REGISTRY").unwrap());
+    for file in [
+        "capability-router.wasm",
+        "router.json",
+        "flow-runtime.wasm",
+        "validate-records.wasm",
+    ] {
+        std::fs::copy(source.join(file), registry.join(file)).unwrap();
+    }
+    let mut extension: Value =
+        serde_json::from_slice(&std::fs::read(source.join("flow.extension.json")).unwrap())
+            .unwrap();
+    extension["permissions"] = app["capabilities"][name]["permissions"].clone();
+    std::fs::write(registry.join("flow.extension.json"), extension.to_string()).unwrap();
+    let definition = private.join("application.json");
+    std::fs::write(&definition, app.to_string()).unwrap();
+    let seed = private.join("fixture.seed");
+    std::fs::write(&seed, key.to_bytes()).unwrap();
+    let out = private.join("compiled");
+    assert!(
+        std::process::Command::new(std::env::var_os("FASTGENTIC_COMPILER").unwrap())
+            .arg("build")
+            .arg(definition)
+            .arg(registry)
+            .arg(&out)
+            .arg("fixture")
+            .arg(seed)
+            .args(["acme", &format!("local.{name}@1"), &EXP.to_string(), name])
+            .status()
+            .unwrap()
+            .success()
+    );
+    out
+}
+
+async fn decision_host(f: &Fixture, decision_binding: PathBuf, out: &Path) -> Kernel {
+    let runtime = kernel(f).await;
+    let key = SigningKey::from_bytes(&[42; 32]);
+    register(
+        &runtime,
+        &key,
+        "judgment",
+        "local.decision@1",
+        std::fs::read(f.guests.join("decision-runtime.wasm")).unwrap(),
+        vec![],
+        f.allowed.clone(),
+    )
+    .await;
+    register(
+        &runtime,
+        &key,
+        "judge-model",
+        "local.model@1",
+        std::fs::read(f.guests.join("fastgentic-model-adapter-provider.wasm")).unwrap(),
+        vec![FileGrant {
+            scope: "fs:model".into(),
+            path: decision_binding,
+            guest_path: "/binding".into(),
+            read_only: true,
+        }],
+        f.allowed.clone(),
+    )
+    .await;
+    runtime
+        .register_scoped(
+            "triage".into(),
+            std::fs::read(out.join("application.wasm")).unwrap(),
+            std::fs::read(out.join("application.release.json")).unwrap(),
+            vec![],
+        )
+        .await
+        .unwrap();
+    runtime
+}
+
+// Run the same signed release in a disposable driver. The parent owns both
+// model adapters and the private journal, so killing this process leaves no orphans.
+async fn crash_child(root: PathBuf) {
+    let allowed = serde_json::from_slice(&std::fs::read(root.join("grants")).unwrap()).unwrap();
+    let f = Fixture {
+        guests: std::env::var_os("FASTGENTIC_MODEL_GUESTS").unwrap().into(),
+        project: root.join("project"),
+        config_binding: root.join("config"),
+        model_binding: root.join("chat"),
+        journal: root.join("journal"),
+        counter: root.join("counter"),
+        allowed,
+    };
+    let runtime = decision_host(&f, root.join("decision"), &root.join("private/compiled")).await;
+    let principal = Principal {
+        actor: "alice".into(),
+        tenant: "acme".into(),
+        scopes: f.allowed,
+    };
+    let id = std::env::var("FASTGENTIC_TEST_CRASH_STAGE").unwrap();
+    runtime
+        .start_execution(
+            &store(),
+            &principal,
+            id.clone(),
+            "triage".into(),
+            "local.triage@1".into(),
+            json!({"message":"My card was charged twice, please refund."}).to_string(),
+            "fixture-policy@1".into(),
+        )
+        .await
+        .unwrap();
+    let row = runtime
+        .drive_step(&store(), principal, id, "child".into(), Default::default())
+        .await
+        .unwrap();
+    panic!(
+        "driver missed crash probe {:?} {:?}",
+        row.status, row.failure
+    );
+}
+
 #[tokio::test]
 #[ignore = "requires compiled PC-08 flow, local Rig adapter, signed P3 fixtures and installed Ollama models"]
 async fn signed_local_judgments() {
+    if let Some(root) = std::env::var_os("PC08_CRASH_CHILD") {
+        return crash_child(root.into()).await;
+    }
     use fastgentic_provider_contracts::model::decision::digest;
     let temp = tempfile::tempdir().unwrap();
     let dir = |name: &str| {
@@ -627,6 +872,7 @@ async fn signed_local_judgments() {
     allowed.insert(format!("decision:plan:{}", digest(&strict)));
     allowed.insert(format!("decision:plan:{}", digest(&plan)));
     allowed.insert(format!("tool:plan:{}", digest(&policy)));
+    let mut decision_endpoint = None;
     for (name, model, binding, token) in [
         ("triage", "gemma3:latest", &decision_binding, b'a'),
         ("assistant", "llama3.2:1b", &model_binding, b'b'),
@@ -652,6 +898,9 @@ async fn signed_local_judgments() {
         std::fs::write(&path, deployment.to_string()).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         let (adapter, address) = start_adapter(&executable, &path, &private.join("log"));
+        if !tools {
+            decision_endpoint = Some(format!("tcp:connect:{address}"));
+        }
         adapters.push(adapter);
         allowed.insert(format!("tcp:connect:{address}"));
         std::fs::write(binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":[name],"capability":if tools{"model"}else{"judge-model"},"endpoint":address,"schemas":if tools{json!([])}else{json!(["route-v1"])},"tools":if tools{json!(["classify"])}else{json!([])}}).to_string()).unwrap();
@@ -665,49 +914,66 @@ async fn signed_local_judgments() {
         counter: dir("counter"),
         allowed,
     };
-    let runtime = kernel(&f).await;
-    let key = SigningKey::from_bytes(&[42; 32]);
-    register(
-        &runtime,
-        &key,
-        "judgment",
-        "local.decision@1",
-        std::fs::read(f.guests.join("decision-runtime.wasm")).unwrap(),
-        vec![],
-        f.allowed.clone(),
-    )
-    .await;
-    register(
-        &runtime,
-        &key,
-        "judge-model",
-        "local.model@1",
-        std::fs::read(f.guests.join("fastgentic-model-adapter-provider.wasm")).unwrap(),
-        vec![FileGrant {
-            scope: "fs:model".into(),
-            path: decision_binding,
-            guest_path: "/binding".into(),
-            read_only: true,
-        }],
-        f.allowed.clone(),
-    )
-    .await;
-    register(
-        &runtime,
-        &key,
-        "triage",
-        "local.triage@1",
-        std::fs::read(std::env::var_os("FASTGENTIC_DECISION_FLOW").unwrap()).unwrap(),
-        vec![],
-        f.allowed.clone(),
-    )
-    .await;
+    let mut app: Value = serde_json::from_str(include_str!("triage.json")).unwrap();
+    let grants = app["capabilities"]["triage"]["permissions"]
+        .as_array_mut()
+        .unwrap();
+    grants.push(json!(decision_endpoint.unwrap()));
+    for version in [&plan, &strict] {
+        grants.push(json!(format!("decision:plan:{}", digest(version))));
+    }
+    let out = compile_flow(&private, "triage", &app);
     let store = store();
     let principal = Principal {
         actor: "alice".into(),
         tenant: "acme".into(),
         scopes: f.allowed.clone(),
     };
+    let crash = std::env::var_os("PC08_CRASH").is_some();
+    if crash {
+        let mut caller = principal.clone();
+        caller
+            .scopes
+            .remove(&format!("decision:plan:{}", digest(&strict)));
+        std::fs::write(
+            temp.path().join("grants"),
+            serde_json::to_vec(&caller.scopes).unwrap(),
+        )
+        .unwrap();
+        for (stage, target) in [
+            ("after-effect", "judge-model"),
+            ("after-receipt", "judgment"),
+        ] {
+            let mut child = OwnedAdapter(
+                std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "signed_tools::signed_local_judgments",
+                        "--ignored",
+                        "--nocapture",
+                    ])
+                    .env("PC08_CRASH_CHILD", temp.path())
+                    .env("FASTGENTIC_TEST_CRASH_STAGE", stage)
+                    .env("FASTGENTIC_TEST_CRASH_TARGET", target)
+                    .stdout(std::process::Stdio::piped())
+                    .spawn()
+                    .unwrap(),
+            );
+            let stdout = child.0.stdout.take().unwrap();
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let ok = std::io::BufReader::new(stdout)
+                    .lines()
+                    .map_while(Result::ok)
+                    .any(|line| line.contains(&format!("CRASH_PROBE {stage}")));
+                let _ = tx.send(ok);
+            });
+            assert!(rx.recv_timeout(Duration::from_secs(240)).unwrap());
+            drop(child);
+            println!("killed driver {stage} on {target}");
+        }
+    }
+    let runtime = decision_host(&f, decision_binding, &out).await;
     for (route, request, review) in [
         (
             "triage",
@@ -828,5 +1094,65 @@ async fn signed_local_judgments() {
                 .await,
             Err(ErrorCode::Conflict)
         ));
+    }
+    if crash {
+        // The policy has changed and neither adapter is still alive.
+        drop(adapters);
+        let mut caller = principal.clone();
+        caller
+            .scopes
+            .remove(&format!("decision:plan:{}", digest(&strict)));
+        for stage in ["after-effect", "after-receipt"] {
+            let row = runtime
+                .execution_status(&store, &caller, stage)
+                .await
+                .unwrap();
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_millis() as u64;
+            std::thread::sleep(Duration::from_millis(
+                (row.lease_until + 50).saturating_sub(now),
+            ));
+            let row = runtime
+                .drive_step(
+                    &store,
+                    caller.clone(),
+                    stage.into(),
+                    "recovery".into(),
+                    Default::default(),
+                )
+                .await
+                .unwrap();
+            println!(
+                "recovery {stage}: {:?} {:?} {:?}",
+                row.status, row.failure, row.output_json
+            );
+            if stage == "after-effect" {
+                assert_eq!(row.failure.as_deref(), Some("unknown-effect"));
+                assert_eq!(row.subscription.as_deref(), Some("effects"));
+            } else {
+                let mut row = row;
+                for _ in 0..2 {
+                    if row.output_json.is_some() {
+                        break;
+                    }
+                    assert!(row.failure.is_none());
+                    row = runtime
+                        .drive_step(
+                            &store,
+                            caller.clone(),
+                            stage.into(),
+                            "recovery".into(),
+                            Default::default(),
+                        )
+                        .await
+                        .unwrap();
+                }
+                println!("replayed route {:?}", row.output_json);
+                let output: Value = serde_json::from_str(&row.output_json.unwrap()).unwrap();
+                assert_eq!(output["queue"], "accounts");
+            }
+        }
     }
 }

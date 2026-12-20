@@ -263,7 +263,9 @@ impl Journal {
         match kernel.store_request(&self.binding, &receipt).await {
             Ok(Response::Ack) => {
                 #[cfg(feature = "crash-probe")]
-                probe("after-receipt");
+                if probe_target {
+                    probe("after-receipt");
+                }
                 report("effect-receipt");
                 result
             }

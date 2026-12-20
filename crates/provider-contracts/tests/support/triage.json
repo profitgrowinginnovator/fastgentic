@@ -1,6 +1,9 @@
 {
   "schema_version":"1.0","application_id":"service-desk","version":"1.0.0",
-  "capabilities":{"triage":{"kind":"fastgentic.flow@1","permissions":["invoke:judgment"],"config":{
+  "capabilities":{"triage":{"kind":"fastgentic.flow@1","permissions":[
+      "invoke:judgment","invoke:config","invoke:judge-model","fs:model","fs:config","fs:config-values",
+      "config:runtime:get","config:key:decision.judgment","model:profile:triage","model:structured","model:schema:route-v1"
+    ],"config":{
     "fields":{"message":"text","review":"boolean","team":"text","route":"text"},
     "inputs":["message"],
     "steps":[

@@ -146,6 +146,19 @@ where
     if let Err(code) = profile.authorize_tools(authority.0, authority.1, authority.2, request) {
         return ToolReply::Rejected { code };
     }
+    if request.operation == fastgentic_provider_contracts::model::ToolOperation::LocalTools
+        && (profile.secret_reference.is_some()
+            || !bindings
+                .endpoint
+                .url()
+                .host_str()
+                .and_then(|h| h.trim_matches(['[', ']']).parse::<std::net::IpAddr>().ok())
+                .is_some_and(|ip| ip.is_loopback()))
+    {
+        return ToolReply::Rejected {
+            code: ModelError::Denied,
+        };
+    }
     if profile.endpoint_binding != bindings.endpoint.name() {
         return ToolReply::Rejected {
             code: ModelError::InvalidProfile,
