@@ -232,3 +232,19 @@ On the first run the broader match returned true. The narrower match
 executed once, then the chat response exhausted its 64-token budget.
 The worker returned invalid-model-output and the test failed. The revised
 JSON requests a one-word answer and permits the existing 256-token limit.
+
+Independent reviewer pc08_review reran all 30 provider tests at
+`d69b2e7481e4ef73f14b5446ba61cc3f0c7887a524763dde86171740667d7f92`
+and accepted partial local qualification only. No critical regression was
+found in the new decision controls. The signed discretionary abstention
+path, end-to-end cancellation, autonomous parameter selection and
+installation remain open. The reviewer assessed the inventory test code
+before the 256-token rerun finished.
+
+The revised run passed in 148.33 s. The inventory definition digest was
+`50c01a0ba3d30a7f60ca50cc74857db965dc23dfd329c59b860d3fc9415af59e`.
+The caller supplied part and part2. Each request executed one scoped
+search and a real Llama turn with 63 input and 2 output tokens. The
+authoritative more values were true and false respectively. Neither
+chat response exactly matched its boolean label. The worker recorded
+model_agreed=false and returned the signed value on both calls.
