@@ -15,8 +15,8 @@ was `22668836`, the compiler and recovery changes were `2ad7399`, and
 | Signed triage | Refund routed to accounts. On the same host a scoped configuration update and new plan grant required 9,200 basis points. Missing confidence caused a durable wait. Independent reviewer selected technical and the flow returned support. | Real Gemma. The flow has no chat route grant. The threshold changed, the model profile stayed fixed. |
 | Signed worker | Required typed read called Gemma before a Llama 3.2 1B chat turn. The chat turn used 67 input and 2 output tokens on the compiler-signed run. The worker returned billing and recorded model_agreed=false. | The small model previously supplied malformed arguments or contradicted the decision. The JSON policy requires this lookup and binds the authoritative answer. Autonomous tool choice by this LLM remains unproven. |
 | Invoice | Signed assessment, human event, restart and diagnostics passed in 173.32 s. JSON now holds the review condition. The evaluator also handles an unrelated outage policy. | Real signed WASM with synthetic model and retrieval. This still uses the existing assessment protocol. |
-| Provider compatibility | 33 baseline and 35 candidate tests passed with 2 and 3 ignored respectively. The separate candidate decisions run passed all 3 tests including live Gemma. | Includes streaming, tool calls, continuation protection, actor checks, endpoint denial, uncertain delivery and no automatic retry. The private TLS Vault and pinned standalone daemon tests were skipped. |
-| Contract and platform | 29 provider library and 4 AI library tests passed. SDK passed 69 tests. The native boundary, WIT copies, four security tests and constitution checks passed. | No UI changes. Coverage is targeted. |
+| Provider compatibility | 33 baseline and 35 candidate tests passed with 2 and 3 ignored respectively. The separate candidate decisions run passed all 4 tests including live Gemma. | Includes streaming, tool calls, continuation protection, actor checks, endpoint denial, uncertain delivery and no automatic retry. The private TLS Vault and pinned standalone daemon tests were skipped. |
+| Contract and platform | 30 provider library and 4 AI library tests passed. SDK passed 69 tests. The native boundary, WIT copies, four security tests and constitution checks passed. | No UI changes. Coverage is targeted. |
 
 Single-run timings include local startup where applicable. They cannot establish
 production throughput, p95 latency or accuracy. The signed harness uses
@@ -70,6 +70,16 @@ configuration. The test harness registers the resulting components directly.
 ```sh
 cargo test --offline --locked -p fastgentic-provider-contracts --test signed_model signed_tools:: -- --ignored --nocapture
 PC08_CRASH=1 cargo test --offline --locked -p fastgentic-provider-contracts --features fastgentic-kernel/crash-probe --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+```
+
+For the additional stock lookup, use the same local toolchain. Include the
+stripped sor-runtime.wasm and the sor.extension.json from the invoice
+registry in the registry directory. The test binds the generated read
+plan before signing. The record-plan executable runs offline.
+
+```sh
+cargo build --offline --locked -p fastgentic-compiler --example record-plan
+FASTGENTIC_RECORD_PLAN="$PWD/target/debug/examples/record-plan" FASTGENTIC_DECISION_REGISTRY="$PWD/target/invreg8" cargo test --offline --locked -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
 ```
 
 For the separate invoice check, copy the router, flow and validator artifacts
@@ -133,7 +143,7 @@ Preserve journals for in-flight work and reconcile unknown effects.
    adapters and separate toolchains add deployment overhead. The candidate
    must close that gap before replacing the default.
 5. Contract, failure and signed execution results cover specific cases.
-   Outstanding tests include cancellation during a decision, explicit
+   Outstanding tests include cancellation at the gateway during a decision, explicit
    permitted fallback and audit, model profile change across replay,
    operator policy enforcement and production latency. Live Jev requires
    separate authorized access and spend. Database-backed decision credentials
@@ -181,3 +191,44 @@ Completed. The reviewer approved change-a and rejected change-b. Both
 outputs matched the request and plan digest. The counter stayed at two.
 This proves proposal handling and review, with no write grant on this
 flow. It does not demonstrate a live LLM selecting those parameters.
+
+## Follow-up validation
+
+The independent reviewer verified the partial result at `e18d80b6` and
+reran 29 provider tests. The reviewer requested explicit handling of
+discretionary decision abstention. The follow-up rejects mixed decision
+batches before dispatch and limits a selected decision result to the
+answer. An abstention stops the worker for review. A policy containing
+a decision cannot authorize a preapproved constant write. The new
+contract test covers mixed order, two decisions, missing flags, inconsistent
+receipts and false or zero answers. The dedicated cancellation test drops
+a dispatched Ollama request against loopback, observes connection closure
+and checks for retry. The extended Rig Jev fixture also validates a
+fractional score of 0.75 and a false statement, both at 7,500 basis points.
+The final direct Gemma check took 972 ms with 105 input and 11 output tokens.
+
+The crash test used worker digest
+`2936ddc2652b0b096c06891388edb58646a18b7b9b2624f6cefd3fdde30afbc9`.
+Both crash points are on the decision flow. The decision guest and carrier
+digests remained unchanged when the worker policy was tightened.
+
+After the worker changes in `3814da0`, both signed worker tests passed
+together in 211.91 s. The triage definition digest was
+`6a23bde5024f429fb076fdb52d71724180e9b9caee2b139c06a2a498022385a2`
+and the change review digest was
+`c19185d266c1daf21742be535fcd31d6cc59ff4e389f1f99c2e4ee273423989c`.
+
+## Inventory search
+
+The [stock policy](../../crates/provider-contracts/tests/support/stock_worker.json)
+uses the same worker and private chat adapter on the triage host. The
+[stock test](../../crates/provider-contracts/tests/support/stock_worker.rs)
+uses the PC-07 planner, compiler-signed SoR component and signed SQLite
+provider. The seeding principal migrates and inserts two sample records.
+The worker grant allows a single search plan. The typed query can vary.
+The supplier and offset are fixed. Only the more flag reaches the LLM.
+
+On the first run the broader match returned true. The narrower match
+executed once, then the chat response exhausted its 64-token budget.
+The worker returned invalid-model-output and the test failed. The revised
+JSON requests a one-word answer and permits the existing 256-token limit.

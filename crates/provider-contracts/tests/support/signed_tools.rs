@@ -589,7 +589,7 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
             tenant: "acme".into(),
             scopes,
         };
-        let out = compile_flow(private.path(), "review", &app);
+        let out = compile_component(private.path(), "review", &app);
         runtime
             .register_scoped(
                 "review".into(),
@@ -684,25 +684,38 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     );
 }
 
-fn compile_flow(private: &Path, name: &str, app: &Value) -> PathBuf {
+#[path = "stock_worker.rs"]
+mod stock_worker;
+
+fn compile_component(private: &Path, name: &str, app: &Value) -> PathBuf {
     let key = SigningKey::from_bytes(&[42; 32]);
     // Bind ephemeral deployment values before signing. Load the compiler envelope verbatim.
     let registry = private.join("registry");
     std::fs::create_dir(&registry).unwrap();
     let source = PathBuf::from(std::env::var_os("FASTGENTIC_DECISION_REGISTRY").unwrap());
+    let kind = match app["capabilities"][name]["kind"].as_str().unwrap() {
+        "fastgentic.flow@1" => "flow",
+        "fastgentic.sor@1" => "sor",
+        _ => panic!("unexpected fixture kind"),
+    };
     for file in [
         "capability-router.wasm",
         "router.json",
-        "flow-runtime.wasm",
+        &format!("{kind}-runtime.wasm"),
         "validate-records.wasm",
     ] {
         std::fs::copy(source.join(file), registry.join(file)).unwrap();
     }
-    let mut extension: Value =
-        serde_json::from_slice(&std::fs::read(source.join("flow.extension.json")).unwrap())
-            .unwrap();
+    let mut extension: Value = serde_json::from_slice(
+        &std::fs::read(source.join(format!("{kind}.extension.json"))).unwrap(),
+    )
+    .unwrap();
     extension["permissions"] = app["capabilities"][name]["permissions"].clone();
-    std::fs::write(registry.join("flow.extension.json"), extension.to_string()).unwrap();
+    std::fs::write(
+        registry.join(format!("{kind}.extension.json")),
+        extension.to_string(),
+    )
+    .unwrap();
     let definition = private.join("application.json");
     std::fs::write(&definition, app.to_string()).unwrap();
     let seed = private.join("fixture.seed");
@@ -904,6 +917,8 @@ async fn signed_local_judgments() {
         allowed.insert(format!("tcp:connect:{address}"));
         std::fs::write(binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":[name],"capability":if tools{"model"}else{"judge-model"},"endpoint":address,"schemas":if tools{json!([])}else{json!(["route-v1"])},"tools":if tools{json!(["classify"])}else{json!([])}}).to_string()).unwrap();
     }
+    let stock = std::env::var_os("FASTGENTIC_RECORD_PLAN")
+        .map(|planner| stock_worker::Stock::prepare(dir("stock"), planner, &mut allowed));
     let f = Fixture {
         guests: std::env::var_os("FASTGENTIC_MODEL_GUESTS").unwrap().into(),
         project,
@@ -921,7 +936,7 @@ async fn signed_local_judgments() {
     for version in [&plan, &strict] {
         grants.push(json!(format!("decision:plan:{}", digest(version))));
     }
-    let out = compile_flow(&private, "triage", &app);
+    let out = compile_component(&private, "triage", &app);
     let store = store();
     let principal = Principal {
         actor: "alice".into(),
@@ -1093,6 +1108,9 @@ async fn signed_local_judgments() {
                 .await,
             Err(ErrorCode::Conflict)
         ));
+    }
+    if let Some(stock) = stock {
+        stock.exercise(&runtime, &f).await;
     }
     if crash {
         // The policy has changed and neither adapter is still alive.
