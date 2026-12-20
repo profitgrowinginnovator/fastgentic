@@ -1,0 +1,12 @@
+--- a/scripts/benchmarks/Cargo.lock
++++ b/scripts/benchmarks/Cargo.lock
+@@ -565,0 +566 @@
++ "fastgentic-contracts",
+@@ -581,0 +583 @@
++ "serde_json",
+--- a/scripts/benchmarks/src/main.rs
++++ b/scripts/benchmarks/src/main.rs
+@@ -147,0 +148 @@
++    observations_ns: Vec<u64>,
+@@ -1269,0 +1271 @@
++        observations_ns: values.to_vec(),

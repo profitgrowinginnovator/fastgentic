@@ -2,7 +2,7 @@
 
 **Depends on:** None (start here)
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Start approved on 20 December 2026. [Baseline evidence](../../docs/evidence/PR-PC-00.md) submitted for review.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -23,13 +23,13 @@ AGENTS.md and nested instructions; DESIGN/IMPLEMENTATION/ORCHESTRATION; RD-2 and
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Record at least five cold trials and 30 warm observations per available case, with p95, raw samples and reproducible commands. Identify any unavailable benchmark or missing evidence and its owner before tuning that path.
-- [ ] Inventory all 15 example groups and hello template; discover any added since reviewed HEAD. Every executable entrypoint maps to a later PR or justified test-fixture exemption.
-- [ ] DAG has no cycles; every outstanding RD gate has an owner, acceptance criteria and dependency; no duplicate implementation tracks.
-- [ ] Reproduce documented baseline tests/evidence or mark unsupported/unreproduced, with exact commands and status.
+- [x] Record at least five cold trials and 30 warm observations per available case, with p95, raw samples and reproducible commands. Identify any unavailable benchmark or missing evidence and its owner before tuning that path.
+- [x] Inventory all 15 example groups and hello template; discover any added since reviewed HEAD. Every executable entrypoint maps to a later PR or justified test-fixture exemption.
+- [x] DAG has no cycles; every outstanding RD gate has an owner, acceptance criteria and dependency; no duplicate implementation tracks.
+- [x] Reproduce documented baseline tests/evidence or mark unsupported/unreproduced, with exact commands and status.
 - [ ] Provide an owner review checkpoint before proceeding; unresolved blockers remain explicit.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
 - [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
