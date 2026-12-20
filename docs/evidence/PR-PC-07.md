@@ -9,7 +9,10 @@ The independent reviewer accepted the reusable implementation at
 and verified 12 artifact pins and ten native tests. Review identified a
 client schema mismatch. Revision `5bd5859` exposes the 512-byte UTF-8
 boundary and pagination range without changing legacy validation.
-Final review pending. Legacy migration scope remains open.
+Independent reviewer pc07_review accepted the reusable implementation at
+`309963b0e9477259e13e3349486555620263505d23d1b97e5e3dfed33f436d35`
+after verifying the refreshed hashes, validator test and compatibility
+rehearsals. Full acceptance remains open for legacy migration.
 
 ## Reproduction
 

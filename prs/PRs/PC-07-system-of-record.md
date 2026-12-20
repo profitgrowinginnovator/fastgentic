@@ -2,7 +2,11 @@
 
 **Depends on:** PC-03, PC-05, PC-06
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** The [reusable platform](../../docs/evidence/PR-PC-07.md) passed local
+independent review on 20 December 2026 at `309963b`. Full acceptance
+remains open for the [legacy SQL inventory](../../docs/evidence/pc07/legacy.tsv).
+Existing house-sale policy, partial uniqueness and audit triggers must
+survive conversion. No legacy scope transfer has been approved.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,12 +26,12 @@ Existing signed records/SQL templates, SQLite/PostgreSQL adapters, SoR schema an
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] New entity, list/get/filter, typed mutation, relation, projection and transactional operation implemented using JSON only; generic indexed generated SQL and explicit schema version verified on SQLite and PostgreSQL.
-- [ ] Concurrent update, uniqueness, capacity-like reservation, idempotent retries, atomic outbox and failed multi-record transaction tests; no cross-tenant read/write.
-- [ ] Dry-run compatible add/rename/data migration, rejection of destructive migration without approval, interrupted migration resume and documented rollback. Existing waiting digests complete against supported schema.
-- [ ] Use seeded data volumes to report query latency and plan, no hand-coded host/domain routes or per-example installer needed.
+- [x] New entity, list/get/filter, typed mutation, relation, projection and transactional operation implemented using JSON only; generic indexed generated SQL and explicit schema version verified on SQLite and PostgreSQL.
+- [x] Concurrent update, uniqueness, capacity-like reservation, idempotent retries, atomic outbox and failed multi-record transaction tests; no cross-tenant read/write.
+- [x] Dry-run compatible add/rename/data migration, rejection of destructive migration without approval, interrupted migration resume and documented rollback. Existing waiting digests complete against supported schema.
+- [x] Use seeded data volumes to report query latency and plan, no hand-coded host/domain routes or per-example installer needed.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
 - [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
