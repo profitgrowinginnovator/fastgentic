@@ -211,6 +211,11 @@ fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
 }
 
 impl ResidentHost {
+    /// Process-local counters for trusted operators. No principal or workflow labels.
+    pub async fn runtime_metrics(&self) -> fastgentic_kernel::RuntimeMetrics {
+        self.kernel.runtime_metrics().await
+    }
+
     /// Load and verify a deployment once, retaining its Wasmtime engine and
     /// compiled components for subsequent requests.
     pub async fn load(path: &Path) -> Result<Self, String> {
@@ -281,6 +286,24 @@ impl ResidentHost {
             deployment.infrastructure_fuel.clone(),
         )
         .map_err(|e| format!("engine initialization failed: {e}"))?;
+        // One bounded channel per host. A blocked collector cannot hold up dispatch.
+        if let Ok(rate) = std::env::var("FASTGENTIC_DIAGNOSTICS_EVERY")
+            && let Ok(every) = rate.parse::<u32>()
+            && let Some(mut records) = kernel.subscribe_diagnostics(128, every)
+        {
+            let _ = std::thread::Builder::new()
+                .name("diagnostics".into())
+                .spawn(move || {
+                    use std::io::Write;
+                    while let Some(record) = records.blocking_recv() {
+                        if let Ok(line) = serde_json::to_string(&record)
+                            && writeln!(std::io::stderr(), "{line}").is_err()
+                        {
+                            break;
+                        }
+                    }
+                });
+        }
         let base = path.parent().unwrap_or(Path::new("."));
         let revocation_file = deployment
             .revocation_file
@@ -603,6 +626,40 @@ impl ResidentHost {
             })
         );
         result
+    }
+
+    /// Aggregate counters cover the whole host, so only a platform operator
+    /// may read them. Tenant inspection alone never grants this capability.
+    pub async fn metrics_bearer(
+        &self,
+        bearer: &str,
+        identity_hint: Option<&str>,
+        admit: impl FnOnce(&str) -> Result<(), String>,
+    ) -> Result<fastgentic_kernel::RuntimeMetrics, String> {
+        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let read = async {
+            let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
+            admit(binding.name)?;
+            if !actor.0.scopes.contains("platform:metrics") {
+                return Err("metrics denied".into());
+            }
+            let metrics = self.runtime_metrics().await;
+            if [actor.1, binding.expiry]
+                .into_iter()
+                .flatten()
+                .any(|expiry| tokio::time::Instant::now() >= expiry)
+            {
+                return Err("metrics grant expired".into());
+            }
+            Ok(metrics)
+        };
+        if let Some(expiry) = binding.expiry {
+            tokio::time::timeout_at(expiry, read)
+                .await
+                .map_err(|_| "bearer token expired".to_owned())?
+        } else {
+            read.await
+        }
     }
 
     /// Filter the operator's public aliases using the same verified scopes as dispatch.
@@ -1682,6 +1739,51 @@ mod tests {
         assert!(!same_json_input("1 2", "12"));
     }
 
+    #[tokio::test]
+    async fn host_metrics_require_explicit_platform_grant() {
+        let token = "synthetic-bearer-token-1234";
+        let mut identity = Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::from(["execution:inspect-tenant".into()]),
+            authorization: None,
+            bearer_sha256: Some(hex::encode(Sha256::digest(token.as_bytes()))),
+            expires_unix_ms: Some(u64::MAX),
+            revoked: false,
+        };
+        assert!(
+            host(identity.clone())
+                .metrics_bearer(token, None, |_| Ok(()))
+                .await
+                .is_err()
+        );
+        identity.scopes.insert("platform:metrics".into());
+        let active = host(identity.clone());
+        let data = active
+            .metrics_bearer(token, None, |_| Ok(()))
+            .await
+            .unwrap();
+        assert_eq!(data.calls, 0);
+        let serialized = serde_json::to_string(&data).unwrap();
+        assert!(
+            !serialized.contains("acme")
+                && !serialized.contains("alice")
+                && !serialized.contains(token)
+        );
+        assert!(
+            active
+                .metrics_bearer(token, None, |_| Err("rate limit exceeded".into()))
+                .await
+                .is_err()
+        );
+        identity.revoked = true;
+        assert!(
+            host(identity)
+                .metrics_bearer(token, None, |_| Ok(()))
+                .await
+                .is_err()
+        );
+    }
     #[test]
     fn bearer_digest_selects_only_an_active_identity() {
         let token = "synthetic-bearer-token-1234";

@@ -35,6 +35,36 @@ impl exports::fastgentic::runtime::application::Guest for Application {
             }
             return StepResult::Completed(decision.to_string().into_bytes());
         }
+        #[cfg(feature = "delegation")]
+        {
+            use fastgentic::runtime::types::WaitState;
+            match context.capability.as_str() {
+                "fixture-review" => match checkpoint.as_deref(){
+                    None=>{
+                        let child=fastgentic::execution::delegation::spawn(
+                            "assess".into(),"invoice.assess@1".into(),
+                            br#"{"amount":6120,"duplicate":false,"note":"sensitive-fixture"}"#.to_vec(),
+                            vec!["invoke:policy".into(),"invoke:model".into()],"agent".into()
+                        ).await;
+                        let StepResult::Completed(id)=child else{return child};
+                        return StepResult::Waiting(WaitState{subscription:format!("child:{}",String::from_utf8(id).unwrap()),checkpoint:b"review".to_vec(),deadline_unix_ms:None});
+                    }
+                    Some(b"review")=>{
+                        if value["status"]!="completed"{return StepResult::Failed(Failure{code:ErrorCode::InvalidInput,retryable:false});}
+                        return StepResult::Waiting(WaitState{subscription:"decision".into(),checkpoint:b"finish".to_vec(),deadline_unix_ms:None});
+                    }
+                    Some(b"finish")=>return StepResult::Completed(json!({"approved":value["payload"]["approve"]==true}).to_string().into_bytes()),
+                    _=>return StepResult::Failed(Failure{code:ErrorCode::InvalidInput,retryable:false})
+                },
+                "fixture-retriever"=>{
+                    let hit=json!({"id":"guide","version":1});
+                    let output=if value["op"]=="search"{json!({"citations":[hit]})}else{json!({"citation":hit})};
+                    return StepResult::Completed(output.to_string().into_bytes())
+                }
+                "fixture-model"=>return StepResult::Completed(json!({"model":"0".repeat(64),"tokens":{"input":30,"output":8},"response":{"decision":"clear","tool":"none","finding":"none"}}).to_string().into_bytes()),
+                _=>{}
+            }
+        }
         // Fixtures only. These cases never appear in the generic native kernel.
         match value.get("test").and_then(Value::as_str) {
             #[cfg(feature = "delegation")]

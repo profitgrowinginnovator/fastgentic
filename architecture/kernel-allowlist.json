@@ -10,6 +10,7 @@
     "thiserror",
     "tokio",
     "tokio-util",
+    "tracing",
     "wasmtime",
     "wasmtime-environ",
     "wasmtime-wasi",

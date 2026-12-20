@@ -1,4 +1,5 @@
 mod prepared;
+mod telemetry;
 use crate::resources::{Admission, Meter, ResourcePolicy};
 use crate::{
     artifact::{self, LoadError, Manifest, TrustRoots},
@@ -11,6 +12,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use std::{future::Future, pin::Pin};
+pub use telemetry::{Observation, RuntimeMetrics};
 use tokio::sync::{RwLock, Semaphore};
 use tokio_util::sync::CancellationToken;
 use wasmtime::component::{
@@ -140,6 +142,7 @@ struct Inner {
     routes: RwLock<BTreeMap<String, Entry>>,
     versions: RwLock<BTreeMap<(String, String, String), Entry>>,
     compiled: prepared::CodeCache,
+    diagnostics: telemetry::Diagnostics,
     limits: Limits,
     resources: Admission,
     infrastructure_fuel: BTreeMap<String, u64>,
@@ -270,6 +273,7 @@ impl Kernel {
             routes: RwLock::new(BTreeMap::new()),
             versions: RwLock::new(BTreeMap::new()),
             compiled: prepared::CodeCache::default(),
+            diagnostics: telemetry::Diagnostics::default(),
             resources,
             limits,
             infrastructure_fuel,
@@ -310,6 +314,7 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
     ) -> Result<String, LoadError> {
+        let start = std::time::Instant::now();
         let (entry, signer) = self
             .prepare_entry(route.clone(), bytes, release, files, transport, None)
             .await?;
@@ -332,6 +337,10 @@ impl Kernel {
             versions.insert(entry.version_key(), entry.clone());
         }
         routes.insert(route, entry);
+        drop(routes);
+        drop(roots);
+        drop(versions);
+        self.stage("admission", start);
         Ok(digest)
     }
 
@@ -985,131 +994,144 @@ impl Kernel {
         resume: Option<(String, Option<Vec<u8>>)>,
     ) -> Pin<Box<dyn Future<Output = StepResult> + Send + '_>> {
         Box::pin(async move {
-            if cancel.is_cancelled() {
-                return StepResult::failed(ErrorCode::Cancelled);
-            }
-            if now() >= context.deadline_unix_ms {
-                return StepResult::failed(ErrorCode::Timeout);
-            }
-            if depth > self.0.limits.depth {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            if input.len() > MAX_PAYLOAD
-                || serde_json::from_slice::<serde_json::Value>(&input).is_err()
-            {
-                return StepResult::failed(ErrorCode::InvalidInput);
-            }
-            if context.actor.is_empty()
-                || context.actor.len() > 128
-                || context.tenant.is_empty()
-                || context.tenant.len() > 128
-                || context.execution.is_empty()
-                || context.execution.len() > 128
-                || context.scopes.len() > 64
-            {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            let (resolved, checkpoint) = if let Some((digest, checkpoint)) = resume {
-                let Some(entry) = self.retained_entry(&route, &context.tenant, &digest).await
-                else {
-                    return StepResult::failed(ErrorCode::Unavailable);
-                };
-                if artifact::verify(
-                    &entry.bytes,
-                    &entry.release,
-                    &*self.0.roots.read().await,
-                    now(),
-                )
-                .is_err()
+            use tracing::Instrument;
+            let started = std::time::Instant::now();
+            let mut observation = self.0.diagnostics.begin(&context, &route, depth);
+            let span = tracing::info_span!(
+                "invocation",
+                depth,
+                trace = observation
+                    .as_ref()
+                    .map(|r| r.trace.as_str())
+                    .unwrap_or_default()
+            );
+            let result = async {
+                if cancel.is_cancelled() {
+                    return StepResult::failed(ErrorCode::Cancelled);
+                }
+                if now() >= context.deadline_unix_ms {
+                    return StepResult::failed(ErrorCode::Timeout);
+                }
+                if depth > self.0.limits.depth {
+                    return StepResult::failed(ErrorCode::Denied);
+                }
+                if input.len() > MAX_PAYLOAD
+                    || serde_json::from_slice::<serde_json::Value>(&input).is_err()
+                {
+                    return StepResult::failed(ErrorCode::InvalidInput);
+                }
+                if context.actor.is_empty()
+                    || context.actor.len() > 128
+                    || context.tenant.is_empty()
+                    || context.tenant.len() > 128
+                    || context.execution.is_empty()
+                    || context.execution.len() > 128
+                    || context.scopes.len() > 64
                 {
                     return StepResult::failed(ErrorCode::Denied);
                 }
-                (Ok(entry), checkpoint)
-            } else {
-                (self.entry(&route, &context.tenant).await, None)
-            };
-            let entry = match resolved {
-                Ok(v) => v,
-                Err(e) => return StepResult::failed(e),
-            };
-            if depth > 0 && entry.files.is_some() && journal.is_none() {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            if contract != entry.manifest.contract {
-                return StepResult::failed(ErrorCode::Incompatible);
-            }
-            if !context.scopes.contains(&format!("invoke:{route}")) {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            context
-                .scopes
-                .retain(|scope| entry.manifest.max_grants.contains(scope));
-            context.capability = entry.manifest.capability.clone();
-            let Some(_slot) = self.0.resources.pool(&route).reserve(&context.tenant) else {
-                return StepResult::failed(ErrorCode::Exhausted);
-            };
-            let deadline = Duration::from_millis(context.deadline_unix_ms.saturating_sub(now()));
-            // Fresh store per call. The host never holds guest locks across await.
-            let endpoint = entry
-                .transport
-                .as_ref()
-                .filter(|binding| {
-                    binding
-                        .required_scopes
-                        .iter()
-                        .all(|s| context.scopes.contains(s))
-                })
-                .map(|binding| binding.endpoint);
-            let run = async {
-                let _admission = entry
-                    .admission
-                    .clone()
-                    .acquire_owned()
-                    .await
-                    .map_err(|_| ErrorCode::Unavailable)?;
-                let (mut store, instance) = self
-                    .instantiate(
-                        &entry,
-                        context.clone(),
-                        depth,
-                        cancel.clone(),
-                        journal,
-                        endpoint,
+                let (resolved, checkpoint) = if let Some((digest, checkpoint)) = resume {
+                    let Some(entry) = self.retained_entry(&route, &context.tenant, &digest).await
+                    else {
+                        return StepResult::failed(ErrorCode::Unavailable);
+                    };
+                    if artifact::verify(
+                        &entry.bytes,
+                        &entry.release,
+                        &*self.0.roots.read().await,
+                        now(),
                     )
-                    .await
-                    .map_err(|_| ErrorCode::Incompatible)?;
-                let interface = instance
-                    .get_export(&mut store, None, ABI)
-                    .ok_or(ErrorCode::Incompatible)?
-                    .1;
-                let export = instance
-                    .get_export(&mut store, Some(&interface), "step")
-                    .ok_or(ErrorCode::Incompatible)?
-                    .1;
-                let step = instance
-                    .get_typed_func::<(Context, Vec<u8>, Option<Vec<u8>>), (StepResult,)>(
-                        &mut store, export,
-                    )
-                    .map_err(|_| ErrorCode::Incompatible)?;
-                let (result,) = store
-                    .run_concurrent(async |a| {
-                        step.call_concurrent(a, (context, input, checkpoint)).await
-                    })
-                    .await
-                    .map_err(trap_code)?
-                    .map_err(trap_code)?;
-                if !result.valid_wire_result() {
-                    return Err(ErrorCode::InvalidInput);
+                    .is_err()
+                    {
+                        return StepResult::failed(ErrorCode::Denied);
+                    }
+                    (Ok(entry), checkpoint)
+                } else {
+                    (self.entry(&route, &context.tenant).await, None)
+                };
+                let entry = match resolved {
+                    Ok(v) => v,
+                    Err(e) => return StepResult::failed(e),
+                };
+                if depth > 0 && entry.files.is_some() && journal.is_none() {
+                    return StepResult::failed(ErrorCode::Denied);
                 }
-                Ok(result)
-            };
-            let result = tokio::select! {
-                biased;
-                _=cancel.cancelled()=>StepResult::failed(ErrorCode::Cancelled),
-                value=tokio::time::timeout(deadline,run)=>match value {Ok(Ok(value))=>value,Ok(Err(code))=>StepResult::failed(code),Err(_)=>StepResult::failed(ErrorCode::Timeout)},
-            };
-            // Do not log payloads, actors or paths. The execution ID is host-issued.
-            eprintln!("{{\"event\":\"invocation-finished\",\"depth\":{depth}}}");
+                if contract != entry.manifest.contract {
+                    return StepResult::failed(ErrorCode::Incompatible);
+                }
+                if !context.scopes.contains(&format!("invoke:{route}")) {
+                    return StepResult::failed(ErrorCode::Denied);
+                }
+                context
+                    .scopes
+                    .retain(|scope| entry.manifest.max_grants.contains(scope));
+                if let Some(row) = &mut observation { row.digest = Some(entry.manifest.sha256.clone()); }
+                context.capability = entry.manifest.capability.clone();
+                let Some(_slot) = self.0.resources.pool(&route).reserve(&context.tenant) else {
+                    return StepResult::failed(ErrorCode::Exhausted);
+                };
+                let deadline = Duration::from_millis(context.deadline_unix_ms.saturating_sub(now()));
+                // Fresh store per call. The host never holds guest locks across await.
+                let endpoint = entry
+                    .transport
+                    .as_ref()
+                    .filter(|binding| {
+                        binding
+                            .required_scopes
+                            .iter()
+                            .all(|s| context.scopes.contains(s))
+                    })
+                    .map(|binding| binding.endpoint);
+                let run = async {
+                    let _admission = entry
+                        .admission
+                        .clone()
+                        .acquire_owned()
+                        .await
+                        .map_err(|_| ErrorCode::Unavailable)?;
+                    let (mut store, instance) = self
+                        .instantiate(
+                            &entry,
+                            context.clone(),
+                            depth,
+                            cancel.clone(),
+                            journal,
+                            endpoint,
+                        )
+                        .await
+                        .map_err(|_| ErrorCode::Incompatible)?;
+                    let interface = instance
+                        .get_export(&mut store, None, ABI)
+                        .ok_or(ErrorCode::Incompatible)?
+                        .1;
+                    let export = instance
+                        .get_export(&mut store, Some(&interface), "step")
+                        .ok_or(ErrorCode::Incompatible)?
+                        .1;
+                    let step = instance
+                        .get_typed_func::<(Context, Vec<u8>, Option<Vec<u8>>), (StepResult,)>(
+                            &mut store, export,
+                        )
+                        .map_err(|_| ErrorCode::Incompatible)?;
+                    let (result,) = store
+                        .run_concurrent(async |a| {
+                            step.call_concurrent(a, (context, input, checkpoint)).await
+                        })
+                        .await
+                        .map_err(trap_code)?
+                        .map_err(trap_code)?;
+                    if !result.valid_wire_result() {
+                        return Err(ErrorCode::InvalidInput);
+                    }
+                    Ok(result)
+                };
+                tokio::select! {
+                    biased;
+                    _=cancel.cancelled()=>StepResult::failed(ErrorCode::Cancelled),
+                    value=tokio::time::timeout(deadline,run)=>match value {Ok(Ok(value))=>value,Ok(Err(code))=>StepResult::failed(code),Err(_)=>StepResult::failed(ErrorCode::Timeout)},
+                }
+            }.instrument(span).await;
+            self.0.diagnostics.finish(observation, started, &result);
             result
         })
     }

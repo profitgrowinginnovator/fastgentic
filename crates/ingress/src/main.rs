@@ -294,6 +294,34 @@ impl Service {
         if req.uri().query().is_some() {
             return Ok(json_response(404, json!({})));
         }
+        if req.method() == "GET"
+            && path == "/metrics"
+            && std::env::var("FASTGENTIC_PLATFORM_METRICS").as_deref() == Ok("1")
+        {
+            self.admit_attempt()?;
+            let Some(bearer) = bearer_token(req.headers()) else {
+                return Ok(json_response(401, json!({})));
+            };
+            let mut response = match timeout(
+                EXECUTION_DEADLINE,
+                self.host
+                    .metrics_bearer(&bearer, identity.as_deref(), |name| {
+                        self.admit_identity(name)
+                    }),
+            )
+            .await
+            {
+                Ok(Ok(metrics)) => json_response(200, json!({"schema":1,"runtime":metrics})),
+                Ok(Err(e)) if e == "rate limit exceeded" => json_response(429, json!({})),
+                Ok(Err(_)) => json_response(403, json!({})),
+                Err(_) => json_response(504, json!({})),
+            };
+            response.headers_mut().insert(
+                "cache-control",
+                hyper::header::HeaderValue::from_static("no-store"),
+            );
+            return Ok(response);
+        }
         if req.method() == "GET" && path == "/capabilities" {
             let bearer = bearer_token(req.headers()).ok_or("missing bearer authentication")?;
             self.admit_attempt()?;

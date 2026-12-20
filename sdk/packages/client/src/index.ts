@@ -1733,3 +1733,4 @@ export {
   type ScenarioManifest,
   type ScenarioAudit,
 } from "./scenario.js";
+export { verifyAuditCheckpoint } from "./audit.js";

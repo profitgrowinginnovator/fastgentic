@@ -62,13 +62,19 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         req.op.as_str(),
         "observe"
             | "list_owned"
+            | "inspect_operations"
+            | "inspect_audit"
+            | "export_audit"
             | "inspect_graph"
             | "inspect_effects"
             | "inspect_events"
             | "share_reference"
             | "observe_child"
     ) || (req.op == "observe_child") != req.child.is_some()
-        || matches!(req.op.as_str(), "list_owned" | "inspect_graph") != req.execution.is_empty()
+        || matches!(
+            req.op.as_str(),
+            "list_owned" | "inspect_graph" | "inspect_operations"
+        ) != req.execution.is_empty()
         || req.execution.len() > 160
         || req.after.as_ref().is_some_and(|id| id.len() > 256)
     {
@@ -79,6 +85,19 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         .all(|s| ctx.scopes.iter().any(|v| v == s))
     {
         return Err(ErrorCode::Denied);
+    }
+    if matches!(
+        req.op.as_str(),
+        "inspect_operations" | "inspect_audit" | "export_audit"
+    ) {
+        for grant in ["execution:inspect-tenant", "audit:read"] {
+            if !ctx.scopes.iter().any(|s| s == grant) {
+                return Err(ErrorCode::Denied);
+            }
+        }
+        if req.op == "export_audit" && !ctx.scopes.iter().any(|s| s == "audit:export") {
+            return Err(ErrorCode::Denied);
+        }
     }
     // The host holds the exclusive directory lock across this read-only call.
     // A pending journal must be recovered by the writable store before observation.
@@ -104,6 +123,12 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
         .map_err(|_| ErrorCode::Unavailable)?;
     if schema != 1 {
         return Err(ErrorCode::Incompatible);
+    }
+    if matches!(
+        req.op.as_str(),
+        "inspect_operations" | "inspect_audit" | "export_audit"
+    ) {
+        return operations(&tx, ctx, &req);
     }
     if req.op == "inspect_graph" {
         let tenant_inspector = ctx.scopes.iter().any(|s| s == "execution:inspect-tenant");
@@ -250,4 +275,95 @@ pub fn observe(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     }
     serde_json::to_vec(&json!({"snapshot":{"execution":state.id,"revision":state.revision,"status":state.status,"output_json":state.output_json,"failure":state.failure,"subscription":state.subscription},
         "events":page.events,"cursor":page.cursor,"more":page.more,"reset":page.reset})).map_err(|_|ErrorCode::Internal)
+}
+
+// The inspector has no write path or authority to infer missing history.
+fn operations(
+    tx: &rusqlite::Transaction<'_>,
+    ctx: &Context,
+    req: &Page,
+) -> Result<Vec<u8>, ErrorCode> {
+    use super::store::lifecycle::fingerprint;
+    let tenant = &ctx.tenant;
+    let invalid = |_: rusqlite::Error| ErrorCode::Incompatible;
+    let digest = |body: &str| fingerprint(tenant, "audit", body);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| ErrorCode::Unavailable)?
+        .as_millis() as u64;
+    let result = if req.op == "inspect_operations" {
+        if req.after.is_some() {
+            return Err(ErrorCode::InvalidInput);
+        }
+        // Bound the index scan and the number of head lookups independently.
+        let mut q=tx.prepare("SELECT a.handle,a.at_ms,h.body,h.checksum FROM execution_audit a JOIN execution_audit h ON h.tenant=a.tenant AND h.handle=a.handle AND h.seq=(SELECT max(seq) FROM execution_audit WHERE tenant=a.tenant AND handle=a.handle) WHERE a.tenant=? AND a.seq=1 ORDER BY a.at_ms DESC,a.handle DESC LIMIT 33").map_err(invalid)?;
+        let mut records = Vec::new();
+        let mut rows = q.query([tenant]).map_err(invalid)?;
+        while let Some(row) = rows.next().map_err(invalid)? {
+            let handle: String = row.get(0).map_err(invalid)?;
+            let start: u64 = row.get(1).map_err(invalid)?;
+            let body: String = row.get(2).map_err(invalid)?;
+            let checksum: String = row.get(3).map_err(invalid)?;
+            if digest(&body) != checksum {
+                return Err(ErrorCode::Incompatible);
+            }
+            let v: Value = serde_json::from_str(&body).map_err(|_| ErrorCode::Incompatible)?;
+            if v["execution"] != handle {
+                return Err(ErrorCode::Incompatible);
+            }
+            records.push(json!({"id":handle,"started":start,"updated":v["at"],"trace":v["trace"],"pin":v["pin"],"status":v["status"],"decision":v["decision"],"attempt":v["attempt"],"count":v["seq"],"actor":v["actor"],"head":checksum}));
+        }
+        let more = records.len() > 32;
+        records.truncate(32);
+        json!({"schema":1,"as_of":now,"more":more,"records":records,"export":ctx.scopes.iter().any(|s|s=="audit:export")})
+    } else {
+        if req.execution.len() != 64 || !req.execution.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return Err(ErrorCode::InvalidInput);
+        }
+        let mut q=tx.prepare("SELECT seq,body,checksum FROM execution_audit WHERE tenant=?1 AND handle=?2 AND seq>?3 ORDER BY seq LIMIT 17").map_err(invalid)?;
+        let mut after = 0u64;
+        let mut link = req.after.clone();
+        if let Some(cursor) = &link {
+            after = tx
+                .query_row(
+                    "SELECT seq FROM execution_audit WHERE tenant=? AND handle=? AND checksum=?",
+                    params![tenant, req.execution, cursor],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(invalid)?
+                .ok_or(ErrorCode::Conflict)?;
+        }
+        let mut rows = q
+            .query(params![tenant, req.execution, after])
+            .map_err(invalid)?;
+        let mut events = Vec::new();
+        let mut more = false;
+        while let Some(row) = rows.next().map_err(invalid)? {
+            if events.len() == 16 {
+                more = true;
+                break;
+            }
+            let seq: u64 = row.get(0).map_err(invalid)?;
+            let body: String = row.get(1).map_err(invalid)?;
+            let checksum: String = row.get(2).map_err(invalid)?;
+            let v: Value = serde_json::from_str(&body).map_err(|_| ErrorCode::Incompatible)?;
+            if digest(&body) != checksum
+                || seq != after + 1
+                || v["seq"] != seq
+                || v["execution"] != req.execution
+                || v["previous"] != json!(link)
+            {
+                return Err(ErrorCode::Incompatible);
+            }
+            events.push(json!({"entry":v,"checksum":checksum}));
+            after = seq;
+            link = Some(checksum);
+        }
+        if events.is_empty() {
+            return Err(ErrorCode::Denied);
+        }
+        json!({"schema":1,"events":events,"more":more,"cursor":link})
+    };
+    serde_json::to_vec(&result).map_err(|_| ErrorCode::Internal)
 }

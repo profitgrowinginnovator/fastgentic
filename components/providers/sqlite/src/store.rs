@@ -6,8 +6,13 @@ use rusqlite::{
 };
 use serde_json::Value;
 #[path = "../../execution-store.rs"]
-mod lifecycle;
+pub(super) mod lifecycle;
 type Result<T> = std::result::Result<T, ErrorCode>;
+const AUDIT_SCHEMA: &str = "CREATE TABLE IF NOT EXISTS execution_audit(tenant TEXT NOT NULL,execution TEXT NOT NULL,handle TEXT NOT NULL,seq BIGINT NOT NULL,at_ms BIGINT NOT NULL,body TEXT NOT NULL,checksum TEXT NOT NULL,PRIMARY KEY(tenant,execution,seq),UNIQUE(tenant,handle,seq));
+CREATE INDEX IF NOT EXISTS audit_started ON execution_audit(tenant,seq,at_ms,handle);
+CREATE INDEX IF NOT EXISTS audit_cursor ON execution_audit(tenant,handle,checksum);
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON execution_audit BEGIN SELECT RAISE(ABORT,'audit is append only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON execution_audit BEGIN SELECT RAISE(ABORT,'audit is append only'); END;";
 fn database_error(_: rusqlite::Error) -> ErrorCode {
     ErrorCode::Unavailable
 }
@@ -93,6 +98,7 @@ pub fn execute(ctx: &Context, request: Request) -> Result<Response> {
     let mut tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(database_error)?;
+    tx.execute_batch(AUDIT_SCHEMA).map_err(database_error)?;
     let result = lifecycle::transition(&mut tx, ctx, request, rusqlite::version(), "sqlite")?;
     tx.commit().map_err(database_error)?;
     Ok(result)
@@ -161,6 +167,7 @@ pub fn cancel_child(ctx: &Context, input: &[u8]) -> Result<Vec<u8>> {
     let mut tx = db
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(database_error)?;
+    tx.execute_batch(AUDIT_SCHEMA).map_err(database_error)?;
     let record =
         lifecycle::lookup(&mut tx, &ctx.tenant, &child.execution)?.ok_or(ErrorCode::Denied)?;
     let parent_id = record.parent.as_deref().ok_or(ErrorCode::Denied)?;

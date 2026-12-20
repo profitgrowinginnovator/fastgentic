@@ -28,3 +28,7 @@ SoR capability. A read-only statement may bind text parameters named
 `$tenant` and `$actor` to the kernel invocation context. They are distinct
 from request inputs. Apply those predicates before the keyset cursor and
 limit when serving assigned records.
+
+## Operator workspace
+
+The shared React SDK exposes FastgenticOperations and operations.css. Its bounded JSON-render registry composes Workspace, Summary and Records for authenticated Explorer sources and reuses AuditTimeline@1. This operator surface is outside the untrusted application catalogue. It accepts no executable actions from observed workflows. See [operator history](CONTRACTS.md#operator-history-and-metrics).

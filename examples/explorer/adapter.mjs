@@ -84,6 +84,9 @@ export async function serveExplorer({
         ![
           "/sources",
           "/graph",
+          "/operations",
+          "/audit",
+          "/audit-export",
           "/effects",
           "/events",
           "/artifact",
@@ -242,16 +245,28 @@ export async function serveExplorer({
           ) ||
           (["/effects", "/events"].includes(req.url) &&
             !/^[A-Za-z0-9_-]{1,160}$/.test(data.execution ?? "")) ||
-          (req.url === "/graph" && data.execution !== undefined)
+          (["/graph", "/operations"].includes(req.url) &&
+            data.execution !== undefined) ||
+          (req.url === "/operations" && data.after !== null) ||
+          (["/audit", "/audit-export"].includes(req.url) &&
+            (typeof data.execution !== "string" ||
+              !/^[a-f0-9]{64}$/.test(data.execution) ||
+              (data.after !== null && !/^[a-f0-9]{64}$/.test(data.after))))
         )
           return json(res, 400, {});
         const query = {
           op:
-            req.url === "/graph"
-              ? "inspect_graph"
-              : req.url === "/events"
-                ? "inspect_events"
-                : "inspect_effects",
+            req.url === "/operations"
+              ? "inspect_operations"
+              : req.url === "/audit"
+                ? "inspect_audit"
+                : req.url === "/audit-export"
+                  ? "export_audit"
+                  : req.url === "/graph"
+                    ? "inspect_graph"
+                    : req.url === "/events"
+                      ? "inspect_events"
+                      : "inspect_effects",
           after: data.after,
           ...(req.url !== "/graph" ? { execution: data.execution } : {}),
         };

@@ -176,3 +176,4 @@ export {
 export type { PresentationSource } from "./presentation-sources.js";
 
 export { FastgenticWebchat, type FastgenticWebchatProps } from "./webchat.js";
+export {FastgenticOperations} from "./operations.js";

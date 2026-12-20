@@ -201,7 +201,85 @@ fn save(tx: &mut impl Transaction, record: &Execution, previous: u64) -> Result<
     }
     Ok(())
 }
+// All fields originate in an authenticated execution or a fenced transition.
+// Never place request bodies, failure messages, raw actor IDs or receipts here.
+pub(crate) fn fingerprint(tenant: &str, domain: &str, value: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let mut hash = Sha256::new();
+    for part in [tenant, domain, value] {
+        hash.update((part.len() as u64).to_be_bytes());
+        hash.update(part);
+    }
+    hex::encode(hash.finalize())
+}
+
+fn audit(
+    tx: &mut impl Transaction,
+    ctx: &Context,
+    record: &Execution,
+    kind: &str,
+    actor: &str,
+    target: &str,
+) -> Result<()> {
+    let tenant = &ctx.tenant;
+    if tenant != &record.tenant {
+        return Err(ErrorCode::Denied);
+    }
+    let previous: Option<(u64, String, String)> = one(
+        tx,
+        "SELECT seq,body,checksum FROM execution_audit WHERE tenant=$1 AND execution=$2 ORDER BY seq DESC LIMIT 1",
+        params![tenant, record.id],
+    )?;
+    let mut seq = 1;
+    let mut before = None;
+    let mut link = None;
+    if let Some((last, body, checksum)) = previous {
+        if fingerprint(tenant, "audit", &body) != checksum {
+            return Err(ErrorCode::Incompatible);
+        }
+        let prior: Value = serde_json::from_str(&body).map_err(|_| ErrorCode::Incompatible)?;
+        before = Some(
+            prior["after"]
+                .as_str()
+                .ok_or(ErrorCode::Incompatible)?
+                .to_owned(),
+        );
+        seq = last.checked_add(1).ok_or(ErrorCode::Exhausted)?;
+        link = Some(checksum);
+    }
+    let at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| ErrorCode::Unavailable)?
+        .as_millis() as u64;
+    let tag = |domain: &str, value: &str| fingerprint(tenant, domain, value);
+    let handle = tag("execution", &record.id);
+    let body = encode(&json!({
+        "schema":1,"seq":seq,"at":at,"previous":link,
+        "execution":handle,"trace":tag("trace",&record.trace_id),
+        "actor":tag("actor",actor),"subject":tag("actor",&record.actor),
+        "origin":record.parent.as_deref().map(|id|tag("execution",id)),
+        "target":tag("target",target),"decision":kind,"status":record.status,
+        "policy":tag("policy",&record.policy_ref),"pin":record.application_digest,
+        "before":before,"after":tag("record",&encode(record)?),
+        "revision":record.revision,"attempt":record.attempt
+    }))?;
+    tx.run("INSERT INTO execution_audit(tenant,execution,handle,seq,at_ms,body,checksum) VALUES($1,$2,$3,$4,$5,$6,$7)",
+        params![tenant,record.id,handle,seq,at,body,tag("audit",&body)])?;
+    Ok(())
+}
+
 fn event(tx: &mut impl Transaction, ctx: &Context, record: &Execution, kind: &str) -> Result<()> {
+    event_by(tx, ctx, record, kind, &ctx.actor)
+}
+fn event_by(
+    tx: &mut impl Transaction,
+    ctx: &Context,
+    record: &Execution,
+    kind: &str,
+    by: &str,
+) -> Result<()> {
+    let actor = if kind == "created" { &record.actor } else { by };
+    audit(tx, ctx, record, kind, actor, &record.route)?;
     let value = OutboxEvent {
         event_id: format!("{}:{}:{kind}", record.id, record.revision),
         execution: record.id.clone(),
@@ -682,7 +760,7 @@ pub(crate) fn transition<T: Transaction>(
                     params![ctx.tenant, record.id],
                 )?;
                 save(tx, &record, previous)?;
-                event(tx, ctx, &record, "event-delivered")?;
+                event_by(tx, ctx, &record, "event-delivered", &delivery.producer)?;
             }
             Response::Execution(Box::new(get(tx, &ctx.tenant, &delivery.execution)?))
         }
@@ -770,6 +848,7 @@ pub(crate) fn transition<T: Transaction>(
                 }
             } else {
                 tx.run("INSERT INTO effects(tenant,execution,effect_id,target,input_digest,state) VALUES($1,$2,$3,$4,$5,'intent')",params![ctx.tenant,key,effect_id,target,input_digest])?;
+                audit(tx, ctx, &record, "effect-intent", &ctx.actor, &target)?;
                 Effect::New
             };
             Response::Effect(disposition)
@@ -785,10 +864,16 @@ pub(crate) fn transition<T: Transaction>(
             effect_receipt(&result_json)?;
             let record = get(tx, &ctx.tenant, &key)?;
             lease(&record, None, fence, &owner, now)?;
-            let changed=tx.run("UPDATE effects SET state='receipt',receipt=$1 WHERE tenant=$2 AND execution=$3 AND effect_id=$4 AND state='intent' RETURNING 1",params![result_json,ctx.tenant,key,effect_id])?;
+            let changed=tx.run("UPDATE effects SET state='receipt',receipt=$1 WHERE tenant=$2 AND execution=$3 AND effect_id=$4 AND state='intent' RETURNING target",params![result_json,ctx.tenant,key,effect_id])?;
             if changed.len() != 1 {
                 return Err(ErrorCode::Conflict);
             }
+            let target = changed
+                .first()
+                .and_then(|r| r.first())
+                .and_then(Value::as_str)
+                .ok_or(ErrorCode::Internal)?;
+            audit(tx, ctx, &record, "effect-receipt", &ctx.actor, target)?;
             Response::Ack
         }
         Request::EffectUnknown { id: key, effect_id } => {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { inspectEffects } from "@fastgentic/client";
 import {
+  FastgenticOperations,
   FastgenticExecutionGraph,
   FastgenticExecutionDetail,
   FastgenticTraceTimeline,
@@ -305,15 +306,21 @@ function App() {
       }
     }
   }
+  const [operations, openOperations] = useState(false);
+  const readOperations = React.useCallback(
+    (op, execution, after, signal) =>
+      post("/" + op, { source, execution, after }, signal, token),
+    [source, token],
+  );
   useEffect(() => {
-    if (token && source) {
+    if (token && source && !operations) {
       clear();
       void load();
     }
     return () => active.current?.abort();
-  }, [token, source]);
+  }, [token, source, operations]);
   useEffect(() => {
-    if (!live || !token) return;
+    if (!live || !token || operations) return;
     let reads = 0;
     const timer = setInterval(() => {
       if (++reads > 120) {
@@ -323,7 +330,7 @@ function App() {
       if (!active.current) void load();
     }, 10000);
     return () => clearInterval(timer);
-  }, [live, token, source]);
+  }, [live, token, source, operations]);
   const sorted = [...samples].sort((a, b) => a - b),
     percent = (p) =>
       sorted.length ? sorted[Math.ceil(sorted.length * p) - 1] : null;
@@ -338,8 +345,17 @@ function App() {
     tokenReceipts > 0 && tokenFields.length === tokenReceipts * 2
       ? tokenFields.reduce((sum, item) => sum + item.value, 0)
       : null;
+  if (operations && token)
+    return (
+      <FastgenticOperations
+        key={source}
+        source={sources.find((s) => s.id === source).label}
+        read={readOperations}
+        back={() => openOperations(false)}
+      />
+    );
   return (
-    <main>
+    <main className="explorer">
       <h1>Fastgentic Explorer</h1>
       <p>
         Operator diagnostics · synthetic local demonstration. Read-only signed
@@ -388,6 +404,9 @@ function App() {
               ))}
             </select>
           </label>
+          <button disabled={busy} onClick={() => openOperations(true)}>
+            Open operations
+          </button>
           <button disabled={busy} onClick={() => load()}>
             Refresh and resynchronise
           </button>

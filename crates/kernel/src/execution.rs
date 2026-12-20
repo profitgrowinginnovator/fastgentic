@@ -46,6 +46,19 @@ impl Kernel {
                 if !response.answers(request, &binding.principal.tenant) {
                     return Err(ErrorCode::Incompatible);
                 }
+                if let Response::Execution(record) = &response {
+                    let op = match request {
+                        Request::Create { .. } => "created",
+                        Request::Spawn { .. } => "delegated",
+                        Request::Deliver { .. } => "event-delivered",
+                        Request::Commit { .. } => "transition",
+                        Request::Claim { .. } => "claimed",
+                        Request::Reconcile { .. } => "effect-reconciled",
+                        Request::Cancel { .. } | Request::CancelOwned { .. } => "cancelled",
+                        _ => return Ok(response),
+                    };
+                    self.record_transition(record, op);
+                }
                 Ok(response)
             }
             StepResult::Failed(failure) => Err(failure.code),
@@ -64,6 +77,7 @@ pub(crate) struct Journal {
     fence: u64,
     attempt: u32,
     namespace: String,
+    trace: String,
 }
 impl Journal {
     pub(crate) fn child(&self, effect: &str) -> Self {
@@ -173,20 +187,30 @@ impl Journal {
         #[cfg(feature = "crash-probe")]
         let probe_target =
             std::env::var("FASTGENTIC_TEST_CRASH_TARGET").map_or(true, |route| route == target);
+        let report = |operation| {
+            kernel.record_effect(
+                &self.binding.principal.tenant,
+                &self.trace,
+                &self.id,
+                &target,
+                operation,
+            )
+        };
         let intent = Request::EffectIntent {
             id: self.id.clone(),
             owner: self.owner.clone(),
             fence: self.fence,
             now: now(),
             effect_id: effect_id.clone(),
-            target,
+            target: target.clone(),
             input_digest: digest,
         };
         #[cfg(feature = "crash-probe")]
         probe("before-intent");
         match kernel.store_request(&self.binding, &intent).await {
-            Ok(Response::Effect(Effect::New)) => {}
+            Ok(Response::Effect(Effect::New)) => report("effect-intent"),
             Ok(Response::Effect(Effect::Receipt { result_json })) => {
+                report("effect-replay");
                 return serde_json::from_str::<StepResult>(&result_json)
                     .ok()
                     .filter(StepResult::valid_wire_result)
@@ -229,6 +253,7 @@ impl Journal {
             Ok(Response::Ack) => {
                 #[cfg(feature = "crash-probe")]
                 probe("after-receipt");
+                report("effect-receipt");
                 result
             }
             _ => StepResult::failed(ErrorCode::UnknownEffect),
@@ -469,6 +494,7 @@ impl Kernel {
             fence: record.fence,
             attempt: record.attempt,
             namespace: String::new(),
+            trace: record.trace_id.clone(),
         };
         let result = if self.has_pending_effects(binding, &id).await? {
             StepResult::failed(ErrorCode::UnknownEffect)

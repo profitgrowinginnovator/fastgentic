@@ -62,3 +62,7 @@ The signed artifact view verifies the exact canonical download digest and the
 execution-pinned application digest. Restart buttons appear only for injected
 owned disposable handles and require a durable operator audit callback. No
 caller-supplied command, PID, principal or arbitrary invocation is accepted.
+
+### Operations
+
+With a newly prepared signed read-only profile, open the inspector and choose **Open operations**. Use **Refresh** to take another snapshot. Range filters apply to the latest 32 starts in the journal. Elapsed time includes suspension and uses the latest recorded update. The P95 and success rate use terminal executions. The Logs tab shows durable event summaries. Diagnostic samples are separately available through the host. Use the trace ID to find related runs. The audit download rechecks the explicit export grant and the snapshot head. Refresh if the run changed. A busy writer or observer may hold the exclusive directory lock. Wait for it to finish and retry. See the [operator contract](../../CONTRACTS.md#operator-history-and-metrics) for retention and signing.

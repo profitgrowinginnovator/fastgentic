@@ -1128,3 +1128,6 @@ async fn delegated_children_reauthorize_after_restart() {
         assert_eq!(parent.status, Status::Completed);
     }
 }
+
+#[path = "support/operations.rs"]
+mod operations;

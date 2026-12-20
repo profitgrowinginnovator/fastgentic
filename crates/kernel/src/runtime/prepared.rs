@@ -91,6 +91,7 @@ impl Kernel {
         if budget.is_zero() || budget > Duration::from_secs(300) {
             return Err(LoadError::Resource);
         }
+        let start = std::time::Instant::now();
         let deadline = tokio::time::Instant::now() + budget;
         tokio::time::timeout_at(deadline, async {
             let roots = self.0.roots.read().await;
@@ -107,6 +108,7 @@ impl Kernel {
             if tokio::time::Instant::now() >= deadline {
                 return Err(LoadError::Resource);
             }
+            self.stage("warmup", start);
             Ok(())
         })
         .await
@@ -120,8 +122,10 @@ impl Kernel {
         digest: &str,
         bytes: Arc<Vec<u8>>,
     ) -> Result<Plan, LoadError> {
+        let start = std::time::Instant::now();
         let cache = &self.0.compiled;
         if let Some(plan) = cache.plans.lock().await.lookup(digest) {
+            self.stage("cache-hit", start);
             return Ok(plan);
         }
         // Single flight per engine. Cache hits do not wait on unrelated misses.
@@ -132,8 +136,11 @@ impl Kernel {
             .await
             .map_err(|_| LoadError::Resource)?;
         if let Some(plan) = cache.plans.lock().await.lookup(digest) {
+            self.stage("cache-hit", start);
             return Ok(plan);
         }
+        self.stage("cache-miss", start);
+        let compile = std::time::Instant::now();
         let engine = self.0.engine.clone();
         let len = bytes.len();
         // Hold capacity even if the async waiter is cancelled during compilation.
@@ -153,6 +160,7 @@ impl Kernel {
             .lock()
             .await
             .insert(digest.to_owned(), len, plan.clone());
+        self.stage("portable-compile", compile);
         Ok(plan)
     }
 }
