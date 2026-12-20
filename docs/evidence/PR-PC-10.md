@@ -51,3 +51,7 @@ The debug workspace read returned 503 at 180065 ms, then 200 at 207960 ms elapse
 ## Independent acceptance
 
 Accepted locally on 20 December 2026 at `7993d02b5681da42b3d7539810188db093210fccae7780b86340b62626b43c25`. The independent reviewer verified all five collection and store receipt pairs and three model receipts. They confirmed that the changed grant restricted the response to the remaining source and that revocation blocked new and resumed work before retrieval, inference or output. The prior signature and disclosure findings are closed. PC-11 can proceed after separate start approval. Slow debug startup remains a limitation. The distribution review and GitHub checks are separate from local acceptance.
+
+### Distribution qualification
+
+[Native engine run 50685354392](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50685354392) built the host and compiler for Linux, macOS and Windows on ARM64 and x86-64 from `455876e`. At `162a04d` independent review matched all twelve binaries to their architectures and hashes, both Windows overlays and the pinned source. Inventory SHA-256 is `774153338e7f0e167e1559932e67f1b1cf98ffb864c61d2996f0b92f1ed3d808`.
