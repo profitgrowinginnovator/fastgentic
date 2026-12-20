@@ -1,0 +1,14 @@
+{
+ "schema_version":"1.0","application_id":"invoice","version":"1.0.0",
+ "capabilities":{"intake":{"kind":"fastgentic.flow@1","config":{
+  "fields":{"id":"text","supplier":"text","total":"integer","request_id":"text","decision":"text","saved":"boolean"},
+  "inputs":["id","supplier","total","request_id"],
+  "steps":[
+    {"op":"human_choice","assignee":"reviewer","independent":true,"subscription":"review","choices":["approve","reject"],"into":"decision","timeout_ms":600000},
+    {"op":"branch","field":"decision","equals":"approve","yes":[],"no":[{"op":"reject"}]},
+    {"op":"call","target":"save","contract":"local.save@1","input":{"id":"id","supplier":"supplier","total":"total","request_id":"request_id"},"output":{"committed":"saved"}}
+  ],
+  "outputs":{"saved":"saved"}
+ },"permissions":[]}},
+ "exports":{"intake":{"protocols":[]} }
+}

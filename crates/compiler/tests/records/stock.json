@@ -1,0 +1,15 @@
+{
+ "namespace":"stock",
+ "history":[
+  {"version":1,"entities":{
+    "supplier":{"fields":{"name":"text"},"unique":["name"]},
+    "item":{"fields":{"supplier":"text","sku":"text","price":"integer","units":"integer"},
+       "invariant":"units >= 0 && units <= 100 && price >= 0",
+       "references":{"supplier":"supplier"},"unique":["sku"],"indexes":["supplier"]}
+  }}
+ ],
+ "operation":{"op":"transaction","changes":[
+  {"entity":"supplier","id":"supplier","values":{"name":"name"}},
+  {"entity":"item","id":"id","values":{"supplier":"supplier","sku":"sku","price":"price","units":"units"}}
+ ]}
+}

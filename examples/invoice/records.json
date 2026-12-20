@@ -1,0 +1,13 @@
+{
+  "namespace":"invoices",
+  "history":[
+    {"version":1,"entities":{
+      "supplier":{"fields":{"label":"text"}},
+      "invoice":{"fields":{"supplier":"text","total":"integer"},
+        "references":{"supplier":"supplier"},"indexes":["supplier"],"invariant":"total >= 0"}
+    }}
+  ],
+  "operation":{"op":"transaction","changes":[
+    {"entity":"invoice","id":"id","values":{"supplier":"supplier","total":"total"},"finalize":true}
+  ]}
+}

@@ -8,6 +8,7 @@ publish = false
 name = "sqlite-provider"
 path = "src/main.rs"
 [dependencies]
+fastgentic-records.workspace = true
 wit-bindgen.workspace = true
 serde_json = { workspace = true, features = ["raw_value", "arbitrary_precision"] }
 rusqlite.workspace = true

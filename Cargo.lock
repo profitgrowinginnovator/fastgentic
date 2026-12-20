@@ -1261,6 +1261,7 @@ dependencies = [
  "ed25519-dalek",
  "fastgentic-contracts",
  "fastgentic-kernel",
+ "fastgentic-records",
  "hex",
  "jsonschema",
  "serde",
@@ -1580,6 +1581,7 @@ dependencies = [
  "bytes",
  "fallible-iterator 0.2.0",
  "fastgentic-contracts",
+ "fastgentic-records",
  "hex",
  "postgres-protocol",
  "rustls",
@@ -1609,9 +1611,11 @@ name = "fastgentic-records"
 version = "0.1.0"
 dependencies = [
  "cel",
+ "hex",
  "rust_decimal",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "time",
  "wit-bindgen 0.64.0",
 ]
@@ -1650,6 +1654,7 @@ dependencies = [
  "base64 0.23.1",
  "cc",
  "fastgentic-contracts",
+ "fastgentic-records",
  "hex",
  "libsqlite3-sys",
  "rusqlite",

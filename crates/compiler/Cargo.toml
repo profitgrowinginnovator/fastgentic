@@ -18,3 +18,4 @@ hex.workspace = true
 wasmparser.workspace = true
 [dev-dependencies]
 tokio-util.workspace = true
+fastgentic-records.workspace = true

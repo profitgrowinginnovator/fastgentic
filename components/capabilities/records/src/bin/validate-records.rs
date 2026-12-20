@@ -70,6 +70,29 @@ fn validate(input: &[u8]) -> Option<Vec<u8>> {
             )
         }
         "fastgentic.sor@1" => {
+            if v["config"].get("history").is_some() {
+                let plan: fastgentic_records::catalog::Plan =
+                    serde_json::from_value(v["config"].clone()).ok()?;
+                let contract = plan.contract().ok()?;
+                let grants = v["permissions"].as_array()?;
+                for scope in [
+                    "invoke:sql".to_owned(),
+                    "fs:sql".to_owned(),
+                    plan.grant().ok()?,
+                ] {
+                    if !grants.iter().any(|v| v == &scope) {
+                        return None;
+                    }
+                }
+                v["input_schema"] = schema(&contract.inputs);
+                let row = schema(&contract.outputs);
+                v["output_schema"] = if let Some(size) = contract.page {
+                    serde_json::json!({"type":"object","properties":{"rows":{"type":"array","items":row,"maxItems":size},"more":{"type":"boolean"}},"required":["rows","more"],"additionalProperties":false})
+                } else {
+                    row
+                };
+                return serde_json::to_vec(&v).ok();
+            }
             let s: Sor = serde_json::from_value(v["config"].clone()).ok()?;
             if !s.validate() {
                 return None;

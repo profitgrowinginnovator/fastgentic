@@ -1,4 +1,19 @@
-//! Only operator-installed statements may run against this binding's database.
+//! Only plan-pinned generated operations or operator-installed legacy statements may run.
+#[path = "../../catalog.rs"]
+mod catalog;
+use fastgentic_records::catalog::{Database, Error, Request, Rows};
+struct Local<'a, 'db>(&'a mut rusqlite::Transaction<'db>);
+impl Database for Local<'_, '_> {
+    fn postgres(&self) -> bool {
+        false
+    }
+    fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows, Error> {
+        // SQLite numbers named parameters by first appearance. Preserve the
+        // explicit positional numbering even for UPDATE ... WHERE bindings.
+        crate::store::lifecycle::Transaction::run(self.0, &sql.replace('$', "?"), args)
+            .map_err(|_| Error::Conflict)
+    }
+}
 use crate::fastgentic::runtime::types::{Context, ErrorCode};
 use rusqlite::{
     Connection, params_from_iter,
@@ -135,6 +150,29 @@ fn run(tx: &rusqlite::Transaction, q: Query, sql: &str) -> Result<Value, ErrorCo
 }
 pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     use sha2::{Digest, Sha256};
+    if let Ok(request) = serde_json::from_slice::<Request>(input) {
+        let dry = request.authorize(&ctx.scopes).map_err(catalog::map)?;
+        let mut db =
+            Connection::open("/data/business.sqlite").map_err(|_| ErrorCode::Unavailable)?;
+        db.execute_batch("PRAGMA foreign_keys=ON")
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let mut tx = db
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+            .map_err(|_| ErrorCode::Unavailable)?;
+        let result = request
+            .execute(&mut Local(&mut tx), &ctx.tenant, &ctx.actor, &ctx.scopes)
+            .map_err(catalog::map)?;
+        let bytes = serde_json::to_vec(&result).map_err(|_| ErrorCode::Internal)?;
+        if bytes.len() > 24000 {
+            return Err(ErrorCode::Exhausted);
+        }
+        if dry {
+            tx.rollback().map_err(|_| ErrorCode::Unavailable)?
+        } else {
+            tx.commit().map_err(|_| ErrorCode::UnknownEffect)?
+        }
+        return Ok(bytes);
+    }
     let op: Operation = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
     let (queries, schema, migration, single) = match op {
         Operation::Single(q) => (vec![q], None, None, true),
@@ -207,4 +245,82 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
     }
     tx.commit().map_err(|_| ErrorCode::Unavailable)?;
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Interrupt<'a, 'db>(Local<'a, 'db>);
+    impl Database for Interrupt<'_, '_> {
+        fn postgres(&self) -> bool {
+            false
+        }
+        fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows, Error> {
+            let rows = self.0.query(sql, args)?;
+            if sql.starts_with("ALTER TABLE") {
+                return Err(Error::Unavailable);
+            }
+            Ok(rows)
+        }
+    }
+
+    #[test]
+    fn interruption_after_ddl_rolls_back_and_retries() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        let first = json!({"version":1,"entities":{"book":{"fields":{"title":"text"}}}});
+        let mut next = first.clone();
+        next["version"] = json!(2);
+        next["entities"]["book"]["fields"]["edition"] = json!("integer");
+        let request = |history| {
+            serde_json::from_value::<Request>(json!({
+            "records":{"namespace":"library","history":history,"operation":{"op":"migrate","dry_run":false}},
+            "arguments":{}
+        })).unwrap()
+        };
+        let original = request(json!([first]));
+        let upgrade = request(json!([first, next]));
+        let scopes = [
+            "fs:sql".into(),
+            original.records.grant().unwrap(),
+            upgrade.records.grant().unwrap(),
+        ];
+        {
+            let mut tx = connection.transaction().unwrap();
+            original
+                .execute(&mut Local(&mut tx), "tenant", "admin", &scopes)
+                .unwrap();
+            tx.commit().unwrap();
+        }
+        let mut tx = connection.transaction().unwrap();
+        assert_eq!(
+            upgrade.execute(&mut Interrupt(Local(&mut tx)), "tenant", "admin", &scopes),
+            Err(Error::Unavailable)
+        );
+        drop(tx);
+        assert!(
+            connection
+                .prepare("SELECT c_edition FROM fg7library_e_book")
+                .is_err()
+        );
+        for _ in 0..2 {
+            let mut tx = connection.transaction().unwrap();
+            upgrade
+                .execute(&mut Local(&mut tx), "tenant", "admin", &scopes)
+                .unwrap();
+            tx.commit().unwrap();
+        }
+        assert!(
+            connection
+                .prepare("SELECT c_edition FROM fg7library_e_book")
+                .is_ok()
+        );
+        assert_eq!(
+            connection
+                .query_row("SELECT COUNT(*) FROM fg7library_schema", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            2
+        );
+    }
 }

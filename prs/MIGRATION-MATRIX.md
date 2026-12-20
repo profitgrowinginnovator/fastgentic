@@ -71,3 +71,23 @@ shared flow path. PC-15 owns example migration after output, permission
 and restart parity. PC-17 owns release registry promotion. Keep historical
 guest binaries pinned for outstanding waits. [Qualification](../docs/evidence/PR-PC-06.md)
 records the candidate pins.
+
+### PC-07 · portable record plans
+
+[Legacy inventory](../docs/evidence/pc07/legacy.tsv) lists standalone SQL,
+embedded SQL and potential schema drivers at the PC-06 baseline. Retain
+current signed bundles, operator bindings, migration history and user data.
+The [invoice plan](../examples/invoice/records.json) demonstrates a new
+signed write. It does not change existing invoice installations.
+[Stock](../crates/compiler/tests/records/stock.json) demonstrates unrelated
+reuse. See [qualification](../docs/evidence/PR-PC-07.md).
+
+PC-07 remains responsible for legacy migration until an explicit scope
+decision. PC-15 owns example parity and PC-17 the packaging cutover.
+Before removing each file, trace dynamic installation, verify old-session
+resume, rehearse a read-only export and scoped import, compare reference
+and event history, and verify recovery. Shared sales need authorized
+cross-principal access, conditional uniqueness and atomic status audit.
+Travel needs guarded state transitions. No implicit reassignment of old
+rows to the importing actor is allowed. Keep test fixtures for separate
+protocol, deployment and rollback coverage.

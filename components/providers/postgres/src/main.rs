@@ -3,7 +3,22 @@ use fastgentic::runtime::types::{Context, ErrorCode, Failure, StepResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, io::Read, net::SocketAddr};
+#[path = "../../catalog.rs"]
+mod catalog;
 mod client;
+use fastgentic_records::catalog::{Database, Error, Request, Rows};
+impl Database for client::Client {
+    fn postgres(&self) -> bool {
+        true
+    }
+    fn query(&mut self, sql: &str, args: &[Value]) -> Result<Rows, Error> {
+        self.state_query(sql, args).map_err(|e| match e {
+            ErrorCode::Conflict => Error::Conflict,
+            ErrorCode::Exhausted => Error::Limit,
+            _ => Error::Unavailable,
+        })
+    }
+}
 mod store;
 type Column = (String, String);
 #[derive(Deserialize)]
@@ -62,6 +77,27 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
         .map_err(|_| ErrorCode::Incompatible)?;
     if binding.tenant != ctx.tenant {
         return Err(ErrorCode::Denied);
+    }
+    if let Ok(request) = serde_json::from_slice::<Request>(input) {
+        let dry = request.authorize(&ctx.scopes).map_err(catalog::map)?;
+        let mut db = client::Client::connect(&binding)?;
+        db.query("BEGIN", &[], None)?;
+        db.query("SET LOCAL statement_timeout='5s'", &[], None)?;
+        db.query(
+            "SET LOCAL idle_in_transaction_session_timeout='10s'",
+            &[],
+            None,
+        )?;
+        db.query("SET LOCAL search_path=fastgentic_records", &[], None)?;
+        let result = request
+            .execute(&mut db, &ctx.tenant, &ctx.actor, &ctx.scopes)
+            .map_err(catalog::map)?;
+        if result.to_string().len() > 24000 {
+            return Err(ErrorCode::Exhausted);
+        }
+        db.query(if dry { "ROLLBACK" } else { "COMMIT" }, &[], None)
+            .map_err(|_| ErrorCode::UnknownEffect)?;
+        return Ok(result);
     }
     let (queries, version, migration) =
         match serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)? {

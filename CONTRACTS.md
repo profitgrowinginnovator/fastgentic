@@ -143,3 +143,42 @@ See the signed [discount and tax](crates/compiler/tests/rules/pricing.json)
 and [calendar and reservation](crates/compiler/tests/rules/schedule.json)
 examples. The [storage fixture](crates/compiler/tests/rules/save.json)
 simulates provider responses for qualification only.
+
+## Portable records with fastgentic.sor@1
+
+A record plan contains a namespace, an ordered history of one to eight
+schema snapshots (versions start at 1), and one operation. Each snapshot
+defines up to 12 entities with up to 20 typed fields each. Names use 1–20
+lowercase ASCII letters, digits or underscores. Every entity provides a
+text id, integer revision and boolean finalized flag. Use text, boolean
+and signed 64-bit integer data. Portable text inputs are limited to 512
+UTF-8 bytes without NUL. Keep monetary values in integer minor units of
+one denomination per field. Apply explicit PC-06 rounding before storage.
+
+Each entity can define unique and indexed fields, foreign references to
+other entity IDs, and a bounded boolean CEL invariant. Relationships must
+be acyclic. References and uniqueness include tenant and actor. A new
+snapshot can add fields, entities and indexes. Optional backfill maps
+entity names to new-field → prior-field mappings of the same type.
+
+| Operation | Input and output |
+|---|---|
+| migrate | No input. Return version and pending count. Set dry_run to true for rollback. |
+| transaction | Bind request_id and the arguments named by 1–16 changes. Omitted revision creates, a revision binding requires a matching current version. Write all declared fields. Set finalize for immutable data or delete with a revision and no values. Deleted IDs cannot be reused. Success returns committed=true. |
+| get | Supply id. Return exactly one row with the declared alias-to-column projection. |
+| list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during paged export to avoid offset drift. |
+| report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
+
+Use list/get as typed export and transaction as validated import. Review
+the proposal from the following authoring command before adding the plan
+grant to the extension, application call chain, identity and provider.
+Supply a dedicated PostgreSQL schema named fastgentic_records owned by the
+record service. No per-application SQL files are needed for this shape.
+
+```sh
+cargo run --locked -p fastgentic-compiler --example record-plan -- examples/invoice/records.json
+```
+
+See the [invoice write](examples/invoice/records.json), [related stock
+import](crates/compiler/tests/records/stock.json) and [trust and migration
+decision](docs/adr/0057-record-plans.md).
