@@ -1,109 +1,120 @@
 # Fastgentic
 
-**Let AI do the research, software handle the rules, and people make the decisions that matter.**
+**Build a business application in JSON. Ship it as signed WebAssembly. Get the JSON back whenever you need it.**
 
-Fastgentic brings them together in durable business applications. An assistant can find an answer, ask a person for approval, and pick up where it left off—even after a restart. Signed WebAssembly applications run on a small Rust host, with scoped permissions and a history you can inspect.
+A flight gets cancelled. An assistant finds two ways home. A rule checks the fare against company policy. A manager approves the exception from their phone. The next morning, the traveller opens the same case and sees what happened, who approved it and why.
 
-Start with a working website. Choose a flight after a cancellation, negotiate a house purchase, or ask a network assistant what connects to what. Then explore the applications behind it.
+Fastgentic runs that whole process. You describe the work, the people, the data and the permissions in JSON. A Rust host runs the signed application, saves its progress and resumes it after a restart. The shared webchat turns the current state into forms, documents, decisions and conversation.
 
-## Install Fastgentic
-
-With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed:
-
-```sh
-cargo binstall fastgentic
-fastgentic --version
-```
-
-Binstall selects the binary for your machine and handles signature verification. The CLI supports macOS, Windows and Ubuntu/GNU Linux on x86-64 and ARM64. You can pin a signed version with `cargo binstall --only-signed fastgentic@0.3.0`.
-
-The prepared website demos below require **Fastgentic 0.3.0 and Apple Silicon macOS**, with a Chromium-based browser for signing. Once the CLI is installed, manual demos need no source checkout, Node, Python, Bun installation or Rust/WASI build toolchain. [Setup, preview installation and troubleshooting](docs/demos/getting-started.md).
-
-## Try a demo
-
-### Explore a network
-
-Start here for a quick first look—no model download needed. Open the Network Desk, look up a device, follow its connections and inspect the assistant's saved work.
-
-```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/network/demo.json
-fastgentic demo run network
-```
-
-The launcher opens the website when it is ready. Follow the [Network Desk walkthrough](examples/network/README.md) for its local credentials and things to try.
-
-### Get home after a cancelled flight
-
-A £145 train or a £385 flight? Choose an alternative, see how company policy applies, take the manager's seat and approve the expense. The case and booking survive a restart.
-
-Install [Ollama 0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21) on PATH first. Preparation downloads about **46 MB** of embedding model assets; policy retrieval uses real local embeddings. The sample travel suppliers and browser identities are simulated, so you can experiment freely.
-
-```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/travel/demo.json
-fastgentic demo run travel
-```
-
-[Travel Operations Centre walkthrough](examples/travel/centre/README.md).
-
-### Buy a house
-
-Open the signed House Buying workspace to follow a fictional sale. The case view shows progress, next steps and shared documents. Professionals can browse their assigned matters. Each perspective uses the same webchat and its own authenticated session.
-
-The [local House Buying workspace setup](examples/house-buying/portfolio/README.md#open-in-the-shared-webchat) uses a prepared signed SDK profile. See the [RD‑14 qualification record](docs/evidence/PR-RD-14.md) for the workflows verified on this path and those still in migration.
-
-### Look inside an execution
-
-Open the Execution Explorer to follow actual signed invoice and network executions through their saved history. It is a read-only view of the work behind the website.
-
-```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/explorer/demo.json
-fastgentic demo run explorer
-```
-
-[Explorer walkthrough](examples/explorer/README.md).
-
-### Validate an invoice
-
-Try a small signed application from a browser: submit an invoice with and without its approval flag and compare the results. This example demonstrates deterministic validation; the supplied flag does not replace an independent person's approval.
-
-```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/invoice/demo.json
-fastgentic demo run invoice
-```
-
-[Invoice walkthrough](examples/invoice/README.md).
-
-### Come back to your work
-
-Every `run` creates a fresh private session. Press **Ctrl-C** to stop its services and keep the case. To continue later:
-
-```sh
-fastgentic demo sessions DEMO
-fastgentic demo run DEMO --resume SESSION_ID
-```
-
-Replace `DEMO` with `network`, `travel`, `house-buying`, `explorer` or `invoice`. Resume retains the session's original application and runtime. Retrieve current credentials after restarting; signing certificates in these synthetic cases last four hours.
-
-Repeat `prepare` to check for updates, then start a new session to try the new version. [Sessions, versions and local storage](docs/demos/README.md).
+[Try a demo](#try-a-demo) · [Build your first application](#build-your-first-application) · [Explore the JSON](docs/application-blueprint.md) · [Read the architecture](ARCHITECTURE.md)
 
 ## What will you build?
 
-Fastgentic is useful when a business process combines judgment, rules and responsibility:
+| You decide | Fastgentic handles | Explore |
+| --- | --- | --- |
+| Which steps always happen in order? | **Flows** branch on facts, call capabilities, wait for events and resume from saved progress. | [Travel disruption](docs/tutorials/deterministic-flow.md) |
+| Where can AI help? | **Agentic workers** use scoped tools and model profiles. A separate decision model can answer a bounded question for a worker or a deterministic flow. | [Rig and decision models](docs/application-blueprint.md#give-a-worker-one-job) |
+| Who must approve? | **Human workers** get an inbox with deadlines, evidence, delegation, escalation and a decision history. | [Review a contract](docs/tutorials/human-task.md) |
+| What can the assistant cite? | **Knowledge retrieval (RAG)** searches permitted documents and checks the cited version before disclosure. | [Policy search](docs/tutorials/knowledge-rag.md) |
+| What records does the business own? | **Custom systems of record** define entities, relationships, validation rules and transactions. | [Stock and suppliers](docs/application-blueprint.md#model-your-own-records) |
+| What starts the work? | **Events and timers** wake waiting flows. Calendar schedules for new work are [planned in PC-12](prs/PRs/PC-12-interfaces.md#scheduler-schema). | [Scheduling design](docs/application-blueprint.md#start-on-a-schedule) |
+| What should people see? | **JSON-render** presents the next permitted action in a shared workspace. The server checks it again at submission. | [Embed webchat](docs/sdk/release-quickstart.md) |
 
-- **Research with context.** Retrieve permitted documents, generate an answer and return its citations.
-- **Act within policy.** Give an assistant bounded tools, deterministic rules and explicit approval gates.
-- **Work with people.** Claim, review, delegate and revise tasks while the application keeps its place.
-- **Keep business records.** Define entities, named queries and commands with scoped permissions.
-- **Connect systems.** Use HTTP, MCP and A2A adapters to bring existing tools and applications into the workflow.
-- **Run where you need it.** Start locally and package signed applications for offline or configured enterprise environments.
+This table describes the source project. The five demos below use a published release. The [source guide](docs/application-blueprint.md) identifies features that require a newer build.
 
-[Application authoring](docs/application-authoring.md) · [Human work](HUMAN_WORK.md) · [Infrastructure profiles](docs/infrastructure.md) · [Deployment guide](docs/deploy/gcp-cloud-run.md).
+### Change the rule, keep the application
 
-Choose models with [scoped named profiles](docs/configuration-and-secrets.md#use-a-named-model-profile): keep credentials in the secrets backend and select an approved Ollama or OpenAI-compatible endpoint in configuration. The source adapter supports [streaming](docs/demos/model-streaming.md), [validated JSON](docs/demos/structured-model-output.md), [tools with approval](docs/demos/model-tools.md) and [embedding-backed retrieval](docs/demos/rig-embeddings.md). Follow the [adapter setup guide](docs/demos/signed-model-backend.md) to try these integrations alongside the prepared website demos.
+Suppose an outage affects eleven customers. Should the team close it automatically if the model says everything looks fine? This rule in the [incident worker](examples/workers/incident.json) sends it to a person.
+
+```json
+{
+  "fields": {
+    "outage": { "type": "boolean" },
+    "affected": { "type": "integer", "min": 0, "max": 200 }
+  },
+  "condition": "outage && affected > 10"
+}
+```
+
+Change `> 10` to `>= 10` and the tenth customer now triggers review too. Test the boundary, sign a new build and activate it for new cases. The same worker runtime also [reviews invoices](examples/invoice/application-ai.json) using completely different facts and rules.
+
+## Install Fastgentic
+
+For the signed [v0.3.1 release](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.3.1), install [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) and run the following in a fresh directory.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.3.1/docs/demos/native-cli.Cargo.toml -o fastgentic.Cargo.toml
+cargo binstall --manifest-path fastgentic.Cargo.toml --only-signed --strategies crate-meta-data fastgentic@0.3.1
+fastgentic --version
+```
+
+The CLI ships for macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared websites require **Apple Silicon macOS**. [Installation and troubleshooting](docs/demos/getting-started.md)
+
+## Try a demo
+
+Pick one pair of commands. The first fetches a verified snapshot. The second starts a private session and opens the website. No checkout or frontend build is needed. All scenarios use sample data. If a website asks you to sign in, [retrieve the session credentials in a private terminal](docs/demos/getting-started.md#open-your-first-website).
+
+### Explore a network
+
+Start here for a quick tour without a model download. Look up a device, follow its connections and inspect the saved investigation. [Network Desk walkthrough](examples/network/README.md)
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/network/demo.json
+fastgentic demo run network
+```
+
+### Buy or sell a home
+
+Follow the same sale as a buyer, seller, estate agent or conveyancer. Change perspective to see who can act next. Use separate browser profiles for each participant. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first and use Chromium for signing. [House Buying walkthrough](examples/house-buying/README.md)
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/house-buying/demo.json
+fastgentic demo run house-buying
+```
+
+The [new signed workspace](examples/house-buying/portfolio/README.md#open-in-the-shared-webchat) follows the source branch. Its screens and document workflows differ from this published snapshot.
+
+### Get home after a cancelled flight
+
+Compare a £145 train with a £385 flight, check travel policy and ask a manager for approval. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first. The policy search uses local embeddings. The travel suppliers are simulated. [Travel walkthrough](examples/travel/centre/README.md)
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/travel/demo.json
+fastgentic demo run travel
+```
+
+### Validate an invoice
+
+Change the approval input and see how the signed validator responds. This demo checks a supplied approval flag and moves no money. [Invoice walkthrough](examples/invoice/README.md)
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/invoice/demo.json
+fastgentic demo run invoice
+```
+
+### Follow an execution
+
+Open a read-only timeline of signed invoice and network operations. Inspect which step ran, which component answered and what the system saved. [Explorer walkthrough](examples/explorer/README.md)
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/explorer/demo.json
+fastgentic demo run explorer
+```
+
+### Come back to your work
+
+Press Ctrl-C to stop the services. To reopen the same case, use the session ID shown by the first command.
+
+```sh
+fastgentic demo sessions house-buying
+fastgentic demo run house-buying --resume SESSION_ID
+```
+
+Replace `house-buying` with any demo name. A fresh run creates a separate case. A resumed case keeps its original runtime and application. [Versions, credentials and storage](docs/demos/README.md)
 
 ## Build your first application
 
-The CLI includes the compiler and composition tools. Start with a small echo application:
+Start with a small flow you can inspect end to end. The generated application takes a message and returns it. Open `application.json` to see the input, the rule that rejects empty messages and the output mapping.
 
 <!-- hello-start -->
 
@@ -117,7 +128,7 @@ fastgentic test application.json
 fastgentic run application.wasm --profile local
 ```
 
-In a second terminal in the same project directory:
+In a second terminal, change into the same hello directory and run these commands.
 
 ```sh
 fastgentic invoke hello.echo --input input.json
@@ -128,32 +139,31 @@ fastgentic export application.wasm -o exported.json
 The completed execution contains the output `{"message":"hello"}` in its `output_json` field. Stop the service with Ctrl-C. The project retains its execution history under `.fastgentic/state`.
 <!-- hello-end -->
 
+### Make a change and take it with you
+
+Open `exported.json`. Fastgentic recovered the canonical application definition from the verified component. Formatting and file includes may differ from the original. The definition excludes your private key, credentials, database contents and execution history.
+
+Try changing the output key in the flow and its expected test result. Build the edited JSON under a new filename, then inspect and export it again.
+
+```sh
+fastgentic validate exported.json
+fastgentic build exported.json -o revised.wasm
+fastgentic inspect revised.wasm
+fastgentic export revised.wasm -o revised.json
+```
+
+Keep the release and route files beside each WASM artifact. Existing executions keep their version. A compatible update can change the business rules without rebuilding the host or webchat.
+
 Then adapt an [example](examples/README.md), [embed a signed application in your app](docs/sdk/release-quickstart.md), or [add an extension](docs/extensions.md). Contributors can use the [source website setup](docs/demos/source-development.md) and [contributing guide](CONTRIBUTING.md).
 
 [CLI reference](docs/cli.md) · [Getting started](docs/getting-started.md) · [Troubleshooting](docs/troubleshooting.md) · [Architecture](ARCHITECTURE.md).
 
+## Take it further
+
+- [Build a composed application](docs/tutorials/composed-application.md) and [configure model profiles and secrets](docs/configuration-and-secrets.md).
+- [Understand signing and permissions](SECURITY.md), [choose infrastructure](docs/infrastructure.md) and [plan a private Cloud Run deployment](docs/deploy/gcp-cloud-run.md). Cloud resources may incur charges.
+- [Contribute to Fastgentic](CONTRIBUTING.md) or explore the [project vision](VISION.md).
+
 ## Licence
 
 Fastgentic is available under the [MIT License](LICENSE). Third-party notices accompany each release.
-
-## From local to cloud
-
-Start with the local application above, then take the same `application.wasm` to a private Google Cloud Run environment. Give it a production infrastructure profile with trusted signing keys, TLS PostgreSQL, scoped secret references and a dedicated service account. Keep your local demo credentials and cases on your machine.
-
-Follow the [Cloud Run setup guide](docs/deploy/gcp-cloud-run.md) to configure the `gcp` section in `fastgentic.json`, including the existing private service, registry, network and scheduler. Then build the image context and inspect the deployment plan:
-
-```sh
-fastgentic build application.json -o application.wasm
-fastgentic package application.wasm --target cloud-run -o cloud-image
-fastgentic deploy application.wasm --target gcp --dry-run
-```
-
-When the plan is ready, use Google Application Default Credentials and Docker Buildx from an environment with access to the private service:
-
-```sh
-fastgentic deploy application.wasm --target gcp --yes
-fastgentic status --target gcp
-fastgentic logs --target gcp
-```
-
-Deployment creates a candidate with zero traffic and checks its smoke response. Traffic promotion is a separate operator action; the guide also covers rollback and retained execution state. Cloud resources may incur charges.

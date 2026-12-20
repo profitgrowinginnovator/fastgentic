@@ -1,5 +1,7 @@
 # Tutorial: add permitted knowledge retrieval
 
+Start with the [JSON for a policy search](../application-blueprint.md#ground-answers-in-evidence), then follow the example below to see what happens when the evidence changes.
+
 Retrieval is a capability with its own provider contract, ACL and document
 versions. The invoice worker uses policy cards as synthetic finance knowledge;
 retrieved text is evidence, not authority to grant a payment or permission.

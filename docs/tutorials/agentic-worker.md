@@ -1,5 +1,7 @@
 # Tutorial: run an agentic worker
 
+For a tool-using worker, [build the warehouse assistant](../../examples/workers/README.md). For a model decision inside a deterministic flow, see [the triage example](../application-blueprint.md#give-a-worker-one-job).
+
 An agentic worker adds a bounded model decision to the same signed execution
 contract. The checked-in invoice example asks a local model to classify a
 synthetic invoice under a policy; deterministic amount and duplicate checks

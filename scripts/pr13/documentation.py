@@ -32,7 +32,7 @@ intro = """# Fastgentic command reference
 
 Commands return 0 on success, 1 on operational failure and 2 for invalid CLI syntax. Diagnostics go to stderr. Use JSON output for automation. The local environment is the default. For cloud project, region and service, command-line flags override FASTGENTIC_PROJECT, FASTGENTIC_REGION and FASTGENTIC_SERVICE, then the gcp object in fastgentic.json. Each cloud operation requires an explicit destination. Signing and trust are project settings. See the [local walkthrough](getting-started.md) and [operator configuration](deploy/gcp-cloud-run.md).
 
-The following help is generated from the release executable.
+This reference follows the CLI built from this source tree. For an installed release, run `fastgentic --help` or `fastgentic COMMAND --help`. See [configuration and secrets](configuration-and-secrets.md) for scope, precedence and migration.
 """
 parts = [intro, "\n```text\n" + top + "\n```\n"]
 for cmd in commands:
@@ -50,6 +50,8 @@ pages = [
     root / "README.md",
     root / "CONTRIBUTING.md",
     root / "examples/README.md",
+    root / "examples/workers/README.md",
+    root / "docs/demos/getting-started.md",
     *root.glob("docs/*.md"),
     *root.glob("docs/deploy/*.md"),
     *root.glob("docs/sdk/*.md"),
@@ -61,6 +63,37 @@ for page in pages:
         if not (page.parent / link.split("#")[0]).exists():
             raise ValueError(f"{page}: missing {link}")
 readme = (root / "README.md").read_text()
+# Keep every published website discoverable as a matching prepare/run pair.
+demos = {path.parent.name for path in root.glob("examples/*/demo.json")}
+pairs = re.findall(
+    r"```sh\nfastgentic demo prepare github:profitgrowinginnovator/fastgentic@"
+    r"v[0-9]+\.[0-9]+\.[0-9]+:examples/([a-z-]+)/demo.json\nfastgentic demo run \1\n```",
+    readme,
+)
+if sorted(pairs) != sorted(demos):
+    raise ValueError(f"README demo pairs {pairs} differ from manifests {sorted(demos)}")
+
+
+def contains_excerpt(value, excerpt):
+    if isinstance(value, dict):
+        if all(key in value and value[key] == item for key, item in excerpt.items()):
+            return True
+        return any(contains_excerpt(child, excerpt) for child in value.values())
+    return isinstance(value, list) and any(contains_excerpt(child, excerpt) for child in value)
+
+
+guide = (root / "docs/application-blueprint.md").read_text()
+for page in (readme, guide):
+    sources = [
+        root / link.removeprefix("../")
+        for link in re.findall(r"\]\(([^)]+\.json)\)", page)
+        if "://" not in link
+    ]
+    for block in re.findall(r"```json\n(.*?)\n```", page, re.S):
+        excerpt = json.loads(block)
+        if not any(contains_excerpt(json.loads(path.read_text()), excerpt) for path in sources):
+            raise ValueError(f"JSON excerpt differs from linked definitions: {block}")
+
 hello = readme.split("<!-- hello-start -->", 1)[1].split("<!-- hello-end -->", 1)[0]
 blocks = re.findall(r"```sh\n(.*?)\n```", hello, re.S)
 with tempfile.TemporaryDirectory(

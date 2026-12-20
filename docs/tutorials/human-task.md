@@ -1,5 +1,7 @@
 # Tutorial: pause for human work
 
+To configure a shared inbox, [set a quorum, deadline and escalation role](../application-blueprint.md#put-the-decision-in-the-right-inbox). The walkthrough below covers the separate document review in House Buying.
+
 Follow a synthetic House Buying case into contract review. The [signed application](../../examples/house-buying/application.json) offers work to eligible reviewers and waits durably for an authenticated deliverable. An independent peer reviews it before the case can continue.
 
 ## Open the review workspace

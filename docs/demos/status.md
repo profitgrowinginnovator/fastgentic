@@ -1,6 +1,10 @@
-# Demo inventory and PR-20-add qualification
+# Demo availability
 
-This inventory describes the actual source checkout. The GitHub two-command launcher is in development. Existing source commands retain their documented prerequisites. A manifest file does not mean its native artifacts have been published or its website qualified.
+[Run any of the five published websites](../../README.md#try-a-demo) on Apple Silicon macOS with the signed v0.3.1 CLI. Choose Network, House Buying, Travel, Invoice or Explorer. The CLI verifies the publication for your platform during preparation.
+
+## Source inventory and historical qualification notes
+
+The table tracks the development of each source variant. Pending checks refer to individual milestones. For the published snapshot use the [installation guide](getting-started.md).
 
 | Demo or variant | Existing experience | Packaging status / concrete work |
 |---|---|---|
