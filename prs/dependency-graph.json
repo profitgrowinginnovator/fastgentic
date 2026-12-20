@@ -143,7 +143,10 @@
     {
       "id": "PC-10",
       "title": "Generic knowledge, retrieval and citation contracts",
-      "brief": "PRs/PC-10-knowledge.md",
+      "brief": "done/PC-10-knowledge.md",
+      "status": "accepted",
+      "reviewed_head": "7993d02b5681da42b3d7539810188db093210fccae7780b86340b62626b43c25",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-07",
         "PC-08"

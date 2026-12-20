@@ -2,7 +2,7 @@
 
 **Depends on:** PC-07, PC-08
 
-**Planning status:** Owner authorized backend implementation after PC-08. Signed local qualification in progress. Acceptance pending.
+**Planning status:** Accepted locally on 20 December 2026 at [7993d02](../../docs/evidence/PR-PC-10.md#independent-acceptance), including the live home-buying review. No external vector provider was selected.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,13 +22,13 @@ Current knowledge component, exact-document research gaps, Rig retrieval traits,
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Ingest synthetic PDF/text and structured documents, retrieve correct exact source with verifiable version/locator, re-index changed source and exclude deleted/revoked content; local and chosen optional provider tested.
-- [ ] Cross-tenant/ACL/role tests deny before retrieval and model context; malicious content fixture cannot change tool permissions. Unanswerable query returns explicit no evidence.
-- [ ] Measure recall@k, citation correctness and ingestion/search latency using labelled fixture corpus; independently verify using real retrieval, not mocked citations.
-- [ ] New collection and retrieval worker declared in JSON and deployed via normal signed path, no app-specific indexer.
+- [x] Ingest synthetic PDF/text and structured documents, retrieve correct exact source with verifiable version/locator, re-index changed source and exclude deleted/revoked content; local and chosen optional provider tested.
+- [x] Cross-tenant/ACL/role tests deny before retrieval and model context; malicious content fixture cannot change tool permissions. Unanswerable query returns explicit no evidence.
+- [x] Measure recall@k, citation correctness and ingestion/search latency using labelled fixture corpus; independently verify using real retrieval, not mocked citations.
+- [x] New collection and retrieval worker declared in JSON and deployed via normal signed path, no app-specific indexer.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 
