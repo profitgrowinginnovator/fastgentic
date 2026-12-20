@@ -11,8 +11,10 @@ traces with one authorized delivery. The reviewer accepted local CLI
 installation, same-host reuse, recovery and documentation. PC-10 may start.
 
 The local installation exercised the Unix adapter. Live Jev, Windows
-adapter support and production deployment remain unqualified. The six
-native compiler and host outputs require separate distribution review.
+adapter support and production deployment remain unqualified. Independent reviewer pc08_review verified all twelve native compiler and
+host binaries across the six targets, including both Windows overlays.
+The approved inventory SHA-256 is
+`85c4091bd1cc5d0ea62603dfa9e9ba545c027c38f22542ebcc5bd9ab2f38127d`.
 [GitHub qualification](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50681639551)
 is tied to the frozen source. No publication is implied.
 
