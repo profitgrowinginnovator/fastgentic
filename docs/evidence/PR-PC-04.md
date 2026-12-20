@@ -3,6 +3,11 @@
 Owner approved non-visual authentication work. Implementation
 `ad1f861f04c3d8bba388068c8e30d3abd70666e9176a5eb655fb4272229da32d`
 follows PC-03 at `73c882640c016ac882254a43a70d967abe54e51cce72e5019877d2f7857897c6`.
+Review of 794a240 found two issues. Correction
+`62fe43f74cb16b22231c878a2ed23fce80f1296f28761c8a2c535e8a792f5a85`
+keeps bounded OAuth error responses intact for the library and requires RFC 9068
+subjects. A synthetic HTTP 400 access_denied response after real device registration
+ended polling within the eight-second test limit. The ordinary device grant still passed.
 Independent decision pending.
 
 ## Reproduction
@@ -40,11 +45,14 @@ python3 scripts/pr13/test_security_boundaries.py
 node scripts/orchestration/check-constitution.mjs
 cargo audit --no-fetch --file Cargo.lock
 npm test --prefix sdk
+npm pack --dry-run --ignore-scripts ./sdk/packages/client
 npm audit --prefix sdk --omit=dev
 npm audit --prefix sdk
 cargo clippy --offline --locked -p fastgentic-oidc -p fastgentic-ingress -p fastgentic-host --all-targets -- -D warnings
 cargo test --offline --locked -p fastgentic-oidc -p fastgentic-host -p fastgentic-ingress
 cargo test --offline --locked -p fastgentic --bin fastgentic operations::image
+cargo clippy --offline --locked -p fastgentic --bin fastgentic -- -D warnings
+target/debug/deps/fastgentic_ingress-bbdd2e1b79c11f74 --ignored --exact qualification::platform_metrics_http
 node sdk/tests/oidc-browser.mjs
 cargo test --offline --locked -p fastgentic-oidc --lib --no-run
 export RAYON_NUM_THREADS=5
@@ -56,8 +64,9 @@ need loopback listeners. [Selected output](pc04/results.txt) excludes provider l
 The SDK ran 69 tests. Formatting, strict Clippy for the three affected crates,
 native dependency and WIT checks, four security checks, constitution, eight host,
 three ingress, one profile and two image tests passed. The four opt-in identity tests
-ran separately with the profile test. Three older ingress listener/child/fixture tests
-were skipped. Both npm audits reported zero vulnerabilities. The offline Rust audit
+ran separately with the profile test. The existing HTTP metrics listener passed separately.
+The older signed ingress fixture and its child were skipped. Root CLI Clippy passed.
+After retrying with npm cache access, the package dry run included the OIDC JS and types. Both npm audits reported zero vulnerabilities. The offline Rust audit
 used 1,662 cached advisories with a registry lock warning and one existing allowed
 chrono 0.4.45 maintenance warning RUSTSEC-2026-0543. Fresh hosted audit remains required.
 

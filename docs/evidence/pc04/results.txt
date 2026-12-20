@@ -14,19 +14,23 @@ Constitution and local links passed for 12 documents.
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 667.134042
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+ℹ duration_ms 781.796625
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 test result: ok. 3 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.01s
 test result: ok. 1 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.01s
+test qualification::platform_metrics_http ... ok
+npm notice 337B dist/oidc.d.ts
+npm notice 5.3kB dist/oidc.js
 OIDC SDK passed PKCE, callback single use, refresh, revocation and sign-out
 test live::profiles_fail_closed ... ok
+device denial stopped polling
+test live::device ... ok
 test live::rotation ... ok
 service accepted
-test live::device ... ok
 human membership, expiry, refresh and local logout passed, remote revocation confirmed=true
 test live::native ... ok
 test live::signed has been running for over 60 seconds
 local -> OIDC -> local signed receipt preserved
 test live::signed ... ok
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 146.43s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 146.13s
