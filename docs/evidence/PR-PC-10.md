@@ -55,3 +55,9 @@ Accepted locally on 20 December 2026 at `7993d02b5681da42b3d7539810188db093210fc
 ### Distribution qualification
 
 [Native engine run 50685354392](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50685354392) built the host and compiler for Linux, macOS and Windows on ARM64 and x86-64 from `455876e`. At `162a04d` independent review matched all twelve binaries to their architectures and hashes, both Windows overlays and the pinned source. Inventory SHA-256 is `774153338e7f0e167e1559932e67f1b1cf98ffb864c61d2996f0b92f1ed3d808`.
+
+### Hosted mobile regression
+
+The first iOS run timed out while opening a ticket against a cold gateway. The shared mobile test now waits for read-only discovery before invoking the signed handoff. Only discovery can be retried after HTTP 503. The downloaded application and SQLite fixture passed locally after 89.878 seconds of startup. A simulated HTTP 503 on both discovery and submission verified exactly two discovery attempts and one submission.
+
+The next device run exposed timing failures on secure input and picker dismissal. Revision `8bc46fc` waits for native focus, accepted input and dismissal of the first photo sheet. [Hosted qualification 50693187369](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50693187369) passed preflight, fixtures, iOS (36 min 27 s) and Android (13 min 50 s). This covers the shared native starter. The live conveyancing evidence review above ran in a browser.
