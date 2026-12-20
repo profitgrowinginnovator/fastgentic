@@ -1,0 +1,18 @@
+package	version	declaration	evidence
+font-types	0.12.7	MIT OR Apache-2.0	crates.io checksum 835ae9d781464a79026cde387f9cbc650c9a4909d7cf7e658b127e3c35d2f35d
+harfrust	0.16.2	MIT	crates.io checksum d29463af2039b1bd7ccf60cb9f11fafbfe14b18ab6fb1790dab57aba456e155f
+pmd-layout	0.1.0	MIT	portable-markdown/pmd-rs ef8fe5f44ce301546aeb056d36811d461955a784 workspace inheritance
+pmd-parser	0.1.0	MIT	portable-markdown/pmd-rs ef8fe5f44ce301546aeb056d36811d461955a784 workspace inheritance
+pmd-style	0.1.0	MIT	portable-markdown/pmd-rs ef8fe5f44ce301546aeb056d36811d461955a784 workspace inheritance
+read-fonts	0.47.0	MIT OR Apache-2.0	crates.io checksum a39d2f8f681030a7bcbbcf3e8568775ac2393afd51401a2e2133ee89e3953897
+unicode-script	0.5.9	MIT OR Apache-2.0	crates.io checksum aa04c955db05429d464c74d495c1ee677e1866e783a4c3747f9c0cef7756cabf
+fastgentic-federation-qualification		MIT (repository)	private local fixture under repository LICENSE
+fastgentic-travel-supplier		MIT (repository)	private local fixture under repository LICENSE
+fflate	0.8.4	MIT	npm integrity sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==
+combine	4.6.10	MIT	crates.io checksum 4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22
+openssl-probe	0.2.2	MIT OR Apache-2.0	crates.io checksum 7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1
+schannel	0.1.31	MIT	crates.io checksum 9d6a5ee0111f29595ffb95fc780133e0761a4482075b081b45b35a75aa526078
+simd_cesu8	1.2.1	Apache-2.0 OR MIT	crates.io checksum 51d61a816cde498a2e06c57cadc42c3f2f149eadcaf9e18ab388d4190d683873
+windows-registry	0.101.0	MIT OR Apache-2.0	crates.io checksum 12fbe4d85e19fcacc2735a3585205c4fb144b6a434db14d4c17919f2caca2ae7
+windows-result	0.101.0	MIT OR Apache-2.0	crates.io checksum a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7
+windows-strings	0.101.0	MIT OR Apache-2.0	crates.io checksum 3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95

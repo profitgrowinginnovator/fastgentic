@@ -25,3 +25,13 @@ The [accepted PC-00 path ledger](../docs/evidence/pc00/ledger.tsv) and [referenc
 For every entry: path(s), owner, current caller(s), purpose, baseline LOC/language/runtime dependency, replacement app/extension/provider, test IDs and evidence, supported old install/session scope, migration or recovery plan, deletion condition, exact deletion commit or retained-exception issue and owner/deadline. Use statuses keep/reuse, migrate, test-only, retire-after-parity, explicitly-retain-supported, blocked. Audit all transitive references, release packages and workflow artifacts before removal.
 
 **Do not delete:** prior signed releases and provenance, historic PR/evidence docs, retained execution/checkpoint data, private keys, old session dirs, legitimate independent regression tests, third-party licence data, or supported rollback inputs. Archive briefs only after acceptance; never archive active duplicate implementation. Retain minimum compatibility readers/adapters only when supported old execution or rollback requires them; prove compatibility and state sunset/owner. No wholesale deletion of existing examples until equivalent real coverage lands.
+
+## PC-01 dependency and runtime scope
+
+[Qualification](../docs/evidence/PR-PC-01.md) documents the removal of
+per-invocation relinking and the prior unbounded component lookup map.
+Keep original releases and execution pins. Process rollback discards
+prepared state. No app, provider or session is retired. The unqualified
+PostgreSQL direct build stays excluded. PC-07 owns the isolated provider,
+PC-08 the native Rig boundary, PC-12 the protocol SDKs and PC-14 the
+remaining performance and persistence checks.

@@ -1,8 +1,10 @@
+mod prepared;
 use crate::resources::{Admission, Meter, ResourcePolicy};
 use crate::{
     artifact::{self, LoadError, Manifest, TrustRoots},
     contracts::*,
 };
+pub use prepared::PreparationStats;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -109,7 +111,7 @@ pub struct ProviderTransport {
 #[derive(Clone)]
 struct Entry {
     transport: Option<ProviderTransport>,
-    component: Component,
+    plan: prepared::Plan,
     manifest: Manifest,
     release: Arc<Vec<u8>>,
     bytes: Arc<Vec<u8>>,
@@ -137,7 +139,7 @@ struct Inner {
     roots: RwLock<TrustRoots>,
     routes: RwLock<BTreeMap<String, Entry>>,
     versions: RwLock<BTreeMap<(String, String, String), Entry>>,
-    compiled: RwLock<BTreeMap<String, Component>>,
+    compiled: prepared::CodeCache,
     limits: Limits,
     resources: Admission,
     infrastructure_fuel: BTreeMap<String, u64>,
@@ -267,7 +269,7 @@ impl Kernel {
             roots: RwLock::new(roots),
             routes: RwLock::new(BTreeMap::new()),
             versions: RwLock::new(BTreeMap::new()),
-            compiled: RwLock::new(BTreeMap::new()),
+            compiled: prepared::CodeCache::default(),
             resources,
             limits,
             infrastructure_fuel,
@@ -319,11 +321,6 @@ impl Kernel {
                 .await
                 .insert(entry.version_key(), entry.clone());
         }
-        self.0
-            .compiled
-            .write()
-            .await
-            .insert(digest.clone(), entry.component.clone());
         self.0.routes.write().await.insert(route, entry);
         Ok(digest)
     }
@@ -428,30 +425,23 @@ impl Kernel {
         // Unavailable resource profiles fail before expensive compilation.
         let pool = self.0.resources.pool(&route);
         let _reservation = pool.reserve(&manifest.tenant).ok_or(LoadError::Resource)?;
-        let cached = self.0.compiled.read().await.get(&manifest.sha256).cloned();
-        let cached = cached.or_else(|| {
-            activation?.1.iter().find_map(|candidate| {
-                (Arc::ptr_eq(&self.0, &candidate.kernel.0)
-                    && candidate.entry.manifest.sha256 == manifest.sha256)
-                    .then(|| candidate.entry.component.clone())
+        let bytes = Arc::new(bytes);
+        let staged = activation.and_then(|(_, batch)| {
+            batch.iter().find(|candidate| {
+                Arc::ptr_eq(&self.0, &candidate.kernel.0)
+                    && candidate.entry.manifest.sha256 == manifest.sha256
             })
         });
-        let component = if let Some(component) = cached {
-            component
-        } else {
-            // Only verified bytes; no unsafe deserialize/precompiled loading.
-            let component =
-                Component::new(&self.0.engine, &bytes).map_err(|_| LoadError::Component)?;
-            validate_application(&component)?;
-            Self::linker(&self.0.engine)
-                .and_then(|l| l.instantiate_pre(&component))
-                .map_err(|_| LoadError::Abi)?;
-            component
+        let plan = match staged {
+            Some(candidate) => candidate.entry.plan.clone(),
+            None => {
+                self.prepare_verified(&manifest.sha256, bytes.clone())
+                    .await?
+            }
         };
-
         let counts = crate::resources::instance_counts(&bytes, &pool.policy)
             .map_err(|_| LoadError::Resource)?;
-        crate::resources::inspect(&component, counts, &pool.policy)
+        crate::resources::inspect(plan.component(), counts, &pool.policy)
             .await
             .map_err(|_| LoadError::Resource)?;
         let admission = Arc::new(Semaphore::new(if owned.is_some() {
@@ -462,9 +452,9 @@ impl Kernel {
         Ok(Entry {
             transport,
             route,
-            component,
+            plan,
             manifest,
-            bytes: Arc::new(bytes),
+            bytes,
             files: owned,
             admission,
             release: Arc::new(release),
@@ -515,10 +505,6 @@ impl Kernel {
             }
         }
         let mut routes = self.0.routes.write().await;
-        let mut compiled = self.0.compiled.write().await;
-        for entry in new_versions.values() {
-            compiled.insert(entry.manifest.sha256.clone(), entry.component.clone());
-        }
         versions.extend(new_versions);
         routes.extend(selected);
         Ok(())
@@ -1193,9 +1179,7 @@ impl Kernel {
                 .unwrap_or(self.0.limits.fuel),
         )?;
         store.fuel_async_yield_interval(Some(100_000))?;
-        let instance = Self::linker(&self.0.engine)?
-            .instantiate_async(&mut store, &entry.component)
-            .await?;
+        let instance = entry.plan.instantiate_async(&mut store).await?;
         Ok((store, instance))
     }
     fn linker(engine: &Engine) -> wasmtime::Result<Linker<State>> {

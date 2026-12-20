@@ -2,7 +2,7 @@
 
 **Depends on:** PC-00
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Owner approved implementation. [Local qualification](../../docs/evidence/PR-PC-01.md) awaits independent review.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
