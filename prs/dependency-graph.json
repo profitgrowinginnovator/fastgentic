@@ -101,7 +101,10 @@
     {
       "id": "PC-07",
       "title": "Declarative SoR schema, capabilities and migrations",
-      "brief": "PRs/PC-07-system-of-record.md",
+      "brief": "done/PC-07-system-of-record.md",
+      "status": "accepted",
+      "reviewed_head": "309963b0e9477259e13e3349486555620263505d23d1b97e5e3dfed33f436d35",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-03",
         "PC-05",

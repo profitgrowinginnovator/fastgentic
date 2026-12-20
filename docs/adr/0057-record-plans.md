@@ -1,6 +1,6 @@
 # 0057 · Grant-bound portable record operations
 
-Proposed for independent review · 20 December 2026
+Accepted for the local profile · 20 December 2026
 
 The existing SoR capability projects typed results from named statements.
 A new definition previously needed matching SQL files in SQLite or SQL

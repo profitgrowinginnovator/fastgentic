@@ -11,7 +11,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-04](done/PC-04-identity.md) | Rauthy and standard OIDC authentication | PC-01, PC-02 |
 | [PC-05](done/PC-05-authorization.md) | Cedar policy and delegated capability authorization | PC-04, PC-02 |
 | [PC-06](done/PC-06-flows-rules.md) | Deterministic flows and reusable rules/math | PC-01, PC-02 |
-| [PC-07](PRs/PC-07-system-of-record.md) | Declarative SoR schema, capabilities and migrations | PC-03, PC-05, PC-06 |
+| [PC-07](done/PC-07-system-of-record.md) | Declarative SoR schema, capabilities and migrations | PC-03, PC-05, PC-06 |
 | [PC-08](PRs/PC-08-rig-agents.md) | Generic agentic workers using Rig | PC-01, PC-02, PC-05, PC-06, PC-07 |
 | [PC-09](PRs/PC-09-human-work.md) | First-class generic human workers | PC-03, PC-05, PC-06, PC-07 |
 | [PC-10](PRs/PC-10-knowledge.md) | Generic knowledge, retrieval and citation contracts | PC-07, PC-08 |
@@ -34,11 +34,11 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 - After PC-02: business events PC-03, identity PC-04, deterministic PC-06 can be isolated if lockfiles/contracts have a single owner; PC-05 after identity.
 - Core record and workforce: PC-07 after event/policy/flow; PC-08 and PC-09 after record capability; PC-10 after agent.
 - Conformance/UI: PC-11 and PC-12 once eligible; PC-13 lifecycle then PC-14 performance. Coordinate shared engine ownership.
-- Migration: PC-15 small/SDK first; PC-16, PC-17 and PC-18 may run independently after accepted PC-15, provided they change separate example directories and route generic gaps back to owning platform briefs. PC-19 may be eligible earlier, but coordinate Explorer edits and shared admin contracts.
+- Migration: PC-15 small examples, SDK and legacy SQL first; PC-16, PC-17 and PC-18 may run independently after accepted PC-15, provided they change separate example directories and route generic gaps back to owning platform briefs. PC-19 may be eligible earlier, but coordinate Explorer edits and shared admin contracts.
 - Final integration PC-20 only once every migration and Operations Centre has accepted evidence.
 
 The trusted controller may dispatch eligible work using approved permissions. If not available, use sequential owner-approved worktrees; do not treat a coordinator-only completion as a worker result. Lock shared contracts, compiler, native host, lockfiles and release assets to one writer or sequence them. Never bypass protected branch rules. Stop at unresolved policy/schema/permission blockers.
 
 Machine-readable source: [dependency-graph.json](dependency-graph.json).
 
-[PC-02 local acceptance](../docs/evidence/PR-PC-02.md) satisfies the engineering dependency for PC-03 and PC-04. [PC-03 acceptance](../docs/evidence/PR-PC-03.md) satisfies the event prerequisite for PC-07, PC-09, PC-12, PC-13 and PC-19. Each still needs its other prerequisites. [PC-04 acceptance](../docs/evidence/PR-PC-04.md) satisfies the identity prerequisite for PC-05 and PC-13. [PC-05 acceptance](../docs/evidence/PR-PC-05.md) satisfies the policy prerequisite for PC-07, PC-08, PC-09, PC-12, PC-13 and PC-19. Each requires its remaining prerequisites. [PC-06 acceptance](../docs/evidence/PR-PC-06.md) satisfies the rules prerequisite for PC-07, PC-08 and PC-09. PC-07 has all three prerequisites. PC-07 awaits owner start approval.
+[PC-02 local acceptance](../docs/evidence/PR-PC-02.md) satisfies the engineering dependency for PC-03 and PC-04. [PC-03 acceptance](../docs/evidence/PR-PC-03.md) satisfies the event prerequisite for PC-07, PC-09, PC-12, PC-13 and PC-19. Each still needs its other prerequisites. [PC-04 acceptance](../docs/evidence/PR-PC-04.md) satisfies the identity prerequisite for PC-05 and PC-13. [PC-05 acceptance](../docs/evidence/PR-PC-05.md) satisfies the policy prerequisite for PC-07, PC-08, PC-09, PC-12, PC-13 and PC-19. Each requires its remaining prerequisites. [PC-06 acceptance](../docs/evidence/PR-PC-06.md) satisfies the rules prerequisite for PC-07, PC-08 and PC-09. [PC-07 acceptance](../docs/evidence/PR-PC-07.md) satisfies the records prerequisite for PC-08 and PC-09. PC-08 awaits owner start approval.

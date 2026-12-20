@@ -82,8 +82,10 @@ signed write. It does not change existing invoice installations.
 [Stock](../crates/compiler/tests/records/stock.json) demonstrates unrelated
 reuse. See [qualification](../docs/evidence/PR-PC-07.md).
 
-PC-07 remains responsible for legacy migration until an explicit scope
-decision. PC-15 owns example parity and PC-17 the packaging cutover.
+The owner transferred all legacy SQL migration, parity checks and retirement
+from [PC-07](done/PC-07-system-of-record.md) to [PC-15](PRs/PC-15-small-examples.md)
+on 20 December 2026. PC-16 and PC-17 retain integrated travel and house-sale
+qualification respectively. PC-17 coordinates packaging cutover.
 Before removing each file, trace dynamic installation, verify old-session
 resume, rehearse a read-only export and scoped import, compare reference
 and event history, and verify recovery. Shared sales need authorized

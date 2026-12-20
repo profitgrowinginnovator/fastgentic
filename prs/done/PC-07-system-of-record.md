@@ -2,11 +2,7 @@
 
 **Depends on:** PC-03, PC-05, PC-06
 
-**Planning status:** The [reusable platform](../../docs/evidence/PR-PC-07.md) passed local
-independent review on 20 December 2026 at `309963b`. Full acceptance
-remains open for the [legacy SQL inventory](../../docs/evidence/pc07/legacy.tsv).
-Existing house-sale policy, partial uniqueness and audit triggers must
-survive conversion. No legacy scope transfer has been approved.
+**Planning status:** Accepted locally on 20 December 2026. [Independent review and evidence](../../docs/evidence/PR-PC-07.md) cover `309963b0e9477259e13e3349486555620263505d23d1b97e5e3dfed33f436d35`. The owner assigned legacy SQL migration to [PC-15](../PRs/PC-15-small-examples.md).
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -32,11 +28,11 @@ Existing signed records/SQL templates, SQLite/PostgreSQL adapters, SoR schema an
 - [x] Use seeded data volumes to report query latency and plan, no hand-coded host/domain routes or per-example installer needed.
 
 - [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 
-Inventory and migrate every preinstalled example-specific SQL statement and schema driver; preserve existing data and only delete superseded runtime paths after migration evidence.
+PC-07 delivered the [SQL and driver inventory](../../docs/evidence/pc07/legacy.tsv) and rehearsed invoice and network imports. PC-15 owns conversion, data preservation, parity verification and retirement of superseded paths.
 
 ## Required outputs
 

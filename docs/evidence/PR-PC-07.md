@@ -12,7 +12,7 @@ boundary and pagination range without changing legacy validation.
 Independent reviewer pc07_review accepted the reusable implementation at
 `309963b0e9477259e13e3349486555620263505d23d1b97e5e3dfed33f436d35`
 after verifying the refreshed hashes, validator test and compatibility
-rehearsals. Full acceptance remains open for legacy migration.
+rehearsals. The owner transferred legacy SQL migration to PC-15 and accepted PC-07 locally on 20 December 2026.
 
 ## Reproduction
 
@@ -135,8 +135,10 @@ and 133 possible embedded SQL or setup callers using tracked sources
 and PC-00 reference data. No old runtime was removed. Private actor
 scoping cannot substitute for shared matters, conditional uniqueness
 or status-audit triggers. Historical principal mappings require review
-before import. Existing examples remain pinned pending parity or an
-explicit change to the migration scope. PC-07 is not archived.
+before import. Existing examples remain pinned until [PC-15](../../prs/PRs/PC-15-small-examples.md)
+proves parity, data preservation and rollback for the legacy migration.
+Only the owner column changed in the ledger after independent review.
+PC-08 and PC-09 meet their prerequisites and require separate start approval.
 
 ## Legacy rehearsals
 
