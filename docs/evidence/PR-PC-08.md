@@ -6,6 +6,87 @@ in fastgentic-pc. The accepted base is `83be933`. The initial implementation
 was `22668836`, the compiler and recovery changes were `2ad7399`, and
 `23725df` corrected the review flow's capability name.
 
+## Installation and reuse on 20 December 2026
+
+Worker implementation `6087b35`, source for engine qualification `ea86779`,
+workflow `d68d0d3` and walkthrough corrections `706a6a2`. This section
+supersedes the older invoice build, installation and migration notes.
+Local macOS arm64 tests used Rust 1.97.0, the reviewed WASI P3 SDK,
+wasm-tools 1.264.0, the local 0.5.0 CLI and the prior qualified compiler.
+[Local digest inventory](pc08/worker/run.sha256). No public installation
+or cloud deployment is inferred from these local tests.
+
+### Warehouse
+
+Build the [warehouse project](../../examples/workers/README.md), package
+the native Rig 0.47.2 adapter and install twice. Both installs returned
+the same directory. The adapter digest was
+`cd9d9b9a31f792af408d7121f08233c015f29b946eedb0ee26293264a5593cf4`.
+Use that executable as the adapter input. Add the stripped worker guest
+and its stock extension to the CLI test registry alongside the router.
+Keep the configuration, store, compiler, guest and model settings described
+under Reproduction. Use the matching record and flow registry and run
+
+```sh
+export FASTGENTIC_WORKER_CLI="$FASTGENTIC_TEST_CLI"
+export FASTGENTIC_RECORD_PLAN="$PWD/target/debug/examples/record-plan"
+export FASTGENTIC_DECISION_REGISTRY="$PWD/target/invreg8"
+export FASTGENTIC_RIG_ADAPTER="$PWD/warehouse/releases/66c9588e292824f83ca73d29f921329209013c90696d88238b4705072a832621/rig-adapter"
+cargo test --offline --locked -p fastgentic-provider-contracts --test signed_model signed_tools::signed_local_judgments -- --ignored --nocapture
+```
+
+Use your installation's manifest directory if the signing key differs.
+The test copied the installed adapter into the private test environment.
+It created a second CLI project with a fresh signing identity, bound the
+test grants, packaged and installed the worker, compared adapter bytes,
+then registered the installed WASM and signature in the test kernel.
+The run passed in 577.47 s. Its worker digest was
+`1eb2a36972c1b6eca93905380d2907a9ba07920cf3a3c7aec25ba21646941157`.
+The installation manifest was
+`78223c6737d8b88f34d896fa4aef0fe21d301f4cf73d17d9134d8876bc30abe3`.
+
+Local Ollama with Llama 3.2 1B selected two stock arguments. The independent
+reviewer principal approved part (more=true) and rejected part2 (more=false).
+All three missing-grant cases failed closed. The earlier caller-selected
+lookups used 63 input and 2 output tokens each. Both disagreements preserved
+the record value. Gemma 3 routed triage to accounts. The stricter decision
+waited for review before routing to support. Discretionary abstention
+requested approval. Only unavailability permitted fallback. Denial failed
+and a lost response stayed unknown. Live Jev was skipped without approved
+provider access. Its evidence remains limited to the Rig contract fixture.
+
+### Assessment and recovery
+
+Use the prior invoice registry inputs with the [worker](pc08/worker/worker.extension.json)
+and [knowledge](pc08/worker/knowledge.extension.json) descriptors and their
+matching stripped guests instead of the old agent. Build the [incident
+assessment](../../examples/workers/README.md#compare-an-incident-assessment)
+in a separate registry. Reuse the delegation fixture described below.
+
+```sh
+fastgentic-compiler build examples/invoice/application-ai.json target/uni8finalreg target/worker-assessments/invoice
+cp target/delegated/wasm32-wasip3/release/kernel-fixture.wasm target/worker-assessments/invoice/review.wasm
+cargo test --offline --locked -p fastgentic-kernel --test execution_store operations::configured_assessment -- --ignored --nocapture
+```
+
+The invoice-only rehearsal passed in 341.09 s with signed execution, human
+event authorization, restart and audit checks. Model and knowledge replies
+in this test are synthetic. A mandatory review flag is a recommendation.
+A separate flow owns assignment and reviewer authorization.
+
+### Documentation checks
+
+The literal README quickstart passed in 369.724 s on the local development
+CLI using an isolated Hello registry. The CLI help, local links, five
+demo command pairs and six JSON excerpts matched. The rebuilt export and
+the first build both hashed to
+`88b0cd2753a1830812c5decc7764f4c66ad45999ef78cb47dbede5343a224006`.
+The exported JSON matched after rebuilding. Changing only the comparison
+to blocked validated and produced
+`ae475d3628718cc302997473aa67680ed36fc7b1de6c7423dceab42b007e3393`.
+These checks used the source CLI. The website launch pairs target the
+v0.3.1 publications. The five browsers were not relaunched in this check.
+
 ## Native engine qualification for draft PR 81
 
 [Run 50663290708](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50663290708)

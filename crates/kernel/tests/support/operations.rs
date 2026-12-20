@@ -230,7 +230,9 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     let logs = serde_json::to_string_pretty(&logs).unwrap();
     assert!(!logs.contains("sensitive-") && !logs.contains(id));
     std::fs::write(dir.join("diagnostics.json"), logs).unwrap();
-    drop(k);
+    // Keep the execution host for the second application. The history
+    // reader below has a read-only binding and cannot start executions.
+    let execution_host = (store == "configured-assessment").then_some(k);
     let key = SigningKey::from_bytes(&[29; 32]);
     let wasm = root().join("target/wasm32-wasip3/debug/sqlite-provider.wasm");
     let bytes = std::fs::read(&wasm).unwrap();
@@ -317,8 +319,8 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     assert_eq!(decisions, 1);
     std::fs::write(dir.join("operations.json"), page.to_string()).unwrap();
 
-    if store == "configured-assessment" {
-        exercise_incident(&k, &b, &fixture).await;
+    if let Some(host) = execution_host {
+        exercise_incident(&host, &b, &fixture).await;
     }
 }
 
