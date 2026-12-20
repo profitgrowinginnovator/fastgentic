@@ -106,10 +106,46 @@ try {
           last = next;
         }
         assert(stable, `unstable ${stage} ${width} ${theme}`);
-        await writeFile(
-          out + "/" + stage + "-" + width + "-" + theme + ".png",
-          last,
+        const name = `${stage}-${width}-${theme}.png`;
+        const baseline = await readFile(
+          new URL("../../docs/evidence/pc09/screens/" + name, import.meta.url),
         );
+        if (!baseline.equals(last)) {
+          // Permit sparse font rasterization differences on the reference host.
+          const changed = await p.evaluate(
+            async (images) => {
+              const rendered = await Promise.all(
+                images.map(async (image) => {
+                  const img = new Image();
+                  img.src = "data:image/png;base64," + image;
+                  await img.decode();
+                  const ctx = new OffscreenCanvas(
+                    img.width,
+                    img.height,
+                  ).getContext("2d");
+                  ctx.drawImage(img, 0, 0);
+                  return ctx.getImageData(0, 0, img.width, img.height);
+                }),
+              );
+              const [a, b] = rendered;
+              if (a.width !== b.width || a.height !== b.height) return -1;
+              let pixels = 0;
+              for (let i = 0; i < a.data.length; i += 4) {
+                for (let j = i; j < i + 4; j++) {
+                  if (a.data[j] !== b.data[j]) {
+                    pixels++;
+                    break;
+                  }
+                }
+              }
+              return pixels;
+            },
+            [baseline, last].map((b) => b.toString("base64")),
+          );
+          console.error(name, changed, "different pixels");
+          assert(changed >= 0 && changed <= 40, "visual regression in " + name);
+        }
+        await writeFile(out + "/" + name, last);
       }
     }
     console.error(stage + " passed");
