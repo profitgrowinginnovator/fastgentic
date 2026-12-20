@@ -107,6 +107,18 @@ impl Login {
         scopes: &[String],
         display: impl FnOnce(&str, &str),
     ) -> Option<Session> {
+        self.try_device(scopes, |uri, code| {
+            display(uri, code);
+            Some(())
+        })
+        .await
+    }
+    /// Stop before polling if the interactive channel cannot display the challenge.
+    pub async fn try_device(
+        self,
+        scopes: &[String],
+        display: impl FnOnce(&str, &str) -> Option<()>,
+    ) -> Option<Session> {
         let details: StandardDeviceAuthorizationResponse = self
             .client
             .exchange_device_code()
@@ -122,7 +134,7 @@ impl Login {
         {
             return None;
         }
-        display(uri, details.user_code().secret());
+        display(uri, details.user_code().secret())?;
         let response = self
             .client
             .exchange_device_access_token(&details)

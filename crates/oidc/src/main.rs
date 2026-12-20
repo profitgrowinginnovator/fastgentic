@@ -17,6 +17,7 @@ async fn main() -> Result<(), &'static str> {
     // Use the controlling console directly. Never put a pairing code on
     // stdout or stderr, which may be copied to an operator log.
     let mut console = std::fs::OpenOptions::new()
+        .read(cfg!(windows)) // GetConsoleMode requires read access on CONOUT$
         .write(true)
         .open(if cfg!(windows) { "CONOUT$" } else { "/dev/tty" })
         .ok()
@@ -36,14 +37,13 @@ async fn main() -> Result<(), &'static str> {
         .await
         .ok_or("issuer discovery failed")?;
     let session = login
-        .device(
+        .try_device(
             &["openid".into(), "profile".into(), "groups".into()],
             |uri, code| {
                 for part in ["Open ", uri, " and enter ", code, "\n"] {
-                    if console.write_all(part.as_bytes()).is_err() {
-                        return;
-                    }
+                    console.write_all(part.as_bytes()).ok()?;
                 }
+                console.flush().ok()
             },
         )
         .await
