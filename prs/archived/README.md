@@ -25,12 +25,12 @@ crates.io publication gates.
 
 [RD-3](../done/PR-RD-3.md) passed local acceptance for the canonical compiler,
 signed export and live flow-to-record browser slice. Its
-[acceptance evidence](../../docs/evidence/PR-RD-3.md) records the review and
+[acceptance evidence](https://github.com/profitgrowinginnovator/fastgentic/blob/f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714/docs/evidence/PR-RD-3.md) records the review and
 the remaining shared catalogue work under RD-8.
 
 [RD-4](../done/PR-RD-4.md) passed local acceptance for the persistent signed
 runtime, authenticated gateway, durable recovery and tenant isolation.
-The [acceptance evidence](../../docs/evidence/PR-RD-4.md) records the reviewed
+The [acceptance evidence](https://github.com/profitgrowinginnovator/fastgentic/blob/f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714/docs/evidence/PR-RD-4.md) records the reviewed
 code, signed runs and Linux measurements.
 
 [RD-5](../done/PR-RD-5.md) passed signed local qualification for declarative

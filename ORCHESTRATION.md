@@ -10,7 +10,7 @@ with the next eligible milestone. Group locally accepted commits when
 submitting a batch for hosted checks. Protected merges, deployment and
 publication retain their established approval and release gates.
 
-The prior scheduler pilots remain in the [RD-0 evidence](docs/evidence/PR-RD-0.md).
+The prior scheduler pilots remain in the [RD-0 evidence](https://github.com/profitgrowinginnovator/fastgentic/blob/f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714/docs/evidence/PR-RD-0.md).
 
 ## Responsibilities
 
