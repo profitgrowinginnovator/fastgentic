@@ -89,9 +89,10 @@ mod tests {
             "../../../../examples/invoice/application-ai.json"
         ))
         .unwrap();
-        let gate: Review =
-            serde_json::from_value(app["capabilities"]["assess"]["config"]["review"].clone())
-                .unwrap();
+        let gate: Review = serde_json::from_value(
+            app["capabilities"]["assess"]["config"]["assessment"]["review"].clone(),
+        )
+        .unwrap();
         for (amount, duplicate, expected) in [
             (4999, Some(false), Some(false)),
             (5000, Some(false), Some(true)),

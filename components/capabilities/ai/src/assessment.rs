@@ -1,5 +1,4 @@
-include!("../guest.rs");
-include!("../viewer.rs");
+use super::*;
 use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -16,12 +15,17 @@ struct Config {
     max_tools: u8,
 }
 use fastgentic_ai_capabilities::{Rejection, authorize_reply};
-async fn run(
+pub(super) async fn run(
     ctx: Context,
     input: &[u8],
     checkpoint: Option<Vec<u8>>,
 ) -> Result<StepResult, StepResult> {
-    let cfg: Config = config(&ctx)?;
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Assessment {
+        assessment: Config,
+    }
+    let cfg = config::<Assessment>(&ctx)?.assessment;
     let facts: Value =
         serde_json::from_slice(input).map_err(|_| failure(ErrorCode::InvalidInput))?;
     let mandatory = cfg
@@ -120,17 +124,3 @@ async fn run(
     }
     Ok(StepResult::Completed(result.to_string().into_bytes()))
 }
-struct Agent;
-impl exports::fastgentic::runtime::application::Guest for Agent {
-    fn describe() -> Vec<u8> {
-        br#"{"kind":"fastgentic.agent@1"}"#.to_vec()
-    }
-    fn export_definition() -> Vec<u8> {
-        definition()
-    }
-    async fn step(ctx: Context, input: Vec<u8>, checkpoint: Option<Vec<u8>>) -> StepResult {
-        run(ctx, &input, checkpoint).await.unwrap_or_else(|e| e)
-    }
-}
-export!(Agent);
-fn main() {}

@@ -54,7 +54,7 @@ run(
 )
 run([sys.executable, "scripts/build-infrastructure.py", "--ai", "--compiler", compiler])
 source = root / "examples/invoice/application-ai.json"
-for name in ("agent", "knowledge"):
+for name in ("worker", "knowledge"):
     manifest = json.loads(
         (root / "examples/invoice/extensions" / (name + ".json")).read_bytes()
     )

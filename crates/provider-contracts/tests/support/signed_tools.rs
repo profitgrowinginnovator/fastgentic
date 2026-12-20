@@ -22,18 +22,23 @@ struct Fixture {
     counter: PathBuf,
     allowed: BTreeSet<String>,
 }
+#[path = "installed_worker.rs"]
+mod installed_worker;
 async fn kernel(f: &Fixture) -> Kernel {
     let key = SigningKey::from_bytes(&[42; 32]);
+    let mut roots = std::collections::BTreeMap::from([(
+        "fixture".into(),
+        TrustRoot {
+            key: key.verifying_key(),
+            valid_until_unix_ms: EXP,
+            revoked: false,
+        },
+    )]);
+    if let Some(trust) = installed_worker::trust(f) {
+        roots.insert("development".to_owned(), trust);
+    }
     let kernel = Kernel::new(
-        [(
-            "fixture".into(),
-            TrustRoot {
-                key: key.verifying_key(),
-                valid_until_unix_ms: EXP,
-                revoked: false,
-            },
-        )]
-        .into(),
+        roots,
         Limits {
             timeout: Duration::from_secs(if std::env::var_os("PC08_CRASH_CHILD").is_some() {
                 15

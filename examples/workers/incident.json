@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "application_id": "incident",
+  "version": "1.0.0",
+  "capabilities": {
+    "incident": {
+      "kind": "fastgentic.worker@1",
+      "permissions": ["invoke:incident-policy", "invoke:model"],
+      "config": {
+        "assessment": {
+          "model": "model",
+          "model_contract": "local.model@1",
+          "knowledge": "incident-policy",
+          "knowledge_contract": "incident.policy@1",
+          "max_tokens": 1088,
+          "output_tokens": 64,
+          "max_tools": 4,
+          "policy": "Escalate unresolved outages for review.",
+          "review": {
+            "fields": {
+              "outage": {"type": "boolean"},
+              "affected": {"type": "integer", "min": 0, "max": 200}
+            },
+            "condition": "outage && affected > 10"
+          },
+          "findings": ["unresolved"]
+        }
+      }
+    }
+  },
+  "exports": {"incident": {"protocols": []}}
+}

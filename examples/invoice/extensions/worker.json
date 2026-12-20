@@ -1,5 +1,5 @@
 {
-  "id": "fastgentic.agent@1",
+  "id": "fastgentic.worker@1",
   "definition_schema": {
     "type": "object",
     "required": [
@@ -8,83 +8,103 @@
     ],
     "properties": {
       "kind": {
-        "const": "fastgentic.agent@1"
+        "const": "fastgentic.worker@1"
       },
       "config": {
         "type": "object",
         "properties": {
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "model_contract": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "knowledge": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "knowledge_contract": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 128
-          },
-          "max_tokens": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 2048
-          },
-          "output_tokens": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 64
-          },
-          "max_tools": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 6
-          },
-          "policy": {
-            "type": "string",
-            "maxLength": 2048
-          },
-          "review": {
+          "assessment": {
             "type": "object",
-            "required": ["fields", "condition"],
             "properties": {
-              "fields": {"type": "object", "minProperties": 1, "maxProperties": 32},
-              "condition": {"type": "string", "minLength": 1, "maxLength": 1024}
-            },
-            "additionalProperties": false
-          },
-          "findings": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 16,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "pattern": "^[a-z][a-z_]{0,47}$",
-              "not": {
-                "const": "none"
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "model_contract": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "knowledge": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "knowledge_contract": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "max_tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2048
+              },
+              "output_tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 64
+              },
+              "max_tools": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "policy": {
+                "type": "string",
+                "maxLength": 2048
+              },
+              "review": {
+                "type": "object",
+                "required": [
+                  "fields",
+                  "condition"
+                ],
+                "properties": {
+                  "fields": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 32
+                  },
+                  "condition": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "additionalProperties": false
+              },
+              "findings": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z_]{0,47}$",
+                  "not": {
+                    "const": "none"
+                  }
+                }
               }
-            }
+            },
+            "required": [
+              "model",
+              "model_contract",
+              "knowledge",
+              "knowledge_contract",
+              "max_tokens",
+              "output_tokens",
+              "max_tools",
+              "policy",
+              "review"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
-          "model",
-          "model_contract",
-          "knowledge",
-          "knowledge_contract",
-          "max_tokens",
-          "output_tokens",
-          "max_tools",
-          "policy",
-          "review"
+          "assessment"
         ],
         "additionalProperties": false
       },

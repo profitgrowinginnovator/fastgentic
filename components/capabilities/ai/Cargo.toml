@@ -6,6 +6,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+fastgentic-provider-contracts = { path = "../../../crates/provider-contracts" }
 fastgentic-records.workspace = true
 wit-bindgen.workspace = true
 serde.workspace = true

@@ -359,7 +359,6 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     ] {
         inventory.insert(name.into(), linux_binary(g, name, key, lib, &dir)?);
     }
-    let mut cfg = cfg;
     if let Some(profile) = g["gateway"].get("authorization") {
         keys(profile, &["public_key", "minimum_revision", "envelope"])?;
         if !profile["envelope"].is_object()

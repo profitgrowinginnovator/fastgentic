@@ -161,11 +161,11 @@ function invoiceRegistry() {
     "-p",
     "fastgentic-ai-capabilities",
     "--bin",
-    "agent-runtime",
+    "worker-runtime",
     "--bin",
     "knowledge-runtime",
   );
-  for (const name of ["agent", "knowledge"]) {
+  for (const name of ["worker", "knowledge"]) {
     const spec = read(example("invoice/extensions", name + ".json"));
     extension(reg7, spec, name + "-runtime");
   }

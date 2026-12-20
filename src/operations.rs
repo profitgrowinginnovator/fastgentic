@@ -444,6 +444,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         return Ok(Some(report));
     }
     if let Action::Bundle {
+        rig_adapter,
         directory,
         output,
         signing_key,
@@ -451,7 +452,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
     {
         let key = SigningKey::from_pkcs8_pem(&fs::read_to_string(signing_key)?)?;
         return Ok(Some(
-            json!({"layout":output,"manifest":bundle::build(directory,output,&key)?}),
+            json!({"layout":output,"manifest":bundle::build(directory,output,&key,rig_adapter.as_deref())?}),
         ));
     }
     if let Action::PackageProfile { options } = &cli.command {
@@ -647,10 +648,19 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
             artifact,
             output,
             target,
-        } if target == "cloud-run" => image::package(lib, &config["gcp"], artifact, output).await?,
+            rig_adapter,
+        } if target == "cloud-run" => {
+            if rig_adapter.is_some() {
+                return Err("Rig adapter packaging requires a local OCI target".into());
+            }
+            image::package(lib, &config["gcp"], artifact, output).await?
+        }
         Action::Package {
-            artifact, output, ..
-        } => bundle::package(lib, &config, artifact, output).await?,
+            artifact,
+            output,
+            rig_adapter,
+            ..
+        } => bundle::package(lib, &config, artifact, output, rig_adapter.as_deref()).await?,
         Action::Sdk {
             action:
                 crate::SdkAction::Serve {

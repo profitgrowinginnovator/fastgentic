@@ -96,15 +96,15 @@ protocol, deployment and rollback coverage.
 
 ### PC-08 · Model workers
 
-See [qualification](../docs/evidence/PR-PC-08.md). The worker now validates
-typed parameters, and the signed assessment uses a JSON review rule. The
-previous amount and duplicate checks have left the assessment evaluator.
-PC-08 retains the invoice assessment protocol and constant tool bindings
-for existing consumers until a signed worker covers typed record lookup,
-retrieval, human review and recovery through ordinary installation. The
-0.44 adapter and its continuation data stay available for pinned releases.
-PC-08 owns candidate packaging and isolated continuation migration after
-engine qualification. Never point an older deployment at the new store.
+The [signed worker](../examples/workers/README.md) accepts typed tool
+parameters or a cited assessment. Invoice now uses the assessment mode.
+The former agent guest and its example extension were removed. Compiled
+applications retain their original artifacts. The config-backed tool guest
+shares the tool evaluator and preserves constant proposals only for prior
+consumers. Remove that entry point once existing consumers migrate and
+their executions drain. The invoice model protocol remains available for
+signed assessments. The 0.44 adapter and continuation data stay isolated
+for pinned releases. See [qualification](../docs/evidence/PR-PC-08.md).
 
 ### PC-09 · Work queues and approvals
 

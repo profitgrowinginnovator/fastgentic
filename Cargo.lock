@@ -1249,6 +1249,7 @@ dependencies = [
 name = "fastgentic-ai-capabilities"
 version = "0.1.0"
 dependencies = [
+ "fastgentic-provider-contracts",
  "fastgentic-records",
  "serde",
  "serde_json",

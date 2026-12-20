@@ -102,11 +102,11 @@ async fn signed_operations() {
 #[ignore = "requires the rebuilt signed JSON assessment and delegation fixture from PC-08"]
 async fn configured_assessment() {
     assert!(std::env::var_os("FASTGENTIC_TEST_PG_BINDINGS").is_none());
-    let dir = root().join("target/inv8");
+    let dir = root().join("target/worker-assessments/invoice");
     let agent = std::fs::read(dir.join("application.wasm")).unwrap();
     assert_eq!(
         artifact::digest(&agent),
-        "5a3c18672a055093a67330b559fd7bf1f6d771b9d184f7e659707253ab56f5c8"
+        "378f701cb32c1b5076c7a23a382a2265625b2c47f3e25831f10f231601f143bd"
     );
     let fixture = std::fs::read(dir.join("review.wasm")).unwrap();
     exercise_operations(dir, "configured-assessment", agent, fixture).await;
@@ -316,4 +316,61 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     }
     assert_eq!(decisions, 1);
     std::fs::write(dir.join("operations.json"), page.to_string()).unwrap();
+
+    if store == "configured-assessment" {
+        exercise_incident(&k, &b, &fixture).await;
+    }
+}
+
+async fn exercise_incident(k: &Kernel, b: &ExecutionStoreBinding, fixture: &[u8]) {
+    let bytes =
+        std::fs::read(root().join("target/worker-assessments/incident/application.wasm")).unwrap();
+    assert_eq!(
+        artifact::digest(&bytes),
+        "b5d98ea93b8f9d7e8a836131ddc3f53245e35531defc07f72a48b469ca15f6a6"
+    );
+    let grants = ["invoke:incident", "invoke:incident-policy", "invoke:model"];
+    register(k, "model", "fixture-model", "local.model@1", fixture).await;
+    register(
+        k,
+        "incident-policy",
+        "fixture-retriever",
+        "incident.policy@1",
+        fixture,
+    )
+    .await;
+    let contract = "incident.incident@1";
+    let release = sign(&bytes, "incident", contract, &grants);
+    k.register("incident".into(), bytes, release).await.unwrap();
+    let principal = actor("operator", &grants);
+    let id = "incident-review";
+    k.start_execution(
+        b,
+        &principal,
+        id.into(),
+        "incident".into(),
+        contract.into(),
+        json!({"outage":true,"affected":11}).to_string(),
+        "policy-v1".into(),
+    )
+    .await
+    .unwrap();
+    for expected in [Status::Runnable, Status::Completed] {
+        let step = k
+            .drive_step(
+                b,
+                principal.clone(),
+                id.into(),
+                "worker".into(),
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(step.status, expected, "{:?}", step.failure);
+        if expected == Status::Completed {
+            let output: Value = serde_json::from_str(&step.output_json.unwrap()).unwrap();
+            assert_eq!(output["mandatory_review"], true);
+            assert_eq!(output["recommendation"], "review");
+        }
+    }
 }
