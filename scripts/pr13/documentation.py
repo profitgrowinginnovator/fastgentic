@@ -63,6 +63,10 @@ for page in pages:
         if not (page.parent / link.split("#")[0]).exists():
             raise ValueError(f"{page}: missing {link}")
 readme = (root / "README.md").read_text()
+install = readme.split("## Install Fastgentic\n", 1)[1].split("\n## ", 1)[0]
+if re.findall(r"```sh\n(.*?)\n```", install, re.S) != ["cargo binstall fastgentic"]:
+    raise ValueError("Keep the README install and upgrade command unpinned")
+
 # Keep every published website discoverable as a matching prepare/run pair.
 demos = {path.parent.name for path in root.glob("examples/*/demo.json")}
 pairs = re.findall(

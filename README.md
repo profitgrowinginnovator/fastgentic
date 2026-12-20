@@ -40,13 +40,13 @@ Change `> 10` to `>= 10` and the tenth customer now triggers review too. Test th
 
 ## Install Fastgentic
 
-For the signed [v0.3.1 release](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.3.1), install [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) and run the following in a fresh directory.
+With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, run
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.3.1/docs/demos/native-cli.Cargo.toml -o fastgentic.Cargo.toml
-cargo binstall --manifest-path fastgentic.Cargo.toml --only-signed --strategies crate-meta-data fastgentic@0.3.1
-fastgentic --version
+cargo binstall fastgentic
 ```
+
+Run the same command again to get the latest version.
 
 The CLI ships for macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared websites require **Apple Silicon macOS**. [Installation and troubleshooting](docs/demos/getting-started.md)
 

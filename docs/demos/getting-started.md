@@ -4,26 +4,17 @@ This page is for prepared websites. For a small JSON application that builds
 and runs without a model or website download, use the [offline application
 tutorial](../tutorials/deterministic-flow.md) first.
 
-The prepared websites use Fastgentic 0.3.1 on Apple Silicon macOS. Use a Chromium-based browser for document signing. The CLI itself has native installers for macOS, Windows and GNU/Linux on x86-64 and ARM64.
+The prepared websites run on Apple Silicon macOS. Use a Chromium-based browser for document signing. The CLI itself has native installers for macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
-## Install the CLI
+## Install or update the CLI
 
-Use [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) and the pinned manifest below to get the same CLI version as the examples. [Demo availability](status.md)
-
-Save the small [0.3.1 installation manifest](https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.3.1/docs/demos/native-cli.Cargo.toml) as `fastgentic.Cargo.toml`, then run:
+With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, run
 
 ```sh
-cargo binstall --manifest-path fastgentic.Cargo.toml --only-signed --strategies crate-meta-data fastgentic@0.3.1
-fastgentic --version
+cargo binstall fastgentic
 ```
 
-Binstall downloads the native executable for your machine and verifies its signature. It does not compile source or require a checkout, Homebrew or a separate Minisign installation. This is Binstall's [standalone manifest workflow](https://github.com/cargo-bins/cargo-binstall/blob/main/SUPPORT.md#installing-a-project-that-is-not-on-cratesio). Source compilation and third-party binary fallbacks are disabled. To choose a target explicitly, add `--targets` and one of:
-
-| Platform | x86-64 | ARM64 |
-|---|---|---|
-| macOS | `x86_64-apple-darwin` | `aarch64-apple-darwin` |
-| Windows | `x86_64-pc-windows-msvc` | `aarch64-pc-windows-msvc` |
-| Ubuntu / GNU/Linux | `x86_64-unknown-linux-gnu` | `aarch64-unknown-linux-gnu` |
+Run the same command again to get the latest version.
 
 ## Open your first website
 
