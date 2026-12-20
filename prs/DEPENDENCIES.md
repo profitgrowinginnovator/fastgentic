@@ -9,7 +9,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-02](done/PC-02-observability-audit.md) | Tracing, logs, metrics and immutable audit evidence | PC-00, PC-01 |
 | [PC-03](done/PC-03-business-events.md) | Durable business events and event-driven subscriptions | PC-01, PC-02 |
 | [PC-04](done/PC-04-identity.md) | Rauthy and standard OIDC authentication | PC-01, PC-02 |
-| [PC-05](PRs/PC-05-authorization.md) | Cedar policy and delegated capability authorization | PC-04, PC-02 |
+| [PC-05](done/PC-05-authorization.md) | Cedar policy and delegated capability authorization | PC-04, PC-02 |
 | [PC-06](PRs/PC-06-flows-rules.md) | Deterministic flows and reusable rules/math | PC-01, PC-02 |
 | [PC-07](PRs/PC-07-system-of-record.md) | Declarative SoR schema, capabilities and migrations | PC-03, PC-05, PC-06 |
 | [PC-08](PRs/PC-08-rig-agents.md) | Generic agentic workers using Rig | PC-01, PC-02, PC-05, PC-06, PC-07 |
@@ -41,4 +41,4 @@ The trusted controller may dispatch eligible work using approved permissions. If
 
 Machine-readable source: [dependency-graph.json](dependency-graph.json).
 
-[PC-02 local acceptance](../docs/evidence/PR-PC-02.md) satisfies the engineering dependency for PC-03 and PC-04. [PC-03 acceptance](../docs/evidence/PR-PC-03.md) satisfies the event prerequisite for PC-07, PC-09, PC-12, PC-13 and PC-19. Each still needs its other prerequisites. [PC-04 acceptance](../docs/evidence/PR-PC-04.md) satisfies the identity prerequisite for PC-05 and PC-13. PC-05 awaits owner start approval.
+[PC-02 local acceptance](../docs/evidence/PR-PC-02.md) satisfies the engineering dependency for PC-03 and PC-04. [PC-03 acceptance](../docs/evidence/PR-PC-03.md) satisfies the event prerequisite for PC-07, PC-09, PC-12, PC-13 and PC-19. Each still needs its other prerequisites. [PC-04 acceptance](../docs/evidence/PR-PC-04.md) satisfies the identity prerequisite for PC-05 and PC-13. [PC-05 acceptance](../docs/evidence/PR-PC-05.md) satisfies the policy prerequisite for PC-07, PC-08, PC-09, PC-12, PC-13 and PC-19. Each requires its remaining prerequisites. PC-06 awaits owner start approval.

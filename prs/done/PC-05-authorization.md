@@ -2,7 +2,7 @@
 
 **Depends on:** PC-04, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Accepted locally on 20 December 2026. [Local evidence](../../docs/evidence/PR-PC-05.md) at `5cbb1b5e2893ae5fb07097fd6242fdcf8d5283e36756f97fc5c7dc2cdefcb401`. Hosted release checks remain separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,12 +22,12 @@ Existing capability allowlists, tool scope, review policy and tenant checks; qua
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Policy matrix positive/negative for separate tenants, human roles, service and agent delegated identities; include resource owner, approver separation and stale policy/approval.
-- [ ] Every privileged surface has enforcement tests at gateway and actual effect boundary, not merely UI hiding. Direct tool invocation and retry/resume cannot bypass policy.
-- [ ] Policy changed via JSON without rebuild; deny by default, invalid policy activation rejected, rollback evidence and audit reasons present. Performance measured for scoped authorization.
+- [x] Policy matrix positive/negative for separate tenants, human roles, service and agent delegated identities; include resource owner, approver separation and stale policy/approval.
+- [x] Every privileged surface has enforcement tests at gateway and actual effect boundary, not merely UI hiding. Direct tool invocation and retry/resume cannot bypass policy.
+- [x] Policy changed via JSON without rebuild; deny by default, invalid policy activation rejected, rollback evidence and audit reasons present. Performance measured for scoped authorization.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

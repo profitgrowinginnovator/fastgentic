@@ -1,6 +1,6 @@
 # 0055. Enforce current business authorization at native boundaries
 
-Proposed for local review on 20 December 2026.
+Accepted for the local profile on 20 December 2026.
 
 PC-01 qualified Cedar parsing on native and found a linker conflict on P3.
 Use cedar-policy 4.16.0 without default features in the native ingress and

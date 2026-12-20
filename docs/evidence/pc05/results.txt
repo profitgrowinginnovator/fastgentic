@@ -48,3 +48,23 @@ denied SQL rows 0, authorized rows 1, receipt revoked and restored without repla
 denied resume preserved revision and dispatch revocation prevented the queued write
 test signed_effect ... ok
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.84s
+test operations::signed_operations ... ignored, requires signed PC-02 inputs and execution-history guest, see PC-02 evidence
+test actual_execution_store_contract ... ok
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 130.82s
+test invoice_restart_and_transactions ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 154.29s
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test trusted_resource_partitions_and_cancellation ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.23s
+test real_sqlite_serializes_and_resource_owner_survives_process_kill ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 163.43s
+test signatures_and_tampering_fail_closed ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test prepared_code_is_shared_but_identity_and_admission_are_not ... ok
+test signed_component_identity_and_boundaries ... ok
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test revocation_during_preparation_preserves_the_active_route ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.44s

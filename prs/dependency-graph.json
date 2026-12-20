@@ -77,7 +77,10 @@
     {
       "id": "PC-05",
       "title": "Cedar policy and delegated capability authorization",
-      "brief": "PRs/PC-05-authorization.md",
+      "brief": "done/PC-05-authorization.md",
+      "status": "accepted",
+      "reviewed_head": "5cbb1b5e2893ae5fb07097fd6242fdcf8d5283e36756f97fc5c7dc2cdefcb401",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-04",
         "PC-02"

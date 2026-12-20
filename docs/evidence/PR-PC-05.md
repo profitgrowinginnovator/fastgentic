@@ -4,7 +4,7 @@ The owner approved non-visual work. PC-04 at `d915a95` includes accepted
 PC-02 and PC-04 review records. The implementation started at `a2a7b65`.
 After review the code revision is
 `eaf146e7b8bf02397cad81cc83f11222e8872fe5602b1f577f634f1a7876b815`.
-Independent decision pending.
+Independent local reviewer pc05_review accepted `5cbb1b5e2893ae5fb07097fd6242fdcf8d5283e36756f97fc5c7dc2cdefcb401` on 20 December 2026. Hosted checks remain separate.
 
 ## Reproduction
 
@@ -92,3 +92,18 @@ Fresh hosted audit remains separate.
   [migration owners](../../prs/MIGRATION-MATRIX.md#pc-05-policy-boundary),
   [architecture decision](../adr/0055-authorization.md) and
   [operator procedure](../operations/authorization.md).
+
+## Supplemental regression results
+
+Independent review verified the eight artifact hashes, repeated the six
+default policy tests, and accepted the corrected dispatch binding and signed
+tests. The supplemental run completed with 14 passes across execution-store
+recovery, invoice restart, admission limits, SQLite process termination and
+signed runtime tests. The separate PC-02 observer remained skipped.
+For a fresh checkout build the helper with
+`cargo build --offline --locked -p fastgentic-kernel --example file-owner`
+before scoped_files. The helper was already available and was rebuilt during
+qualification. The optional adapter passed
+`cargo check --offline --locked -p fastgentic-events --features jetstream --all-targets`.
+This was a compile check only. No live broker ran. npm skipped install scripts
+for esbuild and fsevents. SDK builds and tests passed with the cached packages.
