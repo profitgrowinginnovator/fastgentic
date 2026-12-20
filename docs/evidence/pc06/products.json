@@ -1,0 +1,174 @@
+[
+  {
+    "product": "new",
+    "bytes": 1289246,
+    "core_declarations": {
+      "memories": [
+        {
+          "maximum_pages": null,
+          "minimum_pages": 1,
+          "page_size_log2": 16
+        },
+        {
+          "maximum_pages": null,
+          "minimum_pages": 18,
+          "page_size_log2": 16
+        }
+      ],
+      "tables": [
+        {
+          "maximum_elements": 926,
+          "minimum_elements": 926
+        },
+        {
+          "maximum_elements": 18,
+          "minimum_elements": 18
+        }
+      ]
+    },
+    "requirements": {
+      "component_instances": 5,
+      "core_instances": 5,
+      "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+      "largest_initial_memory_pages": 18,
+      "largest_initial_table_elements": 926,
+      "memories": 2,
+      "observed_initial": {
+        "linear_bytes": 1245184,
+        "table_elements": 944
+      },
+      "tables": 2
+    },
+    "schema": 1,
+    "sha256": "9bb75ed9b493ff15eac954a4d2378af0eb19bdfc751582d2756f1c5a26f941e3"
+  },
+  {
+    "product": "old",
+    "bytes": 1289246,
+    "core_declarations": {
+      "memories": [
+        {
+          "maximum_pages": null,
+          "minimum_pages": 1,
+          "page_size_log2": 16
+        },
+        {
+          "maximum_pages": null,
+          "minimum_pages": 18,
+          "page_size_log2": 16
+        }
+      ],
+      "tables": [
+        {
+          "maximum_elements": 926,
+          "minimum_elements": 926
+        },
+        {
+          "maximum_elements": 18,
+          "minimum_elements": 18
+        }
+      ]
+    },
+    "requirements": {
+      "component_instances": 5,
+      "core_instances": 5,
+      "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+      "largest_initial_memory_pages": 18,
+      "largest_initial_table_elements": 926,
+      "memories": 2,
+      "observed_initial": {
+        "linear_bytes": 1245184,
+        "table_elements": 944
+      },
+      "tables": 2
+    },
+    "schema": 1,
+    "sha256": "089976d1ff6ceeaf510711191c179ef8c7f6980fc0079daa5ddbe928d4895ee6"
+  },
+  {
+    "product": "save",
+    "bytes": 1288128,
+    "core_declarations": {
+      "memories": [
+        {
+          "maximum_pages": null,
+          "minimum_pages": 1,
+          "page_size_log2": 16
+        },
+        {
+          "maximum_pages": null,
+          "minimum_pages": 18,
+          "page_size_log2": 16
+        }
+      ],
+      "tables": [
+        {
+          "maximum_elements": 926,
+          "minimum_elements": 926
+        },
+        {
+          "maximum_elements": 18,
+          "minimum_elements": 18
+        }
+      ]
+    },
+    "requirements": {
+      "component_instances": 5,
+      "core_instances": 5,
+      "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+      "largest_initial_memory_pages": 18,
+      "largest_initial_table_elements": 926,
+      "memories": 2,
+      "observed_initial": {
+        "linear_bytes": 1245184,
+        "table_elements": 944
+      },
+      "tables": 2
+    },
+    "schema": 1,
+    "sha256": "5886da975b95ef50fc791a9afa6401f5591f565db780ccb83d8041b1cde00a98"
+  },
+  {
+    "product": "schedule",
+    "bytes": 1289134,
+    "core_declarations": {
+      "memories": [
+        {
+          "maximum_pages": null,
+          "minimum_pages": 1,
+          "page_size_log2": 16
+        },
+        {
+          "maximum_pages": null,
+          "minimum_pages": 18,
+          "page_size_log2": 16
+        }
+      ],
+      "tables": [
+        {
+          "maximum_elements": 926,
+          "minimum_elements": 926
+        },
+        {
+          "maximum_elements": 18,
+          "minimum_elements": 18
+        }
+      ]
+    },
+    "requirements": {
+      "component_instances": 5,
+      "core_instances": 5,
+      "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+      "largest_initial_memory_pages": 18,
+      "largest_initial_table_elements": 926,
+      "memories": 2,
+      "observed_initial": {
+        "linear_bytes": 1245184,
+        "table_elements": 944
+      },
+      "tables": 2
+    },
+    "schema": 1,
+    "sha256": "f0ba3c2286259c923b42ab8926901698314713aaa99bd20e67b4c45a901ba916"
+  }
+]
