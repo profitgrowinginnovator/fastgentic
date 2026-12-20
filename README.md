@@ -65,11 +65,18 @@ fastgentic demo run network
 
 ### Buy or sell a home
 
-Follow the same sale as a buyer, seller, estate agent or conveyancer. Change perspective to see who can act next. Use separate browser profiles for each participant. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first and use Chromium for signing. [House Buying walkthrough](examples/house-buying/README.md)
+Negotiate a £625,000 sale, request a missing document and review a contract as a buyer, seller, estate agent or conveyancer. Completion and registration are simulated. Use separate browser profiles for each participant. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first and use Chromium for signing. Allow 16 GB of RAM and 8 GB of free space, including about 3.4 GB for models. [House Buying walkthrough](examples/house-buying/README.md)
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/house-buying/demo.json
 fastgentic demo run house-buying
+```
+
+To sign in as the buyer, find the session ID and use it in the second command in a private terminal. Keep credentials out of screenshots.
+
+```sh
+fastgentic demo sessions house-buying
+fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show
 ```
 
 The [new signed workspace](examples/house-buying/portfolio/README.md#open-in-the-shared-webchat) follows the source branch. Its screens and document workflows differ from this published snapshot.
