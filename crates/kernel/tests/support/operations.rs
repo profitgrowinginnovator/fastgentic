@@ -156,6 +156,10 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     while let Ok(row) = stream.try_recv() {
         logs.push(row);
     }
+    let with_incident = store == "configured-assessment";
+    if with_incident {
+        exercise_incident(&k, &b, &fixture).await;
+    }
     drop(k);
     let (k, b) = setup(store, false).await;
     let mut stream = k.subscribe_diagnostics(128, 1).unwrap();
@@ -230,9 +234,7 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     let logs = serde_json::to_string_pretty(&logs).unwrap();
     assert!(!logs.contains("sensitive-") && !logs.contains(id));
     std::fs::write(dir.join("diagnostics.json"), logs).unwrap();
-    // Keep the execution host for the second application. The history
-    // reader below has a read-only binding and cannot start executions.
-    let execution_host = (store == "configured-assessment").then_some(k);
+    drop(k);
     let key = SigningKey::from_bytes(&[29; 32]);
     let wasm = root().join("target/wasm32-wasip3/debug/sqlite-provider.wasm");
     let bytes = std::fs::read(&wasm).unwrap();
@@ -279,7 +281,12 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
         ));
     }
     let page = completed(query(&k, actor("operator", &READ), req).await);
-    assert_eq!(page["records"].as_array().unwrap().len(), 2);
+    let records = page["records"].as_array().unwrap();
+    assert_eq!(records.len(), 2 + usize::from(with_incident));
+    assert_eq!(
+        records.iter().filter(|r| r["pin"] == INCIDENT_PIN).count(),
+        usize::from(with_incident)
+    );
     let denied = query(
         &k,
         actor("operator", &grants),
@@ -289,7 +296,12 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     assert!(matches!(denied, StepResult::Failed(_)));
     let mut decisions = 0;
     for item in page["records"].as_array().unwrap() {
-        assert_eq!(item["trace"], trace);
+        if item["pin"] == INCIDENT_PIN {
+            assert_ne!(item["trace"], trace);
+            assert_eq!(item["status"], "completed");
+        } else {
+            assert_eq!(item["trace"], trace);
+        }
         let req = json!({"op":"export_audit","execution":item["id"]});
         assert!(matches!(
             query(&k, actor("operator", &READ), req.clone()).await,
@@ -318,21 +330,16 @@ async fn exercise_operations(dir: PathBuf, store: &str, agent: Vec<u8>, fixture:
     }
     assert_eq!(decisions, 1);
     std::fs::write(dir.join("operations.json"), page.to_string()).unwrap();
-
-    if let Some(host) = execution_host {
-        exercise_incident(&host, &b, &fixture).await;
-    }
 }
+
+const INCIDENT_PIN: &str = "b5d98ea93b8f9d7e8a836131ddc3f53245e35531defc07f72a48b469ca15f6a6";
 
 async fn exercise_incident(k: &Kernel, b: &ExecutionStoreBinding, fixture: &[u8]) {
     let bytes =
         std::fs::read(root().join("target/worker-assessments/incident/application.wasm")).unwrap();
-    assert_eq!(
-        artifact::digest(&bytes),
-        "b5d98ea93b8f9d7e8a836131ddc3f53245e35531defc07f72a48b469ca15f6a6"
-    );
+    assert_eq!(artifact::digest(&bytes), INCIDENT_PIN);
     let grants = ["invoke:incident", "invoke:incident-policy", "invoke:model"];
-    register(k, "model", "fixture-model", "local.model@1", fixture).await;
+
     register(
         k,
         "incident-policy",

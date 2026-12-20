@@ -74,9 +74,18 @@ event authorization, restart and audit checks. Model and knowledge replies
 in this test are synthetic. A mandatory review flag is a recommendation.
 A separate flow owns assignment and reviewer authorization.
 
+The combined test passed in 193.42 s. An initial test attempted to start
+the incident through a read-only history kernel (Unavailable). Keeping both
+bindings open then failed with Resource. The final test runs the invoice and
+incident on the same execution host before restart. An outage affecting 11
+people returned mandatory review despite the model fixture returning clear.
+After restart the invoice accepted one authorized decision. The read-only
+history kernel verified three records, two distinct traces and one delivery.
+No runtime limit or grant was relaxed. Strict kernel Clippy passed.
+
 ### Documentation checks
 
-The literal README quickstart passed in 369.724 s on the local development
+The extended README quickstart including both exports passed in 212.68 s on the local development
 CLI using an isolated Hello registry. The CLI help, local links, five
 demo command pairs and six JSON excerpts matched. The rebuilt export and
 the first build both hashed to
