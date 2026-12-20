@@ -1,6 +1,6 @@
 # PC-03 local business event qualification
 
-20 December 2026. Branch pc/03-business-events, parent 15e36dad56cd04096af2058f18b802a291beeb476003ad79d4cf9de4310bcb50, implementation through e242a4487dd0785d0a7e5c89f34b3daf58571e1a867b69ef94bac02457c4c8a5. Independent decision pending. [Trust and failure model](../adr/0053-business-events.md), [operator contract](../../crates/events/README.md), [migration ledger](../../prs/MIGRATION-MATRIX.md).
+20 December 2026. Branch pc/03-business-events, parent 15e36dad56cd04096af2058f18b802a291beeb476003ad79d4cf9de4310bcb50, implementation through e242a4487dd0785d0a7e5c89f34b3daf58571e1a867b69ef94bac02457c4c8a5. Independent local review accepted 5d198c2b1fe212f14e728dd6556378c07cfb323f2d1f014a6801307c6d8e713e on 20 December 2026. [Trust and failure model](../adr/0053-business-events.md), [operator contract](../../crates/events/README.md), [migration ledger](../../prs/MIGRATION-MATRIX.md).
 
 ## Reproduction
 
@@ -48,3 +48,7 @@ The additional execution-store suite initially lacked generated fixtures. The re
 python3 scripts/cargo-v4.py build --offline --locked --target wasm32-wasip3 -p fastgentic-sqlite-provider -p fastgentic-kernel-fixture -p fastgentic-lowering-fixture --features fastgentic-sqlite-provider/execution-history
 RAYON_NUM_THREADS=2 cargo test --locked --offline -p fastgentic-kernel --test execution_store -- --test-threads=1
 ```
+
+The [fixture hashes](pc03/fixtures.sha256) cover the three rebuilt P3 components and the retained delegation component. The verified SDK build completed with 33 vendor C warnings. ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 241.27s The ignored signed operations observer uses the separate PC-02 fixture set. The signed PC-03 execution and independent SQLite checks above cover the affected path.
+
+The owner approved the non-UI scope before implementation. Independent reviewer pc03_review accepted 5d198c2b1fe212f14e728dd6556378c07cfb323f2d1f014a6801307c6d8e713e after rechecking the live lease correction, five journal tests, operator restart, constitution, diff, signed evidence and native binary digests. Local engineering acceptance covers the journal and both transports. Hosted qualification and distribution remain separate.

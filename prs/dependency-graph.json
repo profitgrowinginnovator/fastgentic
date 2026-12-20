@@ -53,7 +53,10 @@
     {
       "id": "PC-03",
       "title": "Durable business events and event-driven subscriptions",
-      "brief": "PRs/PC-03-business-events.md",
+      "brief": "done/PC-03-business-events.md",
+      "status": "accepted",
+      "reviewed_head": "5d198c2b1fe212f14e728dd6556378c07cfb323f2d1f014a6801307c6d8e713e",
+      "accepted_on": "2026-12-20",
       "depends_on": [
         "PC-01",
         "PC-02"

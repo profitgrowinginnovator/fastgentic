@@ -1,6 +1,6 @@
 # Signed subscriptions and business events
 
-20 December 2026 · Proposed for local review
+20 December 2026 · Accepted for the local profile
 
 ## Decision
 

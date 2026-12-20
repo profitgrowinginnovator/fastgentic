@@ -2,7 +2,7 @@
 
 **Depends on:** PC-01, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Accepted locally on 20 December 2026. [Local evidence](../../docs/evidence/PR-PC-03.md) at `5d198c2b1fe212f14e728dd6556378c07cfb323f2d1f014a6801307c6d8e713e`. Hosted release checks remain separate.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,13 +22,13 @@ Existing JetStream client, execution retries, schedule/timers, SoR transaction b
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Real local and disposable JetStream tests: business event creates execution, updates SoR, triggers human task and subsequent event; identical semantics via both profiles.
-- [ ] Crash before/after outbox send, receipt, processing and ack; redelivery does not duplicate irreversible effect or record change. Event ordering documented and tested per configured key, nonordered concurrency benchmarked.
-- [ ] Invalid schema/version, malformed envelope, unauthorized tenant, duplicate and poison events fail closed; DLQ inspection/replay requires policy authorization and is audited.
-- [ ] Demonstrate changed subscription in JSON with new signed digest while already admitted work remains pinned, and measure throughput/queue lag/recovery.
+- [x] Real local and disposable JetStream tests: business event creates execution, updates SoR, triggers human task and subsequent event; identical semantics via both profiles.
+- [x] Crash before/after outbox send, receipt, processing and ack; redelivery does not duplicate irreversible effect or record change. Event ordering documented and tested per configured key, nonordered concurrency benchmarked.
+- [x] Invalid schema/version, malformed envelope, unauthorized tenant, duplicate and poison events fail closed; DLQ inspection/replay requires policy authorization and is audited.
+- [x] Demonstrate changed subscription in JSON with new signed digest while already admitted work remains pinned, and measure throughput/queue lag/recovery.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 
