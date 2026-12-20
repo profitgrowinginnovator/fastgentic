@@ -133,6 +133,7 @@ jobs:
       - run: cargo install cargo-audit --locked --version 0.22.2
       - run: cargo audit --file Cargo.lock
       - run: cargo audit --file spikes/rig-p3/Cargo.lock
+      - run: cargo audit --file spikes/rig-workers/Cargo.lock
       - run: cargo audit --file spikes/pc01/Cargo.lock
       - run: cargo audit --file spikes/pc01-rig/Cargo.lock
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
