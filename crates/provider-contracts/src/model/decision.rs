@@ -6,7 +6,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-#[derive(Serialize, Deserialize)]
+/// An explicitly authorized alternative. Its provider is always local Ollama.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalFallback {
+    pub route: String,
+    pub profile: String,
+    pub model: String,
+    pub schema_binding: String,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DecisionPlan {
     pub schema_version: u32,
@@ -19,8 +29,10 @@ pub struct DecisionPlan {
     pub max_output_tokens: u32,
     pub minimum_confidence_bps: Option<u16>,
     pub question: Question,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_fallback: Option<LocalFallback>,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Question {
     pub id: String,
@@ -28,7 +40,7 @@ pub struct Question {
     pub instructions: String,
     pub kind: Judgment,
 }
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Judgment {
     Choice(BTreeSet<String>),
@@ -79,6 +91,32 @@ impl Question {
     }
 }
 impl DecisionPlan {
+    pub fn alternative(&self) -> Result<Option<Self>, ModelError> {
+        let Some(f) = &self.local_fallback else {
+            return Ok(None);
+        };
+        if f.route == self.route
+            || f.profile == self.profile
+            || f.model.trim().is_empty()
+            || f.model.len() > 256
+            || f.model.chars().any(char::is_control)
+            || [&f.route, &f.profile, &f.schema_binding]
+                .into_iter()
+                .any(|s| identifier(s).is_err())
+        {
+            return Err(ModelError::InvalidRequest);
+        }
+        Ok(Some(Self {
+            route: f.route.clone(),
+            profile: f.profile.clone(),
+            model: f.model.clone(),
+            schema_binding: f.schema_binding.clone(),
+            provider: Provider::Ollama,
+            local_fallback: None,
+            ..self.clone()
+        }))
+    }
+
     pub fn request(&self, state: &Value) -> Result<StructuredRequest, ModelError> {
         let bad = ModelError::InvalidRequest;
         self.question.validate()?;
@@ -235,6 +273,34 @@ mod tests {
                 output_tokens: None,
             },
         }
+    }
+    #[test]
+    fn fallback_cannot_change_data_question_budget_threshold_or_egress() {
+        let mut p = plan();
+        assert!(p.alternative().unwrap().is_none());
+        p.minimum_confidence_bps = Some(8500);
+        let local = json!({"profile":"offline","route":"backup","model":"gemma3:latest","schema_binding":"local-v1"});
+        for forbidden in [
+            "provider",
+            "question",
+            "fields",
+            "minimum_confidence_bps",
+            "local_fallback",
+        ] {
+            let mut extra = local.clone();
+            extra[forbidden] = json!("override");
+            assert!(serde_json::from_value::<LocalFallback>(extra).is_err());
+        }
+        p.local_fallback = Some(serde_json::from_value(local).unwrap());
+        let alt = p.alternative().unwrap().unwrap();
+        assert_eq!(alt.provider, Provider::Ollama);
+        assert_eq!(alt.fields, p.fields);
+        assert_eq!(json!(alt.question), json!(p.question));
+        assert_eq!(alt.max_output_tokens, p.max_output_tokens);
+        assert_eq!(alt.minimum_confidence_bps, p.minimum_confidence_bps);
+        assert!(alt.alternative().unwrap().is_none());
+        p.local_fallback.as_mut().unwrap().route = p.route.clone();
+        assert!(p.alternative().is_err());
     }
     #[test]
     fn fixed_state_fields_and_pins() {

@@ -209,7 +209,18 @@ fn execute(ctx: &Context, input: &[u8]) -> Result<Reply, ErrorCode> {
     if payload.len() > 70 * 1024 {
         return Ok(rejected(ModelError::Exhausted).into());
     }
-    let mut socket = TcpStream::connect(binding.endpoint).map_err(|_| ErrorCode::Unavailable)?;
+    let mut socket = match TcpStream::connect(binding.endpoint) {
+        Ok(socket) => socket,
+        Err(e)
+            if e.kind() == std::io::ErrorKind::ConnectionRefused
+                && matches!(&request, Request::Structured(r) if r.operation!=fastgentic_provider_contracts::model::StructuredOperation::Structured) =>
+        {
+            return Ok(Reply::Structured(StructuredReply::Rejected {
+                code: ModelError::Unavailable,
+            }));
+        }
+        Err(_) => return Err(ErrorCode::Unavailable),
+    };
     // Once a request byte is sent, a transport failure cannot prove no effect.
     let uncertain = |_| ErrorCode::UnknownEffect;
     socket.write_all(&token).map_err(uncertain)?;

@@ -7,7 +7,7 @@ use fastgentic::runtime::{
 };
 use fastgentic_provider_contracts::{
     ConfigReply, Resolution,
-    model::{StructuredReply, decision::DecisionPlan},
+    model::{ModelError, StructuredReply, decision::DecisionPlan},
 };
 use serde_json::{Value, json};
 
@@ -68,7 +68,8 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
     }
     let plan: DecisionPlan = serde_json::from_value(value).map_err(|_| ErrorCode::Incompatible)?;
     let request = plan.request(&state).map_err(|_| ErrorCode::InvalidInput)?;
-    let response: StructuredReply = dispatch(
+    let fallback = plan.alternative().map_err(|_| ErrorCode::Incompatible)?;
+    let mut response: StructuredReply = dispatch(
         ctx,
         &plan.route,
         "local.model@1",
@@ -76,9 +77,36 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
         "decision-inference",
     )
     .await?;
+    // Only a definite pre-dispatch rejection can select the alternate.
+    // Unknown delivery, cancellation, authorization failure and invalid
+    // output must never become a second inference.
+    let mut selected = &plan;
+    if matches!(
+        response,
+        StructuredReply::Rejected {
+            code: ModelError::Unavailable
+        }
+    ) && let Some(local) = fallback.as_ref()
+    {
+        let request = local.request(&state).map_err(|_| ErrorCode::InvalidInput)?;
+        response = dispatch(
+            ctx,
+            &local.route,
+            "local.model@1",
+            json!(request),
+            "decision-fallback",
+        )
+        .await?;
+        selected = local;
+    }
     match response {
         StructuredReply::Completed { result } => {
-            let mut receipt = plan.receipt(result).map_err(|_| ErrorCode::Incompatible)?;
+            let mut receipt = selected
+                .receipt(result)
+                .map_err(|_| ErrorCode::Incompatible)?;
+            if selected.route != plan.route {
+                receipt["fallback_from"] = json!({"provider":plan.provider,"profile":plan.profile,"model":plan.model,"reason":"unavailable"});
+            }
             receipt["plan_digest"] = json!(pin);
             receipt["input_digest"] = json!(
                 fastgentic_provider_contracts::model::decision::digest(&state)

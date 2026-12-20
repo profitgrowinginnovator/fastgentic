@@ -240,3 +240,26 @@ maps those values to its checkpoint and waits for a separate principal.
 The example records the review outcome only. No inventory mutation is
 authorized. The test fills the permission list from the deployment before
 signing. The empty list in the template grants no access.
+
+### Optional local decision fallback
+
+Add a local_fallback object to the decision plan. A valid example is
+
+```json
+{
+  "local_fallback": {
+    "route": "localjudge",
+    "profile": "offline",
+    "model": "gemma3:latest",
+    "schema_binding": "route-v1"
+  }
+}
+```
+
+Use a distinct approved route and profile. Authorize the updated plan digest
+and the local binding. The alternate model must support the same question
+and receive the same state fields. Selecting a local model cannot satisfy
+a requirement for provider confidence. On fallback the receipt identifies
+the primary in fallback_from and the actual model in model. See the
+[failover decision](../adr/0058-decision-models.md#explicit-local-failover)
+for the exact failure conditions.

@@ -684,6 +684,8 @@ async fn signed_tools_require_checkpointed_approval_and_never_repeat_durable_eff
     );
 }
 
+#[path = "fallback.rs"]
+mod fallback;
 #[path = "stock_worker.rs"]
 mod stock_worker;
 
@@ -924,6 +926,8 @@ async fn signed_local_judgments() {
         allowed.insert(format!("tcp:connect:{address}"));
         std::fs::write(binding.join("config.json"),json!({"schema_version":1,"actor":"alice","scope":scope,"profiles":[name],"capability":if tools{"model"}else{"judge-model"},"endpoint":address,"schemas":if tools{json!([])}else{json!(["route-v1"])},"tools":if tools{json!(["classify","stock"])}else{json!([])}}).to_string()).unwrap();
     }
+    let fallback =
+        (!crash).then(|| fallback::Fallback::new(dir("primary"), &plan, &scope, &mut allowed));
     let stock = std::env::var_os("FASTGENTIC_RECORD_PLAN")
         .map(|planner| stock_worker::Stock::prepare(dir("stock"), planner, &mut allowed));
     let f = Fixture {
@@ -1193,6 +1197,9 @@ async fn signed_local_judgments() {
             serde_json::from_str::<Value>(&row.output_json.unwrap()).unwrap(),
             json!({"status":"approval-required","reason":"abstained","tools_executed":1})
         );
+    }
+    if let Some(test) = fallback {
+        test.exercise(&runtime, &f).await;
     }
     if crash {
         // Hold the inference response open after a genuine Rig request has reached
