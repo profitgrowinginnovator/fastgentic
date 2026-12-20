@@ -406,7 +406,16 @@ fn run(db: &Connection, c: &Context, cmd: Command, now: i64) -> Result<Value> {
                     .map_err(db_error)?;
                 let decoded: fastgentic_records::work::Receipt =
                     serde_json::from_str(&receipt).map_err(|_| E::Internal)?;
+                let (actor,binding):(String,String)=db.query_row(
+                    "SELECT actor,binding FROM work_audit WHERE tenant=? AND task=? AND revision=?",
+                    params![tenant,task,item.revision],|r|Ok((r.get(0)?,r.get(1)?))
+                ).map_err(db_error)?;
                 if decoded.revision != item.revision
+                    || item.outcome.as_ref() != Some(&decoded.outcome)
+                    || decoded.approvals != item.votes
+                    || encode(&decoded.proposal)? != encode(&item.proposal)?
+                    || decoded.reviewer != actor
+                    || decoded.binding != binding
                     || !decoded.verify(&item.policy, &item.task, &item.requester)
                     || (item.policy.decisions.contains_key(&decoded.outcome)
                         && !item.allowed(db, tenant, &decoded.reviewer, false, now)?)

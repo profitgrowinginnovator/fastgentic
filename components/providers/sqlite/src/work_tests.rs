@@ -453,3 +453,38 @@ fn direct_assignment_and_structured_form() {
     .unwrap();
     assert_eq!(receipt["outcome"], "approve");
 }
+
+#[test]
+fn collection_matches_the_committed_event_to_state_and_audit() {
+    let p = policy("discount");
+    let mut db = Connection::open_in_memory().unwrap();
+    setup(&db, &p);
+    let bob = ctx("bob", &p);
+    let item = start(&mut db, &p);
+    let held = call(&mut db, &bob, claim(&item), 2).unwrap();
+    call(
+        &mut db,
+        &bob,
+        act(
+            &held,
+            json!({"op":"decide","choice":"reject","form":{"reason":"Revise terms"}}),
+        ),
+        3,
+    )
+    .unwrap();
+    let read = json!({"work":"collect","step":0,"policy_digest":p.digest()});
+    let requester = ctx("alice", &p);
+    let original = call(&mut db, &requester, read.clone(), 4).unwrap();
+    for change in [
+        json!({"reviewer":"chris"}),
+        json!({"outcome":"approve","approvals":["bob"]}),
+        json!({"proposal":{"subject":"other"}}),
+    ] {
+        db.execute(
+            "UPDATE work_event SET receipt=json_patch(?,?)",
+            params![encode(&original).unwrap(), encode(&change).unwrap()],
+        )
+        .unwrap();
+        assert!(call(&mut db, &requester, read.clone(), 5).is_err());
+    }
+}
