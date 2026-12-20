@@ -1,5 +1,12 @@
 # Starter prompt — paste into Codex in the actual Fastgentic checkout
 
+Follow the [per-PC approval rule](../AGENTS.md#owner-approval-for-each-pc).
+Show a prototype and obtain design approval before frontend implementation.
+For other PCs, give a short scope and verification summary and wait for start
+approval. Then finish the approved PC end to end, including independent review
+and fixes. Ask again only at a required gate or a genuine blocker. Backlog
+approval alone cannot start the next PC.
+
 You are implementing the owner-approved Fastgentic **platform completion** direction. This is not a greenfield rewrite or a demo-only exercise. Read this entire pack (README, delivery contract, technology decisions, migration matrix, dependency graph, CPQ conformance contract, and relevant PC briefs) and the repository's live engineering constitution, nested AGENTS.md, vision, architecture, contracts, security, human work, catalogue, design, orchestration policy and active implementation briefs.
 
 Start by inspecting the current checkout, current git branch/HEAD, dirty/untracked work (do not overwrite it), active pull requests, official backlog, latest release status, CI and existing qualifications. The approved plan uses main f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714 as its reference. Recheck newer evidence. Follow BACKLOG.md and dependency-graph.json for PC-00 through PC-20. Keep the archived obligations mapped to their PC owners. Defer PR-28–30 until after PC-20. Create a reconciled dependency plan and exact file/contract ownership map using PC-00. If the pack conflicts with reviewed architecture, existing implementation, protected permissions or active work, propose a narrow ADR and notify me before making a conflicting change. Do not duplicate previously qualified capabilities.
@@ -17,4 +24,4 @@ For every PR:
 
 The final proof is not a screenshot or a feature list. Freshly install every applicable example, migrate and retire all legacy active paths, then run the same generic CPQ WASM definition against four industry datasets (cloud/AI, telecom, banking and private healthcare), changing an approval/policy, event, UI and record in JSON alone while the host and renderer stay unchanged and old waiting work remains pinned. Finish with the measurable product, deployment, observability, recovery, security and simplification gates of PC-20.
 
-Begin PC-00 now. Report concrete findings and blockers, not a speculative architectural essay. Do not begin dependent implementation until the plan and eligibility are verified.
+Apply the per-PC approval rule before beginning PC-00. Report concrete findings and blockers, not a speculative architectural essay. Do not begin dependent implementation until the plan and eligibility are verified.

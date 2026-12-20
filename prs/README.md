@@ -1,10 +1,17 @@
 # Fastgentic platform completion
 
+Follow the [per-PC approval rule](../AGENTS.md#owner-approval-for-each-pc).
+Show a prototype and obtain design approval before frontend implementation.
+For other PCs, give a short scope and verification summary and wait for start
+approval. Then finish the approved PC end to end, including independent review
+and fixes. Ask again only at a required gate or a genuine blocker. Backlog
+approval alone cannot start the next PC.
+
 **Approved backlog · 20 December 2026** · [main after PR #80](https://github.com/profitgrowinginnovator/fastgentic/commit/f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714)
 
 PC-00 through PC-20 govern delivery. Read the [ownership map](BACKLOG.md),
 [dependencies](DEPENDENCIES.md) and [delivery contract](DELIVERY-CONTRACT.md).
-Start with [PC-00](PRs/PC-00-baseline.md). Continue the immediate house-buying
+Apply the owner approval rule to [PC-00](PRs/PC-00-baseline.md). Continue the immediate house-buying
 release repair alongside inventory. Keep the [worker authoring programme](AUTHORING.md)
 for after PC-20. Approval of the plan grants no release or deployment permission.
 

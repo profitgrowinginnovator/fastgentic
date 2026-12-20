@@ -1,12 +1,19 @@
 # Fastgentic autonomous engineering orchestration
 
+Follow the [per-PC approval rule](AGENTS.md#owner-approval-for-each-pc).
+Show a prototype and obtain design approval before frontend implementation.
+For other PCs, give a short scope and verification summary and wait for start
+approval. Then finish the approved PC end to end, including independent review
+and fixes. Ask again only at a required gate or a genuine blocker. Backlog
+approval alone cannot start the next PC.
+
 ## Local delivery
 
 Work through the owner-approved milestones in dependency order. Keep one
 implementation milestone active and give each candidate an independent local
 review. Record qualification and the accepted commit with the brief, move
-the brief to `prs/done`, give the owner a short outcome summary, and continue
-with the next eligible milestone. Group locally accepted commits when
+the brief to `prs/done`, give the owner a short outcome summary, and request approval
+for the next eligible milestone. Group locally accepted commits when
 submitting a batch for hosted checks. Protected merges, deployment and
 publication retain their established approval and release gates.
 

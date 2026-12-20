@@ -13,6 +13,13 @@
 
 ## Local batches and hosted checks
 
+Follow the [per-PC approval rule](../AGENTS.md#owner-approval-for-each-pc).
+Show a prototype and obtain design approval before frontend implementation.
+For other PCs, give a short scope and verification summary and wait for start
+approval. Then finish the approved PC end to end, including independent review
+and fixes. Ask again only at a required gate or a genuine blocker. Backlog
+approval alone cannot start the next PC.
+
 Use one local commit per reviewable change and record the independent reviewer,
 exact commit and evidence before counting a prerequisite as accepted. Report a
 short outcome for each accepted brief. Move its file to `prs/done/` and update
