@@ -460,6 +460,18 @@ async fn device() {
     let issuer = format!("http://127.0.0.1:{port}");
     let mut server = independent(dir.path(), port, &random(), 90);
     let provider = ready(&mut server, &issuer, dir.path()).await;
+    let mut denied_provider = provider.clone();
+    denied_provider.metadata.token_endpoint = format!("{issuer}/test-denied");
+    let denied = Login::new(denied_provider, "device").unwrap();
+    let mut displayed = false;
+    let result = tokio::time::timeout(
+        Duration::from_secs(8),
+        denied.device(&["openid".into(), "read".into()], |_, _| displayed = true),
+    )
+    .await
+    .expect("terminal device denial must stop polling");
+    assert!(displayed && result.is_none());
+    println!("device denial stopped polling");
     let login = Login::new(provider, "device").unwrap();
     let mut browser = None;
     let session = tokio::time::timeout(

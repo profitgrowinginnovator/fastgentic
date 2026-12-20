@@ -104,10 +104,14 @@ fn endpoint(s: &str, local: bool) -> Option<Url> {
     })
     .then_some(url)
 }
-async fn bounded(mut r: reqwest::Response) -> Option<Vec<u8>> {
+async fn bounded(r: reqwest::Response) -> Option<Vec<u8>> {
     if !r.status().is_success() {
         return None;
     }
+    bounded_body(r).await
+}
+// OAuth grants also need bounded non-success responses to interpret device errors.
+async fn bounded_body(mut r: reqwest::Response) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     while let Some(chunk) = r.chunk().await.ok()? {
         if bytes.len() + chunk.len() > 262144 {
@@ -307,7 +311,11 @@ impl Verifier {
             b.client == client
                 && match &c.sub {
                     Some(sub) => sub == &b.subject,
-                    None => b.kind == PrincipalKind::Service && b.subject == client,
+                    None => {
+                        matches!(self.config.format, Format::Rauthy)
+                            && b.kind == PrincipalKind::Service
+                            && b.subject == client
+                    }
                 }
         })?;
         if c.tenant.as_ref().is_some_and(|t| t != &b.tenant)

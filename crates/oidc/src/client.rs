@@ -41,7 +41,7 @@ impl<'a> AsyncHttpClient<'a> for Transport {
                 response = response.header(http::header::CONTENT_TYPE, content)
             }
             response
-                .body(bounded(reply).await.ok_or_else(failed)?)
+                .body(bounded_body(reply).await.ok_or_else(failed)?)
                 .map_err(|_| failed())
         })
     }

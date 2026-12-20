@@ -1,4 +1,5 @@
 // Independent OpenID Provider for the Rust compatibility test only.
+import { createServer } from "node:http";
 import { Provider } from "oidc-provider";
 import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -43,4 +44,13 @@ const issuer = new Provider("http://127.0.0.1:" + port, {
   },
   ttl: { ClientCredentials: life },
 });
-issuer.listen(port, "127.0.0.1");
+const handle = issuer.callback();
+createServer((req, res) => {
+  // Synthetic terminal response for the device denial regression check.
+  if (req.url === "/test-denied") {
+    res.writeHead(400, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "access_denied" }));
+    return;
+  }
+  handle(req, res);
+}).listen(port, "127.0.0.1");
