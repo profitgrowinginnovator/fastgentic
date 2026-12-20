@@ -45,7 +45,68 @@ fn tag(tenant: &str, domain: &str, value: &str) -> String {
     }
     hex::encode(hash.finalize())
 }
+// One correlation per request, scoped to the future even if it moves threads.
+// Only verified execution-store responses populate it. Never inspect response payloads.
+tokio::task_local! {
+    static REQUEST: std::cell::OnceCell<(String,String)>;
+}
 impl Kernel {
+    pub(crate) fn correlate(&self, r: &fastgentic_contracts::execution::Execution) {
+        let _ = REQUEST.try_with(|cell| {
+            cell.get_or_init(|| {
+                (
+                    tag(&r.tenant, "trace", &r.trace_id),
+                    tag(&r.tenant, "execution", &r.id),
+                )
+            });
+        });
+    }
+    /// Operation is a fixed host-side label. Identifiers stay in the authenticated store.
+    pub async fn observe_gateway<T, E>(
+        &self,
+        operation: &'static str,
+        request: impl std::future::Future<Output = Result<T, E>>,
+    ) -> Result<T, E> {
+        if self.0.diagnostics.sink.get().is_none() && !tracing::enabled!(tracing::Level::INFO) {
+            return request.await;
+        }
+        REQUEST
+            .scope(std::cell::OnceCell::new(), async {
+                let started = Instant::now();
+                let result = request.await;
+                let (trace, execution) =
+                    REQUEST.with(|cell| cell.get().cloned().unwrap_or_default());
+                self.0.diagnostics.publish(|| Observation {
+                    timestamp_ms: now(),
+                    operation,
+                    trace,
+                    execution,
+                    target: String::new(),
+                    digest: None,
+                    elapsed_us: started.elapsed().as_micros() as u64,
+                    outcome: if result.is_ok() {
+                        "receipt"
+                    } else {
+                        "rejected"
+                    },
+                });
+                result
+            })
+            .await
+    }
+    pub fn report_host_failure(&self, operation: &'static str) {
+        self.0.diagnostics.publish(|| Observation {
+            timestamp_ms: now(),
+            operation,
+            trace: String::new(),
+            execution: String::new(),
+            target: String::new(),
+            digest: None,
+            elapsed_us: 0,
+            outcome: "failed",
+        });
+    }
+
     /// Install one trusted local diagnostic drain. A full or closed channel
     /// drops only sampled diagnostics. A zero sampling divisor is invalid.
     pub fn subscribe_diagnostics(

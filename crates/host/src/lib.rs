@@ -210,6 +210,19 @@ fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn drain_diagnostics(
+    mut records: tokio::sync::mpsc::Receiver<fastgentic_kernel::Observation>,
+    mut output: impl std::io::Write,
+) {
+    while let Some(record) = records.blocking_recv() {
+        if let Ok(line) = serde_json::to_string(&record)
+            && writeln!(output, "{line}").is_err()
+        {
+            break;
+        }
+    }
+}
+
 impl ResidentHost {
     /// Process-local counters for trusted operators. No principal or workflow labels.
     pub async fn runtime_metrics(&self) -> fastgentic_kernel::RuntimeMetrics {
@@ -289,20 +302,11 @@ impl ResidentHost {
         // One bounded channel per host. A blocked collector cannot hold up dispatch.
         if let Ok(rate) = std::env::var("FASTGENTIC_DIAGNOSTICS_EVERY")
             && let Ok(every) = rate.parse::<u32>()
-            && let Some(mut records) = kernel.subscribe_diagnostics(128, every)
+            && let Some(records) = kernel.subscribe_diagnostics(128, every)
         {
             let _ = std::thread::Builder::new()
                 .name("diagnostics".into())
-                .spawn(move || {
-                    use std::io::Write;
-                    while let Some(record) = records.blocking_recv() {
-                        if let Ok(line) = serde_json::to_string(&record)
-                            && writeln!(std::io::stderr(), "{line}").is_err()
-                        {
-                            break;
-                        }
-                    }
-                });
+                .spawn(move || drain_diagnostics(records, std::io::stderr()));
         }
         let base = path.parent().unwrap_or(Path::new("."));
         let revocation_file = deployment
@@ -431,10 +435,8 @@ impl ResidentHost {
         if let Some(registry) = &self.application_registry
             && registry.refresh(&self.kernel, true).await.is_err()
         {
-            eprintln!(
-                "{}",
-                json!({"event":"application-registry-update-rejected"})
-            );
+            self.kernel
+                .report_host_failure("application-registry-update-rejected");
         }
     }
 
@@ -568,8 +570,8 @@ impl ResidentHost {
                 .unwrap_or(Err(fastgentic_kernel::contracts::ErrorCode::Timeout)),
             None => check.await,
         };
-        if let Err(error) = result {
-            eprintln!("{}", json!({"event":"gateway-store-unready","code":error}));
+        if result.is_err() {
+            self.kernel.report_host_failure("gateway-store-unready");
             return false;
         }
         true
@@ -609,23 +611,17 @@ impl ResidentHost {
             admit(binding.name)?;
             self.dispatch_authenticated(actor, operation).await
         };
-        let result = if let Some(expiry) = binding.expiry {
-            tokio::time::timeout_at(expiry, dispatch)
-                .await
-                .unwrap_or_else(|_| Err("bearer token expired".to_owned()))
-        } else {
-            dispatch.await
-        };
-        eprintln!(
-            "{}",
-            json!({
-                "event": "gateway-operation",
-                "identity": hex::encode(Sha256::digest(binding.name.as_bytes())),
-                "action": action,
-                "outcome": if result.is_ok() { "receipt" } else { "rejected" }
+        self.kernel
+            .observe_gateway(action, async {
+                if let Some(expiry) = binding.expiry {
+                    tokio::time::timeout_at(expiry, dispatch)
+                        .await
+                        .unwrap_or_else(|_| Err("bearer token expired".to_owned()))
+                } else {
+                    dispatch.await
+                }
             })
-        );
-        result
+            .await
     }
 
     /// Aggregate counters cover the whole host, so only a platform operator
@@ -1737,6 +1733,48 @@ mod tests {
         assert!(!same_json_input("1.0000000000000001", "1.0000000000000002"));
         assert!(!same_json_input(r#"{"x":"a b"}"#, r#"{"x":"ab"}"#));
         assert!(!same_json_input("1 2", "12"));
+    }
+
+    #[tokio::test]
+    async fn failed_log_writer_cannot_change_gateway_result() {
+        struct FailedDisk;
+        impl std::io::Write for FailedDisk {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::StorageFull.into())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let token = "synthetic-bearer-token-1234";
+        let h = host(Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+            authorization: None,
+            bearer_sha256: Some(hex::encode(Sha256::digest(token.as_bytes()))),
+            expires_unix_ms: Some(u64::MAX),
+            revoked: false,
+        });
+        let sink = h.kernel.subscribe_diagnostics(1, 1).unwrap();
+        let send = || {
+            h.dispatch_bearer(
+                token,
+                None,
+                HostOperation::Status {
+                    execution: "sensitive".into(),
+                },
+                |_| Err("test rejection".into()),
+            )
+        };
+        assert_eq!(send().await.unwrap_err(), "test rejection");
+        assert_eq!(send().await.unwrap_err(), "test rejection");
+        assert_eq!(h.runtime_metrics().await.dropped, 1);
+        tokio::task::spawn_blocking(move || drain_diagnostics(sink, FailedDisk))
+            .await
+            .unwrap();
+        assert_eq!(send().await.unwrap_err(), "test rejection");
+        assert_eq!(h.runtime_metrics().await.dropped, 2);
     }
 
     #[tokio::test]

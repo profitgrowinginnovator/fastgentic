@@ -47,6 +47,7 @@ impl Kernel {
                     return Err(ErrorCode::Incompatible);
                 }
                 if let Response::Execution(record) = &response {
+                    self.correlate(record);
                     let op = match request {
                         Request::Create { .. } => "created",
                         Request::Spawn { .. } => "delegated",

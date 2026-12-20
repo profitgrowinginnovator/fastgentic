@@ -161,14 +161,13 @@ async fn signed_operations() {
     let reviewer = actor("sensitive-reviewer", &["deliver:decision"]);
     let accepted = send(&reviewer).await.unwrap();
     assert_eq!(accepted, send(&reviewer).await.unwrap());
+    let done = drive(&k, &b, id).await;
     while let Ok(row) = stream.try_recv() {
         logs.push(row);
     }
     drop(stream);
-    // Loss of the subscriber before the final deterministic step cannot suppress its audit.
-    let done = drive(&k, &b, id).await;
     let metrics = k.runtime_metrics().await;
-    assert!(metrics.dropped > 0);
+    assert_eq!(metrics.dropped, 0);
     std::fs::write(
         dir.join("metrics.json"),
         serde_json::to_vec_pretty(&metrics).unwrap(),
@@ -192,6 +191,24 @@ async fn signed_operations() {
     ] {
         assert!(logs.iter().any(|r| r.operation == op), "{op}");
     }
+    let parent = &logs
+        .iter()
+        .find(|row| row.operation == "created")
+        .unwrap()
+        .execution;
+    let delivery = logs
+        .iter()
+        .rposition(|row| row.operation == "event-delivered")
+        .unwrap();
+    let last = logs[delivery + 1..]
+        .iter()
+        .filter(|row| &row.execution == parent)
+        .collect::<Vec<_>>();
+    assert!(
+        last.iter()
+            .any(|row| row.operation == "execution" && row.outcome == "completed")
+    );
+    assert_eq!(last.last().unwrap().operation, "transition");
     let logs = serde_json::to_string_pretty(&logs).unwrap();
     assert!(!logs.contains("sensitive-") && !logs.contains(id));
     std::fs::write(dir.join("diagnostics.json"), logs).unwrap();
@@ -265,7 +282,17 @@ async fn signed_operations() {
             let v = &row["entry"];
             if v["decision"] == "event-delivered" {
                 decisions += 1;
-                assert_ne!(v["actor"], v["subject"]);
+                let expected = |name: &str| {
+                    use sha2::{Digest, Sha256};
+                    let mut hash = Sha256::new();
+                    for value in ["acme", "actor", name] {
+                        hash.update((value.len() as u64).to_be_bytes());
+                        hash.update(value);
+                    }
+                    hex::encode(hash.finalize())
+                };
+                assert_eq!(v["actor"], expected("sensitive-reviewer"));
+                assert_eq!(v["subject"], expected("sensitive-user"));
             }
         }
     }

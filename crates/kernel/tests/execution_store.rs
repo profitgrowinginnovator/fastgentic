@@ -154,18 +154,35 @@ async fn setup(name: &str, fresh: bool) -> (Kernel, ExecutionStoreBinding) {
 #[tokio::test]
 async fn actual_execution_store_contract() {
     let (kernel, binding) = setup("state-contract", true).await;
+    let mut stream = kernel.subscribe_diagnostics(8, 1).unwrap();
+    let request = Request::Create {
+        execution: spec("parent", None),
+    };
     let created = record(
         kernel
-            .store_request(
-                &binding,
-                &Request::Create {
-                    execution: spec("parent", None),
-                },
-            )
+            .observe_gateway("invoke", kernel.store_request(&binding, &request))
             .await
             .unwrap(),
     );
     assert_eq!(created.status, Status::Runnable);
+    let mut observations = vec![];
+    while let Ok(row) = stream.try_recv() {
+        observations.push(row);
+    }
+    let invocation = observations
+        .iter()
+        .find(|row| row.operation == "invoke")
+        .unwrap();
+    let transition = observations
+        .iter()
+        .find(|row| row.operation == "created")
+        .unwrap();
+    assert_eq!(invocation.trace.len(), 64);
+    assert_eq!(invocation.trace, transition.trace);
+    assert_eq!(invocation.execution, transition.execution);
+    assert_eq!(kernel.runtime_metrics().await.dropped, 0);
+    // A disconnected exporter must not affect writes or recovery.
+    drop(stream);
     // Independent clients must contend at the database even if one host would
     // serialize guest invocations sharing an exclusive credential directory.
     let other = if std::env::var_os("FASTGENTIC_TEST_PG_BINDINGS").is_some() {
@@ -200,6 +217,7 @@ async fn actual_execution_store_contract() {
         }
     }
     assert_eq!(winners.len(), 1);
+    assert!(kernel.runtime_metrics().await.dropped > 0);
     let old = winners.pop().unwrap();
     assert!(
         matches!(kernel.store_request(&binding,&Request::Ready{now:201,limit:16}).await.unwrap(),Response::Ids(ids) if ids==["parent"])
