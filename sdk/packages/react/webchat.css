@@ -179,7 +179,9 @@
   .sc-bars {display:flex;height:6rem;margin:1.5rem 0;border-bottom:1px solid var(--line);background:repeating-linear-gradient(0deg,transparent 0 31px,var(--line) 31px 32px)}
   .sc-bars>div{position:relative;display:flex;flex:1;align-items:end;justify-content:center}
   .sc-bars span{width:58%;max-width:4rem;position:relative;display:flex;justify-content:center;background:#687cf1;border-radius:5px 5px 0 0}
-  .sc-bars i{width:100%;background:#eb745f;border-radius:5px 5px 0 0}
+  .sc-bars span{flex-direction:column;align-items:center;justify-content:start}
+  .sc-bars i{width:100%;background:#eb745f}
+  .sc-bars i.sc-waiting{background:#99a4ba}
   .sc-bars :is(b,small){position:absolute;font-size:.75rem;white-space:nowrap}
   .sc-bars b{top:-1.35rem}
   .sc-bars small{bottom:-1.6rem;color:var(--muted)}

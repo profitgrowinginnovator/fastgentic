@@ -323,8 +323,8 @@ async fn signed_timer() {
     let out:String=state.query_row("SELECT json_extract(record,'$.output_json') FROM executions WHERE json_extract(record,'$.capability')='analyst'",[],|r|r.get(0)).unwrap();
     println!("bounded worker result {out}");
     assert_eq!(
-        serde_json::from_str::<Value>(&out).unwrap()["status"],
-        "rejected"
+        serde_json::from_str::<Value>(&out).unwrap(),
+        json!({"status":"rejected","code":"unavailable"})
     );
     let db = rusqlite::Connection::open(&workforce).unwrap();
     assert_eq!(

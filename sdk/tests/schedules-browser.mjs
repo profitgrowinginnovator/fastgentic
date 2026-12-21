@@ -47,6 +47,9 @@ try {
   const btn = (name) => p.getByRole("button", { name });
   const row = btn(/Import invoices/);
   await row.waitFor();
+  await p
+    .getByRole("img", { name: /4 runs, 2 completed, 1 failed, 1 waiting/ })
+    .waitFor();
   for (const width of [1440, 1024, 390, 320]) {
     await p.setViewportSize({
       width,

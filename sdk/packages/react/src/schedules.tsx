@@ -169,6 +169,7 @@ function Summary() {
       <div className="sc-totals">
         <strong>{total("count")}</strong> total runs{" "}
         <b>{total("done")} completed</b>
+        <span>{total("count") - total("done") - total("failed")} waiting</span>
         <b>{total("failed")} failed</b>
       </div>
       <div className="sc-bars">
@@ -190,12 +191,21 @@ function Summary() {
                 done +
                 " completed, " +
                 failed +
-                " failed"
+                " failed, " +
+                (count - done - failed) +
+                " waiting"
               }
             >
               <span style={{ height: (100 * count) / max + "%" }}>
                 <b>{count}</b>
                 <i style={{ height: (100 * failed) / (count || 1) + "%" }} />
+                <i
+                  className="sc-waiting"
+                  style={{
+                    height:
+                      (100 * (count - failed - done)) / (count || 1) + "%",
+                  }}
+                />
               </span>
               <small>{date}</small>
             </div>
