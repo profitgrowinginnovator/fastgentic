@@ -32,7 +32,11 @@ pub enum Trigger {
 
 fn instant(raw: &str) -> Result<i64> {
     let t = OffsetDateTime::parse(raw, &Rfc3339).map_err(|_| Error::Invalid)?;
-    if raw.ends_with("-00:00")
+    if !matches!(raw.as_bytes().get(10), Some(b'T' | b't'))
+        || raw
+            .split_once('.')
+            .is_some_and(|(_, frac)| frac.bytes().take_while(u8::is_ascii_digit).count() > 3)
+        || raw.ends_with("-00:00")
         || t.year() < 1970
         || t.nanosecond() % 1_000_000 != 0
         || raw.contains(":60")
@@ -186,6 +190,8 @@ mod tests {
             "2026-02-29T00:00:00Z",
             "2026-12-01T00:00:00-00:00",
             "2026-01-01T00:00:00.0005Z",
+            "2026-01-01T00:00:00.0000Z",
+            "2026-01-01 00:00:00Z",
         ] {
             assert!(instant(at).is_err())
         }
