@@ -33,7 +33,14 @@ pub(super) async fn deployment(
     let state = state.canonicalize()?;
     let infra = PathBuf::from(string(cfg, "infrastructure")?);
     if !infra.try_exists()? {
-        build(lib, cfg, Path::new("infrastructure.json"), Some(&infra)).await?;
+        build(
+            lib,
+            cfg,
+            Path::new("infrastructure.json"),
+            Some(&infra),
+            None,
+        )
+        .await?;
     }
     let infra = infra.canonicalize()?;
     for component in [artifact, &infra] {
@@ -151,7 +158,7 @@ pub(super) async fn test(
         )
     } else {
         let artifact = dir.join("application.wasm");
-        build(lib, config, source, Some(&artifact)).await?;
+        build(lib, config, source, Some(&artifact), None).await?;
         (
             deployment(lib, config, &artifact, &dir.join("state"), &dir).await?,
             artifact,
@@ -405,6 +412,7 @@ pub(super) async fn serve(
     tokio::pin!(stopping);
     loop {
         let (mut s, _) = tokio::select! {_= &mut stopping=>break,v=listener.accept()=>v?};
+        let mut shutdown = false;
         let reply: Result<Value> = async {
             #[cfg(windows)]
             {
@@ -426,6 +434,10 @@ pub(super) async fn serve(
             }
             let req = frame(&mut s, 10).await?;
             match string(&req, "op")? {
+                "stop" if req == json!({"op":"stop"}) => {
+                    shutdown = true;
+                    Ok(json!({"stopped":true}))
+                }
                 "invoke" => {
                     let capability = string(&req, "capability")?;
                     let (route, contract) = routes
@@ -439,6 +451,13 @@ pub(super) async fn serve(
             }
         }
         .await;
+        if shutdown {
+            // Release the endpoint and project before acknowledging a restart.
+            drop(listener);
+            drop(_remove);
+            drop(_lock);
+            return send(&mut s, &json!({"ok":reply?})).await;
+        }
         let _ = send(
             &mut s,
             &match reply {

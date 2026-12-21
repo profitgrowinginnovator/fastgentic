@@ -2,9 +2,44 @@
 
 [Install the signed CLI](../README.md#install-fastgentic), then [try a prepared website](../README.md#try-a-demo) or [build a JSON flow](../README.md#build-your-first-application).
 
+## First project with the PC-13 candidate
+
+The catalogue, lock flags and stop command below require the PC-13 candidate. They are under local qualification. Use the released quickstart linked above for earlier versions.
+
+```sh
+fastgentic doctor
+fastgentic init hello
+cd hello
+fastgentic catalogue
+fastgentic catalogue --schema application > application.schema.json
+fastgentic validate application.json --write-lock application.lock.json
+fastgentic build application.json -o application.wasm --locked application.lock.json
+fastgentic inspect application.wasm
+fastgentic export application.wasm -o exported.json
+fastgentic test application.json
+fastgentic run application.wasm
+```
+
+Leave the service running. Open a second terminal in the same project.
+
+```sh
+fastgentic invoke hello.echo --input input.json
+fastgentic stop
+```
+
+Stop waits for the current request and preserves the project state. A failed connection means the client could not confirm shutdown. Check the foreground process before restarting.
+
+### Find capabilities and reproduce a build
+
+The offline catalogue lists the declarations in the registry selected by `FASTGENTIC_REGISTRY`, then the project’s `registry` setting, then the packaged registry, in that order of precedence. It reports each manifest digest, dependencies and requested permissions. Run validation to check the actual components and dependencies. A declaration grants no authority. Use `--schema application`, `--schema json-render` or `--schema schedule` to print the versioned schema even before initializing a project.
+
+Keep the source files and lock together. Validation writes a new file and refuses to replace an existing lock. A locked build compares the exact compiler graph, source hashes, canonical definition digest and composed WASM digest before signing. Review changes by writing a second lock to a different path and comparing the files. Use the same filenames, source bytes and tool versions for reproduction. The lock is a build input. Keep the private signing key and mutable state in the project’s private directory.
+
+Export recovers canonical JSON with resolved dependency pins. It cannot restore original formatting or source file boundaries. To check the round trip independently, build `exported.json` to a different output and compare the two WASM digests. The original source lock will reject a renamed or reformatted source.
+
 ## Offline archive installation
 
-For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. Developer machines need Python 3.11+ on PATH as python3, OpenSSL 3 and a filesystem that supports Unix sockets. Installation and execution are offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
+For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. The native local CLI uses the packaged compiler, host and composition tools. The Unix service requires a filesystem that supports Unix sockets. The hello workflow can run offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
 
 From the directory containing the macOS arm64 archive:
 

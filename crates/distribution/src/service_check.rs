@@ -53,6 +53,8 @@ fn command(asset: &Path, root: &Path, cwd: &Path) -> Command {
     command
         .current_dir(cwd)
         .env("PATH", root.join("empty-path"))
+        .env_remove("FASTGENTIC_REGISTRY")
+        .env_remove("FASTGENTIC_ENV")
         .env("XDG_CACHE_HOME", root.join("cache"))
         .env("LOCALAPPDATA", root.join("appdata"))
         .stdin(Stdio::null());
@@ -82,17 +84,38 @@ pub(super) fn check(asset: &Path) -> Result<()> {
     let project = root.join("hello");
     fs::create_dir(root.join("empty-path"))?;
     cli(&asset, root, root, &["init".as_ref(), project.as_os_str()])?;
-    cli(
-        &asset,
-        root,
-        &project,
-        &[
-            "build".as_ref(),
-            "application.json".as_ref(),
-            "-o".as_ref(),
-            "application.wasm".as_ref(),
-        ],
-    )?;
+    let run = |args: &[&str]| {
+        let args: Vec<&std::ffi::OsStr> =
+            args.iter().map(|arg| std::ffi::OsStr::new(*arg)).collect();
+        cli(&asset, root, &project, &args)
+    };
+    let inventory = run(&["catalogue"])?;
+    if !inventory["declared_capabilities"]["fastgentic.flow@1"].is_object() {
+        return Err("packaged registry is missing the flow capability".into());
+    }
+    run(&[
+        "validate",
+        "application.json",
+        "--write-lock",
+        "application.lock.json",
+    ])?;
+    let build = run(&[
+        "build",
+        "application.json",
+        "-o",
+        "application.wasm",
+        "--locked",
+        "application.lock.json",
+    ])?;
+    run(&["export", "application.wasm", "-o", "canonical.json"])?;
+    let rebuilt = run(&["build", "canonical.json", "-o", "canonical.wasm"])?;
+    let digest = hash(&project.join("application.wasm"))?;
+    if build["sha256"] != digest
+        || rebuilt["sha256"] != digest
+        || hash(&project.join("canonical.wasm"))? != digest
+    {
+        return Err("packaged JSON round trip changed the signed component".into());
+    }
     let ready_path = root.join("server.stdout");
     let mut server = OwnedChild(
         command(&asset, root, &project)
@@ -143,9 +166,16 @@ pub(super) fn check(asset: &Path) -> Result<()> {
     if result["status"] != "completed" || output != json!({"message":"hello"}) {
         return Err("signed local invocation returned an unexpected receipt".into());
     }
+    if run(&["stop"])?["stopped"] != true {
+        return Err("local service did not acknowledge shutdown".into());
+    }
+    wait(&mut server.0, Duration::from_secs(30), "shutdown")?;
+    if !project.join(".fastgentic/state").is_dir() {
+        return Err("shutdown removed project state".into());
+    }
     println!(
         "{}",
-        json!({"stage":"packaged-service","passed":true,"empty_path":true,
+        json!({"component_sha256":digest,"stopped":true,"stage":"packaged-service","passed":true,"empty_path":true,
             "capability":"hello.echo","output":output})
     );
     Ok(())

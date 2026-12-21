@@ -57,6 +57,12 @@ enum Action {
         #[command(subcommand)]
         action: operations::demo::DemoAction,
     },
+    /// List declared registry capabilities and available JSON schemas.
+    Catalogue {
+        /// Print one versioned JSON Schema instead of listing the registry.
+        #[arg(long, value_enum)]
+        schema: Option<operations::catalogue::Schema>,
+    },
     /// Create a project. Example: fastgentic init hello
     Init {
         directory: PathBuf,
@@ -65,12 +71,20 @@ enum Action {
         example: Option<String>,
     },
     /// Validate with the compiler. Example: fastgentic validate application.json
-    Validate { source: PathBuf },
+    Validate {
+        source: PathBuf,
+        /// Save a new application lock for a subsequent build --locked.
+        #[arg(long)]
+        write_lock: Option<PathBuf>,
+    },
     /// Compose and sign. Example: fastgentic build application.json -o application.wasm
     Build {
         source: PathBuf,
         #[arg(short = 'o', long)]
         output: PathBuf,
+        /// Require the exact compiler lock and component digest before signing.
+        #[arg(long)]
+        locked: Option<PathBuf>,
     },
     /// Sign a composed infrastructure component and its deployment bindings.
     PackageProfile {
@@ -111,6 +125,8 @@ enum Action {
         #[arg(long)]
         input: PathBuf,
     },
+    /// Stop the foreground project service after the current request, keeping its state.
+    Stop,
     /// Resume a durable invocation. Example: fastgentic resume EXECUTION
     Resume { execution: String },
     /// Run declared tests. Example: fastgentic test application.json

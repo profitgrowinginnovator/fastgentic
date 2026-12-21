@@ -1,4 +1,5 @@
 mod bundle;
+pub(crate) mod catalogue;
 mod cloud;
 pub(crate) mod demo;
 mod demo_factory;
@@ -294,7 +295,49 @@ fn sign(
         json!({"signature":hex::encode(key.sign(manifest.as_bytes()).to_bytes()),"key_id":id,"manifest":manifest}),
     )
 }
-async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) -> Result<Value> {
+enum BuildLock<'a> {
+    Record(&'a Path),
+    Require(&'a Path),
+}
+
+impl BuildLock<'_> {
+    fn apply(&self, product: &Path) -> Result<()> {
+        use std::io::Read;
+        let lock = read(product.join("application.lock.json"))?;
+        let component = digest(product.join("application.wasm"))?;
+        let bytes =
+            json_file_bytes(&json!({"schema":1,"compiler":lock,"component_sha256":component}))?;
+        match self {
+            Self::Record(path) => {
+                let parent = std::path::absolute(path)?;
+                let mut staged = tempfile::NamedTempFile::new_in(
+                    parent.parent().ok_or("invalid lock destination")?,
+                )?;
+                staged.write_all(&bytes)?;
+                staged.as_file().sync_all()?;
+                staged.persist_noclobber(path)?;
+            }
+            Self::Require(path) => {
+                let mut expected = Vec::new();
+                fs::File::open(path)?
+                    .take(bytes.len() as u64 + 1)
+                    .read_to_end(&mut expected)?;
+                if expected != bytes {
+                    return Err("application lock mismatch: check source files, registry and P3 tools before recording a new lock".into());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+async fn build(
+    lib: &Path,
+    config: &Value,
+    source: &Path,
+    out: Option<&Path>,
+    lock: Option<BuildLock<'_>>,
+) -> Result<Value> {
     let source = source.canonicalize()?;
     let def = read(&source)?;
     let tmp = tempfile::tempdir()?;
@@ -302,10 +345,7 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
     let compiler = tool(lib, "fastgentic-compiler");
     let (component, first, bindings) =
         if def.get("application_id").is_some() || def.get("$include").is_some() {
-            let registry = std::env::var_os("FASTGENTIC_REGISTRY")
-                .map(PathBuf::from)
-                .or_else(|| config["registry"].as_str().map(PathBuf::from))
-                .unwrap_or_else(|| lib.join("registry"));
+            let registry = catalogue::registry(lib, config);
             let product = dir.join("compiled");
             let mut cmd = Command::new(&compiler);
             cmd.arg("build")
@@ -333,8 +373,14 @@ async fn build(lib: &Path, config: &Value, source: &Path, out: Option<&Path>) ->
                     serde_json::from_value(v["permissions"].clone())?,
                 ));
             }
+            if let Some(lock) = lock {
+                lock.apply(&product)?;
+            }
             (product.join("application.wasm"), first, bindings)
         } else {
+            if lock.is_some() {
+                return Err("application locks require an application definition".into());
+            }
             if def != read(lib.join("local.json"))? {
                 return Err(
                     format!("{}: unregistered infrastructure profile", source.display()).into(),
@@ -421,6 +467,12 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         return Ok(Some(
             values::secret(scope, action, cli.environment.as_deref()).await?,
         ));
+    }
+    if let Action::Catalogue {
+        schema: Some(schema),
+    } = &cli.command
+    {
+        return Ok(Some(schema.document()?));
     }
     if let Action::DemoService { descriptor } = &cli.command {
         demo::service(descriptor).await?;
@@ -528,6 +580,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         && !matches!(
             &cli.command,
             Action::Sdk { .. }
+                | Action::Catalogue { .. }
                 | Action::Doctor
                 | Action::Init { .. }
                 | Action::Build { .. }
@@ -536,6 +589,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 | Action::Run { .. }
                 | Action::Resume { .. }
                 | Action::Invoke { .. }
+                | Action::Stop
                 | Action::Reset { .. }
         )
     {
@@ -545,6 +599,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         eprintln!(
             "fastgentic {}",
             match cli.command {
+                Action::Catalogue { .. } => "catalogue",
                 Action::Build { .. } => "build",
                 Action::Init { .. } => "init",
                 Action::Validate { .. } => "validate",
@@ -552,6 +607,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 Action::Run { .. } => "run",
                 Action::Resume { .. } => "resume",
                 Action::Invoke { .. } => "invoke",
+                Action::Stop => "stop",
                 Action::Reset { .. } => "reset",
                 _ => "doctor",
             }
@@ -573,6 +629,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         return Err("unsupported local environment".into());
     }
     Ok(Some(match &cli.command {
+        Action::Catalogue { .. } => catalogue::list(&catalogue::registry(lib, &config))?,
         Action::Doctor => {
             let mut tools = serde_json::Map::new();
             for n in [
@@ -598,8 +655,30 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
             json!({"native_backend":"rust","project":project.is_file(),"cloud_profile_configured":config.get("gcp").is_some(),"tools":tools,"wac":version(lib,tool(lib,"tools/wac/bin/wac")).await?,"wasm_tools":version(lib,tool(lib,"tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools")).await?})
         }
         Action::Init { directory, example } => init(lib, directory, example.as_deref())?,
-        Action::Build { source, output } => build(lib, &config, source, Some(output)).await?,
-        Action::Validate { source } => build(lib, &config, source, None).await?,
+        Action::Build {
+            source,
+            output,
+            locked,
+        } => {
+            build(
+                lib,
+                &config,
+                source,
+                Some(output),
+                locked.as_deref().map(BuildLock::Require),
+            )
+            .await?
+        }
+        Action::Validate { source, write_lock } => {
+            build(
+                lib,
+                &config,
+                source,
+                None,
+                write_lock.as_deref().map(BuildLock::Record),
+            )
+            .await?
+        }
         Action::Test {
             source,
             deployment,
@@ -643,6 +722,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         Action::Resume { execution } => {
             local::client(json!({"op":"resume","execution":execution})).await?
         }
+        Action::Stop => local::client(json!({"op":"stop"})).await?,
         Action::Reset { yes } => local::reset(*yes)?,
         Action::Package {
             artifact,
@@ -693,4 +773,29 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         } => sdk::init(lib, directory, target, packages)?,
         _ => unreachable!(),
     }))
+}
+
+#[cfg(test)]
+mod lock_tests {
+    use super::*;
+
+    #[test]
+    fn lock_rejects_replacement_and_source_or_component_drift() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let p = dir.path();
+        let path = p.join("release.lock");
+        let graph = p.join("application.lock.json");
+        let wasm = p.join("application.wasm");
+        write(&graph, &json!({"sources":{"a":"first"}}))?;
+        fs::write(&wasm, b"original")?;
+        BuildLock::Record(&path).apply(p)?;
+        assert!(BuildLock::Record(&path).apply(p).is_err());
+        BuildLock::Require(&path).apply(p)?;
+        fs::write(&wasm, b"changed")?;
+        assert!(BuildLock::Require(&path).apply(p).is_err());
+        fs::write(&wasm, b"original")?;
+        write(&graph, &json!({"sources":{"a":"second"}}))?;
+        assert!(BuildLock::Require(&path).apply(p).is_err());
+        Ok(())
+    }
 }
