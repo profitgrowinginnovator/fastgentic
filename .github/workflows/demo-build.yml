@@ -2,6 +2,8 @@ name: Build prepared website artifacts
 on:
   workflow_call:
     outputs:
+      qualifier_sha256:
+        value: ${{ jobs.build.outputs.qualifier_sha256 }}
       cache_key:
         value: ${{ jobs.build.outputs.cache_key }}
 permissions:
@@ -11,6 +13,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 100
     outputs:
+      qualifier_sha256: ${{ steps.qualifier.outputs.digest }}
       cache_key: ${{ steps.inputs.outputs.cache_key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -43,6 +46,18 @@ jobs:
             demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Compile native source builder without release credentials
         run: cargo build --locked -p fastgentic-distribution
+      - name: Bind the native qualification tool to this run
+        id: qualifier
+        run: |
+          echo "digest=$(shasum -a 256 target/debug/fastgentic-distribution | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Share only the qualification tool with this run's native Mac jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: demo-qualifier-${{ github.sha }}
+          path: target/debug/fastgentic-distribution
+          overwrite: ${{ github.run_attempt > 1 }}
+          if-no-files-found: error
+          retention-days: 7
       - name: Identify this workflow's build and assertion inputs
         id: inputs
         run: |

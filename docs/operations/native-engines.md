@@ -68,3 +68,20 @@ Independent engine builds run on changes to their checkout pin or
 workflow on development branches. Packaging updates consume the reviewed
 inventory without recompiling these engines. Other required workflows
 retain their own triggers and merge checks.
+
+## Early feedback and website retries
+
+Run `python3 scripts/pr13/documentation.py --source-only` before building to
+check documentation links, the install command, demo pairs and JSON excerpts.
+The full installed CLI walkthrough still runs during public acceptance.
+
+The macOS builder uploads the qualification tool separately from public
+packages. Each native demo job downloads only this workflow run's tool,
+checks its SHA-256 against the builder job output before making it executable,
+then recomputes the checkout fingerprints and checks the prepared inputs.
+No PR executable is promoted to main. The tool contains no qualification
+receipt. Each demo still needs its own valid receipt or a real journey.
+
+Retry a transient failure from the failed job. If the tool is missing,
+expired or the digest differs, investigate the run and rerun the builder and
+its dependents after resolving the cause. Never substitute another run's tool.

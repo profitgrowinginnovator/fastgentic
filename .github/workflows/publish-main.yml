@@ -339,6 +339,8 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
+    with:
+      qualifier_sha256: ${{ needs.demo-build.outputs.qualifier_sha256 }}
   demo-receipts:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]

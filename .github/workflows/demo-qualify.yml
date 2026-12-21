@@ -1,6 +1,10 @@
 name: Qualify prepared website artifacts
 on:
   workflow_call:
+    inputs:
+      qualifier_sha256:
+        type: string
+        required: true
 permissions:
   contents: read
   actions: read
@@ -44,30 +48,22 @@ jobs:
         with:
           name: prepared-website-packages
           path: ${{ runner.temp }}/prepared
-      - name: Restore compilation work from the completed builder
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      - name: Download the same-run qualification tool
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/registry/src
-            target/debug/.fingerprint
-            target/debug/build
-            target/debug/deps
-            target/release/.fingerprint
-            target/release/build
-            target/release/deps
-            target/wasm32-wasip3/debug/.fingerprint
-            target/wasm32-wasip3/debug/build
-            target/wasm32-wasip3/debug/deps
-          key: demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
-          restore-keys: |
-            demo-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-      - name: Restore the successful build from this exact workflow run
+          name: demo-qualifier-${{ github.sha }}
+          path: ${{ runner.temp }}/qualifier
+      - name: Verify the native tool and compare the current checkout to the prepared inputs
+        env:
+          EXPECTED_SHA256: ${{ inputs.qualifier_sha256 }}
         run: |
-          mkdir -p target
+          set -euo pipefail
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          mkdir -p target/debug
           tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
-          cargo build --locked -p fastgentic-distribution
+          install -m 600 "$RUNNER_TEMP/qualifier/fastgentic-distribution" target/debug/fastgentic-distribution
+          echo "$EXPECTED_SHA256  target/debug/fastgentic-distribution" | shasum -a 256 -c -
+          chmod 700 target/debug/fastgentic-distribution
           ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
           cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
       - name: Install checksum-pinned model server

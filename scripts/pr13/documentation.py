@@ -13,9 +13,75 @@ from acceptance import run, service
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
-parser.add_argument("cli", type=Path)
+parser.add_argument("cli", type=Path, nargs="?")
+parser.add_argument("--source-only", action="store_true")
 parser.add_argument("--generate", action="store_true")
 args = parser.parse_args()
+if args.source_only and (args.cli or args.generate):
+    parser.error("--source-only cannot be combined with a CLI or --generate")
+if not args.source_only and not args.cli:
+    parser.error("supply the packaged CLI or --source-only")
+
+
+def check_sources():
+    pages = [
+        root / "README.md",
+        root / "CONTRIBUTING.md",
+        root / "examples/README.md",
+        root / "examples/workers/README.md",
+        root / "docs/demos/getting-started.md",
+        *root.glob("docs/*.md"),
+        *root.glob("docs/deploy/*.md"),
+        *root.glob("docs/sdk/*.md"),
+    ]
+    for page in pages:
+        for link in re.findall(r"\]\(([^)\s]+)\)", page.read_text()):
+            if "://" in link or link.startswith("#"):
+                continue
+            if not (page.parent / link.split("#")[0]).exists():
+                raise ValueError(f"{page}: missing {link}")
+    readme = (root / "README.md").read_text()
+    install = readme.split("## Install Fastgentic\n", 1)[1].split("\n## ", 1)[0]
+    if re.findall(r"```sh\n(.*?)\n```", install, re.S) != ["cargo binstall fastgentic"]:
+        raise ValueError("Keep the README install and upgrade command unpinned")
+
+    # Keep every published website discoverable as a matching prepare/run pair.
+    demos = {path.parent.name for path in root.glob("examples/*/demo.json")}
+    pairs = re.findall(
+        r"```sh\nfastgentic demo prepare github:profitgrowinginnovator/fastgentic@"
+        r"v[0-9]+\.[0-9]+\.[0-9]+:examples/([a-z-]+)/demo.json\nfastgentic demo run \1\n```",
+        readme,
+    )
+    if sorted(pairs) != sorted(demos):
+        raise ValueError(f"README demo pairs {pairs} differ from manifests {sorted(demos)}")
+
+
+    def contains_excerpt(value, excerpt):
+        if isinstance(value, dict):
+            if all(key in value and value[key] == item for key, item in excerpt.items()):
+                return True
+            return any(contains_excerpt(child, excerpt) for child in value.values())
+        return isinstance(value, list) and any(contains_excerpt(child, excerpt) for child in value)
+
+
+    guide = (root / "docs/application-blueprint.md").read_text()
+    for page in (readme, guide):
+        sources = [
+            root / link.removeprefix("../")
+            for link in re.findall(r"\]\(([^)]+\.json)\)", page)
+            if "://" not in link
+        ]
+        for block in re.findall(r"```json\n(.*?)\n```", page, re.S):
+            excerpt = json.loads(block)
+            if not any(contains_excerpt(json.loads(path.read_text()), excerpt) for path in sources):
+                raise ValueError(f"JSON excerpt differs from linked definitions: {block}")
+    return readme
+
+
+if not args.generate:
+    readme = check_sources()
+if args.source_only:
+    raise SystemExit(0)
 cli = args.cli.resolve()
 
 
@@ -46,58 +112,6 @@ if args.generate:
     raise SystemExit(0)
 if doc.read_text() != "".join(parts):
     raise ValueError("docs/cli.md differs from installed CLI help")
-pages = [
-    root / "README.md",
-    root / "CONTRIBUTING.md",
-    root / "examples/README.md",
-    root / "examples/workers/README.md",
-    root / "docs/demos/getting-started.md",
-    *root.glob("docs/*.md"),
-    *root.glob("docs/deploy/*.md"),
-    *root.glob("docs/sdk/*.md"),
-]
-for page in pages:
-    for link in re.findall(r"\]\(([^)\s]+)\)", page.read_text()):
-        if "://" in link or link.startswith("#"):
-            continue
-        if not (page.parent / link.split("#")[0]).exists():
-            raise ValueError(f"{page}: missing {link}")
-readme = (root / "README.md").read_text()
-install = readme.split("## Install Fastgentic\n", 1)[1].split("\n## ", 1)[0]
-if re.findall(r"```sh\n(.*?)\n```", install, re.S) != ["cargo binstall fastgentic"]:
-    raise ValueError("Keep the README install and upgrade command unpinned")
-
-# Keep every published website discoverable as a matching prepare/run pair.
-demos = {path.parent.name for path in root.glob("examples/*/demo.json")}
-pairs = re.findall(
-    r"```sh\nfastgentic demo prepare github:profitgrowinginnovator/fastgentic@"
-    r"v[0-9]+\.[0-9]+\.[0-9]+:examples/([a-z-]+)/demo.json\nfastgentic demo run \1\n```",
-    readme,
-)
-if sorted(pairs) != sorted(demos):
-    raise ValueError(f"README demo pairs {pairs} differ from manifests {sorted(demos)}")
-
-
-def contains_excerpt(value, excerpt):
-    if isinstance(value, dict):
-        if all(key in value and value[key] == item for key, item in excerpt.items()):
-            return True
-        return any(contains_excerpt(child, excerpt) for child in value.values())
-    return isinstance(value, list) and any(contains_excerpt(child, excerpt) for child in value)
-
-
-guide = (root / "docs/application-blueprint.md").read_text()
-for page in (readme, guide):
-    sources = [
-        root / link.removeprefix("../")
-        for link in re.findall(r"\]\(([^)]+\.json)\)", page)
-        if "://" not in link
-    ]
-    for block in re.findall(r"```json\n(.*?)\n```", page, re.S):
-        excerpt = json.loads(block)
-        if not any(contains_excerpt(json.loads(path.read_text()), excerpt) for path in sources):
-            raise ValueError(f"JSON excerpt differs from linked definitions: {block}")
-
 hello = readme.split("<!-- hello-start -->", 1)[1].split("<!-- hello-end -->", 1)[0]
 blocks = re.findall(r"```sh\n(.*?)\n```", hello, re.S)
 with tempfile.TemporaryDirectory(
