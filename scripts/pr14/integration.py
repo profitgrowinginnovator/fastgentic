@@ -1,6 +1,7 @@
 """Run the headless and browser consumers against the signed local protocol profile."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import selectors
@@ -8,7 +9,7 @@ import signal
 import subprocess
 import tempfile
 import time
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser()
@@ -126,15 +127,27 @@ with tempfile.TemporaryDirectory() as tmp:
                 round(time.monotonic() - start, 3),
                 flush=True,
             )
-            page.get_by_role("button", name="Read topology record").click()
-            output = page.get_by_role("region", name="Read topology record").locator(
-                "output"
+            with page.expect_response(
+                lambda response: response.request.method == "POST"
+                and response.url == endpoint + "/invoke/network.topology",
+                timeout=140000,
+            ) as sent:
+                page.get_by_role("button", name="Read topology record").click()
+            response = sent.value
+            assert response.status == 200
+            receipt = response.json()
+            assert receipt["status"] == "completed"
+            record = json.loads(receipt["output_json"])
+            assert record["engineer"] == "field-tech"
+            assert record["node"] == "edge-a"
+            workspace = page.get_by_role("region", name="Read topology record")
+            panel = workspace.get_by_role("region", name="Network incident assignment")
+            expect(panel).to_be_visible()
+            expect(panel.locator("dd")).to_have_text(
+                [record["node"], record["link"], record["engineer"]]
             )
-            from playwright.sync_api import expect
-
-            expect(output).to_contain_text("field-tech", timeout=140000)
             assert len(posts) == 2
-            print("workspace", output.text_content(), "one additional POST", flush=True)
+            print("workspace record matches signed response; one additional POST", flush=True)
             if args.web_assets is None:
                 onboarding = page.get_by_role("region", name="Customer onboarding")
                 action = onboarding.get_by_role("button", name="Record onboarding")

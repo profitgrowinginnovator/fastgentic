@@ -4,17 +4,34 @@ on:
 permissions:
   contents: read
   actions: read
+  statuses: read
 jobs:
+  house-readiness:
+    permissions:
+      statuses: read
+    uses: ./.github/workflows/isolated-ready.yml
+    with:
+      role: house
   qualify:
+    needs: house-readiness
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      actions: read
     # The full legal/model journey requires 16 GB; standard hosted ARM Macs have
     # only 7 GB. The adequate native runner has only this run-specific label.
-    runs-on: ${{ matrix.demo == 'house-buying' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
+    runs-on: ${{ matrix.demo == 'house-buying' && needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
     timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
         demo: [travel, network, explorer, invoice, house-buying]
     steps:
+      - name: Block house qualification on an inadequate host
+        if: matrix.demo == 'house-buying' && needs.house-readiness.result != 'success'
+        run: |
+          echo "::error::The trusted 16 GiB Mac is unavailable. See the house-readiness job."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0

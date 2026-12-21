@@ -92,7 +92,10 @@ with tempfile.TemporaryDirectory(prefix="fg-release-", dir="/tmp") as directory:
                 request = Request(endpoint + path, b"{}", headers={
                     "Authorization": "Bearer " + token, "Content-Type": "application/json"})
                 try:
-                    with urlopen(request, timeout=10) as response:
+                    # First discovery loads the signed workspace. The SDK server
+                    # bounds that operation at 180 s. Token operations stay short.
+                    timeout = 185 if path == "/discover" and token != "unknown" else 10
+                    with urlopen(request, timeout=timeout) as response:
                         return response.status, json.load(response)
                 except HTTPError as exc:
                     return exc.code, None

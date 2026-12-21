@@ -98,6 +98,21 @@ enum Action {
         #[arg(long)]
         packaging_fixture: Option<PathBuf>,
     },
+    /// Provision one-use runners for one reviewed main release attempt.
+    ProvisionRelease {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        assets: Option<PathBuf>,
+        #[arg(long)]
+        lima_home: Option<PathBuf>,
+        /// Create and remove a mount-free qualification VM, including during check-only.
+        #[arg(long, conflicts_with = "lima_home")]
+        temporary_vm: bool,
+        /// Verify prerequisites without advertising capacity or registering.
+        #[arg(long)]
+        check_only: bool,
+    },
     /// Admit exactly one final-main production fixture to the isolated native runner.
     RunIsolatedReleaseGate {
         run_id: u64,
@@ -199,6 +214,10 @@ enum Action {
     /// Qualify the installed local service without any tools on PATH.
     CheckService {
         asset: PathBuf,
+    },
+    /// Freeze rebuilt SDK fixture digests before running acceptance.
+    SdkCandidate {
+        manifest: PathBuf,
     },
     Sdk {
         manifest: PathBuf,
@@ -351,6 +370,21 @@ fn main() -> Result<()> {
             entropy_archive,
             output,
         } => vault_build::build_envelope(&entropy_archive, &output),
+        Action::ProvisionRelease {
+            run_id,
+            head,
+            assets,
+            lima_home,
+            temporary_vm,
+            check_only,
+        } => isolated_runner::provision::watch(
+            run_id,
+            &head,
+            assets,
+            lima_home,
+            temporary_vm,
+            check_only,
+        ),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,
@@ -427,6 +461,7 @@ fn main() -> Result<()> {
             signing::sign(&directory, &version)
         }
         Action::CheckService { asset } => service_check::check(&asset),
+        Action::SdkCandidate { manifest } => sdk::candidate(&manifest),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
             supported_version(&version)?;
