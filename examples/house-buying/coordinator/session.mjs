@@ -1,3 +1,4 @@
+import { isExecutionId } from "./execution-id.mjs";
 import { proposalRoute } from "../../federation/linked-proposal.mjs";
 import { offerMessage } from "./offer-message.mjs";
 import { existsSync } from "node:fs";
@@ -117,9 +118,14 @@ export async function open(dir, offer = terms) {
   write(join(dir, "offer-" + r.execution + ".json"), offer);
   return r;
 }
+export function resumeAgreement(dir, run, execution, revision) {
+  // The standalone host CLI accepts only the execution ID.
+  if (run === host) return host(dir, "resume", "engine", execution);
+  return run(dir, "resume", "engine", execution, revision);
+}
 export async function advance(dir, state, run = host) {
   for (let n = 0; n < 32 && state.status === "runnable"; n++)
-    state = await run(dir, "resume", "engine", state.execution);
+    state = await resumeAgreement(dir, run, state.execution, state.revision);
   if (state.status === "runnable") throw Error("Transition budget exhausted");
   return state;
 }
@@ -198,7 +204,7 @@ export async function deliver(dir, v, run = host) {
     !Number.isSafeInteger(v.expires) ||
     v.expires <= Date.now() ||
     !["accept", "decline"].includes(v.choice) ||
-    !/^local-[0-9]+-[0-9]+$/.test(v.execution) ||
+    !isExecutionId(v.execution) ||
     !verify(
       null,
       message(v),

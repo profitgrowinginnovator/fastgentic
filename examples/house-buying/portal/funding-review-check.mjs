@@ -112,12 +112,12 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
           })
           .waitFor();
         await button("Approve this finding").click();
-        await page.getByText(/Decision recorded · local-/).waitFor();
+        await page.getByText(/Decision recorded · (?:local|resident)-[0-9]+-[0-9]+/).waitFor();
         assert.ok(await button("Approve this finding").isDisabled());
         console.log(
           role,
           finding,
-          await page.getByText(/Decision recorded · local-/).innerText(),
+          await page.getByText(/Decision recorded · (?:local|resident)-[0-9]+-[0-9]+/).innerText(),
         );
       }
     } finally {

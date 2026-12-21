@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod parent;
 mod schedules;
 use super::*;
 use bytes::Bytes;
@@ -412,7 +413,6 @@ struct Server {
     work: tempfile::TempDir,
     workspace_host: OnceCell<ResidentHost>,
     observation_host: OnceCell<ResidentHost>,
-    workforce_host: OnceCell<ResidentHost>,
     web: PathBuf,
     artifact_root: Option<PathBuf>,
     artifact_upload: Option<ArtifactUpload>,
@@ -543,12 +543,6 @@ impl Server {
                 {
                     return Err("workforce review requires a scoped infrastructure route".into());
                 }
-                let mut service = workspace;
-                service
-                    .as_object_mut()
-                    .ok_or("invalid workspace")?
-                    .remove("execution_store");
-                write(root.join("workforce.json"), &service)?;
             }
         } else {
             copy_tree(&source.join("seed"), &root.join("seed"))?;
@@ -634,7 +628,6 @@ impl Server {
             registry_base,
             workspace_host: OnceCell::new(),
             observation_host: OnceCell::new(),
-            workforce_host: OnceCell::new(),
             web: web.unwrap_or(&source).canonicalize()?,
             artifact_root,
             artifact_upload,
@@ -1347,10 +1340,11 @@ impl Server {
             "/history" | "/effects" | "/snapshot" | "/share-reference"
         );
         let mut required_scope = None;
-        let (configuration, resident, operation) = if matches!(
+        let workforce = matches!(
             path.as_str(),
             "/workforce/review" | "/workforce/document" | "/workforce/import"
-        ) {
+        );
+        let (configuration, resident, operation) = if workforce {
             let route = &self.profile["workforce_review"];
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
@@ -1377,8 +1371,8 @@ impl Server {
                 data
             };
             (
-                "workforce",
-                &self.workforce_host,
+                "workspace",
+                &self.workspace_host,
                 HostOperation::Run {
                     route: route[0].as_str().ok_or("missing workforce route")?.into(),
                     contract: route[1]
@@ -1701,8 +1695,13 @@ impl Server {
         };
         let dispatch = async {
             let host = self.resident_host(configuration, resident).await?;
-            host.dispatch_with_scope(actor, operation, required_scope)
-                .await
+            if workforce {
+                let scope = required_scope.ok_or("missing workforce scope")?;
+                host.dispatch_provider(actor, operation, scope).await
+            } else {
+                host.dispatch_with_scope(actor, operation, required_scope)
+                    .await
+            }
         };
         let output = match tokio::time::timeout(Duration::from_secs(180), dispatch).await? {
             Ok(output) => output,
@@ -1747,6 +1746,28 @@ impl Server {
     }
 }
 
+const CONNECTIONS: u32 = 32;
+
+async fn drain_connections(slots: &Semaphore) -> Result<()> {
+    let _drained = tokio::time::timeout(Duration::from_secs(180), slots.acquire_many(CONNECTIONS))
+        .await
+        .map_err(|_| "SDK shutdown timed out waiting for active requests")??;
+    Ok(())
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn shutdown_waits_for_detached_handlers_after_disconnect() {
+    let slots = Semaphore::new(CONNECTIONS as usize);
+    let connection = Rc::new(slots.acquire().await.unwrap());
+    let handler = connection.clone();
+    drop(connection);
+    let drain = drain_connections(&slots);
+    tokio::pin!(drain);
+    assert!(futures_util::poll!(&mut drain).is_pending());
+    drop(handler);
+    assert!(futures_util::poll!(&mut drain).is_ready());
+}
+
 pub(crate) async fn serve(
     source: &Path,
     port: u16,
@@ -1754,6 +1775,7 @@ pub(crate) async fn serve(
     web: Option<&Path>,
     state: Option<&Path>,
     principal_digests: Option<&Path>,
+    parent_stdio: bool,
 ) -> Result<()> {
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
@@ -1781,7 +1803,7 @@ pub(crate) async fn serve(
     let _remove = Remove(token_file);
     token.write_all(server.token.as_bytes())?;
     drop(token);
-    let slots = std::sync::Arc::new(Semaphore::new(32));
+    let slots = std::sync::Arc::new(Semaphore::new(CONNECTIONS as usize));
     let local = tokio::task::LocalSet::new();
     local
         .run_until(async {
@@ -1798,6 +1820,9 @@ pub(crate) async fn serve(
                 .await
                 .map_err(|_| "scheduler workspace startup timed out")?
                 .map_err(|_| "scheduler workspace initialization failed")?;
+            }
+            if parent_stdio {
+                parent::start(server.clone())?;
             }
             println!("http://{authority}");
             // Build the resident workspace independently of any one HTTP
@@ -1857,7 +1882,10 @@ pub(crate) async fn serve(
                         .await;
                 });
             }
-            Ok(())
+            // A closed browser may still have a detached journal write. Keep
+            // the LocalSet alive until the last connection and handler exit.
+            drop(l);
+            drain_connections(&slots).await
         })
         .await
 }

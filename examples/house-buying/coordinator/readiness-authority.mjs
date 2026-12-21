@@ -1,3 +1,4 @@
+import { isExecutionId } from "./execution-id.mjs";
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ export function originatingProposal(dir, caseId, revision) {
         "SELECT p.proposal_id FROM peer_offer_source p JOIN active_deal d USING(case_id,revision,price_pence) WHERE d.case_id=? AND d.revision=?",
       )
       .get(caseId, revision);
-    if (!row || !/^local-[0-9]+-[0-9]+$/.test(row.proposal_id))
+    if (!row || !isExecutionId(row.proposal_id))
       throw Error("No matching originating buyer proposal");
     return row.proposal_id;
   } finally {

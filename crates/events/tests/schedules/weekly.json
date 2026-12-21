@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "friday-replenishment",
+  "target": "flow",
+  "reference": "replenish",
+  "enabled": true,
+  "trigger": {
+    "type": "every",
+    "unit": "week",
+    "interval": 1,
+    "anchor": "2027-01-08T09:00:00Z",
+    "zone": "Europe/London"
+  },
+  "input": {
+    "warehouse": "London"
+  },
+  "missed": "coalesce",
+  "overlap": "forbid"
+}

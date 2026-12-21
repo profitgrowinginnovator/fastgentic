@@ -183,6 +183,10 @@ fn diagnostics(workers: &mut [Worker]) -> Value {
             "signed travel definition export failed",
             "signed-definition-export",
         ),
+        (
+            "composed component exceeds size limit",
+            "component-size-limit",
+        ),
         ("address already in use", "port-in-use"),
     ];
     let mut results = Vec::new();
@@ -745,7 +749,7 @@ mod tests {
         let log = session.path().join("worker.log");
         fs::write(
             &log,
-            b"private-credential-canary address already in use {\"code\": \"denied\"}",
+            b"private-credential-canary composed component exceeds size limit address already in use {\"code\": \"denied\"}",
         )
         .unwrap();
         let child = Command::new("/usr/bin/false")
@@ -760,7 +764,10 @@ mod tests {
         let result = diagnostics(std::slice::from_mut(&mut worker));
         let exported = result.to_string();
         assert!(!exported.contains("private-credential-canary"));
-        assert_eq!(result[0]["categories"], json!(["port-in-use"]));
+        assert_eq!(
+            result[0]["categories"],
+            json!(["component-size-limit", "port-in-use"])
+        );
         assert_eq!(result[0]["error_codes"], json!(["denied"]));
     }
 }

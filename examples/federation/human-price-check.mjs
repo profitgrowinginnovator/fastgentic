@@ -92,7 +92,7 @@ for (const role of ["buyer", "seller"]) {
       const receipt = pane.getByRole("status");
       await receipt.waitFor();
       const match = (await receipt.innerText()).match(
-        /^Instruction recorded · (local-[0-9]+-[0-9]+)$/,
+        /^Instruction recorded · ((?:local|resident)-[0-9]+-[0-9]+)$/,
       );
       assert.ok(match);
       votes[role] = match[1];

@@ -1717,6 +1717,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 Some(&web),
                 None,
                 principals.as_deref(),
+                false,
             );
             let ready = async {
                 let client = reqwest::Client::builder()
@@ -1776,8 +1777,15 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
             if token.try_exists()? {
                 fs::remove_file(&token)?;
             }
-            let serve =
-                super::sdk_server::serve(&profile, port, &token, Some(&web), Some(&state), None);
+            let serve = super::sdk_server::serve(
+                &profile,
+                port,
+                &token,
+                Some(&web),
+                Some(&state),
+                None,
+                false,
+            );
             let ready = async {
                 let client = reqwest::Client::builder()
                     .timeout(Duration::from_secs(2))

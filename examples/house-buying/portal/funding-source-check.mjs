@@ -56,7 +56,7 @@ await withGateway(work, "buyerfunding", async (url, browser) => {
     await click("Confirm funding source");
     await page
       .getByRole("status")
-      .filter({ hasText: /Funding source confirmed · local-/ })
+      .filter({ hasText: /Funding source confirmed · (?:local|resident)-[0-9]+-[0-9]+/ })
       .waitFor();
   }
   await click("Read accepted offer");

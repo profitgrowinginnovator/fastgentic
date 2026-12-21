@@ -1,4 +1,5 @@
 // Local delivery worker. The signed case decision precedes revoking pending consent.
+import { isExecutionId } from "./execution-id.mjs";
 import { readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -17,9 +18,9 @@ export async function withdrawCase(dir, input) {
     throw Error("Withdrawal failed: " + result.failure);
   const cancelled = [];
   for (const file of readdirSync(dir)) {
-    const match = /^offer-(local-[0-9]+-[0-9]+)\.json$/.exec(file);
-    if (!match || read(join(dir, file)).case_id !== input.case_id) continue;
-    const id = match[1];
+    if (!file.startsWith("offer-") || !file.endsWith(".json")) continue;
+    const id = file.slice(6, -5);
+    if (!isExecutionId(id) || read(join(dir, file)).case_id !== input.case_id) continue;
     // Inspect the operator-owned local runtime, without resuming or claiming work.
     const db = new DatabaseSync(join(dir, "state/executions.sqlite"), {
       readOnly: true,

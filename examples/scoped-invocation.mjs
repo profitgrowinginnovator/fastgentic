@@ -1,4 +1,5 @@
 // Expose one signed operation in a private, temporary public-CLI project.
+import { deliveryOwner } from "./parent-delivery.mjs";
 import { once } from "node:events";
 import {
   mkdtempSync,
@@ -14,6 +15,8 @@ import { native } from "./travel/runtime.mjs";
 
 const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 export async function invokeScoped(dir, application, actor, route, body) {
+  const owner = deliveryOwner(dir);
+  if (owner) return owner(actor, route, body);
   const alias = application + "." + route;
   const work = mkdtempSync(join(tmpdir(), "fastgentic-invocation-"));
   const procs = services();

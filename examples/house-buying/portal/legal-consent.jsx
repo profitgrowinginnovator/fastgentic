@@ -1,3 +1,4 @@
+import { isExecutionId } from "../coordinator/execution-id.mjs";
 import {
   readinessMessage,
   recipient,
@@ -48,7 +49,7 @@ export function LegalConsent({ session, record, agreed }) {
         !agreed ||
         q.due_day !== agreed ||
         (q.proposal_id !== undefined &&
-          !/^local-[0-9]+-[0-9]+$/.test(q.proposal_id)) ||
+          !isExecutionId(q.proposal_id)) ||
         !/^[0-9a-f]{64}$/.test(q.dossier)
       )
         throw Error();

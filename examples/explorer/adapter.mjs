@@ -2,12 +2,48 @@
 import { createServer } from "node:http";
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { mkdir, lstat, writeFile as writePrivate } from "node:fs/promises";
+import { DatabaseSync, backup } from "node:sqlite";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { release, read, sha } from "../travel/runtime.mjs";
 const run = promisify(execFile);
 const hash = (v) => createHash("sha256").update(v).digest();
+// Give the signed observer a consistent snapshot without acquiring the live
+// gateway's exclusive directory grant. The request's finally block removes it.
+async function inspectionSnapshot(source, tmp) {
+  const profile = read(source.deployment);
+  const route = profile.routes[source.route];
+  const grant = route.files.find(f => f.scope === "fs:history" && f.guest_path === "/data");
+  if (!grant?.read_only || route.files.length !== 1 || Object.keys(profile.routes).length !== 1)
+    throw Error("Invalid inspection grants");
+  const base = dirname(source.deployment);
+  const file = resolve(base, grant.path, "executions.sqlite");
+  const stat = await lstat(file);
+  if (!stat.isFile() || stat.size > 128 * 1024 * 1024)
+    throw Error("Invalid inspection source");
+  grant.path = join(tmp, "history");
+  await mkdir(grant.path, { mode: 0o700 });
+  const db = new DatabaseSync(file, { readOnly: true });
+  try {
+    const deadline = Date.now() + 15000;
+    await backup(db, join(grant.path, "executions.sqlite"), {
+      rate: 256,
+      progress() {
+        if (Date.now() > deadline) throw Error("Snapshot deadline exceeded");
+      },
+    });
+  } finally {
+    db.close();
+  }
+  route.component = resolve(base, route.component);
+  route.release = resolve(base, route.release);
+  const path = join(tmp, "inspection.json");
+  await writePrivate(path, JSON.stringify(profile), { mode: 0o600 });
+  return path;
+}
+
 export async function serveExplorer({
   sources,
   web,
@@ -289,7 +325,7 @@ export async function serveExplorer({
             join(release(), "fastgentic-host"),
             [
               "run",
-              source.deployment,
+              await inspectionSnapshot(source, tmp),
               source.identity,
               source.route,
               "local.execution-history@1",

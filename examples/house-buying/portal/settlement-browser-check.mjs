@@ -66,7 +66,7 @@ async function checkSettlement(url, browser) {
   await page.waitForFunction(
     (old) =>
       Array.from(document.querySelectorAll("samp")).some(
-        (x) => x.textContent.startsWith("local-") && x.textContent !== old,
+        (x) => /^(?:local|resident)-[0-9]+-[0-9]+$/.test(x.textContent) && x.textContent !== old,
       ),
     first,
   );

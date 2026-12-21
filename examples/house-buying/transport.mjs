@@ -8,6 +8,7 @@ import { createHash, verify } from "node:crypto";
 import { acknowledgement } from "../house-buying/coordinator/readiness-message.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
+import { deliveryOwner } from "../parent-delivery.mjs";
 import { services } from "../services.mjs";
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -203,7 +204,7 @@ export async function watchTransport(root, signal, options = {}) {
     done = new Set();
   const journal = await open(join(root, "transport-audit.jsonl"), "a", 0o600);
   pendingDeliveries(root); // Fail startup on an incompatible store before advertising readiness.
-  if (process.send) process.send({ ready: "approved-message-carrier" });
+  if (!options.kinds && process.send) process.send({ ready: "approved-message-carrier" });
   let count = 0;
   const deadline = Date.now() + (options.budgetMs ?? 4 * 60 * 60_000);
   const audit = async (event) => {
@@ -232,12 +233,28 @@ export async function watchTransport(root, signal, options = {}) {
       }
       for (const item of pending) {
         if (signal.aborted) break;
+        if (options.kinds && !options.kinds.includes(item.kind)) continue;
         const key = JSON.stringify(item),
           attempted = attempts.get(key) ?? 0;
         if (done.has(key) || attempted >= 3) continue;
         attempts.set(key, attempted + 1);
         count++;
         await audit({ ...item, phase: "intent", attempt: attempted + 1 });
+        if ((item.kind === "enquiry" && deliveryOwner(join(root, "seller/sellerfirm"))) ||
+            (item.kind === "proposal" && deliveryOwner(join(root, "portfolio/estatefirm")))) {
+          // The signed listener lives in the workspace process. Keep the
+          // protocol client here so only the supervisor owns the private pipe.
+          try {
+            const { carry } = await import("./transport-worker.mjs");
+            await carry(root, item.kind, item.role, item.id);
+            done.add(key);
+            await audit({ ...item, phase: "receipt", attempt: attempted + 1 });
+          } catch {
+            await audit({ ...item, phase: "unconfirmed", attempt: attempted + 1 });
+            attempts.set(key, 3);
+          }
+          continue;
+        }
         const support = item.kind === "support";
         const script = support
           ? "../house-buying/portal/collect-review-support.mjs"
