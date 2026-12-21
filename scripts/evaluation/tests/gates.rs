@@ -77,5 +77,30 @@ fn comparison_binds_trace_and_dataset() {
     fs::write(&file, original).unwrap();
     fs::write(after.join("sale-1.json"), "{}").unwrap();
     assert!(!compare());
+    let mut plan: Value = serde_json::from_str(include_str!("../work.json")).unwrap();
+    let mut observations: Value = serde_json::from_str(include_str!("../fixture.json")).unwrap();
+    plan["cases"][0]["expected"]["app"] = json!("b".repeat(64));
+    observations["sale"]["app"] = json!("b".repeat(64));
+    let input = base.join("plan.json");
+    let fixture = base.join("fixture.json");
+    fs::write(&fixture, observations.to_string()).unwrap();
+    for (name, expected) in [("rebuild", true), ("changed", false)] {
+        if !expected {
+            plan["timeout_s"] = json!(1200);
+        }
+        fs::write(&input, plan.to_string()).unwrap();
+        let out = base.join(name);
+        assert!(run(&input, &out, &fixture));
+        assert_eq!(
+            Command::new(env!("CARGO_BIN_EXE_fastgentic-evaluation"))
+                .arg("compare")
+                .arg(&before)
+                .arg(out)
+                .status()
+                .unwrap()
+                .success(),
+            expected
+        );
+    }
     fs::remove_dir_all(base).unwrap();
 }

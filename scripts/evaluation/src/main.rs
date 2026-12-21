@@ -1,4 +1,5 @@
 mod calibration;
+mod child;
 mod history;
 mod probes;
 mod work;
@@ -37,6 +38,7 @@ struct Spec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Plan {
+    driver_test: String,
     schema: u8,
     repetitions: usize,
     timeout_s: u64,
@@ -59,7 +61,13 @@ fn plan(bytes: &[u8]) -> Result<Plan, TargetError> {
     let key = |s: &str| {
         !s.is_empty() && s.len() <= 48 && s.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')
     };
-    if p.schema != 1
+    if p.driver_test.len() > 128
+        || p.driver_test.is_empty()
+        || !p
+            .driver_test
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':'))
+        || p.schema != 1
         || !(2..=8).contains(&p.repetitions)
         || !(1..=1800).contains(&p.timeout_s)
         || p.cost_limit_micros != 0
@@ -88,7 +96,7 @@ enum Mode {
     Signed(PathBuf),
 }
 impl Mode {
-    async fn run(&self, p: &Plan) -> Result<Vec<Facts>, TargetError> {
+    async fn run(&self, p: &Plan) -> Result<Vec<Observation>, TargetError> {
         match self {
             Self::Fixture(data) => p
                 .cases
@@ -97,6 +105,10 @@ impl Mode {
                     data.get(&s.id)
                         .filter(|f| digest(&f.app))
                         .cloned()
+                        .map(|facts| Observation {
+                            facts,
+                            evidence: serde_json::Value::Null,
+                        })
                         .ok_or_else(|| "fixture missing".into())
                 })
                 .collect(),
@@ -107,12 +119,16 @@ impl Mode {
                 if hash(&fs::read(provider)?) != p.provider_sha256 {
                     return Err("provider mismatch".into());
                 }
-                work::execute(driver, &p.cases).await
+                work::execute(driver, &p.driver_test, &p.cases).await
             }
         }
     }
 }
-type Batch = Option<(u128, Vec<Facts>)>;
+struct Observation {
+    facts: Facts,
+    evidence: serde_json::Value,
+}
+type Batch = (u128, Result<Vec<Observation>, &'static str>);
 async fn evaluate(bytes: &[u8], mode: Mode, out: &Path) -> Result<bool, TargetError> {
     let p = Arc::new(plan(bytes)?);
     let cases =
@@ -142,13 +158,19 @@ async fn evaluate(bytes: &[u8], mode: Mode, out: &Path) -> Result<bool, TargetEr
             // observations across repetitions or launch a second driver on failure.
             if index == cache.1.len() {
                 let now = Instant::now();
-                let result = tokio::time::timeout(limit, mode.run(&config))
-                    .await
-                    .ok()
-                    .and_then(Result::ok);
-                cache
-                    .1
-                    .push(result.map(|facts| (now.elapsed().as_millis(), facts)));
+                let result = match tokio::time::timeout(limit, mode.run(&config)).await {
+                    Err(_) => Err("timeout"),
+                    Ok(Ok(rows)) => Ok(rows),
+                    Ok(Err(e)) => Err(match e.to_string().as_str() {
+                        "provider mismatch" => "provider mismatch",
+                        "driver failed" => "driver failed",
+                        "receipt mismatch" => "receipt mismatch",
+                        "unbound outcome" => "unbound outcome",
+                        "driver output limit" => "output limit",
+                        _ => "invalid evidence or configuration",
+                    }),
+                };
+                cache.1.push((now.elapsed().as_millis(), result));
             }
             let i = config
                 .cases
@@ -158,10 +180,10 @@ async fn evaluate(bytes: &[u8], mode: Mode, out: &Path) -> Result<bool, TargetEr
             let fact = cache
                 .1
                 .get(index)
-                .and_then(Option::as_ref)
-                .and_then(|(_, f)| f.get(i))
+                .and_then(|(_, f)| f.as_ref().ok())
+                .and_then(|f| f.get(i))
                 .ok_or("driver failed")?;
-            Ok(serde_json::to_string(fact)?)
+            Ok(serde_json::to_string(&fact.facts)?)
         }
     });
     let report = Experiment::new("business-outcomes")
@@ -182,9 +204,20 @@ async fn evaluate(bytes: &[u8], mode: Mode, out: &Path) -> Result<bool, TargetEr
         let n = t.trial.repetition;
         let trace = format!("{id}-{n}.json");
         let actual = serde_json::from_str::<Facts>(&t.trial.output).ok();
-        let latency = cache.1[n - 1].as_ref().map(|(ms, _)| *ms);
+        let (latency, result) = &cache.1[n - 1];
+        let i = p
+            .cases
+            .iter()
+            .position(|s| s.id == *id)
+            .ok_or("unexpected id")?;
+        let evidence = result.as_ref().ok().map(|rows| &rows[i].evidence);
+        let failure = result
+            .as_ref()
+            .err()
+            .copied()
+            .or_else(|| (!t.passed()).then_some("outcome mismatch"));
         let passed = t.passed() && actual.is_some() && t.trial.error.is_none();
-        let record = json!({"case":id,"mode":identity,"repetition":n,"passed":passed,"observed":actual,"batch_ms":latency});
+        let record = json!({"case":id,"mode":identity,"repetition":n,"passed":passed,"observed":actual,"failure":failure,"evidence":evidence,"batch_ms":latency});
         let data = serde_json::to_vec_pretty(&record)?;
         fs::write(out.join(&trace), &data)?;
         trials.push(json!({"case":id,"repetition":n,"passed":passed,"trace":trace,"sha256":hash(&data),"batch_ms":latency}));
@@ -192,7 +225,13 @@ async fn evaluate(bytes: &[u8], mode: Mode, out: &Path) -> Result<bool, TargetEr
     let passed = report.passed()
         && trials.len() == p.cases.len() * p.repetitions
         && trials.iter().all(|r| r["passed"] == true);
-    let summary = json!({"schema":1,"mode":identity,"provider_sha256":p.provider_sha256,"dataset_sha256":hash(bytes),"mandatory_threshold":1,"tokens":0,"cost_micros":0,"trials":trials,"passed":passed});
+    let mut normalized: serde_json::Value = serde_json::from_slice(bytes)?;
+    for item in normalized["cases"].as_array_mut().ok_or("missing cases")? {
+        item["expected"]["app"] = serde_json::Value::Null;
+    }
+    let scenario = hash(&serde_json::to_vec(&normalized)?);
+    let builds: BTreeMap<_, _> = p.cases.iter().map(|s| (&s.id, &s.expected.app)).collect();
+    let summary = json!({"builds":builds,"schema":1,"mode":identity,"provider_sha256":p.provider_sha256,"dataset_sha256":hash(bytes),"scenario_sha256":scenario,"mandatory_threshold":1,"tokens":0,"cost_micros":0,"trials":trials,"passed":passed});
     fs::write(
         out.join("report.json"),
         serde_json::to_vec_pretty(&summary)?,

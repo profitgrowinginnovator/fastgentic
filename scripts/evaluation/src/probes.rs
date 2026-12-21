@@ -50,28 +50,28 @@ fn binding(id: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 pub(super) async fn pin_models(models: &BTreeMap<String, String>) -> Result<(), TargetError> {
-    let response = Command::new("curl")
-        .args([
-            "-q",
-            "--noproxy",
-            "*",
-            "--max-time",
-            "5",
-            "-fsS",
-            "http://127.0.0.1:11434/api/tags",
-        ])
-        .kill_on_drop(true)
-        .output()
-        .await?;
-    let tags: Value = serde_json::from_slice(&response.stdout)?;
-    if !response.status.success()
-        || !models.iter().all(|(name, pin)| {
-            digest(pin)
-                && tags["models"]
-                    .as_array()
-                    .is_some_and(|a| a.iter().any(|v| v["name"] == *name && v["digest"] == *pin))
-        })
-    {
+    let response = crate::child::Driver::start(
+        Command::new("curl")
+            .args([
+                "-q",
+                "--noproxy",
+                "*",
+                "--max-time",
+                "5",
+                "-fsS",
+                "http://127.0.0.1:11434/api/tags",
+            ])
+            .kill_on_drop(true),
+    )?
+    .finish()
+    .await?;
+    let tags: Value = serde_json::from_slice(&response)?;
+    if !models.iter().all(|(name, pin)| {
+        digest(pin)
+            && tags["models"]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|v| v["name"] == *name && v["digest"] == *pin))
+    }) {
         return Err("local model identity mismatch".into());
     }
     Ok(())
@@ -95,12 +95,11 @@ async fn check(id: &str, root: &Path, plan: &Suite) -> Result<String, TargetErro
     if id == "judgment" {
         pin_models(&plan.models).await?;
     }
-    let result = command.output().await?;
-    let text = std::str::from_utf8(&result.stdout)?;
-    if !result.status.success()
-        || !text
-            .lines()
-            .any(|line| line.starts_with("test result: ok. 1 passed; 0 failed; 0 ignored;"))
+    let result = crate::child::Driver::start(&mut command)?.finish().await?;
+    let text = std::str::from_utf8(&result)?;
+    if !text
+        .lines()
+        .any(|line| line.starts_with("test result: ok. 1 passed; 0 failed; 0 ignored;"))
     {
         return Err("required probe did not pass".into());
     }
@@ -138,7 +137,11 @@ async fn check(id: &str, root: &Path, plan: &Suite) -> Result<String, TargetErro
             return Err("answer outside rubric".into());
         }
         observation["answer_tokens"] = json!({"input":input,"output":output});
-        observation["model_agreed"] = json!(answer["model_agreed"].as_bool());
+        observation["model_agreed"] = json!(
+            answer["model_agreed"]
+                .as_bool()
+                .ok_or("missing model agreement")?
+        );
     }
     Ok(observation.to_string())
 }
@@ -197,12 +200,14 @@ pub async fn run(live: bool, file: &Path, out: &Path, drivers: &Path) -> Result<
         .run()
         .await?;
     let mut trials = vec![];
+    let mut agreements = 0usize;
     for t in &report.trials {
         let id = &t.trial.case_id;
         let n = t.trial.repetition;
         let trace = format!("{id}-{n}.json");
         let result = serde_json::from_str::<Value>(&t.trial.output).unwrap_or(Value::Null);
         let passed = t.passed() && t.trial.error.is_none() && result["passed"] == true;
+        agreements += usize::from(result["model_agreed"] == true);
         let data = serde_json::to_vec_pretty(
             &json!({"case":id,"mode":mode,"repetition":n,"passed":passed,"observation":result}),
         )?;
@@ -212,7 +217,10 @@ pub async fn run(live: bool, file: &Path, out: &Path, drivers: &Path) -> Result<
     let passed = report.passed()
         && trials.len() == plan.repetitions * plan.cases.len()
         && trials.iter().all(|t| t["passed"] == true);
-    let summary = json!({"schema":1,"mode":mode,"dataset_sha256":hash(&bytes),"models":plan.models,"cost_micros":0,"mandatory_threshold":1,"trials":trials,"passed":passed});
+    let mut summary = json!({"schema":1,"mode":mode,"dataset_sha256":hash(&bytes),"models":plan.models,"cost_micros":0,"mandatory_threshold":1,"trials":trials,"passed":passed});
+    if live {
+        summary["proposal_agreement"] = json!({"matched":agreements,"trials":trials.len()});
+    }
     fs::write(
         out.join("report.json"),
         serde_json::to_vec_pretty(&summary)?,

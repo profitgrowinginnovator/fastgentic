@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "driver_test": "work::signed_work",
   "repetitions": 2,
   "timeout_s": 1500,
   "cost_limit_micros": 0,

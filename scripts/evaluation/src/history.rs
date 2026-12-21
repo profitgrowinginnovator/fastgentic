@@ -57,9 +57,15 @@ fn load(dir: &Path) -> Result<(Value, Verdicts), TargetError> {
 pub fn compare(base: &Path, candidate: &Path) -> Result<bool, TargetError> {
     let (before, a) = load(base)?;
     let (after, b) = load(candidate)?;
-    if ["mode", "dataset_sha256", "models", "provider_sha256"]
-        .iter()
-        .any(|k| before[*k] != after[*k])
+    let rebuilt = before["scenario_sha256"].as_str().is_some_and(digest)
+        && before["scenario_sha256"] == after["scenario_sha256"]
+        && before["builds"].is_object()
+        && after["builds"].is_object()
+        && before["builds"] != after["builds"];
+    if (before["dataset_sha256"] != after["dataset_sha256"] && !rebuilt)
+        || ["mode", "models", "provider_sha256"]
+            .iter()
+            .any(|k| before[*k] != after[*k])
         || a.keys().ne(b.keys())
     {
         return Err("incomparable runs".into());
