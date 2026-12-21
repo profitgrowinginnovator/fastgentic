@@ -14,3 +14,5 @@ jobs:
   qualify:
     needs: build
     uses: ./.github/workflows/demo-qualify.yml
+    with:
+      qualifier_sha256: ${{ needs.build.outputs.qualifier_sha256 }}

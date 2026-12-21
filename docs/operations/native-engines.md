@@ -41,11 +41,18 @@ development branch with an unpublished version.
 
 Release pushes to main qualify all six installers using the current run's
 ingress artifact. PR binaries never enter publication. Security still runs
-on main. Rust and CLI tests can be skipped on main only for a two-parent
-merge of a same-repository PR with successful checks and a matching Git
-tree recorded by that PR's quality workflow. Only artifact metadata is
-read. A changed tree, missing or expired marker (seven days), unavailable
-API, squash or direct push runs the tests again. Scheduled checks still run.
+on main. Rust and CLI quality, public CLI acceptance and native model SDK
+can reuse results independently. Each requires a two-parent merge of a
+same-repository PR, its latest PR run within 24 hours, every expected job
+successful and a matching Git tree recorded by that workflow. The model
+suite includes all six native targets and the worker protocols. Only
+metadata is read. The seven-day marker retention supports inspection.
+
+A changed tree, missing or expired marker, stale result, unavailable API,
+squash or direct push runs the affected tests again. Scheduled and manual
+checks still run. Public CLI acceptance normally runs first on main because
+its PR trigger covers workflow changes. Security audits use current data,
+and GitHub maintains CodeQL results separately for the default branch.
 
 ## Retrying a release check
 
@@ -68,3 +75,20 @@ Independent engine builds run on changes to their checkout pin or
 workflow on development branches. Packaging updates consume the reviewed
 inventory without recompiling these engines. Other required workflows
 retain their own triggers and merge checks.
+
+## Early feedback and website retries
+
+Run `python3 scripts/pr13/documentation.py --source-only` before building to
+check documentation links, the install command, demo pairs and JSON excerpts.
+The full installed CLI walkthrough still runs during public acceptance.
+
+The macOS builder uploads the qualification tool separately from public
+packages. Each native demo job downloads only this workflow run's tool,
+checks its SHA-256 against the builder job output before making it executable,
+then recomputes the checkout fingerprints and checks the prepared inputs.
+No PR executable is promoted to main. The tool contains no qualification
+receipt. Each demo still needs its own valid receipt or a real journey.
+
+Retry a transient failure from the failed job. If the tool is missing,
+expired or the digest differs, investigate the run and rerun the builder and
+its dependents after resolving the cause. Never substitute another run's tool.

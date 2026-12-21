@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/model-sdk.yml"
+      - ".github/workflows/verified-tree.yml"
       - "spikes/rig-p3/**"
       - "spikes/rig-workers/**"
       - "scripts/evaluation/**"
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/model-sdk.yml"
+      - ".github/workflows/verified-tree.yml"
       - "spikes/rig-p3/**"
       - "spikes/rig-workers/**"
       - "scripts/evaluation/**"
@@ -28,7 +30,18 @@ concurrency:
   group: native-model-sdk-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  previous:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/verified-tree.yml
+    with:
+      suite: model-sdk
   protocol:
+    needs: previous
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
     name: Model SDK (${{ matrix.runner }})
     strategy:
       fail-fast: false
@@ -62,6 +75,8 @@ jobs:
       - name: Exercise actual Rig protocols and private deployment processes
         run: cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --lib --test native_protocol --test discovery_protocol --test structured_protocol --test stream_protocol --test embedding_protocol --test tool_protocol --test continuation_protocol --test database_protocol --test deployment_cli
   workers:
+    needs: previous
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
     name: Rig worker candidate protocols
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -85,3 +100,19 @@ jobs:
           cargo fmt --manifest-path scripts/evaluation/Cargo.toml -- --check
           cargo +nightly-2026-12-05 clippy --locked --offline --manifest-path scripts/evaluation/Cargo.toml --all-targets -- -D warnings
           cargo +nightly-2026-12-05 test --locked --offline --manifest-path scripts/evaluation/Cargo.toml
+      - name: Record the checked-out tree after successful PR tests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        id: tree
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git rev-parse "$GITHUB_SHA^{tree}" > "$RUNNER_TEMP/model-sdk-tree"
+          echo "id=$(cat "$RUNNER_TEMP/model-sdk-tree")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: steps.tree.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: model-sdk-${{ steps.tree.outputs.id }}
+          path: ${{ runner.temp }}/model-sdk-tree
+          retention-days: 7
+          overwrite: ${{ github.run_attempt > 1 }}
