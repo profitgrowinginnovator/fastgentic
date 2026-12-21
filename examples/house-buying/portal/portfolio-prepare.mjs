@@ -193,6 +193,7 @@ try {
   write(join(dir, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
+    ...(federated ? {parent_deliveries: {"receive":["a2a_peer","a2a","adapter.a2a@1"]}} : {}),
     components: ["RecordTable@1"],
     public: {
       ...Object.fromEntries(

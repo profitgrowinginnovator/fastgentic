@@ -176,6 +176,16 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
     write(join(dir, "profile.json"), {
       actor: "operator",
       workspace_deployment: "deployment.json",
+      parent_deliveries: {
+        proposal: ["buyerfirm","record_buyer_offer","coordinator.record_buyer_offer@1"],
+        agreement: ["engine","agree","coordinator.agree@1"],
+        publish: ["offer_dispatch","publish_offer_request","coordinator.publish_offer_request@1"],
+        resume: ["engine","$resume","execution"],
+        buyer_event: ["buyer","$deliver","buyer_acceptance"],
+        seller_event: ["seller","$deliver","seller_acceptance"],
+        buyer_instruction: ["buyer", "instruct_buyer", "coordinator.instruct_buyer@1"],
+        seller_instruction: ["seller", "instruct_seller", "coordinator.instruct_seller@1"],
+      },
       public: Object.fromEntries(
         routes.map((r) => ["coordinator." + r, [r, "coordinator." + r + "@1"]]),
       ),

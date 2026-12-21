@@ -487,6 +487,37 @@ fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
             cancel,
         )?;
     }
+    // Put the record module before the flow. A canonical export sorts the
+    // capability names differently, but must compose to identical bytes.
+    let scratch = tempfile::tempdir()?;
+    let mut split = read("examples/invoice/application.json")?;
+    let record = split["capabilities"]
+        .as_object_mut()
+        .and_then(|caps| caps.remove("save"))
+        .ok_or("missing invoice record fixture")?;
+    split["$include"] = json!(["records.json"]);
+    write(
+        scratch.path().join("records.json"),
+        &json!({"capabilities":{"save":record}}),
+    )?;
+    let entry = scratch.path().join("application.json");
+    write(&entry, &split)?;
+    let rebuilt = scratch.path().join("compiled");
+    execute(
+        Command::new(&compiler)
+            .arg("build")
+            .arg(entry)
+            .arg(registry)
+            .arg(&rebuilt),
+        "verify-modular-composition",
+        600,
+        cancel,
+    )?;
+    for file in ["definition.json", "application.wasm"] {
+        if hash(&rebuilt.join(file))? != hash(&Path::new("target/pr-06/application").join(file))? {
+            return Err(format!("modular composition changed {file}").into());
+        }
+    }
     if hash(&compiler)? != before {
         return Err("generic compiler changed while registering providers".into());
     }
@@ -658,8 +689,18 @@ pub(super) fn bootstrap(out: &Path, offline: bool) -> Result<()> {
             &cancel,
         )?;
     }
-    execute(
-        Command::new("cargo")
+    // Match qualify-engines.yml. Building the CLI in the same Cargo invocation
+    // unifies serde_json/preserve_order into the compiler. Included modules
+    // can then change WAC node numbering compared with a canonical export.
+    for (stage, packages) in [
+        ("build-source-cli", &["fastgentic"][..]),
+        (
+            "build-source-native-runtime",
+            &["fastgentic-host", "fastgentic-compiler"][..],
+        ),
+    ] {
+        let mut command = Command::new("cargo");
+        command
             .args([
                 NATIVE,
                 "build",
@@ -668,18 +709,13 @@ pub(super) fn bootstrap(out: &Path, offline: bool) -> Result<()> {
                 "--offline",
                 "--jobs",
                 "4",
-                "-p",
-                "fastgentic",
-                "-p",
-                "fastgentic-host",
-                "-p",
-                "fastgentic-compiler",
             ])
-            .env("CARGO_TARGET_DIR", "target"),
-        "build-source-native-runtime",
-        1800,
-        &cancel,
-    )?;
+            .env("CARGO_TARGET_DIR", "target");
+        for package in packages {
+            command.args(["-p", package]);
+        }
+        execute(&mut command, stage, 1800, &cancel)?;
+    }
     let native = root.join("target/release");
     guests(&tools, &["fastgentic-local-infrastructure"], &[], &cancel)?;
     infrastructure(&tools, &native, &cancel)?;

@@ -12,7 +12,9 @@ const inspector=`http://127.0.0.1:${launch.ports.explorer}`;
 async function inspect(path,data,token=operator){return fetch(inspector+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(data),signal:AbortSignal.timeout(120000)});}
 const denied=await inspect("/sources",{},"wrong");assert.equal(denied.status,401);
 const sources=await inspect("/sources",{}).then(r=>r.json());assert.equal(sources.sources.length,6);assert.equal(sources.controls.length,6);
-const graph=await inspect("/graph",{source:"sale",after:null}).then(r=>r.json());assert.ok(graph.nodes.length>0);
+const response=await inspect("/graph",{source:"sale",after:null});
+assert.equal(response.status,200,"Sale execution graph inspection failed");
+const graph=await response.json();assert.ok(graph.nodes.length>0);
 const browser=await sdk("playwright").chromium.launch({headless:true});
 try{
  await checkLegalReview(join(root,"legal"),`http://127.0.0.1:${launch.ports.legal}`,browser,"--case-review",undefined,{restart:async target=>{

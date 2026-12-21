@@ -17,7 +17,7 @@ export function pair(buyer, coordinator) {
   );
 }
 export function currentBuyerProposal(buyer, execution) {
-  if (!/^local-[0-9]+-[0-9]+$/.test(execution))
+  if (!/^(?:local|resident)-[0-9]+-[0-9]+$/.test(execution))
     throw Error("Supply the buyer-firm proposal execution receipt");
   const store = new DatabaseSync(join(buyer, "state/executions.sqlite"), {
     readOnly: true,

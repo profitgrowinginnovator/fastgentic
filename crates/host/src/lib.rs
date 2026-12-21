@@ -260,6 +260,11 @@ fn drain_diagnostics(
     }
 }
 
+enum DispatchMode {
+    Normal,
+    Provider,
+}
+
 impl ResidentHost {
     /// Process-local counters for trusted operators. No principal or workflow labels.
     pub async fn runtime_metrics(&self) -> fastgentic_kernel::RuntimeMetrics {
@@ -518,6 +523,57 @@ impl ResidentHost {
         operation: HostOperation,
         required_scope: Option<&str>,
     ) -> Result<Vec<u8>, String> {
+        self.dispatch_scoped(identity, operation, required_scope, DispatchMode::Normal)
+            .await
+    }
+
+    /// Execute a scoped, signed infrastructure operation in its existing owner.
+    /// Applications and execution stores must use the durable dispatch path.
+    pub async fn dispatch_provider(
+        &self,
+        identity: &str,
+        operation: HostOperation,
+        required_scope: &str,
+    ) -> Result<Vec<u8>, String> {
+        let HostOperation::Run {
+            route,
+            idempotency_key: None,
+            ..
+        } = &operation
+        else {
+            return Err("expected a direct provider invocation".into());
+        };
+        if required_scope.is_empty()
+            || !self
+                .deployment
+                .routes
+                .get(route)
+                .is_some_and(|binding| binding.infrastructure)
+            || self
+                .deployment
+                .execution_store
+                .iter()
+                .chain(self.deployment.execution_stores.values())
+                .any(|binding| binding.route == *route)
+        {
+            return Err("invalid provider route or scope".into());
+        }
+        self.dispatch_scoped(
+            identity,
+            operation,
+            Some(required_scope),
+            DispatchMode::Provider,
+        )
+        .await
+    }
+
+    async fn dispatch_scoped(
+        &self,
+        identity: &str,
+        operation: HostOperation,
+        required_scope: Option<&str>,
+        mode: DispatchMode,
+    ) -> Result<Vec<u8>, String> {
         let identity = self
             .deployment
             .identities
@@ -527,13 +583,14 @@ impl ResidentHost {
         if required_scope.is_some_and(|scope| !actor.0.scopes.contains(scope)) {
             return Err("invocation scope denied".into());
         }
-        self.dispatch_authenticated(actor, operation).await
+        self.dispatch_authenticated(actor, operation, mode).await
     }
 
     async fn dispatch_authenticated(
         &self,
         (principal, actor_expiry): (Principal, Option<tokio::time::Instant>),
         operation: HostOperation,
+        mode: DispatchMode,
     ) -> Result<Vec<u8>, String> {
         let (op, target) = gateway_access(&operation);
         if self.kernel.has_access_policy() {
@@ -566,6 +623,10 @@ impl ResidentHost {
             (Some((binding, config.policy_ref.clone())), expiry)
         } else {
             (None, None)
+        };
+        let store = match mode {
+            DispatchMode::Normal => store,
+            DispatchMode::Provider => None,
         };
         let command = self.execute(operation, store, principal);
         if let Some(expiry) = actor_expiry.into_iter().chain(service_expiry).min() {
@@ -712,7 +773,8 @@ impl ResidentHost {
         let dispatch = async {
             let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
             admit(binding.name)?;
-            self.dispatch_authenticated(actor, operation).await
+            self.dispatch_authenticated(actor, operation, DispatchMode::Normal)
+                .await
         };
         self.kernel
             .observe_gateway(action, async {
@@ -1992,6 +2054,64 @@ mod tests {
                 .await
                 .unwrap_err(),
             "identity revoked"
+        );
+    }
+
+    #[tokio::test]
+    async fn direct_provider_requires_infrastructure_scope_and_active_identity() {
+        let mut host = host(Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::from(["invoke:queue".into()]),
+            authorization: None,
+            bearer_sha256: None,
+            expires_unix_ms: None,
+            revoked: false,
+        });
+        let run = || HostOperation::Run {
+            route: "queue".into(),
+            contract: "queue.list@1".into(),
+            input: b"{}".to_vec(),
+            idempotency_key: None,
+        };
+        let route = |infrastructure| {
+            serde_json::from_value(serde_json::json!({
+                "component":"queue.wasm","release":"release.json","infrastructure":infrastructure
+            }))
+            .unwrap()
+        };
+        host.deployment.routes.insert("queue".into(), route(false));
+        assert_eq!(
+            host.dispatch_provider("user", run(), "queue:list")
+                .await
+                .unwrap_err(),
+            "invalid provider route or scope"
+        );
+        host.deployment.routes.insert("queue".into(), route(true));
+        assert_eq!(
+            host.dispatch_provider("user", run(), "queue:list")
+                .await
+                .unwrap_err(),
+            "invocation scope denied"
+        );
+        host.deployment.identities.get_mut("user").unwrap().revoked = true;
+        assert_eq!(
+            host.dispatch_provider("user", run(), "queue:list")
+                .await
+                .unwrap_err(),
+            "identity revoked"
+        );
+        host.deployment.execution_store = Some(StoreConfig {
+            route: "queue".into(),
+            contract: "store@1".into(),
+            identity: "store".into(),
+            policy_ref: "test".into(),
+        });
+        assert_eq!(
+            host.dispatch_provider("user", run(), "queue:list")
+                .await
+                .unwrap_err(),
+            "invalid provider route or scope"
         );
     }
 

@@ -57,7 +57,7 @@ const review = ["--await-review", "--federated-inbox"].includes(reviewFile)
 if (
   review &&
   (review.case_id !== case_id ||
-    !/^local-\d+-\d+$/.test(review.task) ||
+    !/^(?:local|resident)-\d+-\d+$/.test(review.task) ||
     review.reviewer !== "reviewer" ||
     review.peer !== "peer" ||
     typeof review.enquiries?.[0] !== "string")
@@ -406,6 +406,9 @@ WHERE r.case_id=?1 AND r.version=?2 AND
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
+    ...(reviewFile === "--federated-inbox" ? {
+      parent_deliveries: { receive: ["a2a_peer", "a2a", "adapter.a2a@1"] },
+    } : {}),
     components: [
       "AuditTimeline@1",
       "ApprovalPanel@1",

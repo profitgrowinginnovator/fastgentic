@@ -1,3 +1,4 @@
+import { deliveryOwner } from "../../parent-delivery.mjs";
 import { once } from "node:events";
 import {
   copyFileSync,
@@ -17,6 +18,20 @@ import { claimableAgreement, processOffer } from "./process-offer.mjs";
 
 // Keep the dispatcher gateway and all of its credentials private to the launcher.
 export async function agreementGateway(dir) {
+  const owner = deliveryOwner(dir);
+  if (owner) return {
+    async close() {},
+    async run(_dir, op, actor, ...args) {
+      if (op === "run") return owner(actor, args[0], args[2], undefined, true);
+      if (op === "resume") return owner(actor, "$resume", { execution: args[0], revision: args[1] }, undefined, true);
+      if (op === "deliver") {
+        const [execution, revision, subscription, event_id, payload] = args;
+        if (subscription !== actor + "_acceptance") throw Error("Unexpected subscription");
+        return owner(actor, "$deliver", { execution, revision: Number(revision), event_id, payload }, undefined, true);
+      }
+      throw Error("Unsupported agreement operation");
+    },
+  };
   const work = mkdtempSync(join(tmpdir(), "willow-decisions-")),
     procs = services();
   try {

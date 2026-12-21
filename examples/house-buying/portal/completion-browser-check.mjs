@@ -25,9 +25,11 @@ export async function completionAction(
     await page.getByRole("button", { name: button, exact: true }).click();
     if (accepted) {
       const receipt = await page
-        .getByText(status + " recorded · local-", { exact: false })
+        .getByText(status + " recorded · ", { exact: false })
         .textContent();
-      assert.ok(receipt?.startsWith(status + " recorded · local-"));
+      const prefix = status + " recorded · ";
+      assert.ok(receipt?.startsWith(prefix));
+      assert.match(receipt.slice(prefix.length), /^(?:local|resident)-[0-9]+-[0-9]+$/);
       console.log(receipt);
       await page.screenshot({ path: join(shots, actor + "-completion.png") });
     } else {
@@ -73,7 +75,7 @@ export async function paymentSafetyAction(
         new RegExp(
           "^" +
             (verification ? "Independent verification" : "Payment hold") +
-            " recorded · local-",
+            " recorded · (?:local|resident)-[0-9]+-[0-9]+$",
         ),
       )
       .waitFor();

@@ -299,6 +299,9 @@ enum SdkAction {
         /// Operator-owned JSON object mapping additional workspace identities to bearer SHA-256 digests.
         #[arg(long)]
         principal_digests: Option<PathBuf>,
+        /// Accept configured private deliveries from the trusted launcher over stdin and stdout.
+        #[arg(long)]
+        parent_stdio: bool,
         #[arg(long)]
         state_dir: Option<PathBuf>,
     },

@@ -795,6 +795,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                     token_file,
                     web_assets,
                     principal_digests,
+                    parent_stdio,
                     state_dir,
                 },
         } => {
@@ -805,6 +806,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 web_assets.as_deref(),
                 state_dir.as_deref(),
                 principal_digests.as_deref(),
+                *parent_stdio,
             )
             .await?;
             Value::Null

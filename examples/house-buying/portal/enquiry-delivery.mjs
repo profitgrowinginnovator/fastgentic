@@ -41,7 +41,7 @@ export function pairEnquiry(buyer, seller) {
   );
 }
 export function approvedReviewEnquiries(buyer, task) {
-  if (!/^local-[0-9]+-[0-9]+$/.test(task))
+  if (!/^(?:local|resident)-[0-9]+-[0-9]+$/.test(task))
     throw Error("Supply the original contract-review execution receipt");
   const profile = read(join(buyer, "deployment.json")),
     mount = profile.routes.state.files.find(

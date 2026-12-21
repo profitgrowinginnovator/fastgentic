@@ -184,6 +184,7 @@ try {
   write(join(firm, "profile.json"), {
     actor: "operator",
     workspace_deployment: "deployment.json",
+    parent_deliveries: {"agreement":["agreement_delivery","receive_agreement","buyerfunding.receive_agreement@1"]},
     components: [
       "HumanTaskInbox@1",
       "TaskDetail@1",

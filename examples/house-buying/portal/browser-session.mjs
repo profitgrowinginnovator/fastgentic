@@ -91,7 +91,7 @@ export async function withGateway(
       try {
         if (server.exitCode === null && server.signalCode === null) {
           server.kill("SIGINT");
-          const timer = setTimeout(() => server.kill("SIGKILL"), 5000);
+          const timer = setTimeout(() => server.kill("SIGKILL"), 190000);
           try {
             await exited;
           } finally {

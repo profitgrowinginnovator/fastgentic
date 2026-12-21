@@ -55,7 +55,7 @@ for (const [role, day, expected] of [
         .click();
       const status = pane.getByRole("status");
       await status.waitFor();
-      const id = /^Date instruction recorded · (local-[0-9]+-[0-9]+)$/.exec(
+      const id = /^Date instruction recorded · ((?:local|resident)-[0-9]+-[0-9]+)$/.exec(
         await status.innerText(),
       );
       assert.ok(id);

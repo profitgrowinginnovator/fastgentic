@@ -173,8 +173,19 @@ function invoiceRegistry() {
 if (variant === "demo-runtime") {
   const dir=join(assets,"demo-providers");mkdirSync(dir,{recursive:true});
   buildInfra(["invoice-ai","protocol-adapters","workforce"],["audited-workforce","execution-history"]);
-  for(const [name,file] of [["local.wasm","local-infrastructure.wasm"],["sqlite.wasm","sqlite-provider.wasm"]])cpSync(join(guest,file),join(dir,name));
-  write(join(dir,"parts.json"),Object.fromEntries(["local.wasm","sqlite.wasm"].map(n=>[n,sha(readFileSync(join(dir,n)))])));
+  // The session factory composes these inputs again with a private definition.
+  // Package stripped components just as we do for precomposed infrastructure.
+  const parts = {};
+  for (const [name, file] of [
+    ["local.wasm", "local-infrastructure.wasm"],
+    ["sqlite.wasm", "sqlite-provider.wasm"],
+  ]) {
+    const output = join(dir, name);
+    run(tool, "strip", join(guest, file), "-o", output);
+    run(tool, "validate", "--features", "all", output);
+    parts[name] = sha(readFileSync(output));
+  }
+  write(join(dir, "parts.json"), parts);
 } else if (variant === "explorer") {
   const dir = join(assets, "pr-20/observer");
   mkdirSync(dir, { recursive: true });
