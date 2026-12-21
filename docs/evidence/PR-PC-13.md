@@ -248,3 +248,7 @@ SQL provider bytes under identical filenames. The CLI passed 48 tests,
 the host 10 and distribution 38. Nine opt-in tests were excluded. Strict
 Clippy, formatting, native boundaries and four security boundary checks
 passed. The hosted installer rehearsal started on the prior revision.
+
+The [first hosted rehearsal](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50903975767)
+passed all six platform jobs on `0a5d026`. Those jobs exercised watch mode.
+They do not qualify the later change that checks both service paths.
