@@ -61,6 +61,9 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/pr-08/browsers
         run: |
+          # The macOS system LibreSSL lacks pkeyutl -rawin for Ed25519 fixtures.
+          export PATH="$(brew --prefix openssl@3)/bin:$PATH"
+          openssl version | grep '^OpenSSL 3\.'
           python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
           mkdir -p target/pr-09/{audited-profile,audited-guests}
           jq '.providers.workforce = "audited-sqlite@1"' examples/infrastructure/local-ai.json > target/pr-09/audited-profile/definition.json
