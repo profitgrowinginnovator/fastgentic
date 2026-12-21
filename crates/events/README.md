@@ -46,3 +46,34 @@ Build with --features jetstream. Provision a tenant account, file stream and dur
 Add a broker object with server and token_file to the operator profile. The CLI requires TLS and loads the account token from a private file. The library accepts a preconfigured scoped client. Use publish then receive in place of transfer. A false receive can mean idle or duplicate. Keep business payloads and credentials off subjects and protect the local database. See [recovery and rollback](../../docs/adr/0053-business-events.md).
 
 Run the existing execution scheduler for workflow deadlines and retry timers. The adapter's due_ms controls initial notification only. A journal lease may expire while the kernel still owns a running step. The worker waits without consuming attempts or releasing the ordering key, then rechecks the execution before reclaiming it.
+
+## Signed calendars
+
+A subscription may carry a [version 1 schedule](../../schemas/schedule.schema.json) alongside its signed release digest. Pick a [flow](tests/schedules/flow.json), [agentic worker](tests/schedules/agentic_worker.json), [business event](tests/schedules/business_event.json) or [human work](tests/schedules/human_work.json) as the target. Each file contains the value of the subscription's `schedule` property. Sign the complete plan as above. A schedule uses its subscription name as its stable ID, its subscription revision for updates and a dedicated subscription without external webhook or emit access.
+
+The reference must equal the subscribed capability, or the event kind for a business event. The operator binds the declared kind to the reviewed release using the separate `events:target:<kind>:<reference>` scope. A human-work subscription must select a work-creation capability, with only the creation grants in its consumer identity. Do not grant the scheduler reviewer permissions. Input must satisfy the signed field map, filter and projection. Supply only public scalar parameters or opaque references. Mutable records, provider credentials and private document content belong outside the plan.
+
+1. Install the signed subscription. The calendar and release pin change atomically. A higher revision replaces future triggers. Existing deliveries retain the original plan, digest and execution key.
+2. Call `{"op":"tick"}` on a regular cadence under the configured emitter with both `events:schedule:<subscription>` and the matching target scope. Each tick admits at most one occurrence. Transfer and step as above. The worker rechecks the tenant, consumer grant, route, policy and digest. The occurrence key binds the tenant, ID, revision and scheduled instant. Outbox insertion and calendar advance commit together. On restart use the same database.
+3. Use `{"op":"schedule_status"}` with inspection access, then submit e.g. `{"op":"control_schedule","revision":1,"generation":1,"control":"pause"}` as the emitter. Refresh the generation after every change. Pause retains the next run, resume applies the missed-run rule, and cancel permanently closes future runs of this revision. Previously dispatched work continues. An initially disabled schedule starts paused.
+4. A single pending occurrence blocks overlapping runs across revisions. Uncertain deliveries that exhaust retries block new work pending reconciliation through the same audited replay and execution key. A rejected worker result is terminal and cannot emit a success event. A human request remains pending until the work provider resolves it.
+
+Times require an explicit RFC 3339 offset, millisecond precision or coarser and a year of 1970 or later. Recurring anchors must agree with the IANA zone. Minutes and hours measure elapsed time. Days, weeks, months and years use local calendar time from the original anchor. Gaps shift forward by the gap length, folds use the earlier occurrence, short months clamp to the last day and leap-day schedules return to 29 February when available. For example, 31 January leads to 28 February in 2027 and then 31 March. A skipped occurrence is at least 60 seconds late. With `coalesce` one overdue occurrence runs with the oldest pending instant. Both policies advance to the first future instant without a replay loop.
+
+## Workspace profile
+
+A trusted SDK profile using `workspace_deployment` can declare a schedule board. The journal must already exist inside the profile directory and match the tenant and subscription authority. The following example omits the optional runner so it only supervises an externally driven journal.
+
+```json
+{
+  "schedules": {
+    "tenant": "acme",
+    "database": "events.sqlite",
+    "public_key": "<subscription signing public key in hex>",
+    "labels": {"invoice-import": "Import invoices"},
+    "layout": ["chart", "records"]
+  }
+}
+```
+
+Set `runner` to the operator-bound service identity for local automatic delivery. This also requires `events:transfer:<subscription>` and `events:step:<subscription>` for each configured subscription. The resident gateway uses a single loop for these bindings. Do not enable local transfer on a broker-operated journal. The inspector authenticates separately, and sees only subscriptions allowed by `events:inspect:<subscription>`. The board accepts up to 32 bindings. The SDK uses POST /schedules with a versioned response, the last 14 UTC dates and up to 20 audit entries per subscription. Set `schedules` on FastgenticWebchat and include the standard webchat stylesheet. To change the order or hide the chart, use the layout array. Creation and revision require new signed plans. Browser controls can pause, resume or cancel an authorized schedule.

@@ -1,0 +1,6 @@
+{
+  "schema_version":"1.0","application_id":"warehouse","version":"1.0.0",
+  "capabilities":{"analyst":{"kind":"fastgentic.worker@1","permissions":["invoke:model","model:profile:assistant","model:tools"],
+    "config":{"schema_version":1,"profile":"assistant","max_turns":1,"max_tools":0,"max_output_tokens":64,"tools":{}}}},
+  "exports":{"analyst":{"protocols":[]}}
+}

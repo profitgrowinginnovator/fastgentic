@@ -81,7 +81,28 @@ impl Journal {
         let mut reason = None;
         let at = now()?;
         let mut due = at;
+        // A worker may finish its protocol successfully while refusing the
+        // request. Never publish its success event or auto-retry the refusal.
+        let refused = plan
+            .schedule
+            .as_ref()
+            .is_some_and(|s| s.target == Target::AgenticWorker)
+            && receipt
+                .as_ref()
+                .ok()
+                .and_then(|r| r["output_json"].as_str())
+                .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                .is_some_and(|v| {
+                    matches!(
+                        v["status"].as_str(),
+                        Some("rejected" | "invalid-model-output")
+                    )
+                });
         let state = match receipt.as_ref().ok().and_then(|r| r["status"].as_str()) {
+            Some("completed") if refused => {
+                reason = Some("worker_rejected");
+                "dead"
+            }
             Some("completed") => match plan.follow_up(&job.id, event, receipt.as_ref().unwrap()) {
                 Ok(next) => {
                     output = next;

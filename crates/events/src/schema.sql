@@ -18,3 +18,12 @@ CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, name TEX
 CREATE TRIGGER IF NOT EXISTS audit_keep BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER IF NOT EXISTS audit_fixed BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE INDEX IF NOT EXISTS dead_cursor ON audit(id,seq) WHERE operation='dead';
+CREATE TABLE IF NOT EXISTS schedules(
+ name TEXT PRIMARY KEY, pin TEXT NOT NULL REFERENCES subscriptions(pin),
+ state TEXT NOT NULL CHECK(state IN ('active','paused','cancelled','finished')),
+ generation INTEGER NOT NULL DEFAULT 1, next_ms INTEGER, last_id TEXT REFERENCES deliveries(id)
+);
+CREATE TABLE IF NOT EXISTS occurrences(
+ delivery TEXT PRIMARY KEY REFERENCES deliveries(id), name TEXT NOT NULL,
+ revision INTEGER NOT NULL, instant INTEGER NOT NULL, UNIQUE(name,revision,instant)
+);

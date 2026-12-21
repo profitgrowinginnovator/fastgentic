@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod schedules;
 use super::*;
 use bytes::Bytes;
 use fastgentic_host::{HostOperation, PublicCapability, ResidentHost};
@@ -379,6 +380,7 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
 }
 
 struct Server {
+    schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
     adapter_host: OnceCell<Rc<ResidentHost>>,
     workspace_host: OnceCell<ResidentHost>,
@@ -598,6 +600,7 @@ impl Server {
         )?;
         let workspace = read(root.join("workspace.json"))?;
         Ok(Self {
+            schedules: schedules::Board::prepare(&source, &profile)?,
             workspace_identities: workspace["identities"].clone(),
             registry_base,
             adapter_host: OnceCell::new(),
@@ -1026,6 +1029,7 @@ impl Server {
             "/execution-transitions",
         ]
         .contains(&path.as_str())
+            || (path == "/schedules" && self.schedules.is_some())
             || (path == "/artifact" && self.artifact_root.is_some())
             || (path == "/artifact-upload" && self.artifact_upload.is_some())
             || (path == "/deliver" && self.profile["event_delivery"].is_array())
@@ -1146,6 +1150,17 @@ impl Server {
         let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
             return Ok(reply(400, json!({})));
         };
+        if path == "/schedules" {
+            let host = self
+                .resident_host("workspace", &self.workspace_host)
+                .await?;
+            return self
+                .schedules
+                .as_ref()
+                .ok_or("schedule profile missing")?
+                .handle(host, &actor, &raw)
+                .await;
+        }
         if path == "/whoami" || path == "/logout" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
@@ -1757,6 +1772,10 @@ pub(crate) async fn serve(
                         Ok(Ok(_))
                     ) {
                         eprintln!("workspace initialization failed or timed out");
+                    } else if let (Some(board), Some(host)) =
+                        (&startup.schedules, startup.workspace_host.get())
+                    {
+                        board.run(host).await;
                     }
                 });
             }

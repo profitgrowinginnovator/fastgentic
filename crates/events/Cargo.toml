@@ -9,6 +9,7 @@ publish = false
 jetstream = ["dep:async-nats", "dep:futures-util"]
 
 [dependencies]
+jiff = {version="=0.2.46", default-features=false, features=["std","tzdb-bundle-always"]}
 fastgentic-policy = { path = "../policy" }
 serde_with = { version="3.25",default-features=false,features=["std"] }
 thiserror="2"
@@ -25,6 +26,7 @@ async-nats = { version = "=0.53.0", default-features = false, features = ["ring"
 futures-util = {workspace=true,optional=true}
 
 [dev-dependencies]
+jsonschema.workspace=true
 getrandom.workspace=true
 tempfile.workspace = true
 fastgentic-compiler = {path="../compiler"}

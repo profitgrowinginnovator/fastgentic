@@ -67,6 +67,8 @@ pub struct Plan {
     pub retry_ms: u64,
     pub dead_letter: String,
     pub emit: Option<Output>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<Schedule>,
     pub webhook_public_key: Option<String>,
 }
 pub(super) fn identifier(s: &str) -> bool {
@@ -163,6 +165,9 @@ impl Plan {
             || p.webhook_public_key.as_ref().is_some_and(|k| !digest(k))
         {
             return Err(Error::Invalid);
+        }
+        if let Some(schedule) = &p.schedule {
+            schedule.validate(&p)?;
         }
         Ok(p)
     }

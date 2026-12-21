@@ -45,7 +45,8 @@ fn queue(j: &mut Journal, i: usize, sku: &str) -> String {
 }
 async fn host(path: &Path) -> ResidentHost {
     std::fs::write(path,json!({"trust_roots":{},"routes":{},"identities":{
-"admin":{"tenant":"t","actor":"supplier","scopes":["events:schedule:stock","events:inspect:stock","events:replay:stock","events:forward:orders","events:emit:orders"]},
+"admin":{"tenant":"t","actor":"supplier","scopes":["events:schedule:stock","events:target:flow:update","events:inspect:stock","events:replay:stock","events:forward:orders","events:emit:orders"]},
+"no_target":{"actor":"supplier","tenant":"t","scopes":["events:schedule:stock"]},
 "reader":{"tenant":"t","actor":"reader","scopes":["events:inspect:stock"]},
 "other":{"tenant":"x","actor":"supplier","scopes":["events:inspect:stock","events:replay:stock"]},
 "revoked":{"tenant":"t","actor":"supplier","revoked":true,"scopes":["events:inspect:stock"]}}}).to_string()).unwrap();
@@ -396,4 +397,146 @@ async fn active_policy_controls_emission_and_replay() {
     ));
     engine.activate(&profile(4, true)).unwrap();
     journal.replay(&host, "actor", &id).await.unwrap();
+}
+
+fn scheduled() -> Value {
+    let mut p = plan();
+    p.as_object_mut().unwrap().remove("webhook_public_key");
+    p["schedule"] = json!({"version":1,"id":"stock","enabled":true,"target":"flow","reference":"update","input":event(0,"x")["data"],"trigger":{"type":"every","interval":1,"unit":"minute","anchor":"2026-01-01T00:00:00Z","zone":"UTC"},"missed":"coalesce","overlap":"forbid"});
+    p
+}
+#[tokio::test]
+async fn calendar_dispatch_recovery_and_control() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("bus");
+    let host = host(&dir.path().join("host")).await;
+    let mut j = open(&path);
+    let mut p = scheduled();
+    for (key, bad) in [
+        ("target", json!("approve")),
+        ("reference", json!("other")),
+        ("id", json!("unknown")),
+        ("missed", json!("all")),
+        ("input", json!({"approved":true})),
+        ("overlap", json!("allow")),
+    ] {
+        let mut invalid = p.clone();
+        invalid["schedule"][key] = bad;
+        assert!(install(&mut j, &invalid).is_err());
+    }
+    for (key, bad) in [
+        ("interval", json!(0)),
+        ("zone", json!("Mars/Olympus")),
+        ("at", json!("2026-01-01T00:00:00Z")),
+        ("anchor", json!("2026-01-01T12:00:00+04:00")),
+    ] {
+        let mut invalid = p.clone();
+        invalid["schedule"]["trigger"][key] = bad;
+        assert!(install(&mut j, &invalid).is_err());
+    }
+    let original = install(&mut j, &p).unwrap();
+    let s = j.schedule_status(&host, "reader").await.unwrap();
+    let due = s.next_ms.unwrap();
+    assert_eq!(due, 1767225600000);
+    assert!(j.tick_at(&host, "no_target", due).await.is_err());
+    for who in ["reader", "other", "revoked"] {
+        assert!(j.tick_at(&host, who, due).await.is_err());
+        assert!(
+            j.control_schedule(&host, who, 1, s.generation, Control::Pause)
+                .await
+                .is_err()
+        );
+    }
+    j.control_schedule(&host, "admin", 1, 1, Control::Pause)
+        .await
+        .unwrap();
+    assert!(j.tick_at(&host, "admin", due).await.unwrap().is_none());
+    assert!(
+        j.control_schedule(&host, "admin", 1, 1, Control::Resume)
+            .await
+            .is_err()
+    );
+    j.control_schedule(&host, "admin", 1, 2, Control::Resume)
+        .await
+        .unwrap();
+    assert!(j.tick_at(&host, "admin", due - 1).await.unwrap().is_none());
+    let mut other = open(&path);
+    let at = due + 600000;
+    let (a, b) = tokio::join!(
+        j.tick_at(&host, "admin", at),
+        other.tick_at(&host, "admin", at)
+    );
+    let ids: Vec<_> = [a.unwrap(), b.unwrap()].into_iter().flatten().collect();
+    assert_eq!(ids.len(), 1);
+    drop(j);
+    drop(other);
+    let mut j = open(&path);
+    let s = j.schedule_status(&host, "reader").await.unwrap();
+    assert_eq!(s.next_ms, Some(at + 60000));
+    assert_eq!(s.receipt.as_ref(), ids.first());
+    assert!(
+        j.tick_at(&host, "admin", at + 60000)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    p["revision"] = json!(2);
+    p["digest"] = json!("b".repeat(64));
+    install(&mut j, &p).unwrap();
+    assert!(
+        j.control_schedule(&host, "admin", 1, s.generation, Control::Cancel)
+            .await
+            .is_err()
+    );
+    assert!(j.transfer_local().unwrap());
+    let job = j.claim(now().unwrap()).unwrap().unwrap();
+    assert_eq!(job.pin, original);
+    let s = j.schedule_status(&host, "reader").await.unwrap();
+    j.control_schedule(&host, "admin", 2, s.generation, Control::Cancel)
+        .await
+        .unwrap();
+    assert!(
+        j.tick_at(&host, "admin", at + 60000)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        j.control_schedule(&host, "admin", 2, s.generation + 1, Control::Resume)
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn one_time_and_missed_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let host = host(&dir.path().join("host")).await;
+    for (name, ms, expected) in [
+        ("on-time", 0, true),
+        ("skip", 60000, false),
+        ("late", 59999, true),
+    ] {
+        let mut j = open(&dir.path().join(name));
+        let mut p = scheduled();
+        p["schedule"]["trigger"] = json!({"type":"once","at":"2026-01-01T01:00:00+01:00"});
+        p["schedule"]["missed"] = json!("skip");
+        install(&mut j, &p).unwrap();
+        assert_eq!(
+            j.tick_at(&host, "admin", 1767225600000 + ms)
+                .await
+                .unwrap()
+                .is_some(),
+            expected
+        );
+        assert!(
+            j.tick_at(&host, "admin", 1767225700000)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        let s = j.schedule_status(&host, "reader").await.unwrap();
+        assert_eq!(s.state, "finished");
+        assert_eq!(s.next_ms, None);
+    }
 }

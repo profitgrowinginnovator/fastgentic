@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "warehouse-check",
+  "target": "agentic_worker",
+  "reference": "analyst",
+  "enabled": true,
+  "trigger": {
+    "type": "once",
+    "at": "2026-01-01T12:00:00Z"
+  },
+  "input": {
+    "prompt": "Check availability"
+  },
+  "missed": "coalesce",
+  "overlap": "forbid"
+}
