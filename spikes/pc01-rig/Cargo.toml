@@ -1,0 +1,13 @@
+[workspace]
+[package]
+name = "pc01-rig-world"
+edition = "2024"
+version = "0.0.0"
+publish = false
+build = "../../components/fixtures/kernel/build.rs"
+[[bin]]
+name = "pc01-rig-world"
+path = "../../spikes/rig-p3/src/main.rs"
+[dependencies]
+wit-bindgen = "=0.64.0"
+rig-core = { version = "=0.47.2", default-features = false }

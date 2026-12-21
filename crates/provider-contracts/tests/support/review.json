@@ -1,0 +1,18 @@
+{
+  "schema_version":"1.0","application_id":"change-control","version":"1.0.0",
+  "capabilities":{"review":{"kind":"fastgentic.flow@1","permissions":[
+    "invoke:worker","invoke:model","invoke:config","fs:model","fs:config","fs:config-values",
+    "config:runtime:get","config:key:tools.worker","model:tools","model:continuations",
+    "model:profile:review","model:tool:counter-once","tool:propose:counter-once",
+    "model:structured","model:schema:tool-result"
+  ],"config":{
+    "fields":{"prompt":"text","request":"text","plan":"text","decision":"text"},
+    "inputs":["prompt"],
+    "steps":[
+      {"op":"call","target":"worker","contract":"local.tool-agent@1","input":{"prompt":"prompt"},"output":{"/proposals/0/arguments/request_id":"request","plan_digest":"plan"}},
+      {"op":"human_choice","independent":true,"assignee":"reviewer","subscription":"review","choices":["approve","reject"],"into":"decision","timeout_ms":600000}
+    ],
+    "outputs":{"decision":"decision","request":"request","plan":"plan"}
+  }}},
+  "exports":{"review":{"protocols":[]}}
+}

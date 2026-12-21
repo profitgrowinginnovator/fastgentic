@@ -284,6 +284,7 @@ pub(crate) fn connect(
 > {
     let (transport, exceeded) = transport(profile, endpoint, attempted)?;
     let model = match profile.provider {
+        Provider::Jev => return Err(ModelError::UnsupportedCapability),
         Provider::OpenaiCompatible => {
             let mut config = OpenAIConfig::new(secret.to_owned());
             config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;

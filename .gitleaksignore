@@ -6,3 +6,5 @@
 # Exact historical false positive: the SHA-256 of value_secrets.rs in the
 # immutable guest-source inventory. It is a source digest, not a credential.
 1516f9e96db7cb5084366072e8216ee6fd3d3048269d14f3f167bb23e538b0fd:scripts/binstall/guest-source.json:generic-api-key:120
+# PC-05 local temporary deployment test used a literal disposable fixture in this commit only.
+a2a7b6552c34af308b26941fb30ac4a5af92b82cf1cf7ab3c2293f5681852ff5:crates/policy/tests/access.rs:generic-api-key:163

@@ -40,6 +40,8 @@ export async function prepareObserver(workspace, destination, component) {
     "execution:observe-own",
     "execution:inspect-own",
     "execution:inspect-tenant",
+    "audit:read",
+    "audit:export",
   ];
   // Scalar receipt metadata only. No prompt, generated text, citation text or reasoning.
   for (const [target, route] of Object.entries(deployment.routes)) {
@@ -69,11 +71,15 @@ export async function prepareObserver(workspace, destination, component) {
       operator: identity("showcase-inspector", scopes),
       owner: identity(
         owner,
-        scopes.filter((s) => s !== "execution:inspect-tenant"),
+        scopes.filter(
+          (s) => s !== "execution:inspect-tenant" && !s.startsWith("audit:"),
+        ),
       ),
       stranger: identity(
         "unassigned-visitor",
-        scopes.filter((s) => s !== "execution:inspect-tenant"),
+        scopes.filter(
+          (s) => s !== "execution:inspect-tenant" && !s.startsWith("audit:"),
+        ),
       ),
       bare: identity(owner, ["fs:history", "execution:observe-own"]),
       foreign: {

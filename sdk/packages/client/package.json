@@ -12,6 +12,13 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./oidc": {
+      "types": "./dist/oidc.d.ts",
+      "import": "./dist/oidc.js"
     }
+  },
+  "dependencies": {
+    "oauth4webapi": "3.8.9"
   }
 }

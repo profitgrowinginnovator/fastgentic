@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized] target(s) in 0.82s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_events-2b4c634af26624ad)
+
+running 5 tests
+test worker::tests::signed_contract ... ok
+test worker::tests::full_outbox_still_recognises_retries ... ok
+expired lease recovery 471.084µs
+test worker::tests::recovery_fencing_order_and_follow_up ... ok
+test worker::tests::scheduled_delivery_and_audited_replay ... ok
+workers=1 count=128 journal/s=281.1 drain/s=694.0 age p50=233ms p95=264ms
+workers=4 count=128 journal/s=275.7 drain/s=626.2 age p50=230ms p95=262ms
+test worker::tests::concurrent_journal ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+

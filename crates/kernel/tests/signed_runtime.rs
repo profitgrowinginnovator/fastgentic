@@ -200,3 +200,155 @@ async fn create_offline_cli_fixture_and_export_definition() {
     .unwrap();
     std::fs::write(out.join("input.json"), br#"{"test":"dispatch"}"#).unwrap();
 }
+
+#[tokio::test]
+async fn prepared_code_is_shared_but_identity_and_admission_are_not() {
+    use artifact::LoadError;
+    let kernel = Kernel::new(roots(), Limits::default()).unwrap();
+    let bytes = fixture();
+    let signed = release(&bytes, "acme");
+    assert_eq!(kernel.preparation_stats().await.plans, 0);
+    assert!(matches!(
+        kernel
+            .warm_component(bytes.clone(), &signed, Duration::ZERO)
+            .await,
+        Err(LoadError::Resource)
+    ));
+    assert!(matches!(
+        kernel
+            .warm_component(bytes.clone(), &signed, Duration::from_nanos(1))
+            .await,
+        Err(LoadError::Resource)
+    ));
+    let mut corrupt = bytes.clone();
+    corrupt[12] ^= 1;
+    assert!(matches!(
+        kernel
+            .warm_component(corrupt, &signed, Duration::from_secs(30))
+            .await,
+        Err(LoadError::Digest)
+    ));
+    assert_eq!(kernel.preparation_stats().await.compilations, 0);
+    let start = std::time::Instant::now();
+    let (a, b) = tokio::join!(
+        kernel.warm_component(bytes.clone(), &signed, Duration::from_secs(120)),
+        kernel.warm_component(bytes.clone(), &signed, Duration::from_secs(120))
+    );
+    a.unwrap();
+    b.unwrap();
+    let warm = start.elapsed();
+    assert!(matches!(invoke(&kernel, "{}").await, StepResult::Failed(_)));
+    let start = std::time::Instant::now();
+    kernel
+        .register("echo".into(), bytes.clone(), signed.clone())
+        .await
+        .unwrap();
+    let admission = start.elapsed();
+    let start = std::time::Instant::now();
+    assert_eq!(
+        completed(invoke(&kernel, r#"{"test":"identity"}"#).await),
+        serde_json::json!({"actor":"alice","tenant":"acme"})
+    );
+    eprintln!(
+        "prepared pair {warm:?}, admission {admission:?}, first call {:?}",
+        start.elapsed()
+    );
+    kernel
+        .register("foreign".into(), bytes.clone(), release(&bytes, "other"))
+        .await
+        .unwrap();
+    let mut bob = principal("other");
+    bob.actor = "bob".into();
+    let (local, foreign) = tokio::join!(
+        invoke(&kernel, r#"{"test":"identity"}"#),
+        kernel.invoke(
+            bob,
+            "foreign".into(),
+            "example.echo@1".into(),
+            "other-call".into(),
+            br#"{"test":"identity"}"#.to_vec(),
+            CancellationToken::new()
+        )
+    );
+    assert_eq!(
+        completed(local),
+        serde_json::json!({"actor":"alice","tenant":"acme"})
+    );
+    assert_eq!(
+        completed(foreign),
+        serde_json::json!({"actor":"bob","tenant":"other"})
+    );
+    failed(
+        invoke(&kernel, r#"{"test":"cross-tenant"}"#).await,
+        ErrorCode::Denied,
+    );
+    let stats = kernel.preparation_stats().await;
+    assert_eq!(
+        (
+            stats.compilations,
+            stats.plans,
+            stats.hits,
+            stats.source_bytes
+        ),
+        (1, 1, 3, bytes.len())
+    );
+    kernel.revoke_key("synthetic-test-only").await;
+    assert!(matches!(
+        kernel
+            .warm_component(bytes, &signed, Duration::from_secs(10))
+            .await,
+        Err(LoadError::Signature)
+    ));
+    assert!(matches!(invoke(&kernel, "{}").await, StepResult::Failed(_)));
+}
+
+#[tokio::test]
+async fn revocation_during_preparation_preserves_the_active_route() {
+    use ed25519_dalek::{Signer, SigningKey};
+    use std::task::Poll;
+    let candidate = SigningKey::from_bytes(&[8; 32]);
+    let mut trust = roots();
+    trust.insert(
+        "candidate".into(),
+        artifact::TrustRoot {
+            key: candidate.verifying_key(),
+            valid_until_unix_ms: EXPIRY,
+            revoked: false,
+        },
+    );
+    let kernel = Kernel::new(trust, Limits::default()).unwrap();
+    let bytes = fixture();
+    kernel
+        .register("echo".into(), bytes.clone(), release(&bytes, "acme"))
+        .await
+        .unwrap();
+
+    // A harmless custom section gives the replacement a cold digest.
+    let mut changed = bytes;
+    changed.extend_from_slice(&[0, 2, 1, b'x']);
+    let mut signed: SignedRelease = serde_json::from_slice(&release(&changed, "acme")).unwrap();
+    signed.key_id = "candidate".into();
+    signed.signature = hex::encode(candidate.sign(signed.manifest.as_bytes()).to_bytes());
+    let mut registering = std::pin::pin!(kernel.register(
+        "echo".into(),
+        changed,
+        serde_json::to_vec(&signed).unwrap()
+    ));
+    // Poll through initial verification and submission to the blocking pool.
+    // Keep the future parked regardless of how fast compilation completes.
+    std::future::poll_fn(|cx| {
+        assert!(registering.as_mut().poll(cx).is_pending());
+        Poll::Ready(())
+    })
+    .await;
+    kernel.revoke_key("candidate").await;
+    assert!(matches!(
+        registering.await,
+        Err(artifact::LoadError::Signature)
+    ));
+    assert_eq!(kernel.preparation_stats().await.compilations, 2);
+    assert_eq!(
+        completed(invoke(&kernel, r#"{"test":"identity"}"#).await),
+        serde_json::json!({"actor":"alice","tenant":"acme"})
+    );
+}

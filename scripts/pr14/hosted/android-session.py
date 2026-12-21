@@ -56,6 +56,19 @@ def tap(label):
     adb("shell", "input", "tap", str((x + xx) // 2), str((y + yy) // 2))
 
 
+def enter_credential(label, value, ready_action=None):
+    tap(label)
+    wait("credential field focus", lambda nodes: any(
+        n.get("class") == "android.widget.EditText" and n.get("focused") == "true"
+        and n.get("package") == "com.helloworld" for n in nodes))
+    # Only send ephemeral input over stdin. Do not capture keyboard diagnostics.
+    adb("shell", stdin=("input text " + value + "\n").encode())
+    if ready_action:
+        wait("credential accepted", lambda nodes: controls(nodes, ready_action))
+    # Back would leave the app when using a hardware keyboard.
+    adb("shell", "if dumpsys input_method | grep -q 'mInputShown=true'; then input keyevent KEYCODE_BACK; fi")
+
+
 def answers(nodes):
     return [n for n in nodes if n.get("class") == "android.widget.TextView"
             and "field-tech" in n.get("text", "")]
@@ -71,9 +84,7 @@ adb("shell", "am", "start", "-W", "-n", "com.helloworld/.MainActivity")
 tap("Read topology record")
 wait("credential required", lambda nodes: any(n.get("text") == "Request failed" for n in nodes))
 print("Workspace rejected an invocation without a credential", flush=True)
-tap("Local access token")
-# Supply the ephemeral value via stdin so it does not appear in the process list.
-adb("shell", stdin=("input text " + token + "\ninput keyevent 4\n").encode())
+enter_credential("Local access token", token)
 tap("Read topology record")
 wait("signed topology result", answers)
 tap("Ask about this node")
@@ -108,8 +119,7 @@ adb("shell", "am", "force-stop", "com.helloworld")
 adb("shell", "am", "start", "-W", "-n", "com.helloworld/.MainActivity")
 tap("Restore previous execution")
 wait("restore requires authentication", lambda nodes: any(n.get("text") == "Request failed" for n in nodes))
-tap("Local access token")
-adb("shell", stdin=("input text " + token + "\ninput keyevent 4\n").encode())
+enter_credential("Local access token", token)
 tap("Restore previous execution")
 wait("signed execution snapshot", answers)
 capture("restored-snapshot")
@@ -198,8 +208,9 @@ if not re.fullmatch("[a-f0-9]{64}", catalogue_token):
 adb("reverse", "tcp:49415", "tcp:49415")
 tap("Return to starter")
 tap("Test signed handoff")
-tap("Signed catalogue credential")
-adb("shell", stdin=("input text " + catalogue_token + "\ninput keyevent 4\n").encode())
+enter_credential("Signed catalogue credential", catalogue_token, "Open signed handoff")
+
+
 def signed_state(label, predicate):
     def check(nodes):
         messages = [n.get("text", "") for n in nodes]

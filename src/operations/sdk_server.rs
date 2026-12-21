@@ -1745,6 +1745,21 @@ pub(crate) async fn serve(
     let local = tokio::task::LocalSet::new();
     local
         .run_until(async {
+            // Build the resident workspace independently of any one HTTP
+            // request. A slow cold load must survive client timeouts, without
+            // starting a business operation or extending its deadline.
+            if server.profile.get("workspace_deployment").is_some() {
+                let startup = server.clone();
+                tokio::task::spawn_local(async move {
+                    let load = startup.resident_host("workspace", &startup.workspace_host);
+                    if !matches!(
+                        tokio::time::timeout(Duration::from_secs(600), load).await,
+                        Ok(Ok(_))
+                    ) {
+                        eprintln!("workspace initialization failed or timed out");
+                    }
+                });
+            }
             let signal = tokio::signal::ctrl_c();
             tokio::pin!(signal);
             loop {

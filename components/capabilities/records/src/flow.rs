@@ -13,6 +13,21 @@ pub struct Flow {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
+    Rules {
+        version: u8,
+        bindings: rules::Bindings,
+    },
+    Timer {
+        until: String,
+    },
+    Attempt {
+        target: String,
+        contract: String,
+        input: BTreeMap<String, String>,
+        attempts: u8,
+        delay_ms: u64,
+        into: String,
+    },
     Set {
         into: String,
         value: Value,
@@ -42,6 +57,16 @@ pub enum Action {
         #[serde(default)]
         child: Option<ChildPolicy>,
     },
+    WorkItem {
+        target: String,
+        contract: String,
+        policy: Box<work::Policy>,
+        subject: String,
+        document: String,
+        effect: String,
+        facts: BTreeMap<String, String>,
+        into: String,
+    },
     HumanChoice {
         when: Option<String>,
         assignee: String,
@@ -67,12 +92,28 @@ pub struct ChildPolicy {
 #[serde(deny_unknown_fields)]
 pub struct Checkpoint {
     pub step: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<u8>,
     pub vars: Vars,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub waiting_until: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub child: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work_read: Option<u32>,
 }
+#[derive(Deserialize, Debug, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Disposition {
+    Applied,
+    NotApplied,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Receipt {
+    pub disposition: Disposition,
+}
+
 fn output_selector(value: &str) -> bool {
     identifier(value)
         || (value.starts_with('/')
@@ -104,6 +145,44 @@ impl Flow {
         }
         for action in actions {
             let ok = match action {
+                Action::Rules { version, bindings } => {
+                    if rules::prepare(*version, bindings, &self.fields, known).is_err() {
+                        return false;
+                    }
+                    known.extend(bindings.keys().cloned());
+                    true
+                }
+                Action::Timer { until } => {
+                    depth == 0
+                        && known.contains(until)
+                        && self.fields.get(until) == Some(&Ty::Integer)
+                }
+                Action::Attempt {
+                    target,
+                    contract,
+                    input,
+                    attempts,
+                    delay_ms,
+                    into,
+                } => {
+                    depth == 0
+                        && identifier(target)
+                        && !contract.trim().is_empty()
+                        && contract.len() <= 128
+                        && (2..=5).contains(attempts)
+                        && (1..=86_400_000).contains(delay_ms)
+                        && input
+                            .iter()
+                            .all(|(k, v)| identifier(k) && known.contains(v))
+                        && input
+                            .get("idempotency_key")
+                            .is_some_and(|k| self.fields.get(k) == Some(&Ty::Text))
+                        && self.fields.get(into) == Some(&Ty::Boolean)
+                        && {
+                            known.insert(into.clone());
+                            true
+                        }
+                }
                 Action::Set { into, value } => {
                     self.fields.get(into).is_some_and(|ty| ty.fits(value)) && {
                         known.insert(into.clone());
@@ -182,6 +261,31 @@ impl Flow {
                             known.extend(output.values().cloned());
                             true
                         }
+                }
+                Action::WorkItem {
+                    target,
+                    contract,
+                    policy,
+                    subject,
+                    document,
+                    effect,
+                    facts,
+                    into,
+                } => {
+                    depth == 0
+                        && identifier(target)
+                        && !contract.trim().is_empty()
+                        && contract.len() <= 128
+                        && policy.valid()
+                        && [subject, document, effect]
+                            .iter()
+                            .all(|k| known.contains(*k) && self.fields.get(*k) == Some(&Ty::Text))
+                        && facts.len() == policy.fields.len()
+                        && facts.iter().all(|(k, v)| {
+                            known.contains(v) && policy.fields.get(k) == self.fields.get(v)
+                        })
+                        && self.fields.get(into) == Some(&Ty::Text)
+                        && known.insert(into.clone())
                 }
                 Action::HumanChoice {
                     when,
@@ -264,6 +368,47 @@ mod tests {
             "op":"branch","field":"query","equals":"q","yes":[call],"no":[call]
         }]);
         assert!(!validate(&config));
+    }
+
+    #[test]
+    fn reject_bad_graphs_before_signing() {
+        let valid = |step: Value| {
+            let flow:Flow=serde_json::from_value(json!({"fields":{"item":"integer","items":"integers","ready":"boolean","key":"text","t":"integer"},
+                "inputs":["items","key","t"],"steps":[step],"outputs":{"out":"items"}})).unwrap();
+            flow.validate()
+        };
+        let mut attempt = json!({"op":"attempt","target":"save","contract":"save@1","input":{"idempotency_key":"key"},"into":"ready","attempts":2,"delay_ms":1});
+        assert!(valid(attempt.clone()));
+        for (field, value) in [
+            ("attempts", json!(6)),
+            ("delay_ms", json!(0)),
+            ("input", json!({})),
+            ("input", json!({"idempotency_key":"t"})),
+        ] {
+            let mut bad = attempt.clone();
+            bad[field] = value;
+            assert!(!valid(bad));
+        }
+        for (limit, body) in [
+            (129, json!([])),
+            (0, json!([])),
+            (1, json!([attempt.take()])),
+            (1, json!([{"op":"timer","until":"t"}])),
+        ] {
+            assert!(!valid(
+                json!({"op":"for_each","items":"items","item":"item","limit":limit,"body":body})
+            ));
+        }
+        assert!(!valid(
+            json!({"op":"rules","version":1,"bindings":{"item":{"kind":"cel","source":"t"},"t":{"kind":"cel","source":"item"}}})
+        ));
+        for bytes in [
+            r#"{"disposition":"unknown"}"#,
+            r#"{"disposition":"not_applied","applied":true}"#,
+            r#"{"disposition":"not_applied","disposition":"applied"}"#,
+        ] {
+            assert!(serde_json::from_str::<super::Receipt>(bytes).is_err())
+        }
     }
 
     #[test]

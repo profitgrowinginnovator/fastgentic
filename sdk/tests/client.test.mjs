@@ -605,3 +605,50 @@ test("webchat observation interoperates with an older JSON journal gateway", asy
     ["/execution-transitions", "application/json", null],
   ]);
 });
+
+test("work screens forward only the submitted action and reject invalid pages and grants", async () => {
+  const page = { history: false, task: null, page: 0 };
+  const queues = ["sale", "discount"];
+  const submit = { reference: "a".repeat(64), text: "Revise terms" };
+  let calls = 0;
+  const client = new FastgenticClient({
+    endpoint: "https://example.invalid/",
+    getAccessToken: async () => "unit-test",
+    fetch: async (url, options) => {
+      assert.equal(url.pathname, "/workforce/review");
+      assert.equal(options.headers.Authorization, "Bearer unit-test");
+      assert.deepEqual(JSON.parse(options.body), {
+        work: "screen",
+        queues,
+        ...page,
+        submit,
+      });
+      calls++;
+      if (calls === 2) return new Response(null, { status: 403 });
+      return Response.json({
+        spec: {},
+        actions: [],
+        page: { ...page, page: calls === 1 ? 0 : -1 },
+      });
+    },
+  });
+  await assert.rejects(
+    client.workScreen(["../sale"], page),
+    /Invalid work request/,
+  );
+  await assert.rejects(
+    client.workScreen(queues, page, { reference: "approve" }),
+    /Invalid work request/,
+  );
+  assert.equal(calls, 0);
+  assert.deepEqual((await client.workScreen(queues, page, submit)).page, page);
+  await assert.rejects(
+    client.workScreen(queues, page, submit),
+    /request rejected/,
+  );
+  await assert.rejects(
+    client.workScreen(queues, page, submit),
+    /Invalid work screen/,
+  );
+  assert.equal(calls, 3);
+});

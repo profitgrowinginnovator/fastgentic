@@ -89,6 +89,7 @@ where
         let (transport, exceeded) = transport(profile, endpoint, Some(attempted.clone()))?;
         let width = Some(identity.settings.dimensions as usize);
         let response = match profile.provider {
+            Provider::Jev => return Err(ModelError::UnsupportedCapability),
             Provider::OpenaiCompatible => {
                 let mut config = OpenAIConfig::new(secret.to_string());
                 config.auth = rig_core::providers::openai::wire::Auth::OptionalBearer;

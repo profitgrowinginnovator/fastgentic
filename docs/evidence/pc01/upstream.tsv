@@ -1,0 +1,22 @@
+name	version	license	published	upstream
+a2a-lf	0.4.4	Apache-2.0	2026-12-17	https://github.com/a2aproject/a2a-rs
+async-nats	0.53.0	Apache-2.0	2026-11-17	https://github.com/nats-io/nats.rs
+audit-trail	1.2.0	Apache-2.0 OR MIT	2026-11-06	https://github.com/jamesgober/audit-trail
+cedar-policy	4.16.0	Apache-2.0	2026-12-16	https://github.com/cedar-policy/cedar
+cel	0.16.1	MIT	2026-11-24	https://github.com/cel-rust/cel-rust
+cloudevents-sdk	0.9.0	non-standard	2025-11-30	https://github.com/cloudevents/sdk-rust
+docling-core	2.114.0	MIT	2026-12-18	https://github.com/docling-project/docling.rs
+opentelemetry-otlp	0.33.1	Apache-2.0	2026-10-09	https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-otlp
+opentelemetry	0.33.1	Apache-2.0	2026-10-09	https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry
+opentelemetry_sdk	0.33.1	Apache-2.0	2026-10-09	https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-sdk
+pgvector	0.4.2	MIT OR Apache-2.0	2026-05-22	https://github.com/pgvector/pgvector-rust
+rig-agent	0.47.2	MIT	2026-12-02	https://github.com/0xPlaygrounds/rig
+rig-core	0.47.2	MIT	2026-12-02	https://github.com/0xPlaygrounds/rig
+rig-evals	0.47.14	MIT	2026-12-03	https://github.com/pingedbrain/rig-contrib
+rig-otel	0.47.14	MIT	2026-12-03	https://github.com/pingedbrain/rig-contrib
+rmcp	3.16.0	Apache-2.0	2026-12-17	https://github.com/modelcontextprotocol/rust-sdk/
+rust_decimal	1.43.0	MIT	2026-09-02	https://github.com/paupino/rust-decimal
+tracing-appender	0.2.6	MIT	2026-12-15	https://github.com/tokio-rs/tracing
+tracing-opentelemetry	0.34.0	MIT	2026-09-23	https://github.com/tokio-rs/tracing-opentelemetry
+tracing-subscriber	0.3.24	MIT	2026-12-14	https://github.com/tokio-rs/tracing
+tracing	0.1.45	MIT	2026-12-14	https://github.com/tokio-rs/tracing

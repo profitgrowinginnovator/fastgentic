@@ -1,0 +1,438 @@
+{
+  "platform": "Apple M3 macOS arm64, 16 GiB",
+  "signed_test_revision": "71c531497c93a8acfe81904364f7746d97868911df72276daa461d2a7461ab10",
+  "sdk_tests_revision": "f4e6f13da0464874ca644db3815a1e3c5a1326d31a5a97d56ef1e7c35821f559",
+  "inputs": {
+    "Cargo.lock": {
+      "sha256": "f270ddc48a83548742002f7697eff1bdefade3b38daa7bc8ee00a981905a7455",
+      "bytes": 142652
+    },
+    "sdk/package-lock.json": {
+      "sha256": "0dc1f94aa42e93b7430dad8073565bc3ee9807e151e432f86abe0a6b38a46a14",
+      "bytes": 171168
+    },
+    "target/wasm32-wasip3/debug/sqlite-provider.wasm": {
+      "sha256": "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e",
+      "bytes": 4344120
+    },
+    "target/work9review/wasm32-wasip3/release/flow-runtime.wasm": {
+      "sha256": "9e041d2b74eb469b090808d6a92aeb6481f9a38c6c1394df264ee02e73662cd8",
+      "bytes": 1509276
+    },
+    "target/work9review/wasm32-wasip3/release/sqlite-provider.wasm": {
+      "sha256": "88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14",
+      "bytes": 4376301
+    },
+    "target/work9review/wasm32-wasip3/release/validate-records.wasm": {
+      "sha256": "43e8573f68b9d22ce691dc8ae0422ce50007306305aefdc2c26542af925f83bd",
+      "bytes": 1108097
+    },
+    "crates/compiler/tests/work/discount.json": {
+      "sha256": "d5b4af87e884606e5d3c42e9264f2ce87997bb680de4590048612779d3d875d1",
+      "bytes": 2687
+    },
+    "crates/compiler/tests/work/sale.json": {
+      "sha256": "2af9fd3b66de3cc5339f3b66a3ea53657b80ff8b492249e1ccfdb44834f63c4f",
+      "bytes": 2673
+    }
+  },
+  "screens": {
+    "contract-1024-dark.png": {
+      "sha256": "90bde0c11230450588e7d46eae9a678fbad07e1e163eeee5eb4c64ff08db869a",
+      "bytes": 73874
+    },
+    "contract-1024-light.png": {
+      "sha256": "1e13973413d2bbc0ff849a4d8cfaf83d4a78622ef9ccc555e13a4950f9eb0f83",
+      "bytes": 72394
+    },
+    "contract-1440-dark.png": {
+      "sha256": "ebf70353c3297e4a7746edd3dcacda9eb18588d012118c89f4c117cd66dc4d17",
+      "bytes": 76692
+    },
+    "contract-1440-light.png": {
+      "sha256": "edc776ce7fdd4b68007be1313ba486be728423d0280d5a318640d04a3d285754",
+      "bytes": 75416
+    },
+    "contract-320-dark.png": {
+      "sha256": "5913df91a06224df80953fa4bb1fbf7a797424034605ee9a3548d5bc8ccc59e8",
+      "bytes": 70298
+    },
+    "contract-320-light.png": {
+      "sha256": "68f7356fce79c23661a039623c1869a0129eeecaef3294ee5d5b9d85d085460b",
+      "bytes": 68200
+    },
+    "contract-390-dark.png": {
+      "sha256": "e17f352d7ff4d3deeb517df3a3d2f5ef4df8dea5c47c61b778df71b95a935051",
+      "bytes": 68588
+    },
+    "contract-390-light.png": {
+      "sha256": "e17944883b7d68914ca7d6e6268db0d70639085b02d1df3dc24ea5ebab8e0729",
+      "bytes": 66181
+    },
+    "discount-1024-dark.png": {
+      "sha256": "ed460105a604a369c7e50b92053c443e88251951acc36ae3eb2a9107770aa437",
+      "bytes": 71565
+    },
+    "discount-1024-light.png": {
+      "sha256": "a72e4cd384e8fc0ba0c59c9bec707f558ee82bbd52471dac2a8ad9a6255e1f85",
+      "bytes": 69922
+    },
+    "discount-1440-dark.png": {
+      "sha256": "5aa963a74b091e005b9aca645478e1246bb8af054caa33d2f7e0bfbca25d9fec",
+      "bytes": 75058
+    },
+    "discount-1440-light.png": {
+      "sha256": "a471d74ec31bfacc2734451fda5ff115bc45a268617255826db371321cf4ac79",
+      "bytes": 73653
+    },
+    "discount-320-dark.png": {
+      "sha256": "b13bb1ff7d3c6522808837c3422e7c48b86048a2c546453553bb7e14ad867dc4",
+      "bytes": 68891
+    },
+    "discount-320-light.png": {
+      "sha256": "8644be3d445dafbfdcb799981c220042de9e28157dcb7296abe0515382230f2b",
+      "bytes": 66586
+    },
+    "discount-390-dark.png": {
+      "sha256": "c2293b8be8964bf5fcd4cca728fd0669b610d15615ab31ad81eaabd88db62ebd",
+      "bytes": 67401
+    },
+    "discount-390-light.png": {
+      "sha256": "ff85b66e70bdfa56ab8ee6829c811f1ab1ca8309a156547ca5ba12cc82a2a28b",
+      "bytes": 65408
+    },
+    "empty-1024-dark.png": {
+      "sha256": "51857328551c9d9600b731f2b0807180587c2b922656b651ca8292815d8d589e",
+      "bytes": 13054
+    },
+    "empty-1024-light.png": {
+      "sha256": "a9167174a0dc3df45dabcba9f68ca80f7eb446b82b0187c28167dc412f56f55b",
+      "bytes": 13101
+    },
+    "empty-1440-dark.png": {
+      "sha256": "ee091fa29e4ba07b26af8927e61ae311d09818a4f377b71d76165f5a3470d11f",
+      "bytes": 15073
+    },
+    "empty-1440-light.png": {
+      "sha256": "bb7de3306be67260327a825dd2604cdab3323279dc463606f47494a29ded4d97",
+      "bytes": 15114
+    },
+    "empty-320-dark.png": {
+      "sha256": "acced315debc92fcee544f5619c7d7d0faa230a130c8f8b92297e9d0b6fe0466",
+      "bytes": 10430
+    },
+    "empty-320-light.png": {
+      "sha256": "8553d9236e2bc4d1011733d292ab5e1617914351b41ab246f21e9b2087d0e783",
+      "bytes": 10366
+    },
+    "empty-390-dark.png": {
+      "sha256": "4ae7f47da208db76cdf8e55286dd1817e6cabe7ba47d6e5e4492f3f5539fd9fe",
+      "bytes": 10855
+    },
+    "empty-390-light.png": {
+      "sha256": "f9ed165da706511b1dfab6a35172579fb900c5c6fed473226803089756606843",
+      "bytes": 10780
+    },
+    "history-1024-dark.png": {
+      "sha256": "832b4a18cd6be2560fdb24b7d09d7ce6dffb67de1f7313d9e08a2854b0cf5d27",
+      "bytes": 31952
+    },
+    "history-1024-light.png": {
+      "sha256": "4cfa5e246a781556d205dfc34b18382f62837b04325675b0bce31bb987947b52",
+      "bytes": 31283
+    },
+    "history-1440-dark.png": {
+      "sha256": "5747140dae2b0ff89fe8c279223cc0d2bb6a8bdb8a0adbdd135d75b7a245fd6b",
+      "bytes": 34204
+    },
+    "history-1440-light.png": {
+      "sha256": "45fef969d4da6cb4588bef35d873e07874e2be9bb0c7e9aac1277d3338bda624",
+      "bytes": 33665
+    },
+    "history-320-dark.png": {
+      "sha256": "8de09697fe000971658b2cdd0d9a9c4cad0f577b2d28053a8db52906e1940a04",
+      "bytes": 27753
+    },
+    "history-320-light.png": {
+      "sha256": "b79a5f1654303aa797677d672b6d4098f2bf179c775d3e08837129b962ea132a",
+      "bytes": 26789
+    },
+    "history-390-dark.png": {
+      "sha256": "c9f50608e8181ccb6db27c413ab73dba6a108cc6cdcda0784000701856c76a81",
+      "bytes": 28542
+    },
+    "history-390-light.png": {
+      "sha256": "79ae3bfa7736a043e6dc3ce5a61788402f654f67f5399c6f165379b60a3b8786",
+      "bytes": 27600
+    },
+    "inbox-1024-dark.png": {
+      "sha256": "fabf52234778b743f21c1e7faf05f6c5ddab1fe5978353b30513fa2ce8cd00d9",
+      "bytes": 48820
+    },
+    "inbox-1024-light.png": {
+      "sha256": "b3f7b0b37b896ee087ea320761c23ed14504730f33165ad1a0b06c4a2f8cca26",
+      "bytes": 47883
+    },
+    "inbox-1440-dark.png": {
+      "sha256": "db43bd46a995b731fd5782b7e254f894c266249ac463a2ae97c0734f870eca2a",
+      "bytes": 51737
+    },
+    "inbox-1440-light.png": {
+      "sha256": "59ca6a59813f8554db81890b3b115f67cb58d4680a9b8d9edade6ddbaace76d3",
+      "bytes": 50942
+    },
+    "inbox-320-dark.png": {
+      "sha256": "0ea524c2135a36493d6895cb113fc32ec706c07d6949407a7ee22df18f6d9f3d",
+      "bytes": 52141
+    },
+    "inbox-320-light.png": {
+      "sha256": "17b2c5d284ff325046ede9476822e5e2061bbfd362d50cfaf82aa5fab6b5ce03",
+      "bytes": 50358
+    },
+    "inbox-390-dark.png": {
+      "sha256": "3d68957ea5993fe2d0ef7f4c59c4cbfa9e52b868f881b5f2f4fb3f3fc17c024b",
+      "bytes": 52908
+    },
+    "inbox-390-light.png": {
+      "sha256": "b97bdda06b4eaf7b8f34d40b9b1221563f745f6a2a94d82902d3e8abe90e5562",
+      "bytes": 51084
+    }
+  },
+  "sale": {
+    "audit": [
+      [
+        1,
+        "alice",
+        "start"
+      ],
+      [
+        2,
+        "bob",
+        "claim"
+      ],
+      [
+        3,
+        "bob",
+        "decide"
+      ],
+      [
+        4,
+        "carol",
+        "claim"
+      ],
+      [
+        5,
+        "carol",
+        "decide"
+      ]
+    ],
+    "event_count": 1,
+    "result": "approve",
+    "approvals": [
+      "bob",
+      "carol"
+    ],
+    "lock": {
+      "schema": 1,
+      "definition_sha256": "3cb04e2bebfb286497656d4411da5f79165bf6cd7fc4efcfd0249f22a79316bd",
+      "sources": {
+        "app.json": "1303393eef345a00d5068822ed85e1c15a6db7fe3354e7064f39d0b7bb8b1a70"
+      },
+      "components": {
+        "fastgentic.flow@1": {
+          "path": "flow-runtime.wasm",
+          "sha256": "cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3",
+          "world": "fastgentic:runtime/application@0.1.0"
+        },
+        "fastgentic.flow@1#lowering": {
+          "path": "validate-records.wasm",
+          "sha256": "5f7b739b7d557c79d76394ca720483bdbf7d22cf71888ac24060669a2be7f897",
+          "world": "fastgentic:runtime/application@0.1.0"
+        }
+      },
+      "manifests": {
+        "fastgentic.flow@1": "cb87cab7fe9c667a977d0ee856a7b02a962ffaf6ea7177c1e2cf0f3c46f8865b"
+      },
+      "graph": {
+        "fastgentic.flow@1": []
+      }
+    },
+    "resources": {
+      "core_declarations": {
+        "memories": [
+          {
+            "maximum_pages": null,
+            "minimum_pages": 1,
+            "page_size_log2": 16
+          },
+          {
+            "maximum_pages": null,
+            "minimum_pages": 18,
+            "page_size_log2": 16
+          }
+        ],
+        "tables": [
+          {
+            "maximum_elements": 955,
+            "minimum_elements": 955
+          },
+          {
+            "maximum_elements": 18,
+            "minimum_elements": 18
+          }
+        ]
+      },
+      "requirements": {
+        "component_instances": 5,
+        "core_instances": 5,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 955,
+        "memories": 2,
+        "observed_initial": {
+          "linear_bytes": 1245184,
+          "table_elements": 973
+        },
+        "tables": 2
+      },
+      "schema": 1,
+      "sha256": "412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535"
+    },
+    "application": {
+      "sha256": "412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535",
+      "bytes": 1511115
+    },
+    "screen_exchanges": {
+      "bob-detail.json": {
+        "sha256": "0fdee25903d7c158680ea5d2f6c86134590ced13bf1c966e98eeaa302db2df61",
+        "bytes": 2611
+      },
+      "bob-inbox.json": {
+        "sha256": "c6d70b90f3eaffd9236cf87fc799363353dca83cf73fe6ba1517df789984272a",
+        "bytes": 1510
+      },
+      "bob-receipt.json": {
+        "sha256": "9ccbd3a3cd478bf91868aad2a7e928264bcd5b9c5471021bb477617faaaf1c82",
+        "bytes": 2085
+      },
+      "carol-detail.json": {
+        "sha256": "2c846e68deef8219ceb3b89c5581b078b10503f94f047dea67930fffc8725f84",
+        "bytes": 2611
+      },
+      "carol-inbox.json": {
+        "sha256": "be22b765827b3d45f0c0fba0d4842b14c879bd4e0a8a1c8d971b7643fad66dfb",
+        "bytes": 1510
+      },
+      "carol-receipt.json": {
+        "sha256": "41b4a98c710fed1532a0d00cb7820ccc0b55d6adb5d3df4f01031b7166ebdf3f",
+        "bytes": 2079
+      }
+    }
+  },
+  "discount": {
+    "audit": [
+      [
+        1,
+        "alice",
+        "start"
+      ],
+      [
+        2,
+        "bob",
+        "claim"
+      ],
+      [
+        3,
+        "bob",
+        "decide"
+      ]
+    ],
+    "event_count": 1,
+    "result": "reject",
+    "approvals": [],
+    "lock": {
+      "schema": 1,
+      "definition_sha256": "84874c6878065a310657338f68f25ad73e5fb589ff44bbe8d7f5e2ae2fde3fb3",
+      "sources": {
+        "app.json": "764d5b2bf73b8caae9334468f53da30c29d4272dd970b035e3296754a0f95f67"
+      },
+      "components": {
+        "fastgentic.flow@1": {
+          "path": "flow-runtime.wasm",
+          "sha256": "cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3",
+          "world": "fastgentic:runtime/application@0.1.0"
+        },
+        "fastgentic.flow@1#lowering": {
+          "path": "validate-records.wasm",
+          "sha256": "5f7b739b7d557c79d76394ca720483bdbf7d22cf71888ac24060669a2be7f897",
+          "world": "fastgentic:runtime/application@0.1.0"
+        }
+      },
+      "manifests": {
+        "fastgentic.flow@1": "9ad095c190a75a32dc2865aa12157b569e000261fda11a339590dba9ea23a330"
+      },
+      "graph": {
+        "fastgentic.flow@1": []
+      }
+    },
+    "resources": {
+      "core_declarations": {
+        "memories": [
+          {
+            "maximum_pages": null,
+            "minimum_pages": 1,
+            "page_size_log2": 16
+          },
+          {
+            "maximum_pages": null,
+            "minimum_pages": 18,
+            "page_size_log2": 16
+          }
+        ],
+        "tables": [
+          {
+            "maximum_elements": 955,
+            "minimum_elements": 955
+          },
+          {
+            "maximum_elements": 18,
+            "minimum_elements": 18
+          }
+        ]
+      },
+      "requirements": {
+        "component_instances": 5,
+        "core_instances": 5,
+        "growth": "Runtime growth is limited per object and in aggregate by the operator policy.",
+        "largest_initial_memory_pages": 18,
+        "largest_initial_table_elements": 955,
+        "memories": 2,
+        "observed_initial": {
+          "linear_bytes": 1245184,
+          "table_elements": 973
+        },
+        "tables": 2
+      },
+      "schema": 1,
+      "sha256": "c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801"
+    },
+    "application": {
+      "sha256": "c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801",
+      "bytes": 1511163
+    },
+    "screen_exchanges": {
+      "bob-detail.json": {
+        "sha256": "6f7cf5343cb76483cc31cc726ad5783a233040bb17f3874376231aef261e3d96",
+        "bytes": 2576
+      },
+      "bob-inbox.json": {
+        "sha256": "1c5edc7ac66f629c2100a708cccc2f35266d2684a7981928944e29eceeeb8727",
+        "bytes": 1519
+      },
+      "bob-receipt.json": {
+        "sha256": "834876ed3270efcc87d8e1557c93589f898633b968147c992fc4f579d338f4e0",
+        "bytes": 2069
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # Tutorial: keep a typed system of record
 
+To design your own schema, start with [stock and suppliers](../application-blueprint.md#model-your-own-records). The walkthrough below follows the older Travel template.
+
 Remember a traveller's preference, offer a new route, and look up the choice after a restart. The [signed Travel definition](../../examples/travel/application.json) declares typed case operations and calls the local SQLite provider through named statements. The provider stores the business record and its audit event together. Execution checkpoints live in a separate store.
 
 ## Save and read a case

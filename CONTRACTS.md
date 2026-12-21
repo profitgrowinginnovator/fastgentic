@@ -68,3 +68,140 @@ Scalar effect metadata requires an explicit `observe-field:TARGET:JSON_POINTER` 
 `ExecutionGraph@1`, `ExecutionDetail@1`, `TraceTimeline@1`, `ArtifactInspector@1`, `ProtocolInspector@1`, and `MetricsSummary@1` are versioned presentation catalogue components. They validate bounded inputs; execution changes, role/source changes and sign-out clear cached private data. The embedded SDK `/effects` operation remains owner-scoped. The separately authenticated operator adapter runs only fixed signed read queries and cannot invoke arbitrary capabilities. Owned-process restart controls require injected disposable handles and durable operator audit; no PID or shell command is accepted over HTTP.
 
 Scenario manifest schema 1 declares synthetic actors, allowed operations, fixtures, seed, clock profile, prompts, expected terminal states, budgets and session-only reset scope. Scenario execution uses authenticated clients, journals intent before dispatch and receipt afterward, and stops on uncertainty. Recorded replay is read-only and labelled; it cannot be advertised as fresh inference. A new-store bounded workforce SLA profile requires explicit signed opt-in and schema provisioning; ordinary existing stores are not migrated automatically.
+
+## Operator history and metrics
+
+The signed SQLite history provider implements the additive [execution audit contract](docs/adr/0052-execution-audit.md). The existing read-only profile must grant invocation, filesystem history, execution observation, tenant inspection and `audit:read`. The operator can request `inspect_operations` for the latest 32 observed starts or `inspect_audit` for one opaque execution handle with a nullable checksum cursor. A page contains at most 16 entries. A changed or incomplete chain invalidates the current snapshot. `export_audit` additionally requires `audit:export`. Readers can already see individual entries. Export grants authorize the export operation and cannot prevent copying visible evidence.
+
+A custodian can sign the UTF-8 bytes of `fastgentic.audit.v1` followed by one zero byte and the exact downloaded JSON, using a distinct Ed25519 key. Retain a trusted public key, execution handle and expected head independently. The SDK function `verifyAuditCheckpoint` checks this detached signature, expected identifiers and sequence links for up to 256 events and 1 MiB. It fails closed when Web Crypto lacks Ed25519 support.
+
+The resident HTTP service exposes GET /metrics only with FASTGENTIC_PLATFORM_METRICS=1. This process-wide JSON snapshot requires the explicit platform:metrics operator scope and current bearer authorization. Never grant it to tenant observers. Seven scalar counters and gauges cover invocations, failures, cumulative nested invocation microseconds, dropped diagnostics, cache hits, compilations and retained source bytes. No request or tenant labels. Counters reset on restart. FASTGENTIC_DIAGNOSTICS_EVERY=N enables a 128-entry stderr drain with deterministic one-in-N trace sampling. Configure stderr rotation externally. Sink loss, full buffers and shutdown can discard observations. Avoid forwarding unrelated stderr to collectors.
+
+## Business events
+
+The [operator contract](crates/events/README.md) accepts a closed CloudEvents 1.0 structured JSON profile. Required attributes are specversion, id, source, type, subject, tenant, dataschema, time (RFC 3339), correlation and data. Causation is optional. Source and schema use bounded URNs or HTTPS identifiers. Schema ends in a positive integer version after a colon or slash. Event identity combines tenant, subscription, source and ID. A repeated canonical envelope and schedule reuse the first admission. Changed content conflicts.
+
+Version 1 signed subscriptions declare exact scalar fields (text, integer, boolean), equality filters, target-to-source mappings, optional ordering key, workflow and policy pins, retries, dead letter and optional successful output projection. Limit plans to 16,384 bytes, events and mapped inputs to 12,000 bytes, maps to 32 declared fields, text values to 2,048 bytes and attempts to 1–10. Reject unknown attributes, invalid grants or incompatible versions. Internal sources under urn:fastgentic: require a committed emission. See [delivery semantics](docs/adr/0053-business-events.md).
+
+## Federated gateway authentication
+
+A gateway can opt into [external identity](docs/operations/oidc.md) at deployment.
+The HTTP bearer interface stays unchanged. Verified issuer, client and subject map to
+one deployment identity. Tenant, required membership, current grants and expiration
+remain mandatory. Only humans can use interactive turn, presentation and delivery
+operations under this profile. Scope claims never add host permissions.
+
+## Scoped authorization
+
+The [signed authorization profile](docs/operations/authorization.md) narrows
+authenticated grants through a native [decision interface](crates/kernel/src/access.rs).
+Policy schema 1 binds the tenant, actor, operation, target, component digest,
+execution and input digest. Verified approvals cover this request and a single
+policy digest. Current authorization is applied before effect replay and execution.
+The [trust decision](docs/adr/0055-authorization.md) describes compatibility.
+
+## Deterministic rules in fastgentic.flow@1
+
+A `rules` step declares `version: 1` and a `bindings` object with one to
+eight output field names. Each binding reads only fields definitely
+assigned on entry, including declared inputs. Siblings read the same
+snapshot. All results become visible together at the next action. Use
+consecutive steps for dependencies. The compiler rejects undeclared
+fields, unknown rule kinds, mismatched types and unsupported versions.
+
+| Kind | Contract |
+|---|---|
+| `cel` | `source` accepts signed integer, boolean and text scalars. Use checked integer +, -, *, /, %, integer ordering, same-type equality and inequality, boolean operators and same-type conditional arms. No member access, collection expressions, external functions or floating point. Limit source to 256 UTF-8 bytes, parser depth to 16, AST depth to 12 edges and nodes to 48. |
+| `decide` | One to eight ordered rows with boolean CEL `when` and literal `value`. First match wins. A typed literal `fallback` is required. |
+| `money` | `amount` names an i64 field in minor units. Declare a three-letter uppercase `currency`, `scale` from 0 to 4 and a nonnegative decimal string `rate` with at most nine digits. Multiply once, round to the declared scale with `half_even` or `half_away`, then return checked i64 minor units of the same currency. Application authors maintain consistent denominations. No currency conversion is implied. |
+| `days` | `start` and `end` name Gregorian YYYY-MM-DD text fields. Result is signed calendar days from start to end. |
+
+Each top-level action has a 256-unit execution budget. Each visited action,
+binding and tested decision row costs one unit. Loops require a declared
+limit from 1 to 128. Fuel, memory, definition and 8192-byte checkpoint
+bounds apply independently. Use `branch` with `reject` for constraints.
+The guest returns invalid input for calculation failures, exhausted for
+budget failures and incompatible for invalid persisted contracts. Use the
+library's RuleError for typed authoring diagnostics.
+
+A top-level `timer` names a nonnegative epoch-millisecond integer field
+in `until`. An elapsed deadline proceeds immediately. Future deadlines
+use the execution store's reserved timer channel. Existing `human_choice`
+waits bind a producer, subscription, allowed answers and timeout.
+
+A top-level `attempt` declares `target`, `contract`, projected `input`,
+`attempts` (2 to 5 total), `delay_ms` (1 to 86400000) and boolean `into`.
+Grant invoke permission for the named target. Map `idempotency_key` to
+a text field with a stable unique value of 1 to 80 ASCII letters, digits
+or underscores. The target must complete with exactly one field,
+`disposition`, set to `applied` or `not_applied`. Only the latter permits
+a retry. Exhaustion stores false so a subsequent branch can compensate.
+Use a distinct effect path per attempt and the same projected input across
+attempts. Unknown effects block for reconciliation.
+
+See the signed [discount and tax](crates/compiler/tests/rules/pricing.json)
+and [calendar and reservation](crates/compiler/tests/rules/schedule.json)
+examples. The [storage fixture](crates/compiler/tests/rules/save.json)
+simulates provider responses for qualification only.
+
+## Portable records with fastgentic.sor@1
+
+A record plan contains a namespace, an ordered history of one to eight
+schema snapshots (versions start at 1), and one operation. Each snapshot
+defines up to 12 entities with up to 20 typed fields each. Names use 1–20
+lowercase ASCII letters, digits or underscores. Every entity provides a
+text id, integer revision and boolean finalized flag. Use text, boolean
+and signed 64-bit integer data. Portable text inputs are limited to 512
+UTF-8 bytes without NUL. Keep monetary values in integer minor units of
+one denomination per field. Apply explicit PC-06 rounding before storage.
+
+Each entity can define unique and indexed fields, foreign references to
+other entity IDs, and a bounded boolean CEL invariant. Relationships must
+be acyclic. References and uniqueness include tenant and actor. A new
+snapshot can add fields, entities and indexes. Optional backfill maps
+entity names to new-field → prior-field mappings of the same type.
+
+| Operation | Input and output |
+|---|---|
+| migrate | No input. Return version and pending count. Set dry_run to true for rollback. |
+| transaction | Bind request_id and the arguments named by 1–16 changes. Omitted revision creates, a revision binding requires a matching current version. Write all declared fields. Set finalize for immutable data or delete with a revision and no values. Deleted IDs cannot be reused. Success returns committed=true. |
+| get | Supply id. Return exactly one row with the declared alias-to-column projection. |
+| list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during paged export to avoid offset drift. |
+| report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
+
+Use list/get as typed export and transaction as validated import. Review
+the proposal from the following authoring command before adding the plan
+grant to the extension, application call chain, identity and provider.
+Supply a dedicated PostgreSQL schema named fastgentic_records owned by the
+record service. No per-application SQL files are needed for this shape.
+
+```sh
+cargo run --locked -p fastgentic-compiler --example record-plan -- examples/invoice/records.json
+```
+
+See the [invoice write](examples/invoice/records.json), [related stock
+import](crates/compiler/tests/records/stock.json) and [trust and migration
+decision](docs/adr/0057-record-plans.md).
+
+## Decision operations and tool proposals
+
+The candidate [decision contract](crates/provider-contracts/src/model/decision.rs)
+is a signed external call to `local.decision@1`. The operation accepts exactly
+the policy's scalar inputs. A scoped configuration read selects the versioned
+question and model. The plan grant binds canonical JSON. The reply identifies
+the provider, model, profile, question ID, question version, plan digest,
+input digest and available usage. The enclosing execution journal binds the
+step and stores the reply before any downstream rule runs.
+
+A flow must inspect `abstained` before consuming `choice`, `score_millis`
+or `statement`. These projections keep their types on abstention. Their
+placeholder values are empty text, -1 and false respectively. Only `answer`
+preserves the original precision. On abstention it is null. A missing
+confidence value never meets an explicit threshold. Unknown outcomes require
+reconciliation. Malformed data cannot approve a request.
+
+A worker with a required read projects a single approved scalar into a
+local-only chat turn. A proposed dynamic write must return to an independently
+authorized flow for approval. The proposal grants no execution authority.
+See [model tools](docs/demos/model-tools.md) and the
+[decision ADR](docs/adr/0058-decision-models.md) for scope and limitations.

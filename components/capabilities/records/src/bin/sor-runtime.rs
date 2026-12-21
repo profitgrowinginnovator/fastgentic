@@ -17,6 +17,29 @@ fn fail(code: ErrorCode) -> StepResult {
 async fn run(ctx: Context, input: &[u8]) -> Result<StepResult, ErrorCode> {
     let def: Value = serde_json::from_slice(&fastgentic::definition::data::get_lowered())
         .map_err(|_| ErrorCode::Incompatible)?;
+    let config = &def["capabilities"][&ctx.capability]["config"];
+    if config.get("history").is_some() {
+        let records: catalog::Plan =
+            serde_json::from_value(config.clone()).map_err(|_| ErrorCode::Incompatible)?;
+        let arguments: Vars = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;
+        let request = catalog::Request { records, arguments };
+        request.authorize(&ctx.scopes).map_err(|e| match e {
+            catalog::Error::Denied => ErrorCode::Denied,
+            _ => ErrorCode::InvalidInput,
+        })?;
+        let query = serde_json::to_vec(&request).map_err(|_| ErrorCode::Internal)?;
+        if query.len() > 12000 {
+            return Err(ErrorCode::Exhausted);
+        }
+        return Ok(host::dispatch(
+            "invoke:sql".into(),
+            "sql".into(),
+            "local.sql@1".into(),
+            query,
+            "transaction".into(),
+        )
+        .await);
+    }
     let sor: Sor = serde_json::from_value(def["capabilities"][ctx.capability]["config"].clone())
         .map_err(|_| ErrorCode::Incompatible)?;
     let vars: Vars = serde_json::from_slice(input).map_err(|_| ErrorCode::InvalidInput)?;

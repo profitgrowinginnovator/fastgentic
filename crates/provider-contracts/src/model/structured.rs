@@ -4,6 +4,8 @@ use super::*;
 #[serde(rename_all = "kebab-case")]
 pub enum StructuredOperation {
     Structured,
+    LocalDecision,
+    JevDecision,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -71,6 +73,12 @@ impl Profile {
         scope: &Scope,
         request: &StructuredRequest,
     ) -> Result<(), ModelError> {
+        match (request.operation, self.provider) {
+            (StructuredOperation::LocalDecision, Provider::Ollama)
+            | (StructuredOperation::JevDecision, Provider::Jev) => {}
+            (StructuredOperation::Structured, Provider::Ollama | Provider::OpenaiCompatible) => {}
+            _ => return Err(ModelError::Denied),
+        }
         identifier(&request.schema_binding).map_err(|_| ModelError::InvalidRequest)?;
         self.authorize_completion(
             grant,

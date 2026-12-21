@@ -1,0 +1,14 @@
+{
+  "schema_version":"1.0","application_id":"storage","version":"1.0.0",
+  "capabilities":{"save":{"kind":"fastgentic.flow@1","permissions":[],"config":{
+    "fields":{"idempotency_key":"text","result":"text"},
+    "inputs":["idempotency_key"],
+    "steps":[{"op":"branch","field":"idempotency_key","equals":"uncertain",
+      "yes":[{"op":"set","into":"result","value":"unknown"},{"op":"reject"}],
+      "no":[{"op":"branch","field":"idempotency_key","equals":"success",
+        "yes":[{"op":"set","into":"result","value":"applied"}],
+        "no":[{"op":"set","into":"result","value":"not_applied"}]}]}],
+    "outputs":{"disposition":"result"}
+  }}},
+  "exports":{"save":{"protocols":[]}}
+}

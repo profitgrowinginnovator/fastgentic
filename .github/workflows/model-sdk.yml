@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/model-sdk.yml"
       - "spikes/rig-p3/**"
+      - "spikes/rig-workers/**"
       - "crates/provider-contracts/**"
       - "crates/local-values/**"
       - "crates/value-secrets/**"
@@ -14,6 +15,7 @@ on:
     paths:
       - ".github/workflows/model-sdk.yml"
       - "spikes/rig-p3/**"
+      - "spikes/rig-workers/**"
       - "crates/provider-contracts/**"
       - "crates/local-values/**"
       - "crates/value-secrets/**"
@@ -57,3 +59,20 @@ jobs:
         run: cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --all-targets -- -D warnings
       - name: Exercise actual Rig protocols and private deployment processes
         run: cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features signed-database --lib --test native_protocol --test discovery_protocol --test structured_protocol --test stream_protocol --test embedding_protocol --test tool_protocol --test continuation_protocol --test database_protocol --test deployment_cli
+  workers:
+    name: Rig worker candidate protocols
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: cargo fmt --manifest-path spikes/rig-workers/Cargo.toml -- --check
+      - name: Install the isolated worker toolchain
+        run: rustup toolchain install nightly-2026-12-05 --profile minimal --component clippy
+      - run: cargo +nightly-2026-12-05 clippy --locked --manifest-path spikes/rig-workers/Cargo.toml --features http-tls --all-targets -- -D warnings
+      - run: cargo +nightly-2026-12-05 test --locked --manifest-path spikes/rig-workers/Cargo.toml --features http-tls --no-fail-fast

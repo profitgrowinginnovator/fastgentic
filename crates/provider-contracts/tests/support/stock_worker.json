@@ -1,0 +1,15 @@
+{
+  "schema_version":1,
+  "profile":"assistant",
+  "instructions":"Copy evidence.more exactly. Respond with only true or false, with no explanation.",
+  "required_read":"stock",
+  "result_field":"more",
+  "max_turns":2,
+  "max_tools":1,
+  "max_output_tokens":256,
+  "tools":{"stock":{
+    "target":"inventory","contract":"local.inventory@1","effects":"read-only",
+    "arguments":{},"input":{"offset":0,"vendor":"s"},
+    "parameters":{"query":{"type":"text","max_bytes":32,"destination":"search"}}
+  }}
+}

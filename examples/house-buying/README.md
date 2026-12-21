@@ -2,7 +2,7 @@
 
 The [signed House Buying workspace](portfolio/README.md#open-in-the-shared-webchat)
 is the current local demo. It uses the shared webchat for case progress,
-assigned matters and documents. See [RD‑14](../../prs/PR-RD-14.md) for
+assigned matters and documents. See [RD‑14](../../prs/archived/PR-RD-14.md) for
 the remaining cutover criteria.
 
 [Signing, independent delivery and settlement qualification](signing/delivery/README.md)
@@ -29,9 +29,9 @@ node examples/house-buying/start.mjs EXISTING_DIRECTORY --resume
 
 The source launcher rejects new manual sessions. The full headless
 compatibility test remains available with `--autoplay --headless --exit-after-autoplay`.
-The RD-14 owner retains the legacy worker and package for recovery,
+The PC-17 owner retains the legacy worker and package for recovery,
 Explorer and release isolation checks until equivalent migration and
-release checks pass. See [the open brief](../../prs/PR-RD-14.md) and
+release checks pass. See [the migration brief](../../prs/PRs/PC-17-house-buying.md) and
 [operations guide](../../docs/demos/README.md).
 
 Ctrl-C stops owned process groups and retains durable state. Resume requires the original qualified host and original private session marker. A stale credential is removed only when its owned listener record and token hash match and that process is absent. A live or unverifiable process is refused. Reset means start a **new** directory; the previous visitor's data remains intact. Delete a retired directory yourself only after all its services have stopped and its evidence is no longer needed.

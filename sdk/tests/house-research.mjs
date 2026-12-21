@@ -1,4 +1,4 @@
-// Local synthetic case with real, pre-indexed source documents and model.
+// Local synthetic case with immutable sources and real model execution.
 import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -89,6 +89,32 @@ try {
         );
         const row = query.get(turn.execution);
         assert.ok(row);
+        const manifest = JSON.parse(
+          readFileSync(
+            new URL(
+              "../../examples/house-buying/knowledge/documents/index.json",
+              import.meta.url,
+            ),
+          ),
+        );
+        const reads = db
+          .prepare(
+            "SELECT receipt FROM effects WHERE execution=? AND target='collection' AND state='receipt'",
+          )
+          .all(turn.execution);
+        assert.equal(reads.length, 2);
+        const sources = reads.map(
+          ({ receipt }) =>
+            JSON.parse(Buffer.from(JSON.parse(receipt).completed).toString())
+              .citation,
+        );
+        for (const name of ["property-form", "title-register"]) {
+          const original = manifest.find((entry) => entry.id === name);
+          const source = sources.find((entry) => entry.id === original.sha256);
+          assert.equal(source.version, original.version);
+          assert.equal(source.locator.sha256, original.sha256);
+          assert.equal(source.locator.mime, "text/markdown");
+        }
         const model = JSON.parse(
           Buffer.from(JSON.parse(row.receipt).completed).toString(),
         );

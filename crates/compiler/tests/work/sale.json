@@ -1,0 +1,106 @@
+{
+  "schema_version": "1.0",
+  "application_id": "sale",
+  "version": "1.0.0",
+  "capabilities": {
+    "review": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:workforce"
+      ],
+      "config": {
+        "fields": {
+          "price": "integer",
+          "subject": "text",
+          "document": "text",
+          "effect": "text",
+          "result": "text",
+          "released": "boolean"
+        },
+        "inputs": [
+          "price",
+          "subject",
+          "document",
+          "effect"
+        ],
+        "steps": [
+          {
+            "op": "work_item",
+            "target": "workforce",
+            "contract": "local.workforce@1",
+            "subject": "subject",
+            "document": "document",
+            "effect": "effect",
+            "facts": {
+              "price": "price"
+            },
+            "policy": {
+              "version": 1,
+              "queue": "sale",
+              "role": "solicitor",
+              "skill": "property",
+              "firm": "office",
+              "jurisdiction": "GB",
+              "escalation_role": "manager",
+              "quorum": 2,
+              "due_ms": 3600000,
+              "timeout_ms": 7200000,
+              "fields": {
+                "price": "integer"
+              },
+              "decisions": {
+                "approve": {
+                  "approve": true,
+                  "form": {}
+                },
+                "reject": {
+                  "approve": false,
+                  "form": {
+                    "reason": "text"
+                  }
+                }
+              },
+              "subscription": "review",
+              "display": {
+                "title": "Contract review",
+                "guidance": "Check the revised completion date against the parties’ instructions. Two independent reviewers must agree.",
+                "labels": {
+                  "price": "Sale price (GBP)"
+                }
+              }
+            },
+            "into": "result"
+          },
+          {
+            "op": "branch",
+            "field": "result",
+            "equals": "approve",
+            "yes": [
+              {
+                "op": "set",
+                "into": "released",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "released",
+                "value": false
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "released": "released",
+          "decision": "result"
+        }
+      }
+    }
+  },
+  "exports": {
+    "review": {
+      "protocols": []
+    }
+  }
+}

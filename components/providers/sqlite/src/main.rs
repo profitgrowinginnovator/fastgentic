@@ -9,6 +9,8 @@ mod sla;
 mod sql;
 mod store;
 #[cfg(feature = "workforce")]
+mod work;
+#[cfg(feature = "workforce")]
 mod workforce;
 // Real P3 SQLite provider; the command entrypoint retains its qualification probe.
 wit_bindgen::generate!({path:"../../../wit/runtime",world:"application-component"});
@@ -39,6 +41,7 @@ impl exports::fastgentic::runtime::application::Guest for Application {
         if context.capability == "workforce" {
             let fields = serde_json::from_slice::<serde_json::Value>(&input).ok();
             let result = match fields.as_ref() {
+                Some(value) if value.get("work").is_some() => work::execute(&context, &input),
                 Some(value)
                     if matches!(
                         value.get("op").and_then(serde_json::Value::as_str),

@@ -1,0 +1,69 @@
+{
+  "id": "fastgentic.worker@1",
+  "definition_schema": {
+    "type": "object",
+    "required": [
+      "kind",
+      "config"
+    ],
+    "properties": {
+      "kind": {
+        "const": "fastgentic.worker@1"
+      },
+      "config": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "profile",
+          "max_turns",
+          "max_tools",
+          "max_output_tokens",
+          "tools"
+        ]
+      },
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      },
+      "effects": {
+        "type": "string"
+      },
+      "permissions": {
+        "type": "array"
+      }
+    },
+    "additionalProperties": false
+  },
+  "input_schema": {
+    "type": "object"
+  },
+  "output_schema": {
+    "type": "object"
+  },
+  "runtime": {
+    "path": "worker-runtime.wasm",
+    "sha256": "ab78135a1e5c2f6d28c7ba05d7bf5b23f4a43eee2689fb10f295df7dda923fb5",
+    "world": "fastgentic:runtime/application@0.1.0"
+  },
+  "lowering": null,
+  "requires": [],
+  "bindings": {},
+  "effects": "calls",
+  "execution": "checkpointed",
+  "permissions": [
+    "invoke:model",
+    "fs:model",
+    "model:tools",
+    "model:continuations",
+    "model:profile:assistant",
+    "tool:plan:f82fb436a95fa26011dca928348cc63ad829a7188e74992d08c3202a32f3ac86",
+    "invoke:inventory",
+    "tool:execute:stock",
+    "tool:approve:stock"
+  ],
+  "conformance": [
+    "analyst"
+  ]
+}

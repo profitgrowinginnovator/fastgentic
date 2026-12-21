@@ -131,6 +131,9 @@ enum Action {
     },
     /// Package signed releases. Example: fastgentic package application.wasm --target oci
     Package {
+        /// Include the approved native Rig executable in the signed local OCI release.
+        #[arg(long)]
+        rig_adapter: Option<PathBuf>,
         artifact: PathBuf,
         #[arg(long, default_value = "oci")]
         target: String,
@@ -139,6 +142,9 @@ enum Action {
     },
     /// Sign an existing flat release directory as an offline OCI layout.
     Bundle {
+        /// Include the approved native Rig executable in the signed local OCI release.
+        #[arg(long)]
+        rig_adapter: Option<PathBuf>,
         directory: PathBuf,
         #[arg(short = 'o', long)]
         output: PathBuf,

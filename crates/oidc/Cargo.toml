@@ -1,0 +1,23 @@
+[package]
+name = "fastgentic-oidc"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[dependencies]
+fastgentic-host = { path = "../host" }
+jsonwebtoken = { version = "=10.4.0", default-features = false, features = ["aws_lc_rs"] }
+oauth2 = { version = "=5.0.0", default-features = false }
+reqwest.workspace = true
+rustls = { workspace = true, features = ["aws_lc_rs"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+url = "2"
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+getrandom.workspace = true
+tempfile.workspace = true

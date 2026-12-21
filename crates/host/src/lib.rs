@@ -1,3 +1,7 @@
+mod federated;
+pub use federated::{IdentityVerifier, PrincipalKind, Verification, VerifiedPrincipal};
+mod events;
+pub use events::EventInvocation;
 mod application_registry;
 pub use fastgentic_contracts::conversation::{
     ConversationMessageQuery, ConversationQuery, ConversationTurnInput,
@@ -25,6 +29,8 @@ use tokio_util::sync::CancellationToken;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Deployment {
+    #[serde(default)]
+    authorization_required: bool,
     trust_roots: BTreeMap<String, Root>,
     identities: BTreeMap<String, Identity>,
     routes: BTreeMap<String, Route>,
@@ -131,6 +137,7 @@ pub struct PublicCapability {
 /// The operation contains only request data. Identity, artifact and execution
 /// authorization remain inside [`ResidentHost`] and are rechecked for every
 /// call, including resume and durable-store access.
+#[derive(serde::Serialize)]
 pub enum HostOperation {
     RecordPage {
         route: String,
@@ -187,10 +194,40 @@ pub enum HostOperation {
     },
 }
 
+fn operation_name(operation: &HostOperation) -> &'static str {
+    match operation {
+        HostOperation::Run { .. } => "invoke",
+        HostOperation::RecordPage { .. } => "record-page",
+        HostOperation::Resume { .. } => "resume",
+        HostOperation::Status { .. } => "status",
+        HostOperation::Presentation { .. } => "presentation",
+        HostOperation::PresentationAction(_) => "presentation-action",
+        HostOperation::PresentationActions { .. } => "presentation-actions",
+        HostOperation::Conversation(_) => "conversation",
+        HostOperation::ConversationMessage(_) => "conversation-message",
+        HostOperation::ConversationTurn { .. } => "conversation-turn",
+        HostOperation::ExecutionState { .. } => "execution-state",
+        HostOperation::ExecutionTransitions { .. } => "execution-transitions",
+        HostOperation::Deliver { .. } => "deliver",
+        HostOperation::Cancel { .. } => "cancel",
+    }
+}
+
+pub fn gateway_access(operation: &HostOperation) -> (&'static str, &str) {
+    let target = match operation {
+        HostOperation::Run { route, .. }
+        | HostOperation::RecordPage { route, .. }
+        | HostOperation::ConversationTurn { route, .. } => route.as_str(),
+        _ => "execution",
+    };
+    (operation_name(operation), target)
+}
+
 /// A loaded deployment whose verified components and Wasmtime engine live for
 /// the lifetime of the service. Cloning the underlying kernel is unnecessary:
 /// callers can share this value behind an `Arc` and dispatch concurrently.
 pub struct ResidentHost {
+    verifier: Option<Box<dyn IdentityVerifier>>,
     deployment: Deployment,
     kernel: Kernel,
     revocation_file: Option<PathBuf>,
@@ -210,22 +247,49 @@ fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn drain_diagnostics(
+    mut records: tokio::sync::mpsc::Receiver<fastgentic_kernel::Observation>,
+    mut output: impl std::io::Write,
+) {
+    while let Some(record) = records.blocking_recv() {
+        if let Ok(line) = serde_json::to_string(&record)
+            && writeln!(output, "{line}").is_err()
+        {
+            break;
+        }
+    }
+}
+
 impl ResidentHost {
+    /// Process-local counters for trusted operators. No principal or workflow labels.
+    pub async fn runtime_metrics(&self) -> fastgentic_kernel::RuntimeMetrics {
+        self.kernel.runtime_metrics().await
+    }
+
     /// Load and verify a deployment once, retaining its Wasmtime engine and
     /// compiled components for subsequent requests.
     pub async fn load(path: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, None, false).await
+        Self::load_deployment(path, None, false, None).await
     }
 
     /// Load a frozen deployment copy while resolving the registry from its original directory.
     pub async fn load_relocated(path: &Path, registry_base: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, Some(registry_base), false).await
+        Self::load_deployment(path, Some(registry_base), false, None).await
+    }
+
+    pub async fn load_governed(
+        path: &Path,
+        registry_base: Option<&Path>,
+        access: std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>,
+    ) -> Result<Self, String> {
+        Self::load_deployment(path, registry_base, false, Some(access)).await
     }
 
     async fn load_deployment(
         path: &Path,
         registry_base: Option<&Path>,
         application_validation: bool,
+        access: Option<std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>>,
     ) -> Result<Self, String> {
         let mut deployment: Deployment =
             serde_json::from_slice(&read(path, 1_048_576)?).map_err(|_| "invalid deployment")?;
@@ -281,6 +345,31 @@ impl ResidentHost {
             deployment.infrastructure_fuel.clone(),
         )
         .map_err(|e| format!("engine initialization failed: {e}"))?;
+        if deployment.authorization_required && access.is_none() {
+            return Err("authorization profile required".into());
+        }
+        let kernel = if let Some(policy) = access {
+            let mut subjects = BTreeSet::new();
+            if deployment
+                .identities
+                .values()
+                .any(|i| i.actor == "@registry" || !subjects.insert((&i.tenant, &i.actor)))
+            {
+                return Err("ambiguous policy principal".into());
+            }
+            kernel.governed(policy)
+        } else {
+            kernel
+        };
+        // One bounded channel per host. A blocked collector cannot hold up dispatch.
+        if let Ok(rate) = std::env::var("FASTGENTIC_DIAGNOSTICS_EVERY")
+            && let Ok(every) = rate.parse::<u32>()
+            && let Some(records) = kernel.subscribe_diagnostics(128, every)
+        {
+            let _ = std::thread::Builder::new()
+                .name("diagnostics".into())
+                .spawn(move || drain_diagnostics(records, std::io::stderr()));
+        }
         let base = path.parent().unwrap_or(Path::new("."));
         let revocation_file = deployment
             .revocation_file
@@ -381,6 +470,7 @@ impl ResidentHost {
             registry.refresh(&kernel, !application_validation).await?;
         }
         Ok(Self {
+            verifier: None,
             deployment,
             kernel,
             revocation_file,
@@ -394,7 +484,7 @@ impl ResidentHost {
         expected_revision: u64,
         candidate: &[u8],
     ) -> Result<u64, String> {
-        let validator = Self::load_deployment(deployment, None, true).await?;
+        let validator = Self::load_deployment(deployment, None, true, None).await?;
         let registry = validator
             .application_registry
             .as_ref()
@@ -408,10 +498,8 @@ impl ResidentHost {
         if let Some(registry) = &self.application_registry
             && registry.refresh(&self.kernel, true).await.is_err()
         {
-            eprintln!(
-                "{}",
-                json!({"event":"application-registry-update-rejected"})
-            );
+            self.kernel
+                .report_host_failure("application-registry-update-rejected");
         }
     }
 
@@ -447,6 +535,21 @@ impl ResidentHost {
         (principal, actor_expiry): (Principal, Option<tokio::time::Instant>),
         operation: HostOperation,
     ) -> Result<Vec<u8>, String> {
+        let (op, target) = gateway_access(&operation);
+        if self.kernel.has_access_policy() {
+            let payload = serde_json::to_vec(&operation).map_err(|_| "operation denied")?;
+            self.kernel
+                .authorize(
+                    &principal.tenant,
+                    &principal.actor,
+                    &format!("gateway:{op}"),
+                    target,
+                    "",
+                    "",
+                    &payload,
+                )
+                .map_err(|_| "operation denied")?;
+        }
         self.refresh_applications().await;
         let store_config = if self.deployment.execution_stores.is_empty() {
             self.deployment.execution_store.as_ref()
@@ -545,8 +648,8 @@ impl ResidentHost {
                 .unwrap_or(Err(fastgentic_kernel::contracts::ErrorCode::Timeout)),
             None => check.await,
         };
-        if let Err(error) = result {
-            eprintln!("{}", json!({"event":"gateway-store-unready","code":error}));
+        if result.is_err() {
+            self.kernel.report_host_failure("gateway-store-unready");
             return false;
         }
         true
@@ -564,45 +667,63 @@ impl ResidentHost {
         operation: HostOperation,
         admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<Vec<u8>, String> {
-        let binding = self.bearer_binding(bearer, identity_hint)?;
-        let action = match &operation {
-            HostOperation::Run { .. } => "invoke",
-            HostOperation::RecordPage { .. } => "record-page",
-            HostOperation::Resume { .. } => "resume",
-            HostOperation::Status { .. } => "status",
-            HostOperation::Presentation { .. } => "presentation",
-            HostOperation::PresentationAction(_) => "presentation-action",
-            HostOperation::PresentationActions { .. } => "presentation-actions",
-            HostOperation::Conversation(_) => "conversation",
-            HostOperation::ConversationMessage(_) => "conversation-message",
-            HostOperation::ConversationTurn { .. } => "conversation-turn",
-            HostOperation::ExecutionState { .. } => "execution-state",
-            HostOperation::ExecutionTransitions { .. } => "execution-transitions",
-            HostOperation::Deliver { .. } => "deliver",
-            HostOperation::Cancel { .. } => "cancel",
-        };
+        let binding = self
+            .request_binding(bearer, identity_hint, Some(&operation))
+            .await?;
+        let action = operation_name(&operation);
         let dispatch = async {
             let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
             admit(binding.name)?;
             self.dispatch_authenticated(actor, operation).await
         };
-        let result = if let Some(expiry) = binding.expiry {
-            tokio::time::timeout_at(expiry, dispatch)
-                .await
-                .unwrap_or_else(|_| Err("bearer token expired".to_owned()))
-        } else {
-            dispatch.await
-        };
-        eprintln!(
-            "{}",
-            json!({
-                "event": "gateway-operation",
-                "identity": hex::encode(Sha256::digest(binding.name.as_bytes())),
-                "action": action,
-                "outcome": if result.is_ok() { "receipt" } else { "rejected" }
+        self.kernel
+            .observe_gateway(action, async {
+                if let Some(expiry) = binding.expiry {
+                    tokio::time::timeout_at(expiry, dispatch)
+                        .await
+                        .unwrap_or_else(|_| Err("bearer token expired".to_owned()))
+                } else {
+                    dispatch.await
+                }
             })
-        );
-        result
+            .await
+    }
+
+    /// Aggregate counters cover the whole host, so only a platform operator
+    /// may read them. Tenant inspection alone never grants this capability.
+    pub async fn metrics_bearer(
+        &self,
+        bearer: &str,
+        identity_hint: Option<&str>,
+        admit: impl FnOnce(&str) -> Result<(), String>,
+    ) -> Result<fastgentic_kernel::RuntimeMetrics, String> {
+        let binding = self.request_binding(bearer, identity_hint, None).await?;
+        let read = async {
+            let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
+            admit(binding.name)?;
+            if !actor.0.scopes.contains("platform:metrics") {
+                return Err("metrics denied".into());
+            }
+            self.kernel
+                .check_access(&actor.0, "metrics", "platform")
+                .map_err(|_| "metrics denied")?;
+            let metrics = self.runtime_metrics().await;
+            if [actor.1, binding.expiry]
+                .into_iter()
+                .flatten()
+                .any(|expiry| tokio::time::Instant::now() >= expiry)
+            {
+                return Err("metrics grant expired".into());
+            }
+            Ok(metrics)
+        };
+        if let Some(expiry) = binding.expiry {
+            tokio::time::timeout_at(expiry, read)
+                .await
+                .map_err(|_| "bearer token expired".to_owned())?
+        } else {
+            read.await
+        }
     }
 
     /// Filter the operator's public aliases using the same verified scopes as dispatch.
@@ -613,7 +734,7 @@ impl ResidentHost {
         public: &BTreeMap<String, PublicCapability>,
         admit: impl FnOnce(&str) -> Result<(), String>,
     ) -> Result<BTreeSet<String>, String> {
-        let binding = self.bearer_binding(bearer, identity_hint)?;
+        let binding = self.request_binding(bearer, identity_hint, None).await?;
         let discover = async {
             let actor = authenticate(&self.kernel, binding.identity, binding.assertion).await?;
             admit(binding.name)?;
@@ -647,6 +768,9 @@ impl ResidentHost {
         (principal, grant_expiry): (Principal, Option<tokio::time::Instant>),
         public: &BTreeMap<String, PublicCapability>,
     ) -> Result<BTreeSet<String>, String> {
+        self.kernel
+            .check_access(&principal, "catalogue", "platform")
+            .map_err(|_| "discovery denied")?;
         if !self.deployment.execution_stores.is_empty()
             && !self
                 .deployment
@@ -1648,7 +1772,9 @@ mod tests {
 
     fn host(identity: Identity) -> ResidentHost {
         ResidentHost {
+            verifier: None,
             deployment: Deployment {
+                authorization_required: false,
                 trust_roots: BTreeMap::new(),
                 identities: BTreeMap::from([("user".into(), identity)]),
                 routes: BTreeMap::new(),
@@ -1682,6 +1808,93 @@ mod tests {
         assert!(!same_json_input("1 2", "12"));
     }
 
+    #[tokio::test]
+    async fn failed_log_writer_cannot_change_gateway_result() {
+        struct FailedDisk;
+        impl std::io::Write for FailedDisk {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::StorageFull.into())
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let token = "synthetic-bearer-token-1234";
+        let h = host(Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::new(),
+            authorization: None,
+            bearer_sha256: Some(hex::encode(Sha256::digest(token.as_bytes()))),
+            expires_unix_ms: Some(u64::MAX),
+            revoked: false,
+        });
+        let sink = h.kernel.subscribe_diagnostics(1, 1).unwrap();
+        let send = || {
+            h.dispatch_bearer(
+                token,
+                None,
+                HostOperation::Status {
+                    execution: "sensitive".into(),
+                },
+                |_| Err("test rejection".into()),
+            )
+        };
+        assert_eq!(send().await.unwrap_err(), "test rejection");
+        assert_eq!(send().await.unwrap_err(), "test rejection");
+        assert_eq!(h.runtime_metrics().await.dropped, 1);
+        tokio::task::spawn_blocking(move || drain_diagnostics(sink, FailedDisk))
+            .await
+            .unwrap();
+        assert_eq!(send().await.unwrap_err(), "test rejection");
+        assert_eq!(h.runtime_metrics().await.dropped, 2);
+    }
+
+    #[tokio::test]
+    async fn host_metrics_require_explicit_platform_grant() {
+        let token = "synthetic-bearer-token-1234";
+        let mut identity = Identity {
+            tenant: "acme".into(),
+            actor: "alice".into(),
+            scopes: BTreeSet::from(["execution:inspect-tenant".into()]),
+            authorization: None,
+            bearer_sha256: Some(hex::encode(Sha256::digest(token.as_bytes()))),
+            expires_unix_ms: Some(u64::MAX),
+            revoked: false,
+        };
+        assert!(
+            host(identity.clone())
+                .metrics_bearer(token, None, |_| Ok(()))
+                .await
+                .is_err()
+        );
+        identity.scopes.insert("platform:metrics".into());
+        let active = host(identity.clone());
+        let data = active
+            .metrics_bearer(token, None, |_| Ok(()))
+            .await
+            .unwrap();
+        assert_eq!(data.calls, 0);
+        let serialized = serde_json::to_string(&data).unwrap();
+        assert!(
+            !serialized.contains("acme")
+                && !serialized.contains("alice")
+                && !serialized.contains(token)
+        );
+        assert!(
+            active
+                .metrics_bearer(token, None, |_| Err("rate limit exceeded".into()))
+                .await
+                .is_err()
+        );
+        identity.revoked = true;
+        assert!(
+            host(identity)
+                .metrics_bearer(token, None, |_| Ok(()))
+                .await
+                .is_err()
+        );
+    }
     #[test]
     fn bearer_digest_selects_only_an_active_identity() {
         let token = "synthetic-bearer-token-1234";

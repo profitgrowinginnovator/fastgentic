@@ -8,6 +8,8 @@ business rules.
 
 ## Pick a first route
 
+[See how the JSON fits together](../application-blueprint.md) or [launch a website in two commands](../../README.md#try-a-demo). For a hands-on introduction, [build and export your own flow](../../README.md#build-your-first-application).
+
 | If you want to… | Start here | CLI and assets |
 | --- | --- | --- |
 | Get your first result | [Run a deterministic flow](deterministic-flow.md) | Installed Fastgentic `0.3.0` with its bundled compiler, registry and Travel template. |
@@ -20,13 +22,13 @@ business rules.
 The two Travel tutorials were checked with the installed `0.3.0` release on Apple Silicon macOS. Once the release and its bundled assets are installed, the tutorials work offline.
 
 For the source tutorials, the CLI package version comes from this checkout's
-[`Cargo.toml`](../../Cargo.toml) (`0.3.1` here). Use the [source runtime
+[`Cargo.toml`](../../Cargo.toml). Use the [source runtime
 setup](../demos/source-development.md) to build the CLI and runtime from the
 same checkout and put that executable on PATH. Run `fastgentic --version`
 in that configured shell to confirm the source version.
 
 For the prepared websites, follow the [website guide](../demos/getting-started.md)
-for the Apple Silicon macOS `v0.3.0` snapshot and its prerequisites.
+for the Apple Silicon macOS `v0.3.1` snapshot and its prerequisites.
 
 ## Status and boundaries
 
@@ -59,5 +61,5 @@ for a reset; `fastgentic reset --yes` removes local execution history only
 after the service is stopped.
 
 For the full command surface, see the [CLI reference](../cli.md). The checked-
-in `docs/cli.md` is generated from a release executable, so confirm it matches
+in `docs/cli.md` is generated from the source CLI, so confirm it matches
 the executable selected for your path.

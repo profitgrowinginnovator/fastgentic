@@ -46,6 +46,20 @@ impl Kernel {
                 if !response.answers(request, &binding.principal.tenant) {
                     return Err(ErrorCode::Incompatible);
                 }
+                if let Response::Execution(record) = &response {
+                    self.correlate(record);
+                    let op = match request {
+                        Request::Create { .. } => "created",
+                        Request::Spawn { .. } => "delegated",
+                        Request::Deliver { .. } => "event-delivered",
+                        Request::Commit { .. } => "transition",
+                        Request::Claim { .. } => "claimed",
+                        Request::Reconcile { .. } => "effect-reconciled",
+                        Request::Cancel { .. } | Request::CancelOwned { .. } => "cancelled",
+                        _ => return Ok(response),
+                    };
+                    self.record_transition(record, op);
+                }
                 Ok(response)
             }
             StepResult::Failed(failure) => Err(failure.code),
@@ -64,6 +78,7 @@ pub(crate) struct Journal {
     fence: u64,
     attempt: u32,
     namespace: String,
+    trace: String,
 }
 impl Journal {
     pub(crate) fn child(&self, effect: &str) -> Self {
@@ -112,6 +127,16 @@ impl Journal {
         let key = serde_json::to_vec(&(&self.id, &self.namespace, self.attempt, effect))
             .map_err(|_| ErrorCode::Internal)?;
         let id = format!("child-{}", crate::artifact::digest(&key));
+        kernel.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "delegate",
+            &target,
+            origin_digest,
+            &id,
+            &serde_json::to_vec(&(&manifest.sha256, &grants, crate::artifact::digest(&input)))
+                .map_err(|_| ErrorCode::Internal)?,
+        )?;
         let execution = fastgentic_contracts::execution::NewExecution {
             state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
             trace_id: context.trace,
@@ -173,20 +198,30 @@ impl Journal {
         #[cfg(feature = "crash-probe")]
         let probe_target =
             std::env::var("FASTGENTIC_TEST_CRASH_TARGET").map_or(true, |route| route == target);
+        let report = |operation| {
+            kernel.record_effect(
+                &self.binding.principal.tenant,
+                &self.trace,
+                &self.id,
+                &target,
+                operation,
+            )
+        };
         let intent = Request::EffectIntent {
             id: self.id.clone(),
             owner: self.owner.clone(),
             fence: self.fence,
             now: now(),
             effect_id: effect_id.clone(),
-            target,
+            target: target.clone(),
             input_digest: digest,
         };
         #[cfg(feature = "crash-probe")]
         probe("before-intent");
         match kernel.store_request(&self.binding, &intent).await {
-            Ok(Response::Effect(Effect::New)) => {}
+            Ok(Response::Effect(Effect::New)) => report("effect-intent"),
             Ok(Response::Effect(Effect::Receipt { result_json })) => {
+                report("effect-replay");
                 return serde_json::from_str::<StepResult>(&result_json)
                     .ok()
                     .filter(StepResult::valid_wire_result)
@@ -228,7 +263,10 @@ impl Journal {
         match kernel.store_request(&self.binding, &receipt).await {
             Ok(Response::Ack) => {
                 #[cfg(feature = "crash-probe")]
-                probe("after-receipt");
+                if probe_target {
+                    probe("after-receipt");
+                }
+                report("effect-receipt");
                 result
             }
             _ => StepResult::failed(ErrorCode::UnknownEffect),
@@ -307,6 +345,15 @@ impl Kernel {
         policy_ref: String,
         manifest: crate::artifact::Manifest,
     ) -> Result<Execution, ErrorCode> {
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "create",
+            &route,
+            &manifest.sha256,
+            &id,
+            input_json.as_bytes(),
+        )?;
         let new = fastgentic_contracts::execution::NewExecution {
             state_schema_version: fastgentic_contracts::health::STATE_SCHEMA_VERSION,
             trace_id: id.clone(),
@@ -344,6 +391,15 @@ impl Kernel {
         let (anchor, definition) = self
             .export_execution_definition(binding, principal.clone(), conversation)
             .await?;
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "turn",
+            route,
+            &anchor.application_digest,
+            &id,
+            input_json.as_bytes(),
+        )?;
         let definition: serde_json::Value =
             serde_json::from_slice(&definition).map_err(|_| ErrorCode::Incompatible)?;
         if anchor.parent.is_some()
@@ -416,6 +472,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            id,
+            &[],
+        )?;
         Ok(record)
     }
 
@@ -441,6 +506,15 @@ impl Kernel {
         expected_revision: Option<u64>,
     ) -> Result<Execution, ErrorCode> {
         let record = self.execution_status(binding, &principal, &id).await?;
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "resume",
+            &record.route,
+            &record.application_digest,
+            &id,
+            record.next_input_json.as_bytes(),
+        )?;
         if expected_revision.is_some_and(|revision| revision != record.revision) {
             return Err(ErrorCode::InvalidInput);
         }
@@ -469,6 +543,7 @@ impl Kernel {
             fence: record.fence,
             attempt: record.attempt,
             namespace: String::new(),
+            trace: record.trace_id.clone(),
         };
         let result = if self.has_pending_effects(binding, &id).await? {
             StepResult::failed(ErrorCode::UnknownEffect)
@@ -557,6 +632,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "cancel",
+            &record.route,
+            &record.application_digest,
+            &id,
+            &serde_json::to_vec(&&revision).map_err(|_| ErrorCode::Internal)?,
+        )?;
         execution(
             self.store_request(
                 binding,
@@ -589,6 +673,20 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        let record = execution(
+            self.store_request(binding, &Request::Get { id: id.clone() })
+                .await?,
+        )?;
+        self.authorize(
+            &producer.tenant,
+            &producer.actor,
+            "deliver",
+            &record.route,
+            &record.application_digest,
+            &id,
+            &serde_json::to_vec(&(&revision, &subscription, &event_id, &payload_json))
+                .map_err(|_| ErrorCode::Internal)?,
+        )?;
         execution(
             self.store_request(
                 binding,

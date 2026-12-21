@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "application_id": "local",
+  "version": "1.0.0",
+  "capabilities": {
+    "handbook": {
+      "kind": "fastgentic.knowledge@1",
+      "config": {
+        "index": "policy-index",
+        "contract": "local.policy-index@1",
+        "top_k": 1,
+        "collection": {
+          "access": "staff",
+          "mime_types": [
+            "text/plain"
+          ],
+          "minimum_matches": 1,
+          "max_bytes": 9216,
+          "chunk_bytes": 768
+        }
+      },
+      "permissions": [
+        "document:staff",
+        "fs:policy-index",
+        "index:read",
+        "invoke:policy-index",
+        "invoke:policy-index-store",
+        "invoke:model",
+        "model:embeddings",
+        "model:profile:policy",
+        "fs:model"
+      ]
+    }
+  },
+  "exports": {
+    "handbook": {
+      "protocols": []
+    }
+  }
+}

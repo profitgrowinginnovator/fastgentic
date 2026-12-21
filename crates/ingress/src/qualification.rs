@@ -61,6 +61,9 @@ struct Gateway {
 
 impl Gateway {
     async fn start(deployment: &Path) -> Self {
+        Self::start_with_metrics(deployment, false).await
+    }
+    async fn start_with_metrics(deployment: &Path, metrics: bool) -> Self {
         let ready = tempfile::NamedTempFile::new_in(deployment.parent().unwrap()).unwrap();
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
@@ -69,6 +72,10 @@ impl Gateway {
                 "--ignored",
                 "--nocapture",
             ])
+            .env(
+                "FASTGENTIC_PLATFORM_METRICS",
+                if metrics { "1" } else { "0" },
+            )
             .env("FASTGENTIC_RD4_CHILD_DEPLOYMENT", deployment)
             .env("FASTGENTIC_RD4_CHILD_READY", ready.path())
             .kill_on_drop(true)
@@ -423,4 +430,31 @@ async fn signed_resident_http_replay_isolation_and_restart() {
         422
     );
     gateway.stop().await;
+}
+
+#[tokio::test]
+#[ignore = "requires a loopback listener"]
+async fn platform_metrics_http() {
+    let work = tempfile::tempdir().unwrap();
+    let path = work.path().join("deployment.json");
+    let identity = |token: &str, scope: &str| json!({"tenant":"local","actor":"fixture","scopes":[scope],"expires_unix_ms":4102444800000_u64,"bearer_sha256":hex::encode(Sha256::digest(token))});
+    let config = json!({"routes":{},"trust_roots":{},"identities":{"operator":identity(ACME,"platform:metrics"),"observer":identity(OTHER,"execution:inspect-tenant")}});
+    fs::write(&path, config.to_string()).unwrap();
+    let disabled = Gateway::start(&path).await;
+    assert_eq!(
+        disabled.request("GET", "/metrics", ACME, "", "").await.0,
+        404
+    );
+    disabled.stop().await;
+    let enabled = Gateway::start_with_metrics(&path, true).await;
+    for token in [OTHER, EXPIRED] {
+        assert_eq!(
+            enabled.request("GET", "/metrics", token, "", "").await.0,
+            403
+        );
+    }
+    let (status, metrics) = enabled.request("GET", "/metrics", ACME, "", "").await;
+    assert_eq!(status, 200);
+    assert_eq!(metrics["runtime"]["calls"], 0);
+    enabled.stop().await;
 }

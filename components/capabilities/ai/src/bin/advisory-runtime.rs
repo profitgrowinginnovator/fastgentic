@@ -5,8 +5,11 @@ use std::collections::BTreeMap;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Advice {
+    #[serde(default)]
     case_id: String,
+    resolver: Option<Resolver>,
     instruction: String,
+    #[serde(default)]
     documents: BTreeMap<String, u32>,
     model: String,
     model_contract: String,
@@ -18,7 +21,21 @@ struct Advice {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Resolver {
+    target: String,
+    contract: String,
+}
+#[derive(Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Reference {
+    version: u32,
+    sha256: String,
+}
+type References = BTreeMap<String, Reference>;
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Question {
+    revision: Option<u64>,
     case_id: String,
     question: String,
 }
@@ -34,16 +51,56 @@ struct SourceRequest {
     case_id: String,
     citation: Citation,
 }
-async fn passage(cfg: &Advice, id: &str, version: u32) -> Result<serde_json::Value, StepResult> {
+async fn resolve(r: &Resolver, q: &Question, effect: &str) -> Result<References, StepResult> {
+    let revision = q
+        .revision
+        .filter(|v| *v > 0)
+        .ok_or_else(|| failure(ErrorCode::InvalidInput))?;
+    let row = dispatch(
+        &r.target,
+        &r.contract,
+        &json!({"case_id":q.case_id,"revision":revision}),
+        effect,
+    )
+    .await?;
+    if row["eligible"] != true {
+        return Err(failure(ErrorCode::Denied));
+    }
+    let refs: References = serde_json::from_str(row["sources"].as_str().unwrap_or(""))
+        .map_err(|_| failure(ErrorCode::Incompatible))?;
+    if !(1..=4).contains(&refs.len())
+        || refs.iter().any(|(name, r)| {
+            name.is_empty()
+                || name.len() > 80
+                || !name
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+                || r.version == 0
+                || r.sha256.len() != 64
+                || !r.sha256.bytes().all(|b| b.is_ascii_hexdigit())
+        })
+    {
+        return Err(failure(ErrorCode::Denied));
+    }
+    Ok(refs)
+}
+async fn passage(
+    cfg: &Advice,
+    id: &str,
+    version: u32,
+    digest: Option<&str>,
+) -> Result<serde_json::Value, StepResult> {
+    let key = digest.unwrap_or(id);
     let doc = dispatch(
         &cfg.index,
         &cfg.index_contract,
-        &json!({"op":"read","id":id,"version":version}),
+        &json!({"op":"read","id":key,"version":version}),
         &format!("read-{id}"),
     )
     .await?;
     let c = &doc["citation"];
-    if c["id"] != id
+    if c["id"] != key
+        || digest.is_some_and(|d| c["locator"]["sha256"] != d)
         || c["version"].as_u64() != Some(u64::from(version))
         || c["text"].as_str().is_none_or(|s| s.len() > 1600)
     {
@@ -52,19 +109,30 @@ async fn passage(cfg: &Advice, id: &str, version: u32) -> Result<serde_json::Val
     Ok(json!({"id":id,"version":version,"text":c["text"]}))
 }
 async fn run(ctx: Context, bytes: &[u8]) -> Result<StepResult, StepResult> {
-    let cfg: Advice = config(&ctx)?;
+    let mut cfg: Advice = config(&ctx)?;
     if let Ok(req) = serde_json::from_slice::<SourceRequest>(bytes) {
-        if req.case_id != cfg.case_id
+        if cfg.resolver.is_some()
+            || req.case_id != cfg.case_id
             || cfg.documents.get(&req.citation.id) != Some(&req.citation.version)
         {
             return Err(failure(ErrorCode::Denied));
         }
-        let source = passage(&cfg, &req.citation.id, req.citation.version).await?;
+        let source = passage(&cfg, &req.citation.id, req.citation.version, None).await?;
         return Ok(StepResult::Completed(source.to_string().into_bytes()));
     }
     let req: Question =
         serde_json::from_slice(bytes).map_err(|_| failure(ErrorCode::InvalidInput))?;
-    if cfg.case_id != req.case_id {
+    let mut sources = References::new();
+    if let Some(r) = &cfg.resolver {
+        if !cfg.case_id.is_empty() || !cfg.documents.is_empty() {
+            return Err(failure(ErrorCode::Incompatible));
+        }
+        sources = resolve(r, &req, "resolve-sources").await?;
+        cfg.documents = sources
+            .iter()
+            .map(|(k, v)| (k.clone(), v.version))
+            .collect();
+    } else if req.revision.is_some() || cfg.case_id != req.case_id {
         return Err(failure(ErrorCode::Denied));
     }
     if req.question.trim().is_empty()
@@ -75,7 +143,15 @@ async fn run(ctx: Context, bytes: &[u8]) -> Result<StepResult, StepResult> {
     }
     let mut passages = Vec::new();
     for (id, version) in &cfg.documents {
-        passages.push(passage(&cfg, id, *version).await?);
+        passages.push(
+            passage(
+                &cfg,
+                id,
+                *version,
+                sources.get(id).map(|r| r.sha256.as_str()),
+            )
+            .await?,
+        );
     }
     let result=dispatch(&cfg.model,&cfg.model_contract,&json!({"instruction":cfg.instruction,"question":req.question,"passages":passages,"output_tokens":cfg.output_tokens,"choices":cfg.choices}),"draft").await?;
     if (!cfg.choices.is_empty() && !cfg.choices.iter().any(|c| result["text"] == *c))
@@ -96,6 +172,11 @@ async fn run(ctx: Context, bytes: &[u8]) -> Result<StepResult, StepResult> {
         })
     {
         return Err(failure(ErrorCode::Incompatible));
+    }
+    if let Some(r) = &cfg.resolver
+        && sources != resolve(r, &req, "verify-sources").await?
+    {
+        return Err(failure(ErrorCode::Denied));
     }
     Ok(StepResult::Completed(result.to_string().into_bytes()))
 }

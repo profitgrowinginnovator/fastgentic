@@ -58,6 +58,17 @@ pub fn verify(
     roots: &TrustRoots,
     now: u64,
 ) -> Result<Manifest, LoadError> {
+    verify_for_admission(bytes, release, roots, now).map(|(manifest, _)| manifest)
+}
+
+/// Retain the verified signer identity across asynchronous preparation.
+/// Root keys are fixed at kernel creation. Only revocation can change.
+pub(crate) fn verify_for_admission(
+    bytes: &[u8],
+    release: &[u8],
+    roots: &TrustRoots,
+    now: u64,
+) -> Result<(Manifest, String), LoadError> {
     verify_manifest(bytes, release, roots, Some(now))
 }
 
@@ -67,7 +78,7 @@ pub(crate) fn verify_historical_metadata(
     release: &[u8],
     roots: &TrustRoots,
 ) -> Result<Manifest, LoadError> {
-    verify_manifest(bytes, release, roots, None)
+    verify_manifest(bytes, release, roots, None).map(|(manifest, _)| manifest)
 }
 
 fn verify_manifest(
@@ -75,7 +86,7 @@ fn verify_manifest(
     release: &[u8],
     roots: &TrustRoots,
     now: Option<u64>,
-) -> Result<Manifest, LoadError> {
+) -> Result<(Manifest, String), LoadError> {
     if bytes.len() > 32 * 1024 * 1024 || release.len() > 65_536 {
         return Err(LoadError::Size);
     }
@@ -118,7 +129,7 @@ fn verify_manifest(
     if bytes.get(..8) != Some(b"\0asm\x0d\0\x01\0") {
         return Err(LoadError::Component);
     }
-    Ok(manifest)
+    Ok((manifest, release.key_id))
 }
 
 impl TrustRoot {

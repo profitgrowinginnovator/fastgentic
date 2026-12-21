@@ -4,42 +4,24 @@ This page is for prepared websites. For a small JSON application that builds
 and runs without a model or website download, use the [offline application
 tutorial](../tutorials/deterministic-flow.md) first.
 
-The prepared websites use Fastgentic 0.3.0 on Apple Silicon macOS. Use a Chromium-based browser for document signing. The CLI itself has native installers for macOS, Windows and GNU/Linux on x86-64 and ARM64.
+The prepared websites run on Apple Silicon macOS. Use a Chromium-based browser for document signing. The CLI itself has native installers for macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
-## Install the CLI
+## Install or update the CLI
 
-With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed:
+With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, run
 
 ```sh
 cargo binstall fastgentic
-fastgentic --version
 ```
 
-These demos need version 0.3.0. The plain command selects the latest crates.io release; use the GitHub preview instructions below if it selects an older version. See the [release status](status.md) for availability.
-
-## Install the GitHub native preview
-
-Save the small [0.3.0 installation manifest](https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.3.0/docs/demos/native-cli.Cargo.toml) as `fastgentic.Cargo.toml`, then run:
-
-```sh
-cargo binstall --manifest-path fastgentic.Cargo.toml --only-signed --strategies crate-meta-data fastgentic@0.3.0
-fastgentic --version
-```
-
-Binstall downloads the native executable for your machine and verifies its signature. It does not compile source or require a checkout, Homebrew or a separate Minisign installation. This is Binstall's [standalone manifest workflow](https://github.com/cargo-bins/cargo-binstall/blob/main/SUPPORT.md#installing-a-project-that-is-not-on-cratesio). Source compilation and third-party binary fallbacks are disabled. To choose a target explicitly, add `--targets` and one of:
-
-| Platform | x86-64 | ARM64 |
-|---|---|---|
-| macOS | `x86_64-apple-darwin` | `aarch64-apple-darwin` |
-| Windows | `x86_64-pc-windows-msvc` | `aarch64-pc-windows-msvc` |
-| Ubuntu / GNU/Linux | `x86_64-unknown-linux-gnu` | `aarch64-unknown-linux-gnu` |
+Run the same command again to get the latest version.
 
 ## Open your first website
 
 Network Desk needs no model download:
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.0:examples/network/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/network/demo.json
 fastgentic demo run network
 ```
 
@@ -71,11 +53,11 @@ fastgentic demo run DEMO --resume SESSION_ID
 
 Resume uses the original application/runtime pins and ports. Retrieve current access credentials after a restart. Synthetic signing certificates last four hours and are not silently renewed.
 
-To try a newer published release, update the tag in your `prepare` command; the next ordinary `run` creates a fresh case. Existing sessions keep their original versions. [Versions, offline use, signing and cleanup](README.md).
+To try a newer published release, update the tag in your `prepare` command. The next ordinary `run` creates a fresh case. Existing sessions keep their original versions. [Versions, offline use, signing and cleanup](README.md).
 
 ## Published snapshots
 
-The quickstarts select `v0.3.0`, which has signed demo publications. A moving
+The quickstarts select `v0.3.1`, which has signed demo publications. A moving
 branch such as `main` can point to a newer maintenance commit before its demo
 artifacts have been published. If preparation reports `artifacts not yet
 available`, select the published release tag used above. Your previous prepared

@@ -1,0 +1,611 @@
+#[allow(dead_code)]
+#[path = "../../kernel/tests/profile_support/mod.rs"]
+mod support;
+use ed25519_dalek::Signer;
+use fastgentic_kernel::{
+    FileGrant, Kernel, Limits, ProviderTransport,
+    artifact::{Manifest, SignedRelease, TrustRoot, digest},
+    contracts::{ABI, StepResult},
+};
+use fastgentic_records::catalog::Plan;
+use serde_json::{Value, json};
+use std::{
+    env, fs,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
+use support::*;
+fn grant(plan: &Value) -> String {
+    let p: Plan = serde_json::from_value(plan.clone()).unwrap();
+    p.contract().unwrap();
+    p.grant().unwrap()
+}
+fn op(plan: &Value, operation: Value) -> Value {
+    let mut p = plan.clone();
+    p["operation"] = operation;
+    p
+}
+fn kernel7() -> Kernel {
+    let limits = Limits {
+        memory: 32 << 20,
+        fuel: 600_000_000,
+        timeout: Duration::from_secs(40),
+        ..Limits::default()
+    };
+    let mut policy =
+        fastgentic_kernel::resources::ResourcePolicy::local(limits.memory, limits.calls);
+    policy.infrastructure_routes.insert("sql".into());
+    Kernel::with_policy(
+        [(
+            "fixture".into(),
+            TrustRoot {
+                key: key().verifying_key(),
+                valid_until_unix_ms: EXP,
+                revoked: false,
+            },
+        )]
+        .into(),
+        limits,
+        policy,
+    )
+    .unwrap()
+}
+async fn provider(k: &Kernel, pg: bool, path: PathBuf, plans: &[&Value]) -> Vec<String> {
+    let name = if pg {
+        "fastgentic-postgres-provider"
+    } else {
+        "sqlite-provider"
+    };
+    let bytes = fs::read(if pg {
+        root().join("target/pr-10/postgres/fastgentic-postgres-provider.wasm")
+    } else {
+        root().join(format!("target/build7/wasm32-wasip3/release/{name}.wasm"))
+    })
+    .unwrap();
+    let mut scopes: Vec<_> = plans.iter().map(|p| grant(p)).collect();
+    scopes.push("fs:sql".into());
+    let transport = if pg {
+        let binding: Value =
+            serde_json::from_slice(&fs::read(path.join("config.json")).unwrap()).unwrap();
+        let endpoint = binding["endpoint"].as_str().unwrap().parse().unwrap();
+        scopes.push(format!("tcp:connect:{endpoint}"));
+        Some(ProviderTransport {
+            endpoint,
+            sha256: digest(&bytes),
+            capability: "sql".into(),
+            route: "sql".into(),
+            tenant: "acme".into(),
+            contract: contract("sql"),
+            required_scopes: ["fs:sql".into()].into(),
+        })
+    } else {
+        fs::create_dir_all(&path).unwrap();
+        None
+    };
+    println!("{name} {}", digest(&bytes));
+    let manifest = serde_json::to_string(&Manifest {
+        schema: 1,
+        abi: ABI.into(),
+        sha256: digest(&bytes),
+        tenant: "acme".into(),
+        capability: "sql".into(),
+        contract: contract("sql"),
+        max_grants: scopes.iter().cloned().collect(),
+        valid_until_unix_ms: EXP,
+    })
+    .unwrap();
+    let signature = hex::encode(key().sign(manifest.as_bytes()).to_bytes());
+    let release = serde_json::to_vec(&SignedRelease {
+        key_id: "fixture".into(),
+        manifest,
+        signature,
+    })
+    .unwrap();
+    k.register_with_transport(
+        "sql".into(),
+        bytes,
+        release,
+        vec![FileGrant {
+            scope: "fs:sql".into(),
+            path,
+            guest_path: if pg { "/binding" } else { "/data" }.into(),
+            read_only: pg,
+        }],
+        transport,
+    )
+    .await
+    .unwrap();
+    scopes
+}
+struct Db {
+    k: Kernel,
+    scopes: Vec<String>,
+}
+impl Db {
+    async fn send(&self, plan: &Value, args: Value) -> StepResult {
+        call(
+            &self.k,
+            "sql",
+            &self.scopes,
+            json!({"records":plan,"arguments":args}),
+        )
+        .await
+    }
+    async fn ok(&self, plan: &Value, args: Value) -> Value {
+        value(self.send(plan, args).await)
+    }
+    async fn fails(&self, plan: &Value, args: Value) {
+        let r = self.send(plan, args).await;
+        assert!(matches!(r, StepResult::Failed(_)), "{r:?}")
+    }
+}
+#[tokio::test]
+#[ignore = "requires P3 providers"]
+async fn sqlite() {
+    exercise(false).await
+}
+#[tokio::test]
+#[ignore = "requires dedicated PG7 TLS fixture and P3 providers"]
+async fn postgres() {
+    exercise(true).await
+}
+async fn exercise(pg: bool) {
+    let mut create: Value = serde_json::from_str(include_str!("records/stock.json")).unwrap();
+    let ns = format!("stock{}", std::process::id());
+    create["namespace"] = json!(ns);
+    let migrate = op(&create, json!({"op":"migrate","dry_run":false}));
+    let mut update = create.clone();
+    update["operation"]["changes"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+    let insert = update.clone();
+    update["operation"]["changes"][0]["revision"] = json!("expected");
+    let mut finalize = update.clone();
+    finalize["operation"]["changes"][0]["finalize"] = json!(true);
+    let delete = op(
+        &create,
+        json!({"op":"transaction","changes":[{"entity":"item","id":"id","revision":"expected","delete":true}]}),
+    );
+    let get = op(
+        &create,
+        json!({"op":"get","entity":"item","projection":{"sku":"sku","price":"price","revision":"revision","locked":"finalized"}}),
+    );
+    let list = op(
+        &create,
+        json!({"op":"list","entity":"item","projection":{"id":"id","code":"sku"},"filters":{"supplier":"vendor"},"search":"sku","sort":"id","descending":false,"size":1}),
+    );
+    let report = op(
+        &create,
+        json!({"op":"report","entity":"item","amount":"price","filters":{"supplier":"vendor"}}),
+    );
+    let mut v2 = migrate.clone();
+    let mut next = v2["history"][0].clone();
+    next["version"] = json!(2);
+    next["backfill"] = json!({"item":{"cost":"price"}});
+    next["entities"]["item"]["fields"]["cost"] = json!("integer");
+    v2["history"].as_array_mut().unwrap().push(next);
+    let dry = op(&v2, json!({"op":"migrate","dry_run":true}));
+    let renamed = op(
+        &v2,
+        json!({"op":"get","entity":"item","projection":{"code":"sku","cost":"cost"}}),
+    );
+    let path = if pg {
+        PathBuf::from(env::var_os("PG7").unwrap())
+    } else {
+        root().join("target").join(&ns)
+    };
+    let k = kernel7();
+    let scopes = provider(
+        &k,
+        pg,
+        path,
+        &[
+            &create, &insert, &update, &finalize, &delete, &get, &list, &report, &migrate, &v2,
+            &dry, &renamed,
+        ],
+    )
+    .await;
+    let db = Db { k, scopes };
+    println!("pg={pg} namespace={ns}");
+    assert_eq!(db.ok(&migrate, json!({})).await["version"], 1);
+    let first = json!({"request_id":"first","id":"a","supplier":"s","name":"factory","price":105,"units":1,"sku":"part1"});
+    let mut bad = first.clone();
+    bad["units"] = json!(101);
+    db.fails(&create, bad).await;
+    for _ in 0..2 {
+        assert_eq!(
+            db.ok(&create, first.clone()).await,
+            json!({"committed":true})
+        )
+    }
+    let mut row = first.clone();
+    row["price"] = json!(104);
+    db.fails(&create, row.clone()).await;
+    row.as_object_mut().unwrap().remove("name");
+    row["request_id"] = json!("add");
+    row["id"] = json!("b");
+    db.fails(&insert, row.clone()).await;
+    row["sku"] = json!("part2");
+    row["supplier"] = json!("other");
+    db.fails(&insert, row.clone()).await;
+    row["supplier"] = json!("s");
+    db.ok(&insert, row.clone()).await;
+    let query = json!({"vendor":"s","offset":0,"search":"part"});
+    assert_eq!(
+        db.ok(&list, query.clone()).await,
+        json!({"rows":[{"id":"a","code":"part1"}],"more":true})
+    );
+    assert_eq!(
+        db.ok(&list, json!({"vendor":"s","offset":1,"search":"part"}))
+            .await["rows"][0]["id"],
+        "b"
+    );
+    assert_eq!(
+        db.ok(&report, json!({"vendor":"s"})).await,
+        json!({"total":209,"count":2})
+    );
+    let args = json!({"id":"b"});
+    let body = serde_json::to_vec(&json!({"records":get,"arguments":args})).unwrap();
+    for mode in ["actor", "tenant", "grant"] {
+        let mut principal = actor("sql", &db.scopes);
+        match mode {
+            "actor" => principal.actor = "bob".into(),
+            "tenant" => principal.tenant = "other".into(),
+            _ => {
+                principal.scopes.remove(&grant(&get));
+                principal.scopes.remove(&grant(&delete));
+            }
+        }
+        let write = serde_json::to_vec(
+            &json!({"records":delete,"arguments":{"id":"b","request_id":"denied","expected":1}}),
+        )
+        .unwrap();
+        for payload in [body.clone(), write] {
+            let result =
+                db.k.invoke(
+                    principal.clone(),
+                    "sql".into(),
+                    contract("sql"),
+                    "probe".into(),
+                    payload,
+                    Default::default(),
+                )
+                .await;
+            assert!(matches!(result, StepResult::Failed(_)));
+        }
+    }
+    row["request_id"] = json!("race1");
+    row["expected"] = json!(1);
+    row["units"] = json!(0);
+    let mut other = row.clone();
+    other["request_id"] = json!("race2");
+    let (a, b) = tokio::join!(db.send(&update, row.clone()), db.send(&update, other));
+    assert_eq!(
+        [a, b]
+            .iter()
+            .filter(|r| matches!(r, StepResult::Completed(_)))
+            .count(),
+        1
+    );
+    assert_eq!(db.ok(&get, args.clone()).await["revision"], 2);
+    assert_eq!(db.ok(&dry, json!({})).await["pending"], 1);
+    db.fails(&renamed, args.clone()).await;
+    for _ in 0..2 {
+        db.ok(&v2, json!({})).await;
+    }
+    assert_eq!(
+        db.ok(&renamed, args.clone()).await,
+        json!({"code":"part2","cost":104})
+    );
+    row["request_id"] = json!("lock");
+    row["expected"] = json!(2);
+    db.ok(&finalize, row.clone()).await;
+    assert_eq!(db.ok(&get, args).await["locked"], true);
+    row["request_id"] = json!("late");
+    row["expected"] = json!(3);
+    db.fails(&update, row).await;
+    db.fails(&delete, json!({"id":"b","request_id":"drop","expected":3}))
+        .await;
+    db.ok(
+        &delete,
+        json!({"id":"a","request_id":"remove","expected":1}),
+    )
+    .await;
+    db.fails(
+        &insert,
+        json!({"id":"a","supplier":"s","sku":"reused","price":1,"units":1,"request_id":"revive"}),
+    )
+    .await;
+    let mut times = Vec::new();
+    for _ in 0..20 {
+        let start = Instant::now();
+        db.ok(&list, query.clone()).await;
+        times.push(start.elapsed());
+    }
+    times.sort();
+    println!("pg={pg} signed page p50 {:?} p95 {:?}", times[9], times[18]);
+}
+
+#[tokio::test]
+#[ignore = "requires WASI P3 registry, compiler tools and providers"]
+async fn waiting_invoice() {
+    use fastgentic_compiler::{Tools, compile};
+    use fastgentic_contracts::execution::Status;
+    use fastgentic_kernel::ExecutionStoreBinding;
+    let base = root().join(format!("target/invoice-plan-{}", std::process::id()));
+    let registry = base.join("registry");
+    fs::create_dir_all(&registry).unwrap();
+    let seed = PathBuf::from(env::var_os("REGISTRY").unwrap());
+    for file in [
+        "router.json",
+        "capability-router.wasm",
+        "sor.extension.json",
+        "flow.extension.json",
+    ] {
+        let bytes = fs::read(seed.join(file)).unwrap();
+        assert!(
+            include_str!("../../events/tests/registry.sha256")
+                .lines()
+                .any(|l| l == format!("{}  {file}", digest(&bytes)))
+        );
+        fs::write(registry.join(file), bytes).unwrap();
+    }
+    let save: Value =
+        serde_json::from_str(include_str!("../../../examples/invoice/records.json")).unwrap();
+    let grant = grant(&save);
+    let mut permissions = vec!["invoke:sql".to_owned(), "fs:sql".into(), grant.clone()];
+    let mut app: Value = serde_json::from_str(include_str!("records/intake.json")).unwrap();
+    app["capabilities"]["save"] =
+        json!({"kind":"fastgentic.sor@1","config":save,"permissions":permissions});
+    permissions.push("invoke:save".into());
+    app["capabilities"]["intake"]["permissions"] = json!(permissions);
+    for kind in ["flow", "sor"] {
+        let path = registry.join(format!("{kind}.extension.json"));
+        let mut ext: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        ext["permissions"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(grant));
+        for key in ["runtime", "lowering"] {
+            let name = ext[key]["path"].as_str().unwrap();
+            let file = registry.join(name);
+            assert!(
+                std::process::Command::new(Tools::qualified().wasm_tools)
+                    .arg("strip")
+                    .arg(
+                        root()
+                            .join("target/build7/wasm32-wasip3/release")
+                            .join(name)
+                    )
+                    .arg("-o")
+                    .arg(&file)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            ext[key]["sha256"] = json!(digest(&fs::read(file).unwrap()));
+        }
+        fs::write(path, serde_json::to_vec(&ext).unwrap()).unwrap();
+    }
+    let src = base.join("application.json");
+    fs::write(&src, serde_json::to_vec(&app).unwrap()).unwrap();
+    let product = compile(&src, &registry, &base.join("out"), &Tools::qualified())
+        .await
+        .unwrap();
+    let pin = digest(&product.component);
+    println!("invoice pin={pin}");
+    let k = kernel7();
+    let migrate = op(&save, json!({"op":"migrate","dry_run":false}));
+    let supplier = op(
+        &save,
+        json!({"op":"transaction","changes":[{"entity":"supplier","id":"id","values":{"label":"label"}}]}),
+    );
+    let mut upgrade = migrate.clone();
+    let mut next = save["history"][0].clone();
+    next["version"] = json!(2);
+    next["entities"]["invoice"]["fields"]["memo"] = json!("text");
+    upgrade["history"].as_array_mut().unwrap().push(next);
+    let get = op(
+        &upgrade,
+        json!({"op":"get","entity":"invoice","projection":{"amount":"total","memo":"memo","locked":"finalized"}}),
+    );
+    let scopes = provider(
+        &k,
+        false,
+        base.join("sql"),
+        &[&save, &supplier, &get, &migrate, &upgrade],
+    )
+    .await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    db.ok(
+        &supplier,
+        json!({"request_id":"seed","id":"vendor","label":"example"}),
+    )
+    .await;
+    let state = base.join("state");
+    fs::create_dir(&state).unwrap();
+    let grants = ["fs:execution-store".into(), "execution-store.manage".into()];
+    let binding = ExecutionStoreBinding {
+        route: "execution-store".into(),
+        contract: "fastgentic.execution-store@1".into(),
+        principal: actor("execution-store", &grants),
+    };
+    let store = fs::read(root().join("target/wasm32-wasip3/debug/sqlite-provider.wasm")).unwrap();
+    assert_eq!(
+        digest(&store),
+        "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e"
+    );
+    register_contract(
+        &db.k,
+        "execution-store",
+        binding.contract.clone(),
+        &store,
+        &grants,
+        Some(&state),
+    )
+    .await;
+    for route in ["save", "intake"] {
+        let release = product
+            .sign_entry(
+                route,
+                "fixture".into(),
+                &key(),
+                "acme".into(),
+                contract(route),
+                EXP,
+            )
+            .unwrap();
+        db.k.register(route.into(), product.component.clone(), release)
+            .await
+            .unwrap();
+    }
+    let caller = actor("intake", &permissions);
+    let input = json!({"id":"invoice","supplier":"vendor","total":12345,"request_id":"payment"})
+        .to_string();
+    db.k.start_execution(
+        &binding,
+        &caller,
+        "work".into(),
+        "intake".into(),
+        contract("intake"),
+        input,
+        "test".into(),
+    )
+    .await
+    .unwrap();
+    let step = || {
+        db.k.drive_step(
+            &binding,
+            caller.clone(),
+            "work".into(),
+            "worker".into(),
+            Default::default(),
+        )
+    };
+    let waiting = step().await.unwrap();
+    assert_eq!(waiting.status, Status::Waiting, "{waiting:?}");
+    db.ok(&upgrade, json!({})).await;
+    let mut reviewer = actor("intake", &["deliver:review".into()]);
+    reviewer.actor = "reviewer".into();
+    db.k.deliver_event(
+        &binding,
+        &reviewer,
+        "work".into(),
+        waiting.revision,
+        "review".into(),
+        "approve".into(),
+        json!({"choice":"approve"}).to_string(),
+    )
+    .await
+    .unwrap();
+    assert_eq!(step().await.unwrap().status, Status::Runnable);
+    assert_eq!(step().await.unwrap().status, Status::Runnable);
+    let done = step().await.unwrap();
+    assert_eq!(done.status, Status::Completed, "{done:?}");
+    assert_eq!(done.application_digest, pin);
+    assert_eq!(
+        db.ok(&get, json!({"id":"invoice"})).await,
+        json!({"amount":12345,"memo":"","locked":true})
+    );
+}
+
+/// Rehearse export and import on the synthetic old invoice profile only.
+/// The legacy test assigned these rows to acme/alice at invocation.
+#[tokio::test]
+#[ignore = "requires the synthetic invoice_restart_and_transactions database and P3 SQLite"]
+async fn import_previous_invoice() {
+    let source = PathBuf::from(env::var_os("LEGACY_INVOICE_TEST_DB").unwrap());
+    let before = digest(&fs::read(&source).unwrap());
+    let read = |query: &str| {
+        let output = std::process::Command::new("sqlite3")
+            .args(["-readonly", "-json"])
+            .arg(&source)
+            .arg(query)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        serde_json::from_slice::<Vec<Value>>(&output.stdout).unwrap()
+    };
+    let suppliers = read("SELECT id FROM supplier ORDER BY id");
+    let invoices = read("SELECT id,supplier,total FROM invoice ORDER BY id");
+    assert_eq!(suppliers, vec![json!({"id":"synthetic"})]);
+    assert_eq!(
+        invoices,
+        vec![json!({"id":"inv-1","supplier":"synthetic","total":21})]
+    );
+    let save: Value =
+        serde_json::from_str(include_str!("../../../examples/invoice/records.json")).unwrap();
+    let migrate = op(&save, json!({"op":"migrate","dry_run":false}));
+    let supplier = op(
+        &save,
+        json!({"op":"transaction","changes":[{"entity":"supplier","id":"id","values":{"label":"id"}}]}),
+    );
+    let export = op(
+        &save,
+        json!({"op":"list","entity":"invoice","projection":{"id":"id","supplier":"supplier","total":"total"},"sort":"id","descending":false,"size":25}),
+    );
+    let k = kernel7();
+    let dest = root().join(format!("target/import-{}", std::process::id()));
+    fs::create_dir(&dest).unwrap();
+    let scopes = provider(&k, false, dest, &[&save, &supplier, &migrate, &export]).await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    for _ in 0..2 {
+        for (plan, rows) in [(&supplier, &suppliers), (&save, &invoices)] {
+            for row in rows {
+                let mut input = row.clone();
+                input["request_id"] = json!(format!("{}-{}", grant(plan), row["id"]));
+                db.ok(plan, input).await;
+            }
+        }
+        let page = db.ok(&export, json!({"offset":0})).await;
+        assert_eq!(page, json!({"rows":invoices,"more":false}));
+    }
+    assert_eq!(digest(&fs::read(source).unwrap()), before);
+    println!(
+        "preserved legacy database {before}, two imports, one supplier and invoice, 21 minor units"
+    );
+}
+
+#[tokio::test]
+#[ignore = "requires P3 SQLite and sqlite3"]
+async fn imported_device_projection() {
+    let seed = include_str!("../../../examples/embedded-react/release/seed.sql");
+    let read_node = include_str!("../../../examples/network/read_node.sql");
+    let result = std::process::Command::new("sqlite3")
+        .args([
+            "-json",
+            ":memory:",
+            seed,
+            ".parameter init",
+            ".parameter set ?1 edge-a",
+            read_node,
+        ])
+        .output()
+        .unwrap();
+    assert!(result.status.success());
+    let old: Vec<Value> = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(
+        old,
+        vec![json!({"node":"edge-a","link":"down","engineer":"field-tech"})]
+    );
+    let get: Value =
+        serde_json::from_str(include_str!("../../../examples/network/records.json")).unwrap();
+    let migrate = op(&get, json!({"op":"migrate","dry_run":false}));
+    let import = op(
+        &get,
+        json!({"op":"transaction","changes":[{"entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}}]}),
+    );
+    let k = kernel7();
+    let dest = root().join(format!("target/device-import-{}", std::process::id()));
+    fs::create_dir(&dest).unwrap();
+    let scopes = provider(&k, false, dest, &[&import, &get, &migrate]).await;
+    let db = Db { k, scopes };
+    db.ok(&migrate, json!({})).await;
+    let mut input = old[0].clone();
+    input["request_id"] = json!("seed");
+    db.ok(&import, input).await;
+    assert_eq!(db.ok(&get, json!({"id":"edge-a"})).await, old[0]);
+}

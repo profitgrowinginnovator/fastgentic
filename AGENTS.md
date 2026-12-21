@@ -20,6 +20,24 @@ Use a persistent runtime and one logical authenticated gateway; isolate trusts/s
 
 Inventory first; prefer replacing obsolete paths to adding wrappers. For owner-approved migration scopes, delete superseded example source, launchers and packages once equivalent real behaviour, security and recovery tests pass; move reusable logic into platform only if demonstrably generic. Retain relevant tests, historical evidence, signed released artifacts and supported data migration paths. Do not keep a second active demo for sentimental compatibility. Do not delete unrelated work or production data. If a path cannot be retired safely, name its owner, reason, exit criterion and issue; do not hide it in an archive or move it to another language.
 
+## Owner approval for each PC
+
+Before implementation, describe the outcome, scope and checks in a few lines.
+For any PC that creates or changes a frontend, first build a reviewable
+prototype of the affected experience, show it to the owner and wait for
+explicit design approval before implementing it in the product. Include
+desktop and mobile states as applicable. For every other PC, request and
+receive explicit start approval after the summary. If UI work emerges later,
+pause that work for prototype approval. Record the decision and scope once.
+
+Once approved, carry that PC through implementation, testing, recovery from
+failures, independent review and corrections without requesting routine
+check-ins. Continue unaffected work when blocked. Return for a material
+decision, missing authority, a genuine blocker or required acceptance.
+Prototype approval does not replace final visual review. Report the outcome,
+evidence and remaining gaps briefly. Each subsequent PC needs its own start
+decision. Keep existing merge, release and deployment approvals separate.
+
 ## Evidence and workflow
 
 Keep worker workspaces isolated and use independent exact-head review. The

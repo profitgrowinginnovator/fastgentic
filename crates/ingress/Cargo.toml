@@ -6,6 +6,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
+fastgentic-policy = { path = "../policy" }
 bytes.workspace = true
 futures-util.workspace = true
 hex.workspace = true
@@ -16,6 +17,7 @@ serde_json.workspace = true
 sha2.workspace = true
 tempfile.workspace = true
 fastgentic-host = { path = "../host" }
+fastgentic-oidc = { path = "../oidc" }
 tokio = { workspace = true, features = ["net", "process", "signal"] }
 
 [features]

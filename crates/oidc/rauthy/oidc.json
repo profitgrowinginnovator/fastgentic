@@ -1,0 +1,16 @@
+{
+  "issuer": "https://id.example.org/auth/v1/",
+  "audience": "workspace",
+  "format": "rauthy",
+  "bindings": [
+    {
+      "client": "workspace",
+      "subject": "replace-with-stable-user-id",
+      "tenant": "team",
+      "identity": "team-reader",
+      "kind": "human",
+      "required_groups": ["reviewers"],
+      "required_roles": ["user"]
+    }
+  ]
+}

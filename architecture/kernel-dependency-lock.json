@@ -14,7 +14,7 @@
   "cobs v0.3.0",
   "const-oid v0.10.3",
   "cpufeatures v0.2.17",
-  "cpufeatures v0.3.1",
+  "cpufeatures v0.3.2",
   "cranelift-assembler-x64 v0.138.2",
   "cranelift-bforest v0.138.2",
   "cranelift-bitset v0.138.2",

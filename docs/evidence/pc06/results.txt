@@ -1,0 +1,76 @@
+running 7 tests
+test rules::tests::exact_prices ... ok
+test flow::tests::durable_calls_require_a_bounded_top_level_wait_and_valid_output_selectors ... ok
+test flow::tests::execution_actor_can_only_be_assigned_to_non_independent_work ... ok
+test rules::tests::typed_and_bounded ... ok
+test flow::tests::reject_bad_graphs_before_signing ... ok
+test flow::tests::conditional_human_task_requires_a_typed_condition_and_a_default_answer ... ok
+1000 pairs p50/p95 ns prepared (3250, 3334), prepare+evaluate (8083, 17166), checked scalar (1875, 1916)
+test rules::tests::snapshot_join_and_cost ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+running 1 test
+flow-runtime.wasm be0b82bab7ede8920e6aa31a3ef3dbd3f80605e927316d773c6e52191c9d8848
+validate-records.wasm e181c88f3bead780634d230ef30a5e2df17642c09256f6a46fde6a5b15f4c07e
+old 089976d1ff6ceeaf510711191c179ef8c7f6980fc0079daa5ddbe928d4895ee6 33.586444208s
+test signed_rules has been running for over 60 seconds
+new 9bb75ed9b493ff15eac954a4d2378af0eb19bdfc751582d2756f1c5a26f941e3 30.055426042s
+test signed_rules ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 229.12s
+
+running 1 test
+flow-runtime.wasm be0b82bab7ede8920e6aa31a3ef3dbd3f80605e927316d773c6e52191c9d8848
+validate-records.wasm e181c88f3bead780634d230ef30a5e2df17642c09256f6a46fde6a5b15f4c07e
+test signed_effects has been running for over 60 seconds
+save 5886da975b95ef50fc791a9afa6401f5591f565db780ccb83d8041b1cde00a98 24.538505125s
+schedule f0ba3c2286259c923b42ab8926901698314713aaa99bd20e67b4c45a901ba916 22.781150959s
+plan first 1:2.attempt.1|save|041669f128a4862ed8666f445526c9d7a3caf14c936c6e1a6127cf8d5be50bb3|receipt
+1:2.attempt.2|save|041669f128a4862ed8666f445526c9d7a3caf14c936c6e1a6127cf8d5be50bb3|receipt
+
+plan second 1:2.attempt.1|save|041669f128a4862ed8666f445526c9d7a3caf14c936c6e1a6127cf8d5be50bb3|receipt
+1:2.attempt.2|save|041669f128a4862ed8666f445526c9d7a3caf14c936c6e1a6127cf8d5be50bb3|receipt
+
+unresolved 1:2.attempt.1|save|f6971a55dbc39af5415cbf526a4e5e489b1974b436531bb94586fb62438cab77|unknown
+
+test signed_effects ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 127.35s
+
+✔ Follow-up bindings keep the record key fixed and the webchat reusable (768.740416ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 69
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1021.85
+    Scanning Cargo.lock for vulnerabilities (568 crate dependencies)
+Crate:     chrono
+Version:   0.4.45
+Warning:   unmaintained
+Title:     chrono is unmaintained
+Date:      2026-09-14
+ID:        RUSTSEC-2026-0543
+URL:       https://rustsec.org/advisories/RUSTSEC-2026-0543
+
+Crate:     serde
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_core
+Version:   1.0.229
+Warning:   yanked
+
+Crate:     serde_derive
+Version:   1.0.229
+Warning:   yanked
+
+warning: 4 allowed warnings found
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 134.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 166.55s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.31s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 165.43s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.46s

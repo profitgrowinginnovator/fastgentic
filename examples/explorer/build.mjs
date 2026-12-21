@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, copyFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 const sdk = createRequire(new URL("../../sdk/package.json", import.meta.url)),
   here = dirname(fileURLToPath(import.meta.url));
 export async function buildExplorer(destination) {
@@ -16,7 +16,17 @@ export async function buildExplorer(destination) {
     nodePaths: [dirname(dirname(sdk.resolve("react/package.json")))],
     define: { "process.env.NODE_ENV": '"production"' },
   });
-  copyFileSync(join(here, "index.html"), join(out, "index.html"));
+  const css = readFileSync(
+    sdk.resolve("@fastgentic/react/operations.css"),
+    "utf8",
+  );
+  writeFileSync(
+    join(out, "index.html"),
+    readFileSync(join(here, "index.html"), "utf8").replace(
+      "</head>",
+      () => "<style>" + css + "</style></head>",
+    ),
+  );
 }
 if (
   process.argv[1] &&

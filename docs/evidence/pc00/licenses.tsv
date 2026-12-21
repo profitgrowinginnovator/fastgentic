@@ -1,0 +1,1562 @@
+lock	locator	manager	name	version	declaration	source
+Cargo.lock	0	cargo	addr2line	0.26.1	Apache-2.0 OR MIT	locked crate
+Cargo.lock	1	cargo	adler2	2.0.1	0BSD OR MIT OR Apache-2.0	locked crate
+Cargo.lock	2	cargo	ahash	0.8.16	MIT OR Apache-2.0	locked crate
+Cargo.lock	3	cargo	aho-corasick	1.1.5	Unlicense OR MIT	locked crate
+Cargo.lock	4	cargo	allocator-api2	0.2.22	MIT OR Apache-2.0	locked crate
+Cargo.lock	5	cargo	android_system_properties	0.1.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	6	cargo	anstream	1.0.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	7	cargo	anstyle	1.0.14	MIT OR Apache-2.0	locked crate
+Cargo.lock	8	cargo	anstyle-parse	1.0.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	9	cargo	anstyle-query	1.1.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	10	cargo	anstyle-wincon	3.0.11	MIT OR Apache-2.0	locked crate
+Cargo.lock	11	cargo	anyhow	1.0.105	MIT OR Apache-2.0	locked crate
+Cargo.lock	12	cargo	arbitrary	1.5.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	13	cargo	arrayvec	0.7.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	14	cargo	async-trait	0.1.92	MIT OR Apache-2.0	locked crate
+Cargo.lock	15	cargo	atomic-waker	1.1.2	Apache-2.0 OR MIT	locked crate
+Cargo.lock	16	cargo	attribute-derive	0.11.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	17	cargo	attribute-derive-macro	0.11.0	MIT	locked crate
+Cargo.lock	18	cargo	autocfg	1.5.1	Apache-2.0 OR MIT	locked crate
+Cargo.lock	19	cargo	aws-lc-rs	1.20.0	ISC AND (Apache-2.0 OR ISC)	locked crate
+Cargo.lock	20	cargo	aws-lc-sys	0.48.0	ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)	locked crate
+Cargo.lock	21	cargo	base64	0.23.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	22	cargo	base64ct	1.8.3	Apache-2.0 OR MIT	locked crate
+Cargo.lock	23	cargo	bit-set	0.8.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	24	cargo	bit-vec	0.8.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	25	cargo	bitflags	2.13.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	26	cargo	block-buffer	0.10.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	27	cargo	block-buffer	0.12.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	28	cargo	borrow-or-share	0.2.4	MIT-0	locked crate
+Cargo.lock	29	cargo	bs58	0.5.1	MIT/Apache-2.0	locked crate
+Cargo.lock	30	cargo	bstr	1.14.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	31	cargo	bumpalo	3.20.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	32	cargo	bytecount	0.6.9	Apache-2.0/MIT	locked crate
+Cargo.lock	33	cargo	byteorder	1.5.0	Unlicense OR MIT	locked crate
+Cargo.lock	34	cargo	bytes	1.12.2	MIT	locked crate
+Cargo.lock	35	cargo	castaway	0.2.4	MIT	locked crate
+Cargo.lock	36	cargo	cc	1.13.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	37	cargo	cfg-if	1.0.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	38	cargo	cfg_aliases	0.2.2	MIT	locked crate
+Cargo.lock	39	cargo	chacha20	0.10.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	40	cargo	char_str	0.0.4	MIT	locked crate
+Cargo.lock	41	cargo	chrono	0.4.45	MIT OR Apache-2.0	locked crate
+Cargo.lock	42	cargo	clap	4.6.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	43	cargo	clap_builder	4.6.7	MIT OR Apache-2.0	locked crate
+Cargo.lock	44	cargo	clap_complete	4.6.11	MIT OR Apache-2.0	locked crate
+Cargo.lock	45	cargo	clap_derive	4.6.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	46	cargo	clap_lex	1.1.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	47	cargo	cmake	0.1.58	MIT OR Apache-2.0	locked crate
+Cargo.lock	48	cargo	cmov	0.5.4	Apache-2.0 OR MIT	locked crate
+Cargo.lock	49	cargo	cobs	0.3.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	50	cargo	collection_literals	1.0.3	MIT	locked crate
+Cargo.lock	51	cargo	colorchoice	1.0.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	52	cargo	combine	4.6.9	MIT	locked crate
+Cargo.lock	53	cargo	compact_str	0.10.0	MIT	locked crate
+Cargo.lock	54	cargo	const-oid	0.10.3	Apache-2.0 OR MIT	locked crate
+Cargo.lock	55	cargo	core-foundation	0.10.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	56	cargo	core-foundation-sys	0.8.7	MIT OR Apache-2.0	locked crate
+Cargo.lock	57	cargo	core_detect	1.0.0	MIT/Apache-2.0	locked crate
+Cargo.lock	58	cargo	cpp_demangle	0.5.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	59	cargo	cpufeatures	0.2.17	MIT OR Apache-2.0	locked crate
+Cargo.lock	60	cargo	cpufeatures	0.3.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	61	cargo	cranelift-assembler-x64	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	62	cargo	cranelift-assembler-x64-meta	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	63	cargo	cranelift-bforest	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	64	cargo	cranelift-bitset	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	65	cargo	cranelift-codegen	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	66	cargo	cranelift-codegen-meta	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	67	cargo	cranelift-codegen-shared	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	68	cargo	cranelift-control	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	69	cargo	cranelift-entity	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	70	cargo	cranelift-frontend	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	71	cargo	cranelift-isle	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	72	cargo	cranelift-native	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	73	cargo	cranelift-srcgen	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	74	cargo	crc32fast	1.5.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	75	cargo	crypto-common	0.1.7	MIT OR Apache-2.0	locked crate
+Cargo.lock	76	cargo	crypto-common	0.2.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	77	cargo	ctutils	0.4.9	Apache-2.0 OR MIT	locked crate
+Cargo.lock	78	cargo	curve25519-dalek	5.1.0	BSD-3-Clause	locked crate
+Cargo.lock	79	cargo	curve25519-dalek-derive	0.1.1	MIT/Apache-2.0	locked crate
+Cargo.lock	80	cargo	darling	0.24.1	MIT	locked crate
+Cargo.lock	81	cargo	darling_core	0.24.1	MIT	locked crate
+Cargo.lock	82	cargo	darling_macro	0.24.1	MIT	locked crate
+Cargo.lock	83	cargo	data-encoding	2.11.1	MIT	locked crate
+Cargo.lock	84	cargo	der	0.8.3	Apache-2.0 OR MIT	locked crate
+Cargo.lock	85	cargo	deranged	0.5.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	86	cargo	digest	0.10.7	MIT OR Apache-2.0	locked crate
+Cargo.lock	87	cargo	digest	0.11.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	88	cargo	displaydoc	0.2.7	MIT OR Apache-2.0	locked crate
+Cargo.lock	89	cargo	drop_bomb	0.1.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	90	cargo	dunce	1.0.5	CC0-1.0 OR MIT-0 OR Apache-2.0	locked crate
+Cargo.lock	91	cargo	dyn-clone	1.0.20	MIT OR Apache-2.0	locked crate
+Cargo.lock	92	cargo	ed25519	3.0.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	93	cargo	ed25519-dalek	3.0.0	BSD-3-Clause	locked crate
+Cargo.lock	94	cargo	either	1.19.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	95	cargo	email_address	0.2.10	MIT OR Apache-2.0	locked crate
+Cargo.lock	96	cargo	embedded-io	0.4.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	97	cargo	embedded-io	0.6.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	98	cargo	encoding_rs	0.8.44	(Apache-2.0 OR MIT) AND BSD-3-Clause	locked crate
+Cargo.lock	99	cargo	equivalent	1.0.3	Apache-2.0 OR MIT	locked crate
+Cargo.lock	100	cargo	errno	0.3.15	MIT OR Apache-2.0	locked crate
+Cargo.lock	101	cargo	fallible-iterator	0.2.0	MIT/Apache-2.0	locked crate
+Cargo.lock	102	cargo	fallible-iterator	0.3.0	MIT/Apache-2.0	locked crate
+Cargo.lock	103	cargo	fallible-streaming-iterator	0.1.9	MIT/Apache-2.0	locked crate
+Cargo.lock	104	cargo	fancy-regex	0.20.2	MIT	locked crate
+Cargo.lock	105	cargo	fastgentic	0.4.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	106	cargo	fastgentic-ai-capabilities	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	107	cargo	fastgentic-compiler	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	108	cargo	fastgentic-component-count-probe	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	109	cargo	fastgentic-config-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	110	cargo	fastgentic-contracts	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	111	cargo	fastgentic-distribution	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	112	cargo	fastgentic-envelope-key-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	113	cargo	fastgentic-host	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	114	cargo	fastgentic-human	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	115	cargo	fastgentic-identity-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	116	cargo	fastgentic-ingress	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	117	cargo	fastgentic-jetstream-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	118	cargo	fastgentic-kernel	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	119	cargo	fastgentic-kernel-fixture	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	120	cargo	fastgentic-local-infrastructure	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	121	cargo	fastgentic-local-values	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	122	cargo	fastgentic-lowering-fixture	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	123	cargo	fastgentic-model-adapter-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	124	cargo	fastgentic-model-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	125	cargo	fastgentic-policy-index-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	126	cargo	fastgentic-postgres-egress-probe	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	127	cargo	fastgentic-postgres-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	128	cargo	fastgentic-provider-contracts	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	129	cargo	fastgentic-records	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	130	cargo	fastgentic-release-installer	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	131	cargo	fastgentic-router	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	132	cargo	fastgentic-scale-fixture	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	133	cargo	fastgentic-sqlite-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	134	cargo	fastgentic-toy-runtime	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	135	cargo	fastgentic-value-secrets	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	136	cargo	fastgentic-vault-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	137	cargo	fastrand	2.5.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	138	cargo	fiat-crypto	0.3.0	MIT OR Apache-2.0 OR BSD-1-Clause	locked crate
+Cargo.lock	139	cargo	filetime	0.2.30	MIT/Apache-2.0	locked crate
+Cargo.lock	140	cargo	find-msvc-tools	0.1.17	MIT OR Apache-2.0	locked crate
+Cargo.lock	141	cargo	flate2	1.1.11	MIT OR Apache-2.0	locked crate
+Cargo.lock	142	cargo	fluent-uri	0.4.1	MIT	locked crate
+Cargo.lock	143	cargo	fnv	1.0.7	Apache-2.0 / MIT	locked crate
+Cargo.lock	144	cargo	foldhash	0.2.0	Zlib	locked crate
+Cargo.lock	145	cargo	form_urlencoded	1.2.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	146	cargo	fraction	0.17.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	147	cargo	futures	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	148	cargo	futures-channel	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	149	cargo	futures-core	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	150	cargo	futures-executor	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	151	cargo	futures-io	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	152	cargo	futures-macro	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	153	cargo	futures-sink	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	154	cargo	futures-task	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	155	cargo	futures-util	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	156	cargo	generic-array	0.14.7	MIT	locked crate
+Cargo.lock	157	cargo	get-size-derive2	0.11.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	158	cargo	get-size2	0.11.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	159	cargo	getrandom	0.2.17	MIT OR Apache-2.0	locked crate
+Cargo.lock	160	cargo	getrandom	0.3.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	161	cargo	getrandom	0.4.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	162	cargo	gimli	0.33.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	163	cargo	google-cloud-auth	1.19.0	Apache-2.0	locked crate
+Cargo.lock	164	cargo	google-cloud-gax	1.15.0	Apache-2.0	locked crate
+Cargo.lock	165	cargo	google-cloud-rpc	1.6.0	Apache-2.0	locked crate
+Cargo.lock	166	cargo	google-cloud-wkt	1.11.0	Apache-2.0	locked crate
+Cargo.lock	167	cargo	h2	0.4.21	MIT	locked crate
+Cargo.lock	168	cargo	hashbrown	0.12.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	169	cargo	hashbrown	0.16.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	170	cargo	hashbrown	0.17.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	171	cargo	heck	0.5.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	172	cargo	hex	0.4.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	173	cargo	hmac	0.13.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	174	cargo	http	1.6.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	175	cargo	http-body	1.1.0	MIT	locked crate
+Cargo.lock	176	cargo	http-body-util	0.1.5	MIT	locked crate
+Cargo.lock	177	cargo	httparse	1.10.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	178	cargo	httpdate	1.0.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	179	cargo	hybrid-array	0.4.15	MIT OR Apache-2.0	locked crate
+Cargo.lock	180	cargo	hyper	1.13.0	MIT	locked crate
+Cargo.lock	181	cargo	hyper-rustls	0.27.10	Apache-2.0 OR ISC OR MIT	locked crate
+Cargo.lock	182	cargo	hyper-util	0.1.21	MIT	locked crate
+Cargo.lock	183	cargo	iana-time-zone	0.1.65	MIT OR Apache-2.0	locked crate
+Cargo.lock	184	cargo	iana-time-zone-haiku	0.1.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	185	cargo	icu_collections	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	186	cargo	icu_locale_core	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	187	cargo	icu_normalizer	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	188	cargo	icu_normalizer_data	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	189	cargo	icu_properties	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	190	cargo	icu_properties_data	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	191	cargo	icu_provider	2.4.0	Unicode-3.0	locked crate
+Cargo.lock	192	cargo	id-arena	2.3.0	MIT/Apache-2.0	locked crate
+Cargo.lock	193	cargo	ident_case	1.0.1	MIT/Apache-2.0	locked crate
+Cargo.lock	194	cargo	idna	1.1.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	195	cargo	idna_adapter	1.2.2	Apache-2.0 OR MIT	locked crate
+Cargo.lock	196	cargo	indexmap	1.9.3	Apache-2.0 OR MIT	locked crate
+Cargo.lock	197	cargo	indexmap	2.14.2	Apache-2.0 OR MIT	locked crate
+Cargo.lock	198	cargo	interpolator	0.5.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	199	cargo	ipnet	2.12.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	200	cargo	is-macro	0.3.8	Apache-2.0	locked crate
+Cargo.lock	201	cargo	is_terminal_polyfill	1.70.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	202	cargo	itertools	0.14.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	203	cargo	itertools	0.15.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	204	cargo	itoa	1.0.19	MIT OR Apache-2.0	locked crate
+Cargo.lock	205	cargo	jiff	0.2.46	Unlicense OR MIT	locked crate
+Cargo.lock	206	cargo	jiff	1.0.3	Unlicense OR MIT	locked crate
+Cargo.lock	207	cargo	jiff-core	0.1.8	Unlicense OR MIT	locked crate
+Cargo.lock	208	cargo	jiff-core	1.0.2	Unlicense OR MIT	locked crate
+Cargo.lock	209	cargo	jiff-static	0.2.46	Unlicense OR MIT	locked crate
+Cargo.lock	210	cargo	jiff-static	1.0.3	Unlicense OR MIT	locked crate
+Cargo.lock	211	cargo	jiff-tzdb	0.1.10	Unlicense OR MIT	locked crate
+Cargo.lock	212	cargo	jiff-tzdb	1.0.0	Unlicense OR MIT	locked crate
+Cargo.lock	213	cargo	jiff-tzdb-platform	0.1.3	Unlicense OR MIT	locked crate
+Cargo.lock	214	cargo	jiff-tzdb-platform	1.0.0	Unlicense OR MIT	locked crate
+Cargo.lock	215	cargo	jni	0.22.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	216	cargo	jni-macros	0.22.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	217	cargo	jni-sys	0.4.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	218	cargo	jni-sys-macros	0.4.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	219	cargo	jobserver	0.1.35	MIT OR Apache-2.0	locked crate
+Cargo.lock	220	cargo	js-sys	0.3.107	MIT OR Apache-2.0	locked crate
+Cargo.lock	221	cargo	jsonschema	0.65.0	MIT	locked crate
+Cargo.lock	222	cargo	jsonschema-graph	0.65.0	MIT	locked crate
+Cargo.lock	223	cargo	jsonschema-macros	0.65.0	MIT	locked crate
+Cargo.lock	224	cargo	jsonschema-macros-core	0.65.0	MIT	locked crate
+Cargo.lock	225	cargo	jsonschema-regex	0.65.0	MIT	locked crate
+Cargo.lock	226	cargo	jsonschema-value	0.65.0	MIT	locked crate
+Cargo.lock	227	cargo	leb128fmt	0.1.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	228	cargo	libc	0.2.191	MIT OR Apache-2.0	locked crate
+Cargo.lock	229	cargo	libm	0.2.16	MIT	locked crate
+Cargo.lock	230	cargo	libsqlite3-sys	0.40.0	MIT	locked crate
+Cargo.lock	231	cargo	linux-raw-sys	0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	232	cargo	litemap	0.8.3	Unicode-3.0	locked crate
+Cargo.lock	233	cargo	lock_api	0.4.14	MIT OR Apache-2.0	locked crate
+Cargo.lock	234	cargo	log	0.4.35	MIT OR Apache-2.0	locked crate
+Cargo.lock	235	cargo	mach2	0.6.0	BSD-2-Clause OR MIT OR Apache-2.0	locked crate
+Cargo.lock	236	cargo	macro-string	0.3.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	237	cargo	manyhow	0.14.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	238	cargo	manyhow-macros	0.14.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	239	cargo	md-5	0.11.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	240	cargo	memchr	2.8.4	Unlicense OR MIT	locked crate
+Cargo.lock	241	cargo	memfd	0.6.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	242	cargo	micromap	0.3.0	MIT	locked crate
+Cargo.lock	243	cargo	miniz_oxide	0.9.1	MIT OR Zlib OR Apache-2.0	locked crate
+Cargo.lock	244	cargo	mio	1.2.5	MIT	locked crate
+Cargo.lock	245	cargo	multiversion_no_op	1.0.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	246	cargo	nix	0.31.3	MIT	locked crate
+Cargo.lock	247	cargo	num	0.4.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	248	cargo	num-bigint	0.4.8	MIT OR Apache-2.0	locked crate
+Cargo.lock	249	cargo	num-complex	0.4.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	250	cargo	num-conv	0.2.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	251	cargo	num-integer	0.1.47	MIT OR Apache-2.0	locked crate
+Cargo.lock	252	cargo	num-iter	0.1.46	MIT OR Apache-2.0	locked crate
+Cargo.lock	253	cargo	num-rational	0.4.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	254	cargo	num-traits	0.2.19	MIT OR Apache-2.0	locked crate
+Cargo.lock	255	cargo	object	0.40.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	256	cargo	once_cell	1.21.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	257	cargo	once_cell_polyfill	1.70.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	258	cargo	openssl-probe	0.2.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	259	cargo	ordermap	1.2.2	Apache-2.0 OR MIT	locked crate
+Cargo.lock	260	cargo	outref	0.5.2	MIT	locked crate
+Cargo.lock	261	cargo	p3-consumer	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	262	cargo	p3-feasibility-host	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	263	cargo	p3-producer	0.1.0	MIT	repository LICENSE, check individual manifests
+Cargo.lock	264	cargo	parking_lot	0.12.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	265	cargo	parking_lot_core	0.9.12	MIT OR Apache-2.0	locked crate
+Cargo.lock	266	cargo	pem-rfc7468	1.0.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	267	cargo	percent-encoding	2.3.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	268	cargo	phf	0.14.0	MIT	locked crate
+Cargo.lock	269	cargo	phf_codegen	0.14.0	MIT	locked crate
+Cargo.lock	270	cargo	phf_generator	0.14.0	MIT	locked crate
+Cargo.lock	271	cargo	phf_shared	0.14.0	MIT	locked crate
+Cargo.lock	272	cargo	pin-project	1.2.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	273	cargo	pin-project-internal	1.2.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	274	cargo	pin-project-lite	0.2.19	Apache-2.0 OR MIT	locked crate
+Cargo.lock	275	cargo	pkcs8	0.11.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	276	cargo	pkg-config	0.3.34	MIT OR Apache-2.0	locked crate
+Cargo.lock	277	cargo	portable-atomic	1.15.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	278	cargo	portable-atomic-util	0.2.8	Apache-2.0 OR MIT	locked crate
+Cargo.lock	279	cargo	postcard	1.2.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	280	cargo	postgres-protocol	0.6.13	MIT OR Apache-2.0	locked crate
+Cargo.lock	281	cargo	potential_utf	0.1.6	Unicode-3.0	locked crate
+Cargo.lock	282	cargo	powerfmt	0.2.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	283	cargo	prettyplease	0.3.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	284	cargo	proc-macro-crate	3.5.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	285	cargo	proc-macro-utils	0.10.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	286	cargo	proc-macro2	1.0.107	MIT OR Apache-2.0	locked crate
+Cargo.lock	287	cargo	pulley-interpreter	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	288	cargo	pulley-macros	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	289	cargo	quote	1.0.47	MIT OR Apache-2.0	locked crate
+Cargo.lock	290	cargo	quote-use	0.9.0	MIT	locked crate
+Cargo.lock	291	cargo	quote-use-macros	0.9.0	MIT	locked crate
+Cargo.lock	292	cargo	r-efi	5.3.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	locked crate
+Cargo.lock	293	cargo	r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	locked crate
+Cargo.lock	294	cargo	rand	0.10.4	MIT OR Apache-2.0	locked crate
+Cargo.lock	295	cargo	rand_core	0.10.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	296	cargo	redox_syscall	0.5.18	MIT	locked crate
+Cargo.lock	297	cargo	ref-cast	1.0.27	MIT OR Apache-2.0	locked crate
+Cargo.lock	298	cargo	ref-cast-impl	1.0.27	MIT OR Apache-2.0	locked crate
+Cargo.lock	299	cargo	referencing	0.65.0	MIT	locked crate
+Cargo.lock	300	cargo	regalloc2	0.15.4	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	301	cargo	regex	1.13.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	302	cargo	regex-automata	0.4.19	MIT OR Apache-2.0	locked crate
+Cargo.lock	303	cargo	regex-syntax	0.8.12	MIT OR Apache-2.0	locked crate
+Cargo.lock	304	cargo	reqwest	0.13.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	305	cargo	ring	0.17.14	Apache-2.0 AND ISC	locked crate
+Cargo.lock	306	cargo	ruff_python_ast	0.0.22	MIT	locked crate
+Cargo.lock	307	cargo	ruff_python_parser	0.0.22	MIT	locked crate
+Cargo.lock	308	cargo	ruff_python_trivia	0.0.22	MIT	locked crate
+Cargo.lock	309	cargo	ruff_source_file	0.0.22	MIT	locked crate
+Cargo.lock	310	cargo	ruff_text_size	0.0.22	MIT	locked crate
+Cargo.lock	311	cargo	ruff_unicode_names2	0.0.22	(MIT OR Apache-2.0) AND Unicode-DFS-2016	locked crate
+Cargo.lock	312	cargo	ruff_unicode_names2_generator	0.0.22	MIT OR Apache-2.0	locked crate
+Cargo.lock	313	cargo	rusqlite	0.43.0	MIT	locked crate
+Cargo.lock	314	cargo	rustc-demangle	0.1.28	MIT/Apache-2.0	locked crate
+Cargo.lock	315	cargo	rustc-hash	2.1.4	Apache-2.0 OR MIT	locked crate
+Cargo.lock	316	cargo	rustc_version	0.4.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	317	cargo	rustix	1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	318	cargo	rustix-linux-procfs	0.1.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	319	cargo	rustls	0.23.48	Apache-2.0 OR ISC OR MIT	locked crate
+Cargo.lock	320	cargo	rustls-native-certs	0.8.5	Apache-2.0 OR ISC OR MIT	locked crate
+Cargo.lock	321	cargo	rustls-pki-types	1.16.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	322	cargo	rustls-platform-verifier	0.7.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	323	cargo	rustls-platform-verifier-android	0.2.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	324	cargo	rustls-webpki	0.103.17	ISC	locked crate
+Cargo.lock	325	cargo	rustversion	1.0.23	MIT OR Apache-2.0	locked crate
+Cargo.lock	326	cargo	ryu	1.0.23	Apache-2.0 OR BSL-1.0	locked crate
+Cargo.lock	327	cargo	same-file	1.0.6	Unlicense/MIT	locked crate
+Cargo.lock	328	cargo	schannel	0.1.29	MIT	locked crate
+Cargo.lock	329	cargo	schemars	0.9.0	MIT	locked crate
+Cargo.lock	330	cargo	schemars	1.2.3	MIT	locked crate
+Cargo.lock	331	cargo	scopeguard	1.2.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	332	cargo	security-framework	3.7.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	333	cargo	security-framework-sys	2.17.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	334	cargo	semver	1.0.28	MIT OR Apache-2.0	locked crate
+Cargo.lock	335	cargo	serde	1.0.229	MIT OR Apache-2.0	locked crate
+Cargo.lock	336	cargo	serde_core	1.0.229	MIT OR Apache-2.0	locked crate
+Cargo.lock	337	cargo	serde_derive	1.0.229	MIT OR Apache-2.0	locked crate
+Cargo.lock	338	cargo	serde_json	1.0.157	MIT OR Apache-2.0	locked crate
+Cargo.lock	339	cargo	serde_urlencoded	0.7.1	MIT/Apache-2.0	locked crate
+Cargo.lock	340	cargo	serde_with	3.25.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	341	cargo	serde_with_macros	3.25.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	342	cargo	sha2	0.10.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	343	cargo	sha2	0.11.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	344	cargo	shlex	2.0.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	345	cargo	signal-hook-registry	1.4.8	MIT OR Apache-2.0	locked crate
+Cargo.lock	346	cargo	signature	3.0.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	347	cargo	simd-adler32	0.3.10	MIT	locked crate
+Cargo.lock	348	cargo	simd_cesu8	1.2.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	349	cargo	simdutf8	0.1.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	350	cargo	siphasher	1.0.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	351	cargo	slab	0.4.12	MIT	locked crate
+Cargo.lock	352	cargo	smallvec	1.16.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	353	cargo	socket2	0.6.5	MIT OR Apache-2.0	locked crate
+Cargo.lock	354	cargo	spki	0.8.1	Apache-2.0 OR MIT	locked crate
+Cargo.lock	355	cargo	stable_deref_trait	1.2.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	356	cargo	static_assertions	1.1.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	357	cargo	stringprep	0.1.5	MIT/Apache-2.0	locked crate
+Cargo.lock	358	cargo	strsim	0.11.1	MIT	locked crate
+Cargo.lock	359	cargo	strum	0.28.0	MIT	locked crate
+Cargo.lock	360	cargo	strum_macros	0.28.0	MIT	locked crate
+Cargo.lock	361	cargo	subtle	2.6.1	BSD-3-Clause	locked crate
+Cargo.lock	362	cargo	syn	2.0.119	MIT OR Apache-2.0	locked crate
+Cargo.lock	363	cargo	syn	3.0.10	MIT OR Apache-2.0	locked crate
+Cargo.lock	364	cargo	sync_wrapper	1.0.2	Apache-2.0	locked crate
+Cargo.lock	365	cargo	synstructure	0.14.0	MIT	locked crate
+Cargo.lock	366	cargo	tar	0.4.46	MIT OR Apache-2.0	locked crate
+Cargo.lock	367	cargo	target-lexicon	0.13.6	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	368	cargo	tempfile	3.27.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	369	cargo	termcolor	1.4.1	Unlicense OR MIT	locked crate
+Cargo.lock	370	cargo	thin-vec	0.2.21	MIT OR Apache-2.0	locked crate
+Cargo.lock	371	cargo	thiserror	2.0.21	MIT OR Apache-2.0	locked crate
+Cargo.lock	372	cargo	thiserror-impl	2.0.21	MIT OR Apache-2.0	locked crate
+Cargo.lock	373	cargo	time	0.3.55	MIT OR Apache-2.0	locked crate
+Cargo.lock	374	cargo	time-core	0.1.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	375	cargo	time-macros	0.2.32	MIT OR Apache-2.0	locked crate
+Cargo.lock	376	cargo	tinystr	0.8.5	Unicode-3.0	locked crate
+Cargo.lock	377	cargo	tinyvec	1.13.3	Zlib OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	378	cargo	tokio	1.54.1	MIT	locked crate
+Cargo.lock	379	cargo	tokio-macros	2.7.2	MIT	locked crate
+Cargo.lock	380	cargo	tokio-rustls	0.26.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	381	cargo	tokio-stream	0.1.19	MIT	locked crate
+Cargo.lock	382	cargo	tokio-util	0.7.20	MIT	locked crate
+Cargo.lock	383	cargo	toml_datetime	1.1.3+spec-1.1.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	384	cargo	toml_edit	0.25.21+spec-1.1.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	385	cargo	toml_parser	1.1.7+spec-1.1.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	386	cargo	tower	0.5.3	MIT	locked crate
+Cargo.lock	387	cargo	tower-http	0.6.11	MIT	locked crate
+Cargo.lock	388	cargo	tower-layer	0.3.3	MIT	locked crate
+Cargo.lock	389	cargo	tower-service	0.3.3	MIT	locked crate
+Cargo.lock	390	cargo	tracing	0.1.44	MIT	locked crate
+Cargo.lock	391	cargo	tracing-attributes	0.1.31	MIT	locked crate
+Cargo.lock	392	cargo	tracing-core	0.1.36	MIT	locked crate
+Cargo.lock	393	cargo	try-lock	0.2.5	MIT	locked crate
+Cargo.lock	394	cargo	typed-path	0.13.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	395	cargo	typenum	1.20.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	396	cargo	unicode-bidi	0.3.18	MIT OR Apache-2.0	locked crate
+Cargo.lock	397	cargo	unicode-general-category	1.1.0	Apache-2.0	locked crate
+Cargo.lock	398	cargo	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+Cargo.lock	399	cargo	unicode-normalization	0.1.26	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+Cargo.lock	400	cargo	unicode-properties	0.1.5	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+Cargo.lock	401	cargo	untrusted	0.9.0	ISC	locked crate
+Cargo.lock	402	cargo	url	2.5.9	MIT OR Apache-2.0	locked crate
+Cargo.lock	403	cargo	utf8_iter	1.1.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	404	cargo	utf8parse	0.2.2	Apache-2.0 OR MIT	locked crate
+Cargo.lock	405	cargo	utf_types	1.0.0	Apache-2.0 OR MIT	locked crate
+Cargo.lock	406	cargo	uuid-simd	0.8.0	MIT	locked crate
+Cargo.lock	407	cargo	vcpkg	0.2.15	MIT/Apache-2.0	locked crate
+Cargo.lock	408	cargo	version_check	0.9.5	MIT/Apache-2.0	locked crate
+Cargo.lock	409	cargo	vsimd	0.8.0	MIT	locked crate
+Cargo.lock	410	cargo	walkdir	2.5.1	Unlicense/MIT	locked crate
+Cargo.lock	411	cargo	want	0.3.2	MIT	locked crate
+Cargo.lock	412	cargo	wasi	0.11.1+wasi-snapshot-preview1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	413	cargo	wasip2	1.0.4+wasi-0.2.12	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	414	cargo	wasip3	0.11.0+wasi-0.3.2	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	415	cargo	wasm-bindgen	0.2.130	MIT OR Apache-2.0	locked crate
+Cargo.lock	416	cargo	wasm-bindgen-futures	0.4.80	MIT OR Apache-2.0	locked crate
+Cargo.lock	417	cargo	wasm-bindgen-macro	0.2.130	MIT OR Apache-2.0	locked crate
+Cargo.lock	418	cargo	wasm-bindgen-macro-support	0.2.130	MIT OR Apache-2.0	locked crate
+Cargo.lock	419	cargo	wasm-bindgen-shared	0.2.130	MIT OR Apache-2.0	locked crate
+Cargo.lock	420	cargo	wasm-encoder	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	421	cargo	wasm-encoder	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	422	cargo	wasm-metadata	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	423	cargo	wasm-metadata	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	424	cargo	wasmparser	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	425	cargo	wasmparser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	426	cargo	wasmprinter	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	427	cargo	wasmtime	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	428	cargo	wasmtime-environ	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	429	cargo	wasmtime-internal-component-macro	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	430	cargo	wasmtime-internal-component-util	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	431	cargo	wasmtime-internal-core	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	432	cargo	wasmtime-internal-cranelift	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	433	cargo	wasmtime-internal-fiber	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	434	cargo	wasmtime-internal-jit-debug	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	435	cargo	wasmtime-internal-jit-icache-coherence	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	436	cargo	wasmtime-internal-unwinder	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	437	cargo	wasmtime-internal-versioned-export-macros	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	438	cargo	wasmtime-internal-wit-bindgen	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	439	cargo	wasmtime-wasi	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	440	cargo	wasmtime-wasi-http	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	441	cargo	wasmtime-wasi-io	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+Cargo.lock	442	cargo	web-sys	0.3.107	MIT OR Apache-2.0	locked crate
+Cargo.lock	443	cargo	webpki-root-certs	1.0.12	CDLA-Permissive-2.0	locked crate
+Cargo.lock	444	cargo	webpki-roots	1.0.12	CDLA-Permissive-2.0	locked crate
+Cargo.lock	445	cargo	winapi-util	0.1.11	Unlicense OR MIT	locked crate
+Cargo.lock	446	cargo	windows-core	0.62.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	447	cargo	windows-implement	0.60.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	448	cargo	windows-interface	0.59.3	MIT OR Apache-2.0	locked crate
+Cargo.lock	449	cargo	windows-link	0.2.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	450	cargo	windows-result	0.4.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	451	cargo	windows-strings	0.5.1	MIT OR Apache-2.0	locked crate
+Cargo.lock	452	cargo	windows-sys	0.52.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	453	cargo	windows-sys	0.61.2	MIT OR Apache-2.0	locked crate
+Cargo.lock	454	cargo	windows-targets	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	455	cargo	windows_aarch64_gnullvm	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	456	cargo	windows_aarch64_msvc	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	457	cargo	windows_i686_gnu	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	458	cargo	windows_i686_gnullvm	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	459	cargo	windows_i686_msvc	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	460	cargo	windows_x86_64_gnu	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	461	cargo	windows_x86_64_gnullvm	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	462	cargo	windows_x86_64_msvc	0.52.6	MIT OR Apache-2.0	locked crate
+Cargo.lock	463	cargo	winnow	1.0.5	MIT	locked crate
+Cargo.lock	464	cargo	wit-bindgen	0.57.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	465	cargo	wit-bindgen	0.64.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	466	cargo	wit-bindgen-core	0.64.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	467	cargo	wit-bindgen-rust	0.64.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	468	cargo	wit-bindgen-rust-macro	0.64.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	469	cargo	wit-component	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	470	cargo	wit-component	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	471	cargo	wit-parser	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	472	cargo	wit-parser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	473	cargo	writeable	0.6.4	Unicode-3.0	locked crate
+Cargo.lock	474	cargo	xattr	1.7.0	MIT OR Apache-2.0	locked crate
+Cargo.lock	475	cargo	yoke	0.8.4	Unicode-3.0	locked crate
+Cargo.lock	476	cargo	yoke-derive	0.8.4	Unicode-3.0	locked crate
+Cargo.lock	477	cargo	zerocopy	0.8.66	BSD-2-Clause OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	478	cargo	zerocopy-derive	0.8.66	BSD-2-Clause OR Apache-2.0 OR MIT	locked crate
+Cargo.lock	479	cargo	zerofrom	0.1.8	Unicode-3.0	locked crate
+Cargo.lock	480	cargo	zerofrom-derive	0.1.8	Unicode-3.0	locked crate
+Cargo.lock	481	cargo	zeroize	1.9.2	Apache-2.0 OR MIT	locked crate
+Cargo.lock	482	cargo	zerotrie	0.2.5	Unicode-3.0	locked crate
+Cargo.lock	483	cargo	zerovec	0.11.9	Unicode-3.0	locked crate
+Cargo.lock	484	cargo	zerovec-derive	0.11.7	Unicode-3.0	locked crate
+Cargo.lock	485	cargo	zip	9.1.2	MIT	locked crate
+Cargo.lock	486	cargo	zlib-rs	0.6.9	Zlib	locked crate
+Cargo.lock	487	cargo	zmij	1.0.23	MIT	locked crate
+components/providers/attestation/Cargo.lock	0	cargo	anyhow	1.0.105	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	1	cargo	bitflags	2.13.2	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	2	cargo	block-buffer	0.12.2	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	3	cargo	cfg-if	1.0.5	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	4	cargo	const-oid	0.10.3	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	5	cargo	cpufeatures	0.3.2	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	6	cargo	crypto-common	0.2.2	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	7	cargo	curve25519-dalek	5.1.0	BSD-3-Clause	locked crate
+components/providers/attestation/Cargo.lock	8	cargo	curve25519-dalek-derive	0.1.1	MIT/Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	9	cargo	der	0.8.3	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	10	cargo	digest	0.11.3	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	11	cargo	ed25519	3.0.0	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	12	cargo	ed25519-dalek	3.0.0	BSD-3-Clause	locked crate
+components/providers/attestation/Cargo.lock	13	cargo	equivalent	1.0.3	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	14	cargo	fastgentic-attestation-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+components/providers/attestation/Cargo.lock	15	cargo	fiat-crypto	0.3.0	MIT OR Apache-2.0 OR BSD-1-Clause	locked crate
+components/providers/attestation/Cargo.lock	16	cargo	foldhash	0.2.0	Zlib	locked crate
+components/providers/attestation/Cargo.lock	17	cargo	hashbrown	0.17.2	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	18	cargo	heck	0.5.0	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	19	cargo	hex	0.4.3	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	20	cargo	hybrid-array	0.4.16	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	21	cargo	id-arena	2.3.0	MIT/Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	22	cargo	indexmap	2.15.0	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	23	cargo	itoa	1.0.19	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	24	cargo	leb128fmt	0.1.0	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	25	cargo	libc	0.2.191	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	26	cargo	log	0.4.35	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	27	cargo	macro-string	0.3.0	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	28	cargo	memchr	2.8.4	Unlicense OR MIT	locked crate
+components/providers/attestation/Cargo.lock	29	cargo	pkcs8	0.11.0	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	30	cargo	prettyplease	0.3.0	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	31	cargo	proc-macro2	1.0.107	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	32	cargo	quote	1.0.47	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	33	cargo	rustc_version	0.4.1	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	34	cargo	semver	1.0.28	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	35	cargo	serde	1.0.230	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	36	cargo	serde_core	1.0.230	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	37	cargo	serde_derive	1.0.230	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	38	cargo	serde_json	1.0.157	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	39	cargo	sha2	0.11.3	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	40	cargo	signature	3.0.0	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	41	cargo	spki	0.8.1	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	42	cargo	subtle	2.6.1	BSD-3-Clause	locked crate
+components/providers/attestation/Cargo.lock	43	cargo	syn	2.0.119	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	44	cargo	syn	3.0.10	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	45	cargo	typenum	1.20.1	MIT OR Apache-2.0	locked crate
+components/providers/attestation/Cargo.lock	46	cargo	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+components/providers/attestation/Cargo.lock	47	cargo	wasm-encoder	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	48	cargo	wasm-metadata	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	49	cargo	wasmparser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	50	cargo	wit-bindgen	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	51	cargo	wit-bindgen-core	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	52	cargo	wit-bindgen-rust	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	53	cargo	wit-bindgen-rust-macro	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	54	cargo	wit-component	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	55	cargo	wit-parser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	56	cargo	zeroize	1.9.2	Apache-2.0 OR MIT	locked crate
+components/providers/attestation/Cargo.lock	57	cargo	zmij	1.0.23	MIT	locked crate
+components/providers/pmd/Cargo.lock	0	cargo	anyhow	1.0.105	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	1	cargo	base64	0.23.1	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	2	cargo	bitflags	2.13.2	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	3	cargo	block-buffer	0.12.2	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	4	cargo	bytemuck	1.25.2	Zlib OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	5	cargo	bytemuck_derive	1.12.1	Zlib OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	6	cargo	cfg-if	1.0.5	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	7	cargo	const-oid	0.10.3	Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	8	cargo	cpufeatures	0.3.2	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	9	cargo	crypto-common	0.2.2	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	10	cargo	digest	0.11.3	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	11	cargo	equivalent	1.0.3	Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	12	cargo	fastgentic-pmd-provider	0.1.0	MIT	repository LICENSE, check individual manifests
+components/providers/pmd/Cargo.lock	13	cargo	foldhash	0.2.0	Zlib	locked crate
+components/providers/pmd/Cargo.lock	14	cargo	font-types	0.12.7	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	15	cargo	harfrust	0.16.2	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	16	cargo	hashbrown	0.17.2	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	17	cargo	heck	0.5.0	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	18	cargo	hex	0.4.3	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	19	cargo	hybrid-array	0.4.16	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	20	cargo	id-arena	2.3.0	MIT/Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	21	cargo	indexmap	2.15.0	Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	22	cargo	itoa	1.0.19	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	23	cargo	leb128fmt	0.1.0	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	24	cargo	libc	0.2.191	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	25	cargo	log	0.4.35	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	26	cargo	macro-string	0.3.0	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	27	cargo	memchr	2.8.4	Unlicense OR MIT	locked crate
+components/providers/pmd/Cargo.lock	28	cargo	once_cell	1.21.4	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	29	cargo	pmd-layout	0.1.0	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	30	cargo	pmd-parser	0.1.0	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	31	cargo	pmd-style	0.1.0	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	32	cargo	prettyplease	0.3.0	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	33	cargo	proc-macro2	1.0.107	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	34	cargo	quote	1.0.47	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	35	cargo	read-fonts	0.47.0	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	36	cargo	semver	1.0.28	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	37	cargo	serde	1.0.230	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	38	cargo	serde_core	1.0.230	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	39	cargo	serde_derive	1.0.230	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	40	cargo	serde_json	1.0.157	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	41	cargo	sha2	0.11.3	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	42	cargo	smallvec	1.16.6	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	43	cargo	stable_deref_trait	1.2.1	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	44	cargo	syn	3.0.10	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	45	cargo	synstructure	0.14.0	MIT	locked crate
+components/providers/pmd/Cargo.lock	46	cargo	typenum	1.20.1	MIT OR Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	47	cargo	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+components/providers/pmd/Cargo.lock	48	cargo	unicode-linebreak	0.1.5	Apache-2.0	locked crate
+components/providers/pmd/Cargo.lock	49	cargo	unicode-script	0.5.9	REVIEW	uncached or git
+components/providers/pmd/Cargo.lock	50	cargo	wasm-encoder	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	51	cargo	wasm-metadata	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	52	cargo	wasmparser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	53	cargo	wit-bindgen	0.64.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	54	cargo	wit-bindgen-core	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	55	cargo	wit-bindgen-rust	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	56	cargo	wit-bindgen-rust-macro	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	57	cargo	wit-component	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	58	cargo	wit-parser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+components/providers/pmd/Cargo.lock	59	cargo	yoke	0.8.4	Unicode-3.0	locked crate
+components/providers/pmd/Cargo.lock	60	cargo	yoke-derive	0.8.4	Unicode-3.0	locked crate
+components/providers/pmd/Cargo.lock	61	cargo	zerofrom	0.1.8	Unicode-3.0	locked crate
+components/providers/pmd/Cargo.lock	62	cargo	zerofrom-derive	0.1.8	Unicode-3.0	locked crate
+components/providers/pmd/Cargo.lock	63	cargo	zmij	1.0.23	MIT	locked crate
+examples/federation/package-lock.json		npm	fastgentic-federation-qualification		REVIEW	npm lock
+examples/federation/package-lock.json	node_modules/@a2a-js/sdk	npm	@a2a-js/sdk	1.3.0	Apache-2.0	npm lock
+examples/federation/package-lock.json	node_modules/@hono/node-server	npm	@hono/node-server	2.1.11	MIT	npm lock
+examples/federation/package-lock.json	node_modules/@modelcontextprotocol/ext-apps	npm	@modelcontextprotocol/ext-apps	1.7.5	MIT	npm lock
+examples/federation/package-lock.json	node_modules/@modelcontextprotocol/sdk	npm	@modelcontextprotocol/sdk	1.32.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/@standard-schema/spec	npm	@standard-schema/spec	1.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/accepts	npm	accepts	2.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/ajv	npm	ajv	8.20.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/ajv-formats	npm	ajv-formats	3.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/body-parser	npm	body-parser	2.4.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/body-parser/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/bytes	npm	bytes	3.1.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/call-bind-apply-helpers	npm	call-bind-apply-helpers	1.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/call-bound	npm	call-bound	1.0.4	MIT	npm lock
+examples/federation/package-lock.json	node_modules/content-disposition	npm	content-disposition	2.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/content-type	npm	content-type	1.0.5	MIT	npm lock
+examples/federation/package-lock.json	node_modules/cookie	npm	cookie	0.7.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/cookie-signature	npm	cookie-signature	1.2.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/cors	npm	cors	2.8.6	MIT	npm lock
+examples/federation/package-lock.json	node_modules/cross-spawn	npm	cross-spawn	7.1.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/debug	npm	debug	4.4.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/depd	npm	depd	2.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/dunder-proto	npm	dunder-proto	1.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/ee-first	npm	ee-first	1.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/encodeurl	npm	encodeurl	2.0.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/es-define-property	npm	es-define-property	1.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/es-errors	npm	es-errors	1.3.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/es-object-atoms	npm	es-object-atoms	1.1.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/escape-html	npm	escape-html	1.0.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/etag	npm	etag	1.8.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/eventsource	npm	eventsource	3.0.7	MIT	npm lock
+examples/federation/package-lock.json	node_modules/eventsource-parser	npm	eventsource-parser	3.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/express	npm	express	5.3.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/express-rate-limit	npm	express-rate-limit	8.7.6	MIT	npm lock
+examples/federation/package-lock.json	node_modules/express/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/fast-deep-equal	npm	fast-deep-equal	3.1.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/fast-uri	npm	fast-uri	3.1.9	BSD-3-Clause	npm lock
+examples/federation/package-lock.json	node_modules/finalhandler	npm	finalhandler	2.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/forwarded	npm	forwarded	0.2.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/fresh	npm	fresh	2.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/function-bind	npm	function-bind	1.1.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/get-intrinsic	npm	get-intrinsic	1.3.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/get-proto	npm	get-proto	1.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/gopd	npm	gopd	1.2.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/has-symbols	npm	has-symbols	1.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/hasown	npm	hasown	2.0.4	MIT	npm lock
+examples/federation/package-lock.json	node_modules/hono	npm	hono	4.13.24	MIT	npm lock
+examples/federation/package-lock.json	node_modules/http-errors	npm	http-errors	2.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/iconv-lite	npm	iconv-lite	0.7.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/inherits	npm	inherits	2.0.4	ISC	npm lock
+examples/federation/package-lock.json	node_modules/ip-address	npm	ip-address	10.7.7	MIT	npm lock
+examples/federation/package-lock.json	node_modules/ipaddr.js	npm	ipaddr.js	1.9.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/is-promise	npm	is-promise	4.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/isexe	npm	isexe	2.0.0	ISC	npm lock
+examples/federation/package-lock.json	node_modules/jose	npm	jose	6.3.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/json-schema-traverse	npm	json-schema-traverse	1.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/json-schema-typed	npm	json-schema-typed	8.0.2	BSD-2-Clause	npm lock
+examples/federation/package-lock.json	node_modules/math-intrinsics	npm	math-intrinsics	1.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/media-typer	npm	media-typer	1.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/merge-descriptors	npm	merge-descriptors	2.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/mime-db	npm	mime-db	1.54.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/mime-types	npm	mime-types	3.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/ms	npm	ms	2.1.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/negotiator	npm	negotiator	1.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/negotiator/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/object-assign	npm	object-assign	4.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/object-inspect	npm	object-inspect	1.14.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/on-finished	npm	on-finished	2.4.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/once	npm	once	1.4.0	ISC	npm lock
+examples/federation/package-lock.json	node_modules/parseurl	npm	parseurl	1.3.3	MIT	npm lock
+examples/federation/package-lock.json	node_modules/path-key	npm	path-key	3.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/path-to-regexp	npm	path-to-regexp	8.4.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/pkce-challenge	npm	pkce-challenge	5.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/proxy-addr	npm	proxy-addr	2.0.8	MIT	npm lock
+examples/federation/package-lock.json	node_modules/qs	npm	qs	6.17.2	BSD-3-Clause	npm lock
+examples/federation/package-lock.json	node_modules/range-parser	npm	range-parser	1.3.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/raw-body	npm	raw-body	3.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/require-from-string	npm	require-from-string	2.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/router	npm	router	2.3.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/safer-buffer	npm	safer-buffer	2.1.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/send	npm	send	1.2.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/serve-static	npm	serve-static	2.2.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/setprototypeof	npm	setprototypeof	1.2.0	ISC	npm lock
+examples/federation/package-lock.json	node_modules/shebang-command	npm	shebang-command	2.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/shebang-regex	npm	shebang-regex	3.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/side-channel	npm	side-channel	1.1.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/side-channel-list	npm	side-channel-list	1.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/side-channel-map	npm	side-channel-map	1.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/side-channel-weakmap	npm	side-channel-weakmap	1.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/statuses	npm	statuses	2.0.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/toidentifier	npm	toidentifier	1.0.1	MIT	npm lock
+examples/federation/package-lock.json	node_modules/type-is	npm	type-is	2.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/type-is/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/unpipe	npm	unpipe	1.0.0	MIT	npm lock
+examples/federation/package-lock.json	node_modules/vary	npm	vary	1.1.2	MIT	npm lock
+examples/federation/package-lock.json	node_modules/which	npm	which	2.0.2	ISC	npm lock
+examples/federation/package-lock.json	node_modules/wrappy	npm	wrappy	1.0.2	ISC	npm lock
+examples/federation/package-lock.json	node_modules/zod	npm	zod	4.6.7	MIT	npm lock
+examples/federation/package-lock.json	node_modules/zod-to-json-schema	npm	zod-to-json-schema	3.25.2	ISC	npm lock
+examples/travel/mcp/package-lock.json		npm	fastgentic-travel-supplier		REVIEW	npm lock
+examples/travel/mcp/package-lock.json	node_modules/@hono/node-server	npm	@hono/node-server	2.1.11	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/@modelcontextprotocol/sdk	npm	@modelcontextprotocol/sdk	1.32.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/accepts	npm	accepts	2.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/ajv	npm	ajv	8.20.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/ajv-formats	npm	ajv-formats	3.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/body-parser	npm	body-parser	2.4.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/body-parser/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/bytes	npm	bytes	3.1.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/call-bind-apply-helpers	npm	call-bind-apply-helpers	1.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/call-bound	npm	call-bound	1.0.4	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/content-disposition	npm	content-disposition	2.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/content-type	npm	content-type	1.0.5	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/cookie	npm	cookie	0.7.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/cookie-signature	npm	cookie-signature	1.2.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/cors	npm	cors	2.8.6	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/cross-spawn	npm	cross-spawn	7.1.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/debug	npm	debug	4.4.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/depd	npm	depd	2.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/dunder-proto	npm	dunder-proto	1.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/ee-first	npm	ee-first	1.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/encodeurl	npm	encodeurl	2.0.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/es-define-property	npm	es-define-property	1.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/es-errors	npm	es-errors	1.3.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/es-object-atoms	npm	es-object-atoms	1.1.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/escape-html	npm	escape-html	1.0.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/etag	npm	etag	1.8.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/eventsource	npm	eventsource	3.0.7	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/eventsource-parser	npm	eventsource-parser	3.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/express	npm	express	5.3.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/express-rate-limit	npm	express-rate-limit	8.7.5	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/express/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/fast-deep-equal	npm	fast-deep-equal	3.1.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/fast-uri	npm	fast-uri	3.1.9	BSD-3-Clause	npm lock
+examples/travel/mcp/package-lock.json	node_modules/finalhandler	npm	finalhandler	2.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/forwarded	npm	forwarded	0.2.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/fresh	npm	fresh	2.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/function-bind	npm	function-bind	1.1.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/get-intrinsic	npm	get-intrinsic	1.3.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/get-proto	npm	get-proto	1.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/gopd	npm	gopd	1.2.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/has-symbols	npm	has-symbols	1.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/hasown	npm	hasown	2.0.4	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/hono	npm	hono	4.13.24	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/http-errors	npm	http-errors	2.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/iconv-lite	npm	iconv-lite	0.7.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/inherits	npm	inherits	2.0.4	ISC	npm lock
+examples/travel/mcp/package-lock.json	node_modules/ip-address	npm	ip-address	10.7.7	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/ipaddr.js	npm	ipaddr.js	1.9.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/is-promise	npm	is-promise	4.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/isexe	npm	isexe	2.0.0	ISC	npm lock
+examples/travel/mcp/package-lock.json	node_modules/jose	npm	jose	6.3.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/json-schema-traverse	npm	json-schema-traverse	1.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/json-schema-typed	npm	json-schema-typed	8.0.2	BSD-2-Clause	npm lock
+examples/travel/mcp/package-lock.json	node_modules/math-intrinsics	npm	math-intrinsics	1.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/media-typer	npm	media-typer	1.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/merge-descriptors	npm	merge-descriptors	2.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/mime-db	npm	mime-db	1.54.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/mime-types	npm	mime-types	3.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/ms	npm	ms	2.1.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/negotiator	npm	negotiator	1.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/negotiator/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/object-assign	npm	object-assign	4.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/object-inspect	npm	object-inspect	1.14.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/on-finished	npm	on-finished	2.4.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/once	npm	once	1.4.0	ISC	npm lock
+examples/travel/mcp/package-lock.json	node_modules/parseurl	npm	parseurl	1.3.3	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/path-key	npm	path-key	3.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/path-to-regexp	npm	path-to-regexp	8.4.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/pkce-challenge	npm	pkce-challenge	5.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/proxy-addr	npm	proxy-addr	2.0.8	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/qs	npm	qs	6.17.1	BSD-3-Clause	npm lock
+examples/travel/mcp/package-lock.json	node_modules/range-parser	npm	range-parser	1.3.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/raw-body	npm	raw-body	3.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/require-from-string	npm	require-from-string	2.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/router	npm	router	2.3.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/safer-buffer	npm	safer-buffer	2.1.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/send	npm	send	1.2.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/serve-static	npm	serve-static	2.2.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/setprototypeof	npm	setprototypeof	1.2.0	ISC	npm lock
+examples/travel/mcp/package-lock.json	node_modules/shebang-command	npm	shebang-command	2.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/shebang-regex	npm	shebang-regex	3.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/side-channel	npm	side-channel	1.1.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/side-channel-list	npm	side-channel-list	1.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/side-channel-map	npm	side-channel-map	1.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/side-channel-weakmap	npm	side-channel-weakmap	1.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/statuses	npm	statuses	2.0.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/toidentifier	npm	toidentifier	1.0.1	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/type-is	npm	type-is	2.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/type-is/node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/unpipe	npm	unpipe	1.0.0	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/vary	npm	vary	1.1.2	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/which	npm	which	2.0.2	ISC	npm lock
+examples/travel/mcp/package-lock.json	node_modules/wrappy	npm	wrappy	1.0.2	ISC	npm lock
+examples/travel/mcp/package-lock.json	node_modules/zod	npm	zod	4.6.7	MIT	npm lock
+examples/travel/mcp/package-lock.json	node_modules/zod-to-json-schema	npm	zod-to-json-schema	3.25.2	ISC	npm lock
+scripts/inventory/Cargo.lock	0	cargo	equivalent	1.0.3	Apache-2.0 OR MIT	locked crate
+scripts/inventory/Cargo.lock	1	cargo	fastgentic-inventory	0.1.0	MIT	repository LICENSE, check individual manifests
+scripts/inventory/Cargo.lock	2	cargo	hashbrown	0.17.2	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	3	cargo	indexmap	2.15.0	Apache-2.0 OR MIT	locked crate
+scripts/inventory/Cargo.lock	4	cargo	itoa	1.0.19	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	5	cargo	memchr	2.8.4	Unlicense OR MIT	locked crate
+scripts/inventory/Cargo.lock	6	cargo	proc-macro2	1.0.107	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	7	cargo	quote	1.0.47	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	8	cargo	serde	1.0.230	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	9	cargo	serde_core	1.0.230	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	10	cargo	serde_derive	1.0.230	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	11	cargo	serde_json	1.0.157	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	12	cargo	syn	3.0.10	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	13	cargo	toml_datetime	1.1.3+spec-1.1.0	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	14	cargo	toml_edit	0.25.21+spec-1.1.0	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	15	cargo	toml_parser	1.1.7+spec-1.1.0	MIT OR Apache-2.0	locked crate
+scripts/inventory/Cargo.lock	16	cargo	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+scripts/inventory/Cargo.lock	17	cargo	winnow	1.0.5	MIT	locked crate
+scripts/inventory/Cargo.lock	18	cargo	zmij	1.0.23	MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	0	cargo	bitflags	2.13.2	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	1	cargo	block-buffer	0.10.4	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	2	cargo	cfg-if	1.0.5	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	3	cargo	cfg_aliases	0.2.2	MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	4	cargo	cpufeatures	0.2.17	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	5	cargo	crypto-common	0.1.7	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	6	cargo	digest	0.10.7	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	7	cargo	errno	0.3.15	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	8	cargo	fastgentic-symphony-admission	0.1.0	MIT	repository LICENSE, check individual manifests
+scripts/orchestration/admission/Cargo.lock	9	cargo	fastrand	2.5.0	Apache-2.0 OR MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	10	cargo	generic-array	0.14.7	MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	11	cargo	getrandom	0.4.4	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	12	cargo	itoa	1.0.19	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	13	cargo	libc	0.2.191	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	14	cargo	linux-raw-sys	0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	15	cargo	memchr	2.8.4	Unlicense OR MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	16	cargo	nix	0.32.0	MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	17	cargo	once_cell	1.21.4	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	18	cargo	proc-macro2	1.0.107	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	19	cargo	quote	1.0.47	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	20	cargo	r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	locked crate
+scripts/orchestration/admission/Cargo.lock	21	cargo	rustix	1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+scripts/orchestration/admission/Cargo.lock	22	cargo	serde	1.0.230	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	23	cargo	serde_core	1.0.230	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	24	cargo	serde_derive	1.0.230	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	25	cargo	serde_json	1.0.157	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	26	cargo	sha2	0.10.9	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	27	cargo	syn	3.0.10	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	28	cargo	tempfile	3.27.0	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	29	cargo	typenum	1.20.1	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	30	cargo	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+scripts/orchestration/admission/Cargo.lock	31	cargo	version_check	0.9.5	MIT/Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	32	cargo	windows-link	0.2.1	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	33	cargo	windows-sys	0.61.2	MIT OR Apache-2.0	locked crate
+scripts/orchestration/admission/Cargo.lock	34	cargo	zmij	1.0.23	MIT	locked crate
+sdk/package-lock.json		npm	fastgentic-sdk-workspace		MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/code-frame	npm	@babel/code-frame	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/compat-data	npm	@babel/compat-data	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/core	npm	@babel/core	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/core/node_modules/semver	npm	semver	6.3.2	ISC	npm lock
+sdk/package-lock.json	node_modules/@babel/generator	npm	@babel/generator	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-annotate-as-pure	npm	@babel/helper-annotate-as-pure	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-compilation-targets	npm	@babel/helper-compilation-targets	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-compilation-targets/node_modules/semver	npm	semver	6.3.2	ISC	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-create-class-features-plugin	npm	@babel/helper-create-class-features-plugin	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-create-class-features-plugin/node_modules/semver	npm	semver	6.3.2	ISC	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-create-regexp-features-plugin	npm	@babel/helper-create-regexp-features-plugin	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-create-regexp-features-plugin/node_modules/semver	npm	semver	6.3.2	ISC	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-define-polyfill-provider	npm	@babel/helper-define-polyfill-provider	0.6.8	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-globals	npm	@babel/helper-globals	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-member-expression-to-functions	npm	@babel/helper-member-expression-to-functions	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-module-imports	npm	@babel/helper-module-imports	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-module-transforms	npm	@babel/helper-module-transforms	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-optimise-call-expression	npm	@babel/helper-optimise-call-expression	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-plugin-utils	npm	@babel/helper-plugin-utils	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-remap-async-to-generator	npm	@babel/helper-remap-async-to-generator	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-replace-supers	npm	@babel/helper-replace-supers	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-skip-transparent-expression-wrappers	npm	@babel/helper-skip-transparent-expression-wrappers	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-string-parser	npm	@babel/helper-string-parser	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-validator-identifier	npm	@babel/helper-validator-identifier	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-validator-option	npm	@babel/helper-validator-option	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helper-wrap-function	npm	@babel/helper-wrap-function	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/helpers	npm	@babel/helpers	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/parser	npm	@babel/parser	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-proposal-export-default-from	npm	@babel/plugin-proposal-export-default-from	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-dynamic-import	npm	@babel/plugin-syntax-dynamic-import	7.8.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-export-default-from	npm	@babel/plugin-syntax-export-default-from	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-flow	npm	@babel/plugin-syntax-flow	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-jsx	npm	@babel/plugin-syntax-jsx	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-nullish-coalescing-operator	npm	@babel/plugin-syntax-nullish-coalescing-operator	7.8.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-optional-chaining	npm	@babel/plugin-syntax-optional-chaining	7.8.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-syntax-typescript	npm	@babel/plugin-syntax-typescript	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-async-generator-functions	npm	@babel/plugin-transform-async-generator-functions	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-async-to-generator	npm	@babel/plugin-transform-async-to-generator	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-block-scoping	npm	@babel/plugin-transform-block-scoping	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-class-properties	npm	@babel/plugin-transform-class-properties	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-classes	npm	@babel/plugin-transform-classes	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-destructuring	npm	@babel/plugin-transform-destructuring	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-export-namespace-from	npm	@babel/plugin-transform-export-namespace-from	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-flow-strip-types	npm	@babel/plugin-transform-flow-strip-types	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-for-of	npm	@babel/plugin-transform-for-of	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-modules-commonjs	npm	@babel/plugin-transform-modules-commonjs	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-named-capturing-groups-regex	npm	@babel/plugin-transform-named-capturing-groups-regex	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-nullish-coalescing-operator	npm	@babel/plugin-transform-nullish-coalescing-operator	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-optional-catch-binding	npm	@babel/plugin-transform-optional-catch-binding	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-optional-chaining	npm	@babel/plugin-transform-optional-chaining	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-private-methods	npm	@babel/plugin-transform-private-methods	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-private-property-in-object	npm	@babel/plugin-transform-private-property-in-object	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-react-display-name	npm	@babel/plugin-transform-react-display-name	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-react-jsx	npm	@babel/plugin-transform-react-jsx	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-react-jsx-self	npm	@babel/plugin-transform-react-jsx-self	7.29.7	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-react-jsx-source	npm	@babel/plugin-transform-react-jsx-source	7.29.7	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-regenerator	npm	@babel/plugin-transform-regenerator	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-runtime	npm	@babel/plugin-transform-runtime	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-runtime/node_modules/semver	npm	semver	6.3.2	ISC	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-typescript	npm	@babel/plugin-transform-typescript	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/plugin-transform-unicode-regex	npm	@babel/plugin-transform-unicode-regex	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/runtime	npm	@babel/runtime	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/template	npm	@babel/template	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/traverse	npm	@babel/traverse	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@babel/types	npm	@babel/types	7.29.17	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/aix-ppc64	npm	@esbuild/aix-ppc64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/android-arm	npm	@esbuild/android-arm	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/android-arm64	npm	@esbuild/android-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/android-x64	npm	@esbuild/android-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/darwin-arm64	npm	@esbuild/darwin-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/darwin-x64	npm	@esbuild/darwin-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/freebsd-arm64	npm	@esbuild/freebsd-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/freebsd-x64	npm	@esbuild/freebsd-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-arm	npm	@esbuild/linux-arm	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-arm64	npm	@esbuild/linux-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-ia32	npm	@esbuild/linux-ia32	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-loong64	npm	@esbuild/linux-loong64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-mips64el	npm	@esbuild/linux-mips64el	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-ppc64	npm	@esbuild/linux-ppc64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-riscv64	npm	@esbuild/linux-riscv64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-s390x	npm	@esbuild/linux-s390x	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/linux-x64	npm	@esbuild/linux-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/netbsd-arm64	npm	@esbuild/netbsd-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/netbsd-x64	npm	@esbuild/netbsd-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/openbsd-arm64	npm	@esbuild/openbsd-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/openbsd-x64	npm	@esbuild/openbsd-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/openharmony-arm64	npm	@esbuild/openharmony-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/sunos-x64	npm	@esbuild/sunos-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/win32-arm64	npm	@esbuild/win32-arm64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/win32-ia32	npm	@esbuild/win32-ia32	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@esbuild/win32-x64	npm	@esbuild/win32-x64	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@fastgentic/client	npm	@fastgentic/client	0.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/@fastgentic/react	npm	@fastgentic/react	0.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/@fastgentic/react-native	npm	@fastgentic/react-native	0.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/@isaacs/ttlcache	npm	@isaacs/ttlcache	1.4.1	ISC	npm lock
+sdk/package-lock.json	node_modules/@jest/schemas	npm	@jest/schemas	29.6.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@jest/types	npm	@jest/types	29.6.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@jridgewell/gen-mapping	npm	@jridgewell/gen-mapping	0.3.13	MIT	npm lock
+sdk/package-lock.json	node_modules/@jridgewell/remapping	npm	@jridgewell/remapping	2.3.5	MIT	npm lock
+sdk/package-lock.json	node_modules/@jridgewell/resolve-uri	npm	@jridgewell/resolve-uri	3.1.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@jridgewell/source-map	npm	@jridgewell/source-map	0.3.11	MIT	npm lock
+sdk/package-lock.json	node_modules/@jridgewell/sourcemap-codec	npm	@jridgewell/sourcemap-codec	1.6.0	MIT	npm lock
+sdk/package-lock.json	node_modules/@jridgewell/trace-mapping	npm	@jridgewell/trace-mapping	0.3.31	MIT	npm lock
+sdk/package-lock.json	node_modules/@json-render/core	npm	@json-render/core	0.23.2	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/@json-render/react	npm	@json-render/react	0.23.2	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/@json-render/react-native	npm	@json-render/react-native	0.23.2	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/@react-native/asset-utils	npm	@react-native/asset-utils	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/babel-plugin-codegen	npm	@react-native/babel-plugin-codegen	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/babel-preset	npm	@react-native/babel-preset	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/codegen	npm	@react-native/codegen	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/community-cli-plugin	npm	@react-native/community-cli-plugin	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/debugger-frontend	npm	@react-native/debugger-frontend	0.88.2	BSD-3-Clause	npm lock
+sdk/package-lock.json	node_modules/@react-native/debugger-shell	npm	@react-native/debugger-shell	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/dev-middleware	npm	@react-native/dev-middleware	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/gradle-plugin	npm	@react-native/gradle-plugin	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/js-polyfills	npm	@react-native/js-polyfills	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/metro-babel-transformer	npm	@react-native/metro-babel-transformer	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/metro-config	npm	@react-native/metro-config	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/normalize-colors	npm	@react-native/normalize-colors	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@react-native/virtualized-lists	npm	@react-native/virtualized-lists	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/@sinclair/typebox	npm	@sinclair/typebox	0.27.12	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/istanbul-lib-coverage	npm	@types/istanbul-lib-coverage	2.0.6	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/istanbul-lib-report	npm	@types/istanbul-lib-report	3.0.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/istanbul-reports	npm	@types/istanbul-reports	3.0.4	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/node	npm	@types/node	26.6.11	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/react	npm	@types/react	19.3.3	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/react-dom	npm	@types/react-dom	19.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/yargs	npm	@types/yargs	17.0.35	MIT	npm lock
+sdk/package-lock.json	node_modules/@types/yargs-parser	npm	@types/yargs-parser	21.0.3	MIT	npm lock
+sdk/package-lock.json	node_modules/accepts	npm	accepts	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/acorn	npm	acorn	8.19.0	MIT	npm lock
+sdk/package-lock.json	node_modules/agent-base	npm	agent-base	7.1.4	MIT	npm lock
+sdk/package-lock.json	node_modules/anser	npm	anser	1.4.10	MIT	npm lock
+sdk/package-lock.json	node_modules/ansi-regex	npm	ansi-regex	5.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/ansi-styles	npm	ansi-styles	4.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/asap	npm	asap	2.0.6	MIT	npm lock
+sdk/package-lock.json	node_modules/babel-plugin-polyfill-corejs2	npm	babel-plugin-polyfill-corejs2	0.4.17	MIT	npm lock
+sdk/package-lock.json	node_modules/babel-plugin-polyfill-corejs2/node_modules/semver	npm	semver	6.3.2	ISC	npm lock
+sdk/package-lock.json	node_modules/babel-plugin-polyfill-corejs3	npm	babel-plugin-polyfill-corejs3	0.13.0	MIT	npm lock
+sdk/package-lock.json	node_modules/babel-plugin-polyfill-regenerator	npm	babel-plugin-polyfill-regenerator	0.6.8	MIT	npm lock
+sdk/package-lock.json	node_modules/babel-plugin-transform-flow-enums	npm	babel-plugin-transform-flow-enums	0.0.2	MIT	npm lock
+sdk/package-lock.json	node_modules/base64-js	npm	base64-js	1.5.1	MIT	npm lock
+sdk/package-lock.json	node_modules/baseline-browser-mapping	npm	baseline-browser-mapping	2.11.42	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/browserslist	npm	browserslist	4.29.6	MIT	npm lock
+sdk/package-lock.json	node_modules/bser	npm	bser	2.1.2	MIT	npm lock
+sdk/package-lock.json	node_modules/buffer-from	npm	buffer-from	1.1.2	MIT	npm lock
+sdk/package-lock.json	node_modules/camelcase	npm	camelcase	6.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/caniuse-lite	npm	caniuse-lite	1.0.30001832	CC-BY-4.0	npm lock
+sdk/package-lock.json	node_modules/chalk	npm	chalk	4.1.2	MIT	npm lock
+sdk/package-lock.json	node_modules/chalk/node_modules/supports-color	npm	supports-color	7.2.0	MIT	npm lock
+sdk/package-lock.json	node_modules/ci-info	npm	ci-info	3.9.0	MIT	npm lock
+sdk/package-lock.json	node_modules/cliui	npm	cliui	8.0.1	ISC	npm lock
+sdk/package-lock.json	node_modules/color-convert	npm	color-convert	2.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/color-name	npm	color-name	1.1.4	MIT	npm lock
+sdk/package-lock.json	node_modules/commander	npm	commander	12.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/connect	npm	connect	3.7.0	MIT	npm lock
+sdk/package-lock.json	node_modules/connect/node_modules/debug	npm	debug	2.6.9	MIT	npm lock
+sdk/package-lock.json	node_modules/connect/node_modules/ms	npm	ms	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/content-type	npm	content-type	2.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/convert-source-map	npm	convert-source-map	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/core-js-compat	npm	core-js-compat	3.51.0	MIT	npm lock
+sdk/package-lock.json	node_modules/cross-spawn	npm	cross-spawn	7.1.2	MIT	npm lock
+sdk/package-lock.json	node_modules/csstype	npm	csstype	3.2.4	MIT	npm lock
+sdk/package-lock.json	node_modules/debug	npm	debug	4.4.3	MIT	npm lock
+sdk/package-lock.json	node_modules/define-lazy-prop	npm	define-lazy-prop	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/depd	npm	depd	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/destroy	npm	destroy	1.2.0	MIT	npm lock
+sdk/package-lock.json	node_modules/ee-first	npm	ee-first	1.1.1	MIT	npm lock
+sdk/package-lock.json	node_modules/electron-to-chromium	npm	electron-to-chromium	1.5.501	ISC	npm lock
+sdk/package-lock.json	node_modules/emoji-regex	npm	emoji-regex	8.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/encodeurl	npm	encodeurl	1.0.4	MIT	npm lock
+sdk/package-lock.json	node_modules/error-stack-parser	npm	error-stack-parser	2.1.4	MIT	npm lock
+sdk/package-lock.json	node_modules/es-errors	npm	es-errors	1.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/esbuild	npm	esbuild	0.28.2	MIT	npm lock
+sdk/package-lock.json	node_modules/escalade	npm	escalade	3.2.0	MIT	npm lock
+sdk/package-lock.json	node_modules/escape-html	npm	escape-html	1.0.3	MIT	npm lock
+sdk/package-lock.json	node_modules/etag	npm	etag	1.8.1	MIT	npm lock
+sdk/package-lock.json	node_modules/exponential-backoff	npm	exponential-backoff	3.1.3	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/fb-dotslash	npm	fb-dotslash	0.5.8	(MIT OR Apache-2.0)	npm lock
+sdk/package-lock.json	node_modules/fb-watchman	npm	fb-watchman	2.0.4	MIT	npm lock
+sdk/package-lock.json	node_modules/fflate	npm	fflate	0.8.4	REVIEW	npm lock
+sdk/package-lock.json	node_modules/finalhandler	npm	finalhandler	1.1.2	MIT	npm lock
+sdk/package-lock.json	node_modules/finalhandler/node_modules/debug	npm	debug	2.6.9	MIT	npm lock
+sdk/package-lock.json	node_modules/finalhandler/node_modules/ms	npm	ms	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/flow-enums-runtime	npm	flow-enums-runtime	0.0.6	MIT	npm lock
+sdk/package-lock.json	node_modules/flow-estree	npm	flow-estree	0.327.0	MIT	npm lock
+sdk/package-lock.json	node_modules/flow-parser	npm	flow-parser	0.327.0	MIT	npm lock
+sdk/package-lock.json	node_modules/fresh	npm	fresh	0.5.2	MIT	npm lock
+sdk/package-lock.json	node_modules/fsevents	npm	fsevents	2.3.2	MIT	npm lock
+sdk/package-lock.json	node_modules/function-bind	npm	function-bind	1.1.2	MIT	npm lock
+sdk/package-lock.json	node_modules/gensync	npm	gensync	1.0.0-beta.2	MIT	npm lock
+sdk/package-lock.json	node_modules/get-caller-file	npm	get-caller-file	2.0.5	ISC	npm lock
+sdk/package-lock.json	node_modules/graceful-fs	npm	graceful-fs	4.2.12	BlueOak-1.0.0	npm lock
+sdk/package-lock.json	node_modules/has-flag	npm	has-flag	4.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/hasown	npm	hasown	2.0.4	MIT	npm lock
+sdk/package-lock.json	node_modules/hermes-compiler	npm	hermes-compiler	260318099.0.5	MIT	npm lock
+sdk/package-lock.json	node_modules/http-errors	npm	http-errors	2.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/http-errors/node_modules/statuses	npm	statuses	2.0.2	MIT	npm lock
+sdk/package-lock.json	node_modules/https-proxy-agent	npm	https-proxy-agent	7.0.6	MIT	npm lock
+sdk/package-lock.json	node_modules/inherits	npm	inherits	2.0.4	ISC	npm lock
+sdk/package-lock.json	node_modules/invariant	npm	invariant	2.2.4	MIT	npm lock
+sdk/package-lock.json	node_modules/is-core-module	npm	is-core-module	2.18.0	MIT	npm lock
+sdk/package-lock.json	node_modules/is-docker	npm	is-docker	2.2.1	MIT	npm lock
+sdk/package-lock.json	node_modules/is-fullwidth-code-point	npm	is-fullwidth-code-point	3.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/is-wsl	npm	is-wsl	2.2.0	MIT	npm lock
+sdk/package-lock.json	node_modules/isexe	npm	isexe	2.0.0	ISC	npm lock
+sdk/package-lock.json	node_modules/jest-get-type	npm	jest-get-type	29.6.3	MIT	npm lock
+sdk/package-lock.json	node_modules/jest-util	npm	jest-util	29.7.0	MIT	npm lock
+sdk/package-lock.json	node_modules/jest-validate	npm	jest-validate	29.7.0	MIT	npm lock
+sdk/package-lock.json	node_modules/jest-worker	npm	jest-worker	29.7.0	MIT	npm lock
+sdk/package-lock.json	node_modules/js-tokens	npm	js-tokens	4.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/jsc-safe-url	npm	jsc-safe-url	0.2.4	0BSD	npm lock
+sdk/package-lock.json	node_modules/jsesc	npm	jsesc	3.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/json5	npm	json5	2.2.3	MIT	npm lock
+sdk/package-lock.json	node_modules/leven	npm	leven	3.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/lodash.debounce	npm	lodash.debounce	4.0.8	MIT	npm lock
+sdk/package-lock.json	node_modules/lodash.throttle	npm	lodash.throttle	4.1.1	MIT	npm lock
+sdk/package-lock.json	node_modules/loose-envify	npm	loose-envify	1.4.0	MIT	npm lock
+sdk/package-lock.json	node_modules/lru-cache	npm	lru-cache	5.1.1	ISC	npm lock
+sdk/package-lock.json	node_modules/memoize-one	npm	memoize-one	5.2.1	MIT	npm lock
+sdk/package-lock.json	node_modules/merge-stream	npm	merge-stream	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/metro	npm	metro	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-babel-transformer	npm	metro-babel-transformer	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-babel-transformer/node_modules/flow-estree	npm	flow-estree	0.336.0	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-babel-transformer/node_modules/flow-parser	npm	flow-parser	0.336.0	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-cache	npm	metro-cache	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-cache-key	npm	metro-cache-key	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-config	npm	metro-config	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-core	npm	metro-core	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-file-map	npm	metro-file-map	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-minify-terser	npm	metro-minify-terser	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-resolver	npm	metro-resolver	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-runtime	npm	metro-runtime	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-source-map	npm	metro-source-map	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-symbolicate	npm	metro-symbolicate	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-transform-plugins	npm	metro-transform-plugins	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro-transform-worker	npm	metro-transform-worker	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/metro/node_modules/flow-estree	npm	flow-estree	0.336.0	MIT	npm lock
+sdk/package-lock.json	node_modules/metro/node_modules/flow-parser	npm	flow-parser	0.336.0	MIT	npm lock
+sdk/package-lock.json	node_modules/mime	npm	mime	1.6.0	MIT	npm lock
+sdk/package-lock.json	node_modules/mime-db	npm	mime-db	1.54.0	MIT	npm lock
+sdk/package-lock.json	node_modules/mime-types	npm	mime-types	3.0.2	MIT	npm lock
+sdk/package-lock.json	node_modules/ms	npm	ms	2.1.3	MIT	npm lock
+sdk/package-lock.json	node_modules/negotiator	npm	negotiator	1.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/node-int64	npm	node-int64	0.4.0	MIT	npm lock
+sdk/package-lock.json	node_modules/node-releases	npm	node-releases	2.0.67	MIT	npm lock
+sdk/package-lock.json	node_modules/nullthrows	npm	nullthrows	1.1.1	MIT	npm lock
+sdk/package-lock.json	node_modules/ob1	npm	ob1	0.87.3	MIT	npm lock
+sdk/package-lock.json	node_modules/on-finished	npm	on-finished	2.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/open	npm	open	8.4.2	MIT	npm lock
+sdk/package-lock.json	node_modules/parseurl	npm	parseurl	1.3.3	MIT	npm lock
+sdk/package-lock.json	node_modules/path-key	npm	path-key	3.1.1	MIT	npm lock
+sdk/package-lock.json	node_modules/path-parse	npm	path-parse	1.0.7	MIT	npm lock
+sdk/package-lock.json	node_modules/picocolors	npm	picocolors	1.1.1	ISC	npm lock
+sdk/package-lock.json	node_modules/picomatch	npm	picomatch	2.3.2	MIT	npm lock
+sdk/package-lock.json	node_modules/playwright	npm	playwright	1.61.0	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/playwright-core	npm	playwright-core	1.61.0	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/prettier	npm	prettier	3.10.2	MIT	npm lock
+sdk/package-lock.json	node_modules/pretty-format	npm	pretty-format	29.7.0	MIT	npm lock
+sdk/package-lock.json	node_modules/pretty-format/node_modules/ansi-styles	npm	ansi-styles	5.2.0	MIT	npm lock
+sdk/package-lock.json	node_modules/promise	npm	promise	8.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/range-parser	npm	range-parser	1.2.1	MIT	npm lock
+sdk/package-lock.json	node_modules/react	npm	react	19.3.1	MIT	npm lock
+sdk/package-lock.json	node_modules/react-devtools-core	npm	react-devtools-core	6.1.5	MIT	npm lock
+sdk/package-lock.json	node_modules/react-dom	npm	react-dom	19.3.1	MIT	npm lock
+sdk/package-lock.json	node_modules/react-is	npm	react-is	18.3.1	MIT	npm lock
+sdk/package-lock.json	node_modules/react-native	npm	react-native	0.88.2	MIT	npm lock
+sdk/package-lock.json	node_modules/react-refresh	npm	react-refresh	0.14.2	MIT	npm lock
+sdk/package-lock.json	node_modules/regenerate	npm	regenerate	1.5.0	MIT	npm lock
+sdk/package-lock.json	node_modules/regenerate-unicode-properties	npm	regenerate-unicode-properties	10.3.0	MIT	npm lock
+sdk/package-lock.json	node_modules/regenerator-runtime	npm	regenerator-runtime	0.13.11	MIT	npm lock
+sdk/package-lock.json	node_modules/regexpu-core	npm	regexpu-core	6.5.5	MIT	npm lock
+sdk/package-lock.json	node_modules/regjsgen	npm	regjsgen	0.8.0	MIT	npm lock
+sdk/package-lock.json	node_modules/regjsparser	npm	regjsparser	1.0.1	BSD-2-Clause	npm lock
+sdk/package-lock.json	node_modules/require-directory	npm	require-directory	2.1.1	MIT	npm lock
+sdk/package-lock.json	node_modules/resolve	npm	resolve	1.22.14	MIT	npm lock
+sdk/package-lock.json	node_modules/scheduler	npm	scheduler	0.28.0	MIT	npm lock
+sdk/package-lock.json	node_modules/semver	npm	semver	7.8.6	ISC	npm lock
+sdk/package-lock.json	node_modules/send	npm	send	0.19.2	MIT	npm lock
+sdk/package-lock.json	node_modules/send/node_modules/debug	npm	debug	2.6.9	MIT	npm lock
+sdk/package-lock.json	node_modules/send/node_modules/debug/node_modules/ms	npm	ms	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/send/node_modules/encodeurl	npm	encodeurl	2.0.3	MIT	npm lock
+sdk/package-lock.json	node_modules/send/node_modules/on-finished	npm	on-finished	2.4.2	MIT	npm lock
+sdk/package-lock.json	node_modules/send/node_modules/statuses	npm	statuses	2.0.2	MIT	npm lock
+sdk/package-lock.json	node_modules/serialize-error	npm	serialize-error	2.1.0	MIT	npm lock
+sdk/package-lock.json	node_modules/serve-static	npm	serve-static	1.16.3	MIT	npm lock
+sdk/package-lock.json	node_modules/serve-static/node_modules/encodeurl	npm	encodeurl	2.0.3	MIT	npm lock
+sdk/package-lock.json	node_modules/setprototypeof	npm	setprototypeof	1.2.0	ISC	npm lock
+sdk/package-lock.json	node_modules/shebang-command	npm	shebang-command	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/shebang-regex	npm	shebang-regex	3.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/shell-quote	npm	shell-quote	1.12.0	MIT	npm lock
+sdk/package-lock.json	node_modules/source-map	npm	source-map	0.5.7	BSD-3-Clause	npm lock
+sdk/package-lock.json	node_modules/source-map-support	npm	source-map-support	0.5.21	MIT	npm lock
+sdk/package-lock.json	node_modules/source-map-support/node_modules/source-map	npm	source-map	0.6.1	BSD-3-Clause	npm lock
+sdk/package-lock.json	node_modules/stackframe	npm	stackframe	1.3.4	MIT	npm lock
+sdk/package-lock.json	node_modules/stacktrace-parser	npm	stacktrace-parser	0.1.11	MIT	npm lock
+sdk/package-lock.json	node_modules/statuses	npm	statuses	1.5.0	MIT	npm lock
+sdk/package-lock.json	node_modules/string-width	npm	string-width	4.2.3	MIT	npm lock
+sdk/package-lock.json	node_modules/strip-ansi	npm	strip-ansi	6.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/supports-color	npm	supports-color	8.1.1	MIT	npm lock
+sdk/package-lock.json	node_modules/supports-preserve-symlinks-flag	npm	supports-preserve-symlinks-flag	1.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/terser	npm	terser	5.51.4	BSD-2-Clause	npm lock
+sdk/package-lock.json	node_modules/terser/node_modules/commander	npm	commander	2.20.3	MIT	npm lock
+sdk/package-lock.json	node_modules/throat	npm	throat	5.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/tinyglobby	npm	tinyglobby	0.2.17	MIT	npm lock
+sdk/package-lock.json	node_modules/tinyglobby/node_modules/fdir	npm	fdir	6.5.0	MIT	npm lock
+sdk/package-lock.json	node_modules/tinyglobby/node_modules/picomatch	npm	picomatch	4.0.7	MIT	npm lock
+sdk/package-lock.json	node_modules/toidentifier	npm	toidentifier	1.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/type-fest	npm	type-fest	0.7.1	(MIT OR CC0-1.0)	npm lock
+sdk/package-lock.json	node_modules/typescript	npm	typescript	5.9.3	Apache-2.0	npm lock
+sdk/package-lock.json	node_modules/undici-types	npm	undici-types	8.9.0	MIT	npm lock
+sdk/package-lock.json	node_modules/unicode-canonical-property-names-ecmascript	npm	unicode-canonical-property-names-ecmascript	2.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/unicode-match-property-ecmascript	npm	unicode-match-property-ecmascript	2.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/unicode-match-property-value-ecmascript	npm	unicode-match-property-value-ecmascript	2.2.1	MIT	npm lock
+sdk/package-lock.json	node_modules/unicode-property-aliases-ecmascript	npm	unicode-property-aliases-ecmascript	2.2.0	MIT	npm lock
+sdk/package-lock.json	node_modules/unpipe	npm	unpipe	1.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/update-browserslist-db	npm	update-browserslist-db	1.4.0	MIT	npm lock
+sdk/package-lock.json	node_modules/utils-merge	npm	utils-merge	1.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/vlq	npm	vlq	1.0.1	MIT	npm lock
+sdk/package-lock.json	node_modules/whatwg-fetch	npm	whatwg-fetch	3.6.20	MIT	npm lock
+sdk/package-lock.json	node_modules/which	npm	which	2.0.2	ISC	npm lock
+sdk/package-lock.json	node_modules/wrap-ansi	npm	wrap-ansi	7.0.0	MIT	npm lock
+sdk/package-lock.json	node_modules/ws	npm	ws	7.5.14	MIT	npm lock
+sdk/package-lock.json	node_modules/y18n	npm	y18n	5.0.8	ISC	npm lock
+sdk/package-lock.json	node_modules/yallist	npm	yallist	3.1.1	ISC	npm lock
+sdk/package-lock.json	node_modules/yargs	npm	yargs	17.7.3	MIT	npm lock
+sdk/package-lock.json	node_modules/yargs-parser	npm	yargs-parser	21.1.1	ISC	npm lock
+sdk/package-lock.json	node_modules/zod	npm	zod	4.6.7	MIT	npm lock
+sdk/package-lock.json	packages/client	npm	@fastgentic/client	0.1.0	MIT	npm lock
+sdk/package-lock.json	packages/react	npm	@fastgentic/react	0.1.0	MIT	npm lock
+sdk/package-lock.json	packages/react-native	npm	@fastgentic/react-native	0.1.0	MIT	npm lock
+spikes/rig-p3/Cargo.lock	0	cargo	addr2line	0.26.1	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	1	cargo	ahash	0.8.16	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	2	cargo	aho-corasick	1.1.5	Unlicense OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	3	cargo	allocator-api2	0.2.22	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	4	cargo	anyhow	1.0.105	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	5	cargo	arbitrary	1.5.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	6	cargo	async-stream	0.3.6	MIT	locked crate
+spikes/rig-p3/Cargo.lock	7	cargo	async-stream-impl	0.3.6	MIT	locked crate
+spikes/rig-p3/Cargo.lock	8	cargo	async-trait	0.1.92	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	9	cargo	atomic-waker	1.1.2	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	10	cargo	autocfg	1.5.1	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	11	cargo	aws-lc-rs	1.20.0	ISC AND (Apache-2.0 OR ISC)	locked crate
+spikes/rig-p3/Cargo.lock	12	cargo	aws-lc-sys	0.48.0	ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)	locked crate
+spikes/rig-p3/Cargo.lock	13	cargo	base64	0.22.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	14	cargo	base64	0.23.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	15	cargo	bit-set	0.8.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	16	cargo	bit-vec	0.8.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	17	cargo	bitflags	2.13.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	18	cargo	block-buffer	0.10.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	19	cargo	block-buffer	0.12.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	20	cargo	borrow-or-share	0.2.4	MIT-0	locked crate
+spikes/rig-p3/Cargo.lock	21	cargo	bumpalo	3.20.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	22	cargo	bytecount	0.6.9	Apache-2.0/MIT	locked crate
+spikes/rig-p3/Cargo.lock	23	cargo	bytes	1.12.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	24	cargo	cc	1.14.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	25	cargo	cfg-if	1.0.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	26	cargo	cfg_aliases	0.2.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	27	cargo	chacha20	0.10.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	28	cargo	cmake	0.1.58	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	29	cargo	cobs	0.3.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	30	cargo	combine	4.6.10	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	31	cargo	const-oid	0.10.3	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	32	cargo	core-foundation	0.10.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	33	cargo	core-foundation-sys	0.8.7	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	34	cargo	core_detect	1.0.0	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	35	cargo	cpp_demangle	0.5.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	36	cargo	cpufeatures	0.2.17	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	37	cargo	cpufeatures	0.3.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	38	cargo	cranelift-assembler-x64	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	39	cargo	cranelift-assembler-x64-meta	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	40	cargo	cranelift-bforest	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	41	cargo	cranelift-bitset	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	42	cargo	cranelift-codegen	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	43	cargo	cranelift-codegen-meta	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	44	cargo	cranelift-codegen-shared	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	45	cargo	cranelift-control	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	46	cargo	cranelift-entity	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	47	cargo	cranelift-frontend	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	48	cargo	cranelift-isle	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	49	cargo	cranelift-native	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	50	cargo	cranelift-srcgen	0.138.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	51	cargo	crc32fast	1.5.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	52	cargo	crypto-common	0.1.7	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	53	cargo	crypto-common	0.2.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	54	cargo	curve25519-dalek	5.1.0	BSD-3-Clause	locked crate
+spikes/rig-p3/Cargo.lock	55	cargo	curve25519-dalek-derive	0.1.1	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	56	cargo	data-encoding	2.11.1	MIT	locked crate
+spikes/rig-p3/Cargo.lock	57	cargo	digest	0.10.7	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	58	cargo	digest	0.11.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	59	cargo	displaydoc	0.2.7	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	60	cargo	dunce	1.0.5	CC0-1.0 OR MIT-0 OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	61	cargo	dyn-clone	1.0.20	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	62	cargo	ed25519	3.0.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	63	cargo	ed25519-dalek	3.0.0	BSD-3-Clause	locked crate
+spikes/rig-p3/Cargo.lock	64	cargo	either	1.19.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	65	cargo	email_address	0.2.10	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	66	cargo	embedded-io	0.4.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	67	cargo	embedded-io	0.6.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	68	cargo	encoding_rs	0.8.44	(Apache-2.0 OR MIT) AND BSD-3-Clause	locked crate
+spikes/rig-p3/Cargo.lock	69	cargo	equivalent	1.0.3	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	70	cargo	errno	0.3.15	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	71	cargo	fancy-regex	0.20.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	72	cargo	fastgentic-contracts	0.1.0	MIT	repository LICENSE, check individual manifests
+spikes/rig-p3/Cargo.lock	73	cargo	fastgentic-kernel	0.1.0	MIT	repository LICENSE, check individual manifests
+spikes/rig-p3/Cargo.lock	74	cargo	fastgentic-local-values	0.1.0	MIT	repository LICENSE, check individual manifests
+spikes/rig-p3/Cargo.lock	75	cargo	fastgentic-provider-contracts	0.1.0	MIT	repository LICENSE, check individual manifests
+spikes/rig-p3/Cargo.lock	76	cargo	fastgentic-rig-p3-probe	0.1.0	MIT	repository LICENSE, check individual manifests
+spikes/rig-p3/Cargo.lock	77	cargo	fastgentic-value-secrets	0.1.0	MIT	repository LICENSE, check individual manifests
+spikes/rig-p3/Cargo.lock	78	cargo	fastrand	2.5.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	79	cargo	fiat-crypto	0.3.0	MIT OR Apache-2.0 OR BSD-1-Clause	locked crate
+spikes/rig-p3/Cargo.lock	80	cargo	find-msvc-tools	0.1.18	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	81	cargo	fluent-uri	0.4.1	MIT	locked crate
+spikes/rig-p3/Cargo.lock	82	cargo	fnv	1.0.7	Apache-2.0 / MIT	locked crate
+spikes/rig-p3/Cargo.lock	83	cargo	foldhash	0.2.0	Zlib	locked crate
+spikes/rig-p3/Cargo.lock	84	cargo	form_urlencoded	1.2.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	85	cargo	fraction	0.17.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	86	cargo	futures	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	87	cargo	futures-channel	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	88	cargo	futures-core	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	89	cargo	futures-executor	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	90	cargo	futures-io	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	91	cargo	futures-macro	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	92	cargo	futures-sink	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	93	cargo	futures-task	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	94	cargo	futures-timer	3.0.4	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	95	cargo	futures-util	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	96	cargo	generic-array	0.14.7	MIT	locked crate
+spikes/rig-p3/Cargo.lock	97	cargo	getrandom	0.2.17	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	98	cargo	getrandom	0.3.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	99	cargo	getrandom	0.4.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	100	cargo	gimli	0.33.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	101	cargo	glob	0.3.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	102	cargo	gloo-timers	0.4.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	103	cargo	h2	0.4.21	MIT	locked crate
+spikes/rig-p3/Cargo.lock	104	cargo	hashbrown	0.16.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	105	cargo	hashbrown	0.17.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	106	cargo	heck	0.5.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	107	cargo	hex	0.4.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	108	cargo	http	1.6.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	109	cargo	http-body	1.1.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	110	cargo	http-body-util	0.1.5	MIT	locked crate
+spikes/rig-p3/Cargo.lock	111	cargo	httparse	1.10.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	112	cargo	httpdate	1.0.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	113	cargo	hybrid-array	0.4.16	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	114	cargo	hyper	1.13.1	MIT	locked crate
+spikes/rig-p3/Cargo.lock	115	cargo	hyper-rustls	0.27.10	Apache-2.0 OR ISC OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	116	cargo	hyper-util	0.1.22	MIT	locked crate
+spikes/rig-p3/Cargo.lock	117	cargo	icu_collections	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	118	cargo	icu_locale_core	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	119	cargo	icu_normalizer	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	120	cargo	icu_normalizer_data	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	121	cargo	icu_properties	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	122	cargo	icu_properties_data	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	123	cargo	icu_provider	2.4.0	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	124	cargo	id-arena	2.3.0	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	125	cargo	idna	1.1.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	126	cargo	idna_adapter	1.2.2	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	127	cargo	indexmap	2.15.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	128	cargo	ipnet	2.12.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	129	cargo	itertools	0.14.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	130	cargo	itoa	1.0.19	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	131	cargo	jni	0.22.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	132	cargo	jni-macros	0.22.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	133	cargo	jni-sys	0.4.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	134	cargo	jni-sys-macros	0.4.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	135	cargo	jobserver	0.1.35	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	136	cargo	js-sys	0.3.107	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	137	cargo	jsonschema	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	138	cargo	jsonschema-graph	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	139	cargo	jsonschema-macros	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	140	cargo	jsonschema-macros-core	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	141	cargo	jsonschema-regex	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	142	cargo	jsonschema-value	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	143	cargo	leb128fmt	0.1.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	144	cargo	libc	0.2.191	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	145	cargo	libm	0.2.16	MIT	locked crate
+spikes/rig-p3/Cargo.lock	146	cargo	linux-raw-sys	0.12.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	147	cargo	litemap	0.8.3	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	148	cargo	lock_api	0.4.14	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	149	cargo	log	0.4.35	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	150	cargo	lru-slab	0.1.3	MIT OR Apache-2.0 OR Zlib	locked crate
+spikes/rig-p3/Cargo.lock	151	cargo	mach2	0.6.0	BSD-2-Clause OR MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	152	cargo	macro-string	0.3.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	153	cargo	memchr	2.8.4	Unlicense OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	154	cargo	memfd	0.6.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	155	cargo	micromap	0.3.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	156	cargo	mime	0.3.18	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	157	cargo	mime_guess	2.0.5	MIT	locked crate
+spikes/rig-p3/Cargo.lock	158	cargo	mio	1.2.6	MIT	locked crate
+spikes/rig-p3/Cargo.lock	159	cargo	multiversion_no_op	1.0.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	160	cargo	num	0.4.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	161	cargo	num-bigint	0.4.8	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	162	cargo	num-complex	0.4.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	163	cargo	num-integer	0.1.47	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	164	cargo	num-iter	0.1.46	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	165	cargo	num-rational	0.4.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	166	cargo	num-traits	0.2.19	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	167	cargo	object	0.40.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	168	cargo	once_cell	1.21.4	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	169	cargo	openssl-probe	0.2.2	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	170	cargo	ordered-float	5.5.1	MIT	locked crate
+spikes/rig-p3/Cargo.lock	171	cargo	outref	0.5.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	172	cargo	parking_lot	0.12.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	173	cargo	parking_lot_core	0.9.12	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	174	cargo	percent-encoding	2.3.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	175	cargo	pin-project-lite	0.2.19	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	176	cargo	pkg-config	0.3.34	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	177	cargo	postcard	1.2.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	178	cargo	potential_utf	0.1.6	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	179	cargo	ppv-lite86	0.2.21	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	180	cargo	prettyplease	0.3.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	181	cargo	proc-macro-crate	3.5.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	182	cargo	proc-macro2	1.0.107	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	183	cargo	pulley-interpreter	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	184	cargo	pulley-macros	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	185	cargo	quinn	0.11.12	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	186	cargo	quinn-proto	0.11.19	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	187	cargo	quinn-udp	0.5.16	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	188	cargo	quote	1.0.47	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	189	cargo	r-efi	5.3.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	locked crate
+spikes/rig-p3/Cargo.lock	190	cargo	r-efi	7.2.0	MIT OR Apache-2.0 OR LGPL-2.1-or-later	locked crate
+spikes/rig-p3/Cargo.lock	191	cargo	rand	0.9.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	192	cargo	rand	0.10.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	193	cargo	rand_chacha	0.9.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	194	cargo	rand_core	0.9.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	195	cargo	rand_core	0.10.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	196	cargo	rand_pcg	0.10.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	197	cargo	redox_syscall	0.5.18	MIT	locked crate
+spikes/rig-p3/Cargo.lock	198	cargo	ref-cast	1.0.27	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	199	cargo	ref-cast-impl	1.0.27	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	200	cargo	referencing	0.65.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	201	cargo	regalloc2	0.15.4	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	202	cargo	regex	1.13.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	203	cargo	regex-automata	0.4.19	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	204	cargo	regex-syntax	0.8.12	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	205	cargo	reqwest	0.13.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	206	cargo	rig-core	0.44.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	207	cargo	rig-http	0.44.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	208	cargo	rig-reqwest	0.44.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	209	cargo	rig-tungstenite	0.44.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	210	cargo	ring	0.17.14	Apache-2.0 AND ISC	locked crate
+spikes/rig-p3/Cargo.lock	211	cargo	rustc-demangle	0.1.28	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	212	cargo	rustc-hash	2.1.4	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	213	cargo	rustc_version	0.4.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	214	cargo	rustix	1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	215	cargo	rustix-linux-procfs	0.1.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	216	cargo	rustls	0.23.49	Apache-2.0 OR ISC OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	217	cargo	rustls-native-certs	0.8.5	Apache-2.0 OR ISC OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	218	cargo	rustls-pki-types	1.16.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	219	cargo	rustls-platform-verifier	0.7.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	220	cargo	rustls-platform-verifier-android	0.2.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	221	cargo	rustls-webpki	0.103.17	ISC	locked crate
+spikes/rig-p3/Cargo.lock	222	cargo	rustversion	1.0.23	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	223	cargo	same-file	1.0.6	Unlicense/MIT	locked crate
+spikes/rig-p3/Cargo.lock	224	cargo	schannel	0.1.31	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	225	cargo	schemars	1.2.3	MIT	locked crate
+spikes/rig-p3/Cargo.lock	226	cargo	schemars_derive	1.2.3	MIT	locked crate
+spikes/rig-p3/Cargo.lock	227	cargo	scopeguard	1.2.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	228	cargo	security-framework	3.7.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	229	cargo	security-framework-sys	2.17.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	230	cargo	semver	1.0.28	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	231	cargo	send_wrapper	0.6.0	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	232	cargo	serde	1.0.230	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	233	cargo	serde_core	1.0.230	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	234	cargo	serde_derive	1.0.230	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	235	cargo	serde_derive_internals	0.30.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	236	cargo	serde_json	1.0.157	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	237	cargo	sha1	0.10.7	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	238	cargo	sha2	0.10.9	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	239	cargo	sha2	0.11.3	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	240	cargo	shlex	2.0.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	241	cargo	signal-hook-registry	1.4.8	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	242	cargo	signature	3.0.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	243	cargo	simd_cesu8	1.2.1	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	244	cargo	simdutf8	0.1.5	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	245	cargo	slab	0.4.12	MIT	locked crate
+spikes/rig-p3/Cargo.lock	246	cargo	smallvec	1.16.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	247	cargo	socket2	0.6.7	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	248	cargo	stable_deref_trait	1.2.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	249	cargo	strum	0.28.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	250	cargo	strum_macros	0.28.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	251	cargo	subtle	2.6.1	BSD-3-Clause	locked crate
+spikes/rig-p3/Cargo.lock	252	cargo	syn	2.0.119	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	253	cargo	syn	3.0.10	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	254	cargo	sync_wrapper	1.0.3	Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	255	cargo	synstructure	0.14.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	256	cargo	system-configuration	0.8.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	257	cargo	system-configuration-sys	0.6.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	258	cargo	target-lexicon	0.13.6	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	259	cargo	tempfile	3.27.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	260	cargo	termcolor	1.4.1	Unlicense OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	261	cargo	thiserror	2.0.21	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	262	cargo	thiserror-impl	2.0.21	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	263	cargo	tinystr	0.8.5	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	264	cargo	tinyvec	1.13.3	Zlib OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	265	cargo	tokio	1.54.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	266	cargo	tokio-macros	2.7.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	267	cargo	tokio-rustls	0.26.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	268	cargo	tokio-tungstenite	0.29.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	269	cargo	tokio-util	0.7.20	MIT	locked crate
+spikes/rig-p3/Cargo.lock	270	cargo	toml_datetime	1.1.3+spec-1.1.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	271	cargo	toml_edit	0.25.21+spec-1.1.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	272	cargo	toml_parser	1.1.7+spec-1.1.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	273	cargo	tower	0.5.3	MIT	locked crate
+spikes/rig-p3/Cargo.lock	274	cargo	tower-http	0.6.11	MIT	locked crate
+spikes/rig-p3/Cargo.lock	275	cargo	tower-layer	0.3.3	MIT	locked crate
+spikes/rig-p3/Cargo.lock	276	cargo	tower-service	0.3.3	MIT	locked crate
+spikes/rig-p3/Cargo.lock	277	cargo	tracing	0.1.44	MIT	locked crate
+spikes/rig-p3/Cargo.lock	278	cargo	tracing-attributes	0.1.32	MIT	locked crate
+spikes/rig-p3/Cargo.lock	279	cargo	tracing-core	0.1.37	MIT	locked crate
+spikes/rig-p3/Cargo.lock	280	cargo	try-lock	0.2.5	MIT	locked crate
+spikes/rig-p3/Cargo.lock	281	cargo	tungstenite	0.29.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	282	cargo	typenum	1.20.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	283	cargo	unicase	2.10.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	284	cargo	unicode-general-category	1.1.0	Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	285	cargo	unicode-ident	1.0.27	(MIT OR Apache-2.0) AND Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	286	cargo	untrusted	0.9.0	ISC	locked crate
+spikes/rig-p3/Cargo.lock	287	cargo	url	2.5.9	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	288	cargo	utf8_iter	1.1.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	289	cargo	utf_types	1.0.0	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	290	cargo	uuid	1.29.3	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	291	cargo	uuid-simd	0.8.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	292	cargo	version_check	0.9.5	MIT/Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	293	cargo	vsimd	0.8.0	MIT	locked crate
+spikes/rig-p3/Cargo.lock	294	cargo	walkdir	2.5.1	Unlicense/MIT	locked crate
+spikes/rig-p3/Cargo.lock	295	cargo	want	0.3.2	MIT	locked crate
+spikes/rig-p3/Cargo.lock	296	cargo	wasi	0.11.1+wasi-snapshot-preview1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	297	cargo	wasip2	1.0.4+wasi-0.2.12	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	298	cargo	wasm-bindgen	0.2.130	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	299	cargo	wasm-bindgen-futures	0.4.80	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	300	cargo	wasm-bindgen-macro	0.2.130	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	301	cargo	wasm-bindgen-macro-support	0.2.130	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	302	cargo	wasm-bindgen-shared	0.2.130	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	303	cargo	wasm-encoder	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	304	cargo	wasm-encoder	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	305	cargo	wasm-metadata	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	306	cargo	wasm-metadata	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	307	cargo	wasm-streams	0.5.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	308	cargo	wasmparser	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	309	cargo	wasmparser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	310	cargo	wasmprinter	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	311	cargo	wasmtime	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	312	cargo	wasmtime-environ	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	313	cargo	wasmtime-internal-component-macro	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	314	cargo	wasmtime-internal-component-util	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	315	cargo	wasmtime-internal-core	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	316	cargo	wasmtime-internal-cranelift	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	317	cargo	wasmtime-internal-fiber	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	318	cargo	wasmtime-internal-jit-debug	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	319	cargo	wasmtime-internal-jit-icache-coherence	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	320	cargo	wasmtime-internal-unwinder	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	321	cargo	wasmtime-internal-versioned-export-macros	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	322	cargo	wasmtime-internal-wit-bindgen	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	323	cargo	wasmtime-wasi	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	324	cargo	wasmtime-wasi-http	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	325	cargo	wasmtime-wasi-io	51.0.2	Apache-2.0 WITH LLVM-exception	locked crate
+spikes/rig-p3/Cargo.lock	326	cargo	web-sys	0.3.107	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	327	cargo	web-time	1.1.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	328	cargo	webpki-root-certs	1.0.12	CDLA-Permissive-2.0	locked crate
+spikes/rig-p3/Cargo.lock	329	cargo	webpki-roots	0.26.11	CDLA-Permissive-2.0	locked crate
+spikes/rig-p3/Cargo.lock	330	cargo	webpki-roots	1.0.12	CDLA-Permissive-2.0	locked crate
+spikes/rig-p3/Cargo.lock	331	cargo	winapi-util	0.1.11	Unlicense OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	332	cargo	windows-link	0.2.1	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	333	cargo	windows-link	0.101.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	334	cargo	windows-registry	0.101.0	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	335	cargo	windows-result	0.101.0	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	336	cargo	windows-strings	0.101.0	REVIEW	uncached or git
+spikes/rig-p3/Cargo.lock	337	cargo	windows-sys	0.52.0	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	338	cargo	windows-sys	0.61.2	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	339	cargo	windows-targets	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	340	cargo	windows_aarch64_gnullvm	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	341	cargo	windows_aarch64_msvc	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	342	cargo	windows_i686_gnu	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	343	cargo	windows_i686_gnullvm	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	344	cargo	windows_i686_msvc	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	345	cargo	windows_x86_64_gnu	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	346	cargo	windows_x86_64_gnullvm	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	347	cargo	windows_x86_64_msvc	0.52.6	MIT OR Apache-2.0	locked crate
+spikes/rig-p3/Cargo.lock	348	cargo	winnow	1.0.5	MIT	locked crate
+spikes/rig-p3/Cargo.lock	349	cargo	wit-bindgen	0.57.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	350	cargo	wit-bindgen	0.64.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	351	cargo	wit-bindgen-core	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	352	cargo	wit-bindgen-rust	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	353	cargo	wit-bindgen-rust-macro	0.64.1	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	354	cargo	wit-component	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	355	cargo	wit-component	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	356	cargo	wit-parser	0.263.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	357	cargo	wit-parser	0.264.0	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	358	cargo	writeable	0.6.4	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	359	cargo	yoke	0.8.4	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	360	cargo	yoke-derive	0.8.4	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	361	cargo	zerocopy	0.8.66	BSD-2-Clause OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	362	cargo	zerocopy-derive	0.8.66	BSD-2-Clause OR Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	363	cargo	zerofrom	0.1.8	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	364	cargo	zerofrom-derive	0.1.8	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	365	cargo	zeroize	1.9.2	Apache-2.0 OR MIT	locked crate
+spikes/rig-p3/Cargo.lock	366	cargo	zerotrie	0.2.5	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	367	cargo	zerovec	0.11.9	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	368	cargo	zerovec-derive	0.11.7	Unicode-3.0	locked crate
+spikes/rig-p3/Cargo.lock	369	cargo	zmij	1.0.23	MIT	locked crate

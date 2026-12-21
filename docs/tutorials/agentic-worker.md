@@ -1,5 +1,7 @@
 # Tutorial: run an agentic worker
 
+For a tool-using worker, [build the warehouse assistant](../../examples/workers/README.md). For a model decision inside a deterministic flow, see [the triage example](../application-blueprint.md#give-a-worker-one-job).
+
 An agentic worker adds a bounded model decision to the same signed execution
 contract. The checked-in invoice example asks a local model to classify a
 synthetic invoice under a policy; deterministic amount and duplicate checks
@@ -28,7 +30,7 @@ operator-managed settings and credentials.
 Check the worker and its model grants before running it:
 
 ```sh
-rg -n 'fastgentic\.agent@1|model:assess|max_tokens|invoke:policy' \
+rg -n 'fastgentic\.worker@1|model:assess|max_tokens|invoke:policy' \
   examples/invoice/application-ai.json
 ```
 

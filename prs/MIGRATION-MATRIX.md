@@ -1,0 +1,124 @@
+# Complete example and legacy migration matrix
+
+Use the [backlog map](BACKLOG.md) for ownership. Keep the immediate release repair separate from full PC-17 acceptance. Initial inventory from PR #76; PC-00 must expand it to **every tracked entrypoint**, template, manifest, shell/JS/Python launcher, worker, test, dependency, compiled asset and historical source referenced by build/CI/docs. Distinguish test-only fixture from deployed runtime. This list is not authority to delete paths blindly.
+
+| Example / scope | Target | Owning brief | Required parity / retirement gate |
+|---|---|---|---|
+| Hello (init template, examples referenced in docs) | minimal JSON echo | PC-15 | Build/invoke/export, CLI launch, invalid JSON stays last good; no duplicate starter |
+| examples/invoice (+ AI, MCP, approval workspace) | signed invoice app with record, deterministic validation, generic agent, RAG, independent human approval | PC-15 | Real approval vs caller flag, fraud/duplicate, invoice policy RAG, denial/replay/restart, shared UI and MCP; retire bespoke approval workspaces and preparation scripts |
+| examples/onboarding | one shared JSON app | PC-15 | Multi-step tasks, attachments, eligibility, peer review, assignment/timeout/resume; generic catalogue |
+| examples/toy, parallel, infrastructure, demo-models | minimal extension, child execution, provider/profile and model-fixture teaching/test samples | PC-15 | Existing extension conformance, signed profile, resource and parallel tests preserved; no unnecessary app frontend, consolidate model/fixture setup |
+| examples/embedded-headless, embedded-react, embedded-react-native | thin generic SDK samples | PC-12 / PC-15 | Same signed application, headless/React/RN contract, actual qualified native target or documented pending; no embedded credential or independent domain business code |
+| examples/network | one network app + realistic test MCP provider | PC-16 | Topology, case/alert event, permissioned playbooks, evidence, agent triage, deterministic check, engineer assignment, external tool, escalation and signed resume; retire active protocol/website variants |
+| examples/travel (centre, approval, MCP, suppliers) | one travel app + test supplier | PC-16 | Flight-cancel event; alternatives, policy, actual retrieval, price, manager approval/rejection, booking/outage/recovery, idempotency; retire centre server, app.js/css, native domain worker, per-step subprocess/SQL polling |
+| Home-buying workspace evidence review | assigned matter and revision determine immutable sources in the shared collection | PC-10 | [Signed browser and access checks](../docs/evidence/PR-PC-10.md#live-workspace-qualification). Retain old data for pinned executions and the separate buyerfirmadvice client until PC-17 parity. |
+| examples/house-buying (all coordinator, portfolio, signing, clearance, research, funding, sellerfirm, portal, transport and legacy worker) | one logical sale workspace, signed application set for independent firms | PC-17 | Full fresh sale, new offer, renegotiation, funding/gift, private legal RAG, tracked DOCX/PMD, independent signatures, A2A, open enquiries, conflicting dates, legal authority, fraud hold, simulated completion/registration, recovery and migration; retire legacy portal and relays only after all gates |
+| examples/federation | generic A2A/delivery tests and reusable independent organisational onboarding/authority | PC-12 / PC-17 | Distinct identities and scoped events/resources, duplicate/revoked/unknown recovery; no app-specific production relay |
+| examples/scenarios | JSON scenario manifests and generic test runner | PC-11 / PC-17 | Preserve meaningful negative/branch tests (including withdrawal, SLA and untrusted documents), no recording mistaken for live |
+| examples/explorer | Operations Centre, generic signed observer queries | PC-19 | Same host/renderer, role-separated live graphs/metrics/audit, operator denial and approved controls; remove bespoke explorer adapter / dependence on prepared house worker |
+| new examples/cpq | one configurable CPQ, four synthetic datasets | PC-18 | Same definition/component hash across datasets in compatible environments; complete quote → order and all cross-capability gates |
+| scripts, CI gates, docs, demo publication manifests, historical package links | generic Rust CLI build/prepare/run/watch/export/activate; test-only scripts allowed | PC-13 / PC-20 | Installed, compatible fresh demos; all active references removed before deleting old production code; keep CI evidence and historical release assets |
+
+## Legacy ledger
+
+The [accepted PC-00 path ledger](../docs/evidence/pc00/ledger.tsv) and [reference candidates](../docs/evidence/pc00/references.tsv) freeze the baseline. Each owner must resolve dynamic callers and document the decision before removing anything.
+
+For every entry: path(s), owner, current caller(s), purpose, baseline LOC/language/runtime dependency, replacement app/extension/provider, test IDs and evidence, supported old install/session scope, migration or recovery plan, deletion condition, exact deletion commit or retained-exception issue and owner/deadline. Use statuses keep/reuse, migrate, test-only, retire-after-parity, explicitly-retain-supported, blocked. Audit all transitive references, release packages and workflow artifacts before removal.
+
+**Do not delete:** prior signed releases and provenance, historic PR/evidence docs, retained execution/checkpoint data, private keys, old session dirs, legitimate independent regression tests, third-party licence data, or supported rollback inputs. Archive briefs only after acceptance; never archive active duplicate implementation. Retain minimum compatibility readers/adapters only when supported old execution or rollback requires them; prove compatibility and state sunset/owner. No wholesale deletion of existing examples until equivalent real coverage lands.
+
+## PC-01 dependency and runtime scope
+
+[Qualification](../docs/evidence/PR-PC-01.md) documents the removal of
+per-invocation relinking and the prior unbounded component lookup map.
+Keep original releases and execution pins. Process rollback discards
+prepared state. No app, provider or session is retired. The unqualified
+PostgreSQL direct build stays excluded. PC-07 owns the isolated provider,
+PC-08 the native Rig boundary, PC-12 the protocol SDKs and PC-14 the
+remaining performance and persistence checks.
+
+PC-02 extends the existing signed Explorer observer and the shared execution journal. Preserve outbox, old histories and the separate protocol audit until PC-19 demonstrates parity for the remaining operator surfaces. [Local evidence](../docs/evidence/PR-PC-02.md) records the limits.
+
+PC-03 adds the first business event adapter in crates/events. There is no previous business subscription store to migrate or delete. Retain components/providers/jetstream for its P3 job and blob responsibilities until a P3 replacement passes the same component, resource and consumer tests. PC-07 owns direct general record mutation outboxes. PC-12 owns network-facing integrations. [Recovery and coexistence](../docs/adr/0053-business-events.md).
+
+## PC-04 identity boundary
+
+Native ingress, the resident host and the client SDK share the [external identity profile](../docs/operations/oidc.md).
+Production federation excludes static fallback. Keep the existing isolated local identity and
+Vault grant paths for their own deployments. The optional provider owns accounts and sign-in.
+No existing application login was deleted in this slice. PC-12 and PC-17 own retirement of
+onboarding and portal invitation paths after equivalent principal, recovery and tenant checks.
+PC-05 consumes verified attributes for policy. PC-13 owns distribution qualification.
+
+## PC-05 policy boundary
+
+The resident gateway, event operator and kernel dispatch share the
+[signed authorization profile](../docs/operations/authorization.md).
+Keep existing signed application checks for monetary, ownership, assignment
+and revision semantics. No business-specific approval parser was removed.
+PC-07 owns declarative row filters, PC-08 scoped model tools and PC-09
+durable assignment and approval UX. Each must demonstrate its provider
+enforces the declared resource before retiring the existing behavior.
+PC-13 owns installation and persistence of operator revision floors.
+
+### PC-06 · flow calculations
+
+The shared records guests now validate and execute versioned pure bindings.
+[Pricing](../crates/compiler/tests/rules/pricing.json) and
+[scheduling](../crates/compiler/tests/rules/schedule.json) use the same
+engine. Retain the checked integer add action and literal branch for
+existing signed definitions. No bespoke pricing parser was found in the
+shared flow path. PC-15 owns example migration after output, permission
+and restart parity. PC-17 owns release registry promotion. Keep historical
+guest binaries pinned for outstanding waits. [Qualification](../docs/evidence/PR-PC-06.md)
+records the candidate pins.
+
+### PC-07 · portable record plans
+
+[Legacy inventory](../docs/evidence/pc07/legacy.tsv) lists standalone SQL,
+embedded SQL and potential schema drivers at the PC-06 baseline. Retain
+current signed bundles, operator bindings, migration history and user data.
+The [invoice plan](../examples/invoice/records.json) demonstrates a new
+signed write. It does not change existing invoice installations.
+[Stock](../crates/compiler/tests/records/stock.json) demonstrates unrelated
+reuse. See [qualification](../docs/evidence/PR-PC-07.md).
+
+The owner transferred all legacy SQL migration, parity checks and retirement
+from [PC-07](done/PC-07-system-of-record.md) to [PC-15](PRs/PC-15-small-examples.md)
+on 20 December 2026. PC-16 and PC-17 retain integrated travel and house-sale
+qualification respectively. PC-17 coordinates packaging cutover.
+Before removing each file, trace dynamic installation, verify old-session
+resume, rehearse a read-only export and scoped import, compare reference
+and event history, and verify recovery. Shared sales need authorized
+cross-principal access, conditional uniqueness and atomic status audit.
+Travel needs guarded state transitions. No implicit reassignment of old
+rows to the importing actor is allowed. Keep test fixtures for separate
+protocol, deployment and rollback coverage.
+
+### PC-08 · Model workers
+
+Local review passed at `3b1b432` on `pc/08-completion`. Frozen source
+`7db5a19` requires separate distribution qualification.
+
+The [signed worker](../examples/workers/README.md) accepts typed tool
+parameters or a cited assessment. Invoice now uses the assessment mode.
+The former agent guest and its example extension were removed. Compiled
+applications retain their original artifacts. The config-backed tool guest
+shares the tool evaluator and preserves constant proposals only for prior
+consumers. Remove that entry point once existing consumers migrate and
+their executions drain. The invoice model protocol remains available for
+signed assessments. The 0.44 adapter and continuation data stay isolated
+for pinned releases. See [qualification](../docs/evidence/PR-PC-08.md).
+
+### PC-09 · Work queues and approvals
+
+The [shared implementation](../docs/evidence/PR-PC-09.md) adds a flow
+step and reuses the workforce database, timers and webchat catalogue.
+Retain components/providers/sqlite/src/workforce.rs, the existing review
+and signature paths and sdk/embed/workspace-documents.tsx for signed
+legacy consumers. The two new workflows use text evidence. They cannot
+stand in for the five-role sale or independently signed DOCX and PMD.
+On 20 December 2026 the owner assigned this live integration and retirement to PC-17.
+Before retirement, verify original bytes, counter-signatures, peer authority,
+revocation and unchanged historic approvals through installation, restart
+and rollback. Keep supported old releases pinned. No deletion yet.

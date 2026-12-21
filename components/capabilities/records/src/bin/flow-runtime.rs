@@ -79,10 +79,31 @@ fn block<'a>(
                 .ok_or_else(|| fail(ErrorCode::Exhausted))?;
             let at = format!("{path}.{index}");
             match op {
-                Action::HumanChoice { .. } | Action::Call { child: Some(_), .. } => {
+                Action::Timer { .. }
+                | Action::Attempt { .. }
+                | Action::WorkItem { .. }
+                | Action::HumanChoice { .. }
+                | Action::Call { child: Some(_), .. } => {
                     return Err(fail(ErrorCode::Incompatible));
                 }
                 Action::Reject => return Err(fail(ErrorCode::InvalidInput)),
+                Action::Rules { version, bindings } => {
+                    let plan = rules::prepare(
+                        *version,
+                        bindings,
+                        &flow.fields,
+                        &vars.keys().cloned().collect(),
+                    )
+                    .map_err(|_| fail(ErrorCode::Incompatible))?;
+                    let joined = plan.evaluate(vars, budget).map_err(|err| {
+                        fail(if err == rules::RuleError::Limit {
+                            ErrorCode::Exhausted
+                        } else {
+                            ErrorCode::InvalidInput
+                        })
+                    })?;
+                    vars.extend(joined);
+                }
                 Action::Set { into, value } => {
                     vars.insert(into.clone(), value.clone());
                 }
@@ -183,16 +204,158 @@ async fn run(
         }
         Checkpoint {
             step: 0,
+            attempt: None,
             vars,
             waiting_until: None,
             child: None,
+            work_read: None,
         }
     };
     let op = f
         .steps
         .get(state.step)
         .ok_or_else(|| fail(ErrorCode::Incompatible))?;
-    if let Action::HumanChoice {
+    if let Action::Timer { until } = op {
+        let deadline = state
+            .vars
+            .get(until)
+            .and_then(Value::as_u64)
+            .ok_or_else(|| fail(ErrorCode::InvalidInput))?;
+        if now_ms()? < deadline {
+            return wait(&state, "retry".into(), deadline);
+        }
+    } else if let Action::Attempt {
+        target,
+        contract,
+        input: mapping,
+        attempts,
+        delay_ms,
+        into,
+    } = op
+    {
+        let attempt = state.attempt.take().unwrap_or(1);
+        if attempt > 1 {
+            let event: Value =
+                serde_json::from_slice(input).map_err(|_| fail(ErrorCode::Incompatible))?;
+            if event != json!({"type":"timer"}) || attempt > *attempts {
+                return Err(fail(ErrorCode::Denied));
+            }
+        }
+        let data = project(mapping, &state.vars).ok_or_else(|| fail(ErrorCode::InvalidInput))?;
+        if !data
+            .get("idempotency_key")
+            .and_then(Value::as_str)
+            .is_some_and(identifier)
+        {
+            return Err(fail(ErrorCode::InvalidInput));
+        }
+        let result = host::dispatch(
+            format!("invoke:{target}"),
+            target.clone(),
+            contract.clone(),
+            serde_json::to_vec(&data).map_err(|_| fail(ErrorCode::Internal))?,
+            format!("{}.attempt.{attempt}", state.step),
+        )
+        .await;
+        let StepResult::Completed(bytes) = result else {
+            return Err(match result {
+                StepResult::Failed(_) => result,
+                _ => fail(ErrorCode::Incompatible),
+            });
+        };
+        let receipt: flow::Receipt =
+            serde_json::from_slice(&bytes).map_err(|_| fail(ErrorCode::Incompatible))?;
+        let applied = receipt.disposition == flow::Disposition::Applied;
+        if !applied && attempt < *attempts {
+            state.attempt = Some(attempt + 1);
+            return wait(&state, "retry".into(), now_ms()?.saturating_add(*delay_ms));
+        }
+        state.vars.insert(into.clone(), json!(applied));
+    } else if let Action::WorkItem {
+        target,
+        contract,
+        policy,
+        subject,
+        document,
+        effect,
+        facts,
+        into,
+    } = op
+    {
+        // Resume payloads only wake the flow. The authenticated transaction
+        // receipt, never a producer-supplied choice, decides the result.
+        let policy_digest = policy.digest();
+        let task = format!("{}.{}", ctx.execution, state.step);
+        let ordinal = state.work_read.unwrap_or(0);
+        let proposal = json!({"subject":state.vars[subject],"document":state.vars[document],"effect":state.vars[effect],"facts":project(facts,&state.vars).ok_or_else(||fail(ErrorCode::InvalidInput))?});
+        let request = if ordinal == 0 {
+            json!({"work":"start","policy":policy,"proposal":proposal,"step":state.step})
+        } else {
+            json!({"work":"collect","step":state.step,"policy_digest":policy_digest})
+        };
+        let result = host::dispatch(
+            format!("invoke:{target}"),
+            target.clone(),
+            contract.clone(),
+            request.to_string().into_bytes(),
+            format!("{}.work.{ordinal}", state.step),
+        )
+        .await;
+        let StepResult::Completed(bytes) = result else {
+            return Err(match result {
+                StepResult::Failed(_) => result,
+                _ => fail(ErrorCode::Incompatible),
+            });
+        };
+        let reply: Value =
+            serde_json::from_slice(&bytes).map_err(|_| fail(ErrorCode::Incompatible))?;
+        if reply["task"] != task {
+            return Err(fail(ErrorCode::Incompatible));
+        }
+        if reply["outcome"].is_null() {
+            if reply["proposal"] != proposal {
+                return Err(fail(ErrorCode::Conflict));
+            }
+            let deadline = reply[if reply["escalated"] == true {
+                "expiry"
+            } else {
+                "due"
+            }]
+            .as_u64()
+            .ok_or_else(|| fail(ErrorCode::Incompatible))?;
+            state.work_read = Some(
+                ordinal
+                    .checked_add(1)
+                    .ok_or_else(|| fail(ErrorCode::Exhausted))?,
+            );
+            // Existing durable timers recover a missed wake-up. Limit the number
+            // of reconciliation reads for long-running work.
+            let interval = policy.timeout_ms.div_ceil(1024).clamp(5_000, 3_600_000);
+            return wait(
+                &state,
+                policy.subscription.clone(),
+                deadline.min(now_ms()?.saturating_add(interval)),
+            );
+        }
+        let receipt: work::Receipt =
+            serde_json::from_slice(&bytes).map_err(|_| fail(ErrorCode::Incompatible))?;
+        if ordinal == 0
+            || !receipt.verify(policy, &task, &ctx.actor)
+            || reply["proposal"] != proposal
+        {
+            return Err(fail(ErrorCode::Conflict));
+        }
+        let answer = receipt.outcome.as_str();
+        match answer {
+            "expired" => return Err(fail(ErrorCode::Timeout)),
+            "cancelled" => return Err(fail(ErrorCode::Cancelled)),
+            key if policy.decisions.contains_key(key) => {
+                state.vars.insert(into.clone(), json!(key));
+            }
+            _ => return Err(fail(ErrorCode::Incompatible)),
+        }
+        state.work_read = None;
+    } else if let Action::HumanChoice {
         when,
         assignee,
         independent,

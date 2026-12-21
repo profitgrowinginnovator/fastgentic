@@ -48,3 +48,7 @@ rustls = { version = "=0.23.49", default-features = false, features = ["std", "r
 base64 = "=0.23.1"
 ring = "=0.17.14"
 tempfile = "=3.27.0"
+
+# The isolated Rig upgrade manifest builds these same sources with decision support.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("decision-models"))'] }

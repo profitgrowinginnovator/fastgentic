@@ -1,0 +1,5 @@
+efd8fede3e85e1bc2a475f23026493ccbe472640af967623b624cd5b6bc6300f  target/pr-02/fixture.wasm
+e623eda6e90445f7a9419f057f988566d25d3afb13f7e97e122b8e5e9eeca074  target/pr-02/fixture.release.json
+d0fc37bd40e2339f0595d90560311999605c9e29de68b0aa60c9875d3366e3d4  target/pr-06/application/application.wasm
+cf6559232bee3ff23463b9d430c3e029d2d4ede27262a1432e8102d2e17ca273  target/pr-09/child-fixture.wasm
+ef469bd39e2055e2e48884ed5d7ca008a6e51d8860071273e38251591a0ce282  target/pc01/echo/application.release.json

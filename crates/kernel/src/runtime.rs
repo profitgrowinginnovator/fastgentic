@@ -1,14 +1,18 @@
+mod prepared;
+mod telemetry;
 use crate::resources::{Admission, Meter, ResourcePolicy};
 use crate::{
     artifact::{self, LoadError, Manifest, TrustRoots},
     contracts::*,
 };
+pub use prepared::PreparationStats;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use std::{future::Future, pin::Pin};
+pub use telemetry::{Observation, RuntimeMetrics};
 use tokio::sync::{RwLock, Semaphore};
 use tokio_util::sync::CancellationToken;
 use wasmtime::component::{
@@ -109,7 +113,7 @@ pub struct ProviderTransport {
 #[derive(Clone)]
 struct Entry {
     transport: Option<ProviderTransport>,
-    component: Component,
+    plan: prepared::Plan,
     manifest: Manifest,
     release: Arc<Vec<u8>>,
     bytes: Arc<Vec<u8>>,
@@ -137,13 +141,22 @@ struct Inner {
     roots: RwLock<TrustRoots>,
     routes: RwLock<BTreeMap<String, Entry>>,
     versions: RwLock<BTreeMap<(String, String, String), Entry>>,
-    compiled: RwLock<BTreeMap<String, Component>>,
+    compiled: prepared::CodeCache,
+    diagnostics: telemetry::Diagnostics,
     limits: Limits,
     resources: Admission,
     infrastructure_fuel: BTreeMap<String, u64>,
 }
 #[derive(Clone)]
-pub struct Kernel(Arc<Inner>);
+pub struct Kernel(
+    Arc<Inner>,
+    pub(crate) Option<Arc<dyn crate::access::AccessPolicy>>,
+);
+struct DispatchBinding {
+    origin: String,
+    target_digest: String,
+    payload: Vec<u8>,
+}
 struct State {
     journal: Option<crate::execution::Journal>,
     kernel: Kernel,
@@ -262,16 +275,24 @@ impl Kernel {
             .wasm_component_model_async(true)
             .wasm_component_model_threading(true)
             .consume_fuel(true);
-        Ok(Self(Arc::new(Inner {
-            engine: Engine::new(&config)?,
-            roots: RwLock::new(roots),
-            routes: RwLock::new(BTreeMap::new()),
-            versions: RwLock::new(BTreeMap::new()),
-            compiled: RwLock::new(BTreeMap::new()),
-            resources,
-            limits,
-            infrastructure_fuel,
-        })))
+        Ok(Self(
+            Arc::new(Inner {
+                engine: Engine::new(&config)?,
+                roots: RwLock::new(roots),
+                routes: RwLock::new(BTreeMap::new()),
+                versions: RwLock::new(BTreeMap::new()),
+                compiled: prepared::CodeCache::default(),
+                diagnostics: telemetry::Diagnostics::default(),
+                resources,
+                limits,
+                infrastructure_fuel,
+            }),
+            None,
+        ))
+    }
+    pub fn governed(mut self, policy: Arc<dyn crate::access::AccessPolicy>) -> Self {
+        self.1 = Some(policy);
+        self
     }
     pub(crate) fn execution_lease_ms(&self) -> u64 {
         (self.0.limits.timeout.as_millis() as u64 * 3).clamp(1000, 300_000)
@@ -308,23 +329,43 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
     ) -> Result<String, LoadError> {
-        let entry = self
+        let start = std::time::Instant::now();
+        let (entry, signer) = self
             .prepare_entry(route.clone(), bytes, release, files, transport, None)
             .await?;
         let digest = entry.manifest.sha256.clone();
-        if entry.files.is_none() && entry.transport.is_none() {
-            self.0
-                .versions
-                .write()
-                .await
-                .insert(entry.version_key(), entry.clone());
+        // Keep activation lock order and publish both maps together. The bytes,
+        // signed release and root keys are immutable. Recheck all time-dependent
+        // conditions and revocation after the final await, without rehashing.
+        let mut versions = self.0.versions.write().await;
+        let roots = self.0.roots.read().await;
+        let mut routes = self.0.routes.write().await;
+        let now = now();
+        let root = roots.get(&signer).ok_or(LoadError::Signature)?;
+        if root.revoked || root.valid_until_unix_ms <= now {
+            return Err(LoadError::Signature);
         }
-        self.0
-            .compiled
-            .write()
-            .await
-            .insert(digest.clone(), entry.component.clone());
-        self.0.routes.write().await.insert(route, entry);
+        if entry.manifest.valid_until_unix_ms <= now {
+            return Err(LoadError::Manifest);
+        }
+        self.authorize(
+            &entry.manifest.tenant,
+            "@registry",
+            "deploy",
+            &route,
+            &digest,
+            "",
+            &[],
+        )
+        .map_err(|_| LoadError::Manifest)?;
+        if entry.files.is_none() && entry.transport.is_none() {
+            versions.insert(entry.version_key(), entry.clone());
+        }
+        routes.insert(route, entry);
+        drop(routes);
+        drop(roots);
+        drop(versions);
+        self.stage("admission", start);
         Ok(digest)
     }
 
@@ -362,7 +403,7 @@ impl Kernel {
         baseline: &Manifest,
         prepared: &[PreparedApplication],
     ) -> Result<PreparedApplication, LoadError> {
-        let entry = self
+        let (entry, _) = self
             .prepare_entry(
                 route,
                 bytes,
@@ -386,11 +427,12 @@ impl Kernel {
         files: Vec<crate::FileGrant>,
         transport: Option<ProviderTransport>,
         activation: Option<(&Manifest, &[PreparedApplication])>,
-    ) -> Result<Entry, LoadError> {
+    ) -> Result<(Entry, String), LoadError> {
         if route.is_empty() || route.len() > 256 {
             return Err(LoadError::Manifest);
         }
-        let manifest = artifact::verify(&bytes, &release, &*self.0.roots.read().await, now())?;
+        let (manifest, signer) =
+            artifact::verify_for_admission(&bytes, &release, &*self.0.roots.read().await, now())?;
         if let Some((baseline, _)) = activation
             && (self.0.resources.is_infrastructure(&route)
                 || manifest.tenant != baseline.tenant
@@ -428,30 +470,23 @@ impl Kernel {
         // Unavailable resource profiles fail before expensive compilation.
         let pool = self.0.resources.pool(&route);
         let _reservation = pool.reserve(&manifest.tenant).ok_or(LoadError::Resource)?;
-        let cached = self.0.compiled.read().await.get(&manifest.sha256).cloned();
-        let cached = cached.or_else(|| {
-            activation?.1.iter().find_map(|candidate| {
-                (Arc::ptr_eq(&self.0, &candidate.kernel.0)
-                    && candidate.entry.manifest.sha256 == manifest.sha256)
-                    .then(|| candidate.entry.component.clone())
+        let bytes = Arc::new(bytes);
+        let staged = activation.and_then(|(_, batch)| {
+            batch.iter().find(|candidate| {
+                Arc::ptr_eq(&self.0, &candidate.kernel.0)
+                    && candidate.entry.manifest.sha256 == manifest.sha256
             })
         });
-        let component = if let Some(component) = cached {
-            component
-        } else {
-            // Only verified bytes; no unsafe deserialize/precompiled loading.
-            let component =
-                Component::new(&self.0.engine, &bytes).map_err(|_| LoadError::Component)?;
-            validate_application(&component)?;
-            Self::linker(&self.0.engine)
-                .and_then(|l| l.instantiate_pre(&component))
-                .map_err(|_| LoadError::Abi)?;
-            component
+        let plan = match staged {
+            Some(candidate) => candidate.entry.plan.clone(),
+            None => {
+                self.prepare_verified(&manifest.sha256, bytes.clone())
+                    .await?
+            }
         };
-
         let counts = crate::resources::instance_counts(&bytes, &pool.policy)
             .map_err(|_| LoadError::Resource)?;
-        crate::resources::inspect(&component, counts, &pool.policy)
+        crate::resources::inspect(plan.component(), counts, &pool.policy)
             .await
             .map_err(|_| LoadError::Resource)?;
         let admission = Arc::new(Semaphore::new(if owned.is_some() {
@@ -459,16 +494,19 @@ impl Kernel {
         } else {
             Semaphore::MAX_PERMITS
         }));
-        Ok(Entry {
-            transport,
-            route,
-            component,
-            manifest,
-            bytes: Arc::new(bytes),
-            files: owned,
-            admission,
-            release: Arc::new(release),
-        })
+        Ok((
+            Entry {
+                transport,
+                route,
+                plan,
+                manifest,
+                bytes,
+                files: owned,
+                admission,
+                release: Arc::new(release),
+            },
+            signer,
+        ))
     }
 
     /// Switch a batch of application routes together. Existing executions keep their pins.
@@ -496,7 +534,18 @@ impl Kernel {
             }
         }
         let mut selected = BTreeMap::new();
+        let mut routes = self.0.routes.write().await;
         for (route, baseline, digest) in changes {
+            self.authorize(
+                &baseline.tenant,
+                "@registry",
+                "deploy",
+                route,
+                digest,
+                "",
+                &[],
+            )
+            .map_err(|_| LoadError::Manifest)?;
             if self.0.resources.is_infrastructure(route) {
                 return Err(LoadError::Manifest);
             }
@@ -513,11 +562,6 @@ impl Kernel {
             {
                 return Err(LoadError::Manifest);
             }
-        }
-        let mut routes = self.0.routes.write().await;
-        let mut compiled = self.0.compiled.write().await;
-        for entry in new_versions.values() {
-            compiled.insert(entry.manifest.sha256.clone(), entry.component.clone());
         }
         versions.extend(new_versions);
         routes.extend(selected);
@@ -543,7 +587,7 @@ impl Kernel {
             idempotency: execution,
             scopes: principal.scopes.into_iter().collect(),
         };
-        self.call(context, 0, cancel, route, contract, input, None, None)
+        self.call(context, 0, cancel, route, contract, input, None, None, None)
             .await
     }
     /// Check whether this principal may invoke the current signed application.
@@ -572,6 +616,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Incompatible);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "discover",
+            route,
+            &entry.manifest.sha256,
+            "",
+            &[],
+        )?;
         Ok(entry.manifest)
     }
     pub async fn export_pinned_definition(
@@ -657,6 +710,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         let redacted = !entry.manifest.max_grants.is_subset(&principal.scopes)
             && record.output_json.take().is_some();
@@ -717,6 +779,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         if !entry.manifest.max_grants.is_subset(&principal.scopes) {
             return Err(ErrorCode::Denied);
@@ -769,6 +840,15 @@ impl Kernel {
         {
             return Err(ErrorCode::Denied);
         }
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         let definition = self
             .export_entry_definition(principal.clone(), entry)
@@ -799,6 +879,15 @@ impl Kernel {
         else {
             return Err(ErrorCode::Incompatible);
         };
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "read",
+            &record.route,
+            &record.application_digest,
+            &record.id,
+            &[],
+        )?;
         let entry = self.authorized_execution_entry(principal, &record).await?;
         let definition = self
             .export_entry_definition(principal.clone(), entry)
@@ -811,6 +900,15 @@ impl Kernel {
         principal: Principal,
         entry: Entry,
     ) -> Result<Vec<u8>, ErrorCode> {
+        self.authorize(
+            &principal.tenant,
+            &principal.actor,
+            "export",
+            &entry.route,
+            &entry.manifest.sha256,
+            "",
+            &[],
+        )?;
         let _slot = self
             .0
             .resources
@@ -969,6 +1067,7 @@ impl Kernel {
             execution.next_input_json.as_bytes().to_vec(),
             Some(journal),
             Some((execution.application_digest.clone(), checkpoint)),
+            None,
         )
         .await
     }
@@ -983,133 +1082,165 @@ impl Kernel {
         input: Vec<u8>,
         journal: Option<crate::execution::Journal>,
         resume: Option<(String, Option<Vec<u8>>)>,
+        dispatch: Option<DispatchBinding>,
     ) -> Pin<Box<dyn Future<Output = StepResult> + Send + '_>> {
         Box::pin(async move {
-            if cancel.is_cancelled() {
-                return StepResult::failed(ErrorCode::Cancelled);
-            }
-            if now() >= context.deadline_unix_ms {
-                return StepResult::failed(ErrorCode::Timeout);
-            }
-            if depth > self.0.limits.depth {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            if input.len() > MAX_PAYLOAD
-                || serde_json::from_slice::<serde_json::Value>(&input).is_err()
-            {
-                return StepResult::failed(ErrorCode::InvalidInput);
-            }
-            if context.actor.is_empty()
-                || context.actor.len() > 128
-                || context.tenant.is_empty()
-                || context.tenant.len() > 128
-                || context.execution.is_empty()
-                || context.execution.len() > 128
-                || context.scopes.len() > 64
-            {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            let (resolved, checkpoint) = if let Some((digest, checkpoint)) = resume {
-                let Some(entry) = self.retained_entry(&route, &context.tenant, &digest).await
-                else {
-                    return StepResult::failed(ErrorCode::Unavailable);
-                };
-                if artifact::verify(
-                    &entry.bytes,
-                    &entry.release,
-                    &*self.0.roots.read().await,
-                    now(),
-                )
-                .is_err()
+            use tracing::Instrument;
+            let started = std::time::Instant::now();
+            let mut observation = self.0.diagnostics.begin(&context, &route, depth);
+            let span = tracing::info_span!(
+                "invocation",
+                depth,
+                trace = observation
+                    .as_ref()
+                    .map(|r| r.trace.as_str())
+                    .unwrap_or_default()
+            );
+            let result = async {
+                if cancel.is_cancelled() {
+                    return StepResult::failed(ErrorCode::Cancelled);
+                }
+                if now() >= context.deadline_unix_ms {
+                    return StepResult::failed(ErrorCode::Timeout);
+                }
+                if depth > self.0.limits.depth {
+                    return StepResult::failed(ErrorCode::Denied);
+                }
+                if input.len() > MAX_PAYLOAD
+                    || serde_json::from_slice::<serde_json::Value>(&input).is_err()
+                {
+                    return StepResult::failed(ErrorCode::InvalidInput);
+                }
+                if context.actor.is_empty()
+                    || context.actor.len() > 128
+                    || context.tenant.is_empty()
+                    || context.tenant.len() > 128
+                    || context.execution.is_empty()
+                    || context.execution.len() > 128
+                    || context.scopes.len() > 64
                 {
                     return StepResult::failed(ErrorCode::Denied);
                 }
-                (Ok(entry), checkpoint)
-            } else {
-                (self.entry(&route, &context.tenant).await, None)
-            };
-            let entry = match resolved {
-                Ok(v) => v,
-                Err(e) => return StepResult::failed(e),
-            };
-            if depth > 0 && entry.files.is_some() && journal.is_none() {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            if contract != entry.manifest.contract {
-                return StepResult::failed(ErrorCode::Incompatible);
-            }
-            if !context.scopes.contains(&format!("invoke:{route}")) {
-                return StepResult::failed(ErrorCode::Denied);
-            }
-            context
-                .scopes
-                .retain(|scope| entry.manifest.max_grants.contains(scope));
-            context.capability = entry.manifest.capability.clone();
-            let Some(_slot) = self.0.resources.pool(&route).reserve(&context.tenant) else {
-                return StepResult::failed(ErrorCode::Exhausted);
-            };
-            let deadline = Duration::from_millis(context.deadline_unix_ms.saturating_sub(now()));
-            // Fresh store per call. The host never holds guest locks across await.
-            let endpoint = entry
-                .transport
-                .as_ref()
-                .filter(|binding| {
-                    binding
-                        .required_scopes
-                        .iter()
-                        .all(|s| context.scopes.contains(s))
-                })
-                .map(|binding| binding.endpoint);
-            let run = async {
-                let _admission = entry
-                    .admission
-                    .clone()
-                    .acquire_owned()
-                    .await
-                    .map_err(|_| ErrorCode::Unavailable)?;
-                let (mut store, instance) = self
-                    .instantiate(
-                        &entry,
-                        context.clone(),
-                        depth,
-                        cancel.clone(),
-                        journal,
-                        endpoint,
+                let (resolved, checkpoint) = if let Some((digest, checkpoint)) = resume {
+                    let Some(entry) = self.retained_entry(&route, &context.tenant, &digest).await
+                    else {
+                        return StepResult::failed(ErrorCode::Unavailable);
+                    };
+                    if artifact::verify(
+                        &entry.bytes,
+                        &entry.release,
+                        &*self.0.roots.read().await,
+                        now(),
                     )
-                    .await
-                    .map_err(|_| ErrorCode::Incompatible)?;
-                let interface = instance
-                    .get_export(&mut store, None, ABI)
-                    .ok_or(ErrorCode::Incompatible)?
-                    .1;
-                let export = instance
-                    .get_export(&mut store, Some(&interface), "step")
-                    .ok_or(ErrorCode::Incompatible)?
-                    .1;
-                let step = instance
-                    .get_typed_func::<(Context, Vec<u8>, Option<Vec<u8>>), (StepResult,)>(
-                        &mut store, export,
-                    )
-                    .map_err(|_| ErrorCode::Incompatible)?;
-                let (result,) = store
-                    .run_concurrent(async |a| {
-                        step.call_concurrent(a, (context, input, checkpoint)).await
-                    })
-                    .await
-                    .map_err(trap_code)?
-                    .map_err(trap_code)?;
-                if !result.valid_wire_result() {
-                    return Err(ErrorCode::InvalidInput);
+                    .is_err()
+                    {
+                        return StepResult::failed(ErrorCode::Denied);
+                    }
+                    (Ok(entry), checkpoint)
+                } else {
+                    (self.entry(&route, &context.tenant).await, None)
+                };
+                let entry = match resolved {
+                    Ok(v) => v,
+                    Err(e) => return StepResult::failed(e),
+                };
+                if depth > 0 && entry.files.is_some() && journal.is_none() {
+                    return StepResult::failed(ErrorCode::Denied);
                 }
-                Ok(result)
-            };
-            let result = tokio::select! {
-                biased;
-                _=cancel.cancelled()=>StepResult::failed(ErrorCode::Cancelled),
-                value=tokio::time::timeout(deadline,run)=>match value {Ok(Ok(value))=>value,Ok(Err(code))=>StepResult::failed(code),Err(_)=>StepResult::failed(ErrorCode::Timeout)},
-            };
-            // Do not log payloads, actors or paths. The execution ID is host-issued.
-            eprintln!("{{\"event\":\"invocation-finished\",\"depth\":{depth}}}");
+                if contract != entry.manifest.contract {
+                    return StepResult::failed(ErrorCode::Incompatible);
+                }
+                if !context.scopes.contains(&format!("invoke:{route}")) {
+                    return StepResult::failed(ErrorCode::Denied);
+                }
+                context
+                    .scopes
+                    .retain(|scope| entry.manifest.max_grants.contains(scope));
+                if let Some(row) = &mut observation { row.digest = Some(entry.manifest.sha256.clone()); }
+                context.capability = entry.manifest.capability.clone();
+                let Some(_slot) = self.0.resources.pool(&route).reserve(&context.tenant) else {
+                    return StepResult::failed(ErrorCode::Exhausted);
+                };
+                let deadline = Duration::from_millis(context.deadline_unix_ms.saturating_sub(now()));
+                // Fresh store per call. The host never holds guest locks across await.
+                let endpoint = entry
+                    .transport
+                    .as_ref()
+                    .filter(|binding| {
+                        binding
+                            .required_scopes
+                            .iter()
+                            .all(|s| context.scopes.contains(s))
+                    })
+                    .map(|binding| binding.endpoint);
+                let run = async {
+                    let _admission = entry
+                        .admission
+                        .clone()
+                        .acquire_owned()
+                        .await
+                        .map_err(|_| ErrorCode::Unavailable)?;
+                    self.authorize(
+                        &context.tenant,
+                        &context.actor,
+                        if depth == 0 { "invoke" } else { "effect" },
+                        &route,
+                        &entry.manifest.sha256,
+                        &context.execution,
+                        &input,
+                    )?;
+                    if let Some(binding) = dispatch {
+                        if binding.target_digest != entry.manifest.sha256 {
+                            return Err(ErrorCode::Denied);
+                        }
+                        self.authorize(
+                            &context.tenant, &context.actor, "dispatch", &route,
+                            &binding.origin, &context.execution, &binding.payload,
+                        )?;
+                    }
+                    let (mut store, instance) = self
+                        .instantiate(
+                            &entry,
+                            context.clone(),
+                            depth,
+                            cancel.clone(),
+                            journal,
+                            endpoint,
+                        )
+                        .await
+                        .map_err(|_| ErrorCode::Incompatible)?;
+                    let interface = instance
+                        .get_export(&mut store, None, ABI)
+                        .ok_or(ErrorCode::Incompatible)?
+                        .1;
+                    let export = instance
+                        .get_export(&mut store, Some(&interface), "step")
+                        .ok_or(ErrorCode::Incompatible)?
+                        .1;
+                    let step = instance
+                        .get_typed_func::<(Context, Vec<u8>, Option<Vec<u8>>), (StepResult,)>(
+                            &mut store, export,
+                        )
+                        .map_err(|_| ErrorCode::Incompatible)?;
+                    let (result,) = store
+                        .run_concurrent(async |a| {
+                            step.call_concurrent(a, (context, input, checkpoint)).await
+                        })
+                        .await
+                        .map_err(trap_code)?
+                        .map_err(trap_code)?;
+                    if !result.valid_wire_result() {
+                        return Err(ErrorCode::InvalidInput);
+                    }
+                    Ok(result)
+                };
+                tokio::select! {
+                    biased;
+                    _=cancel.cancelled()=>StepResult::failed(ErrorCode::Cancelled),
+                    value=tokio::time::timeout(deadline,run)=>match value {Ok(Ok(value))=>value,Ok(Err(code))=>StepResult::failed(code),Err(_)=>StepResult::failed(ErrorCode::Timeout)},
+                }
+            }.instrument(span).await;
+            self.0.diagnostics.finish(observation, started, &result);
             result
         })
     }
@@ -1193,9 +1324,7 @@ impl Kernel {
                 .unwrap_or(self.0.limits.fuel),
         )?;
         store.fuel_async_yield_interval(Some(100_000))?;
-        let instance = Self::linker(&self.0.engine)?
-            .instantiate_async(&mut store, &entry.component)
-            .await?;
+        let instance = entry.plan.instantiate_async(&mut store).await?;
         Ok((store, instance))
     }
     fn linker(engine: &Engine) -> wasmtime::Result<Linker<State>> {
@@ -1262,10 +1391,52 @@ impl Kernel {
                         if callee.files.is_some() && journal.is_none() {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
-                        let pin = (callee.files.is_none() && callee.transport.is_none())
-                            .then_some((callee.manifest.sha256, None));
                         let child = kernel.clone();
                         let mut task = tokio::spawn(async move {
+                            // Run the policy engine on the executor stack, outside the guest fiber.
+                            if child
+                                .authorize(
+                                    &context.tenant,
+                                    &context.actor,
+                                    "effect",
+                                    &target,
+                                    &callee.manifest.sha256,
+                                    &context.execution,
+                                    &input,
+                                )
+                                .is_err()
+                            {
+                                return StepResult::failed(ErrorCode::Denied);
+                            }
+                            // Check before the journal can return an already completed effect.
+                            let binding = serde_json::to_vec(&(
+                                &effect,
+                                &contract,
+                                &callee.manifest.sha256,
+                                crate::artifact::digest(&input),
+                            ))
+                            .expect("strings");
+                            if child
+                                .authorize(
+                                    &context.tenant,
+                                    &context.actor,
+                                    "dispatch",
+                                    &target,
+                                    &origin.manifest.sha256,
+                                    &context.execution,
+                                    &binding,
+                                )
+                                .is_err()
+                            {
+                                return StepResult::failed(ErrorCode::Denied);
+                            }
+                            let dispatch = DispatchBinding {
+                                origin: origin.manifest.sha256,
+                                target_digest: callee.manifest.sha256.clone(),
+                                payload: binding,
+                            };
+                            let pin = (callee.files.is_none() && callee.transport.is_none())
+                                .then_some((callee.manifest.sha256, None));
                             let action = child.call(
                                 context,
                                 depth + 1,
@@ -1275,6 +1446,7 @@ impl Kernel {
                                 input.clone(),
                                 journal.as_ref().map(|j| j.child(&effect)),
                                 pin,
+                                Some(dispatch),
                             );
                             if let Some(journal) = journal {
                                 journal

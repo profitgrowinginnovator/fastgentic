@@ -1,0 +1,10 @@
+entity Actor = { tenant: String, kind: String, roles: Set<String>, delegator: String };
+entity Resource = { tenant: String, owner: String, class: String, target: String };
+action "access" appliesTo {
+    principal: Actor,
+    resource: Resource,
+    context: {
+        operation: String, application: String, execution: String, input: String,
+        approved: Bool, approver: String
+    }
+};

@@ -15,6 +15,7 @@ use std::{
     io::{Read, Write},
     path::Path,
 };
+mod source;
 const MAX_INDEX: u64 = 1024 * 1024;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -32,6 +33,8 @@ struct Doc {
     access: String,
     text: Option<String>,
     vector: Vec<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    locator: Option<source::Locator>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -45,6 +48,12 @@ struct Index {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Op {
+    Ingest {
+        id: String,
+        expected: u64,
+        access: String,
+        source: source::Source,
+    },
     Upsert {
         id: String,
         expected: u64,
@@ -62,6 +71,8 @@ enum Op {
     Search {
         query: String,
         k: usize,
+        #[serde(default)]
+        minimum_matches: usize,
     },
     Reindex {
         expected_embedding: String,
@@ -95,13 +106,24 @@ fn visible(ctx: &Context, doc: &Doc) -> bool {
     doc.text.is_some() && ctx.scopes.contains(&format!("document:{}", doc.access))
 }
 fn citation(id: &str, doc: &Doc, digest: &str) -> Value {
-    json!({"id":id,"version":doc.version,"text":doc.text,"embedding":digest})
+    let mut value = json!({"id":id,"version":doc.version,"text":doc.text,"embedding":digest});
+    if let Some(locator) = &doc.locator {
+        value["locator"] = json!(locator);
+    }
+    value
 }
 fn terms(text: &str) -> BTreeSet<String> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
         .map(str::to_lowercase)
         .collect()
+}
+fn matches_text(doc: &Doc, words: &BTreeSet<String>, minimum: usize) -> bool {
+    minimum == 0
+        || doc
+            .text
+            .as_ref()
+            .is_some_and(|text| terms(text).intersection(words).take(minimum).count() == minimum)
 }
 struct Lock;
 impl Drop for Lock {
@@ -198,15 +220,21 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
         ctx,
         if matches!(
             op,
-            Op::Upsert { .. } | Op::Delete { .. } | Op::Reindex { .. }
+            Op::Ingest { .. } | Op::Upsert { .. } | Op::Delete { .. } | Op::Reindex { .. }
         ) {
             "index:write"
         } else {
             "index:read"
         },
     )?;
-    let binding: Binding = serde_json::from_slice(&read(Path::new("/binding/config.json"), 16384)?)
-        .map_err(|_| ErrorCode::Incompatible)?;
+    let bytes = read(Path::new("/binding/config.json"), 16384)?;
+    if let Ok(snapshot) = serde_json::from_slice::<source::Snapshot>(&bytes) {
+        if call.phase != "prepare" || !call.replies.is_empty() || call.expected.is_some() {
+            return Err(ErrorCode::InvalidInput);
+        }
+        return snapshot.read(ctx, op);
+    }
+    let binding: Binding = serde_json::from_slice(&bytes).map_err(|_| ErrorCode::Incompatible)?;
     if binding.schema_version != 1
         || binding.scope.validate().is_err()
         || binding.identity.validate().is_err()
@@ -292,12 +320,62 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
     }
     // Check all permissions and revisions before asking the stateless caller
     // for inference. Recheck them on finish against the current locked state.
-    let inputs = match &op {
-        Op::Search { query, k } => {
-            if query.trim().is_empty() || query.len() > 2048 || !(1..=4).contains(k) {
+    let mut locator = None;
+    let op = match op {
+        Op::Ingest {
+            id,
+            expected,
+            access,
+            source,
+        } => {
+            if !key(&id) || !key(&access) {
                 return Err(ErrorCode::InvalidInput);
             }
-            if state.docs.values().any(|doc| visible(ctx, doc)) {
+            require(ctx, &format!("document:{access}"))?;
+            let previous = state.docs.get(&id);
+            if previous.is_some_and(|d| d.text.is_some() && !visible(ctx, d)) {
+                return Err(ErrorCode::Denied);
+            }
+            if previous.map_or(0, |d| d.version) != expected {
+                return Err(ErrorCode::Conflict);
+            }
+            let (text, location) = source.extract()?;
+            if previous.is_some_and(|d| {
+                d.locator.as_ref() == Some(&location)
+                    && d.access == access
+                    && d.text.as_ref() == Some(&text)
+            }) {
+                return Ok(json!({"status":"unchanged","id":id,"version":expected}));
+            }
+            locator = Some(location);
+            Op::Upsert {
+                id,
+                expected,
+                access,
+                text,
+            }
+        }
+        other => other,
+    };
+    let inputs = match &op {
+        Op::Search {
+            query,
+            k,
+            minimum_matches,
+        } => {
+            if query.trim().is_empty()
+                || query.len() > 2048
+                || !(1..=4).contains(k)
+                || *minimum_matches > 16
+            {
+                return Err(ErrorCode::InvalidInput);
+            }
+            let words = terms(query);
+            if state
+                .docs
+                .values()
+                .any(|doc| visible(ctx, doc) && matches_text(doc, &words, *minimum_matches))
+            {
                 vec![query.clone()]
             } else {
                 vec![]
@@ -363,6 +441,7 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
         Err(plan) => return Ok(plan),
     };
     match op {
+        Op::Ingest { .. } => return Err(ErrorCode::Internal),
         Op::Read { id, version } => {
             let doc = state
                 .docs
@@ -374,20 +453,29 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
             }
             return Ok(json!({"citation":citation(&id,doc,&digest)}));
         }
-        Op::Search { query, k } => {
+        Op::Search {
+            query,
+            k,
+            minimum_matches,
+        } => {
             if query.trim().is_empty() || query.len() > 2048 || !(1..=4).contains(&k) {
                 return Err(ErrorCode::InvalidInput);
             }
+            let words = terms(&query);
             let allowed: Vec<_> = state
                 .docs
                 .iter()
-                .filter(|(_, doc)| visible(ctx, doc))
+                .filter(|(_, doc)| visible(ctx, doc) && matches_text(doc, &words, minimum_matches))
                 .collect();
             if allowed.is_empty() {
-                return Ok(json!({"citations":[]}));
+                return Ok(if minimum_matches > 0 {
+                    json!({"status":"no-evidence","citations":[]})
+                } else {
+                    json!({"citations":[]})
+                });
             }
             let q = vectors.next().ok_or(ErrorCode::Incompatible)?;
-            let words = terms(&query);
+
             let mut dense = Vec::new();
             let mut lexical = Vec::new();
             let corpus: Vec<_> = allowed
@@ -479,6 +567,7 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
                     version,
                     access,
                     text: Some(text),
+                    locator,
                     vector,
                 },
             );
@@ -496,6 +585,7 @@ async fn run(ctx: &Context, input: &[u8]) -> Result<Value, ErrorCode> {
             }
             doc.version = expected.checked_add(1).ok_or(ErrorCode::Exhausted)?;
             doc.text = None;
+            doc.locator = None;
             doc.vector.clear();
             let version = doc.version;
             save(&path, &state)?;
@@ -520,7 +610,7 @@ fn save(path: &Path, state: &Index) -> Result<(), ErrorCode> {
 struct PolicyIndex;
 impl exports::fastgentic::runtime::application::Guest for PolicyIndex {
     fn describe() -> Vec<u8> {
-        br#"{"provider":"scoped-policy-index","contract":"local.policy-index-store@1","schema_version":1,"operations":["upsert","delete","read","search","reindex"]}"#.to_vec()
+        br#"{"provider":"scoped-policy-index","contract":"local.policy-index-store@1","schema_version":1,"operations":["ingest","upsert","delete","read","search","reindex"]}"#.to_vec()
     }
     fn export_definition() -> Vec<u8> {
         Self::describe()

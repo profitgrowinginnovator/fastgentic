@@ -38,3 +38,19 @@ The webchat negotiates the authenticated journal stream when the
 gateway supports it. The stream carries durable execution updates,
 signed view changes and committed replies. Short responses reconnect
 from the last accepted cursor using the host's access-token callback.
+
+## Shared work inbox
+
+Set the optional workspace configuration field `"workQueues": ["sale", "discount"]`
+to render a reviewer inbox in webchat. Omit it to keep the existing layout.
+Use one through eight distinct queue identifiers. Each requires an explicit
+review grant. The configuration selects the queues to request and confers
+no access. Supply the same list as the React webchat workQueues prop when
+embedding directly.
+
+The client posts work screen requests to the existing workforce/review route.
+The provider supplies the page, catalogue spec and action references. The
+browser submits a reference and any requested form input, then replaces the
+screen with the response. Reload after a disconnect reads current state.
+It never resubmits a decision automatically. See the
+[operator prerequisites](../../HUMAN_WORK.md#authoring-a-shared-queue).

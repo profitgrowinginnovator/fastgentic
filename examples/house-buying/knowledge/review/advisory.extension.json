@@ -1,0 +1,176 @@
+{
+  "id": "fastgentic.advisory@1",
+  "definition_schema": {
+    "type": "object",
+    "required": [
+      "kind",
+      "config"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      },
+      "effects": {
+        "type": "string"
+      },
+      "permissions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "kind": {
+        "const": "fastgentic.advisory@1"
+      },
+      "config": {
+        "type": "object",
+        "required": [
+          "instruction",
+          "model",
+          "model_contract",
+          "index",
+          "index_contract",
+          "output_tokens",
+          "resolver"
+        ],
+        "properties": {
+          "instruction": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 900
+          },
+          "model": {
+            "type": "string"
+          },
+          "model_contract": {
+            "type": "string"
+          },
+          "index": {
+            "type": "string"
+          },
+          "index_contract": {
+            "type": "string"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "minimum": 32,
+            "maximum": 256
+          },
+          "choices": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "resolver": {
+            "type": "object",
+            "required": [
+              "target",
+              "contract"
+            ],
+            "properties": {
+              "target": {
+                "type": "string"
+              },
+              "contract": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "case_id",
+      "question",
+      "revision"
+    ],
+    "properties": {
+      "case_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "question": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 700
+      },
+      "revision": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "status",
+      "text",
+      "citations",
+      "model",
+      "tokens"
+    ],
+    "properties": {
+      "status": {
+        "const": "draft"
+      },
+      "text": {
+        "type": "string"
+      },
+      "citations": {
+        "type": "array"
+      },
+      "model": {
+        "type": "string"
+      },
+      "tokens": {
+        "type": "object"
+      }
+    },
+    "additionalProperties": false
+  },
+  "lowering": null,
+  "derived_contracts": false,
+  "requires": [],
+  "bindings": {},
+  "effects": "calls",
+  "execution": "checkpointed",
+  "permissions": [
+    "document:evidence",
+    "fs:policy-index",
+    "fs:sql",
+    "index:read",
+    "invoke:collection",
+    "invoke:model-compose",
+    "invoke:policy-index",
+    "invoke:policy-index-store",
+    "invoke:research_check",
+    "invoke:sql",
+    "model:compose",
+    "sql:research_check",
+    "tcp:connect:127.0.0.1:49328"
+  ],
+  "conformance": [
+    "exact-version-advice"
+  ],
+  "runtime": {
+    "world": "fastgentic:runtime/application@0.1.0",
+    "path": "advisory-runtime.wasm",
+    "sha256": "ec83cce0ad6a3c00c86f04693d4e251b0a152deaefa0a48ec6b78ec39446841b"
+  }
+}

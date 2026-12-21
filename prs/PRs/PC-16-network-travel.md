@@ -1,0 +1,41 @@
+# PC-16 — Migrate network and travel applications
+
+**Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15
+
+**Planning status:** Approved scope. Acceptance pending.
+
+**Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
+
+## Objective
+
+Convert realistic network operations and travel disruption to declarative event-driven applications.
+
+## Inspect and reuse first
+
+examples/network and examples/travel, all subprofiles, real/simulated adapters, travel isolation evidence; existing RD-13.
+
+## Implementation scope
+
+- Network: declare typed inventory, incident, health/diagnostics, procedures and actions; business event from approved synthetic alert, correlate/query knowledge, agent recommends, deterministic rules assign severity/escalate, human approval for privileged action, track incident and notifications. Use generic connector capability and no real device modification in demos.
+- Travel: declare booking/itinerary, disruption, alternatives and passenger preference records; event updates triggers deterministic eligibility and agent explanation/search, human or user choice and approved rebooking effect, notification/escalation; preserve session isolation. Explicit synthetic travel provider and no actual booking/payment in default demo.
+- Configure each domain through JSON, seeded records/documents, generic shared renderer, capability catalogue and policy. Preserve relevant legacy variants from inventory; new domain events use PC-03.
+
+## Acceptance criteria (all applicable mandatory)
+
+- [ ] Clean network demo: alert creates incident, joins inventory/playbook, produces grounded evidence and approval before action, emits resolution or escalation, audit and negative tenant/duplicate event/restart checks.
+- [ ] Clean travel demo: disruption creates case, retrieves alternatives, explains grounded constraints, waits for decision, executes simulated idempotent change, displays new itinerary; deny invalid/stale approval and isolate concurrent passengers.
+- [ ] Both use same unchanged runtime/SDK and policy framework; document simulated versus external real endpoints. Re-run prior isolation and full happy/negative scenarios, plus eval scores, latency and traces.
+- [ ] Each inventoried profile/variant has explicit equivalence or agreed bounded retirement, no hidden prepared worker path.
+
+- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+
+## Migration and retirement
+
+Retire application-specific handlers/launchers/legacy travel worker and duplicated UI after isolation/parity. Preserve fixtures and published compatible artifacts.
+
+## Required outputs
+
+- Working changes and tests in the mapped repository workstream; updated contract/catalogue/docs and migration ledger as applicable.
+- `docs/evidence/PR-PC-16.md` (or mapped RD evidence) with reproducible commands, artifact hashes, actual results and reviewer decision.
+- Explicit remaining gaps, risk, rollback and eligibility of downstream briefs. No placeholder implementation or claim of acceptance where qualification remains open.

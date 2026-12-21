@@ -1,0 +1,136 @@
+target/wasm32-wasip3/debug/fastgentic-postgres-provider.wasm
+51d7ba4d1b1acdb7bb99d5f3e333e0df64ab30c1a36bc1bc1b4d5f8498d98994  target/wasm32-wasip3/debug/fastgentic-postgres-provider.wasm
+  import wasi:cli/environment@0.3.0;
+  import wasi:cli/exit@0.3.0;
+  import wasi:cli/types@0.3.0;
+  import wasi:cli/stdin@0.3.0;
+  import wasi:cli/stdout@0.3.0;
+  import wasi:cli/stderr@0.3.0;
+  import wasi:cli/terminal-input@0.3.0;
+  import wasi:cli/terminal-output@0.3.0;
+  import wasi:cli/terminal-stdin@0.3.0;
+  import wasi:cli/terminal-stdout@0.3.0;
+  import wasi:cli/terminal-stderr@0.3.0;
+  import wasi:clocks/types@0.3.0;
+  import wasi:clocks/monotonic-clock@0.3.0;
+  import wasi:clocks/system-clock@0.3.0;
+  import wasi:filesystem/types@0.3.0;
+  import wasi:filesystem/preopens@0.3.0;
+  import wasi:sockets/types@0.3.0;
+  import wasi:random/random@0.3.0;
+  import wasi:random/insecure-seed@0.3.0;
+  import fastgentic:runtime/types@0.1.0;
+  import wasi:io/error@0.2.12;
+  import wasi:io/streams@0.2.12;
+  import wasi:cli/stderr@0.2.12;
+  import wasi:random/random@0.2.12;
+  export wasi:cli/run@0.3.0;
+  export fastgentic:runtime/application@0.1.0;
+target/wasm32-wasip3/debug/kernel-fixture.wasm
+efd8fede3e85e1bc2a475f23026493ccbe472640af967623b624cd5b6bc6300f  target/wasm32-wasip3/debug/kernel-fixture.wasm
+  import fastgentic:runtime/types@0.1.0;
+  import fastgentic:runtime/host@0.1.0;
+  import wasi:cli/environment@0.3.2;
+  import wasi:cli/exit@0.3.2;
+  import wasi:cli/types@0.3.2;
+  import wasi:cli/stdin@0.3.2;
+  import wasi:cli/stdout@0.3.2;
+  import wasi:cli/stderr@0.3.2;
+  import wasi:cli/terminal-input@0.3.2;
+  import wasi:cli/terminal-output@0.3.2;
+  import wasi:cli/terminal-stdin@0.3.2;
+  import wasi:cli/terminal-stdout@0.3.2;
+  import wasi:cli/terminal-stderr@0.3.2;
+  import wasi:clocks/types@0.3.2;
+  import wasi:clocks/monotonic-clock@0.3.2;
+  import wasi:clocks/system-clock@0.3.2;
+  import wasi:filesystem/types@0.3.2;
+  import wasi:filesystem/preopens@0.3.2;
+  import wasi:sockets/types@0.3.2;
+  import wasi:sockets/ip-name-lookup@0.3.2;
+  export wasi:cli/run@0.3.0;
+  export fastgentic:runtime/application@0.1.0;
+target/wasm32-wasip3/debug/lowering-fixture.wasm
+cac6d8869794d5aacb40aafebc25b77b4450de453c68b61227ee6c382b73fb86  target/wasm32-wasip3/debug/lowering-fixture.wasm
+  import fastgentic:runtime/types@0.1.0;
+  import wasi:cli/environment@0.3.2;
+  import wasi:cli/exit@0.3.2;
+  import wasi:cli/types@0.3.2;
+  import wasi:cli/stdin@0.3.2;
+  import wasi:cli/stdout@0.3.2;
+  import wasi:cli/stderr@0.3.2;
+  import wasi:cli/terminal-input@0.3.2;
+  import wasi:cli/terminal-output@0.3.2;
+  import wasi:cli/terminal-stdin@0.3.2;
+  import wasi:cli/terminal-stdout@0.3.2;
+  import wasi:cli/terminal-stderr@0.3.2;
+  import wasi:clocks/types@0.3.2;
+  import wasi:clocks/monotonic-clock@0.3.2;
+  import wasi:clocks/system-clock@0.3.2;
+  import wasi:random/random@0.3.2;
+  export wasi:cli/run@0.3.0;
+  export fastgentic:runtime/application@0.1.0;
+target/wasm32-wasip3/debug/sqlite-provider.wasm
+49bbe8da6ddf13520443774f366c8b0b7b8fe9c333ffe64a00427bb92e301bac  target/wasm32-wasip3/debug/sqlite-provider.wasm
+  import wasi:cli/environment@0.3.0;
+  import wasi:cli/exit@0.3.0;
+  import wasi:cli/types@0.3.0;
+  import wasi:cli/stdin@0.3.0;
+  import wasi:cli/stdout@0.3.0;
+  import wasi:cli/stderr@0.3.0;
+  import wasi:cli/terminal-input@0.3.0;
+  import wasi:cli/terminal-output@0.3.0;
+  import wasi:cli/terminal-stdin@0.3.0;
+  import wasi:cli/terminal-stdout@0.3.0;
+  import wasi:cli/terminal-stderr@0.3.0;
+  import wasi:clocks/types@0.3.0;
+  import wasi:clocks/monotonic-clock@0.3.0;
+  import wasi:clocks/system-clock@0.3.0;
+  import wasi:filesystem/types@0.3.0;
+  import wasi:filesystem/preopens@0.3.0;
+  import fastgentic:runtime/types@0.1.0;
+  export wasi:cli/run@0.3.0;
+  export fastgentic:runtime/application@0.1.0;
+target/pr-10/postgres/fastgentic-postgres-provider.wasm
+aa30e40c437cd3d0e83f309ecc3b8836018947769a3b2b29e07088f902ef5647  target/pr-10/postgres/fastgentic-postgres-provider.wasm
+  import fastgentic:runtime/types@0.1.0;
+  import wasi:cli/environment@0.3.2;
+  import wasi:cli/exit@0.3.2;
+  import wasi:cli/types@0.3.2;
+  import wasi:cli/stdin@0.3.2;
+  import wasi:cli/stdout@0.3.2;
+  import wasi:cli/stderr@0.3.2;
+  import wasi:cli/terminal-input@0.3.2;
+  import wasi:cli/terminal-output@0.3.2;
+  import wasi:cli/terminal-stdin@0.3.2;
+  import wasi:cli/terminal-stdout@0.3.2;
+  import wasi:cli/terminal-stderr@0.3.2;
+  import wasi:clocks/types@0.3.2;
+  import wasi:clocks/monotonic-clock@0.3.2;
+  import wasi:clocks/system-clock@0.3.2;
+  import wasi:filesystem/types@0.3.2;
+  import wasi:filesystem/preopens@0.3.2;
+  import wasi:sockets/types@0.3.2;
+  import wasi:random/random@0.3.2;
+  import wasi:random/insecure-seed@0.3.2;
+  export wasi:cli/run@0.3.0;
+  export fastgentic:runtime/application@0.1.0;
+target/rig-current-build/wasm32-wasip3/debug/pc01-rig-world.wasm
+ee73b46df45be1769831a87ea843fd3af985b588c6e070f2b64227ea2bc72672  target/rig-current-build/wasm32-wasip3/debug/pc01-rig-world.wasm
+  import wasi:cli/environment@0.3.0;
+  import wasi:cli/exit@0.3.0;
+  import wasi:cli/types@0.3.0;
+  import wasi:cli/stdin@0.3.0;
+  import wasi:cli/stdout@0.3.0;
+  import wasi:cli/stderr@0.3.0;
+  import wasi:cli/terminal-input@0.3.0;
+  import wasi:cli/terminal-output@0.3.0;
+  import wasi:cli/terminal-stdin@0.3.0;
+  import wasi:cli/terminal-stdout@0.3.0;
+  import wasi:cli/terminal-stderr@0.3.0;
+  import wasi:clocks/types@0.3.0;
+  import wasi:clocks/monotonic-clock@0.3.0;
+  import wasi:clocks/system-clock@0.3.0;
+  import fastgentic:runtime/types@0.1.0;
+  export wasi:cli/run@0.3.0;
+  export fastgentic:runtime/application@0.1.0;

@@ -2,6 +2,8 @@ use super::*;
 use ed25519_dalek::{Signature, VerifyingKey, pkcs8::DecodePublicKey};
 use std::io::Read;
 const MANIFEST: &str = "application/vnd.oci.image.manifest.v1+json";
+const RIG: &str = "rig-adapter";
+const NATIVE: &str = "application/vnd.fastgentic.release.rig-adapter.v1";
 const CONFIG: &str = "application/vnd.fastgentic.release.config.v1+json";
 const LAYER: &str = "application/vnd.fastgentic.release.file.v1";
 const TITLE: &str = "org.opencontainers.image.title";
@@ -38,7 +40,12 @@ fn blob(dir: &Path, bytes: &[u8], kind: &str) -> Result<Value> {
     fs::write(dir.join(&hash), bytes)?;
     Ok(json!({"digest":format!("sha256:{hash}"),"size":bytes.len(),"mediaType":kind}))
 }
-pub(super) fn build(source: &Path, output: &Path, key: &SigningKey) -> Result<String> {
+pub(super) fn build(
+    source: &Path,
+    output: &Path,
+    key: &SigningKey,
+    adapter: Option<&Path>,
+) -> Result<String> {
     if output.try_exists()? {
         return Err("output already exists".into());
     }
@@ -48,7 +55,7 @@ pub(super) fn build(source: &Path, output: &Path, key: &SigningKey) -> Result<St
     fs::create_dir_all(&blobs)?;
     let mut entries = fs::read_dir(source)?.collect::<std::io::Result<Vec<_>>>()?;
     entries.sort_by_key(|e| e.file_name());
-    if entries.len() > 64 {
+    if entries.len() + usize::from(adapter.is_some()) > 64 {
         return Err("package exceeds budget".into());
     }
     let mut total = 0;
@@ -63,6 +70,18 @@ pub(super) fn build(source: &Path, output: &Path, key: &SigningKey) -> Result<St
         }
         let mut layer = blob(&blobs, &bytes, LAYER)?;
         layer["annotations"] = json!({TITLE:name});
+        layers.push(layer);
+    }
+    if let Some(path) = adapter {
+        if source.join(RIG).try_exists()? {
+            return Err("duplicate adapter in package".into());
+        }
+        let bytes = limited(path, MAX)?;
+        if bytes.is_empty() || total + bytes.len() > 256 << 20 {
+            return Err("invalid adapter or package exceeds budget".into());
+        }
+        let mut layer = blob(&blobs, &bytes, NATIVE)?;
+        layer["annotations"] = json!({TITLE:RIG});
         layers.push(layer);
     }
     let mut manifest = json!({"schemaVersion":2,"mediaType":MANIFEST,"config":blob(&blobs,b"{}",CONFIG)?,"layers":layers});
@@ -140,6 +159,7 @@ pub(super) fn install(layout: &Path, releases: &Path, key: &Path) -> Result<Valu
     fs::create_dir_all(releases)?;
     let stage = tempfile::tempdir_in(releases)?;
     let mut total = 0;
+    let mut executables = vec!["fastgentic-host"];
     let mut names = std::collections::BTreeSet::new();
     for layer in manifest["layers"]
         .as_array()
@@ -147,7 +167,18 @@ pub(super) fn install(layout: &Path, releases: &Path, key: &Path) -> Result<Valu
         .ok_or("invalid layers")?
     {
         let name = filename(string(&layer["annotations"], TITLE)?)?;
-        let data = content(layout, layer, LAYER, MAX)?;
+        // A flat file with the same name is data. Only the explicit signed
+        // media type and fixed filename jointly permit native execution.
+        let kind = if layer["mediaType"] == NATIVE {
+            if name != RIG || !cfg!(unix) || layer["size"] == 0 {
+                return Err("unsupported native adapter".into());
+            }
+            executables.push(RIG);
+            NATIVE
+        } else {
+            LAYER
+        };
+        let data = content(layout, layer, kind, MAX)?;
         total += data.len();
         if total > 256 << 20 || !names.insert(name) {
             return Err("duplicate file or package exceeds budget".into());
@@ -165,12 +196,9 @@ pub(super) fn install(layout: &Path, releases: &Path, key: &Path) -> Result<Valu
         }
     }
     #[cfg(unix)]
-    {
+    for name in &executables {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(
-            stage.path().join("fastgentic-host"),
-            fs::Permissions::from_mode(0o755),
-        )?;
+        fs::set_permissions(stage.path().join(name), fs::Permissions::from_mode(0o755))?;
     }
     let dest = releases.join(&hash);
     if let Err(e) = fs::rename(stage.path(), &dest) {
@@ -186,15 +214,10 @@ pub(super) fn install(layout: &Path, releases: &Path, key: &Path) -> Result<Valu
             }
         }
         #[cfg(unix)]
-        {
+        for name in &executables {
             use std::os::unix::fs::PermissionsExt;
-            if fs::metadata(dest.join("fastgentic-host"))?
-                .permissions()
-                .mode()
-                & 0o111
-                == 0
-            {
-                return Err("installed host lacks execute permission".into());
+            if fs::metadata(dest.join(name))?.permissions().mode() & 0o111 == 0 {
+                return Err("installed native tool lacks execute permission".into());
             }
         }
     }
@@ -205,6 +228,7 @@ pub(super) async fn package(
     config: &Value,
     artifact: &Path,
     out: &Path,
+    adapter: Option<&Path>,
 ) -> Result<Value> {
     let artifact = artifact.canonicalize()?;
     let output = std::path::absolute(out)?;
@@ -252,6 +276,66 @@ pub(super) async fn package(
     }
     write(assets.join("deployment.json"), &cfg)?;
     let key = SigningKey::from_pkcs8_pem(&fs::read_to_string(".fastgentic/development.pem")?)?;
-    let digest = build(&assets, &output, &key)?;
+    let digest = build(&assets, &output, &key, adapter)?;
     Ok(json!({"layout":output,"manifest":digest,"profile":"local"}))
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use ed25519_dalek::pkcs8::EncodePublicKey;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn only_signed_adapter_layer_is_executable_and_reinstall_checks_it() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let source = dir.path().join("assets");
+        fs::create_dir(&source)?;
+        for name in [
+            "fastgentic-host",
+            "deployment.json",
+            "application.wasm",
+            "infrastructure.wasm",
+        ] {
+            fs::write(source.join(name), name)?;
+        }
+        let key = SigningKey::from_bytes(&[11; 32]);
+        let trust = dir.path().join("trust.pem");
+        fs::write(
+            &trust,
+            key.verifying_key()
+                .to_public_key_pem(ed25519_dalek::pkcs8::spki::der::pem::LineEnding::LF)?,
+        )?;
+        let bin = dir.path().join("fixture");
+        fs::write(&bin, b"non-executed test bytes")?;
+        let signed = dir.path().join("signed");
+        let releases = dir.path().join("releases");
+        let hash = build(&source, &signed, &key, Some(&bin))?;
+        let installed = releases.join(hash).join(RIG);
+        install(&signed, &releases, &trust)?;
+        assert_eq!(fs::read(&installed)?, fs::read(&bin)?);
+        assert_eq!(
+            fs::metadata(&installed)?.permissions().mode() & 0o777,
+            0o755
+        );
+        install(&signed, &releases, &trust)?;
+        fs::set_permissions(&installed, fs::Permissions::from_mode(0o644))?;
+        assert!(install(&signed, &releases, &trust).is_err());
+        fs::write(source.join(RIG), b"data")?;
+        let data = dir.path().join("plain");
+        assert!(build(&source, &data, &key, Some(&bin)).is_err());
+        let hash = build(&source, &data, &key, None)?;
+        install(&data, &releases, &trust)?;
+        assert_eq!(
+            fs::metadata(releases.join(hash).join(RIG))?
+                .permissions()
+                .mode()
+                & 0o111,
+            0
+        );
+        let layer = signed.join("blobs/sha256").join(digest(&bin)?);
+        fs::write(layer, b"changed")?;
+        assert!(install(&signed, &dir.path().join("other"), &trust).is_err());
+        Ok(())
+    }
 }

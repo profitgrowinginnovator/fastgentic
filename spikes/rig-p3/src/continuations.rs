@@ -1,5 +1,9 @@
 //! Native-only versioned continuation custody. Public references contain no Rig
 //! state. Every lookup reauthorizes; consuming a handle is atomic and permanent.
+#[cfg(all(unix, feature = "decision-models"))]
+const ADAPTER_FORMAT: &str = "rig-0.47.2@1";
+#[cfg(all(unix, not(feature = "decision-models")))]
+const ADAPTER_FORMAT: &str = "rig-0.44.0@1";
 #[cfg(unix)]
 use fastgentic_provider_contracts::model::Provider;
 use fastgentic_provider_contracts::{
@@ -113,7 +117,7 @@ impl Store {
                 .ok_or(Error::Exhausted)?;
             let entry = Entry {
                 schema_version: 1,
-                adapter_format: "rig-0.44.0@1".into(),
+                adapter_format: ADAPTER_FORMAT.into(),
                 actor: authority.1.into(),
                 scope: profile.scope.clone(),
                 profile: profile.name.clone(),
@@ -193,7 +197,7 @@ impl Store {
             let entry: Entry<T> =
                 rig_core::serde_json::from_slice(&bytes).map_err(|_| Error::Corrupt)?;
             if entry.schema_version != 1
-                || entry.adapter_format != "rig-0.44.0@1"
+                || entry.adapter_format != ADAPTER_FORMAT
                 || entry.actor != authority.1
                 || entry.scope != profile.scope
                 || entry.profile != profile.name
@@ -283,7 +287,7 @@ impl Store {
                 continue;
             };
             if record.schema_version != 1
-                || record.adapter_format != "rig-0.44.0@1"
+                || record.adapter_format != ADAPTER_FORMAT
                 || record.actor != actor
                 || record.scope != profile.scope
                 || record.profile != profile.name

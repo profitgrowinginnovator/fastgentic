@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FastgenticClient } from "../../../sdk/packages/client/dist/index.js";
+import { FastgenticClient, FastgenticError } from "../../../sdk/packages/client/dist/index.js";
 
 const [workspace, endpoint] = process.argv.slice(2);
 if (!workspace || !endpoint)
@@ -13,6 +13,21 @@ const make = (token) =>
     getAccessToken: async () => token,
   });
 const owner = make(readFileSync(join(workspace, "token"), "utf8").trim());
+// The token file precedes resident WASM initialization on a cold runner.
+// Only discovery is safe to repeat. A timed-out invoke may already own a ticket.
+const started = Date.now();
+for (let attempt = 1; ; attempt++) {
+  try {
+    assert.deepEqual(await owner.discover(), ["service.incident"]);
+    console.log("Signed catalogue ready after", Date.now() - started, "ms");
+    break;
+  } catch (error) {
+    if (!(error instanceof FastgenticError) || error.status !== 503 || attempt >= 3)
+      throw error;
+    console.log("Gateway still loading, retrying discovery", attempt);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
 const invocation = {
   application: "service",
   capability: "incident",

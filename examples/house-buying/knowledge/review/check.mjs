@@ -12,7 +12,8 @@ for (const p of [
   db.exec(read(p));
 db.exec(`INSERT INTO sale VALUES ('sale','Test','Address',100);
 INSERT INTO matter_assignment(tenant,actor,case_id) VALUES ('firm','reviewer','sale'),('firm','other','sale');
-INSERT INTO research_grant VALUES ('firm','reviewer','sale',1);`);
+INSERT INTO research_grant VALUES ('firm','reviewer','sale',1);
+INSERT INTO research_source VALUES ('firm','reviewer','sale',1,'agreement',3,lower(hex(zeroblob(32))));`);
 const config = JSON.parse(read("application.json"));
 const access = db.prepare(read("statements/research_access.sql"));
 const check = db.prepare(read("statements/research_check.sql"));
@@ -38,6 +39,8 @@ assert.equal(check.get(...identity, 2).eligible, 0);
 for (const [i, value] of ["another", "other", "different"].entries())
   denied(identity.with(i, value));
 for (const mutation of [
+  "DELETE FROM research_source",
+  "UPDATE research_source SET revision=2",
   "DELETE FROM research_grant",
   "DELETE FROM matter_assignment",
   "INSERT INTO offer(case_id,revision,price_pence,status) VALUES ('sale',2,120,'proposed')",
@@ -49,14 +52,28 @@ for (const mutation of [
   denied(identity);
   db.exec("ROLLBACK TO prior; RELEASE prior");
 }
+assert.deepEqual(JSON.parse(check.get(...identity, 1).sources), {
+  agreement: { version: 3, sha256: "0".repeat(64) },
+});
+assert(!("collection" in config.exports));
 assert(!("draft" in config.exports));
 assert(!("research_check" in config.exports));
-assert.deepEqual(
-  config.capabilities.research.config.steps
-    .filter((s) => s.op === "call")
-    .map((s) => s.target),
-  ["research_check", "draft", "research_check"],
-);
+// Only the initial access check can checkpoint. Never persist a draft or
+// an authorization decision between generation and disclosure.
+const steps = config.capabilities.research.config.steps;
+assert.equal(steps.length, 2);
+assert.equal(steps[0].target, "research_check");
+const final = steps[1];
+assert.equal(final.yes.length, 2);
+assert.equal(final.yes[0].target, "research_check");
+for (const gate of [final, final.yes[1]]) {
+  assert.equal(gate.op, "branch");
+  assert.equal(gate.field, "eligible");
+  assert.equal(gate.equals, true);
+  assert.equal(gate.no.at(-1).op, "reject");
+}
+assert.deepEqual(final.yes[1].yes.map((call) => call.target), ["draft"]);
+assert.equal(config.capabilities.draft.config.resolver.target, "research_check");
 db.close();
 console.log(
   "Research access, revocation, pending offers, stale revision and closed matters passed",

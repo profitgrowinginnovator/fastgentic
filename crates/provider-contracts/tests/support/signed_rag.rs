@@ -94,8 +94,13 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     let address = model.local_addr().unwrap();
     let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let observed = calls.clone();
+    let expected_calls = if std::env::var_os("FASTGENTIC_COLLECTION_REGISTRY").is_some() {
+        15
+    } else {
+        4
+    };
     let model_task = std::thread::spawn(move || {
-        for _ in 0..4 {
+        for _ in 0..expected_calls {
             let start = std::time::Instant::now();
             let mut socket = loop {
                 match model.accept() {
@@ -226,16 +231,25 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     let data = tempfile::tempdir().unwrap();
     let state = tempfile::tempdir().unwrap();
     let key = SigningKey::from_bytes(&[42; 32]);
+    let mut roots = fastgentic_kernel::artifact::TrustRoots::from([(
+        "fixture".into(),
+        TrustRoot {
+            key: key.verifying_key(),
+            valid_until_unix_ms: EXP,
+            revoked: false,
+        },
+    )]);
+    let collection = std::env::var_os("FASTGENTIC_COLLECTION_REGISTRY").map(|registry| {
+        compile_collection(
+            private.path(),
+            &cli,
+            PathBuf::from(registry),
+            endpoint,
+            &mut roots,
+        )
+    });
     let kernel = Kernel::new(
-        [(
-            "fixture".into(),
-            TrustRoot {
-                key: key.verifying_key(),
-                valid_until_unix_ms: EXP,
-                revoked: false,
-            },
-        )]
-        .into(),
+        roots,
         Limits {
             timeout: Duration::from_secs(60),
             memory: 32 << 20,
@@ -246,6 +260,9 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     .unwrap();
     let allowed: BTreeSet<String> = [
         "invoke:worker",
+        "invoke:knowledge",
+        "invoke:handbook",
+        "document:staff",
         "invoke:policy-index",
         "invoke:policy-index-store",
         "invoke:model",
@@ -320,6 +337,24 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
         allowed.clone(),
     )
     .await;
+    if let Some(path) = &collection {
+        kernel
+            .register(
+                "handbook".into(),
+                std::fs::read(path.join("handbook.wasm")).unwrap(),
+                std::fs::read(path.join("handbook.release.json")).unwrap(),
+            )
+            .await
+            .unwrap();
+        kernel
+            .register(
+                "knowledge".into(),
+                std::fs::read(path.join("application.wasm")).unwrap(),
+                std::fs::read(path.join("application.release.json")).unwrap(),
+            )
+            .await
+            .unwrap();
+    }
     let store_scopes: BTreeSet<String> = [
         "invoke:execution-store",
         "fs:execution-store",
@@ -361,7 +396,81 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
     let stale_plan = value(harness.call_to("rag-plan-before-write", allowed.clone(), "policy-index-store",
         json!({"phase":"prepare","operation":{"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"}})).await);
     assert_eq!(stale_plan["kind"], "embed");
-    assert_eq!(value(harness.call("rag-upsert",allowed.clone(),json!({"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"})).await)["version"],1);
+    if collection.is_some() {
+        let principal = |tenant: &str| Principal {
+            actor: "alice".into(),
+            tenant: tenant.into(),
+            scopes: allowed.clone(),
+        };
+        for (tenant, expected) in [("acme", true), ("other", false)] {
+            assert_eq!(
+                harness
+                    .kernel
+                    .application_available(&principal(tenant), "knowledge", "local.knowledge@1")
+                    .await,
+                expected
+            );
+        }
+        let foreign = harness
+            .kernel
+            .invoke(
+                principal("other"),
+                "knowledge".into(),
+                "local.knowledge@1".into(),
+                "foreign-read".into(),
+                br#"{"op":"search","query":"policy"}"#.to_vec(),
+                Default::default(),
+            )
+            .await;
+        assert!(matches!(foreign,StepResult::Failed(f) if f.code==ErrorCode::Denied));
+        let mut input = json!({"op":"ingest","id":"policy","expected":0,"mime":"application/json","pointer":"/summary","content_base64":"eyJzdW1tYXJ5IjoicG9saWN5IGRvY3VtZW50IiwicHJpdmF0ZSI6Ik5ldmVyIHNlbmQgdGhpcyBmaWVsZCJ9","start":0,"end":15});
+        let start = std::time::Instant::now();
+        let inserted = value(
+            harness
+                .call_to("rag-ingest", allowed.clone(), "knowledge", input.clone())
+                .await,
+        );
+        assert_eq!(inserted["version"], 1, "{inserted}");
+        println!("signed ingest {:?}", start.elapsed());
+        input["expected"] = json!(1);
+        let replay = value(
+            harness
+                .call_to("rag-same", allowed.clone(), "knowledge", input)
+                .await,
+        );
+        assert_eq!(replay["status"], "unchanged");
+        let read = value(
+            harness
+                .call_to(
+                    "rag-source",
+                    allowed.clone(),
+                    "knowledge",
+                    json!({"op":"read","id":"policy","version":1}),
+                )
+                .await,
+        );
+        assert_eq!(read["citation"]["text"], "policy document");
+        assert_eq!(read["citation"]["locator"]["pointer"], "/summary");
+        assert_eq!(
+            read["citation"]["locator"]["sha256"],
+            "d20cbf650eb77f8079eb81e4d456fea2c041448f5e12831ce77715605a270f92"
+        );
+        assert!(!read.to_string().contains("Never send"));
+        let miss = value(
+            harness
+                .call_to(
+                    "rag-absent",
+                    allowed.clone(),
+                    "knowledge",
+                    json!({"op":"search","query":"meteorite"}),
+                )
+                .await,
+        );
+        assert_eq!(miss["status"], "no-evidence");
+        assert_eq!(miss["citations"], json!([]));
+    } else {
+        assert_eq!(value(harness.call("rag-upsert",allowed.clone(),json!({"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"})).await)["version"],1);
+    }
     let conflict = value(harness.call_to("rag-stale-finish", allowed.clone(), "policy-index-store",
         json!({"phase":"finish","operation":{"op":"upsert","id":"policy","expected":0,"access":"public","text":"policy document"},"expected":stale_plan["expected"],"replies":[]})).await);
     assert_eq!(conflict["kind"], "rejected");
@@ -503,14 +612,233 @@ async fn signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex() {
             harness
                 .call(
                     "rag-delete",
-                    allowed,
+                    allowed.clone(),
                     json!({"op":"delete","id":"policy","expected":1})
                 )
                 .await
         )["version"],
         2
     );
+    if collection.is_some() {
+        evaluate(&harness, &allowed).await;
+    }
     model_task.join().unwrap();
-    assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 4);
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        expected_calls
+    );
     assert!(!data.path().join("writer.lock").exists());
+}
+
+async fn evaluate(h: &Harness, allowed: &BTreeSet<String>) {
+    let rows: Vec<Value> =
+        serde_json::from_str(include_str!("../../../../examples/knowledge/corpus.json")).unwrap();
+    let call = async |id: String, input: Value| {
+        value(h.call_to(&id, allowed.clone(), "knowledge", input).await)
+    };
+    let mut ingests = vec![];
+    let mut searches = vec![];
+    for (i, row) in rows.iter().enumerate() {
+        let start = std::time::Instant::now();
+        let input = &row["input"];
+        let response = call(format!("source-{i}"), input.clone()).await;
+        ingests.push(start.elapsed().as_micros());
+        let version = input["expected"].as_u64().unwrap() + 1;
+        assert_eq!(response["version"], version, "{response}");
+        let start = std::time::Instant::now();
+        let result = call(
+            format!("query-{i}"),
+            json!({"op":"search","query":row["query"]}),
+        )
+        .await;
+        searches.push(start.elapsed().as_micros());
+        let hits = result["citations"].as_array().unwrap();
+        assert_eq!(hits.len(), 1);
+        let hit = &hits[0];
+        assert_eq!(hit["id"], input["id"]);
+        assert_eq!(hit["version"], version);
+        assert_eq!(hit["text"], row["text"]);
+        assert_eq!(hit["locator"]["sha256"], row["sha256"]);
+        for key in ["page", "pointer", "start", "end"] {
+            assert_eq!(hit["locator"][key], input[key]);
+        }
+        let read = call(
+            format!("verify-{i}"),
+            json!({"op":"read","id":input["id"],"version":version}),
+        )
+        .await;
+        assert_eq!(&read["citation"], hit);
+    }
+    let rivals = call(
+        "rank".into(),
+        json!({"op":"search","query":"rail guarantee lasts"}),
+    )
+    .await;
+    assert_eq!(rivals["citations"][0]["id"], "plans");
+    assert_eq!(rivals["citations"][1]["id"], "transport");
+    let seeded=value(h.call("staff-seed",allowed.clone(),json!({"op":"upsert","id":"leave","expected":0,"access":"staff","text":"Parental leave policy"})).await);
+    assert_eq!(seeded["version"], 1);
+    let private = value(
+        h.call_to(
+            "staff-search",
+            allowed.clone(),
+            "handbook",
+            json!({"op":"search","query":"parental"}),
+        )
+        .await,
+    );
+    assert_eq!(private["citations"][0]["id"], "leave");
+    let public = call(
+        "public-search".into(),
+        json!({"op":"search","query":"parental"}),
+    )
+    .await;
+    assert_eq!(public["status"], "no-evidence");
+    let refused = value(
+        h.call_to(
+            "staff-delete",
+            allowed.clone(),
+            "handbook",
+            json!({"op":"delete","id":"leave","expected":1}),
+        )
+        .await,
+    );
+    assert_eq!(refused["code"], "denied");
+    let stale = call(
+        "stale-version".into(),
+        json!({"op":"read","id":"plans","version":1}),
+    )
+    .await;
+    assert_eq!(stale["code"], "conflict");
+    let removed = call(
+        "remove-refund".into(),
+        json!({"op":"delete","id":"refund","expected":1}),
+    )
+    .await;
+    assert_eq!(removed["version"], 2);
+    for q in ["refund", "warranty", "meteorite"] {
+        let result = call(format!("miss-{q}"), json!({"op":"search","query":q})).await;
+        assert_eq!(result["status"], "no-evidence");
+    }
+    let mut revoked = allowed.clone();
+    revoked.remove("document:public");
+    let revoked_result = h
+        .call_to(
+            "revoked",
+            revoked,
+            "knowledge",
+            json!({"op":"search","query":"rail"}),
+        )
+        .await;
+    assert_eq!(
+        value(revoked_result),
+        json!({"status":"rejected","code":"denied"})
+    );
+    println!(
+        "{} labels passed recall@2 and exact citation checks, ingest_us={ingests:?}, search_us={searches:?}",
+        rows.len()
+    );
+}
+
+// Bind the operator-selected endpoint before signing. Register the CLI envelope
+// intact so test-only driver and reindex grants never reach the collection.
+fn compile_collection(
+    root: &std::path::Path,
+    cli: &std::ffi::OsStr,
+    source: PathBuf,
+    endpoint: std::net::SocketAddr,
+    roots: &mut fastgentic_kernel::artifact::TrustRoots,
+) -> PathBuf {
+    use std::{fs, process::Command};
+    let dir = root.join("library");
+    let registry = dir.join("registry");
+    let run = |cwd: &std::path::Path, args: &[&str]| {
+        let mut command = Command::new(cli);
+        command.current_dir(cwd).args(args);
+        if registry.exists() {
+            command.env("FASTGENTIC_REGISTRY", &registry);
+        }
+        let output = command.output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    run(root, &["init", "library"]);
+    fs::create_dir(&registry).unwrap();
+    for name in [
+        "router.json",
+        "capability-router.wasm",
+        "knowledge-runtime.wasm",
+    ] {
+        fs::copy(source.join(name), registry.join(name)).unwrap();
+    }
+    let mut app: Value = serde_json::from_str(include_str!(
+        "../../../../examples/knowledge/application.json"
+    ))
+    .unwrap();
+    let mut extension: Value = serde_json::from_str(include_str!(
+        "../../../../examples/knowledge/knowledge.extension.json"
+    ))
+    .unwrap();
+    let grants = &mut app["capabilities"]["knowledge"]["permissions"];
+    assert_eq!(grants, &extension["permissions"]);
+    grants
+        .as_array_mut()
+        .unwrap()
+        .push(json!(format!("tcp:connect:{endpoint}")));
+    extension["permissions"] = grants.clone();
+    let mut settings: Value =
+        serde_json::from_slice(&fs::read(dir.join("fastgentic.json")).unwrap()).unwrap();
+    settings["scopes"] = grants.clone();
+    settings["public"] = json!({"local.knowledge":"knowledge"});
+    settings["signing"] = json!({"key_id":"development","tenant":"acme","key_file":".fastgentic/development.pem","valid_until_unix_ms":2_000_000_000_000u64});
+    fs::write(dir.join("fastgentic.json"), settings.to_string()).unwrap();
+    fs::write(dir.join("application.json"), app.to_string()).unwrap();
+    fs::write(
+        registry.join("knowledge.extension.json"),
+        extension.to_string(),
+    )
+    .unwrap();
+    run(
+        &dir,
+        &["build", "application.json", "-o", "application.wasm"],
+    );
+    let mut reader: Value =
+        serde_json::from_str(include_str!("../../../../examples/knowledge/handbook.json")).unwrap();
+    let reader_grants = &mut reader["capabilities"]["handbook"]["permissions"];
+    reader_grants
+        .as_array_mut()
+        .unwrap()
+        .push(json!(format!("tcp:connect:{endpoint}")));
+    extension["permissions"] = reader_grants.clone();
+    extension["execution"] = json!("read");
+    settings["scopes"] = reader_grants.clone();
+    settings["public"] = json!({"local.handbook":"handbook"});
+    fs::write(dir.join("fastgentic.json"), settings.to_string()).unwrap();
+    fs::write(dir.join("handbook.json"), reader.to_string()).unwrap();
+    fs::write(
+        registry.join("knowledge.extension.json"),
+        extension.to_string(),
+    )
+    .unwrap();
+    run(&dir, &["build", "handbook.json", "-o", "handbook.wasm"]);
+    let trust: Value =
+        serde_json::from_slice(&fs::read(dir.join(".fastgentic/trust.json")).unwrap()).unwrap();
+    let key = &trust["development"];
+    roots.insert(
+        "development".into(),
+        TrustRoot::from_hex(
+            key["public_key"].as_str().unwrap(),
+            key["valid_until_unix_ms"].as_u64().unwrap(),
+            false,
+        )
+        .unwrap(),
+    );
+    println!(
+        "CLI collection {}",
+        fastgentic_kernel::artifact::digest(&fs::read(dir.join("application.wasm")).unwrap())
+    );
+    dir
 }

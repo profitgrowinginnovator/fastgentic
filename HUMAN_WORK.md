@@ -13,3 +13,34 @@ Workforce provider: directory, eligibility, assignment, claim, task updates, not
 
 ## Extensibility proof
 Freeze host and compiler digests before adding human extension. Register manifest, compose workforce provider into infrastructure WASM, build new application. Existing application artifacts unchanged. Run end-to-end: AI analyzes synthetic contract -> qualified human claims -> host killed -> resume -> human delegates AI research -> real redlined DOCX -> peer review -> typed completion -> parent resumes. Negative cases: unauthorized worker, conflicting claim, stale document, revoked access, duplicate event, fake attestation, expired task. Replace workforce provider with compatible second implementation without rebuilding app. Record actual evidence and limitations.
+
+## Authoring a shared queue
+
+See the [sale](crates/compiler/tests/work/sale.json) and
+[discount](crates/compiler/tests/work/discount.json) qualification definitions
+and [decision record](docs/adr/0059-human-work.md). These examples are
+integration fixtures. Each uses the same flow, workforce provider and inbox.
+
+1. In a flow, declare typed facts, subject, document and effect fields.
+   Set the work_item target, contract and result field. Define the queue,
+   role, qualification, firm, jurisdiction, escalation role, deadlines,
+   decision forms and quorum under policy version 1. Omit assign_to for
+   open claims. Use display for guidance and labels. Explicitly branch on
+   the approved choice and fail closed on other results.
+2. Provision the audited-workforce provider with the
+   [directory schema](components/providers/sqlite/workforce/schema.sql).
+   The operator controls worker, qualification, worker_role and clearance.
+   Only a trusted document service may update work_evidence. The current
+   projection binds the SHA-256 of the exact UTF-8 review text. Preserve
+   prior revisions. A digest of extracted text cannot stand in for the
+   signed bytes of a DOCX or PMD file.
+3. Grant the flow invoke:workforce, fs:workforce and
+   workforce:start:&lt;policy-digest&gt; using the validated Policy::digest.
+   Reviewers need fs:workforce and workforce:review:&lt;queue&gt;. Grant
+   workforce:delegate:&lt;queue&gt; separately. Restrict queue-specific
+   cancel and revise grants to the requester where required. The signed
+   test resolves these grants in its harness before compilation.
+4. Configure the [shared workspace](sdk/embed/README.md) and run the
+   durable scheduler. Do not trust a client-supplied actor, decision event
+   or completion flag. On interrupted action, reload the inbox and inspect
+   history before deciding whether a new submission is needed.

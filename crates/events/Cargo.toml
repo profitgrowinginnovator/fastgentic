@@ -1,0 +1,30 @@
+[package]
+name = "fastgentic-events"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+publish = false
+
+[features]
+jetstream = ["dep:async-nats", "dep:futures-util"]
+
+[dependencies]
+fastgentic-policy = { path = "../policy" }
+serde_with = { version="3.25",default-features=false,features=["std"] }
+thiserror="2"
+fastgentic-host = { path = "../host" }
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+tokio.workspace = true
+sha2.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true
+time = { version = "0.3", features = ["parsing","formatting"] }
+async-nats = { version = "=0.53.0", default-features = false, features = ["ring","jetstream"], optional = true }
+futures-util = {workspace=true,optional=true}
+
+[dev-dependencies]
+getrandom.workspace=true
+tempfile.workspace = true
+fastgentic-compiler = {path="../compiler"}

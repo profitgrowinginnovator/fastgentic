@@ -1,0 +1,19 @@
+{
+  "schema_version":"1.0","application_id":"pricing","version":"1.0.0",
+  "capabilities":{"price":{"kind":"fastgentic.flow@1","permissions":[],"config":{
+    "fields":{"subtotal":"integer","review":"text","discount":"integer","net":"integer","tax":"integer","valid":"boolean"},
+    "inputs":["subtotal"],
+    "steps":[
+      {"op":"rules","version":1,"bindings":{
+        "valid":{"kind":"cel","source":"subtotal >= 0"},
+        "discount":{"kind":"decide","rows":[{"when":"subtotal >= 10000","value":1000},{"when":"subtotal >= 5000","value":250}],"fallback":0}
+      }},
+      {"op":"branch","field":"valid","equals":true,"yes":[],"no":[{"op":"reject"}]},
+      {"op":"human_choice","assignee":"reviewer","subscription":"review","choices":["approve"],"into":"review","timeout_ms":600000},
+      {"op":"rules","version":1,"bindings":{"net":{"kind":"cel","source":"subtotal - discount"}}},
+      {"op":"rules","version":1,"bindings":{"tax":{"kind":"money","amount":"net","currency":"GBP","scale":2,"rate":"0.20","rounding":"half_even"}}}
+    ],
+    "outputs":{"net":"net","tax":"tax"}
+  }}},
+  "exports":{"price":{"protocols":[]}}
+}

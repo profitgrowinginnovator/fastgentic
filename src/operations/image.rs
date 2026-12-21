@@ -359,6 +359,22 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
     ] {
         inventory.insert(name.into(), linux_binary(g, name, key, lib, &dir)?);
     }
+    if let Some(profile) = g["gateway"].get("authorization") {
+        keys(profile, &["public_key", "minimum_revision", "envelope"])?;
+        if !profile["envelope"].is_object()
+            || profile["minimum_revision"].as_u64().unwrap_or(0) == 0
+            || string(profile, "public_key")?.len() != 64
+        {
+            return Err("invalid authorization profile".into());
+        }
+        cfg["authorization_required"] = json!(true);
+        let name = "authorization.json";
+        if inventory.contains_key(name) {
+            return Err("reserved authorization name".into());
+        }
+        write(dir.join(name), profile)?;
+        inventory.insert(name.into(), digest(dir.join(name))?);
+    }
     for (n, v) in [
         ("deployment.json", cfg),
         ("health-request.json", json!({"op":"health"})),
@@ -366,8 +382,33 @@ pub(super) async fn package(lib: &Path, g: &Value, app: &Path, output: &Path) ->
         write(dir.join(n), &v)?;
         inventory.insert(n.into(), digest(dir.join(n))?);
     }
-    let gateway = g.get("gateway").cloned().unwrap_or_else(|| json!({}));
-    keys(&gateway, &["max_concurrency", "max_requests_per_second"])?;
+    let mut gateway = g.get("gateway").cloned().unwrap_or_else(|| json!({}));
+    keys(
+        &gateway,
+        &[
+            "max_concurrency",
+            "max_requests_per_second",
+            "oidc",
+            "authorization",
+        ],
+    )?;
+    if let Some(g) = gateway.as_object_mut() {
+        g.remove("authorization");
+    }
+    if let Some(profile) = gateway.as_object_mut().and_then(|g| g.remove("oidc")) {
+        keys(&profile, &["issuer", "audience", "format", "bindings"])?;
+        if !string(&profile, "issuer")?.starts_with("https://")
+            || profile["bindings"].as_array().is_none_or(Vec::is_empty)
+        {
+            return Err("production OIDC requires HTTPS and explicit bindings".into());
+        }
+        let name = "oidc.json";
+        if inventory.contains_key(name) {
+            return Err("reserved OIDC inventory name".into());
+        }
+        write(dir.join(name), &profile)?;
+        inventory.insert(name.into(), digest(dir.join(name))?);
+    }
     for (name, maximum) in [
         ("max_concurrency", 256),
         ("max_requests_per_second", 10_000),

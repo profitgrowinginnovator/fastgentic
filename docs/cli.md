@@ -2,13 +2,7 @@
 
 Commands return 0 on success, 1 on operational failure and 2 for invalid CLI syntax. Diagnostics go to stderr. Use JSON output for automation. The local environment is the default. For cloud project, region and service, command-line flags override FASTGENTIC_PROJECT, FASTGENTIC_REGION and FASTGENTIC_SERVICE, then the gcp object in fastgentic.json. Each cloud operation requires an explicit destination. Signing and trust are project settings. See the [local walkthrough](getting-started.md) and [operator configuration](deploy/gcp-cloud-run.md).
 
-The following help is generated from the release executable.
-
-The configuration/secrets development bundle additionally provides native
-`config add|update|remove|get|list` and `secret add|update|remove|list` commands.
-See [scoped local configuration and secrets](configuration-and-secrets.md) for
-the commands, source-build availability, scope/precedence, hidden input and
-migration guide. They are not part of the published 0.3.0 help below.
+This reference follows the CLI built from this source tree. For an installed release, run `fastgentic --help` or `fastgentic COMMAND --help`. See [configuration and secrets](configuration-and-secrets.md) for scope, precedence and migration.
 
 ```text
 Build, sign and operate Fastgentic applications
@@ -16,30 +10,34 @@ Build, sign and operate Fastgentic applications
 Usage: fastgentic [OPTIONS] <COMMAND>
 
 Commands:
-  init             Create a project. Example: fastgentic init hello
-  validate         Validate with the compiler. Example: fastgentic validate application.json
-  build            Compose and sign. Example: fastgentic build application.json -o application.wasm
-  package-profile  Sign a composed infrastructure component and its deployment bindings
-  inspect          Verify a signed component. Example: fastgentic inspect application.wasm
-  export           Read canonical bytes from signed WASM. Example: fastgentic export application.wasm -o exported.json
-  run              Start local service. Example: fastgentic run application.wasm --profile local
-  invoke           Invoke through local service. Example: fastgentic invoke hello.echo --input input.json
-  resume           Resume a durable invocation. Example: fastgentic resume EXECUTION
-  test             Run declared tests. Example: fastgentic test application.json
-  sdk              Generate an embedded client project
-  package          Package signed releases. Example: fastgentic package application.wasm --target oci
-  bundle           Sign an existing flat release directory as an offline OCI layout
-  cloud-preflight  Check project-wide side effects before enabling Google Cloud APIs
-  site             Operate a local release site and its durable state
-  install          Verify and install a signed offline OCI release into a local release directory
-  deploy           Plan a Cloud Run revision. Example: fastgentic deploy application.wasm --target gcp --dry-run
-  status           Read Cloud Run readiness. Example: fastgentic status --target gcp --service my-service
-  logs             Read redacted Cloud Run logs. Example: fastgentic logs --target gcp --service my-service
-  rollback         Plan revision traffic restoration. Example: fastgentic rollback --revision my-service-00001 --dry-run
-  doctor           Check the installed release. Example: fastgentic doctor
-  reset            Remove local execution state after stopping the service. Example: fastgentic reset --yes
-  completions      Generate shell completions. Example: fastgentic completions bash
-  help             Print this message or the help of the given subcommand(s)
+  config                 Manage non-secret scoped development configuration and inspect its source
+  secret                 Administer private plaintext values for an explicit local development scope
+  demo                   Prepare and supervise immutable, publisher-authenticated local demos
+  init                   Create a project. Example: fastgentic init hello
+  validate               Validate with the compiler. Example: fastgentic validate application.json
+  build                  Compose and sign. Example: fastgentic build application.json -o application.wasm
+  package-profile        Sign a composed infrastructure component and its deployment bindings
+  inspect                Verify a signed component. Example: fastgentic inspect application.wasm
+  export                 Read canonical bytes from signed WASM. Example: fastgentic export application.wasm -o exported.json
+  run                    Start local service. Example: fastgentic run application.wasm --profile local
+  invoke                 Invoke through local service. Example: fastgentic invoke hello.echo --input input.json
+  resume                 Resume a durable invocation. Example: fastgentic resume EXECUTION
+  test                   Run declared tests. Example: fastgentic test application.json
+  sdk                    Generate an embedded client project
+  package                Package signed releases. Example: fastgentic package application.wasm --target oci
+  bundle                 Sign an existing flat release directory as an offline OCI layout
+  cloud-preflight        Check project-wide side effects before enabling Google Cloud APIs
+  activate-applications  Verify and atomically approve a signed application registry index
+  site                   Operate a local release site and its durable state
+  install                Verify and install a signed offline OCI release into a local release directory
+  deploy                 Plan a Cloud Run revision. Example: fastgentic deploy application.wasm --target gcp --dry-run
+  status                 Read Cloud Run readiness. Example: fastgentic status --target gcp --service my-service
+  logs                   Read redacted Cloud Run logs. Example: fastgentic logs --target gcp --service my-service
+  rollback               Plan revision traffic restoration. Example: fastgentic rollback --revision my-service-00001 --dry-run
+  doctor                 Check the installed release. Example: fastgentic doctor
+  reset                  Remove local execution state after stopping the service. Example: fastgentic reset --yes
+  completions            Generate shell completions. Example: fastgentic completions bash
+  help                   Print this message or the help of the given subcommand(s)
 
 Options:
       --json
@@ -50,6 +48,88 @@ Options:
   -V, --version                    Print version
 
 Start locally: fastgentic init hello
+```
+
+## config
+
+```text
+Manage non-secret scoped development configuration and inspect its source
+
+Usage: fastgentic config [OPTIONS] --project <PROJECT> --application <APPLICATION> --tenant <TENANT> <COMMAND>
+
+Commands:
+  add
+  update
+  remove
+  get     Resolve precedence and show the selected source/version
+  list    List records only in the explicitly selected layer
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json
+      --project-root <PROJECT_ROOT>  [default: .]
+      --project <PROJECT>
+      --verbose
+      --application <APPLICATION>
+      --quiet
+      --environment <ENVIRONMENT>    [env: FASTGENTIC_ENV=]
+      --tenant <TENANT>
+      --local-development            Explicitly choose plaintext development storage; production is refused
+      --layer <LAYER>                [default: tenant-application] [possible values: platform, environment, application, tenant-application]
+  -h, --help                         Print help
+```
+
+## secret
+
+```text
+Administer private plaintext values for an explicit local development scope
+
+Usage: fastgentic secret [OPTIONS] --project <PROJECT> --application <APPLICATION> --tenant <TENANT> <COMMAND>
+
+Commands:
+  add     Add an absent secret using a hidden terminal prompt or --stdin
+  update  Update exactly the current version, including restoring a tombstone
+  remove  Remove exactly the current version while retaining its tombstone
+  list    List names, versions and state; never values
+  help    Print this message or the help of the given subcommand(s)
+
+Options:
+      --json
+      --project-root <PROJECT_ROOT>  [default: .]
+      --project <PROJECT>
+      --verbose
+      --application <APPLICATION>
+      --quiet
+      --environment <ENVIRONMENT>    [env: FASTGENTIC_ENV=]
+      --tenant <TENANT>
+      --local-development            Explicitly choose plaintext development storage; production is refused
+  -h, --help                         Print help
+```
+
+## demo
+
+```text
+Prepare and supervise immutable, publisher-authenticated local demos
+
+Usage: fastgentic demo [OPTIONS] <COMMAND>
+
+Commands:
+  prepare      Resolve GitHub once and atomically prepare a verified snapshot
+  run          Launch an installed snapshot without accessing GitHub
+  doctor       Inspect prepared versions and prerequisite status without network access
+  versions     List installed immutable versions without checking GitHub
+  credentials  Locate a private credential; --show requires an interactive terminal
+  actions      List the operations declared by a prepared demo
+  action       Invoke one authenticated demo operation with JSON input; no shell/argv hooks
+  sessions     List durable sessions and their immutable versions
+  help         Print this message or the help of the given subcommand(s)
+
+Options:
+      --json
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
 ```
 
 ## init
@@ -283,9 +363,10 @@ Arguments:
 
 Options:
       --json
+      --rig-adapter <RIG_ADAPTER>  Include the approved native Rig executable in the signed local OCI release
       --target <TARGET>            [default: oci]
-  -o, --output <OUTPUT>            [default: release.oci]
       --verbose
+  -o, --output <OUTPUT>            [default: release.oci]
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
   -h, --help                       Print help
@@ -303,10 +384,11 @@ Arguments:
 
 Options:
       --json
+      --rig-adapter <RIG_ADAPTER>  Include the approved native Rig executable in the signed local OCI release
   -o, --output <OUTPUT>
-      --signing-key <SIGNING_KEY>
       --verbose
       --quiet
+      --signing-key <SIGNING_KEY>
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
   -h, --help                       Print help
 ```
@@ -325,6 +407,26 @@ Options:
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
   -h, --help                       Print help
+```
+
+## activate-applications
+
+```text
+Verify and atomically approve a signed application registry index
+
+Usage: fastgentic activate-applications [OPTIONS] --expected-revision <EXPECTED_REVISION> <DEPLOYMENT> <CANDIDATE_INDEX>
+
+Arguments:
+  <DEPLOYMENT>
+  <CANDIDATE_INDEX>
+
+Options:
+      --expected-revision <EXPECTED_REVISION>
+      --json
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>              [env: FASTGENTIC_ENV=]
+  -h, --help                                   Print help
 ```
 
 ## site

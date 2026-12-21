@@ -1,6 +1,10 @@
 # Install and run
 
-For the public Cargo installation, see the [README](../README.md#install-and-run-locally). For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. Developer machines need Python 3.11+ on PATH as python3, OpenSSL 3 and a filesystem that supports Unix sockets. Installation and execution are offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
+[Install the signed CLI](../README.md#install-fastgentic), then [try a prepared website](../README.md#try-a-demo) or [build a JSON flow](../README.md#build-your-first-application).
+
+## Offline archive installation
+
+For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. Developer machines need Python 3.11+ on PATH as python3, OpenSSL 3 and a filesystem that supports Unix sockets. Installation and execution are offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
 
 From the directory containing the macOS arm64 archive:
 
@@ -13,7 +17,7 @@ fastgentic doctor
 
 The Linux archive uses the same layout. Source builds from the Rust workspace must assemble the private release files as described in [Contributing](../CONTRIBUTING.md).
 
-Follow the [README quickstart](../README.md#install-and-run-locally). Init creates a new directory, generates a private Ed25519 development key and writes the local trust root, application, infrastructure and input. Keep the generated key private. Do not share the project state directory between operating-system users. A clean installation needs no cloud account, Docker, database service or model weights for hello.
+Follow the [README quickstart](../README.md#build-your-first-application). Init creates a new directory, generates a private Ed25519 development key and writes the local trust root, application, infrastructure and input. Keep the generated key private. Do not share the project state directory between operating-system users. A clean installation needs no cloud account, Docker, database service or model weights for hello.
 
 Validate uses the actual compiler. Build returns a component digest. Inspect checks signature, digest and expiry, instantiates the component and reads its exported definition. Export creates a new file containing the exact bytes returned by the signed component. A rebuilt exported definition retains its dependency pins. Test invokes declared cases against isolated state.
 

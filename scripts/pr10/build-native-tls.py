@@ -92,6 +92,9 @@ if provider in ("model", "identity"):
         .replace("../../https-json.rs", "https-json.rs")
     )
 if args.postgres:
+    shutil.copyfile(root / "components/providers/catalog.rs", out / "src/catalog.rs")
+    main = out / "src/main.rs"
+    main.write_text(main.read_text().replace("../../catalog.rs", "catalog.rs"))
     shutil.copyfile(
         root / "components/providers/execution-store.rs", out / "src/execution-store.rs"
     )

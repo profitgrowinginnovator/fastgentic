@@ -66,7 +66,11 @@ async fn invalid_request_builds_never_mark_an_inference_attempt() {
         let rejected = if streaming {
             transport.send_streaming(request).await.is_err()
         } else {
-            transport.send::<_, Bytes>(request).await.is_err()
+            #[cfg(feature = "decision-models")]
+            let result = transport.send(request).await;
+            #[cfg(not(feature = "decision-models"))]
+            let result = transport.send::<_, Bytes>(request).await;
+            result.is_err()
         };
         assert!(rejected);
         assert!(!attempted.load(Ordering::SeqCst));

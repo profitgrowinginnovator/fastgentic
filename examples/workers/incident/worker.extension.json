@@ -1,0 +1,219 @@
+{
+  "id": "fastgentic.worker@1",
+  "definition_schema": {
+    "type": "object",
+    "required": [
+      "kind",
+      "config"
+    ],
+    "properties": {
+      "kind": {
+        "const": "fastgentic.worker@1"
+      },
+      "config": {
+        "type": "object",
+        "properties": {
+          "assessment": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "model_contract": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "knowledge": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "knowledge_contract": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "max_tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2048
+              },
+              "output_tokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 64
+              },
+              "max_tools": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "policy": {
+                "type": "string",
+                "maxLength": 2048
+              },
+              "review": {
+                "type": "object",
+                "required": [
+                  "fields",
+                  "condition"
+                ],
+                "properties": {
+                  "fields": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 32
+                  },
+                  "condition": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1024
+                  }
+                },
+                "additionalProperties": false
+              },
+              "findings": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 16,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z_]{0,47}$",
+                  "not": {
+                    "const": "none"
+                  }
+                }
+              }
+            },
+            "required": [
+              "model",
+              "model_contract",
+              "knowledge",
+              "knowledge_contract",
+              "max_tokens",
+              "output_tokens",
+              "max_tools",
+              "policy",
+              "review"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "assessment"
+        ],
+        "additionalProperties": false
+      },
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      },
+      "effects": {
+        "type": "string"
+      },
+      "permissions": {
+        "type": "array"
+      }
+    },
+    "additionalProperties": false
+  },
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "outage": {
+        "type": "boolean"
+      },
+      "affected": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 200
+      }
+    },
+    "required": [
+      "outage",
+      "affected"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "recommendation",
+      "citations",
+      "tokens",
+      "mandatory_review",
+      "tool",
+      "model"
+    ],
+    "properties": {
+      "recommendation": {
+        "enum": [
+          "clear",
+          "review"
+        ]
+      },
+      "tool": {
+        "enum": [
+          "none",
+          "read_citation"
+        ]
+      },
+      "citations": {
+        "type": "array"
+      },
+      "tokens": {
+        "type": "object"
+      },
+      "mandatory_review": {
+        "type": "boolean"
+      },
+      "model": {
+        "type": "string"
+      },
+      "selected_citation": {
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "finding": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  },
+  "lowering": null,
+  "requires": [],
+  "bindings": {},
+  "effects": "calls",
+  "execution": "checkpointed",
+  "permissions": [
+    "invoke:incident-policy",
+    "invoke:model"
+  ],
+  "conformance": [
+    "incident"
+  ],
+  "runtime": {
+    "path": "worker-runtime.wasm",
+    "sha256": "ab78135a1e5c2f6d28c7ba05d7bf5b23f4a43eee2689fb10f295df7dda923fb5",
+    "world": "fastgentic:runtime/application@0.1.0"
+  }
+}

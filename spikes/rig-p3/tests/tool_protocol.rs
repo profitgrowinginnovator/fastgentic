@@ -152,6 +152,23 @@ async fn genuine_rig_proposes_validated_tools_and_preserves_private_provider_con
             schema_binding: None,
             results: vec![],
         };
+        // Local evidence must not reach external providers, even if the
+        // ordinary profile has a permitted credential and a valid tool grant.
+        let mut local = request.clone();
+        local.operation = ToolOperation::LocalTools;
+        assert!(matches!(
+            tools::turn(
+                &profile,
+                (&grant, "worker", &scope),
+                &local,
+                &bindings,
+                |_| async { panic!("local evidence resolved an external credential") }
+            )
+            .await,
+            ToolReply::Rejected {
+                code: ModelError::Denied
+            }
+        ));
         assert!(matches!(
             tools::turn(
                 &profile,

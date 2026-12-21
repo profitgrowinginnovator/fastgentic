@@ -1,5 +1,7 @@
 # PR-12 — Additional adapters and reference applications
 
+The [PC-12 scheduler schema](../PRs/PC-12-interfaces.md#scheduler-schema) is follow-up scope for the shared interfaces. This historical milestone did not qualify scheduling.
+
 ## Objective and prerequisite
 Deliver the additional adapters and reference applications milestone of Fastgentic v4. Prerequisite: PR-11. Read AGENTS.md, ARCHITECTURE.md, CONTRACTS.md, HUMAN_WORK.md and IMPLEMENTATION.md from the original architecture pack. Verify predecessor evidence before proceeding; stop on unresolved blocking dependencies.
 

@@ -1,3 +1,4 @@
+import { FastgenticWorkInbox } from "./work-inbox.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FastgenticClient, FastgenticError, type ClientOptions, type Execution } from "@fastgentic/client";
 import type { PresentationSource } from "./presentation-sources.js";
@@ -10,6 +11,7 @@ type Presentation = Awaited<ReturnType<FastgenticClient["presentation"]>>;
 export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccessToken" | "allowLocalHttp" | "fetch"> & {
   /** Change when the principal or effective authority changes. */
   sessionKey: string;
+  workQueues?: readonly string[];
   thread: { id: string; title: string; alias: string; applicationDigest: string };
   encodeTurn: (message: Message) => unknown;
   /** Observe the structured task without fetching messages or composing turns. */
@@ -52,7 +54,7 @@ export function FastgenticWebchat(props: FastgenticWebchatProps) {
 
 function WebchatSession({
   endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
-  actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
+  workQueues, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
@@ -329,6 +331,7 @@ function WebchatSession({
         </header>
         <div className="transcript" role="region" aria-label="Conversation messages" tabIndex={0}>
           <div className="conversation-body">
+            {workQueues && <FastgenticWorkInbox key={JSON.stringify(workQueues)} queues={workQueues} client={client} theme={theme} />}
             {previousTurns.map(turn => <div key={turn.execution}>
               {turn.input && <div className="turn user-turn"><span className="speaker">You</span><div className="bubble">{turn.input}</div></div>}
               {turn.output && <div className="turn assistant-turn"><span className="speaker">Fastgentic</span><p>{turn.output}</p></div>}

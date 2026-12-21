@@ -1,53 +1,50 @@
-# Pending milestones
+# Fastgentic platform completion
 
-PR-00 through PR-20 have passed their recorded acceptance gates. [Completed milestones](done/) contain their briefs and the archived conveyancing design pack. PR-21 onward remain here until implemented and qualified.
+Follow the [per-PC approval rule](../AGENTS.md#owner-approval-for-each-pc).
+Show a prototype and obtain design approval before frontend implementation.
+For other PCs, give a short scope and verification summary and wait for start
+approval. Then finish the approved PC end to end, including independent review
+and fixes. Ask again only at a required gate or a genuine blocker. Backlog
+approval alone cannot start the next PC.
 
-The [House Buying website](../README.md#buy-a-house) replaces the archived pack's historical standalone prototype.
+**Approved backlog · 20 December 2026** · [main after PR #80](https://github.com/profitgrowinginnovator/fastgentic/commit/f6a8b2544b6c4115924e12a903306bfb0161dd1a461eec2c8b56d2cec780b714)
 
-PR-20 addendum 3 is complete for the documented local-development scope; its
-[brief](done/PR-20-add-3-Config-Local-Secrets.md) and
-[acceptance record](../docs/evidence/pr20-add/addendum-3-completion.md) are archived.
-PR-20 addendum 2's architecture/contracts and small real signed integration slice
-are also complete; its [brief](done/PR-20-add-2-Architecture-and-Contracts.md) and
-[acceptance record](../docs/evidence/pr20-add/addendum-2-completion.md) are archived.
-The [production-secrets backend brief](done/PR-20-add-4-Cloud-Secrets-and-Coherence.md)
-is complete and archived, with its
-[acceptance review](../docs/evidence/pr20-add/addendum-4-acceptance.md).
-The [model workflows](done/PR-20-add-5-Rig-Multi-Provider-Models.md) addendum is
-complete for its documented source-adapter scope; its
-[acceptance record](../docs/evidence/pr20-add/addendum-5-acceptance.md) includes
-the real signed tool, continuation, streaming and embedding qualifications.
-All PR-20 addenda are archived. Release 0.3.1 still requires its own GitHub and
-crates.io publication gates.
+PC-00 through PC-20 govern delivery. Read the [ownership map](BACKLOG.md),
+[dependencies](DEPENDENCIES.md) and [delivery contract](DELIVERY-CONTRACT.md).
+[PC-00](done/PC-00-baseline.md) and [PC-01](done/PC-01-reuse-qualification.md)
+were accepted on 20 December 2026. [PC-02](done/PC-02-observability-audit.md)
+passed local acceptance on 20 December 2026. [PC-03](done/PC-03-business-events.md) passed local acceptance on 20 December 2026. [PC-04](done/PC-04-identity.md) passed local acceptance on 20 December 2026. [PC-05](done/PC-05-authorization.md) passed local acceptance on 20 December 2026. [PC-06](done/PC-06-flows-rules.md) passed local acceptance on 20 December 2026. [PC-07](done/PC-07-system-of-record.md) passed local acceptance on 20 December 2026. [PC-08](done/PC-08-rig-agents.md) passed [independent local acceptance](../docs/evidence/PR-PC-08.md#independent-acceptance) on 20 December 2026. [PC-09](done/PC-09-human-work.md) and [PC-10](done/PC-10-knowledge.md) passed independent local acceptance on 20 December 2026. Keep the house-buying release repair
+independent. Keep the [worker authoring programme](AUTHORING.md)
+for after PC-20. Approval of the plan grants no release or deployment permission.
 
-[RD-3](done/PR-RD-3.md) passed local acceptance for the canonical compiler,
-signed export and live flow-to-record browser slice. Its
-[acceptance evidence](../docs/evidence/PR-RD-3.md) records the review and
-the remaining shared catalogue work under RD-8.
+## Objective
 
-[RD-4](done/PR-RD-4.md) passed local acceptance for the persistent signed
-runtime, authenticated gateway, durable recovery and tenant isolation.
-The [acceptance evidence](../docs/evidence/PR-RD-4.md) records the reviewed
-code, signed runs and Linux measurements.
+Complete the existing v4 redesign, not restart it. Fastgentic must be the small Rust/WASI P3 platform on which powerful business applications are defined by JSON: deterministic flows, agentic workers, human workers, system of record (SoR), knowledge/RAG, business event subscriptions, policy and presentation. A logical application definition compiles into one signed, versioned application component; a deployment may compose multiple applications for independent organisations and trust boundaries. Infrastructure providers and adapters compose separately. Prebuilt capability components and the native host are reused.
 
-[RD-5](done/PR-RD-5.md) passed signed local qualification for declarative
-flows, Rig-backed retrieval and completion, independent approval, records,
-and scoped cancellation. The [acceptance evidence](../docs/evidence/PR-RD-5.md)
-records the two fixture domains and remaining capability gaps.
+A normal application must not require its own Rust, JavaScript, React, CSS, backend, protocol handler, SQL glue or process supervisor. Genuine domain data, approved declarative policies, extensions with proven independent reuse, complex reviewed SQL exceptions, and isolated synthetic test fixtures may remain. Legacy source is retired after equivalence and recovery evidence; historical evidence, old signed artifacts, execution pins and customer data are preserved.
 
-[RD-6](done/PR-RD-6.md) passed signed local activation, pinned approval, restart and rollback on an unchanged gateway, frontend and Linux image. [Acceptance evidence](../docs/evidence/PR-RD-6.md) records the gates carried into RD-15.
+## Mandatory reading and run order
 
-[RD-7](done/PR-RD-7.md) passed signed local acceptance for durable
-conversations and message references, versioned observation, and
-revision-bound presentation actions. The [acceptance evidence](../docs/evidence/PR-RD-7.md)
-records the browser, SQLite, PostgreSQL and review results.
+1. Read [START-CODEX.md](START-CODEX.md), the delivery contract, technology decisions, migration matrix, dependency graph and CPQ conformance fixtures in this directory.
+2. Inspect the live checkout, repository instructions, design, orchestration, open work and release state. Compare the implementation with the archived requirements and existing evidence.
+3. Use the [accepted baseline](../docs/evidence/PR-PC-00.md) and check the current graph before each PC. Reuse the benchmark harness and collect cold and warm measurements before tuning.
+4. Work locally in coherent batches. Review each exact commit independently, record acceptance and give a brief outcome. Push grouped changes for hosted checks. Keep protected merge and release approvals separate.
 
-[RD-8](done/PR-RD-8.md) passed local acceptance for the shared JSON-render
-catalogue, signed business paging, durable sandbox signing and the approved
-web design. The [acceptance evidence](../docs/evidence/PR-RD-8.md) records
-the browser results and the agreed deferral of iOS and Android device runs.
+## Baseline and evidence
 
-[RD-9](done/PR-RD-9.md) passed signed local acceptance for the reusable
-React and embedded webchat, including streaming, reconnect, cancellation
-and durable resume. The [acceptance evidence](../docs/evidence/PR-RD-9.md)
-records the two signed applications, browser results and transport scope.
+At the 20 December review, PR #80 had merged. Its main run reused the matching
+Rust result and passed security. PRs #75 and #79 were drafts. The latest public
+release was v0.3.1 and v0.4.0-rc.1 was a draft. Recheck before relying on these
+observations. The following historical findings come from PR #76.
+
+At the reviewed commit, signed P3 records/flows, human decisions, shared webchat, signed document review/dual signatures, A2A receiver supervision and settlement have strong local qualification. A 19 December integrated home-sale rehearsal reported five roles, 208 completed gateway executions and 275 recorded effects; this is recorded evidence, not an independent rerun. Separate funding and exact-document research slices passed some gates, but full clean installation and uninterrupted integrated parity were not demonstrated. The new home-buying path still requires prepared profiles. A prior JSON-only change completed waiting old and new executions on their own digests, using preinstalled SQL statements. Cold browser admission was very slow (about 235 seconds in one development run).
+
+Critically, `fastgentic.agent@1` is invoice-specific, the old human capability assumes conveyancing review, and the signed tool-agent runtime uses fixed arguments and scoped preapproval. The Rig 0.44 source adapter is qualified in a restricted native/operator profile but not packaged for the normal CLI. The code has a bounded bespoke JetStream client, separate identity provider for Vault, and domain-specific legacy example launchers. Reuse, generalise, package and retire; do not add parallel engines.
+
+## Programme
+
+The 21 briefs in PRs/ and done/ cover baseline, dependency qualification, instrumentation, business events, Rauthy/OIDC, Cedar, flows/CEL/decimal, declarative SoR, Rig agents, workforce, retrieval, evaluations, protocols and UI, product lifecycle, performance, small examples, network/travel, home buying, generic CPQ, Operations Centre and final cutover. The approved graph defines readiness and each brief includes concrete deliverables and exit criteria. Follow the local sequencing rules in [ORCHESTRATION.md](../ORCHESTRATION.md). Keep shared host, contracts, compiler, lockfiles and release assets under one writer.
+
+## Final outcome
+
+From a clean supported install, each flagship runs using one generic CLI/manifest path and the same host, SDK/webchat build and application execution contracts. New data, model/policy, event trigger, flow, record, human task, component UI and pricing rules are editable in JSON, then compiled/signed/activated without rebuilding the native host/frontend. The same CPQ definition runs with four independently seeded industries. All examples have meaningful evaluations, realistic end-to-end evidence, a measured performance report, and a deletion/compatibility ledger. No new legacy routes, nor permanently duplicated active implementations.

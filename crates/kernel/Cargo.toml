@@ -10,6 +10,7 @@ wasmtime-environ.workspace = true
 wasmtime-wasi.workspace = true
 wasmtime-wasi-http.workspace = true
 tokio.workspace = true
+tracing = { version = "=0.1.44", default-features = false, features = ["std"] }
 tokio-util.workspace = true
 serde.workspace = true
 serde_json.workspace = true

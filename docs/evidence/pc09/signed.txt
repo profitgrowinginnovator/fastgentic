@@ -1,0 +1,14 @@
+running 1 test
+workforce 88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14
+flow-runtime.wasm cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3
+validate-records.wasm 5f7b739b7d557c79d76394ca720483bdbf7d22cf71888ac24060669a2be7f897
+app 412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535 45.11349375s
+test work::signed_work has been running for over 60 seconds
+sale {"decision":"approve","released":true}
+flow-runtime.wasm cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3
+validate-records.wasm 5f7b739b7d557c79d76394ca720483bdbf7d22cf71888ac24060669a2be7f897
+app c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801 49.7596085s
+discount {"decision":"reject","released":false}
+test work::signed_work ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 866.44s

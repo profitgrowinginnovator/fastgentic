@@ -1,0 +1,70 @@
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.005s
+
+OK
+Constitution and local links passed for 12 documents.
+    Finished `dev` profile [unoptimized] target(s) in 7.92s
+test worker::tests::active_policy_controls_emission_and_replay ... ok
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test qualification::platform_metrics_http ... ignored, requires a loopback listener
+test tests::required_authorization_cannot_downgrade ... ok
+test result: ok. 4 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
+test operator_restart ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.28s
+test qualification::platform_metrics_http ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.27s
+ℹ tests 69
+ℹ suites 0
+ℹ pass 69
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1082.891625
+test host_and_events ... ok
+test approval_is_independent_and_pinned ... ok
+test gateway_operations_must_reach_policy_before_execution ... ok
+test delegated_and_human_surfaces ... ok
+{"event":"policy","revision":1,"policy":"7aeb308e2790a5db70860c750c930e5b7b51e90d8adda9c835e70c9732ee4d04","request":"3a57ef04ca0c6ac765fa43221302d05be29e4ca62e1b9724bbf7af480f765f4b","reason":"deny","allow":false}
+200 scoped decisions including memory audit in 45.005ms
+test scoped_and_reversible ... ok
+test simulate_cli_validates_trust_and_never_dispatches ... ok
+test signed_invoice_direct_invocation ... ok
+test signed_effect has been running for over 60 seconds
+{"event":"policy","revision":1,"policy":"7aeb308e2790a5db70860c750c930e5b7b51e90d8adda9c835e70c9732ee4d04","request":"775e14d65ec6fb675fec45ff029c9491741254ed5966b81123686044cbea44bf","reason":"deny","allow":false}
+{"event":"policy","revision":3,"policy":"2d5c84e4c5c7232fc7155f4c45c21bbc20cdbd95cad70197da1b9a38bda2ca63","request":"73eb5444908f7a99c0bd48e80575ceba4db39917eb38ccc6092775c901aa2cd4","reason":"deny","allow":false}
+denied SQL rows 0, authorized rows 1, receipt revoked and restored without replay
+{"event":"policy","revision":5,"policy":"dbad248408bf1e2d96617afc31a496070d34737d57a7fa0c8e8e821830b69f84","request":"ad12da3c245948aea1d3b3c0fe39c0b973249a2a5f0b590deb4425356fa5ba68","reason":"deny","allow":false}
+{"event":"policy","revision":5,"policy":"dbad248408bf1e2d96617afc31a496070d34737d57a7fa0c8e8e821830b69f84","request":"ad12da3c245948aea1d3b3c0fe39c0b973249a2a5f0b590deb4425356fa5ba68","reason":"deny","allow":false}
+{"event":"policy","revision":7,"policy":"5160cb6797a94cee888cab8ce86d6be8b09ee28c77b06a1383100391dab94720","request":"0b8cf0bf5afde7c5c41dca7368f016488c3c80c92eae94fe23b5318c138dbade","reason":"deny","allow":false}
+denied resume preserved revision and dispatch revocation prevented the queued write
+test signed_effect ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.84s
+test operations::signed_operations ... ignored, requires signed PC-02 inputs and execution-history guest, see PC-02 evidence
+test actual_execution_store_contract ... ok
+test delegated_children_reauthorize_after_restart ... ok
+test reopened_store_drives_the_pinned_checkpoint ... ok
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 130.82s
+test invoice_restart_and_transactions ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 154.29s
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test trusted_resource_partitions_and_cancellation ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.23s
+test real_sqlite_serializes_and_resource_owner_survives_process_kill ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 163.43s
+test signatures_and_tampering_fail_closed ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test prepared_code_is_shared_but_identity_and_admission_are_not ... ok
+test signed_component_identity_and_boundaries ... ok
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test revocation_during_preparation_preserves_the_active_route ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.44s

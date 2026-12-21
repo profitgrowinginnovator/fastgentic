@@ -1,0 +1,5 @@
+{
+  "namespace":"devices",
+  "history":[{"version":1,"entities":{"device":{"fields":{"link":"text","engineer":"text"},"indexes":["engineer"]}}}],
+  "operation":{"op":"get","entity":"device","projection":{"node":"id","link":"link","engineer":"engineer"}}
+}
