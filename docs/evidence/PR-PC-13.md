@@ -229,3 +229,22 @@ changed on both Windows runners. The only source change in host, kernel,
 compiler and dependency lock was in the host. The new inventory passed
 `fastgentic-distribution check-sources`. The installer workflow now
 runs the watch lifecycle in addition to its service checks.
+
+## Installed host and provider follow-up
+
+Review of `0a5d026` confirmed the local database fixes and the twelve engine
+pins. Two remaining site findings prompted these changes. Activation now
+requires a successful bounded protocol probe of the actual installed host
+before the resident route and store check. Starting new work requires the
+active digest. Before switching a site with unfinished work, the SQL provider
+comparison includes component and release bytes as well as the declared
+mounts. Both ordinary and watch-mode service checks are retained in CI.
+
+In the private site fixture a non-host executable returned zero from
+`--help` but failed the protocol probe. The active digest did not change.
+The original site still reported ready at `53ffb433c6d749c039050039b3a3516fa840256b6d5b1a792b824ded1c7dca92`.
+The regression also rejected an inactive digest and detected different
+SQL provider bytes under identical filenames. The CLI passed 48 tests,
+the host 10 and distribution 38. Nine opt-in tests were excluded. Strict
+Clippy, formatting, native boundaries and four security boundary checks
+passed. The hosted installer rehearsal started on the prior revision.

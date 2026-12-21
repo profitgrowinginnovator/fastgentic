@@ -303,6 +303,7 @@ jobs:
         run: |
           asset=(dist/main/fastgentic-*)
           test "${#asset[@]}" = 1
+          cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}"
           cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}" --watch
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: matrix.target == 'x86_64-unknown-linux-gnu'

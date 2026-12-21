@@ -61,14 +61,47 @@ fn prepare_activation(site: &Path, id: &str) -> Result<PathBuf> {
     if site.join("active").try_exists()? && site.join("state/executions.sqlite").try_exists()? {
         let previous = selected(site, "active")?;
         let old = read(previous.join("deployment.json"))?;
-        guard_provider_change(&database(site)?, &old, &cfg)?;
+        if previous != path {
+            guard_provider_change(
+                &database(site)?,
+                &provider_binding(&previous, &old)?,
+                &provider_binding(&path, &cfg)?,
+            )?;
+        }
     }
     seed::activate(site, &path, &cfg)?;
     Ok(path)
 }
 
+fn provider_binding(path: &Path, deployment: &Value) -> Result<Value> {
+    let mut binding = deployment["routes"]["sql"].clone();
+    if binding.is_null() {
+        return Ok(binding);
+    }
+    for key in ["component", "release"] {
+        let name = string(&binding, key)?;
+        let file = path.join(name);
+        if file.parent() != Some(path)
+            || !file.symlink_metadata()?.is_file()
+            || file.metadata()?.len() > 64 << 20
+        {
+            return Err("invalid SQL provider asset".into());
+        }
+        binding[key] = json!(digest(file)?);
+    }
+    Ok(binding)
+}
+
+fn run_release(site: &Path, id: &str) -> Result<PathBuf> {
+    let active = selected(site, "active")?;
+    if id != "active" && selected(site, id)? != active {
+        return Err("activate the requested release before starting new work".into());
+    }
+    Ok(active)
+}
+
 fn guard_provider_change(db: &Connection, previous: &Value, next: &Value) -> Result<()> {
-    if previous["routes"]["sql"] != next["routes"]["sql"] && db.query_row(
+    if previous != next && db.query_row(
         "SELECT EXISTS(SELECT 1 FROM executions WHERE status NOT IN ('Completed','Cancelled','Failed'))",
         [],|row| row.get::<_,bool>(0))? {
         return Err("finish pending work before changing the SQL provider".into());
@@ -87,6 +120,16 @@ async fn preflight(active: &Path) -> Result<()> {
         if meta.permissions().mode() & 0o111 == 0 {
             return Err("installed host is not executable".into());
         }
+    }
+    let mut probe = Command::new(active.join("fastgentic-host"));
+    probe.arg("--help").stdin(Stdio::null()).kill_on_drop(true);
+    let result = tokio::time::timeout(Duration::from_secs(10), probe.output()).await??;
+    if !result.status.success()
+        || !result
+            .stdout
+            .starts_with(b"fastgentic-host run DEPLOYMENT.json IDENTITY ROUTE CONTRACT INPUT.json")
+    {
+        return Err("installed host does not support the expected protocol".into());
     }
     let host = fastgentic_host::ResidentHost::load(&active.join("deployment.json")).await?;
     if host.stores_ready().await != Some(true) {
@@ -419,7 +462,7 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
             input,
         } => {
             compatible(&site)?;
-            let active = selected(&site, release)?;
+            let active = run_release(&site, release)?;
             seed::check(&site, &active, &read(active.join("deployment.json"))?)?;
             invoke(
                 lib,
@@ -506,6 +549,29 @@ mod portable_tests {
     use super::*;
     fn activate(site: &Path, id: &str) -> Result<Value> {
         select_ready(site, &prepare_activation(site, id)?)
+    }
+
+    #[test]
+    fn installed_digest_cannot_bypass_activation_or_switch_provider_bytes() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let site = root.path();
+        let a = "1".repeat(64);
+        let b = "2".repeat(64);
+        let cfg = json!({"routes":{"sql":{"component":"infra.wasm","release":"sql.json"}}});
+        for id in [&a, &b] {
+            let path = site.join("releases").join(id);
+            fs::create_dir_all(&path)?;
+            fs::write(path.join("infra.wasm"), id)?;
+            fs::write(path.join("sql.json"), "same")?;
+        }
+        fs::write(site.join("active"), &a)?;
+        assert!(run_release(site, &b).is_err());
+        assert_eq!(run_release(site, &a)?, run_release(site, "active")?);
+        assert_ne!(
+            provider_binding(&selected(site, &a)?, &cfg)?,
+            provider_binding(&selected(site, &b)?, &cfg)?
+        );
+        Ok(())
     }
 
     #[test]
