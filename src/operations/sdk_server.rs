@@ -379,10 +379,37 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
     serde_json::from_str(result["output_json"].as_str()?).ok()
 }
 
+// The packaged adapter and workspace share exclusive state and SQL mounts.
+// Keep one owner and reject conflicting policies before signing any route.
+fn streaming_workspace(profile: &Value) -> Result<Value> {
+    let mut workspace = profile["profiles"]["workspace"].clone();
+    let mut adapter = profile["profiles"]["adapter"].clone();
+    let take_routes = |cfg: &mut Value| cfg.as_object_mut()?.remove("routes");
+    let mut routes = take_routes(&mut workspace).ok_or("missing workspace routes")?;
+    let mut shared = take_routes(&mut adapter).ok_or("missing adapter routes")?;
+    let name = string(profile, "adapter_route")?;
+    let route = shared
+        .as_object_mut()
+        .and_then(|r| r.remove(name))
+        .ok_or("missing streaming route")?;
+    if workspace != adapter
+        || shared
+            .as_object()
+            .is_none_or(|r| r.iter().any(|(key, value)| routes.get(key) != Some(value)))
+    {
+        return Err("incompatible streaming policy or shared route".into());
+    }
+    let map = routes.as_object_mut().ok_or("invalid workspace routes")?;
+    if map.insert(name.into(), route).is_some() {
+        return Err("streaming route conflicts with workspace".into());
+    }
+    workspace["routes"] = routes;
+    Ok(workspace)
+}
+
 struct Server {
     schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
-    adapter_host: OnceCell<Rc<ResidentHost>>,
     workspace_host: OnceCell<ResidentHost>,
     observation_host: OnceCell<ResidentHost>,
     workforce_host: OnceCell<ResidentHost>,
@@ -541,8 +568,10 @@ impl Server {
                 return Err("choose a dedicated SDK execution-state directory".into());
             }
             let listener = format!("tcp:listen:127.0.0.1:{guest}");
-            for kind in ["workspace", "adapter", "observation"] {
-                let mut cfg = profile["profiles"][kind].clone();
+            for (kind, mut cfg) in [
+                ("workspace", streaming_workspace(&profile)?),
+                ("observation", profile["profiles"]["observation"].clone()),
+            ] {
                 let mut expiry = u64::MAX;
                 for actor in cfg["identities"]
                     .as_object_mut()
@@ -603,7 +632,6 @@ impl Server {
             schedules: schedules::Board::prepare(&source, &profile)?,
             workspace_identities: workspace["identities"].clone(),
             registry_base,
-            adapter_host: OnceCell::new(),
             workspace_host: OnceCell::new(),
             observation_host: OnceCell::new(),
             workforce_host: OnceCell::new(),
@@ -769,20 +797,16 @@ impl Server {
     }
 
     async fn agent(
-        &self,
+        self: Rc<Self>,
         data: &Value,
         permit: tokio::sync::OwnedSemaphorePermit,
     ) -> Result<Response<Body>> {
-        let adapter = tokio::time::timeout(
+        tokio::time::timeout(
             Duration::from_secs(100),
-            self.adapter_host.get_or_try_init(|| async {
-                ResidentHost::load(&self.work.path().join("adapter.json"))
-                    .await
-                    .map(Rc::new)
-            }),
+            self.resident_host("workspace", &self.workspace_host),
         )
-        .await??
-        .clone();
+        .await??;
+        let server = self.clone();
         let identity = string(&self.profile, "adapter_identity")?.to_owned();
         let operation = HostOperation::Run {
             route: string(&self.profile, "adapter_route")?.into(),
@@ -797,7 +821,9 @@ impl Server {
             }
         }
         let worker = Worker(tokio::task::spawn_local(async move {
-            let _ = adapter.dispatch(&identity, operation).await;
+            if let Some(host) = server.workspace_host.get() {
+                let _ = host.dispatch(&identity, operation).await;
+            }
         }));
         #[allow(deprecated)] // Use the workspace TLS provider even for the loopback-only client.
         let _ = rustls::crypto::ring::default_provider().install_default();
@@ -1839,6 +1865,36 @@ pub(crate) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[test]
+    fn streaming_requires_identical_policy_and_shared_routes() {
+        let profile: Value = serde_json::from_str(include_str!(
+            "../../examples/embedded-react/release/profile.json"
+        ))
+        .unwrap();
+        let merged = streaming_workspace(&profile).unwrap();
+        let name = profile["adapter_route"].as_str().unwrap();
+        assert_eq!(
+            merged["routes"][name],
+            profile["profiles"]["adapter"]["routes"][name]
+        );
+        for field in [
+            "execution_store",
+            "identities",
+            "resource_policy",
+            "execution_limits",
+        ] {
+            let mut broken = profile.clone();
+            broken["profiles"]["adapter"][field] = Value::Null;
+            assert!(streaming_workspace(&broken).is_err());
+        }
+        let mut broken = profile.clone();
+        broken["profiles"]["adapter"]["routes"]["sql"] = Value::Null;
+        assert!(streaming_workspace(&broken).is_err());
+        broken = profile.clone();
+        broken["profiles"]["workspace"]["routes"][name] = json!({});
+        assert!(streaming_workspace(&broken).is_err());
+    }
 
     #[test]
     fn artifact_delivery_requires_verified_bounded_publication_bytes() {

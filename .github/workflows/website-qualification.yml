@@ -4,6 +4,7 @@ on:
 permissions:
   contents: read
   actions: read
+  statuses: read
 concurrency:
   group: website-development-${{ github.ref }}
   cancel-in-progress: false

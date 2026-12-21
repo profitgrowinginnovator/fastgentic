@@ -49,7 +49,8 @@ build({
       export const TextInput=({accessibilityLabel,value,onChangeText,secureTextEntry})=><input aria-label={accessibilityLabel} value={value} type={secureTextEntry?"password":"text"} onChange={e=>onChangeText(e.target.value)}/>;
       export const Button=({title,onPress,disabled})=><button disabled={disabled} onClick={onPress}>{title}</button>;
     `
-              : 'export function Renderer(){throw Error("Native renderer outside simulation scope")} export const JSONUIProvider=Renderer;',
+              : // Chromium uses the web renderer with the starter's own component registry.
+                'export { JSONUIProvider, Renderer } from "@json-render/react";',
         }));
       },
     },
