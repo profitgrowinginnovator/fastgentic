@@ -1,0 +1,251 @@
+//! Build a new local example database inside init's private staging directory.
+//! Only typed record definitions are accepted. Data never becomes SQL text.
+use super::*;
+use rusqlite::{Connection, params_from_iter, types::Value as Sql};
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Seed {
+    capability: String,
+    rows: BTreeMap<String, Vec<BTreeMap<String, Value>>>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entity {
+    key: String,
+    fields: BTreeMap<String, String>,
+    relations: Vec<Relation>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Relation {
+    field: String,
+    entity: String,
+    key: String,
+}
+
+fn quoted(name: &str) -> Result<String> {
+    Ok(format!("\"{}\"", id(name)?))
+}
+
+pub(super) fn initialize(
+    root: &Path,
+    template: &Path,
+    app: &Value,
+    data: Value,
+) -> Result<Vec<String>> {
+    let seed: Seed = serde_json::from_value(data)?;
+    let cap = &app["capabilities"][id(&seed.capability)?];
+    let cfg = &cap["config"];
+    let version = cfg["schema_version"]
+        .as_u64()
+        .filter(|v| (1..=2147483647).contains(v))
+        .ok_or("invalid record schema version")?;
+    let entities: BTreeMap<String, Entity> = serde_json::from_value(cfg["entities"].clone())?;
+    if cap["kind"] != "fastgentic.sor@1"
+        || entities.is_empty()
+        || entities.len() > 64
+        || seed.rows.keys().any(|k| !entities.contains_key(k))
+        || seed.rows.values().map(Vec::len).sum::<usize>() > 10000
+    {
+        return Err("invalid local record seed".into());
+    }
+    let mut db = Connection::open(root.join(".fastgentic/seed.sqlite"))?;
+    db.pragma_update(None, "foreign_keys", true)?;
+    let tx = db.transaction()?;
+    for (name, entity) in &entities {
+        if !entity.fields.contains_key(&entity.key) || entity.fields.len() > 128 {
+            return Err("invalid record key or fields".into());
+        }
+        let mut columns = Vec::new();
+        for (field, kind) in &entity.fields {
+            let ty = match kind.as_str() {
+                "text" => "TEXT",
+                "integer" => "INTEGER",
+                _ => return Err("unsupported local record type".into()),
+            };
+            columns.push(format!("{} {ty} NOT NULL", quoted(field)?));
+        }
+        columns.push(format!("PRIMARY KEY ({})", quoted(&entity.key)?));
+        for rel in &entity.relations {
+            let parent = entities.get(&rel.entity).ok_or("unknown record relation")?;
+            if rel.key != parent.key
+                || !entity.fields.contains_key(&rel.field)
+                || entity.fields.get(&rel.field) != parent.fields.get(&rel.key)
+            {
+                return Err("incompatible record relation".into());
+            }
+            columns.push(format!(
+                "FOREIGN KEY ({}) REFERENCES {}({}) DEFERRABLE INITIALLY DEFERRED",
+                quoted(&rel.field)?,
+                quoted(&rel.entity)?,
+                quoted(&rel.key)?
+            ));
+        }
+        tx.execute(
+            &format!(
+                "CREATE TABLE {} ({}) STRICT",
+                quoted(name)?,
+                columns.join(",")
+            ),
+            [],
+        )?;
+    }
+    for (name, rows) in seed.rows {
+        let fields = &entities[&name].fields;
+        let placeholders = vec!["?"; fields.len()].join(",");
+        let mut insert = tx.prepare(&format!(
+            "INSERT INTO {} VALUES ({placeholders})",
+            quoted(&name)?
+        ))?;
+        for row in rows {
+            if row.keys().ne(fields.keys()) {
+                return Err("seed row does not match record fields".into());
+            }
+            let values = fields
+                .iter()
+                .map(|(key, kind)| -> Result<Sql> {
+                    match (kind.as_str(), &row[key]) {
+                        ("text", Value::String(v)) => Ok(Sql::Text(v.clone())),
+                        ("integer", v) if v.is_i64() => {
+                            Ok(Sql::Integer(v.as_i64().ok_or("invalid integer")?))
+                        }
+                        _ => Err("wrong seed field type".into()),
+                    }
+                })
+                .collect::<Result<Vec<_>>>()?;
+            insert.execute(params_from_iter(values))?;
+        }
+    }
+    tx.pragma_update(None, "user_version", version)?;
+    tx.commit()?;
+    let mut names = BTreeSet::new();
+    let dest = root.join("statements");
+    fs::create_dir(&dest)?;
+    for stmt in cfg["statements"]
+        .as_array()
+        .ok_or("missing statement catalogue")?
+    {
+        let name = id(string(stmt, "id")?)?;
+        if !cap["permissions"]
+            .as_array()
+            .is_some_and(|v| v.contains(&json!(format!("sql:{name}"))))
+            || !names.insert(name.to_owned())
+        {
+            return Err("undeclared or repeated statement".into());
+        }
+        let file = format!("{name}.sql");
+        let path = template.join("statements").join(&file);
+        if !fs::symlink_metadata(&path)?.is_file() {
+            return Err("expected statement file".into());
+        }
+        fs::copy(path, dest.join(file))?;
+    }
+    if names.is_empty() {
+        return Err("empty record statement catalogue".into());
+    }
+    Ok(names.into_iter().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn stage(app: &Value, data: Value) -> Result<tempfile::TempDir> {
+        let temp = tempfile::tempdir()?;
+        fs::create_dir(temp.path().join(".fastgentic"))?;
+        initialize(temp.path(), Path::new("examples/invoice"), app, data)?;
+        Ok(temp)
+    }
+    #[test]
+    fn portable_records_bind_values_and_validate_relations() {
+        let app = read("examples/invoice/application.json").unwrap();
+        let mut data = read("examples/invoice/example.json").unwrap()["local_records"].clone();
+        let temp = stage(&app, data.clone()).unwrap();
+        let db = Connection::open(temp.path().join(".fastgentic/seed.sqlite")).unwrap();
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            db.query_row("SELECT id FROM supplier", [], |r| r.get::<_, String>(0))
+                .unwrap(),
+            "Acme"
+        );
+        assert!(!temp.path().join("statements/create_invoice.sql").exists());
+        data["rows"]["invoice"] = json!([{"id":"other","total":7,"supplier":"missing"}]);
+        assert!(stage(&app, data.clone()).is_err());
+        data["rows"]["invoice"][0]["supplier"] = json!("Acme");
+        assert!(stage(&app, data.clone()).is_ok());
+        data["rows"]["invoice"][0]["total"] = json!("7");
+        assert!(stage(&app, data).is_err());
+    }
+}
+
+#[cfg(test)]
+mod project_tests {
+    use super::*;
+    #[test]
+    fn declares_private_routes_and_publishes_only_complete_projects() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let lib = dir.path();
+        let template = lib.join("examples/stock");
+        fs::create_dir_all(template.join("statements"))?;
+        write(lib.join("local.json"), &json!({}))?;
+        let mut app = json!({"application_id":"stock","exports":{"count":{}},"capabilities":{
+            "count":{"permissions":["invoke:record"]},
+            "record":{"kind":"fastgentic.sor@1","permissions":["sql:find","fs:sql","invoke:sql"],"config":{
+                "schema_version":4,
+                "entities":{"item":{"fields":{"code":"text","units":"integer"},"key":"code","relations":[]}},
+                "statements":[{"id":"find"}]
+            }}
+        }});
+        write(template.join("application.json"), &app)?;
+        let sample = "O'Reilly";
+        let mut descriptor = json!({"public":["count"],"local_records":{"capability":"record",
+            "rows":{"item":[{"code":sample,"units":4}]}}});
+        write(template.join("example.json"), &descriptor)?;
+        let work = lib.join("project");
+        assert!(init(lib, &work, Some("stock")).is_err());
+        assert!(!work.exists());
+        fs::write(
+            template.join("statements/find.sql"),
+            "SELECT units FROM item WHERE code=?",
+        )?;
+        init(lib, &work, Some("stock"))?;
+        let config = read(work.join("fastgentic.json"))?;
+        assert_eq!(config["public"], json!({"stock.count":"count"}));
+        assert!(
+            config["scopes"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("invoke:record"))
+        );
+        let db = Connection::open(work.join(".fastgentic/seed.sqlite"))?;
+        assert_eq!(
+            db.query_row("SELECT units FROM item WHERE code=?", [sample], |r| r
+                .get::<_, i64>(0))?,
+            4
+        );
+        assert_eq!(
+            db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))?,
+            4
+        );
+        assert!(init(lib, &work, Some("stock")).is_err());
+        let bad = lib.join("invalid");
+        app["capabilities"]["count"]["permissions"] = json!([]);
+        write(template.join("application.json"), &app)?;
+        assert!(init(lib, &bad, Some("stock")).is_err());
+        assert!(!bad.exists());
+        descriptor["local_records"]["rows"]["other"] = json!([]);
+        app["capabilities"]["count"]["permissions"] = json!(["invoke:record"]);
+        write(template.join("application.json"), &app)?;
+        write(template.join("example.json"), &descriptor)?;
+        assert!(init(lib, &bad, Some("stock")).is_err());
+        assert!(!bad.exists());
+        Ok(())
+    }
+}

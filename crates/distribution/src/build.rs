@@ -212,6 +212,13 @@ fn assemble(
         copy(src, lib.join("sdk").join(dest))?;
     }
     for example in ["onboarding", "invoice"] {
+        let statements = Path::new("examples").join(example).join("statements");
+        if statements.is_dir() {
+            copy(
+                statements,
+                lib.join("examples").join(example).join("statements"),
+            )?;
+        }
         for name in ["application.json", "input.json", "example.json"] {
             let path = Path::new("examples").join(example).join(name);
             if path.is_file() {

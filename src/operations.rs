@@ -8,6 +8,7 @@ mod local;
 mod profile;
 mod sdk;
 mod sdk_server;
+mod seed;
 mod site;
 pub(crate) mod values;
 use super::{Action, Cli, Failure};
@@ -231,7 +232,36 @@ fn init(lib: &Path, path: &Path, example: Option<&str>) -> Result<Value> {
             copy_tree(&t.join("registry"), &state.join("registry"))?;
             config["registry"] = json!(".fastgentic/registry");
         }
-        if t.join("seed.sqlite").is_file() {
+        if descriptor.is_file()
+            && let Some(data) = read(&descriptor)?.get("local_records")
+        {
+            if t.join("seed.sqlite").exists() {
+                return Err("ambiguous local record initialization".into());
+            }
+            // Internal record calls need an explicit grant but are never
+            // added to the public route map as a side effect of seeding.
+            let record_scope = format!("invoke:{}", id(string(data, "capability")?)?);
+            if !scopes.contains(&record_scope) {
+                let allowed = config["public"]
+                    .as_object()
+                    .ok_or("missing public capabilities")?
+                    .values()
+                    .filter_map(Value::as_str)
+                    .any(|route| {
+                        app["capabilities"][route]["permissions"]
+                            .as_array()
+                            .is_some_and(|values| values.contains(&json!(record_scope)))
+                    });
+                if !allowed {
+                    return Err("local record capability is not a declared dependency".into());
+                }
+                scopes.push(record_scope);
+            }
+            let names = seed::initialize(root, &t, &app, data.clone())?;
+            scopes.extend(["fs:sql".into(), "invoke:sql".into()]);
+            scopes.extend(names.iter().map(|n| format!("sql:{n}")));
+            config["local_sql_statements"] = json!(names);
+        } else if t.join("seed.sqlite").is_file() {
             fs::copy(t.join("seed.sqlite"), state.join("seed.sqlite"))?;
             copy_tree(&t.join("statements"), &root.join("statements"))?;
             let mut names = Vec::new();

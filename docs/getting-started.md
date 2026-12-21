@@ -86,3 +86,32 @@ Run stays in the foreground. Invoke uses the project-owned socket and the servic
 On the qualification Mac, checksum verification and extraction of the local macOS arm64 archive took **2.286 seconds**. This excludes download time and installation of system prerequisites. The developer then initialized a project in 2.566 seconds. Building its application WASM took 22.018 seconds and building its infrastructure WASM took 1.020 seconds. The release supplies the native binaries and composition tools.
 
 Starting that already-built project took 27.618 seconds until its service socket appeared. After stopping it, restarting the same project took 34.086 seconds. A verified invocation following each start took another 28.706 and 33.657 seconds, respectively. The previously measured 120.819 seconds covered the complete README sequence, including validation, builds, tests, invocation, inspection and export. These are individual observations on a shared development Mac. [Separate phase measurements](evidence/pr-13/dec08-startup.log) · [README run](evidence/pr-13/clean-release-readme.log)
+
+### Try the record-backed Invoice project
+
+From a new directory run the PC-13 candidate with the bundled Invoice template.
+
+```sh
+fastgentic init billing --example invoice
+cd billing
+fastgentic build application.json -o application.wasm
+fastgentic run application.wasm --watch application.json
+```
+
+In another terminal in `billing`, create `purchase.json` with this example input.
+
+```json
+{"id":"first","supplier":"Acme","lines":[450,210],"approved":true}
+```
+
+Run `fastgentic invoke invoice.intake --input purchase.json`. While the returned
+status is `runnable`, use `fastgentic resume EXECUTION` with that same execution
+ID. The completed output contains a total of 660. Use a new invoice ID for
+another purchase. Stop the service with `fastgentic stop`.
+
+The installed template's `example.json` names the record capability and initial
+rows under `local_records`. Initialization derives the keys, foreign keys,
+required text and integer fields and schema version from that capability. Only
+its named statements are installed. The template declares which entry points
+are public. The project database and signing key remain private. Changing the
+starter rows does not overwrite an existing project or migrate existing data.

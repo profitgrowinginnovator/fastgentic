@@ -57,3 +57,37 @@ Eleven tests passed and five were opt-in. The loopback metrics test passed separ
 ## Remaining gates
 
 Qualify the full provider catalogue and Rig adapter, portable seed data, policy revision floors in a deployed environment, application compatibility and changes across all required resource types. Verify waiting work across updates, secret rotation through a running deployment, recovery after a crash, a second application, clean native and cloud-profile installation, and migration retirement. Full shared checks, dependency and migration ledgers and independent review remain open. No downstream acceptance follows from this report.
+
+## Portable record initialization and update trial
+
+The first manual Invoice trial failed on a version-zero database. After a
+manual version-one fixture succeeded, the new initializer created a fresh
+database from typed JSON. Its first packaged invocation was denied at the
+private save step. No invoice was written. The corrected initializer gives
+the local identity the record dependency explicitly declared by a public
+entry point and leaves the internal route private.
+
+The development installer used the earlier Mac payload's engines and tools,
+a rebuilt release CLI and the new template on an empty PATH and fresh cache.
+This is local evidence only. The release packaging jobs still need independent
+qualification. SHA-256 digests follow.
+
+| Item | SHA-256 |
+| --- | --- |
+| Installer | `03860e47d28249649e3615d0892fc6a0afcd555be37e04e8c3039ec67f117666` |
+| Archive | `b63ed69df53de195d2b64ed46c0030628c69a2e6234bb663f05822b6a78a7406` |
+| CLI | `c593b20328a09d864ab09b502bc126f3cffa2809fad27ea8bef1dd9f83246f81` |
+| Original Invoice | `33ecd030df1935524add932bcf47cadd76e9df1732b0bb2d166d77cb817bda1f` |
+| Edited Invoice | `20d02ec10eaece5e7f62601220f2cf2f4af30d6c0bb6bf8665a9206695005f6a` |
+
+Follow the Invoice walkthrough in the getting started guide. Pause the first
+execution at revision 2 while runnable. Change the initial total from 0 to 15
+in the intake flow. Approval took 5,796 ms. Resume the first execution and
+repeat with a new ID. Roll back to the original digest (5,726 ms) and repeat
+once more. All three completed at revision 8. The totals were 660, 675 and
+660. All three records remained after shutdown. A runnable execution is
+distinct from an execution waiting on an external signal.
+
+`cargo test --locked -p fastgentic --bin fastgentic operations::seed` passed
+both tests, including an unrelated stock fixture, missing dependencies,
+foreign keys, invalid row types and atomic project publication.

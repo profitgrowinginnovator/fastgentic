@@ -1,1 +1,7 @@
-{"public":["validate"]}
+{
+  "public": ["validate","intake"],
+  "local_records": {
+    "capability": "save",
+    "rows": { "supplier": [{"id":"Acme"}] }
+  }
+}
