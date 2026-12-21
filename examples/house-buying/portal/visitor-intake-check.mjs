@@ -200,8 +200,22 @@ export async function checkVisitorIntake(
       fileURLToPath(new URL("../knowledge/documents/gift.md", import.meta.url)),
     );
   await button(buyer, "Submit gift evidence").click();
-  const upload = await buyer.locator("samp").innerText();
-  await button(lawyer, "Refresh gift inbox").click();
+  const upload = await buyer
+    .getByRole("region", { name: "Gifted deposit evidence" })
+    .locator("samp")
+    .innerText();
+  await lawyer.bringToFront();
+  const [inbox] = await Promise.all([
+    lawyer.waitForResponse(response =>
+      new URL(response.url()).pathname === "/workforce/review" &&
+      response.request().method() === "POST",
+    ),
+    button(lawyer, "Refresh gift inbox").click(),
+  ]);
+  assert.equal(inbox.status(), 200, "Gift inbox request failed");
+  const { tasks } = await inbox.json();
+  assert.ok(Array.isArray(tasks), "Gift inbox response lacks tasks");
+  assert.ok(tasks.some(task => task.revision === 0), "Gift inbox has no claimable review");
   await button(lawyer, "Claim declaration review").click();
   await lawyer
     .getByText("Claimed review · revision 1", { exact: true })

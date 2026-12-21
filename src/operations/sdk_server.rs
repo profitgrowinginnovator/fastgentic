@@ -412,7 +412,6 @@ struct Server {
     work: tempfile::TempDir,
     workspace_host: OnceCell<ResidentHost>,
     observation_host: OnceCell<ResidentHost>,
-    workforce_host: OnceCell<ResidentHost>,
     web: PathBuf,
     artifact_root: Option<PathBuf>,
     artifact_upload: Option<ArtifactUpload>,
@@ -543,12 +542,6 @@ impl Server {
                 {
                     return Err("workforce review requires a scoped infrastructure route".into());
                 }
-                let mut service = workspace;
-                service
-                    .as_object_mut()
-                    .ok_or("invalid workspace")?
-                    .remove("execution_store");
-                write(root.join("workforce.json"), &service)?;
             }
         } else {
             copy_tree(&source.join("seed"), &root.join("seed"))?;
@@ -634,7 +627,6 @@ impl Server {
             registry_base,
             workspace_host: OnceCell::new(),
             observation_host: OnceCell::new(),
-            workforce_host: OnceCell::new(),
             web: web.unwrap_or(&source).canonicalize()?,
             artifact_root,
             artifact_upload,
@@ -1347,10 +1339,11 @@ impl Server {
             "/history" | "/effects" | "/snapshot" | "/share-reference"
         );
         let mut required_scope = None;
-        let (configuration, resident, operation) = if matches!(
+        let workforce = matches!(
             path.as_str(),
             "/workforce/review" | "/workforce/document" | "/workforce/import"
-        ) {
+        );
+        let (configuration, resident, operation) = if workforce {
             let route = &self.profile["workforce_review"];
             if !self.permits_public(actor, route) {
                 return Ok(reply(403, json!({})));
@@ -1377,8 +1370,8 @@ impl Server {
                 data
             };
             (
-                "workforce",
-                &self.workforce_host,
+                "workspace",
+                &self.workspace_host,
                 HostOperation::Run {
                     route: route[0].as_str().ok_or("missing workforce route")?.into(),
                     contract: route[1]
@@ -1701,8 +1694,13 @@ impl Server {
         };
         let dispatch = async {
             let host = self.resident_host(configuration, resident).await?;
-            host.dispatch_with_scope(actor, operation, required_scope)
-                .await
+            if workforce {
+                let scope = required_scope.ok_or("missing workforce scope")?;
+                host.dispatch_provider(actor, operation, scope).await
+            } else {
+                host.dispatch_with_scope(actor, operation, required_scope)
+                    .await
+            }
         };
         let output = match tokio::time::timeout(Duration::from_secs(180), dispatch).await? {
             Ok(output) => output,
