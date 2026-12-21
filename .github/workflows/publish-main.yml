@@ -335,6 +335,7 @@ jobs:
   demo-qualification:
     needs: demo-build
     permissions:
+      statuses: read
       contents: read
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
@@ -544,9 +545,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }} --preview
-  production-fixture:
+  production-readiness:
     if: github.event_name == 'push' && needs.build.result == 'success'
     needs: build
+    permissions:
+      statuses: read
+    uses: ./.github/workflows/isolated-ready.yml
+    with:
+      role: production
+  production-fixture:
+    if: github.event_name == 'push' && needs.build.result == 'success'
+    needs: [build, production-readiness]
     runs-on: [self-hosted, macOS, ARM64, fastgentic-release]
     timeout-minutes: 35
     steps:

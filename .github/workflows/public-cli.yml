@@ -1,36 +1,56 @@
 name: Public CLI release acceptance
 on:
   workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/public-cli.yml']
   push:
     branches: [main]
 permissions:
   contents: read
 jobs:
   quickstart:
-    if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, macOS, ARM64, fastgentic-p3]
-    timeout-minutes: 45
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      FASTGENTIC_MOBILE_PLATFORM: macos-arm64
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Build public CLI against qualified private assets
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Provision the pinned P3 toolchain and verified public SDK engines
         run: |
-          test -n "$FASTGENTIC_QUALIFIED_ASSETS"
-          mkdir -p target/pr-11 target/pr-06 target/wasm32-wasip3
-          cp -R "$FASTGENTIC_QUALIFIED_ASSETS/pr-11/runtime" target/pr-11/
-          cp -R "$FASTGENTIC_QUALIFIED_ASSETS/pr-06/registry" target/pr-06/
-          cp -R "$FASTGENTIC_QUALIFIED_ASSETS/wasm32-wasip3/debug" target/wasm32-wasip3/
-          cargo build --release --locked -p fastgentic
-          python3 scripts/pr13/release.py target/pr-13/fastgentic-macos-arm64
+          python3 scripts/install-p3-toolchain.py
+          python3 scripts/pr14/hosted/backend.py release
+          mkdir -p target/pr-11
+          cp -R target/pr-14/runtime target/pr-11/runtime
+      - name: Rebuild the application, infrastructure and kernel fixtures from this checkout
+        run: |
+          export FASTGENTIC_FROZEN_BINARIES="$PWD/target/pr-14/runtime"
+          jq -e '.platforms["macos-arm64"]' scripts/binstall/v0.1.0.json > "$RUNNER_TEMP/engine-pins.json"
+          export FASTGENTIC_QUALIFICATION_PINS="$RUNNER_TEMP/engine-pins.json"
+          python3 scripts/build-invoice.py
+          python3 scripts/build-infrastructure.py --compiler "$FASTGENTIC_FROZEN_BINARIES/fastgentic-compiler"
+          # The infrastructure regression also builds a sharded variant.
+          python3 scripts/cargo-v4.py build --locked --offline --target wasm32-wasip3 -p fastgentic-local-infrastructure
+      - name: Package this checkout's public CLI with the verified engines
+        run: |
+          cargo build --release --locked -p fastgentic --bin fastgentic
+          cp target/release/fastgentic target/pr-11/runtime/
+          python3 scripts/pr13/release.py target/pr-13/fastgentic-macos-arm64 --native-dir target/pr-11/runtime
       - name: Exercise the README and extracted release
         run: |
           cargo test --locked -p fastgentic --bin fastgentic operations::cloud::tests
           python3 scripts/pr13/documentation.py target/pr-13/fastgentic-macos-arm64/bin/fastgentic
           python3 scripts/pr13/acceptance.py target/pr-13/fastgentic-macos-arm64.tar.gz
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24
       - name: Generate and build clean web and bare native consumers
         run: |
           (cd sdk && npm ci --ignore-scripts && npm test && python3 tests/pack.py)
@@ -40,14 +60,19 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/target/pr-08/browsers
         run: |
-          for item in pr-05/local.wasm pr-06/application pr-07/registry pr-09/audited-profile pr-09/audited-guests/local-infrastructure.wasm pr-12/definition.wasm pr-12/application pr-12/dispatch pr-12/guests/wasm32-wasip3/debug/local-infrastructure.wasm; do
-            mkdir -p "target/$(dirname "$item")"
-            cp -R "$FASTGENTIC_QUALIFIED_ASSETS/$item" "target/$item"
-          done
+          python3 scripts/pr14/hosted/backend.py build "$RUNNER_TEMP/mobile-fixtures.tgz"
+          mkdir -p target/pr-09/{audited-profile,audited-guests}
+          jq '.providers.workforce = "audited-sqlite@1"' examples/infrastructure/local-ai.json > target/pr-09/audited-profile/definition.json
+          target/pr-14/runtime/fastgentic-compiler embed-definition target/pr-09/audited-profile/definition.json target/pr-09/audited-profile/definition.wat
+          /private/tmp/fastgentic-p3-qualification/wasm-tools-1.264.0-aarch64-macos/wasm-tools parse target/pr-09/audited-profile/definition.wat -o target/pr-09/audited-profile/definition.wasm
+          python3 scripts/cargo-v4.py build --locked --offline --target wasm32-wasip3 -p fastgentic-local-infrastructure --features invoice-ai,workforce
+          cp target/wasm32-wasip3/debug/local-infrastructure.wasm target/pr-09/audited-guests/
           python3 -m venv target/ui-venv
           target/ui-venv/bin/pip install -r scripts/pr08/requirements.txt
           target/ui-venv/bin/python -m playwright install chromium
+          mv target/pr-14/onboarding "$RUNNER_TEMP/mobile-onboarding"
           python3 scripts/pr14/build-history.py
+          cmp "$RUNNER_TEMP/mobile-onboarding/application.wasm" target/pr-14/onboarding/application.wasm
           (cd sdk && node tests/build-examples.mjs)
           python3 scripts/pr14/server-recovery.py
           python3 scripts/pr14/history-isolation.py

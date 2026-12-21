@@ -98,6 +98,18 @@ enum Action {
         #[arg(long)]
         packaging_fixture: Option<PathBuf>,
     },
+    /// Provision one-use runners for one reviewed main release attempt.
+    ProvisionRelease {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        assets: Option<PathBuf>,
+        #[arg(long)]
+        lima_home: Option<PathBuf>,
+        /// Verify prerequisites without advertising capacity or registering.
+        #[arg(long)]
+        check_only: bool,
+    },
     /// Admit exactly one final-main production fixture to the isolated native runner.
     RunIsolatedReleaseGate {
         run_id: u64,
@@ -351,6 +363,13 @@ fn main() -> Result<()> {
             entropy_archive,
             output,
         } => vault_build::build_envelope(&entropy_archive, &output),
+        Action::ProvisionRelease {
+            run_id,
+            head,
+            assets,
+            lima_home,
+            check_only,
+        } => isolated_runner::provision::watch(run_id, &head, assets, lima_home, check_only),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,

@@ -134,6 +134,18 @@ fn protected_volume(harness: &Harness<'_>) -> Result<()> {
     Ok(())
 }
 
+pub(super) fn preflight(lima: &Path, work: &Path, cancel: &Cancellation) -> Result<()> {
+    let harness = Harness {
+        root: std::env::current_dir()?.canonicalize()?,
+        work,
+        ssh: lima.join("enterprise/ssh.config").canonicalize()?,
+        cancel,
+    };
+    protected_volume(&harness)?;
+    harness.remote("sudo -n -u postgres pg_isready -p 49370 && sudo -n podman image exists gcr.io/distroless/base-debian13@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252", None)?;
+    Ok(())
+}
+
 #[cfg(unix)]
 pub(super) fn qualify(cli: &Path, destination: Option<&Path>) -> Result<()> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {

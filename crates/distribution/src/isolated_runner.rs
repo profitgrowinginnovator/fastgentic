@@ -1,4 +1,5 @@
 //! One-job release runner admission. Registration tokens stay in child environment.
+pub(super) mod provision;
 use super::*;
 use crate::qualification::cancellation::Cancellation;
 use std::io::Write;
@@ -217,10 +218,9 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
     if entries.len() != 1
         || entries[0] != "runner.tar.gz"
         || !runner.join("runner.tar.gz").symlink_metadata()?.is_file()
-        || hash(&runner.join("runner.tar.gz"))?
-            != "663c02b9a236af59c56083952e19e0e8a92db6118f6dd6bb57f65bb40085d1a0"
+        || hash(&runner.join("runner.tar.gz"))? != provision::ARCHIVE_SHA
     {
-        return Err("use a fresh private website-runner directory containing only the verified official 2.339.0 archive".into());
+        return Err("use a fresh private website-runner directory containing only the verified official 2.339.1 archive".into());
     }
     let prefix = format!("repos/{REPO}/actions");
     let run = api(&format!("{prefix}/runs/{run_id}"), false, &cancel)?;
@@ -468,6 +468,30 @@ fn private_file(path: &Path, replace: bool) -> Result<fs::File> {
     }
     Ok(options.open(path)?)
 }
+fn verify_assets(assets: &Path) -> Result<()> {
+    let pins = read(assets.join("qualification.json"))?;
+    let pins = pins["pins"]
+        .as_object()
+        .ok_or("missing qualified asset inventory")?;
+    let expected = [
+        "pr-10/durable-profile/infrastructure.wasm",
+        "x86_64-unknown-linux-gnu/release/fastgentic-host",
+        "x86_64-unknown-linux-musl/release/fastgentic-ingress",
+    ];
+    if pins.len() != expected.len() {
+        return Err("incomplete qualified asset inventory".into());
+    }
+    for name in expected {
+        let path = assets.join(name);
+        if !path.symlink_metadata()?.is_file()
+            || !path.canonicalize()?.starts_with(assets)
+            || pins.get(name).and_then(Value::as_str) != Some(hash(&path)?.as_str())
+        {
+            return Err("isolated production asset differs from its qualification digest".into());
+        }
+    }
+    Ok(())
+}
 pub(super) fn run(
     run_id: u64,
     head: &str,
@@ -490,26 +514,9 @@ pub(super) fn run(
             return Err("invalid runner path".into());
         }
     }
-    let pins = read(assets.join("qualification.json"))?;
-    let pins = pins["pins"]
-        .as_object()
-        .ok_or("missing qualified asset inventory")?;
-    let expected = [
-        "pr-10/durable-profile/infrastructure.wasm",
-        "x86_64-unknown-linux-gnu/release/fastgentic-host",
-        "x86_64-unknown-linux-musl/release/fastgentic-ingress",
-    ];
-    if pins.len() != expected.len() {
-        return Err("incomplete qualified asset inventory".into());
-    }
-    for name in expected {
-        let path = assets.join(name);
-        if !path.symlink_metadata()?.is_file()
-            || !path.canonicalize()?.starts_with(&assets)
-            || pins.get(name).and_then(Value::as_str) != Some(hash(&path)?.as_str())
-        {
-            return Err("isolated production asset differs from its qualification digest".into());
-        }
+    verify_assets(&assets)?;
+    if !lima_home.join("enterprise/ssh.config").is_file() {
+        return Err("missing isolated enterprise SSH configuration".into());
     }
     readiness(run_id, head, &cancel)?;
     if check_only {

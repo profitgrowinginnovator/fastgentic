@@ -1,0 +1,21 @@
+# Release runner provisioning
+
+GitHub provisions the public CLI acceptance job on standard Apple Silicon macOS. It downloads the checksum-pinned public SDK engines, builds WASI P3 fixtures from the checkout and tests the CLI archive, web and native consumers. It needs no private fixture directory or release credentials. The existing native engine qualification and final publication gates still apply separately.
+
+Two qualification jobs need an operator-controlled Apple Silicon Mac. House buying checks for 16 GiB of physical memory. Production requires an encrypted volume, the qualified asset inventory, and the enterprise Lima VM with TLS PostgreSQL and the pinned Podman image. Keep these off shared and pull-request runners.
+
+## Start one attempt
+
+Use a trusted build of the distribution executable on the isolated Mac. Authenticate gh for the repository with permission to read runs, set commit statuses and manage runners. Verify the main push and full commit ID independently. Set FASTGENTIC_QUALIFIED_ASSETS and LIMA_HOME to the provisioned directories or pass --assets and --lima-home. Never give the process a personal workstation directory as a runner workspace.
+
+```sh
+cargo build --locked -p fastgentic-distribution
+target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA" --check-only
+target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA"
+```
+
+Start the foreground command while the main build runs. No persistent agent is installed. The read-only check validates available roles and the runner archive. It returns nonzero for partial readiness. The second command advertises each available role through a commit status scoped to this run and attempt. It waits for the exact jobs, prepares a new private directory per job, and runs the existing single-use launchers sequentially. Each launcher still checks GitHub admission independently. Readiness cannot sign or approve a release. Successful completion of both qualification jobs can allow the existing main publication workflow to continue, so only start the command for an authorized release.
+
+The hosted readiness jobs allow five minutes for the Mac to report. If a prerequisite is missing, correct it, choose **Re-run failed jobs** and start the command for the new attempt. If the machine stops after reporting readiness, restart the command against the same active attempt after checking job results, outstanding effects and runner registrations. Do not replay uncertain effects. Do not rerun successful publication work. A failed or cancelled attempt can leave a stale runner registration. Verify the runner ID and ownership before removing it. A new main commit invalidates the old authorization.
+
+The standalone website workflow does not authorize main publication. Only the trusted Publish Fastgentic workflow on main can use automated provisioning. Workflow definitions are pinned when a run starts. Older queued runs retain their original labels and prerequisites.
