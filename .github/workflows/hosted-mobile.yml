@@ -45,6 +45,9 @@ jobs:
           esac
           echo "matrix={\"include\":[$platforms]}" >> "$GITHUB_OUTPUT"
   fixtures:
+    env:
+      # Debug sections alone can push the P3 guest past the signed 32 MiB limit.
+      CARGO_PROFILE_DEV_DEBUG: "0"
     needs: preflight
     if: (github.event_name == 'workflow_dispatch' && inputs.scope != 'preflight') || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
     # Use the Apple Silicon image already exercised by the iOS job.
@@ -58,7 +61,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ${{ runner.temp }}/mobile-fixtures.tgz
-          key: mobile-components-v2-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'schemas/**', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/pr14/hosted/signed-catalogue.mjs', 'sdk/prototypes/rd9/fixtures/**', 'scripts/binstall/v0.1.0.json') }}
+          key: mobile-components-v3-no-debug-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'crates/**', 'components/**', 'schemas/**', 'wit/**', 'spikes/p3/**', 'examples/invoice/**', 'examples/network/**', 'examples/onboarding/**', 'scripts/*.py', 'scripts/pr12/**', 'scripts/pr14/hosted/backend.py', 'scripts/pr14/hosted/signed-catalogue.mjs', 'sdk/prototypes/rd9/fixtures/**', 'scripts/binstall/v0.1.0.json') }}
       - if: steps.components.outputs.cache-hit != 'true'
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
@@ -178,8 +181,13 @@ jobs:
           python3 scripts/pr14/hosted/backend.py release
           python3 scripts/pr14/hosted/backend.py unpack "$RUNNER_TEMP/mobile-fixtures.tgz"
           python3 scripts/pr14/demo.py --state-dir "$RUNNER_TEMP/state" --token-file "$RUNNER_TEMP/mobile-token" >"$RUNNER_TEMP/backend.log" 2>&1 &
-          echo "$!" >"$RUNNER_TEMP/fastgentic-demo.pid"
+          server=$!
+          echo "$server" >"$RUNNER_TEMP/fastgentic-demo.pid"
           for attempt in {1..60}; do
+            if ! kill -0 "$server" 2>/dev/null; then
+              echo "::error::Signed mobile service exited before readiness. Check the fixture sizes and signing prerequisites."
+              exit 1
+            fi
             if test -s "$RUNNER_TEMP/mobile-token"; then exit 0; fi
             sleep 1
           done

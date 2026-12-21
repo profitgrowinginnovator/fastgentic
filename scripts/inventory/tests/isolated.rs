@@ -41,12 +41,15 @@ fn dependency_spikes_are_isolated() {
     // ADR 0053 admits optional JetStream, ADR 0055 admits Cedar and
     // ADR 0056 admits CEL and decimal arithmetic. Keep the pre-existing
     // transitive tracing pin and reject any other versions or candidates.
+    // PC-12 admits the versioned MCP and A2A wire models in the P3 adapter.
     assert_eq!(
         packages(include_str!("../../../Cargo.lock"), &candidates),
         [
+            ("a2a-lf", "0.4.4"),
             ("async-nats", "0.53.0"),
             ("cedar-policy", "4.16.0"),
             ("cel", "0.16.1"),
+            ("rmcp", "3.16.0"),
             ("rust_decimal", "1.43.0"),
             ("tracing", "0.1.44"),
         ]

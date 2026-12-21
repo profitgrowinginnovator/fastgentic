@@ -90,6 +90,11 @@ def compile_components(path):
     run("node", root / "scripts/pr14/hosted/signed-catalogue.mjs", "--build",
         mobile / "signed-catalogue", root / "target/debug/fastgentic-compiler", registry, guest)
     shutil.copy2(guest / "sqlite-provider.wasm", mobile / "catalogue-sqlite.wasm")
+    # Apply the same component bound as package-infrastructure before either
+    # device job starts. Avoid uploading a fixture the signer cannot admit.
+    for name in portable:
+        if name.endswith(".wasm") and (root / "target" / name).stat().st_size > 32 << 20:
+            raise ValueError(f"{name} exceeds the 32 MiB component limit")
     with tarfile.open(path, "w:gz") as tar:
         for name in portable:
             tar.add(root / "target" / name, arcname=name, recursive=False)
