@@ -2,7 +2,7 @@
 
 **Depends on:** PC-08, PC-09, PC-10, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Owner approved backend evaluation work on 21 December 2026, including local inference. The three calibration ratings were confirmed separately. Acceptance pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
