@@ -1,4 +1,5 @@
-import { attachDeliveries } from "../../parent-delivery.mjs";
+import { watchTransport } from "../transport.mjs";
+import { attachDeliveries, deliveryOwner } from "../../parent-delivery.mjs";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
@@ -274,7 +275,12 @@ export async function serveVisitor(root, procs = services(), options = {}) {
     throw error;
   }
   const relayController = new AbortController();
-  const relay = watchHandoffs(root, relayController.signal);
+  const relay = Promise.all([
+    watchHandoffs(root, relayController.signal),
+    ...(deliveryOwner(join(root, "portfolio/estatefirm"))
+      ? [watchTransport(root, relayController.signal, { kinds: ["proposal", "enquiry"] })]
+      : []),
+  ]);
   const ipc = async (message) => {
     if (
       !process.send ||

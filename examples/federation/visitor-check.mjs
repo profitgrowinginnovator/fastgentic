@@ -79,6 +79,15 @@ async function waitForExecution(workspace, route) {
 }
 async function estateIntake() {
   const proposal = await waitForExecution(firm, "offer_propose_revision");
+  if (JSON.parse(readFileSync(join(estate,"estatefirm/profile.json"))).parent_deliveries?.receive) {
+    const end = Date.now() + 180000;
+    while (!signal.signal.aborted && Date.now() < end) {
+      if (query(join(estate,"estatefirm/sql/business.sqlite"),
+        "SELECT 1 FROM proposal_receipt WHERE proposal_id=?",proposal)) return;
+      await delay(500, undefined, { signal: signal.signal });
+    }
+    throw Error("Missing signed estate proposal receipt");
+  }
   await run("./estate-proposal-check.mjs", firm, proposal, estate, "--deliver");
 }
 async function deliverEnquiries() {
@@ -100,6 +109,7 @@ async function deliverEnquiries() {
       return;
     }
   }
+  if (JSON.parse(readFileSync(join(seller,"sellerfirm/profile.json"))).parent_deliveries?.receive) return;
   await Promise.all([
     run("./receive-enquiries.mjs", seller, String(1 + enquiries.length)),
     run("./buyer-enquiry.mjs", legal, task, join(seller, "buyer-peer.json")),
