@@ -1,0 +1,1 @@
+{"environment":"local","application":"application.wasm","infrastructure":"infrastructure.wasm","public":{"invoice.validate":"validate"},"scopes":["invoke:echo"]}
