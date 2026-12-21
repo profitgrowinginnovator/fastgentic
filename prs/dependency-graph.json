@@ -155,7 +155,10 @@
     {
       "id": "PC-11",
       "title": "Rig evaluations and cross-platform conformance",
-      "brief": "PRs/PC-11-evaluation.md",
+      "brief": "done/PC-11-evaluation.md",
+      "status": "accepted",
+      "reviewed_head": "ee0678d7988f3dcbd071d9f65bfdd9911a7667572ebf8b3d8b24402cc3054218",
+      "accepted_on": "2026-12-21",
       "depends_on": [
         "PC-08",
         "PC-09",
@@ -166,7 +169,10 @@
     {
       "id": "PC-12",
       "title": "Shared UI, SDK, protocol adapters and scheduling",
-      "brief": "PRs/PC-12-interfaces.md",
+      "brief": "done/PC-12-interfaces.md",
+      "status": "accepted",
+      "reviewed_head": "b2f9dafc544664b0aa8f95b8c56ccac331d5a6ec6a5ff2a777a497773eb02478",
+      "accepted_on": "2026-12-21",
       "depends_on": [
         "PC-03",
         "PC-05",

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "sale-review",
+  "target": "human_work",
+  "reference": "review",
+  "enabled": true,
+  "trigger": {
+    "type": "once",
+    "at": "2026-01-01T12:00:00Z"
+  },
+  "input": {
+    "subject": "18 Willow Avenue",
+    "price": 625000,
+    "document": "8e304e8f3e7e6718084513da9818bedd446ca3bb9d902c7ebcf21e63bb41ed53",
+    "effect": "6acee668d7f6fd9f7c643133b654fde962e17c7f652d85fb25888da22a5610f7"
+  },
+  "missed": "coalesce",
+  "overlap": "forbid"
+}

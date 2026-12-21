@@ -1,0 +1,11 @@
+{
+  "case": "access",
+  "mode": "protocol-fixtures",
+  "observation": {
+    "driver_sha256": "8075ab2d2b1b33e50fb275eb6eda4b0e0ca1e2dc5cc21a3a35a36489e6f8befb",
+    "passed": true,
+    "test": "work::tests::tampering_revocation_and_replay_never_release"
+  },
+  "passed": true,
+  "repetition": 2
+}

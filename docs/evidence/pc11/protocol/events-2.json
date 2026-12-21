@@ -1,0 +1,11 @@
+{
+  "case": "events",
+  "mode": "protocol-fixtures",
+  "observation": {
+    "driver_sha256": "3f8aa6ccf37c7d14dddcb08ccc0eda270cde791e8717649bc84177061c1b6089",
+    "passed": true,
+    "test": "worker::tests::recovery_fencing_order_and_follow_up"
+  },
+  "passed": true,
+  "repetition": 2
+}

@@ -258,6 +258,7 @@ try {
     return "http://" + addr;
   }
   const a2aUrl = await serve("a2a", "a2a");
+  const tenantUrl = await serve("a2a", "wrong-tenant");
   const agUiUrl = await serve("ag-ui", "ag-ui");
   const downgradeUrl = await serve("a2a", "downgrade");
   const mcpUrls = new Map();
@@ -306,6 +307,25 @@ try {
     JSON.parse(Message.toJSON(message.message ?? message).parts[0].text),
     expected,
   );
+  const denied = await retryFetch(tenantUrl + "/rpc", {
+    method: "POST",
+    headers: { ...headers(token), "A2A-Version": "1.0" },
+    body: JSON.stringify({
+      id: "tenant-test",
+      jsonrpc: "2.0",
+      method: "SendMessage",
+      params: {
+        tenant: "another-tenant",
+        message: {
+          role: "ROLE_USER",
+          messageId: "tenant-test",
+          parts: [{ text: input.invoice }],
+        },
+      },
+    }),
+  });
+  assert.equal(denied.status, 200);
+  assert.equal((await denied.json()).error.code, -32602);
   const downgrade = await retryFetch(downgradeUrl + "/rpc", {
     method: "POST",
     headers: { ...headers(token), "A2A-Version": "0.3" },
@@ -345,8 +365,16 @@ try {
   );
   assert.deepEqual(JSON.parse(events[2].delta), expected);
   console.log("The AG-UI stream delivered the same signed result.");
-  for (const ui of [true, false]) {
-    const url = new URL("/mcp", mcpUrls.get(ui));
+  let previousSession;
+  for (const [ui, reconnect] of [
+    [true, false],
+    [false, false],
+    [false, true],
+  ]) {
+    const url = new URL(
+      "/mcp",
+      reconnect ? await serve("mcp", "mcp-reconnect") : mcpUrls.get(ui),
+    );
     const pair = ui
       ? appsClient(url, token)
       : {
@@ -362,6 +390,13 @@ try {
         tools: [discovered],
       } = await pair.client.listTools();
       assert.equal(discovered.name, "check");
+      assert.ok(pair.transport.sessionId);
+      if (reconnect) assert.notEqual(pair.transport.sessionId, previousSession);
+      previousSession = pair.transport.sessionId;
+      await assert.rejects(
+        pair.client.callTool({ name: "unlisted", arguments: input }),
+        (error) => error.code === -32602,
+      );
       assert.equal(Boolean(discovered._meta?.ui), ui);
       const unsupportedTask = await fetch(url, {
         method: "POST",

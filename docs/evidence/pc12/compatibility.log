@@ -1,0 +1,2 @@
+A2A and fresh MCP sessions recovered the signed handoff. Scoped MCP cancellation was visible to both.
+Independent A2A and MCP clients read the same durable handoff completed by a signed SDK action.

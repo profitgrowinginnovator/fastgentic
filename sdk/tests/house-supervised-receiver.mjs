@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
 const [source, root, phase] = process.argv.slice(2);
-assert(["initial", "restart"].includes(phase));
+assert(["initial", "restart", "discard"].includes(phase));
 const dir = join(root, "session/workspace/receiver");
 const read = (file) => readFileSync(join(dir, file), "utf8");
 const { listen, key, token } = JSON.parse(read("client.json"));
@@ -49,7 +49,7 @@ const proof = invoice
       "SELECT proof,digest FROM signature_receipt WHERE task=? AND actor=?",
     );
 const inbox = () => readdirSync(join(dir, "inbox")).sort();
-assert.equal(inbox().length, phase === "initial" ? 0 : 2);
+assert.equal(inbox().length, phase === "restart" ? 2 : 0);
 async function exchange(data, messageId) {
   const payload = JSON.stringify({
     jsonrpc: "2.0",
@@ -71,6 +71,11 @@ async function exchange(data, messageId) {
         signal: AbortSignal.timeout(60000),
       });
       assert.equal(result.status, 200);
+      if (phase === "discard") {
+        // Simulate a sender losing the reply after the peer has committed.
+        await result.body.cancel();
+        return;
+      }
       return await result.json();
     } catch (error) {
       if (error.cause?.code !== "ECONNREFUSED") throw error;
@@ -106,6 +111,15 @@ try {
     const name = "inbox/" + digest(JSON.stringify([a.recipient, task]));
     const original = phase === "restart" ? read(name) : null;
     const result = await exchange(data, task);
+    if (phase === "discard") {
+      assert.ok(read(name));
+      console.log(
+        phase,
+        a.subject.format,
+        "receipt persisted without sender acknowledgement",
+      );
+      continue;
+    }
     assert.equal(result.error, undefined);
     const ack = result.result.message.parts[0].data;
     assert(

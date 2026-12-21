@@ -15,8 +15,8 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-08](done/PC-08-rig-agents.md) | Generic agentic workers using Rig | PC-01, PC-02, PC-05, PC-06, PC-07 |
 | [PC-09](done/PC-09-human-work.md) | First-class generic human workers | PC-03, PC-05, PC-06, PC-07 |
 | [PC-10](done/PC-10-knowledge.md) | Generic knowledge, retrieval and citation contracts | PC-07, PC-08 |
-| [PC-11](PRs/PC-11-evaluation.md) | Rig evaluations and cross-platform conformance | PC-08, PC-09, PC-10, PC-02 |
-| [PC-12](PRs/PC-12-interfaces.md) | Shared UI, SDK, protocol adapters and scheduling | PC-03, PC-05, PC-08, PC-09, PC-10 |
+| [PC-11](done/PC-11-evaluation.md) | Rig evaluations and cross-platform conformance | PC-08, PC-09, PC-10, PC-02 |
+| [PC-12](done/PC-12-interfaces.md) | Shared UI, SDK, protocol adapters and scheduling | PC-03, PC-05, PC-08, PC-09, PC-10 |
 | [PC-13](PRs/PC-13-lifecycle.md) | Clean install, compile, sign, deploy and edit | PC-12, PC-03, PC-04, PC-05, PC-08, PC-10 |
 | [PC-14](PRs/PC-14-performance.md) | Performance, scale and resource efficiency | PC-13, PC-02 |
 | [PC-15](PRs/PC-15-small-examples.md) | Migrate small, technical and embedded examples | PC-11, PC-12, PC-13, PC-14 |
@@ -49,3 +49,7 @@ requires its other prerequisites. PC-17 owns migration and retirement of the hom
 
 [PC-10 local acceptance](../docs/evidence/PR-PC-10.md#independent-acceptance)
 includes the live evidence review and satisfies the knowledge prerequisite for PC-11, PC-12 and PC-13. Each requires its other prerequisites.
+
+[PC-11 local acceptance](../docs/evidence/PR-PC-11.md#independent-acceptance) satisfies the evaluation prerequisite for PC-15 through PC-18. Their other dependencies remain in force.
+
+[PC-12 engineering acceptance](../docs/evidence/PR-PC-12.md#independent-acceptance) satisfies the shared interface prerequisite for PC-13 and subsequent application migrations. Separate prerequisites and release checks remain in force.

@@ -1,0 +1,12 @@
+{
+  "repetitions":2,
+  "timeout_s":1200,
+  "cost_limit_micros":0,
+  "minimum_pass_percent":100,
+  "max_answer_tokens":256,
+  "models":{
+    "gemma3:latest":"a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+    "llama3.2:1b":"baf6a787fdffd633537aa2eb51cfd54cb93ff08e28040095462bb63daf552878"
+  },
+  "cases":["judgment"]
+}

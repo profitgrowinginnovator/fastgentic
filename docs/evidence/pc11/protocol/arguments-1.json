@@ -1,0 +1,11 @@
+{
+  "case": "arguments",
+  "mode": "protocol-fixtures",
+  "observation": {
+    "driver_sha256": "73493f279cf6994d7198dcdfa2cd1621660d01596cbdd2de333b691061666583",
+    "passed": true,
+    "test": "model::protocol::tests::malformed_and_oversized_tool_payloads_fail_before_use"
+  },
+  "passed": true,
+  "repetition": 1
+}

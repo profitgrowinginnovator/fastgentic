@@ -1,0 +1,1 @@
+{"repetitions":2,"timeout_s":900,"cost_limit_micros":0,"minimum_pass_percent":100,"models":{},"max_answer_tokens":0,"cases":["stale-approval","access","events","replay","arguments","deadline","retrieval"]}

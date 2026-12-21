@@ -1,5 +1,8 @@
 //! Operator-bound business event adapter. Each handle names one tenant and subscription.
 //! Network transport carries opaque receipts only. No SQL transaction crosses an await.
+mod calendar;
+mod schedule;
+pub use schedule::{Control, Schedule, ScheduleStatus, Target};
 mod contract;
 mod worker;
 pub use worker::Disposition;
@@ -132,6 +135,7 @@ impl Journal {
             "INSERT INTO subscriptions VALUES(?,?,?,?,?)",
             params![pin, self.name, p.revision, body, signature],
         )?;
+        schedule::activate(&tx, &pin, &p)?;
         audit(
             &tx,
             &self.name,
@@ -195,7 +199,7 @@ impl Journal {
             )
             .await?;
         let (pin, p) = self.active()?;
-        if p.source.starts_with("urn:fastgentic:") || actor != p.emitter {
+        if p.schedule.is_some() || p.source.starts_with("urn:fastgentic:") || actor != p.emitter {
             return Err(Error::Denied);
         }
         self.stage(&pin, &p, bytes, due, &actor)
@@ -203,7 +207,7 @@ impl Journal {
     /// Detached signature over the unmodified request body, using the signed source binding.
     pub fn webhook(&mut self, bytes: &[u8], sig: &[u8]) -> Result<Admission> {
         let (pin, p) = self.active()?;
-        if p.source.starts_with("urn:fastgentic:") {
+        if p.schedule.is_some() || p.source.starts_with("urn:fastgentic:") {
             return Err(Error::Denied);
         }
         let key = hex::decode(p.webhook_public_key.as_ref().ok_or(Error::Denied)?)

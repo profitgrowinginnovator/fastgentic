@@ -1,7 +1,7 @@
 mod federated;
 pub use federated::{IdentityVerifier, PrincipalKind, Verification, VerifiedPrincipal};
 mod events;
-pub use events::EventInvocation;
+pub use events::{EventInvocation, ScheduledAdmission, ScheduledTarget};
 mod application_registry;
 pub use fastgentic_contracts::conversation::{
     ConversationMessageQuery, ConversationQuery, ConversationTurnInput,

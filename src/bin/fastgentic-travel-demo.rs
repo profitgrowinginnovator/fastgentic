@@ -515,7 +515,7 @@ fn json_response(status: u16, value: Value) -> Response<Full<Bytes>> {
 }
 enum Site {
     Supplier(Supplier),
-    Centre(Centre),
+    Centre(Box<Centre>),
 }
 async fn handle(
     site: &Site,
@@ -772,14 +772,14 @@ async fn run() -> Result<()> {
                     write(work.join("policy.ready"), &json!(true))?;
                 }
             }
-            Site::Centre(Centre {
+            Site::Centre(Box::new(Centre {
                 host,
                 definition,
                 digest,
                 web: launch.assets.join(relative(&web)?),
                 transitions: Mutex::new(vec![]),
                 gate: Mutex::new(()),
-            })
+            }))
         }
     };
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;

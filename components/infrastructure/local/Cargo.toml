@@ -19,14 +19,17 @@ httparse.workspace = true
 futures-util = { workspace = true, optional = true }
 wasip3 = { workspace = true, optional = true }
 
+a2a-lf = { version = "=0.4.4", optional = true }
+rmcp = { version = "=3.16.0", optional = true, default-features = false, features = ["server"] }
+
 [features]
 sharded-artifacts = []
 invoice-ai = []
-mcp = ["dep:futures-util", "dep:wasip3"]
+mcp = ["dep:rmcp", "dep:futures-util", "dep:wasip3"]
 workforce = []
 remote-sql = []
 remote-secrets = ["remote-sql"]
 remote-broker = ["remote-secrets"]
 enterprise-review = ["remote-broker"]
 enterprise-identity = ["remote-sql"]
-protocol-adapters = ["mcp"]
+protocol-adapters = ["mcp", "dep:a2a-lf"]

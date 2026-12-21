@@ -17,7 +17,7 @@ Fastgentic runs that whole process. You describe the work, the people, the data 
 | Who must approve? | **Human workers** get an inbox with deadlines, evidence, delegation, escalation and a decision history. | [Review a contract](docs/tutorials/human-task.md) |
 | What can the assistant cite? | **Knowledge retrieval (RAG)** searches permitted documents and checks the cited version before disclosure. | [Policy search](docs/tutorials/knowledge-rag.md) |
 | What records does the business own? | **Custom systems of record** define entities, relationships, validation rules and transactions. | [Stock and suppliers](docs/application-blueprint.md#model-your-own-records) |
-| What starts the work? | **Events and timers** wake waiting flows. Calendar schedules for new work are [planned in PC-12](prs/PRs/PC-12-interfaces.md#scheduler-schema). | [Scheduling design](docs/application-blueprint.md#start-on-a-schedule) |
+| What starts the work? | **Events and timers** wake waiting flows. A signed schedule starts a flow, agentic worker, event or human task once or on a recurring calendar. | [Schedule work](docs/application-blueprint.md#start-on-a-schedule) |
 | What should people see? | **JSON-render** presents the next permitted action in a shared workspace. The server checks it again at submission. | [Embed webchat](docs/sdk/release-quickstart.md) |
 
 This table describes the source project. The five demos below use a published release. The [source guide](docs/application-blueprint.md) identifies features that require a newer build.

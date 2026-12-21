@@ -98,9 +98,21 @@ After one hour the task escalates. After two hours it expires. The requester can
 
 ## Start on a schedule
 
-Current flows support durable waits, deadlines and event-driven continuation. A scheduled start creates new work. The [PC-12 design](../prs/PRs/PC-12-interfaces.md#scheduler-schema) calls for one-time dates and recurring minutes, hours, days, weeks, months and years.
+A Friday schedule can start a replenishment flow, ask an agent to review shortages, publish a weekly event or create a purchasing task. Only an authorized reviewer can decide the task.
 
-For example, a Friday schedule could start a replenishment flow, ask an agent to review shortages, publish a weekly business event or create a purchasing task. A timer that creates a task cannot sign off on it. The calendar schema is planned. Wait for its published contract before adding schedule fields to an application.
+Add a [schedule](../schemas/schedule.schema.json) to a signed subscription. Choose a one-time RFC 3339 timestamp or repeat every minute, hour, day, week, month or year. For example, this trigger runs every Friday at 09:00 London time across clock changes.
+
+```json
+{
+  "type": "every",
+  "unit": "week",
+  "interval": 1,
+  "anchor": "2027-01-08T09:00:00Z",
+  "zone": "Europe/London"
+}
+```
+
+Start from the [four target examples](../crates/events/tests/schedules) and [operator guide](../crates/events/README.md#workspace-profile). The shared schedule board shows upcoming runs and receipts. Operators can pause, resume or cancel future runs. Changes to the schedule itself require a newly signed revision.
 
 ## Ship a definition you can recover
 

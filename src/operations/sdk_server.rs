@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod schedules;
 use super::*;
 use bytes::Bytes;
 use fastgentic_host::{HostOperation, PublicCapability, ResidentHost};
@@ -407,6 +408,7 @@ fn streaming_workspace(profile: &Value) -> Result<Value> {
 }
 
 struct Server {
+    schedules: Option<schedules::Board>,
     work: tempfile::TempDir,
     workspace_host: OnceCell<ResidentHost>,
     observation_host: OnceCell<ResidentHost>,
@@ -627,6 +629,7 @@ impl Server {
         )?;
         let workspace = read(root.join("workspace.json"))?;
         Ok(Self {
+            schedules: schedules::Board::prepare(&source, &profile)?,
             workspace_identities: workspace["identities"].clone(),
             registry_base,
             workspace_host: OnceCell::new(),
@@ -1052,6 +1055,7 @@ impl Server {
             "/execution-transitions",
         ]
         .contains(&path.as_str())
+            || (path == "/schedules" && self.schedules.is_some())
             || (path == "/artifact" && self.artifact_root.is_some())
             || (path == "/artifact-upload" && self.artifact_upload.is_some())
             || (path == "/deliver" && self.profile["event_delivery"].is_array())
@@ -1172,6 +1176,17 @@ impl Server {
         let Ok(data) = serde_json::from_slice::<Value>(&raw) else {
             return Ok(reply(400, json!({})));
         };
+        if path == "/schedules" {
+            let host = self
+                .resident_host("workspace", &self.workspace_host)
+                .await?;
+            return self
+                .schedules
+                .as_ref()
+                .ok_or("schedule profile missing")?
+                .handle(host, &actor, &raw)
+                .await;
+        }
         if path == "/whoami" || path == "/logout" {
             if data != json!({}) {
                 return Ok(reply(400, json!({})));
@@ -1766,11 +1781,25 @@ pub(crate) async fn serve(
     let _remove = Remove(token_file);
     token.write_all(server.token.as_bytes())?;
     drop(token);
-    println!("http://{authority}");
     let slots = std::sync::Arc::new(Semaphore::new(32));
     let local = tokio::task::LocalSet::new();
     local
         .run_until(async {
+            // Never advertise a healthy endpoint with a configured but dormant scheduler.
+            if server
+                .schedules
+                .as_ref()
+                .is_some_and(|board| board.runs_locally())
+            {
+                tokio::time::timeout(
+                    Duration::from_secs(600),
+                    server.resident_host("workspace", &server.workspace_host),
+                )
+                .await
+                .map_err(|_| "scheduler workspace startup timed out")?
+                .map_err(|_| "scheduler workspace initialization failed")?;
+            }
+            println!("http://{authority}");
             // Build the resident workspace independently of any one HTTP
             // request. A slow cold load must survive client timeouts, without
             // starting a business operation or extending its deadline.
@@ -1783,6 +1812,10 @@ pub(crate) async fn serve(
                         Ok(Ok(_))
                     ) {
                         eprintln!("workspace initialization failed or timed out");
+                    } else if let (Some(board), Some(host)) =
+                        (&startup.schedules, startup.workspace_host.get())
+                    {
+                        board.run(host).await;
                     }
                 });
             }

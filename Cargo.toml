@@ -18,6 +18,7 @@ pubkey = "RWSxi+Bp0Zbwv+dZu3TQlP2yIb8z9NqXXQoAAiO9/arfwuYv+hucOTH/"
 file = "{ url }.sig"
 
 [dependencies]
+fastgentic-events = { path = "crates/events" }
 bytes.workspace = true
 http-body-util.workspace = true
 hyper = { workspace = true, features = ["server"] }

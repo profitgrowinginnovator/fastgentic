@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "invoice-received",
+  "target": "business_event",
+  "reference": "invoice.received",
+  "enabled": true,
+  "trigger": {
+    "type": "once",
+    "at": "2026-01-01T12:00:00Z"
+  },
+  "input": {
+    "invoice": "INV-13"
+  },
+  "missed": "coalesce",
+  "overlap": "forbid"
+}

@@ -1,0 +1,49 @@
+{
+  "builds": {
+    "discount": "c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801",
+    "sale": "412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535"
+  },
+  "cost_micros": 0,
+  "dataset_sha256": "03bdd1a910020f4a39a58d6f06c85cda18d27140118b78110042224b8cb648cb",
+  "mandatory_threshold": 1,
+  "mode": "fixture",
+  "passed": true,
+  "provider_sha256": "88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14",
+  "scenario_sha256": "53ea680f54fbd941e330e386484e497f0ec7ab6e6eebccf88f111a65ad7471c7",
+  "schema": 1,
+  "tokens": 0,
+  "trials": [
+    {
+      "batch_ms": 0,
+      "case": "sale",
+      "passed": true,
+      "repetition": 1,
+      "sha256": "cb606fc7189ec3b2e6c15b99934e77273af1fb5b1d25d64471f1c7f61ade60d5",
+      "trace": "sale-1.json"
+    },
+    {
+      "batch_ms": 0,
+      "case": "sale",
+      "passed": true,
+      "repetition": 2,
+      "sha256": "790460201b5d360d59c8c1309a5743335a9beacdf152f4202606a6b758f07597",
+      "trace": "sale-2.json"
+    },
+    {
+      "batch_ms": 0,
+      "case": "discount",
+      "passed": true,
+      "repetition": 1,
+      "sha256": "cf4f6e657de826ed6d658aa6c6ebd1ed0d6b6a3cb3d40cceff14295ca521a2e9",
+      "trace": "discount-1.json"
+    },
+    {
+      "batch_ms": 0,
+      "case": "discount",
+      "passed": true,
+      "repetition": 2,
+      "sha256": "d06f416a3aa8e42ed00a287bc297369da73e541bff7a8f3f13c409ffd1f08592",
+      "trace": "discount-2.json"
+    }
+  ]
+}

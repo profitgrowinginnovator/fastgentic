@@ -1,0 +1,4 @@
+{
+  "discount":{"app":"c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801","approved":false,"released":false,"reviewers":1,"receipts":3,"events":1,"amount_minor":1500},
+  "sale":{"app":"412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535","approved":true,"released":true,"reviewers":2,"receipts":4,"events":1,"amount_minor":62500000}
+}

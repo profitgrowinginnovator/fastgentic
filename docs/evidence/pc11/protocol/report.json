@@ -1,0 +1,123 @@
+{
+  "cost_micros": 0,
+  "dataset_sha256": "8c46967935a0157d2359d7803705c52955601f1736eda72c6e2df2608dfe2027",
+  "mandatory_threshold": 1,
+  "mode": "protocol-fixtures",
+  "models": {},
+  "passed": true,
+  "schema": 1,
+  "trials": [
+    {
+      "case": "access",
+      "latency_ms": 358,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "630ae99672c274137b9daabf15784d644e0468f13db75dbbcd7ea3f4f121f6f3",
+      "trace": "access-1.json"
+    },
+    {
+      "case": "access",
+      "latency_ms": 384,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "79fb462fca2e5e87fa03fd1bfe07dfc2f536eb9ae4f7ad3318ec1d6afe8414d0",
+      "trace": "access-2.json"
+    },
+    {
+      "case": "arguments",
+      "latency_ms": 213,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "0ba6f7ecf53e4e60bfea27b177bb2002bd802139453ecc568aac420da74130a0",
+      "trace": "arguments-1.json"
+    },
+    {
+      "case": "arguments",
+      "latency_ms": 190,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "107368c692ef5da28a8b0f33ff91e2220da583d7f5e2702e0af82671e2f04651",
+      "trace": "arguments-2.json"
+    },
+    {
+      "case": "deadline",
+      "latency_ms": 2034,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "c478ebace6ccf55c0e056b6a3ad47376f6d03dd1c6c6eb5a06f4b5be22174c7b",
+      "trace": "deadline-1.json"
+    },
+    {
+      "case": "deadline",
+      "latency_ms": 2312,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "a6afe5fdab67f13cbfa83b211d035ef8bb30e72109d4f4c48f312ae352905430",
+      "trace": "deadline-2.json"
+    },
+    {
+      "case": "events",
+      "latency_ms": 4773,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "b1a7053f0f3beaafc2ac3c135770fc6594135e7ebb5cd337bae54b0e9f74600b",
+      "trace": "events-1.json"
+    },
+    {
+      "case": "events",
+      "latency_ms": 10348,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "819be4850e806becdcc1298fc64da556e2c31a442cbd53e94bea898b89ade137",
+      "trace": "events-2.json"
+    },
+    {
+      "case": "replay",
+      "latency_ms": 11907,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "252420c4a56ba897ae0c309ec92f3958d4d18e598ee67ca9c1e866c6b38c327e",
+      "trace": "replay-1.json"
+    },
+    {
+      "case": "replay",
+      "latency_ms": 13216,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "1579d4eb1ceff0f65f84c1d78e39fc6eb800198c335986fc3159a28e756328ca",
+      "trace": "replay-2.json"
+    },
+    {
+      "case": "retrieval",
+      "latency_ms": 222662,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "0c4db8579e68008969a44c0e957733a6a49510c9c46067f51a437942e9f3caf9",
+      "trace": "retrieval-1.json"
+    },
+    {
+      "case": "retrieval",
+      "latency_ms": 209485,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "eb6995a0664a204df97e026e7c4dc97819ce8115bd1e07d97801c273babc5a6d",
+      "trace": "retrieval-2.json"
+    },
+    {
+      "case": "stale-approval",
+      "latency_ms": 432,
+      "passed": true,
+      "repetition": 1,
+      "sha256": "39158f380f54ff9436be2c9dad4c396c43b6499a079eb7ee5a0485d53abc3107",
+      "trace": "stale-approval-1.json"
+    },
+    {
+      "case": "stale-approval",
+      "latency_ms": 422,
+      "passed": true,
+      "repetition": 2,
+      "sha256": "6c5d155f25204048ed0eb13f0c6ea979038bad2ef5d46eca3da68f1a4f69742a",
+      "trace": "stale-approval-2.json"
+    }
+  ]
+}

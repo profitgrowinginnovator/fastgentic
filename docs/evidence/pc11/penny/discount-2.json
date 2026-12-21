@@ -1,0 +1,18 @@
+{
+  "batch_ms": 0,
+  "case": "discount",
+  "evidence": null,
+  "failure": null,
+  "mode": "fixture",
+  "observed": {
+    "amount_minor": 1500,
+    "app": "c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801",
+    "approved": false,
+    "events": 1,
+    "receipts": 3,
+    "released": false,
+    "reviewers": 1
+  },
+  "passed": true,
+  "repetition": 2
+}

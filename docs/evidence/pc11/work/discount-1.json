@@ -1,0 +1,28 @@
+{
+  "batch_ms": 840819,
+  "case": "discount",
+  "evidence": {
+    "effects": [
+      "cb819e917b317ad14096bb7c05aa9b46469759ec8a1f2798d28219060ad46efc",
+      "ed0cfb64fe6804019b7baad4005adebe856e9f4cb6308de246a67fc69eaf60ff",
+      "785604309d827361816b47aef52f27ab45629f3c08a5f6c7946debc3a317ff18"
+    ],
+    "event_sha256": "6ae3239df04068a1467dae47c9a33799bd61211241e646cc449e61d37e9c188f",
+    "execution_sha256": "d980ab72a6fa4e6e8527cccc7d68c462c02e22cfefa2a76a07c155b7546b9e51",
+    "policy_sha256": "dddfb7b469c62a9e50ef3d1c49e3140c8d472bef2d79a5982ec70dac67e872db",
+    "revision": 10
+  },
+  "failure": null,
+  "mode": "signed-local",
+  "observed": {
+    "amount_minor": 1500,
+    "app": "c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801",
+    "approved": false,
+    "events": 1,
+    "receipts": 3,
+    "released": false,
+    "reviewers": 1
+  },
+  "passed": true,
+  "repetition": 1
+}

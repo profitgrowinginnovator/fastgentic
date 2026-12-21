@@ -38,3 +38,7 @@ These are the agreed choices and qualification candidates, not blanket approval 
 - Wasmtime https://docs.wasmtime.dev/examples-fast-instantiation.html
 
 Reverify actual released package versions and upstream APIs at implementation; the pack does not claim build or security qualification of untested dependencies.
+
+### PC-12 adapter qualification
+
+The local WASI P3 guest uses rmcp 3.16.0 for tool call parameters and a2a-lf 0.4.4 for message, task lookup and cancellation parameters. The existing transport retains version negotiation and all application, grant and session checks. These libraries stay outside the native kernel. The offline audit flags chrono 0.4.45 via a2a-lf as unmaintained. Track a maintained upstream path before promoting this adapter. The scheduler uses Jiff and time independently.

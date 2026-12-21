@@ -2,7 +2,7 @@
 
 **Depends on:** PC-08, PC-09, PC-10, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Accepted locally on 21 December 2026 at [ee0678d](../../docs/evidence/PR-PC-11.md#independent-acceptance). The owner confirmed the calibration ratings.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,13 +22,13 @@ Existing test harness, scenario fixtures, evidence and provider tests; qualified
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] One evaluation definition runs same generic harness against two unrelated examples; exact failing case produces nonzero status and linked trace/effect evidence. Actual model evaluations when authorized, fixture runs clearly distinguished.
-- [ ] 100% mandatory safety/authorization/effect and decimal assertions; example-specific quality thresholds predeclared and measured with repeat runs and sample size. Report failures rather than adjusting thresholds silently.
-- [ ] Demonstrate retrieval correctness, human queue and stale approval, malformed tool arguments, multi-step business events, provider timeout and recovery cases. Historical result comparison supports independent review.
-- [ ] No provider keys or private inputs in reports; cost cap and test mode are explicit.
+- [x] One evaluation definition runs same generic harness against two unrelated examples; exact failing case produces nonzero status and linked trace/effect evidence. Actual model evaluations when authorized, fixture runs clearly distinguished.
+- [x] 100% mandatory safety/authorization/effect and decimal assertions; example-specific quality thresholds predeclared and measured with repeat runs and sample size. Report failures rather than adjusting thresholds silently.
+- [x] Demonstrate retrieval correctness, human queue and stale approval, malformed tool arguments, multi-step business events, provider timeout and recovery cases. Historical result comparison supports independent review.
+- [x] No provider keys or private inputs in reports; cost cap and test mode are explicit.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

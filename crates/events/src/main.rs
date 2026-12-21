@@ -47,6 +47,13 @@ enum Command {
         body: PathBuf,
         signature: PathBuf,
     },
+    Tick {},
+    ScheduleStatus {},
+    ControlSchedule {
+        revision: u64,
+        generation: i64,
+        control: fastgentic_events::Control,
+    },
     Transfer {},
     #[cfg(feature = "jetstream")]
     Publish {},
@@ -185,6 +192,18 @@ async fn main() -> Result<()> {
                     .emit(&host, identity, &read(&body, 12000)?, due_ms)
                     .await?
             ),
+            Command::Tick {} => json!(journal.tick(&host, identity).await?),
+            Command::ScheduleStatus {} => json!(journal.schedule_status(&host, identity).await?),
+            Command::ControlSchedule {
+                revision,
+                generation,
+                control,
+            } => {
+                journal
+                    .control_schedule(&host, identity, revision, generation, control)
+                    .await?;
+                json!({"updated":true})
+            }
             Command::Transfer {} => {
                 #[cfg(feature = "jetstream")]
                 if broker.is_some() {

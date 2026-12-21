@@ -42,3 +42,7 @@ decision with typed input uses the existing form renderer. The provider
 validates the selected form against the signed policy. A reference is valid
 only for the current authorized view. Queue configuration cannot grant
 access. See [human work](HUMAN_WORK.md#authoring-a-shared-queue).
+
+### Schedules
+
+Enable `schedules` on `FastgenticWebchat` to display a schedule board beside the assistant, or use `FastgenticSchedules` on its own. Both use the same SDK and stylesheet. The trusted workspace profile selects chart and records sections in display order. The run chart counts UTC days and separates completed, waiting and failed deliveries. The list exposes authorised controls, next run, history and failure detail. Cancellation requires confirmation. The board cannot edit the signed target, change grants or approve a human task. See the [workspace profile](crates/events/README.md#workspace-profile).

@@ -35,10 +35,16 @@ impl Journal {
         tx.commit()?;
         Ok(lease)
     }
-    async fn run(host: &ResidentHost, job: &Lease, plan: &Plan, event: &Event) -> Result<Value> {
+    async fn run(
+        host: &ResidentHost,
+        job: &Lease,
+        plan: &Plan,
+        event: &Event,
+        authority: Option<fastgentic_host::ScheduledAdmission<'_>>,
+    ) -> Result<Value> {
         let input = plan.input(event)?;
         let receipt = host
-            .consume_event(
+            .consume_checked_event(
                 &plan.consumer,
                 EventInvocation {
                     tenant: &plan.tenant,
@@ -51,6 +57,7 @@ impl Journal {
                     key: &job.id,
                     input: &input,
                 },
+                authority,
             )
             .await
             .map_err(|_| Error::Busy)?;
@@ -66,7 +73,27 @@ impl Journal {
         };
         let plan = self.plan(&job.pin)?;
         let event = serde_json::from_str(&job.body)?;
-        let receipt = Self::run(host, &job, &plan, &event).await;
+        let actor: String;
+        let admission: Vec<u8>;
+        let authority = if let Some(schedule) = &plan.schedule {
+            let (identity,due):(String,i64)=self.db.query_row("SELECT a.identity,o.instant FROM schedule_authority a JOIN occurrences o USING(delivery) WHERE delivery=? AND name=? AND revision=?",params![job.id,self.name,plan.revision],|r|Ok((r.get(0)?,r.get(1)?)))?;
+            if event != schedule.event(&plan, due)? {
+                return Err(Error::Conflict);
+            }
+            actor = identity;
+            admission = serde_json::to_vec(&(&job.pin, due, hash(&job.body)))?;
+            Some(fastgentic_host::ScheduledAdmission {
+                identity: &actor,
+                emitter: &plan.emitter,
+                target: schedule.target,
+                reference: &schedule.reference,
+                pin: &job.pin,
+                admission: &admission,
+            })
+        } else {
+            None
+        };
+        let receipt = Self::run(host, &job, &plan, &event, authority).await;
         self.finish(job, &plan, &event, receipt).map(Some)
     }
     fn finish(
@@ -81,7 +108,23 @@ impl Journal {
         let mut reason = None;
         let at = now()?;
         let mut due = at;
+        // A worker may finish its protocol successfully while refusing the
+        // request. Never publish its success event or auto-retry the refusal.
+        let refused = plan
+            .schedule
+            .as_ref()
+            .is_some_and(|s| s.target == Target::AgenticWorker)
+            && receipt
+                .as_ref()
+                .ok()
+                .and_then(|r| r["output_json"].as_str())
+                .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
+                .is_none_or(|v| v["status"] != "completed");
         let state = match receipt.as_ref().ok().and_then(|r| r["status"].as_str()) {
+            Some("completed") if refused => {
+                reason = Some("worker_rejected");
+                "dead"
+            }
             Some("completed") => match plan.follow_up(&job.id, event, receipt.as_ref().unwrap()) {
                 Ok(next) => {
                     output = next;

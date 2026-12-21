@@ -283,6 +283,22 @@ async fn cancel_task(
     Ok(json!({"id":task,"contextId":parent,"status":{"state":"TASK_STATE_CANCELED"}}))
 }
 
+// Decode the wire contract before applying the narrower signed binding and
+// tenant policy. Unknown methods are handled by the method dispatcher.
+fn valid_request_params(method: &Value, params: &Value) -> bool {
+    match method.as_str() {
+        Some("SendMessage") => {
+            serde_json::from_value::<a2a::SendMessageRequest>(params.clone()).is_ok()
+        }
+        Some("GetTask") => serde_json::from_value::<a2a::GetTaskRequest>(params.clone())
+            .is_ok_and(|r| r.history_length.is_none_or(|n| n >= 0)),
+        Some("CancelTask") => {
+            serde_json::from_value::<a2a::CancelTaskRequest>(params.clone()).is_ok()
+        }
+        _ => true,
+    }
+}
+
 async fn a2a(
     stream: &mut TcpStream,
     ctx: &Context,
@@ -294,6 +310,8 @@ async fn a2a(
     let input = b.message_input(ctx, msg);
     let result = if v["jsonrpc"] != "2.0" || !(rpc_id.is_i64() || id(rpc_id).is_some()) {
         Err((-32600, "Invalid request"))
+    } else if !valid_request_params(&v["method"], &v["params"]) {
+        Err((-32602, "Invalid parameters"))
     } else if v["method"] == "CancelTask" {
         cancel_task(ctx, b, &v["params"]).await
     } else if v["method"] == "GetTask" {
