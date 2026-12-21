@@ -178,3 +178,54 @@ qualified inputs. Three loopback tests initially failed under sandbox socket
 restrictions. All 45 CLI checks passed on rerun, plus nine host and 38
 distribution tests. Nine opt-in checks were skipped in that run. Formatting,
 strict Clippy, native boundary and security boundary checks passed.
+
+## Integrated candidate on 10d4214
+
+Integrated main `6178b99` locally. The two source-build changes now exercise
+the added providers and the existing split JSON equivalence check. The locked
+CLI suite passed 47 tests, host 10, distribution 38, with nine opt-in tests
+excluded. Workspace formatting, strict Clippy for these three packages,
+native boundary checks and four security boundary checks passed.
+
+The Apple Silicon optimized build took 8m07s using two jobs.
+
+```sh
+cargo build --release --locked --offline -p fastgentic --bin fastgentic -p fastgentic-host --bin fastgentic-host -p fastgentic-compiler --bin fastgentic-compiler
+RELEASE_ARCHIVE="$ARCHIVE" RELEASE_SHA256="$SHA256" cargo build --release --locked --offline -p fastgentic-release-installer
+target/debug/fastgentic-distribution check-service "$INSTALLER" --watch
+```
+
+The private archive used the rebuilt native executables, the stripped P3
+registry, source templates and local infrastructure and tools from the
+earlier Mac rehearsal. It was installed into an empty cache with an empty PATH.
+
+| Input | SHA-256 |
+| --- | --- |
+| Installer | `b9550b3ade26a53d7a3c65e25209f59d5c2b3225dfcf1e844b703f1ad9dc70bc` |
+| Archive | `6f0a71802477953dc61e96d752096362634bf20a594bced039416b750be71bc9` |
+| CLI | `143c15b739f9f93fd7af3a7a7d15a9133fe22a0ef2a8d874d940ba239b80f3fb` |
+| Compiler | `86f9bc47d2d4f86c8769c260778f1cca51a42e3ec3cdd9382f1ad957726e18eb` |
+| Host | `ac89a295a6cdc1c9e458cf127157a8e616b47ab5aef46b2d84b054539db0947e` |
+
+The catalogue listed flow, worker, knowledge, SOR and parallel. Running
+`init --example`, `validate` and `build` for workers, knowledge and invoice
+reproduced all three application hashes in the previous table. The installed
+Hello check passed, including source loss and rollback. One edit took 3,209 ms.
+The invoice schema rejection, edit and rollback yielded 660, 675 and 660.
+One compatible edit took 5,841 ms. These are individual observations.
+Packaging with the previously verified adapter created no project state.
+The OCI manifest was `53ffb433c6d749c039050039b3a3516fa840256b6d5b1a792b824ded1c7dca92`.
+Restore verified `87f6ab39c4f822dba9214fe9cd10f0e0248b6167a43c3d79b57def1aa15a9c81`,
+reported ready and returned the persisted invoice total of 240. This
+exercise does not establish public installer or deployed-cloud parity.
+
+All six [native builds](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50899169625)
+passed at workflow revision `a940122` using engine source `10d4214`.
+The verifier compiled with the old embedded source rejected the host change.
+After rebuilding it at the qualification revision, `propose-engine-pins`
+and a separate SHA-256 check of all twelve downloaded executables agreed.
+All hosts changed. The compiler hashes matched on Linux and macOS and
+changed on both Windows runners. The only source change in host, kernel,
+compiler and dependency lock was in the host. The new inventory passed
+`fastgentic-distribution check-sources`. The installer workflow now
+runs the watch lifecycle in addition to its service checks.
