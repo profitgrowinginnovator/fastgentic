@@ -38,7 +38,7 @@ fn compatible(site: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn activate(site: &Path, id: &str) -> Result<Value> {
+fn prepare_activation(site: &Path, id: &str) -> Result<PathBuf> {
     let path = selected(site, id)?;
     let cfg = read(path.join("deployment.json"))?;
     let state = site.join("state");
@@ -58,7 +58,44 @@ fn activate(site: &Path, id: &str) -> Result<Value> {
     }) {
         return Err("local controller requires the local state mount".into());
     }
+    if site.join("active").try_exists()? && site.join("state/executions.sqlite").try_exists()? {
+        let previous = selected(site, "active")?;
+        let old = read(previous.join("deployment.json"))?;
+        guard_provider_change(&database(site)?, &old, &cfg)?;
+    }
     seed::activate(site, &path, &cfg)?;
+    Ok(path)
+}
+
+fn guard_provider_change(db: &Connection, previous: &Value, next: &Value) -> Result<()> {
+    if previous["routes"]["sql"] != next["routes"]["sql"] && db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM executions WHERE status NOT IN ('Completed','Cancelled','Failed'))",
+        [],|row| row.get::<_,bool>(0))? {
+        return Err("finish pending work before changing the SQL provider".into());
+    }
+    Ok(())
+}
+
+async fn preflight(active: &Path) -> Result<()> {
+    let meta = active.join("fastgentic-host").symlink_metadata()?;
+    if !meta.is_file() || meta.len() == 0 {
+        return Err("invalid installed host".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o111 == 0 {
+            return Err("installed host is not executable".into());
+        }
+    }
+    let host = fastgentic_host::ResidentHost::load(&active.join("deployment.json")).await?;
+    if host.stores_ready().await != Some(true) {
+        return Err("installed store unavailable".into());
+    }
+    Ok(())
+}
+
+fn select_ready(site: &Path, path: &Path) -> Result<Value> {
     let id = path
         .file_name()
         .and_then(|s| s.to_str())
@@ -359,11 +396,16 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
             let active = selected(&site, "active")?;
             compatible(&site)?;
             seed::check(&site, &active, &read(active.join("deployment.json"))?)?;
+            preflight(&active).await?;
             Ok(
                 json!({"active":active.file_name().and_then(|n|n.to_str()).ok_or("invalid installed release")?, "ready":true}),
             )
         }
-        SiteAction::Activate { release } => activate(&site, release),
+        SiteAction::Activate { release } => {
+            let candidate = prepare_activation(&site, release)?;
+            preflight(&candidate).await?;
+            select_ready(&site, &candidate)
+        }
         SiteAction::Backup { destination } => snapshot(&site, destination, None),
         SiteAction::Restore {
             destination,
@@ -462,6 +504,23 @@ pub(super) async fn activate_if(
 #[cfg(all(test, unix))]
 mod portable_tests {
     use super::*;
+    fn activate(site: &Path, id: &str) -> Result<Value> {
+        select_ready(site, &prepare_activation(site, id)?)
+    }
+
+    #[test]
+    fn provider_edits_require_drained_work() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        db.execute_batch(
+            "CREATE TABLE executions(status TEXT); INSERT INTO executions VALUES ('Waiting')",
+        )?;
+        let first = json!({"routes":{"sql":{"files":["v1"]}}});
+        let second = json!({"routes":{"sql":{"files":["v2"]}}});
+        guard_provider_change(&db, &first, &first)?;
+        assert!(guard_provider_change(&db, &first, &second).is_err());
+        db.execute("UPDATE executions SET status='Completed'", [])?;
+        guard_provider_change(&db, &first, &second)
+    }
 
     #[test]
     fn snapshot_preserves_transactions_and_rejects_changed_statements() -> Result<()> {

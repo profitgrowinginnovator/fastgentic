@@ -142,3 +142,39 @@ This was a local Mac candidate with an empty PATH, not a published installer.
 The regression `cargo test --locked -p fastgentic --bin fastgentic portable_tests`
 passed after correcting the temporary site's canonical path. It checks
 reactivation, restored rows, incompatible schema and altered statements.
+
+## Review corrections after 1013b57
+
+The independent review blocked acceptance. The local project now records
+first initialization and refuses a missing database. Packaging uses an
+isolated state directory. The compiler output must preserve the initialized
+record contract before a watched release can be signed. A site loads its
+routes and probes the signed execution store before selecting a release.
+A changed SQL mount is refused while nonterminal executions remain.
+
+The debug CLI `26cd239079f0c95f3e9d366663bc27bdf725498b1cb7cded7156d1191d8e1486`
+reactivated the restored site and retained 240. A fresh invoice project
+ran with an empty PATH. After starting an invoice, editing
+`capabilities.save.config.schema_version` to 2 produced a rejection at
+revision 1. Restoring that value and changing the intake adjustment to 15
+produced revision 2 in 91,899 ms. This exceeds the PC-14 target. The old
+invoice finished at 660, a new one at 675 and a third after rollback at 660.
+All three remained in SQLite after graceful stop.
+
+The locked offline P3 build with nightly-2026-12-05, WASI SDK 34 and
+`-Clink-self-contained=n` rebuilt the records, router, human and AI guests.
+With stripped runtime descriptors and the same compiler, the resulting
+registry produced these application SHA-256 values.
+
+| Example | Digest |
+| --- | --- |
+| Invoice | `33ecd030df1935524add932bcf47cadd76e9df1732b0bb2d166d77cb817bda1f` |
+| Worker | `c76b7b9d24738663ba11ce0a1420588e209f3db2b86aba05e154d52f871d703f` |
+| Knowledge | `6341fde8c0f02dd9774bd2fc0cf69885fed612b96308357dc05447b06014b87b` |
+
+Compilation proves no model or retrieval result. The native source builder
+now stages these providers. The frozen public installer still needs its own
+qualified inputs. Three loopback tests initially failed under sandbox socket
+restrictions. All 45 CLI checks passed on rerun, plus nine host and 38
+distribution tests. Nine opt-in checks were skipped in that run. Formatting,
+strict Clippy, native boundary and security boundary checks passed.

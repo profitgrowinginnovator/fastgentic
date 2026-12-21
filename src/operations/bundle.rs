@@ -234,14 +234,8 @@ pub(super) async fn package(
     let output = std::path::absolute(out)?;
     let tmp = tempfile::tempdir()?;
     let folder = tmp.path().canonicalize()?;
-    let (dep, canonical) = super::local::deployment(
-        lib,
-        config,
-        &artifact,
-        Path::new(".fastgentic/state"),
-        &folder,
-    )
-    .await?;
+    let (dep, canonical) =
+        super::local::deployment(lib, config, &artifact, &folder.join("state"), &folder).await?;
     let mut cfg = read(dep)?;
     let assets = folder.join("assets");
     fs::create_dir(&assets)?;

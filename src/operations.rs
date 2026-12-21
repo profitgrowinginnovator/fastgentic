@@ -258,6 +258,7 @@ fn init(lib: &Path, path: &Path, example: Option<&str>) -> Result<Value> {
                 scopes.push(record_scope);
             }
             let names = seed::initialize(root, &t, &app, data.clone())?;
+            config["local_record_contract"] = seed::contract(&app, string(data, "capability")?)?;
             scopes.extend(["fs:sql".into(), "invoke:sql".into()]);
             scopes.extend(names.iter().map(|n| format!("sql:{n}")));
             config["local_sql_statements"] = json!(names);
@@ -386,6 +387,7 @@ async fn build(
                 .await
                 .map_err(|e| format!("{}: {e}", source.display()))?;
             let app = read(product.join("definition.json"))?;
+            seed::compatible(config, &app)?;
             let app_id = id(string(&app, "application_id")?)?;
             let first = app["exports"]
                 .as_object()

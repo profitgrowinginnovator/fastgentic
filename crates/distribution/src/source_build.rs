@@ -403,7 +403,12 @@ fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
     fs::create_dir_all(registry)?;
     guests(
         tools,
-        &["fastgentic-records", "fastgentic-router"],
+        &[
+            "fastgentic-records",
+            "fastgentic-router",
+            "fastgentic-ai-capabilities",
+            "fastgentic-human",
+        ],
         &[],
         cancel,
     )?;
@@ -449,17 +454,39 @@ fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
             "execution":"deterministic","permissions":permissions,"conformance":["invoice-intake"]}),
         )?;
     }
-    execute(
-        Command::new(&compiler).args([
-            "build",
-            "examples/invoice/application.json",
-            "target/pr-06/registry",
-            "target/pr-06/application",
-        ]),
-        "compose-real-invoice-application",
-        600,
-        cancel,
-    )?;
+    // Use the reviewed declaration for permissions. Only the runtime
+    // descriptor is derived from this source build's stripped P3 component.
+    for (name, source) in [
+        ("worker", "examples/workers/worker.extension.json"),
+        ("knowledge", "examples/knowledge/knowledge.extension.json"),
+        ("parallel", "examples/parallel/extension.json"),
+    ] {
+        let mut declaration = read(source)?;
+        if declaration["id"] != format!("fastgentic.{name}@1") {
+            return Err("unexpected extension id".into());
+        }
+        declaration["runtime"] = artifact(tools, registry, &format!("{name}-runtime"), cancel)?;
+        write(
+            registry.join(format!("{name}.extension.json")),
+            &declaration,
+        )?;
+    }
+    for (example, destination) in [
+        ("invoice", "application"),
+        ("workers", "worker-proof"),
+        ("knowledge", "knowledge-proof"),
+    ] {
+        execute(
+            Command::new(&compiler)
+                .arg("build")
+                .arg(format!("examples/{example}/application.json"))
+                .arg(registry)
+                .arg(Path::new("target/pr-06").join(destination)),
+            &format!("compose-real-{example}-application"),
+            600,
+            cancel,
+        )?;
+    }
     if hash(&compiler)? != before {
         return Err("generic compiler changed while registering providers".into());
     }
@@ -545,7 +572,7 @@ fn assemble_source(out: &Path, native: &Path, tools: &Path, version: &str) -> Re
     ] {
         copy(source, lib.join("sdk").join(name))?;
     }
-    for example in ["onboarding", "invoice"] {
+    for example in ["onboarding", "invoice", "workers", "knowledge"] {
         let statements = Path::new("examples").join(example).join("statements");
         if statements.is_dir() {
             copy(

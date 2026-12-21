@@ -23,6 +23,41 @@ fn exclusive() -> Result<fs::File> {
         "a local service owns this project",
     )
 }
+fn initialize_database(database: &Path, state: &Path, seed: &Path, cfg: &Value) -> Result<()> {
+    let marker = state.join("records.initialized");
+    let db = database.join("business.sqlite");
+    if !db.try_exists()?
+        && (marker.try_exists()? || state.join("executions.sqlite").try_exists()?)
+    {
+        return Err("business database missing, restore project before restarting".into());
+    }
+    private_dir(database)?;
+    if !database.symlink_metadata()?.is_dir() {
+        return Err("invalid business database directory".into());
+    }
+    if !db.try_exists()? {
+        let mut tmp = tempfile::NamedTempFile::new_in(database)?;
+        std::io::copy(&mut fs::File::open(seed)?, tmp.as_file_mut())?;
+        tmp.as_file().sync_all()?;
+        tmp.persist_noclobber(&db)?;
+    }
+    if !db.symlink_metadata()?.is_file() {
+        return Err("invalid business database".into());
+    }
+    if let Some(expected) = cfg.get("local_record_contract") {
+        let conn =
+            rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let version = conn.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))?;
+        if expected["version"] != version || (marker.try_exists()? && read(&marker)? != *expected) {
+            return Err("project database requires migration".into());
+        }
+    }
+    if !marker.try_exists()? {
+        write(marker, &cfg["local_record_contract"])?;
+    }
+    Ok(())
+}
+
 pub(super) async fn deployment(
     lib: &Path,
     cfg: &Value,
@@ -101,20 +136,7 @@ async fn prepare_deployment(
             .to_os_string();
         name.push("-sql");
         let database = state.with_file_name(name);
-        private_dir(&database)?;
-        let db = database.join("business.sqlite");
-        if !db.try_exists()? {
-            let mut tmp = tempfile::NamedTempFile::new_in(&database)?;
-            std::io::copy(
-                &mut fs::File::open(".fastgentic/seed.sqlite")?,
-                tmp.as_file_mut(),
-            )?;
-            if let Err(e) = tmp.persist_noclobber(&db)
-                && e.error.kind() != std::io::ErrorKind::AlreadyExists
-            {
-                return Err(e.into());
-            }
-        }
+        initialize_database(&database, &state, Path::new(".fastgentic/seed.sqlite"), cfg)?;
         let release = folder.join("local-sql.release.json");
         write(&release, &sign(&infra, "sql", "local.sql@1", grants, cfg)?)?;
         routes.insert("sql".into(),json!({"component":infra,"release":release,"infrastructure":true,"files":[{"scope":"fs:sql","path":database,"guest_path":"/data","read_only":false},{"scope":"fs:sql","path":Path::new("statements").canonicalize()?,"guest_path":"/statements","read_only":true}]}));
@@ -587,4 +609,34 @@ pub(super) async fn serve(
         .await;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod record_tests {
+    use super::*;
+    #[test]
+    fn never_reseed_after_data_loss_or_rebind_incompatible_edit() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        let state = root.join("state");
+        let data = root.join("state-sql");
+        fs::create_dir(&state)?;
+        let mut app = read("examples/invoice/application.json")?;
+        let cfg = json!({"local_record_contract":seed::contract(&app,"save")?});
+        seed::compatible(&cfg, &app)?;
+        app["capabilities"]["save"]["config"]["schema_version"] = json!(2);
+        assert!(seed::compatible(&cfg, &app).is_err());
+        app["capabilities"]["save"]["config"]["schema_version"] = json!(1);
+        app["capabilities"]["save"]["config"]["entities"]["invoice"]["fields"]["id"] =
+            json!("integer");
+        assert!(seed::compatible(&cfg, &app).is_err());
+        let seed = root.join("seed.sqlite");
+        rusqlite::Connection::open(&seed)?.pragma_update(None, "user_version", 1)?;
+        initialize_database(&data, &state, &seed, &cfg)?;
+        initialize_database(&data, &state, &seed, &cfg)?;
+        fs::remove_file(data.join("business.sqlite"))?;
+        assert!(initialize_database(&data, &state, &seed, &cfg).is_err());
+        assert!(!data.join("business.sqlite").exists());
+        Ok(())
+    }
 }

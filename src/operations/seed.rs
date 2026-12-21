@@ -150,12 +150,34 @@ pub(super) fn initialize(
     Ok(names.into_iter().collect())
 }
 
+pub(super) fn contract(app: &Value, capability: &str) -> Result<Value> {
+    let cap = &app["capabilities"][id(capability)?];
+    if cap["kind"] != "fastgentic.sor@1" {
+        return Err("missing record capability".into());
+    }
+    let cfg = &cap["config"];
+    Ok(
+        json!({"application":string(app,"application_id")?,"capability":capability,
+        "version":cfg["schema_version"],"entities":cfg["entities"],"statements":cfg["statements"]}),
+    )
+}
+
+pub(super) fn compatible(config: &Value, app: &Value) -> Result<()> {
+    if let Some(expected) = config.get("local_record_contract")
+        && contract(app, string(expected, "capability")?)? != *expected
+    {
+        return Err("local record definition requires migration".into());
+    }
+    Ok(())
+}
+
 /// Sign the immutable initialization recipe alongside the deployment. Never
 /// copy the working database, its journal, or arbitrary files from the project.
 pub(super) fn package(assets: &Path, app: &Value, config: &Value) -> Result<String> {
     if !Path::new("statements").symlink_metadata()?.is_dir() {
         return Err("expected a local statements directory".into());
     }
+    compatible(config, app)?;
     let plan = read("example.json")?;
     let data = plan
         .get("local_records")
