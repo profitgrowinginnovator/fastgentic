@@ -50,26 +50,37 @@ fn eligible(job: &Value) -> bool {
             })
         })
 }
-fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<()> {
+fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<Option<String>> {
+    let label = run["id"]
+        .as_u64()
+        .map(|id| format!("fastgentic-release-{id}"));
+    let matches =
+        |job: &&Value| eligible(job) || label.as_ref().is_some_and(|l| website_job(job, l));
+    let mut candidates = jobs.iter().filter(matches);
+    let job = candidates
+        .next()
+        .ok_or("missing queued production fixture")?;
+    let dedicated = label.clone().filter(|l| website_job(job, l));
     if !build_provenance::commit(head)
         || run["head_sha"] != head
         || main["sha"] != head
         || run["head_branch"] != "main"
         || run["event"] != "push"
         || run["path"] != ".github/workflows/publish-main.yml"
-        || jobs.iter().filter(|job| eligible(job)).count() != 1
-        || !jobs
-            .iter()
-            .any(|job| eligible(job) && job["name"] == "production-fixture")
+        || run["head_repository"]["full_name"] != REPO
+        || candidates.next().is_some()
+        || job["name"] != "production-fixture"
+        || (dedicated.is_none()
+            && job["labels"] != json!(["self-hosted", "macOS", "ARM64", "fastgentic-release"]))
     {
         return Err(
             "runner requires the unique queued production fixture on the exact current main push"
                 .into(),
         );
     }
-    Ok(())
+    Ok(dedicated)
 }
-fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<()> {
+fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<Option<String>> {
     let prefix = format!("repos/{REPO}/actions");
     let run = api(&format!("{prefix}/runs/{run_id}"), false, cancel)?;
     let main = api(&format!("repos/{REPO}/commits/main"), false, cancel)?;
@@ -78,7 +89,10 @@ fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<()> {
         "jobs",
         cancel,
     )?;
-    admit(&run, &main, &jobs, head)?;
+    if run["id"] != run_id {
+        return Err("unexpected workflow identity".into());
+    }
+    let dedicated = admit(&run, &main, &jobs, head)?;
     if !pages(&format!("{prefix}/runners?"), "runners", cancel)?.is_empty() {
         return Err("an existing self-hosted runner prevents isolated admission".into());
     }
@@ -99,7 +113,7 @@ fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<()> {
                     cancel,
                 )?
                 .iter()
-                .any(eligible)
+                .any(|job| eligible(job) || dedicated.as_ref().is_some_and(|l| website_job(job, l)))
             {
                 return Err("another queued job can consume this ephemeral runner".into());
             }
@@ -124,7 +138,7 @@ fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<()> {
                 .into(),
         );
     }
-    Ok(())
+    Ok(dedicated)
 }
 fn private_directory(path: &Path) -> Result<PathBuf> {
     if !path.is_absolute() || !path.symlink_metadata()?.is_dir() {
@@ -152,7 +166,7 @@ fn website_job(job: &Value, label: &str) -> bool {
             .as_array()
             .is_some_and(|labels| labels.len() == 1 && labels[0].as_str() == Some(label))
 }
-fn remove_website_runner(id: u64, cancel: &Cancellation) -> Result<()> {
+fn remove_owned_runner(id: u64, cancel: &Cancellation) -> Result<()> {
     let errors = tempfile::NamedTempFile::new()?;
     source_build::execute(
         Command::new("gh")
@@ -164,7 +178,7 @@ fn remove_website_runner(id: u64, cancel: &Cancellation) -> Result<()> {
             ])
             .stdout(std::process::Stdio::null())
             .stderr(errors.reopen()?),
-        "remove-owned-website-runner",
+        "remove-owned-runner",
         45,
         cancel,
     )
@@ -388,7 +402,7 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
         if let Ok(runners) = pages(&format!("{prefix}/runners?"), "runners", &cleanup) {
             for runner in runners.iter().filter(|runner| runner["name"] == name) {
                 if let Some(id) = runner["id"].as_u64() {
-                    let _ = remove_website_runner(id, &cleanup);
+                    let _ = remove_owned_runner(id, &cleanup);
                 }
             }
         }
@@ -408,7 +422,7 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
         .is_some_and(|labels| labels.len() == 1 && labels[0]["name"] == label);
     let cleanup = Cancellation::for_cleanup();
     if registered.len() != 1 || !only_label {
-        remove_website_runner(id, &cleanup)?;
+        remove_owned_runner(id, &cleanup)?;
         return Err(
             "website runner unexpectedly has default or competing labels; it was not started"
                 .into(),
@@ -426,7 +440,7 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
     );
     if result.is_err() {
         let _ = api(&format!("{prefix}/runs/{run_id}/cancel"), true, &cleanup);
-        let removed = remove_website_runner(id, &cleanup).is_ok();
+        let removed = remove_owned_runner(id, &cleanup).is_ok();
         println!(
             "{}",
             json!({"stage":"website-runner-cleanup","run_id":run_id,"removed":removed})
@@ -518,7 +532,7 @@ pub(super) fn run(
     if !lima_home.join("enterprise/ssh.config").is_file() {
         return Err("missing isolated enterprise SSH configuration".into());
     }
-    readiness(run_id, head, &cancel)?;
+    let dedicated = readiness(run_id, head, &cancel)?;
     if check_only {
         println!(
             "{}",
@@ -582,8 +596,13 @@ pub(super) fn run(
         .ok_or("missing runner registration token")?;
     let configuration_log =
         private_file(&runner.join(format!("configuration-{run_id}.log")), false)?;
-    source_build::execute(
-        command("./config.sh")
+    let name = format!("fastgentic-release-{run_id}");
+    let mut config = command("./config.sh");
+    if dedicated.is_some() {
+        config.arg("--no-default-labels");
+    }
+    let registered = source_build::execute(
+        config
             .args([
                 "--unattended",
                 "--ephemeral",
@@ -591,9 +610,9 @@ pub(super) fn run(
                 "--url",
                 &format!("https://github.com/{REPO}"),
                 "--name",
-                &format!("fastgentic-release-{run_id}"),
+                &name,
                 "--labels",
-                "fastgentic-release",
+                dedicated.as_deref().unwrap_or("fastgentic-release"),
                 "--work",
                 "_work",
             ])
@@ -603,18 +622,45 @@ pub(super) fn run(
         "register-one-job-runner",
         120,
         &cancel,
-    )?;
+    );
     drop(registration);
-    let execution_log = private_file(&runner.join(format!("execution-{run_id}.log")), false)?;
-    source_build::execute(
-        command("./run.sh")
-            .arg("--once")
-            .stdout(execution_log.try_clone()?)
-            .stderr(execution_log),
-        "isolated-production-fixture",
-        3600,
-        &cancel,
-    )?;
+    let cleanup = Cancellation::for_cleanup();
+    let list = format!("repos/{REPO}/actions/runners?");
+    let runners = pages(&list, "runners", &cleanup)?;
+    let own = runners
+        .iter()
+        .find(|r| r["name"] == name)
+        .ok_or("missing production runner registration")?;
+    let id = own["id"].as_u64().ok_or("missing production runner ID")?;
+    let outcome = (|| -> Result<()> {
+        registered?;
+        if runners.len() != 1
+            || dedicated.as_ref().is_some_and(|label| {
+                !own["labels"]
+                    .as_array()
+                    .is_some_and(|items| items.len() == 1 && items[0]["name"] == *label)
+            })
+        {
+            return Err("unexpected production runner labels or competing registration".into());
+        }
+        let log = private_file(&runner.join(format!("execution-{run_id}.log")), false)?;
+        source_build::execute(
+            command("./run.sh")
+                .arg("--once")
+                .stdout(log.try_clone()?)
+                .stderr(log),
+            "isolated-production-fixture",
+            3600,
+            &cancel,
+        )
+    })();
+    if pages(&list, "runners", &cleanup)?
+        .iter()
+        .any(|r| r["id"] == id && r["name"] == name)
+    {
+        remove_owned_runner(id, &cleanup)?;
+    }
+    outcome?;
     println!(
         "{}",
         json!({"stage":"ephemeral-runner-exited","run_id":run_id,"head":head,"github_result_required":true})
@@ -674,7 +720,7 @@ mod tests {
     #[test]
     fn runner_admission_requires_unique_exact_main_production_job() {
         let head = "a".repeat(64);
-        let run = json!({"head_sha":head,"head_branch":"main","event":"push","path":".github/workflows/publish-main.yml"});
+        let run = json!({"id":921,"head_repository":{"full_name":REPO},"head_sha":head,"head_branch":"main","event":"push","path":".github/workflows/publish-main.yml"});
         let main = json!({"sha":head});
         let job = json!({"name":"production-fixture","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-release"]});
         let legacy = json!({"name":"quickstart","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-p3"]});
@@ -682,7 +728,27 @@ mod tests {
             !eligible(&legacy),
             "legacy acceptance must not consume the isolated production runner"
         );
-        assert!(admit(&run, &main, std::slice::from_ref(&job), &head).is_ok());
+        assert!(
+            admit(&run, &main, std::slice::from_ref(&job), &head)
+                .unwrap()
+                .is_none()
+        );
+        let mut scoped = job.clone();
+        scoped["labels"] = json!(["fastgentic-release-921"]);
+        assert_eq!(
+            admit(&run, &main, &[scoped.clone()], &head)
+                .unwrap()
+                .as_deref(),
+            Some("fastgentic-release-921")
+        );
+        for labels in [
+            json!(["fastgentic-release-922"]),
+            json!(["self-hosted"]),
+            json!(["fastgentic-release-921", "macOS"]),
+        ] {
+            scoped["labels"] = labels;
+            assert!(admit(&run, &main, &[scoped.clone()], &head).is_err());
+        }
         assert!(admit(&run, &main, &[job.clone(), job.clone()], &head).is_err());
         assert!(
             admit(

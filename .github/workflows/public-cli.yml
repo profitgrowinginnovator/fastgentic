@@ -45,7 +45,8 @@ jobs:
         run: |
           cargo build --release --locked -p fastgentic --bin fastgentic
           cp target/release/fastgentic target/pr-11/runtime/
-          python3 scripts/pr13/release.py target/pr-13/fastgentic-macos-arm64 --native-dir target/pr-11/runtime
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
+          python3 scripts/pr13/release.py target/pr-13/fastgentic-macos-arm64 --native-dir target/pr-11/runtime --version "$version"
       - name: Exercise the README and extracted release
         run: |
           cargo test --locked -p fastgentic --bin fastgentic operations::cloud::tests
@@ -74,6 +75,7 @@ jobs:
           python3 scripts/pr14/build-history.py
           cmp "$RUNNER_TEMP/mobile-onboarding/application.wasm" target/pr-14/onboarding/application.wasm
           (cd sdk && node tests/build-examples.mjs)
+          cargo run --locked -p fastgentic-distribution -- sdk-candidate examples/embedded-react/release/bundle.json
           python3 scripts/pr14/server-recovery.py
           python3 scripts/pr14/history-isolation.py
           python3 scripts/pr14/human-work.py
@@ -81,7 +83,7 @@ jobs:
           target/ui-venv/bin/python scripts/pr14/mobile-simulation.py
       - name: Exercise the installed SDK release and retained Rust regressions
         run: |
-          cargo run --locked -p fastgentic-distribution -- sdk examples/embedded-react/release/bundle.json target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
+          cargo run --locked -p fastgentic-distribution -- sdk target/sdk-candidate/bundle.json target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/distribution/inspect_payload.py archive target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/pr14/release-consumer.py target/pr-13/fastgentic-macos-arm64.tar.gz target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/check-native-boundary.py

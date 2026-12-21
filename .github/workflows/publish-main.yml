@@ -556,7 +556,7 @@ jobs:
   production-fixture:
     if: github.event_name == 'push' && needs.build.result == 'success'
     needs: [build, production-readiness]
-    runs-on: [self-hosted, macOS, ARM64, fastgentic-release]
+    runs-on: ${{ format('fastgentic-release-{0}', github.run_id) }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

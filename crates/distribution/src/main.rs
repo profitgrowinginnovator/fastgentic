@@ -212,6 +212,10 @@ enum Action {
     CheckService {
         asset: PathBuf,
     },
+    /// Freeze rebuilt SDK fixture digests before running acceptance.
+    SdkCandidate {
+        manifest: PathBuf,
+    },
     Sdk {
         manifest: PathBuf,
         archive: PathBuf,
@@ -446,6 +450,7 @@ fn main() -> Result<()> {
             signing::sign(&directory, &version)
         }
         Action::CheckService { asset } => service_check::check(&asset),
+        Action::SdkCandidate { manifest } => sdk::candidate(&manifest),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
             supported_version(&version)?;

@@ -70,3 +70,107 @@ pub(super) fn package(manifest: &Path, archive: &Path) -> Result<()> {
     staged.persist(dest)?;
     Ok(())
 }
+
+// Snapshot the new source build before exercising its signed profiles. The
+// archive verifier still checks every byte against this independent snapshot.
+pub(super) fn candidate(manifest: &Path) -> Result<()> {
+    let mut inputs = read(manifest)?;
+    let files = inputs["files"].as_object_mut().ok_or("missing files")?;
+    let root = fs::canonicalize(".")?;
+    let template = relative(
+        files
+            .get("profile.json")
+            .and_then(Value::as_str)
+            .ok_or("missing SDK profile")?,
+    )?
+    .canonicalize()?;
+    if !template.starts_with(&root) || !template.is_file() {
+        return Err("SDK template outside checkout".into());
+    }
+    let mut profile = read(template)?;
+    let mut bindings = BTreeMap::new();
+    for (name, source) in files.clone() {
+        if !name.starts_with("components/") {
+            continue;
+        }
+        let path = relative(source.as_str().ok_or("missing SDK source")?)?.canonicalize()?;
+        if !path.starts_with(root.join("target")) || !path.is_file() {
+            return Err("SDK fixture outside build".into());
+        }
+        let digest = hash(&path)?;
+        files.remove(&name);
+        if files
+            .insert(format!("components/{digest}.wasm"), source)
+            .is_some()
+        {
+            return Err("duplicate candidate component".into());
+        }
+        bindings.insert(name, digest);
+    }
+    rebind(&mut profile, &bindings)?;
+    let dir = Path::new("target/sdk-candidate");
+    fs::create_dir(dir)?;
+    fs::write(
+        dir.join("profile.json"),
+        serde_json::to_vec_pretty(&profile)?,
+    )?;
+    files.insert(
+        "profile.json".into(),
+        json!("target/sdk-candidate/profile.json"),
+    );
+    fs::write(dir.join("bundle.json"), serde_json::to_vec_pretty(&inputs)?)?;
+    Ok(())
+}
+
+fn rebind(profile: &mut Value, bindings: &BTreeMap<String, String>) -> Result<()> {
+    let mut seen = BTreeSet::new();
+    for config in profile["profiles"]
+        .as_object_mut()
+        .ok_or("missing profiles")?
+        .values_mut()
+    {
+        for route in config["routes"]
+            .as_object_mut()
+            .ok_or("missing routes")?
+            .values_mut()
+        {
+            let old = route["manifest"]["sha256"]
+                .as_str()
+                .ok_or("missing old pin")?;
+            let name = format!("components/{old}.wasm");
+            if !build_provenance::digest(old)
+                || route["component"] != name
+                || route.get("signature").is_some()
+            {
+                return Err("expected a consistent unsigned SDK template".into());
+            }
+            let digest = bindings.get(&name).ok_or("unknown component")?;
+            seen.insert(name);
+            route["component"] = json!(format!("components/{digest}.wasm"));
+            route["manifest"]["sha256"] = json!(digest);
+        }
+    }
+    if seen.is_empty() || seen.len() != bindings.len() {
+        return Err("SDK template component mismatch".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn candidate_preserves_grants_and_rejects_mismatched_template() -> Result<()> {
+        let old = "a".repeat(64);
+        let name = format!("components/{old}.wasm");
+        let inputs = BTreeMap::from([(name.clone(), "b".repeat(64))]);
+        let mut profile = json!({"profiles":{"demo":{"routes":{"echo":{"component":name,"manifest":{"sha256":old,"max_grants":["one"]}}}}}});
+        rebind(&mut profile, &inputs)?;
+        let route = &mut profile["profiles"]["demo"]["routes"]["echo"];
+        assert_eq!(route["manifest"]["max_grants"], json!(["one"]));
+        assert_eq!(route["manifest"]["sha256"], "b".repeat(64));
+        route["component"] = json!(name);
+        assert!(rebind(&mut profile, &inputs).is_err());
+        Ok(())
+    }
+}
