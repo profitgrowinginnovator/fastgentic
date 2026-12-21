@@ -198,7 +198,7 @@ export async function deliver(dir, v, run = host) {
     !Number.isSafeInteger(v.expires) ||
     v.expires <= Date.now() ||
     !["accept", "decline"].includes(v.choice) ||
-    !/^local-[0-9]+-[0-9]+$/.test(v.execution) ||
+    !/^(?:(?:local|resident)-[0-9]+-[0-9]+|gateway-[a-f0-9]{64})$/.test(v.execution) ||
     !verify(
       null,
       message(v),

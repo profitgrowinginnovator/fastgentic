@@ -13,7 +13,7 @@ export function claimableAgreement(record) {
 }
 
 export async function processOffer(dir, id, run = host) {
-  if (!/^local-[0-9]+-[0-9]+$/.test(id))
+  if (!/^(?:(?:local|resident)-[0-9]+-[0-9]+|gateway-[a-f0-9]{64})$/.test(id))
     throw Error("Invalid coordinator execution");
   const store = new DatabaseSync(join(dir, "state/executions.sqlite"), {
     readOnly: true,

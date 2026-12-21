@@ -8,6 +8,8 @@ struct Delivery {
     binding: String,
     input: Value,
     sequence: Option<String>,
+    #[serde(default)]
+    receipt: bool,
 }
 
 fn binding<'a>(profile: &'a Value, request: &Delivery) -> Result<(&'a str, &'a str, &'a str)> {
@@ -37,14 +39,32 @@ async fn deliver(server: &Server, request: Delivery) -> Result<Value> {
         Some(_) => return Err("invalid delivery sequence".into()),
         None => hex::encode(Sha256::digest(&input)),
     };
-    let mut op = HostOperation::Run {
-        route: route.into(),
-        contract: contract.into(),
-        input,
-        idempotency_key: Some(key),
+    let mut op = match route {
+        "$resume" => HostOperation::Resume {
+            execution: string(&request.input, "execution")?.into(),
+            expected_revision: None,
+        },
+        "$deliver" => HostOperation::Deliver {
+            execution: string(&request.input, "execution")?.into(),
+            revision: request.input["revision"]
+                .as_u64()
+                .ok_or("missing revision")?,
+            event_id: string(&request.input, "event_id")?.into(),
+            subscription: contract.into(),
+            payload: serde_json::to_string(&request.input["payload"])?,
+        },
+        _ => HostOperation::Run {
+            route: route.into(),
+            contract: contract.into(),
+            input,
+            idempotency_key: Some(key),
+        },
     };
     for _ in 0..=12 {
         let result: Value = serde_json::from_slice(&host.dispatch(actor, op).await?)?;
+        if request.receipt {
+            return Ok(result);
+        }
         match result["status"].as_str() {
             Some("completed") => return Ok(serde_json::from_str(string(&result, "output_json")?)?),
             Some("runnable") => {

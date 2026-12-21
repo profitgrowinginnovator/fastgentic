@@ -18,7 +18,7 @@ export function attachDeliveries(directory, bindings, child) {
   };
   child.stdin.on("error", close);
   child.once("exit", close);
-  owners.set(key, async (actor, route, input, sequence) => {
+  owners.set(key, async (actor, route, input, sequence, receipt = false) => {
     const binding = Object.keys(bindings).find(name =>
       bindings[name][0] === actor && bindings[name][1] === route);
     if (!binding || busy || closed) throw Error("Private receiver unavailable");
@@ -30,10 +30,10 @@ export function attachDeliveries(directory, bindings, child) {
         once(lines, "line", { signal }),
         once(lines, "close", { signal }).then(() => { throw Error("Receiver stopped"); }),
       ]);
-      child.stdin.write(JSON.stringify({ binding, input, sequence }) + "\n");
+      child.stdin.write(JSON.stringify({ binding, input, sequence, receipt }) + "\n");
       const [line] = await response;
       const result = JSON.parse(line);
-      if (!result.completed) throw Error("Delivery incomplete");
+      if (!result.completed) return Promise.reject(Error("Delivery incomplete"));
       return result.output;
     } catch (error) {
       close();

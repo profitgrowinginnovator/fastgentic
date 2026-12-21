@@ -443,7 +443,7 @@ async function checkVisitorNegotiation(work, pages, lawyer, estate) {
       if (!circulated) {
         await circulate.click();
         await button(estate, "Request both client decisions").click();
-        await estate.getByText(/Client decisions requested · local-/).waitFor();
+        await estate.getByText(/Client decisions requested · (?:local|resident)-/).waitFor();
       }
     }
     let execution;

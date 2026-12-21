@@ -130,7 +130,7 @@ export async function receive(dir, envelope, apply) {
     !Number.isSafeInteger(price_pence) ||
     price_pence < 1 ||
     typeof execution !== "string" ||
-    !/^local-[0-9]+-[0-9]+$/.test(execution) ||
+    !/^(?:(?:local|resident)-[0-9]+-[0-9]+|gateway-[a-f0-9]{64})$/.test(execution) ||
     typeof signature !== "string" ||
     !verify(
       null,
