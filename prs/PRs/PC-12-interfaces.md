@@ -2,7 +2,7 @@
 
 **Depends on:** PC-03, PC-05, PC-08, PC-09, PC-10
 
-**Planning status:** Owner approved the desktop and mobile scheduling prototype on 21 December 2026. Implementation in progress. Final design and acceptance pending.
+**Planning status:** Owner approved the desktop and mobile scheduling prototype on 21 December 2026. The owner also approved the working board with signed JSON creation on 21 December. Engineering qualification and acceptance remain open.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

@@ -260,8 +260,10 @@ impl ScheduledTarget {
     fn accepts(self, cap: &serde_json::Value) -> bool {
         let kind = &cap["kind"];
         match self {
-            Self::BusinessEvent => kind.is_string(),
-            Self::Flow => kind == "fastgentic.flow@1",
+            // Event consumers use flow receipts. A worker can return protocol
+            // success while still awaiting approval, so it must be admitted
+            // through the explicit worker target and its outcome checks.
+            Self::BusinessEvent | Self::Flow => kind == "fastgentic.flow@1",
             Self::AgenticWorker => kind == "fastgentic.worker@1",
             Self::HumanWork => {
                 let Some(grants) = cap["permissions"].as_array() else {
@@ -293,6 +295,7 @@ mod schedule_tests {
     #[test]
     fn signed_kind_and_creation_only_grants() {
         let mut cap = json!({"kind":"fastgentic.flow@1","config":{"steps":[{"op":"work_item","policy":{"queue":"review"}}]},"permissions":["invoke:workforce","workforce:start:example"]});
+        assert!(ScheduledTarget::BusinessEvent.accepts(&cap));
         assert!(ScheduledTarget::HumanWork.accepts(&cap));
         assert!(!ScheduledTarget::AgenticWorker.accepts(&cap));
         cap["permissions"][1] = json!("workforce:review:case");
@@ -300,5 +303,6 @@ mod schedule_tests {
         cap["kind"] = json!("fastgentic.worker@1");
         assert!(!ScheduledTarget::Flow.accepts(&cap));
         assert!(ScheduledTarget::AgenticWorker.accepts(&cap));
+        assert!(!ScheduledTarget::BusinessEvent.accepts(&cap));
     }
 }
