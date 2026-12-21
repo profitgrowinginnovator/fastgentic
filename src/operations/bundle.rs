@@ -234,7 +234,7 @@ pub(super) async fn package(
     let output = std::path::absolute(out)?;
     let tmp = tempfile::tempdir()?;
     let folder = tmp.path().canonicalize()?;
-    let dep = super::local::deployment(
+    let (dep, canonical) = super::local::deployment(
         lib,
         config,
         &artifact,
@@ -251,6 +251,17 @@ pub(super) async fn package(
         assets.join("infrastructure.wasm"),
     )?;
     fs::copy(tool(lib, "fastgentic-host"), assets.join("fastgentic-host"))?;
+    let statements =
+        if cfg["routes"].get("sql").is_some() && cfg["routes"]["sql"]["infrastructure"] == true {
+            let canonical = canonical.ok_or("missing verified application definition")?;
+            Some(seed::package(
+                &assets,
+                &serde_json::from_slice(&canonical)?,
+                config,
+            )?)
+        } else {
+            None
+        };
     for (route, r) in cfg["routes"].as_object_mut().ok_or("invalid routes")? {
         let sig = format!("{}.release.json", id(route)?);
         let component = string(r, "component")?;
@@ -270,7 +281,18 @@ pub(super) async fn package(
         r["release"] = json!(sig);
         if let Some(mounts) = r.get_mut("files").and_then(Value::as_array_mut) {
             for mount in mounts {
-                mount["path"] = json!("../../state");
+                mount["path"] = match (
+                    route.as_str(),
+                    mount["guest_path"].as_str(),
+                    mount["read_only"].as_bool(),
+                ) {
+                    ("execution-store", Some("/data"), Some(false)) => json!("../../state"),
+                    ("sql", Some("/data"), Some(false)) => json!("../../records"),
+                    ("sql", Some("/statements"), Some(true)) => {
+                        json!(statements.as_deref().ok_or("missing SQL statements")?)
+                    }
+                    _ => return Err("unsupported local package mount".into()),
+                };
             }
         }
     }

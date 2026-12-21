@@ -119,3 +119,26 @@ The independent fresh project passed in 44.18 seconds with an empty PATH.
 It checked the wait before the deadline, approved a JSON-only edit, forcibly
 stopped its service, restarted from the retained registry and verified both
 outputs. The crash occurred at a durable wait, outside a provider call.
+
+## Local signed OCI and record recovery
+
+The first debug packaging rehearsal exported the verified application twice.
+The revised packager retains the first verified export. The first package
+was tested using the steps in the first-run guide with the PC-08 adapter
+`cd9d9b9a31f792af408d7121f08233c015f29b946eedb0ee26293264a5593cf4`.
+The installed executable matched byte for byte. No inference was requested.
+Application digest `33ecd030df1935524add932bcf47cadd76e9df1732b0bb2d166d77cb817bda1f`,
+OCI manifest `9179f88bf7b394de75dd5088509dce513095e7d84f54515bcfbaeea9b1876cbc`.
+The signed invoice returned 240 at revision 8 after three wakes. Reactivation
+retained the record. The updated recovery CLI
+`1182ebc303f0e0d69cebddff82427068c0237a486b8cb0dc3403a4cb93f68b00`
+verified backup and restore digest
+`878156d00ab3bd463c2cbdbe4fc3425e91992a35b7b91ace99f60fe8277a296d`.
+The restored site reported ready. Read-only SQLite queries returned
+`deployed|240` and `Completed|1`. Use an explicit path such as `./backup`
+if the directory name is a subcommand. A bare `backup` failed argument parsing.
+This was a local Mac candidate with an empty PATH, not a published installer.
+
+The regression `cargo test --locked -p fastgentic --bin fastgentic portable_tests`
+passed after correcting the temporary site's canonical path. It checks
+reactivation, restored rows, incompatible schema and altered statements.

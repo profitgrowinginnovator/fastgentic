@@ -58,6 +58,7 @@ fn activate(site: &Path, id: &str) -> Result<Value> {
     }) {
         return Err("local controller requires the local state mount".into());
     }
+    seed::activate(site, &path, &cfg)?;
     let id = path
         .file_name()
         .and_then(|s| s.to_str())
@@ -153,6 +154,29 @@ fn snapshot(source: &Path, dest: &Path, expected: Option<&str>) -> Result<Value>
     for name in ["active", "releases", "state"] {
         copy_entry(&source.join(name), &tree.join(name))?;
     }
+    // Retain every statement version for rollback and the durable business
+    // records. Never include operator locks or unrelated files from the site.
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if name == "records"
+            || name.strip_prefix("statements-").is_some_and(|digest| {
+                digest.len() == 64 && digest.bytes().all(|b| b.is_ascii_hexdigit())
+            })
+        {
+            if !entry.file_type()?.is_dir() {
+                return Err("invalid site records directory".into());
+            }
+            copy_entry(&entry.path(), &tree.join(name))?;
+        }
+    }
+    if source.join("records.initialized").try_exists()? {
+        copy_entry(
+            &source.join("records.initialized"),
+            &tree.join("records.initialized"),
+        )?;
+    }
     let pin = fingerprint(&tree)?;
     if expected.is_some_and(|e| e != pin) {
         return Err("backup digest mismatch".into());
@@ -167,7 +191,22 @@ fn snapshot(source: &Path, dest: &Path, expected: Option<&str>) -> Result<Value>
     }
     drop(stmt);
     drop(db);
-    selected(&tree, "active")?;
+    let release = selected(&tree, "active")?;
+    if tree.join("records").try_exists()? || release.join("records.json").try_exists()? {
+        let records = Connection::open_with_flags(
+            tree.join("records/business.sqlite"),
+            OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        if records.query_row("PRAGMA integrity_check", [], |row| row.get::<_, String>(0))? != "ok" {
+            return Err("snapshot failed record integrity check".into());
+        }
+        drop(records);
+        let deployment = read(release.join("deployment.json"))?;
+        seed::check(&tree, &release, &deployment)?;
+        if fingerprint(&tree)? != pin {
+            return Err("incomplete record snapshot".into());
+        }
+    }
     publish_directory(&tree, &dest)?;
     Ok(json!(pin))
 }
@@ -217,6 +256,7 @@ async fn wake(lib: &Path, site: &Path, actor: &str, limit: u32) -> Result<Value>
     let active = selected(site, "active")?;
     let cfg = read(active.join("deployment.json"))?;
     compatible(site)?;
+    seed::check(site, &active, &cfg)?;
     let principal = &cfg["identities"][actor];
     let tenant = string(principal, "tenant")?;
     let now = i64::try_from(
@@ -318,6 +358,7 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
         SiteAction::Status => {
             let active = selected(&site, "active")?;
             compatible(&site)?;
+            seed::check(&site, &active, &read(active.join("deployment.json"))?)?;
             Ok(
                 json!({"active":active.file_name().and_then(|n|n.to_str()).ok_or("invalid installed release")?, "ready":true}),
             )
@@ -337,6 +378,7 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
         } => {
             compatible(&site)?;
             let active = selected(&site, release)?;
+            seed::check(&site, &active, &read(active.join("deployment.json"))?)?;
             invoke(
                 lib,
                 &active,
@@ -415,4 +457,63 @@ pub(super) async fn activate_if(
         fs::File::open(&directory)?.sync_all()?;
     }
     Ok(json!({"revision":revision,"elapsed_ms":start.elapsed().as_millis()}))
+}
+
+#[cfg(all(test, unix))]
+mod portable_tests {
+    use super::*;
+
+    #[test]
+    fn snapshot_preserves_transactions_and_rejects_changed_statements() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let site = temp.path().join("site");
+        let digest = "1".repeat(64);
+        let release = site.join("releases").join(&digest);
+        fs::create_dir_all(&release)?;
+        let app = read("examples/invoice/application.json")?;
+        let seed = read("examples/invoice/example.json")?;
+        let recipe = json!({"application_id":app["application_id"],"record":app["capabilities"]["save"],"declaration":seed["local_records"],"statements":{
+            "find_invoice":fs::read_to_string("examples/invoice/statements/find_invoice.sql")?,
+            "save_invoice":fs::read_to_string("examples/invoice/statements/save_invoice.sql")?
+        }});
+        let bytes = json_file_bytes(&recipe)?;
+        let name = format!("statements-{}", fastgentic_kernel::artifact::digest(&bytes));
+        fs::write(release.join("records.json"), bytes)?;
+        let dep = json!({"execution_store":{"route":"execution-store"},"routes":{
+            "execution-store":{"files":[{"path":"../../state","guest_path":"/data","read_only":false}]},
+            "sql":{"files":[{"scope":"fs:sql","path":"../../records","guest_path":"/data","read_only":false},{"scope":"fs:sql","path":format!("../../{name}"),"guest_path":"/statements","read_only":true}]}
+        }});
+        write(release.join("deployment.json"), &dep)?;
+        let site = site.canonicalize()?;
+        activate(&site, &digest)?;
+        Connection::open(site.join("state/executions.sqlite"))?.pragma_update(
+            None,
+            "user_version",
+            1,
+        )?;
+        Connection::open(site.join("records/business.sqlite"))?.execute(
+            "INSERT INTO invoice(id,supplier,total) VALUES ('deployed','Acme',240)",
+            [],
+        )?;
+        activate(&site, &digest)?;
+        let backup = temp.path().join("backup");
+        let restored = temp.path().canonicalize()?.join("restored");
+        let pin = snapshot(&site, &backup, None)?;
+        snapshot(&backup, &restored, Some(pin.as_str().unwrap()))?;
+        activate(&restored, &digest)?;
+        let db = Connection::open(restored.join("records/business.sqlite"))?;
+        assert_eq!(
+            db.query_row("SELECT total FROM invoice WHERE id='deployed'", [], |r| r
+                .get::<_, i64>(
+                0
+            ))?,
+            240
+        );
+        db.pragma_update(None, "user_version", 2)?;
+        assert!(activate(&restored, &digest).is_err());
+        fs::write(site.join(&name).join("find_invoice.sql"), "changed")?;
+        assert!(activate(&site, &digest).is_err());
+        assert!(snapshot(&site, &temp.path().join("bad"), None).is_err());
+        Ok(())
+    }
 }

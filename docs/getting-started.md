@@ -129,3 +129,41 @@ After a restart, use the same project directory, original signed artifact
 and watch command. Keep the retained versions under `.fastgentic` so older
 executions can continue on their original definition. An externally managed
 deployment remains responsible for its own wake policy.
+
+### Move a local records project to a signed site
+
+Run these commands in the initialized billing project after building
+`application.wasm`. Choose a new, private site directory. Use an independently
+trusted public key on a different machine. The key below is for local development.
+
+```sh
+fastgentic package application.wasm --target oci
+mkdir -m 700 ../billing-site
+fastgentic install release.oci ../billing-site/releases --trust .fastgentic/development.pub.pem
+fastgentic site ../billing-site activate MANIFEST_DIGEST
+fastgentic site ../billing-site run active caller intake invoice.intake@1 purchase.json
+fastgentic site ../billing-site wake caller
+```
+
+Replace `MANIFEST_DIGEST` with the install receipt's manifest value. Repeat
+`wake` while the execution is runnable. Use a unique invoice ID for a new
+purchase. To include a qualified executable for a matching host, add
+`--rig-adapter /path/to/rig-adapter` to the package command. The application
+still needs configured routes and grants to use that adapter.
+
+The package signs the declared initial rows and named statements. Never put
+private data in the starter rows. It excludes the working SQLite database.
+Activation initializes a new site once. Reactivating a compatible release
+retains business records. A change to the application ID, record capability,
+entity definitions or schema version requires a migration. Keep the previous
+release installed for rollback and pending executions.
+
+```sh
+fastgentic site ../billing-site backup ../billing-snapshot
+fastgentic site ../billing-snapshot restore ../billing-restored TRUSTED_DIGEST
+fastgentic site ../billing-restored status
+```
+
+Keep the backup digest separately. Restore into a new directory. Protect the
+backup like the live database. It includes business data, execution history,
+retained releases and versioned statements.

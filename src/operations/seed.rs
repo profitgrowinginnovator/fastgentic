@@ -150,6 +150,170 @@ pub(super) fn initialize(
     Ok(names.into_iter().collect())
 }
 
+/// Sign the immutable initialization recipe alongside the deployment. Never
+/// copy the working database, its journal, or arbitrary files from the project.
+pub(super) fn package(assets: &Path, app: &Value, config: &Value) -> Result<String> {
+    if !Path::new("statements").symlink_metadata()?.is_dir() {
+        return Err("expected a local statements directory".into());
+    }
+    let plan = read("example.json")?;
+    let data = plan
+        .get("local_records")
+        .ok_or("portable packaging requires a typed local record declaration")?;
+    let cap = id(string(data, "capability")?)?;
+    let record = &app["capabilities"][cap];
+    let mut statements = BTreeMap::new();
+    for item in config["local_sql_statements"]
+        .as_array()
+        .ok_or("missing SQL grants")?
+    {
+        let name = id(item.as_str().ok_or("invalid statement name")?)?;
+        let path = Path::new("statements").join(format!("{name}.sql"));
+        if !path.symlink_metadata()?.is_file()
+            || path.metadata()?.len() > 65536
+            || statements.len() >= 128
+        {
+            return Err("invalid local statement".into());
+        }
+        if statements.insert(name, fs::read_to_string(path)?).is_some() {
+            return Err("duplicate statement".into());
+        }
+    }
+    let recipe = json!({"application_id":string(app,"application_id")?,"declaration":data,"record":record,"statements":statements});
+    let bytes = json_file_bytes(&recipe)?;
+    if bytes.len() > 4 << 20 {
+        return Err("record recipe exceeds budget".into());
+    }
+    let digest = fastgentic_kernel::artifact::digest(&bytes);
+    fs::write(assets.join("records.json"), bytes)?;
+    Ok(format!("../../statements-{digest}"))
+}
+
+pub(super) fn activate(site: &Path, release: &Path, deployment: &Value) -> Result<()> {
+    prepare_records(site, release, deployment, true)
+}
+
+pub(super) fn check(site: &Path, release: &Path, deployment: &Value) -> Result<()> {
+    prepare_records(site, release, deployment, false)
+}
+
+fn prepare_records(
+    site: &Path,
+    release: &Path,
+    deployment: &Value,
+    initialize_missing: bool,
+) -> Result<()> {
+    let file = release.join("records.json");
+    if !file.try_exists()? {
+        if deployment["routes"]["sql"]["files"]
+            .as_array()
+            .is_some_and(|files| files.iter().any(|m| m["path"] == "../../records"))
+        {
+            return Err("missing record recipe".into());
+        }
+        return Ok(());
+    }
+    if !file.symlink_metadata()?.is_file() || file.metadata()?.len() > 4 << 20 {
+        return Err("invalid record recipe".into());
+    }
+    let bytes = fs::read(file)?;
+    let digest = fastgentic_kernel::artifact::digest(&bytes);
+    let name = format!("statements-{digest}");
+    let recipe: Value = serde_json::from_slice(&bytes)?;
+    let mounts = &deployment["routes"]["sql"]["files"];
+    if *mounts
+        != json!([
+           {"scope":"fs:sql","path":"../../records","guest_path":"/data","read_only":false},
+           {"scope":"fs:sql","path":format!("../../{name}"),"guest_path":"/statements","read_only":true}
+        ])
+    {
+        return Err("record mount does not match signed recipe".into());
+    }
+    let statements = recipe["statements"]
+        .as_object()
+        .ok_or("invalid statements")?;
+    let data = &recipe["declaration"];
+    let cap = id(string(data, "capability")?)?;
+    let dest = site.join(&name);
+    let db = site.join("records");
+    let needs_statements = !dest.try_exists()?;
+    let needs_database = !db.try_exists()?;
+    if !initialize_missing && (needs_statements || needs_database) {
+        return Err("incomplete site records".into());
+    }
+    if needs_database && site.join("records.initialized").try_exists()? {
+        return Err("missing existing records, restore a backup".into());
+    }
+    let staging = if needs_statements || needs_database {
+        let temp = tempfile::tempdir_in(site)?;
+        let stage = temp.path().join("project");
+        fs::create_dir_all(stage.join(".fastgentic"))?;
+        let inputs = temp.path().join("statements");
+        fs::create_dir(&inputs)?;
+        for (k, v) in statements {
+            fs::write(
+                inputs.join(format!("{}.sql", id(k)?)),
+                v.as_str().ok_or("expected SQL text")?,
+            )?;
+        }
+        let app = json!({"capabilities":{(cap):recipe["record"]}});
+        let names = initialize(&stage, temp.path(), &app, data.clone())?;
+        if names.len() != statements.len() {
+            return Err("record statement mismatch".into());
+        }
+        Some((temp, stage))
+    } else {
+        None
+    };
+    if dest.try_exists()? {
+        if !dest.symlink_metadata()?.is_dir() || fs::read_dir(&dest)?.count() != statements.len() {
+            return Err("installed statements changed".into());
+        }
+        for n in statements.keys() {
+            id(n)?;
+            let p = dest.join(format!("{n}.sql"));
+            if !p.symlink_metadata()?.is_file()
+                || p.metadata()?.len() > 65536
+                || fs::read_to_string(p)? != statements[n]
+            {
+                return Err("installed statement changed".into());
+            }
+        }
+    } else {
+        let (_, stage) = staging.as_ref().ok_or("missing staged statements")?;
+        publish_directory(&stage.join("statements"), &dest)?;
+    }
+    let cfg = &recipe["record"]["config"];
+    let identity = json!({"application":string(&recipe,"application_id")?,"capability":cap,"version":cfg["schema_version"],"entities":cfg["entities"]});
+    if db.try_exists()? {
+        if !db.symlink_metadata()?.is_dir()
+            || !db.join("schema.json").symlink_metadata()?.is_file()
+            || read(db.join("schema.json"))? != identity
+            || !db.join("business.sqlite").symlink_metadata()?.is_file()
+        {
+            return Err("existing record schema requires migration".into());
+        }
+        let conn = Connection::open_with_flags(
+            db.join("business.sqlite"),
+            rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        )?;
+        let version = conn.query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))?;
+        if cfg["schema_version"] != version {
+            return Err("incompatible record version".into());
+        }
+    } else {
+        let (_, stage) = staging.as_ref().ok_or("missing staged records")?;
+        let fresh = stage.join(".fastgentic");
+        write(fresh.join("schema.json"), &identity)?;
+        fs::rename(fresh.join("seed.sqlite"), fresh.join("business.sqlite"))?;
+        publish_directory(&fresh, &db)?;
+    }
+    if initialize_missing && !site.join("records.initialized").try_exists()? {
+        fs::File::create_new(site.join("records.initialized"))?.sync_all()?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

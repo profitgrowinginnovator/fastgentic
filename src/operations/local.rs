@@ -29,7 +29,7 @@ pub(super) async fn deployment(
     artifact: &Path,
     state: &Path,
     folder: &Path,
-) -> Result<PathBuf> {
+) -> Result<(PathBuf, Option<Vec<u8>>)> {
     prepare_deployment(lib, cfg, artifact, state, folder, false).await
 }
 
@@ -40,7 +40,7 @@ async fn prepare_deployment(
     state: &Path,
     folder: &Path,
     resident: bool,
-) -> Result<PathBuf> {
+) -> Result<(PathBuf, Option<Vec<u8>>)> {
     private_dir(state)?;
     let state = state.canonicalize()?;
     let infra = PathBuf::from(string(cfg, "infrastructure")?);
@@ -55,6 +55,7 @@ async fn prepare_deployment(
         .await?;
     }
     let infra = infra.canonicalize()?;
+    let mut canonical = None;
     for component in [artifact, &infra] {
         let trust = Path::new(".fastgentic/trust.json");
         if resident {
@@ -62,7 +63,10 @@ async fn prepare_deployment(
             // and compiles once before the socket can accept a request.
             crate::verify_component(component, trust, None)?;
         } else {
-            crate::definition(component, trust, None).await?;
+            let (definition, _, _) = crate::definition(component, trust, None).await?;
+            if component == artifact {
+                canonical = Some(definition);
+            }
         }
     }
     let bindings = read(artifact.with_extension("routes.json"))?;
@@ -120,7 +124,7 @@ async fn prepare_deployment(
         &path,
         &json!({"routes":routes,"identities":{"caller":{"tenant":"local","actor":"developer","scopes":cfg["scopes"]},"store":{"tenant":"local","actor":"store","scopes":["invoke:execution-store","fs:state","execution-store.manage"]}},"trust_roots":read(".fastgentic/trust.json")?,"resource_policy":read(lib.join("resource-policy.json"))?,"execution_limits":{"deadline_ms":60000,"fuel":200000000,"dispatch_depth":8},"execution_store":{"identity":"store","route":"execution-store","contract":"local.execution-store@1","policy_ref":"local"}}),
     )?;
-    Ok(path)
+    Ok((path, canonical))
 }
 async fn host(
     lib: &Path,
@@ -189,7 +193,9 @@ pub(super) async fn test(
         let artifact = dir.join("application.wasm");
         build(lib, config, source, Some(&artifact), None).await?;
         (
-            deployment(lib, config, &artifact, &dir.join("state"), &dir).await?,
+            deployment(lib, config, &artifact, &dir.join("state"), &dir)
+                .await?
+                .0,
             artifact,
             "caller",
             read(source)?["tests"].clone(),
@@ -378,7 +384,8 @@ pub(super) async fn serve(
                 &dir,
                 watch.is_some(),
             )
-            .await?,
+            .await?
+            .0,
             "caller",
         ),
     };
