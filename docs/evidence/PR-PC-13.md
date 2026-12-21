@@ -42,6 +42,18 @@ A preliminary watch build on the same process rejected malformed JSON, continued
 
 The rebuilt watch installer passed the automated empty-PATH test on the final implementation. It reproduced the original component digest, changed the live response, kept the edited response on malformed input, activated revision 3 on rollback and stopped gracefully. Debug admission for revision 2 took 48,482 ms. The final test receipt contained `"passed":true`, `"empty_path":true`, `"watch":true` and `"stopped":true`.
 
+## Operator policy selection
+
+At `92bac3f` the offline policy tool can install an operator-controlled policy selection. Native ingress reads it at startup when configured. The [operational procedure](../operations/authorization.md) describes the trusted directory, key verification and rollout. [ADR 0060](../adr/0060-operator-policy-floor.md) awaits review.
+
+```sh
+cargo test --locked -p fastgentic-policy -p fastgentic-ingress --tests
+cargo test --locked -p fastgentic-ingress platform_metrics_http -- --ignored
+cargo clippy --locked -p fastgentic-policy -p fastgentic-ingress --all-targets -- -D warnings
+```
+
+Eleven tests passed and five were opt-in. The loopback metrics test passed separately. The signed gateway replay and its helper, invoice invocation and RD-3 effect fixtures were not run here. Strict Clippy passed. Policy tests covered a conflicting writer, stale revision, changed signing root, interrupted write, corruption and rejection of changed documents at the same revision. A real replica fleet and orchestrator-enforced read-only mount remain unqualified.
+
 ## Remaining gates
 
-Qualify the full provider catalogue and Rig adapter, portable seed data, policy revision floors, application compatibility and changes across all required resource types. Verify waiting work across updates, secret rotation through a running deployment, recovery after a crash, a second application, clean native and cloud-profile installation, and migration retirement. Full shared checks, dependency and migration ledgers and independent review remain open. No downstream acceptance follows from this report.
+Qualify the full provider catalogue and Rig adapter, portable seed data, policy revision floors in a deployed environment, application compatibility and changes across all required resource types. Verify waiting work across updates, secret rotation through a running deployment, recovery after a crash, a second application, clean native and cloud-profile installation, and migration retirement. Full shared checks, dependency and migration ledgers and independent review remain open. No downstream acceptance follows from this report.
