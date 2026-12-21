@@ -23,7 +23,7 @@ export async function agreementGateway(dir) {
     async close() {},
     async run(_dir, op, actor, ...args) {
       if (op === "run") return owner(actor, args[0], args[2], undefined, true);
-      if (op === "resume") return owner(actor, "$resume", { execution: args[0] }, undefined, true);
+      if (op === "resume") return owner(actor, "$resume", { execution: args[0], revision: args[1] }, undefined, true);
       if (op === "deliver") {
         const [execution, revision, subscription, event_id, payload] = args;
         if (subscription !== actor + "_acceptance") throw Error("Unexpected subscription");

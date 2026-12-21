@@ -42,7 +42,11 @@ async fn deliver(server: &Server, request: Delivery) -> Result<Value> {
     let mut op = match route {
         "$resume" => HostOperation::Resume {
             execution: string(&request.input, "execution")?.into(),
-            expected_revision: None,
+            expected_revision: Some(
+                request.input["revision"]
+                    .as_u64()
+                    .ok_or("missing revision")?,
+            ),
         },
         "$deliver" => HostOperation::Deliver {
             execution: string(&request.input, "execution")?.into(),

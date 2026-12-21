@@ -118,9 +118,14 @@ export async function open(dir, offer = terms) {
   write(join(dir, "offer-" + r.execution + ".json"), offer);
   return r;
 }
+export function resumeAgreement(dir, run, execution, revision) {
+  // The standalone host CLI accepts only the execution ID.
+  if (run === host) return host(dir, "resume", "engine", execution);
+  return run(dir, "resume", "engine", execution, revision);
+}
 export async function advance(dir, state, run = host) {
   for (let n = 0; n < 32 && state.status === "runnable"; n++)
-    state = await run(dir, "resume", "engine", state.execution);
+    state = await resumeAgreement(dir, run, state.execution, state.revision);
   if (state.status === "runnable") throw Error("Transition budget exhausted");
   return state;
 }
