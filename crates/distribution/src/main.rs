@@ -106,6 +106,9 @@ enum Action {
         assets: Option<PathBuf>,
         #[arg(long)]
         lima_home: Option<PathBuf>,
+        /// Create and remove a mount-free qualification VM, including during check-only.
+        #[arg(long, conflicts_with = "lima_home")]
+        temporary_vm: bool,
         /// Verify prerequisites without advertising capacity or registering.
         #[arg(long)]
         check_only: bool,
@@ -372,8 +375,16 @@ fn main() -> Result<()> {
             head,
             assets,
             lima_home,
+            temporary_vm,
             check_only,
-        } => isolated_runner::provision::watch(run_id, &head, assets, lima_home, check_only),
+        } => isolated_runner::provision::watch(
+            run_id,
+            &head,
+            assets,
+            lima_home,
+            temporary_vm,
+            check_only,
+        ),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,

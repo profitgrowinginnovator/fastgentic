@@ -93,6 +93,7 @@ pub(crate) fn watch(
     head: &str,
     assets: Option<PathBuf>,
     lima: Option<PathBuf>,
+    temporary_vm: bool,
     check_only: bool,
 ) -> Result<()> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
@@ -109,11 +110,27 @@ pub(crate) fn watch(
     let work = private_temp()?;
     let house = qualification::host_memory(&cancel)
         .and_then(|n| qualification::require_memory(n, 16 * 1024 * 1024 * 1024));
-    let prod = if first["event"] == "push" {
-        Some(production(assets, lima, work.path(), &cancel))
-    } else {
-        None
-    };
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    let mut owned_vm = None;
+    if temporary_vm && first["event"] != "push" {
+        return Err("temporary VM requires a production push".into());
+    }
+    // A production fixture failure must leave house qualification available.
+    let prod = (first["event"] == "push").then(|| {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        let lima = if temporary_vm {
+            let source = assets
+                .clone()
+                .or_else(|| std::env::var_os("FASTGENTIC_QUALIFIED_ASSETS").map(PathBuf::from))
+                .ok_or("missing qualified assets")?;
+            verify_assets(&source.canonicalize()?)?;
+            owned_vm = Some(production_image::DisposableVm::start(&cancel)?);
+            owned_vm.as_ref().map(|vm| vm.home().to_path_buf())
+        } else {
+            lima
+        };
+        production(assets, lima, work.path(), &cancel)
+    });
     if let Err(e) = &house {
         eprintln!("House runner unavailable: {e}")
     }
@@ -152,6 +169,10 @@ pub(crate) fn watch(
         json!({"run":id,"attempt":initial,"house":house.is_ok(),"production":ready,"registered":false})
     );
     if check_only {
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        if let Some(vm) = owned_vm.take() {
+            vm.close()?;
+        }
         return if partial {
             Err("some prerequisites are missing".into())
         } else {
@@ -177,6 +198,10 @@ pub(crate) fn watch(
             return Err("attempt changed, restart provisioning".into());
         }
         if run["status"] == "completed" {
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            if let Some(vm) = owned_vm.take() {
+                vm.close()?;
+            }
             return if failed || run["conclusion"] != "success" {
                 Err("release attempt incomplete, inspect GitHub jobs".into())
             } else {

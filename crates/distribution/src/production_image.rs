@@ -675,3 +675,134 @@ mod tests {
         assert_eq!(quote("a'b"), "'a'\\''b'");
     }
 }
+
+/// Own only the fresh private Lima home created by this invocation. Never
+/// address a default or operator-provided instance during teardown.
+pub(super) struct DisposableVm {
+    directory: Option<tempfile::TempDir>,
+}
+
+fn require_disk(kib: u64) -> Result<()> {
+    // Reserve the complete 12 GiB sparse disk, 1 GiB for the compressed
+    // image and runner, and leave 3 GiB free for the host.
+    if kib < 16 * 1024 * 1024 {
+        return Err("temporary Lima VM needs at least 16 GiB free".into());
+    }
+    Ok(())
+}
+
+impl DisposableVm {
+    pub(super) fn home(&self) -> &Path {
+        self.directory.as_ref().expect("live VM directory").path()
+    }
+    fn command(&self) -> Command {
+        let native = Path::new("/opt/homebrew/bin/limactl");
+        let mut command = Command::new(if native.is_file() {
+            native
+        } else {
+            Path::new("limactl")
+        });
+        command
+            .env("LIMA_HOME", self.home())
+            .env("LIMA_CACHE_DIR", self.home().join("cache"))
+            .env_remove("GH_TOKEN")
+            .env_remove("GITHUB_TOKEN")
+            .env_remove("SSH_AUTH_SOCK");
+        command
+    }
+    pub(super) fn start(cancel: &Cancellation) -> Result<Self> {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::Builder::new()
+            .prefix("fg-vm-")
+            .tempdir_in("/private/tmp")?;
+        fs::set_permissions(dir.path(), fs::Permissions::from_mode(0o700))?;
+        let vm = Self {
+            directory: Some(dir),
+        };
+        let harness = Harness {
+            root: std::env::current_dir()?,
+            work: vm.home(),
+            ssh: vm.home().join("enterprise/ssh.config"),
+            cancel,
+        };
+        let usage = harness.call(
+            "check-vm-space",
+            Command::new("df").arg("-Pk").arg(vm.home()),
+            None,
+            10,
+        )?;
+        let free = std::str::from_utf8(&usage)?
+            .lines()
+            .next_back()
+            .and_then(|s| s.split_whitespace().nth(3))
+            .ok_or("missing available space")?
+            .parse()?;
+        require_disk(free)?;
+        protected_volume(&harness)?;
+        let config = vm.home().join("fixture.yaml");
+        fs::write(
+            &config,
+            include_bytes!("../../../scripts/pr10/services-vm.yaml"),
+        )?;
+        source_build::execute(
+            vm.command()
+                .args(["start", "--tty=false", "--name=enterprise"])
+                .arg(&config),
+            "create-isolated-vm",
+            900,
+            cancel,
+        )?;
+        harness.remote(
+            "sudo -n sh -s",
+            Some(include_bytes!(
+                "../../../scripts/pr10/provision-postgres.sh"
+            )),
+        )?;
+        harness.remote("sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends podman qemu-user-binfmt crun curl ca-certificates && sudo -n podman pull --arch amd64 gcr.io/distroless/base-debian13@sha256:b829eafe301110cc1d4e506c54a34d3bec972934911e26c10cbd2900f85ab252",None)?;
+        Ok(vm)
+    }
+    fn cleanup(&mut self) -> Result<()> {
+        if self.directory.is_none() {
+            return Ok(());
+        }
+        if self.home().join("enterprise").try_exists()? {
+            let cleanup = Cancellation::for_cleanup();
+            let _ = source_build::execute(
+                self.command().args(["stop", "enterprise"]),
+                "stop-disposable-vm",
+                120,
+                &cleanup,
+            );
+            source_build::execute(
+                self.command().args(["delete", "--force", "enterprise"]),
+                "delete-disposable-vm",
+                120,
+                &cleanup,
+            )?;
+        }
+        if let Some(directory) = self.directory.take() {
+            directory.close()?;
+        }
+        Ok(())
+    }
+    pub(super) fn close(mut self) -> Result<()> {
+        self.cleanup()
+    }
+}
+impl Drop for DisposableVm {
+    fn drop(&mut self) {
+        if let Err(error) = self.cleanup()
+            && let Some(directory) = self.directory.take()
+        {
+            eprintln!(
+                "Disposable VM cleanup failed: {error}. Retained private directory {}",
+                directory.keep().display()
+            );
+        }
+    }
+}
+#[test]
+fn temporary_vm_reserves_host_space() {
+    assert!(require_disk(16 * 1024 * 1024 - 1).is_err());
+    assert!(require_disk(16 * 1024 * 1024).is_ok());
+}

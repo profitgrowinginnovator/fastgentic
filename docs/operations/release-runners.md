@@ -14,6 +14,17 @@ target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA" --c
 target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA"
 ```
 
+For a disposable fixture, install native Apple Silicon Lima and supply the qualified assets directory containing `qualification.json`. Use the following rehearsal on an active main push.
+
+```sh
+target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA" \
+  --assets "$FASTGENTIC_QUALIFIED_ASSETS" --temporary-vm --check-only
+```
+
+This checks encrypted storage and requires at least 16 GiB free on the volume containing `/private/tmp` before booting a VM with a 12 GiB virtual disk. The command uses the pinned Debian definition with no host mounts, provisions PostgreSQL with TLS and Podman, checks the pinned image, then stops and deletes its own VM. It leaves existing Lima homes alone. The rehearsal neither registers runners nor posts readiness. If cleanup fails, inspect the reported private directory before retrying.
+
+For an authorized release omit `--check-only` and start at the beginning of the main run so the VM is ready before the readiness deadline. This creates a fresh VM and keeps it for the attempt. Use either `--temporary-vm` or `--lima-home`. A failed production preflight still allows an eligible house runner to start.
+
 Start the foreground command while the main build runs. No persistent agent is installed. The read-only check validates available roles and the runner archive. It returns nonzero for partial readiness. The second command advertises each available role through a commit status scoped to this run and attempt. It waits for the exact jobs, prepares a new private directory per job, and runs the existing single-use launchers sequentially. Both jobs use run-specific labels without default runner labels. Each launcher still checks GitHub admission independently. Readiness cannot sign or approve a release. Successful completion of both qualification jobs can allow the existing main publication workflow to continue, so only start the command for an authorized release.
 
 The hosted readiness jobs allow five minutes for the Mac to report. If a prerequisite is missing, correct it, choose **Re-run failed jobs** and start the command for the new attempt. If the machine stops after reporting readiness, restart the command against the same active attempt after checking job results, outstanding effects and runner registrations. Do not replay uncertain effects. Do not rerun successful publication work. A failed or cancelled attempt can leave a stale runner registration. Verify the runner ID and ownership before removing it. A new main commit invalidates the old authorization.
