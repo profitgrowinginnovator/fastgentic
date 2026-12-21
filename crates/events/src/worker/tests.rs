@@ -45,7 +45,7 @@ fn queue(j: &mut Journal, i: usize, sku: &str) -> String {
 }
 async fn host(path: &Path) -> ResidentHost {
     std::fs::write(path,json!({"trust_roots":{},"routes":{},"identities":{
-"admin":{"tenant":"t","actor":"supplier","scopes":["events:schedule:stock","events:target:flow:update","events:inspect:stock","events:replay:stock","events:forward:orders","events:emit:orders"]},
+"admin":{"tenant":"t","actor":"supplier","scopes":["events:schedule:stock","events:target:flow:update","events:target:agentic_worker:update","events:inspect:stock","events:replay:stock","events:forward:orders","events:emit:orders"]},
 "no_target":{"actor":"supplier","tenant":"t","scopes":["events:schedule:stock"]},
 "reader":{"tenant":"t","actor":"reader","scopes":["events:inspect:stock"]},
 "other":{"tenant":"x","actor":"supplier","scopes":["events:inspect:stock","events:replay:stock"]},
@@ -538,5 +538,41 @@ async fn one_time_and_missed_runs() {
         let s = j.schedule_status(&host, "reader").await.unwrap();
         assert_eq!(s.state, "finished");
         assert_eq!(s.next_ms, None);
+    }
+}
+
+#[tokio::test]
+async fn only_completed_worker_may_emit() {
+    let dir = tempfile::tempdir().unwrap();
+    let host = host(&dir.path().join("host")).await;
+    for (i, outcome) in [
+        "approval-required",
+        "invalid-model-output",
+        "rejected",
+        "unknown",
+        "completed",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut j = open(&dir.path().join(format!("bus{i}")));
+        let mut p = scheduled();
+        p["schedule"]["target"] = json!("agentic_worker");
+        let pin = install(&mut j, &p).unwrap();
+        let plan = j.plan(&pin).unwrap();
+        j.tick_at(&host, "admin", 1767225600000)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(j.transfer_local().unwrap());
+        let job = j.claim(now().unwrap()).unwrap().unwrap();
+        let e = serde_json::from_str(&job.body).unwrap();
+        let receipt = json!({"status":"completed","output_json":json!({"status":outcome,"article":"item"}).to_string()});
+        let disposition = j.finish(job, &plan, &e, Ok(receipt)).unwrap();
+        let count =
+            j.db.query_row("SELECT count(*) FROM emissions", [], |r| r.get::<_, i64>(0))
+                .unwrap();
+        assert_eq!(count, i64::from(*outcome == "completed"));
+        assert_eq!(disposition.state == "done", *outcome == "completed");
     }
 }

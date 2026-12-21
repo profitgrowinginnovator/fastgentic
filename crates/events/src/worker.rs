@@ -35,10 +35,16 @@ impl Journal {
         tx.commit()?;
         Ok(lease)
     }
-    async fn run(host: &ResidentHost, job: &Lease, plan: &Plan, event: &Event) -> Result<Value> {
+    async fn run(
+        host: &ResidentHost,
+        job: &Lease,
+        plan: &Plan,
+        event: &Event,
+        authority: Option<fastgentic_host::ScheduledAdmission<'_>>,
+    ) -> Result<Value> {
         let input = plan.input(event)?;
         let receipt = host
-            .consume_event(
+            .consume_checked_event(
                 &plan.consumer,
                 EventInvocation {
                     tenant: &plan.tenant,
@@ -51,6 +57,7 @@ impl Journal {
                     key: &job.id,
                     input: &input,
                 },
+                authority,
             )
             .await
             .map_err(|_| Error::Busy)?;
@@ -66,7 +73,27 @@ impl Journal {
         };
         let plan = self.plan(&job.pin)?;
         let event = serde_json::from_str(&job.body)?;
-        let receipt = Self::run(host, &job, &plan, &event).await;
+        let actor: String;
+        let admission: Vec<u8>;
+        let authority = if let Some(schedule) = &plan.schedule {
+            let (identity,due):(String,i64)=self.db.query_row("SELECT a.identity,o.instant FROM schedule_authority a JOIN occurrences o USING(delivery) WHERE delivery=? AND name=? AND revision=?",params![job.id,self.name,plan.revision],|r|Ok((r.get(0)?,r.get(1)?)))?;
+            if event != schedule.event(&plan, due)? {
+                return Err(Error::Conflict);
+            }
+            actor = identity;
+            admission = serde_json::to_vec(&(&job.pin, due, hash(&job.body)))?;
+            Some(fastgentic_host::ScheduledAdmission {
+                identity: &actor,
+                emitter: &plan.emitter,
+                target: schedule.target,
+                reference: &schedule.reference,
+                pin: &job.pin,
+                admission: &admission,
+            })
+        } else {
+            None
+        };
+        let receipt = Self::run(host, &job, &plan, &event, authority).await;
         self.finish(job, &plan, &event, receipt).map(Some)
     }
     fn finish(
@@ -92,12 +119,7 @@ impl Journal {
                 .ok()
                 .and_then(|r| r["output_json"].as_str())
                 .and_then(|raw| serde_json::from_str::<Value>(raw).ok())
-                .is_some_and(|v| {
-                    matches!(
-                        v["status"].as_str(),
-                        Some("rejected" | "invalid-model-output")
-                    )
-                });
+                .is_none_or(|v| v["status"] != "completed");
         let state = match receipt.as_ref().ok().and_then(|r| r["status"].as_str()) {
             Some("completed") if refused => {
                 reason = Some("worker_rejected");

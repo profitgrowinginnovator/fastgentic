@@ -172,7 +172,13 @@ async fn signed_timer() {
         }
         if route == "analyst" {
             scopes.extend(
-                ["invoke:model", "model:profile:assistant", "model:tools"].map(str::to_owned),
+                [
+                    "invoke:model",
+                    "model:profile:assistant",
+                    "model:tools",
+                    "model:continuations",
+                ]
+                .map(str::to_owned),
             );
         }
         deployment["identities"][id] = json!({"actor":"alice","tenant":"acme","scopes":scopes});
@@ -189,10 +195,57 @@ async fn signed_timer() {
         ]);
         plans.push((id.to_string(), plan));
     }
+    // The consumer remains authorized. Only the original scheduling grant
+    // disappears between outbox commit and the first execution attempt.
+    let mut before = deployment["identities"]["invoice-import"].clone();
+    before["scopes"] = json!([
+        "events:schedule:invoice-import",
+        "events:target:flow:intake"
+    ]);
+    write(
+        &base.join("before.json"),
+        &json!({"trust_roots":{},"routes":{},"identities":{"scheduler":before}}),
+    );
+    let earlier = ResidentHost::load(&base.join("before.json")).await.unwrap();
+    deployment["identities"]["scheduler"] =
+        json!({"actor":"alice","tenant":"acme","scopes":["events:schedule:invoice-import"]});
     let config = base.join("deployment.json");
     write(&config, &deployment);
     println!("compiled {pins}");
     let host = ResidentHost::load(&config).await.unwrap();
+    let mut denied = plans[0].1.clone();
+    denied["revision"] = json!(99);
+    let mut old = Journal::open(
+        &base.join("old"),
+        "acme",
+        "invoice-import",
+        key.verifying_key(),
+    )
+    .unwrap();
+    let raw = serde_json::to_vec(&denied).unwrap();
+    old.install(
+        &raw,
+        &key.sign(&[b"fastgentic.subscription.v1\0".as_slice(), &raw].concat())
+            .to_bytes(),
+    )
+    .unwrap();
+    let held = old.tick(&earlier, "scheduler").await.unwrap().unwrap();
+    assert!(old.transfer_local().unwrap());
+    let blocked = old.step(&host).await.unwrap().unwrap();
+    assert_eq!(blocked.failures, 1);
+    assert!(blocked.execution.is_none());
+    let store = rusqlite::Connection::open(base.join("execution-store/executions.sqlite")).unwrap();
+    assert_eq!(
+        store
+            .query_row(
+                "SELECT count(*) FROM executions WHERE id=?",
+                [format!("evt-{held}")],
+                |r| r.get::<_, u32>(0)
+            )
+            .unwrap(),
+        0
+    );
+    drop(store);
     for (name, plan) in plans {
         let open = || Journal::open(&base.join("bus"), "acme", &name, key.verifying_key()).unwrap();
         let mut j = open();

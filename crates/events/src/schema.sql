@@ -27,3 +27,6 @@ CREATE TABLE IF NOT EXISTS occurrences(
  delivery TEXT PRIMARY KEY REFERENCES deliveries(id), name TEXT NOT NULL,
  revision INTEGER NOT NULL, instant INTEGER NOT NULL, UNIQUE(name,revision,instant)
 );
+CREATE TABLE IF NOT EXISTS schedule_authority(
+ delivery TEXT PRIMARY KEY REFERENCES occurrences(delivery), identity TEXT NOT NULL
+);

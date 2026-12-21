@@ -7,14 +7,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum Target {
-    Flow,
-    AgenticWorker,
-    BusinessEvent,
-    HumanWork,
-}
+pub use fastgentic_host::ScheduledTarget as Target;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Missed {
@@ -82,7 +75,7 @@ impl Schedule {
         self.event(p, self.trigger.first()?)?;
         Ok(())
     }
-    fn event(&self, p: &Plan, ms: i64) -> Result<Event> {
+    pub(super) fn event(&self, p: &Plan, ms: i64) -> Result<Event> {
         let id = hash(serde_json::to_vec(&(&p.tenant, &self.id, p.revision, ms))?);
         let time = OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1000000)
             .map_err(|_| Error::Invalid)?
@@ -191,12 +184,7 @@ impl Journal {
         if actor != p.emitter {
             return Err(Error::Denied);
         }
-        let kind = serde_json::to_value(s.target)?;
-        let permission = format!(
-            "events:target:{}:{}",
-            kind.as_str().ok_or(Error::Invalid)?,
-            s.reference
-        );
+        let permission = s.target.permission(&s.reference);
         let target_actor = host
             .authorize_event_data(identity, &self.tenant, &permission, pin.as_bytes())
             .await
@@ -230,6 +218,10 @@ impl Journal {
         tx.execute(
             "INSERT INTO occurrences VALUES(?,?,?,?)",
             params![id, self.name, p.revision, due],
+        )?;
+        tx.execute(
+            "INSERT INTO schedule_authority(delivery,identity) VALUES(?,?)",
+            params![id, identity],
         )?;
         tx.execute(
             "UPDATE schedules SET last_id=? WHERE name=?",
