@@ -100,7 +100,7 @@ After one hour the task escalates. After two hours it expires. The requester can
 
 A Friday schedule can start a replenishment flow, ask an agent to review shortages, publish a weekly event or create a purchasing task. Only an authorized reviewer can decide the task.
 
-Add a [schedule](../schemas/schedule.schema.json) to a signed subscription. Choose a one-time RFC 3339 timestamp or repeat every minute, hour, day, week, month or year. For example, this trigger runs every Friday at 09:00 London time across clock changes.
+Add a [schedule](../schemas/schedule.schema.json) to a signed subscription. Choose a one-time RFC 3339 timestamp or repeat every minute, hour, day, week, month or year. The [weekly replenishment schedule](../crates/events/tests/schedules/weekly.json) starts the `replenish` flow every Friday at 09:00 London time, including after clock changes.
 
 ```json
 {
