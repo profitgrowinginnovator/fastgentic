@@ -1,0 +1,4 @@
+discard docx receipt persisted without sender acknowledgement
+discard pmd receipt persisted without sender acknowledgement
+restart docx verified, changed ID refused
+restart pmd verified, changed ID refused

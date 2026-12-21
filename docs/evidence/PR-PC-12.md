@@ -1,6 +1,6 @@
 # PC-12 shared interfaces and scheduling
 
-Local candidate on 21 December 2026. Engineering qualification remains open. Rust 1.97.0, WASI P3 nightly 2026-12-05 with SDK 34, Node 24.18.0. The owner approved the prototype and the working standalone board with signed JSON creation. Review the [desktop](pc12/workspace-1440-light.png), [dark desktop](pc12/workspace-1440-dark.png), [mobile](pc12/workspace-390-dark.png) and [failure detail](pc12/failure-390-light.png).
+Local acceptance on 21 December 2026 on Apple M3 with 16 GiB RAM. Rust 1.97.0, WASI P3 nightly 2026-12-05 with SDK 34, Node 24.18.0. The owner approved the prototype and the working standalone board with signed JSON creation. Review the [desktop](pc12/workspace-1440-light.png), [dark desktop](pc12/workspace-1440-dark.png), [mobile](pc12/workspace-390-dark.png) and [failure detail](pc12/failure-390-light.png).
 
 ## Local results
 
@@ -26,6 +26,29 @@ target/debug/fastgentic sdk serve "$SCHEDULE_PROFILE" --port 0 --token-file "$TO
 (cd sdk && node tests/schedules-browser.mjs "$URL" "$TOKEN_FILE" "$SHOTS" "$AXE_JS")
 ```
 
-## Remaining gates
+## Independent acceptance
 
-The reviewer accepted the direct-target fixes at 292569f and flagged worker consumers of scheduled events. Commit 0115217 restricts these consumers to signed flows. Final independent review, hosted device results, combined renderer regression and a correlated cross-firm recovery rehearsal remain open. Retain existing supervision and independent clients. To roll back, pause future dispatches, preserve the journal and pinned releases, and remove schedule discovery from the workspace profile. Reconcile outstanding receipts before reactivation. This candidate does not yet unblock dependent acceptance.
+The independent reviewer passed `b2f9dafc544664b0aa8f95b8c56ccac331d5a6ec6a5ff2a777a497773eb02478` on branch `pc/12-interfaces`, after PC-11 base `8d8c38ebced661e35a3a884ca52da9507c0152b97bc551b633a383b93f5d3b66`. Three targeted SDK tests passed independently. The review caught unsafe numeric revisions, negative UTC instants, controls staying busy after a client change, missing workspace discovery and failure to start the scheduler after a failed warmup. The fixes at `d5c3c70` also passed a negative launch check with missing release files. No endpoint was advertised and the private token was removed.
+
+### Qualification results
+
+- The [six native builds](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50812275338) used the exact source recorded in the [engine inventory](../../scripts/binstall/engine-pins.json). The distribution source checks passed. The [hosted iOS and Android run](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50786627899) passed at `dd61679` with real native starter interactions. Schedule board screenshots are web evidence. Publication requires separate release checks.
+- The event and host suites passed 22 checks. Three opt-in tests were excluded by default. The [signed schedule test](pc12/timer-final.log) passed separately in 221.99 seconds including rejection of an unsafe signed revision. Worker dispatch exercised an unavailable model and the recorded rejection. It does not measure inference quality. The prior travel kit remained unavailable. The synthetic disk benchmark was outside this functional run. PC-14 owns latency, memory and throughput comparisons. The local advisory scan reported one allowed unmaintained chrono 0.4.45 warning.
+- All 74 SDK tests passed. The embedded application produced byte-identical JavaScript with the schedule binding enabled and omitted. A string in place of the boolean was refused. The gallery exercised keyboard access and pagination in eight viewport/theme combinations. Real SQLite task transactions via the test transport passed for inbox, contract, discount and history. At 320 px the discount images differed by 30 light and 22 dark pixels within the visual test tolerance. All 16 schedule captures passed with the new signed journal, including chart, failure dialog, stale generation and controls. The approved screenshots above remain representative.
+- [Independent receiver](pc12/receiver.log) used a real persistent service with synthetic invoice documents and ephemeral signers. The sender discarded both replies. After shutdown and restart it resubmitted each signed envelope once. Both DOCX and PMD returned the original verified acknowledgement, the stored bytes remained identical, the inbox contained two entries and changed message IDs were denied. The client bounds connection refusal retries to 50 attempts and never retries uncertain business mutations. Keep the generic supervisor. PC-17 owns the integrated sale rehearsal.
+- [Protocol parity](pc12/parity-final.log) used the new Apple Silicon engine and the rebuilt catalogue-enabled P3 guest. A debug host missed the 180-second handoff deadline. The previously qualified optimized host and the new Apple Silicon engine from build 50812275338 produced [identical results](pc12/compatibility.log) with fresh A2A and MCP sessions, cancellation and a signed SDK approval. The signed catalogue application SHA-256 was `5f9a7b98328e4305fe951ffd50ebfb5a54eadabc26d0a0454092ff82414712aa`. The receiver guest was `3eb2ff364a26a6ee646f24dce64a174222c8d0a1db96c2ebc8d9e2580dac2485`. No kernel ABI change was required.
+
+### Additional reproduction
+
+Use the built packages and the qualified P3 tools on PATH. For the browser tests supply an installed Chromium and axe-core, and set WORK_SHOTS to a new directory. Use the hosted signed catalogue fixture and its history-enabled SQLite guest for the protocol handoff. Set FASTGENTIC_HOST to the qualified executable. The receiver independently uses the checkout CLI and a synthetic fixture with a fresh listener.
+
+```sh
+(cd sdk && npm test && node gallery/build.mjs && node gallery/check.mjs)
+cargo test --offline --locked -p fastgentic-sqlite-provider --features audited-workforce browser_work -- --ignored --nocapture
+python3 scripts/cargo-v4.py build --manifest-path components/providers/attestation/Cargo.toml --offline --locked --target wasm32-wasip3 --release
+node sdk/tests/receiver-recovery.mjs target/debug/fastgentic target/debug/fastgentic-compiler target/wasm32-wasip3/debug
+node examples/federation/signed-handoff-task-check.mjs "$CATALOGUE_APPLICATION" target/wasm32-wasip3/debug/local-infrastructure.wasm "$CATALOGUE_SQLITE"
+target/debug/fastgentic-distribution check-sources
+```
+
+To roll back, pause new dispatches, retain the journal and digest-pinned releases, reconcile unresolved receipts and remove the schedule binding from the workspace. Existing signed application contracts and the independent protocol fixtures remain supported.

@@ -2,7 +2,7 @@
 
 **Depends on:** PC-03, PC-05, PC-08, PC-09, PC-10
 
-**Planning status:** Owner approved the desktop and mobile scheduling prototype on 21 December 2026. The owner also approved the working board with signed JSON creation on 21 December. Engineering qualification and acceptance remain open.
+**Planning status:** Owner approved the desktop and mobile scheduling prototype on 21 December 2026. The owner also approved the working board with signed JSON creation on 21 December. Engineering review passed at [b2f9daf](../../docs/evidence/PR-PC-12.md#independent-acceptance).
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -53,16 +53,16 @@ shared interfaces with an audit trail. No per-app cron scripts or UI timers.
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Publish the versioned scheduler schema and valid JSON examples for each target. Validate all six recurrence units and one-time dates with a controlled clock. Reject invalid targets, ambiguous dates, missing grants and cross-tenant dispatch.
-- [ ] Prove all four timer targets on signed releases through the same scheduler. Show a single logical dispatch across scheduler races, restart, missed ticks, pause, cancellation and JSON-only upgrades. Verify daylight saving, month-end and leap-day fixtures and that human work remains pending until an eligible reviewer acts.
+- [x] Publish the versioned scheduler schema and valid JSON examples for each target. Validate all six recurrence units and one-time dates with a controlled clock. Reject invalid targets, ambiguous dates, missing grants and cross-tenant dispatch.
+- [x] Prove all four timer targets on signed releases through the same scheduler. Show a single logical dispatch across scheduler races, restart, missed ticks, pause, cancellation and JSON-only upgrades. Verify daylight saving, month-end and leap-day fixtures and that human work remains pending until an eligible reviewer acts.
 
-- [ ] Same built renderer and SDK support unrelated applications by JSON declarations; screenshots and real interactions of generic task, data table, chart and document review; keyboard/focus and error semantics verified.
-- [ ] Real headless/React/React Native applicable target build/integration; protocol interoperability against separate instances using MCP/A2A and documented supported versions, including reconnect and unauthorized action.
-- [ ] Invalid renderer/action schema rejected; no app-specific browser bundle, direct record bypass, script execution or cross-tenant action. UI changes activated without native/frontend rebuild.
-- [ ] Federation resumes after restart with correlated receipts and bounded retries; verify platform/SDK compatibility matrix.
+- [x] Same built renderer and SDK support unrelated applications by JSON declarations; screenshots and real interactions of generic task, data table, chart and document review; keyboard/focus and error semantics verified.
+- [x] Real headless/React/React Native applicable target build/integration; protocol interoperability against separate instances using MCP/A2A and documented supported versions, including reconnect and unauthorized action.
+- [x] Invalid renderer/action schema rejected; no app-specific browser bundle, direct record bypass, script execution or cross-tenant action. UI changes activated without native/frontend rebuild.
+- [x] Federation resumes after restart with correlated receipts and bounded retries; verify platform/SDK compatibility matrix.
 
-- [ ] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
-- [ ] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
+- [x] Run applicable shared delivery contract tests and record exact command, revision, real outputs, failed/skipped checks and qualification limitations.
+- [x] Independent exact-head review passes; update dependency and migration ledgers; no unauthorized merge, release, external spend or deployment.
 
 ## Migration and retirement
 

@@ -1,0 +1,12 @@
+running 1 test
+test signed_timer has been running for over 60 seconds
+compiled {"intake":"98901c35cf83c1b6ce747db7a82aeafe842b594c63fca09595d0fb20eb2ba9a1","review":"412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535","analyst":"e1a2d660b3336dfb8fe436f444b5eb8ba58383de65c8b12fc08028fe6e279e8a"}
+invoice-import: Disposition { id: "d8c0c4fd9cc0b91a82829053d03b1b0cd918966e8fdf3c4ea0a2dd203a39410e", pin: "8947046bef6c8ec56db7ac67fd72387f11da71b7fa489b409654bce77c652398", state: "done", execution: Some("evt-d8c0c4fd9cc0b91a82829053d03b1b0cd918966e8fdf3c4ea0a2dd203a39410e"), failures: 0, lag_ms: 110, reason: None }
+invoice-received: Disposition { id: "ff63fda11fab63540ec7ddf00fb7f308918694d64039b90c1730751f53c8e453", pin: "2088b9ed22f0ba39fc3e7a87fe656f9c4be883cf16e81632f6d42c856a3072ff", state: "done", execution: Some("evt-ff63fda11fab63540ec7ddf00fb7f308918694d64039b90c1730751f53c8e453"), failures: 0, lag_ms: 80, reason: None }
+sale-review: Disposition { id: "236952ee82f4e4fa0b336972a47ab9bfb548156aaa592a70cc6ddd6490b1dbcf", pin: "3ac5550d9335487dadb7950b6bd2a007dcaa80c0949049e296c33fc00ad06c32", state: "waiting", execution: Some("evt-236952ee82f4e4fa0b336972a47ab9bfb548156aaa592a70cc6ddd6490b1dbcf"), failures: 0, lag_ms: 138, reason: None }
+warehouse-check: Disposition { id: "cc2e3403a694987bf79c0161710c7147459b77355c8a2098f0ae5ce77ea350b8", pin: "da572de880c63d9cfe4bc3539881ab7e2db7f8e89f2ba30b4adbf2c861226a81", state: "dead", execution: Some("evt-cc2e3403a694987bf79c0161710c7147459b77355c8a2098f0ae5ce77ea350b8"), failures: 0, lag_ms: 88, reason: Some("worker_rejected") }
+bounded worker result {"code":"unavailable","status":"rejected"}
+test signed_timer ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 221.99s
+
