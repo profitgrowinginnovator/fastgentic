@@ -1746,6 +1746,28 @@ impl Server {
     }
 }
 
+const CONNECTIONS: u32 = 32;
+
+async fn drain_connections(slots: &Semaphore) -> Result<()> {
+    let _drained = tokio::time::timeout(Duration::from_secs(180), slots.acquire_many(CONNECTIONS))
+        .await
+        .map_err(|_| "SDK shutdown timed out waiting for active requests")??;
+    Ok(())
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn shutdown_waits_for_detached_handlers_after_disconnect() {
+    let slots = Semaphore::new(CONNECTIONS as usize);
+    let connection = Rc::new(slots.acquire().await.unwrap());
+    let handler = connection.clone();
+    drop(connection);
+    let drain = drain_connections(&slots);
+    tokio::pin!(drain);
+    assert!(futures_util::poll!(&mut drain).is_pending());
+    drop(handler);
+    assert!(futures_util::poll!(&mut drain).is_ready());
+}
+
 pub(crate) async fn serve(
     source: &Path,
     port: u16,
@@ -1781,7 +1803,7 @@ pub(crate) async fn serve(
     let _remove = Remove(token_file);
     token.write_all(server.token.as_bytes())?;
     drop(token);
-    let slots = std::sync::Arc::new(Semaphore::new(32));
+    let slots = std::sync::Arc::new(Semaphore::new(CONNECTIONS as usize));
     let local = tokio::task::LocalSet::new();
     local
         .run_until(async {
@@ -1860,7 +1882,10 @@ pub(crate) async fn serve(
                         .await;
                 });
             }
-            Ok(())
+            // A closed browser may still have a detached journal write. Keep
+            // the LocalSet alive until the last connection and handler exit.
+            drop(l);
+            drain_connections(&slots).await
         })
         .await
 }
