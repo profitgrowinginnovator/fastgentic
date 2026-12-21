@@ -58,6 +58,9 @@ impl Board {
         }
         Ok(Some(b))
     }
+    pub(super) fn runs_locally(&self) -> bool {
+        self.runner.is_some()
+    }
     fn open(&self, id: &str) -> Result<Journal> {
         let key: [u8; 32] = hex::decode(&self.public_key)?
             .try_into()

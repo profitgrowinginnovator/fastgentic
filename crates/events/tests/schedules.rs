@@ -222,6 +222,11 @@ async fn signed_timer() {
         key.verifying_key(),
     )
     .unwrap();
+    let mut unsafe_revision = denied.clone();
+    unsafe_revision["revision"] = json!(9_007_199_254_740_992_u64);
+    let bytes = serde_json::to_vec(&unsafe_revision).unwrap();
+    let signature = key.sign(&[b"fastgentic.subscription.v1\0".as_slice(), &bytes].concat());
+    assert!(old.install(&bytes, &signature.to_bytes()).is_err());
     let raw = serde_json::to_vec(&denied).unwrap();
     old.install(
         &raw,

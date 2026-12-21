@@ -38,6 +38,7 @@ fn instant(raw: &str) -> Result<i64> {
             .is_some_and(|(_, frac)| frac.bytes().take_while(u8::is_ascii_digit).count() > 3)
         || raw.ends_with("-00:00")
         || t.year() < 1970
+        || t.unix_timestamp() < 0
         || t.nanosecond() % 1_000_000 != 0
         || raw.contains(":60")
     {
@@ -139,6 +140,11 @@ impl Trigger {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn offset_must_not_push_the_instant_before_the_epoch() {
+        assert!(instant("1970-01-01T00:00:00+01:00").is_err());
+        assert_eq!(instant("1970-01-01T01:00:00+01:00").unwrap(), 0);
+    }
     #[test]
     fn anchored_calendar() {
         for (unit, anchor, expected) in [

@@ -6,6 +6,8 @@ import { build } from "esbuild";
 if (process.argv.length !== 4)
   throw Error("Usage: build-workspace.mjs workspace.json output-directory");
 const config = JSON.parse(await readFile(process.argv[2], "utf8"));
+if (config.schedules !== undefined && typeof config.schedules !== "boolean")
+  throw Error("Invalid schedule visibility");
 if (
   config.workQueues !== undefined &&
   (!Array.isArray(config.workQueues) ||

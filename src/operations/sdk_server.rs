@@ -1755,11 +1755,25 @@ pub(crate) async fn serve(
     let _remove = Remove(token_file);
     token.write_all(server.token.as_bytes())?;
     drop(token);
-    println!("http://{authority}");
     let slots = std::sync::Arc::new(Semaphore::new(32));
     let local = tokio::task::LocalSet::new();
     local
         .run_until(async {
+            // Never advertise a healthy endpoint with a configured but dormant scheduler.
+            if server
+                .schedules
+                .as_ref()
+                .is_some_and(|board| board.runs_locally())
+            {
+                tokio::time::timeout(
+                    Duration::from_secs(600),
+                    server.resident_host("workspace", &server.workspace_host),
+                )
+                .await
+                .map_err(|_| "scheduler workspace startup timed out")?
+                .map_err(|_| "scheduler workspace initialization failed")?;
+            }
+            println!("http://{authority}");
             // Build the resident workspace independently of any one HTTP
             // request. A slow cold load must survive client timeouts, without
             // starting a business operation or extending its deadline.

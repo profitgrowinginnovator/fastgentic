@@ -76,6 +76,7 @@ function useModel({ client, queues, theme, children }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     request.current = controller;
+    wait(false);
     set(undefined);
     fail("");
     select(undefined);

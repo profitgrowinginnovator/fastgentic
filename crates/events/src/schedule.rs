@@ -58,7 +58,9 @@ pub struct ScheduleStatus {
 }
 impl Schedule {
     pub(super) fn validate(&self, p: &Plan) -> Result<()> {
-        if self.version != 1
+        // Status and control receipts carry revision as a JSON number.
+        if p.revision > 9_007_199_254_740_991
+            || self.version != 1
             || self.id != p.subscription
             || p.webhook_public_key.is_some()
             || p.source.starts_with("urn:fastgentic:")
