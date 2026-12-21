@@ -271,3 +271,41 @@ including worker and knowledge builds and a 3,177 ms Hello edit. This is
 separate from the native public installer build. The CLI passed 48 checks,
 the host 10 and distribution 39. Nine opt-in checks remained excluded.
 Formatting, strict Clippy, actionlint and both boundary checks passed.
+
+## Hosted installation and human-choice compatibility
+
+All six jobs in the [both-mode rehearsal](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50907632410)
+passed at `d40b547`. The [catalogue rehearsal](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50912534148)
+passed at `39769f8`. The downloaded Apple Silicon archive matched GitHub's
+`a8638e08ff86a7dde0c01806a159e3c829d7685e65fff3bcd9f472f1f66b88dd`.
+The installer was `05f4fe33fad0c0f1bb037977d35db4e5f79a229613bd09a51123902e23c9a283`.
+
+An isolated cache and empty PATH reproduced changed signed digests by
+editing the worker instructions, knowledge top_k and invoice intake amount.
+The installer still bundled a flow validator that rejected a human choice
+during lowering. Using the same installer with `FASTGENTIC_REGISTRY` set
+to the freshly compiled registry resolved it. Both source and native
+builds now register all five runtimes, the router and the validator from
+one build. The new inventory digest is
+`dcb30fb76c979fbf48dd52cfe385c70bae1cc07b49304cd5110ecde078910593`.
+
+| JSON change | Before | After |
+| --- | --- | --- |
+| Worker instruction | `1a765463e440cca41da79baea606eeee08162b9f1c997323c299c7e83ada0c4d` | `6b0194e35899809d9457441092e0b7b0b71de683cb6dfd50c9c42fc7370aa6d3` |
+| Knowledge result count | `762d9949a8dfd7adb19797a83a289859e0471fe4856ecc42b0a14df260d31e05` | `ecb0e49786442cd389dd13aac63129ad07193958382b1c6e87edca99d772a89f` |
+| Invoice intake | `bea2a7214bee39921ee94dc62382a0cd3ca4bce5a361f1d4526c943bc0c65128` | `0d192a23c14965b2ee415841524eb89765eabb1b828f835f1d650e76809c82a8` |
+
+The new registry compiled a human choice with a 300,000 ms deadline
+(`de5cbe4f568bbcadb02ccbae1eec11f415bc4a034603e67995eabed7e0c43999`),
+then 600,000 ms (`19505a2bc3000692709c69bfe6a86262e32d9b5f81dbccf398683ecd093f15f7`).
+A title-only edit produced
+`cf472777b73be565abef7cb148126f2f12568161663fc60bc2a25401112cdadf`.
+Changing the subscription and matching event action produced
+`3b55f97c559359c39cf081dc0b6f6b6849e5b7d0c4182f90636b6cb7fee8d2cf`.
+One watched service advanced from the first to the last. The two signed
+invocations each waited at revision 4 on their respective subscriptions,
+`review` and `revised`. The test did not render UI or deliver a decision.
+It verifies signed definitions and runtime waits only. The separate
+timer recovery test covers resuming old work. The local suite again passed
+97 tests with nine opt-in exclusions. The six-target installer checks now
+also compile a human choice before accepting a watch-mode candidate.

@@ -71,12 +71,13 @@ retain their own triggers and merge checks.
 
 ### Installer catalogue
 
-The installer workflow builds the worker, knowledge and parallel components
+The installer workflow builds the flow, record, worker, knowledge and parallel components
 once per installer run, in parallel with Linux ingress. The Apple Silicon job
 verifies the pinned P3 tools, compiles locked source and strips the components.
 Each native packaging job downloads that run's catalogue and checks the
 SHA-256 inventory against the separate job output. The signed seed supplies
-the base registry and tools. The catalogue carries no private records, model
+the native tools and local infrastructure. The router and record validator
+come from the same source build as the components. The catalogue carries no private records, model
 weights or provider credentials.
 
 For a maintainer rehearsal on Apple Silicon, use a clean checkout with

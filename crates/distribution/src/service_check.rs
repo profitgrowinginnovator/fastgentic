@@ -189,6 +189,18 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
     {
         return Err("packaged JSON round trip changed the signed component".into());
     }
+    if watch {
+        let mut app = read(project.join("application.json"))?;
+        app.as_object_mut()
+            .ok_or("missing application")?
+            .remove("tests");
+        let config = &mut app["capabilities"]["echo"]["config"];
+        config["fields"]["choice"] = json!("text");
+        config["steps"].as_array_mut().ok_or("missing steps")?.push(json!({"op":"human_choice","assignee":"$actor","subscription":"review","choices":["accept","decline"],"into":"choice","timeout_ms":300000}));
+        config["outputs"] = json!({"choice":"choice"});
+        write(project.join("decision.json"), &app)?;
+        run(&["build", "decision.json", "-o", "decision.wasm"])?;
+    }
     let mut server = start_project(&asset, root, &project, watch, "hello.echo")?;
     let invoke = || -> Result<Value> {
         let result = run(&["invoke", "hello.echo", "--input", "input.json"])?;

@@ -419,46 +419,7 @@ fn register_extensions(tools: &Path, registry: &Path, cancel: &Cancellation) -> 
     Ok(())
 }
 
-pub(super) fn installer_catalogue() -> Result<()> {
-    mac()?;
-    build::check_sources()?;
-    let cancel = Cancellation::install()?;
-    let tools = tools_root()?;
-    execute(
-        Command::new("cargo").args([NATIVE, "fetch", "--locked"]),
-        "fetch-catalogue-lock",
-        300,
-        &cancel,
-    )?;
-    guests(
-        &tools,
-        &["fastgentic-ai-capabilities", "fastgentic-human"],
-        &[],
-        &cancel,
-    )?;
-    let out = Path::new("target/installer-catalogue");
-    fs::create_dir(out)?;
-    register_extensions(&tools, out, &cancel)?;
-    println!("{}", build::catalogue_digest(out)?);
-    Ok(())
-}
-
-fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
-    let registry = Path::new("target/pr-06/registry");
-    fs::create_dir_all(registry)?;
-    guests(
-        tools,
-        &[
-            "fastgentic-records",
-            "fastgentic-router",
-            "fastgentic-ai-capabilities",
-            "fastgentic-human",
-        ],
-        &[],
-        cancel,
-    )?;
-    let compiler = native.join("fastgentic-compiler");
-    let before = hash(&compiler)?;
+fn register_catalogue(tools: &Path, registry: &Path, cancel: &Cancellation) -> Result<()> {
     write(
         registry.join("router.json"),
         &artifact(tools, registry, "capability-router", cancel)?,
@@ -500,6 +461,62 @@ fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
         )?;
     }
     register_extensions(tools, registry, cancel)?;
+    Ok(())
+}
+
+pub(super) fn installer_catalogue() -> Result<()> {
+    mac()?;
+    build::check_sources()?;
+    let cancel = Cancellation::install()?;
+    let tools = tools_root()?;
+    execute(
+        Command::new("cargo").args([NATIVE, "fetch", "--locked"]),
+        "fetch-catalogue-lock",
+        300,
+        &cancel,
+    )?;
+    guests(
+        &tools,
+        &[
+            "fastgentic-records",
+            "fastgentic-router",
+            "fastgentic-ai-capabilities",
+            "fastgentic-human",
+        ],
+        &[],
+        &cancel,
+    )?;
+    let out = Path::new("target/installer-catalogue");
+    let tmp = tempfile::tempdir_in("target")?;
+    register_catalogue(&tools, tmp.path(), &cancel)?;
+    if out.try_exists()? {
+        if build::catalogue_digest(out)? != build::catalogue_digest(tmp.path())? {
+            return Err("choose a fresh catalogue output directory".into());
+        }
+    } else {
+        fs::rename(tmp.path(), out)?;
+    }
+    println!("{}", build::catalogue_digest(out)?);
+    Ok(())
+}
+
+fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
+    let registry = Path::new("target/pr-06/registry");
+    fs::create_dir_all(registry)?;
+    guests(
+        tools,
+        &[
+            "fastgentic-records",
+            "fastgentic-router",
+            "fastgentic-ai-capabilities",
+            "fastgentic-human",
+        ],
+        &[],
+        cancel,
+    )?;
+    let compiler = native.join("fastgentic-compiler");
+    let before = hash(&compiler)?;
+    register_catalogue(tools, registry, cancel)?;
     for (example, destination) in [
         ("invoice", "application"),
         ("workers", "worker-proof"),

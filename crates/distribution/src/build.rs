@@ -141,7 +141,33 @@ pub(super) fn inventory(
 }
 pub(super) fn catalogue_digest(root: &Path) -> Result<String> {
     let mut inventory = BTreeMap::new();
-    for name in ["worker", "knowledge", "parallel"] {
+    for file in [
+        "router.json",
+        "capability-router.wasm",
+        "validate-records.wasm",
+    ] {
+        let p = root.join(file);
+        let meta = p.symlink_metadata()?;
+        if !meta.is_file()
+            || meta.len() == 0
+            || meta.len()
+                > if file == "router.json" {
+                    1 << 20
+                } else {
+                    32 << 20
+                }
+        {
+            return Err("invalid catalogue tool".into());
+        }
+        inventory.insert(file.to_owned(), hash(&p)?);
+    }
+    let router = read(root.join("router.json"))?;
+    if router["path"] != "capability-router.wasm"
+        || router["sha256"] != inventory["capability-router.wasm"]
+    {
+        return Err("catalogue router mismatch".into());
+    }
+    for name in ["flow", "sor", "worker", "knowledge", "parallel"] {
         let wasm = format!("{name}-runtime.wasm");
         let manifest = format!("{name}.extension.json");
         for file in [&wasm, &manifest] {
@@ -156,6 +182,12 @@ pub(super) fn catalogue_digest(root: &Path) -> Result<String> {
             inventory.insert(file.clone(), hash(&path)?);
         }
         let declaration = read(root.join(&manifest))?;
+        if matches!(name, "sor" | "flow")
+            && (declaration["lowering"]["path"] != "validate-records.wasm"
+                || declaration["lowering"]["sha256"] != inventory["validate-records.wasm"])
+        {
+            return Err("catalogue validator mismatch".into());
+        }
         if declaration["id"] != format!("fastgentic.{name}@1")
             || declaration["runtime"]["path"] != wasm
             || declaration["runtime"]["sha256"] != inventory[&wasm]
@@ -222,7 +254,7 @@ fn assemble(
             lib.join(name),
         )?;
     }
-    for name in ["local.wasm", "sqlite.wasm", "registry"] {
+    for name in ["local.wasm", "sqlite.wasm"] {
         copy(base.join(name), lib.join(name))?;
     }
     let extensions = Path::new("target/installer-catalogue");
@@ -524,13 +556,21 @@ mod catalogue_tests {
     fn binds_every_provider_and_declared_runtime_to_the_same_inventory() -> Result<()> {
         let tmp = tempfile::tempdir()?;
         let root = tmp.path();
-        for name in ["worker", "knowledge", "parallel"] {
+        for name in ["validate-records.wasm", "capability-router.wasm"] {
+            fs::write(root.join(name), b"fixture")?;
+        }
+        write(
+            root.join("router.json"),
+            &json!({"path":"capability-router.wasm","sha256":hash(&root.join("capability-router.wasm"))?}),
+        )?;
+        for name in ["flow", "sor", "worker", "knowledge", "parallel"] {
             let wasm = format!("{name}-runtime.wasm");
             fs::write(root.join(&wasm), b"non-executed fixture")?;
             write(
                 root.join(format!("{name}.extension.json")),
                 &json!({
                     "id":format!("fastgentic.{name}@1"),
+                    "lowering":{"path":"validate-records.wasm","sha256":hash(&root.join("validate-records.wasm"))?},
                     "runtime":{"path":wasm,"sha256":hash(&root.join(&wasm))?}
                 }),
             )?;
