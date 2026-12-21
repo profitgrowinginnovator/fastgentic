@@ -77,6 +77,47 @@ fn cli(asset: &Path, root: &Path, cwd: &Path, args: &[&std::ffi::OsStr]) -> Resu
     Ok(serde_json::from_reader(output.take(8 << 20))?)
 }
 
+fn start_project(
+    asset: &Path,
+    root: &Path,
+    project: &Path,
+    watch: bool,
+    capability: &str,
+) -> Result<OwnedChild> {
+    let ready_path = root.join("server.stdout");
+    let mut service = command(asset, root, project);
+    service.args(["run", "application.wasm", "--profile", "local"]);
+    if watch {
+        service.args(["--watch", "application.json"]);
+    }
+    let mut server = OwnedChild(service.stdout(fs::File::create(&ready_path)?).spawn()?);
+    let started = Instant::now();
+    loop {
+        let bytes = fs::read(&ready_path)?;
+        if bytes.len() > 8 << 20 {
+            return Err("packaged-service readiness output exceeded 8 MiB".into());
+        }
+        if let Some(end) = bytes.iter().position(|byte| *byte == b'\n') {
+            let ready: Value = serde_json::from_slice(&bytes[..end])?;
+            if !ready["capabilities"]
+                .as_array()
+                .is_some_and(|items| items.iter().any(|item| item == capability))
+            {
+                return Err("signed service did not advertise the requested capability".into());
+            }
+            break;
+        }
+        if let Some(status) = server.0.try_wait()? {
+            return Err(format!("signed service exited before readiness: {status}").into());
+        }
+        if started.elapsed() >= Duration::from_secs(240) {
+            return Err("signed service readiness exceeded 240s".into());
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    Ok(server)
+}
+
 pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
     let asset = asset.canonicalize()?;
     let temp = tempfile::Builder::new().prefix("fg-installed-").tempdir()?;
@@ -116,37 +157,7 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
     {
         return Err("packaged JSON round trip changed the signed component".into());
     }
-    let ready_path = root.join("server.stdout");
-    let mut service = command(&asset, root, &project);
-    service.args(["run", "application.wasm", "--profile", "local"]);
-    if watch {
-        service.args(["--watch", "application.json"]);
-    }
-    let mut server = OwnedChild(service.stdout(fs::File::create(&ready_path)?).spawn()?);
-    let started = Instant::now();
-    loop {
-        let bytes = fs::read(&ready_path)?;
-        if bytes.len() > 8 << 20 {
-            return Err("packaged-service readiness output exceeded 8 MiB".into());
-        }
-        if let Some(end) = bytes.iter().position(|byte| *byte == b'\n') {
-            let ready: Value = serde_json::from_slice(&bytes[..end])?;
-            if !ready["capabilities"]
-                .as_array()
-                .is_some_and(|items| items.iter().any(|item| item == "hello.echo"))
-            {
-                return Err("signed hello service did not advertise hello.echo".into());
-            }
-            break;
-        }
-        if let Some(status) = server.0.try_wait()? {
-            return Err(format!("signed hello service exited before readiness: {status}").into());
-        }
-        if started.elapsed() >= Duration::from_secs(240) {
-            return Err("signed hello service readiness exceeded 240s".into());
-        }
-        thread::sleep(Duration::from_millis(50));
-    }
+    let mut server = start_project(&asset, root, &project, watch, "hello.echo")?;
     let invoke = || -> Result<Value> {
         let result = run(&["invoke", "hello.echo", "--input", "input.json"])?;
         if result["status"] != "completed" {
@@ -234,5 +245,109 @@ mod tests {
         let mut child = OwnedChild(Command::new("/usr/bin/false").spawn().unwrap());
         let error = wait(&mut child.0, Duration::from_secs(2), "fixture").unwrap_err();
         assert!(error.to_string().contains("fixture exited with"));
+    }
+}
+
+#[cfg(test)]
+mod lifecycle {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn now() -> Result<u64> {
+        Ok(SystemTime::now()
+            .duration_since(UNIX_EPOCH)?
+            .as_millis()
+            .try_into()?)
+    }
+
+    #[test]
+    #[ignore = "requires FASTGENTIC_TEST_INSTALLER pointing to a current native candidate"]
+    fn waiting_execution_survives_upgrade_and_crash() -> Result<()> {
+        let asset = PathBuf::from(std::env::var("FASTGENTIC_TEST_INSTALLER")?).canonicalize()?;
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        fs::create_dir(root.join("empty-path"))?;
+        cli(&asset, root, root, &["init".as_ref(), "timer".as_ref()])?;
+        let project = root.join("timer");
+        let run = |args: &[&str]| {
+            let args: Vec<_> = args.iter().map(std::ffi::OsStr::new).collect();
+            cli(&asset, root, &project, &args)
+        };
+        let source = project.join("application.json");
+        let mut app = read(&source)?;
+        app.as_object_mut().unwrap().remove("tests");
+        app["capabilities"]["echo"]["config"] = json!({
+            "fields":{"message":"text","due":"integer"},"inputs":["message","due"],
+            "steps":[{"op":"timer","until":"due"},{"op":"set","into":"message","value":"prior"}],
+            "outputs":{"message":"message"}
+        });
+        write(&source, &app)?;
+        let digest =
+            run(&["build", "application.json", "-o", "application.wasm"])?["sha256"].clone();
+        let server = start_project(&asset, root, &project, true, "hello.echo")?;
+        let due = now()? + 30000;
+        write(
+            project.join("input.json"),
+            &json!({"message":"hello","due":due}),
+        )?;
+        let invoke = || run(&["invoke", "hello.echo", "--input", "input.json"]);
+        let resume = |v: &Value| {
+            run(&[
+                "resume",
+                v["execution"].as_str().ok_or("missing execution")?,
+            ])
+        };
+        let mut old = invoke()?;
+        for _ in 0..4 {
+            if old["status"] != "runnable" {
+                break;
+            }
+            old = resume(&old)?;
+        }
+        assert_eq!(old["status"], "waiting");
+        assert_eq!(resume(&old)?["status"], "waiting");
+        app["capabilities"]["echo"]["config"]["steps"][1]["value"] = json!("current");
+        write(&source, &app)?;
+        let status = || run(&["status", "--target", "local"]);
+        let started = Instant::now();
+        let approved = loop {
+            let s = status()?;
+            if s["revision"] == 2 {
+                break s;
+            }
+            if started.elapsed() > Duration::from_secs(240) {
+                return Err("timer update not approved".into());
+            }
+            thread::sleep(Duration::from_secs(1));
+        };
+        assert_ne!(approved["approved"], digest);
+        // Drop kills only this installed service, without a graceful stop.
+        drop(server);
+        let mut replacement = start_project(&asset, root, &project, true, "hello.echo")?;
+        assert_eq!(status()?, approved);
+        thread::sleep(Duration::from_millis(
+            due.saturating_sub(now()?).min(30000) + 100,
+        ));
+        let finish = |mut v: Value, expected: &str| -> Result<()> {
+            let id = v["execution"].clone();
+            for _ in 0..8 {
+                if v["status"] == "completed" {
+                    break;
+                }
+                assert!(v["status"] == "waiting" || v["status"] == "runnable");
+                v = resume(&v)?;
+                assert_eq!(v["execution"], id);
+            }
+            assert_eq!(v["status"], "completed");
+            assert_eq!(
+                serde_json::from_str::<Value>(v["output_json"].as_str().ok_or("no output")?)?,
+                json!({"message":expected})
+            );
+            Ok(())
+        };
+        finish(old, "prior")?;
+        finish(invoke()?, "current")?;
+        run(&["stop"])?;
+        wait(&mut replacement.0, Duration::from_secs(30), "shutdown")
     }
 }

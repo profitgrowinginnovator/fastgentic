@@ -115,3 +115,17 @@ required text and integer fields and schema version from that capability. Only
 its named statements are installed. The template declares which entry points
 are public. The project database and signing key remain private. Changing the
 starter rows does not overwrite an existing project or migrate existing data.
+
+### Resume a timer after editing a flow
+
+In a local watched project, `fastgentic resume EXECUTION` checks the
+execution's current revision. If it is waiting, the local store checks for
+due timers using the host clock. This can mark other due timers in the same
+project runnable. Only the selected execution advances. A pending human
+decision still requires the authorized decision. Do not submit a second
+invocation to recover an existing execution.
+
+After a restart, use the same project directory, original signed artifact
+and watch command. Keep the retained versions under `.fastgentic` so older
+executions can continue on their original definition. An externally managed
+deployment remains responsible for its own wake policy.

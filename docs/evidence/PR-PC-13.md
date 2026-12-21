@@ -91,3 +91,31 @@ distinct from an execution waiting on an external signal.
 `cargo test --locked -p fastgentic --bin fastgentic operations::seed` passed
 both tests, including an unrelated stock fixture, missing dependencies,
 foreign keys, invalid row types and atomic project publication.
+
+## Waiting work after abrupt shutdown
+
+On the same Mac, a second private installer packaged the locally rebuilt
+CLI, including its resident host, with the previously qualified external
+compiler and standalone host. This does not qualify new external engine pins.
+
+| Item | SHA-256 |
+| --- | --- |
+| Installer | `4ef31eff5c15eb2caba21e91ada34b35d849d95d00c6eb23dc71bd597b2b26f7` |
+| Payload | `bb0921631430b5fe694d004b100839b29f9711c63afcf56d98376685ed9f50e9` |
+| CLI | `34d9b6cd745d91314fc1ac6b73fe9f9c5ece9dbedb5a26286399e3667e344f1c` |
+| Waiting application | `ce729f1de320c24854fd0fc14a23808ec4012f3b0f1344c3f531cd42ea3d7cb3` |
+| New application | `d2a5f90a2ca79b378e58ed52f9ecd98b8cf6823147f3d786644eabba1b54c301` |
+
+The first probe assumed one resume would finish the work. The timer advanced
+to runnable at revision 5. Continuing the same execution produced "prior"
+at revision 7. The replacement request returned "current". The regression
+now follows bounded runnable steps and verifies the execution ID.
+
+```sh
+FASTGENTIC_TEST_INSTALLER="$INSTALLER" cargo test --locked -p fastgentic-distribution waiting_execution_survives_upgrade_and_crash -- --ignored --nocapture
+```
+
+The independent fresh project passed in 44.18 seconds with an empty PATH.
+It checked the wait before the deadline, approved a JSON-only edit, forcibly
+stopped its service, restarted from the retained registry and verified both
+outputs. The crash occurred at a durable wait, outside a provider call.

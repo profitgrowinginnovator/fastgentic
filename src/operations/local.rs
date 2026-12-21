@@ -530,14 +530,31 @@ pub(super) async fn serve(
                     host(lib, &dep, actor, route, Some((contract, input)), &dir).await
                 }
                 "resume" if live.is_some() => {
-                    let op = fastgentic_host::HostOperation::Resume {
-                        execution: string(&req, "execution")?.to_owned(),
-                        expected_revision: None,
+                    use fastgentic_host::HostOperation;
+                    let host = &live.as_ref().ok_or("missing resident host")?.host;
+                    let execution = string(&req, "execution")?.to_owned();
+                    let status = || HostOperation::Status {
+                        execution: execution.clone(),
                     };
+                    let mut current = resident(host, actor, status()).await?;
+                    if current["status"] == "waiting" && fixture.is_none() {
+                        host.wake_due_timers().await?;
+                        current = resident(host, actor, status()).await?;
+                    }
+                    if current["status"] != "runnable" && current["status"] != "running" {
+                        return Ok(current);
+                    }
                     resident(
-                        &live.as_ref().ok_or("missing resident host")?.host,
+                        host,
                         actor,
-                        op,
+                        HostOperation::Resume {
+                            execution,
+                            expected_revision: Some(
+                                current["revision"]
+                                    .as_u64()
+                                    .ok_or("missing execution revision")?,
+                            ),
+                        },
                     )
                     .await
                 }
