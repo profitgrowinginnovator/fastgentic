@@ -1,0 +1,29 @@
+{
+  "batch_ms": 809137,
+  "case": "sale",
+  "evidence": {
+    "effects": [
+      "96f894f5fde94c484047c9a88701405c064b69056224d8e54581a6d9974fad13",
+      "bab00b06f3af69d8c2883c118692d41ea5c820e316d138b3936de71df7fdb356",
+      "899b70cc4e1b8c1d50171d963edf2432651c257a4a46053b95262fecebb61a0b",
+      "14df0e0db5693ab31c63d86dc0adaf259e8259ef3099d34960cb24caeaff2ae1"
+    ],
+    "event_sha256": "cfa1661595eb055f2f090e20490d30d7a113a3bdad389a18a0e3f691846a4098",
+    "execution_sha256": "fa8c7eb26c698c0d89506d6c0b11e4dbe0af067b7c85fba6a1619d9c1da186d4",
+    "policy_sha256": "e64abdcef5bd93c66f2538c452ff5285e801b05c6ddf4601bbe20a948bcc5510",
+    "revision": 13
+  },
+  "failure": "outcome mismatch",
+  "mode": "signed-local",
+  "observed": {
+    "amount_minor": 62500000,
+    "app": "412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535",
+    "approved": true,
+    "events": 1,
+    "receipts": 4,
+    "released": true,
+    "reviewers": 2
+  },
+  "passed": false,
+  "repetition": 1
+}

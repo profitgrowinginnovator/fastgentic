@@ -1,0 +1,16 @@
+{
+  "case": "judgment",
+  "mode": "local-inference",
+  "observation": {
+    "answer_tokens": {
+      "input": 67,
+      "output": 4
+    },
+    "driver_sha256": "3a2ef5436f944cf09f5c670507ad7f190ef9b9a4061c75aca0346c85d0eab053",
+    "model_agreed": false,
+    "passed": true,
+    "test": "signed_tools::signed_local_judgments"
+  },
+  "passed": true,
+  "repetition": 1
+}

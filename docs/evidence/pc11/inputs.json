@@ -1,0 +1,77 @@
+{
+  "revision": "0ff968e6f2e6e313ea13835bc838c567282fa2a736788640069c0cd67b55e28b",
+  "artifacts": {
+    "discount/application.lock.json": {
+      "sha256": "2ab86a60458dbb3c946f7e4154a16cbd189cc23693c34ba03ba8bf3e06648bc9",
+      "bytes": 820
+    },
+    "discount/application.resources.json": {
+      "sha256": "ecc57e67684176568e0bb1643a9bf2ea5cdb730da6e053b95322223cef2d0fc4",
+      "bytes": 930
+    },
+    "discount/application.wasm": {
+      "sha256": "c90ad3b8d442a8f9cfca41adfa048213b18499bb1f4d5214aa7325b682db3801",
+      "bytes": 1511163
+    },
+    "discount/definition.json": {
+      "sha256": "84874c6878065a310657338f68f25ad73e5fb589ff44bbe8d7f5e2ae2fde3fb3",
+      "bytes": 2282
+    },
+    "discount/runtime0.wasm": {
+      "sha256": "cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3",
+      "bytes": 1503265
+    },
+    "events": {
+      "sha256": "3f8aa6ccf37c7d14dddcb08ccc0eda270cde791e8717649bc84177061c1b6089",
+      "bytes": 119455808
+    },
+    "human": {
+      "sha256": "8075ab2d2b1b33e50fb275eb6eda4b0e0ca1e2dc5cc21a3a35a36489e6f8befb",
+      "bytes": 9581840
+    },
+    "policy": {
+      "sha256": "73493f279cf6994d7198dcdfa2cd1621660d01596cbdd2de333b691061666583",
+      "bytes": 4397344
+    },
+    "runner": {
+      "sha256": "7e67249575ce8442e6e3cb2749dc68b1384d7b8396bb2fd1eb49166085dbb074",
+      "bytes": 22901024
+    },
+    "sale/application.lock.json": {
+      "sha256": "3251f2b29880065144174a3d26927f85c0c2bd9fd6d3310fd1798f60b6a2b638",
+      "bytes": 820
+    },
+    "sale/application.resources.json": {
+      "sha256": "121e47e4592caddc89846fe0b36196d1be7eee5cf178d8b1faffb6dab36e8d99",
+      "bytes": 930
+    },
+    "sale/application.wasm": {
+      "sha256": "412e7d75a54b6b8066178b4e871abf10c674dbfca64ca92427cf245c4dbc6535",
+      "bytes": 1511115
+    },
+    "sale/definition.json": {
+      "sha256": "3cb04e2bebfb286497656d4411da5f79165bf6cd7fc4efcfd0249f22a79316bd",
+      "bytes": 2258
+    },
+    "sale/runtime0.wasm": {
+      "sha256": "cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3",
+      "bytes": 1503265
+    },
+    "signed": {
+      "sha256": "3a2ef5436f944cf09f5c670507ad7f190ef9b9a4061c75aca0346c85d0eab053",
+      "bytes": 92056480
+    },
+    "sqlite": {
+      "sha256": "88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14",
+      "bytes": 4376301
+    },
+    "timeout": {
+      "sha256": "5086fa61c880ca9443c0369f19c4a646523fe6f2c72fb6f0b9fa0cec60f23716",
+      "bytes": 50086304
+    },
+    "work": {
+      "sha256": "4130596f245151742d1ff9e020aac00d2209d3b07b9e8357c49a24852dcf0d21",
+      "bytes": 112058512
+    }
+  }
+}

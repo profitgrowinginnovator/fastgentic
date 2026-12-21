@@ -1,0 +1,13 @@
+{
+  "case": "retrieval",
+  "mode": "protocol-fixtures",
+  "observation": {
+    "citation_checks": 4,
+    "driver_sha256": "3a2ef5436f944cf09f5c670507ad7f190ef9b9a4061c75aca0346c85d0eab053",
+    "passed": true,
+    "recall_at_2": 1,
+    "test": "signed_rag::signed_rag_uses_real_rig_vectors_and_explicit_authorized_reindex"
+  },
+  "passed": true,
+  "repetition": 2
+}

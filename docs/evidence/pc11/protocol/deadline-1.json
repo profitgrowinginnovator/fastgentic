@@ -1,0 +1,11 @@
+{
+  "case": "deadline",
+  "mode": "protocol-fixtures",
+  "observation": {
+    "driver_sha256": "5086fa61c880ca9443c0369f19c4a646523fe6f2c72fb6f0b9fa0cec60f23716",
+    "passed": true,
+    "test": "asynchronous_profile_lookup_shares_the_credential_and_inference_deadline"
+  },
+  "passed": true,
+  "repetition": 1
+}

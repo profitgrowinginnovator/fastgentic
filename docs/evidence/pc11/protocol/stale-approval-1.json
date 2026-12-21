@@ -1,0 +1,11 @@
+{
+  "case": "stale-approval",
+  "mode": "protocol-fixtures",
+  "observation": {
+    "driver_sha256": "8075ab2d2b1b33e50fb275eb6eda4b0e0ca1e2dc5cc21a3a35a36489e6f8befb",
+    "passed": true,
+    "test": "work::tests::change_invalidates_prior_vote_and_cancellation_closes_once"
+  },
+  "passed": true,
+  "repetition": 1
+}
