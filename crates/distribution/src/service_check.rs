@@ -77,7 +77,7 @@ fn cli(asset: &Path, root: &Path, cwd: &Path, args: &[&std::ffi::OsStr]) -> Resu
     Ok(serde_json::from_reader(output.take(8 << 20))?)
 }
 
-pub(super) fn check(asset: &Path) -> Result<()> {
+pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
     let asset = asset.canonicalize()?;
     let temp = tempfile::Builder::new().prefix("fg-installed-").tempdir()?;
     let root = temp.path();
@@ -117,12 +117,12 @@ pub(super) fn check(asset: &Path) -> Result<()> {
         return Err("packaged JSON round trip changed the signed component".into());
     }
     let ready_path = root.join("server.stdout");
-    let mut server = OwnedChild(
-        command(&asset, root, &project)
-            .args(["run", "application.wasm", "--profile", "local"])
-            .stdout(fs::File::create(&ready_path)?)
-            .spawn()?,
-    );
+    let mut service = command(&asset, root, &project);
+    service.args(["run", "application.wasm", "--profile", "local"]);
+    if watch {
+        service.args(["--watch", "application.json"]);
+    }
+    let mut server = OwnedChild(service.stdout(fs::File::create(&ready_path)?).spawn()?);
     let started = Instant::now();
     loop {
         let bytes = fs::read(&ready_path)?;
@@ -147,24 +147,58 @@ pub(super) fn check(asset: &Path) -> Result<()> {
         }
         thread::sleep(Duration::from_millis(50));
     }
-    let result = cli(
-        &asset,
-        root,
-        &project,
-        &[
-            "invoke".as_ref(),
-            "hello.echo".as_ref(),
-            "--input".as_ref(),
-            "input.json".as_ref(),
-        ],
-    )?;
-    let output: Value = serde_json::from_str(
-        result["output_json"]
-            .as_str()
-            .ok_or("signed local invocation omitted output_json")?,
-    )?;
-    if result["status"] != "completed" || output != json!({"message":"hello"}) {
+    let invoke = || -> Result<Value> {
+        let result = run(&["invoke", "hello.echo", "--input", "input.json"])?;
+        if result["status"] != "completed" {
+            return Err("signed local invocation did not complete".into());
+        }
+        Ok(serde_json::from_str(
+            result["output_json"]
+                .as_str()
+                .ok_or("missing invocation output")?,
+        )?)
+    };
+    let output = invoke()?;
+    if output != json!({"message":"hello"}) {
         return Err("signed local invocation returned an unexpected receipt".into());
+    }
+    if watch {
+        let status = || run(&["status", "--target", "local"]);
+        let path = project.join("application.json");
+        let mut app = read(&path)?;
+        app["capabilities"]["echo"]["config"]["outputs"] = json!({"reply":"message"});
+        app["tests"]["echo"]["expected"] = json!({"reply":"hello"});
+        write(&path, &app)?;
+        let start = Instant::now();
+        let updated = loop {
+            let snapshot = status()?;
+            if snapshot["revision"] == 2 {
+                break snapshot;
+            }
+            if start.elapsed() > Duration::from_secs(240) {
+                return Err("watched JSON edit was not approved".into());
+            }
+            thread::sleep(Duration::from_secs(1));
+        };
+        if updated["approved"] == digest || invoke()? != json!({"reply":"hello"}) {
+            return Err("edited application did not change the live result".into());
+        }
+        fs::write(path, b"{")?;
+        thread::sleep(Duration::from_secs(2));
+        if status()? != updated || invoke()? != json!({"reply":"hello"}) {
+            return Err("invalid source displaced the approved version".into());
+        }
+        let rollback = run(&[
+            "rollback",
+            "--target",
+            "local",
+            "--revision",
+            &digest,
+            "--yes",
+        ])?;
+        if rollback["revision"] != 3 || status()?["approved"] != digest || invoke()? != output {
+            return Err("rollback failed to restore the original application".into());
+        }
     }
     if run(&["stop"])?["stopped"] != true {
         return Err("local service did not acknowledge shutdown".into());
@@ -175,7 +209,7 @@ pub(super) fn check(asset: &Path) -> Result<()> {
     }
     println!(
         "{}",
-        json!({"component_sha256":digest,"stopped":true,"stage":"packaged-service","passed":true,"empty_path":true,
+        json!({"watch":watch,"component_sha256":digest,"stopped":true,"stage":"packaged-service","passed":true,"empty_path":true,
             "capability":"hello.echo","output":output})
     );
     Ok(())

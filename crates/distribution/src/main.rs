@@ -214,6 +214,9 @@ enum Action {
     /// Qualify the installed local service without any tools on PATH.
     CheckService {
         asset: PathBuf,
+        /// Also qualify a live JSON change and rollback on the resident host.
+        #[arg(long)]
+        watch: bool,
     },
     /// Freeze rebuilt SDK fixture digests before running acceptance.
     SdkCandidate {
@@ -460,7 +463,7 @@ fn main() -> Result<()> {
             supported_version(&version)?;
             signing::sign(&directory, &version)
         }
-        Action::CheckService { asset } => service_check::check(&asset),
+        Action::CheckService { asset, watch } => service_check::check(&asset, watch),
         Action::SdkCandidate { manifest } => sdk::candidate(&manifest),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {

@@ -356,6 +356,15 @@ pub(super) async fn activate_applications(
     candidate: &Path,
     expected_revision: u64,
 ) -> Result<Value> {
+    activate_if(deployment, candidate, expected_revision, || true).await
+}
+
+pub(super) async fn activate_if(
+    deployment: &Path,
+    candidate: &Path,
+    expected_revision: u64,
+    unchanged: impl FnOnce() -> bool,
+) -> Result<Value> {
     let config = read(deployment)?;
     let relative = Path::new(string(&config, "application_registry")?);
     if relative.as_os_str().is_empty()
@@ -396,6 +405,9 @@ pub(super) async fn activate_applications(
         .set_permissions(fs::metadata(directory.join("active.json"))?.permissions())?;
     approval.write_all(&bytes)?;
     approval.as_file().sync_all()?;
+    if !unchanged() {
+        return Err("source changed during admission".into());
+    }
     approval.persist_noclobber(approvals.join(format!("{revision:020}.json")))?;
     #[cfg(unix)]
     {

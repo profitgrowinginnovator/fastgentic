@@ -112,6 +112,9 @@ enum Action {
     /// Start local service. Example: fastgentic run application.wasm --profile local
     Run {
         artifact: PathBuf,
+        /// Watch a local JSON entry file and approve compatible signed edits.
+        #[arg(long, conflicts_with_all = ["deployment", "identity"])]
+        watch: Option<PathBuf>,
         #[arg(long, default_value = "local")]
         profile: String,
         #[arg(long)]
@@ -327,18 +330,18 @@ struct Cloud {
     service: Option<String>,
 }
 type Failure = Box<dyn Error>;
-async fn definition(
+struct VerifiedComponent {
+    bytes: Vec<u8>,
+    release: Vec<u8>,
+    roots: fastgentic_kernel::artifact::TrustRoots,
+    manifest: Manifest,
+}
+
+fn verify_component(
     path: &Path,
     root_path: &Path,
     release_file: Option<&Path>,
-) -> Result<
-    (
-        Vec<u8>,
-        Manifest,
-        fastgentic_kernel::resources::InstanceCounts,
-    ),
-    Failure,
-> {
+) -> Result<VerifiedComponent, Failure> {
     if fs::metadata(path)?.len() > 32 << 20 {
         return Err("component exceeds 32 MiB".into());
     }
@@ -367,6 +370,31 @@ async fn definition(
         .duration_since(std::time::UNIX_EPOCH)?
         .as_millis() as u64;
     let m = fastgentic_kernel::artifact::verify(&bytes, &release, &roots, now)?;
+    Ok(VerifiedComponent {
+        bytes,
+        release,
+        roots,
+        manifest: m,
+    })
+}
+async fn definition(
+    path: &Path,
+    root_path: &Path,
+    release_file: Option<&Path>,
+) -> Result<
+    (
+        Vec<u8>,
+        Manifest,
+        fastgentic_kernel::resources::InstanceCounts,
+    ),
+    Failure,
+> {
+    let VerifiedComponent {
+        bytes,
+        release,
+        roots,
+        manifest: m,
+    } = verify_component(path, root_path, release_file)?;
     let k = Kernel::new(roots, Limits::default())?;
     let route = m.capability.clone();
     let counts = fastgentic_kernel::resources::instance_counts(&bytes, &Default::default())?;

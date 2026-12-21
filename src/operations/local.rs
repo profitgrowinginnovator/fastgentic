@@ -1,3 +1,4 @@
+mod watch;
 use super::*;
 use std::collections::BTreeMap;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
@@ -29,6 +30,17 @@ pub(super) async fn deployment(
     state: &Path,
     folder: &Path,
 ) -> Result<PathBuf> {
+    prepare_deployment(lib, cfg, artifact, state, folder, false).await
+}
+
+async fn prepare_deployment(
+    lib: &Path,
+    cfg: &Value,
+    artifact: &Path,
+    state: &Path,
+    folder: &Path,
+    resident: bool,
+) -> Result<PathBuf> {
     private_dir(state)?;
     let state = state.canonicalize()?;
     let infra = PathBuf::from(string(cfg, "infrastructure")?);
@@ -44,7 +56,14 @@ pub(super) async fn deployment(
     }
     let infra = infra.canonicalize()?;
     for component in [artifact, &infra] {
-        crate::definition(component, Path::new(".fastgentic/trust.json"), None).await?;
+        let trust = Path::new(".fastgentic/trust.json");
+        if resident {
+            // Verify the detached release here. ResidentHost verifies every route
+            // and compiles once before the socket can accept a request.
+            crate::verify_component(component, trust, None)?;
+        } else {
+            crate::definition(component, trust, None).await?;
+        }
     }
     let bindings = read(artifact.with_extension("routes.json"))?;
     let mut routes = serde_json::Map::new();
@@ -125,6 +144,16 @@ async fn host(
         c.arg("resume").arg(dep).arg(actor).arg(route);
     }
     let v: Value = serde_json::from_slice(&command(lib, c).await?)?;
+    result(v)
+}
+async fn resident(
+    host: &fastgentic_host::ResidentHost,
+    actor: &str,
+    op: fastgentic_host::HostOperation,
+) -> Result<Value> {
+    result(serde_json::from_slice(&host.dispatch(actor, op).await?)?)
+}
+fn result(v: Value) -> Result<Value> {
     if matches!(v["status"].as_str(), Some("failed" | "cancelled")) {
         return Err(format!("execution {}: {}", v["status"], v["failure"]).into());
     }
@@ -315,8 +344,8 @@ pub(super) async fn serve(
     config: &Value,
     artifact: &Path,
     profile: &str,
-    fixture: Option<&Path>,
-    actor: Option<&str>,
+    (fixture, actor): (Option<&Path>, Option<&str>),
+    watch: Option<&Path>,
     quiet: bool,
 ) -> Result<()> {
     if profile != "local" {
@@ -325,14 +354,31 @@ pub(super) async fn serve(
     let _lock = exclusive()?;
     let artifact = artifact.canonicalize()?;
     let tmp = tempfile::tempdir()?;
-    let dir = tmp.path().canonicalize()?;
+    let dir = if watch.is_some() {
+        if !config["signing"].is_null() {
+            return Err("watch requires the private development key".into());
+        }
+        let root = Path::new(SITE).join("runtime");
+        private_dir(&root)?;
+        root.canonicalize()?
+    } else {
+        tmp.path().canonicalize()?
+    };
     let (dep, actor) = match fixture {
         Some(p) => (
             p.canonicalize()?,
             actor.ok_or("select a configured identity")?,
         ),
         None => (
-            deployment(lib, config, &artifact, Path::new(".fastgentic/state"), &dir).await?,
+            prepare_deployment(
+                lib,
+                config,
+                &artifact,
+                Path::new(".fastgentic/state"),
+                &dir,
+                watch.is_some(),
+            )
+            .await?,
             "caller",
         ),
     };
@@ -366,6 +412,10 @@ pub(super) async fn serve(
             (cap, contract(base, &cfg["routes"][cap], &artifact)?),
         );
     }
+    let live = match watch {
+        Some(source) => Some(watch::Watch::open(&dep, &artifact, source).await?),
+        None => None,
+    };
     let path = endpoint()?;
     if path.try_exists()? {
         fs::remove_file(&path)?;
@@ -410,8 +460,16 @@ pub(super) async fn serve(
         let _ = tokio::signal::ctrl_c().await;
     };
     tokio::pin!(stopping);
+    let watching = async {
+        if let Some(live) = &live {
+            live.listen(lib, config).await;
+        }
+        std::future::pending::<()>().await
+    };
+    tokio::pin!(watching);
     loop {
-        let (mut s, _) = tokio::select! {_= &mut stopping=>break,v=listener.accept()=>v?};
+        let (mut s, _) =
+            tokio::select! {_= &mut stopping=>break,_=&mut watching=>break,v=listener.accept()=>v?};
         let mut shutdown = false;
         let reply: Result<Value> = async {
             #[cfg(windows)]
@@ -438,13 +496,50 @@ pub(super) async fn serve(
                     shutdown = true;
                     Ok(json!({"stopped":true}))
                 }
+                "status" => live.as_ref().ok_or("start run with --watch")?.status(),
+                "rollback" => {
+                    live.as_ref()
+                        .ok_or("start run with --watch")?
+                        .rollback(
+                            string(&req, "target")?,
+                            req["dry_run"]
+                                .as_bool()
+                                .ok_or("missing dry-run selection")?,
+                        )
+                        .await
+                }
                 "invoke" => {
                     let capability = string(&req, "capability")?;
                     let (route, contract) = routes
                         .get(&capability.to_owned())
                         .ok_or("unsupported capability")?;
                     let input = req.get("input").ok_or("missing input")?;
+                    if let Some(live) = &live {
+                        let input = serde_json::to_vec(input)?;
+                        if input.len() > 65_536 {
+                            return Err("input exceeds limit".into());
+                        }
+                        let op = fastgentic_host::HostOperation::Run {
+                            route: route.to_string(),
+                            contract: contract.clone(),
+                            input,
+                            idempotency_key: None,
+                        };
+                        return resident(&live.host, actor, op).await;
+                    }
                     host(lib, &dep, actor, route, Some((contract, input)), &dir).await
+                }
+                "resume" if live.is_some() => {
+                    let op = fastgentic_host::HostOperation::Resume {
+                        execution: string(&req, "execution")?.to_owned(),
+                        expected_revision: None,
+                    };
+                    resident(
+                        &live.as_ref().ok_or("missing resident host")?.host,
+                        actor,
+                        op,
+                    )
+                    .await
                 }
                 "resume" => host(lib, &dep, actor, string(&req, "execution")?, None, &dir).await,
                 _ => Err("unsupported invocation".into()),

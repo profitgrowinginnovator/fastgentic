@@ -550,6 +550,14 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         yes,
     } = &cli.command
     {
+        if cloud.target == "local" {
+            if *dry_run == *yes {
+                return Err("choose --dry-run or --yes".into());
+            }
+            return Ok(Some(
+                local::client(json!({"op":"rollback","target":revision,"dry_run":dry_run})).await?,
+            ));
+        }
         let config = if Path::new("fastgentic.json").try_exists()? {
             read("fastgentic.json")?
         } else {
@@ -558,6 +566,11 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         return Ok(Some(
             cloud::rollback(cloud, &config["gcp"], revision, *dry_run, *yes).await?,
         ));
+    }
+    if let Action::Status { cloud } = &cli.command
+        && cloud.target == "local"
+    {
+        return Ok(Some(local::client(json!({"op":"status"})).await?));
     }
     if let Action::Status { cloud } | Action::Logs { cloud } = &cli.command {
         let config = if Path::new("fastgentic.json").try_exists()? {
@@ -699,6 +712,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         }
         Action::Run {
             artifact,
+            watch,
             profile,
             deployment,
             identity,
@@ -708,8 +722,8 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 &config,
                 artifact,
                 profile,
-                deployment.as_deref(),
-                identity.as_deref(),
+                (deployment.as_deref(), identity.as_deref()),
+                watch.as_deref(),
                 cli.quiet,
             )
             .await?;

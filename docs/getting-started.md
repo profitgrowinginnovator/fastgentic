@@ -37,6 +37,29 @@ Keep the source files and lock together. Validation writes a new file and refuse
 
 Export recovers canonical JSON with resolved dependency pins. It cannot restore original formatting or source file boundaries. To check the round trip independently, build `exported.json` to a different output and compare the two WASM digests. The original source lock will reject a renamed or reformatted source.
 
+### Try a live edit and rollback
+
+After stopping the first service, keep the original WASM, release and route files unchanged. Start the development watcher from that signed baseline.
+
+```sh
+fastgentic run application.wasm --watch application.json
+```
+
+In the other terminal run `fastgentic status --target local` and save the approved digest. In the flow’s `outputs` change `{"message":"message"}` to `{"reply":"message"}`. Save the file and wait for the next approved revision. Run the same invoke command. The reply now contains `reply`. Update the declared test expectation before running the test suite again.
+
+To restore the original flow, replace `DIGEST` below with its 64-character digest.
+
+```sh
+fastgentic rollback --target local --revision DIGEST --dry-run
+fastgentic rollback --target local --revision DIGEST --yes
+fastgentic invoke hello.echo --input input.json
+fastgentic stop
+```
+
+Watch uses the development key. Only enable it for trusted sources. It monitors the entry file and its local JSON includes while running. It stages edits separately and checks the registry revision and source before approval. A syntax error leaves the current revision available. The resident host checks for new approvals on dispatch. Status reports the latest approval. Confirm the business result by invoking the flow.
+
+Rollback creates a new approval for a retained digest. It preserves the database, later versions and source files. Restart with the same baseline and watch command to use the last approval. Changes made while stopped need a fresh save with a content change after startup. An ordinary run without watch uses the explicitly named artifact. Changing routes, expanding permissions or migrating stored data needs a reviewed deployment. The host retains up to 16 versions per route and bounds the approval history. Keep the project state private and back it up before replacing a baseline.
+
 ## Offline archive installation
 
 For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. The native local CLI uses the packaged compiler, host and composition tools. The Unix service requires a filesystem that supports Unix sockets. The hello workflow can run offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
