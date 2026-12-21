@@ -75,3 +75,7 @@ done
 The [deliberately incorrect plan](pc11/wrong.json) expected 62,499,999 pence. The [signed failure run](pc11/wrong/report.json) exited 1 and failed both sale trials while both discount trials passed. The [first failed trial](pc11/wrong/sale-1.json) links the observed amount to the execution, policy, event and four effect hashes. This changed expectation is deliberately incomparable with the control dataset. The separate fixture comparison changes the observation while leaving the plan constant.
 
 Verify the [manifest](pc11/SHA256SUMS) from the checkout root with `shasum -a 256 -c docs/evidence/pc11/SHA256SUMS`. Reports are local evidence for the two applications and named probes. Later migrations still need scenario-specific plans, exact durable evidence and their own acceptance.
+
+## Independent acceptance
+
+On 21 December 2026 the independent reviewer accepted `ee0678d7988f3dcbd071d9f65bfdd9911a7667572ebf8b3d8b24402cc3054218` after verifying all 55 checksums, matching eight signed traces against the durable databases, running all four PID audits and checking success and failure comparisons. Review corrected the protocol median. No findings remain. This satisfies the evaluation dependency for PC-15 through PC-18. Each still needs its other prerequisites and owner approval.

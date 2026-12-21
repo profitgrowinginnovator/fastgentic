@@ -155,7 +155,10 @@
     {
       "id": "PC-11",
       "title": "Rig evaluations and cross-platform conformance",
-      "brief": "PRs/PC-11-evaluation.md",
+      "brief": "done/PC-11-evaluation.md",
+      "status": "accepted",
+      "reviewed_head": "ee0678d7988f3dcbd071d9f65bfdd9911a7667572ebf8b3d8b24402cc3054218",
+      "accepted_on": "2026-12-21",
       "depends_on": [
         "PC-08",
         "PC-09",
