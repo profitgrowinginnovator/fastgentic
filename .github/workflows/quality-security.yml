@@ -11,44 +11,15 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  # Compare metadata only. Never download or execute PR artifacts on main.
   previous:
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
     permissions:
       contents: read
       actions: read
       pull-requests: read
-    outputs:
-      tested: ${{ steps.lookup.outputs.tested }}
-    steps:
-      - id: lookup
-        name: Check the exact merged tree against a successful PR
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repo="repos/$GITHUB_REPOSITORY"
-          commit=$(gh api "$repo/git/commits/$GITHUB_SHA")
-          tree=$(jq -er '.tree.sha' <<< "$commit")
-          head=$(jq -er 'select(.parents | length == 2) | .parents[1].sha' <<< "$commit") || exit 0
-          [[ "$tree" =~ ^[0-9a-f]{40,64}$ && "$head" =~ ^[0-9a-f]{40,64}$ ]]
-          gh api "$repo/commits/$GITHUB_SHA/pulls" |
-            jq -e --arg head "$head" 'any(.[]; .merged_at != null and .base.ref == "main" and
-              .merge_commit_sha == env.GITHUB_SHA and .head.sha == $head and
-              .head.repo.full_name == env.GITHUB_REPOSITORY)' >/dev/null || exit 0
-          run=$(gh api "$repo/actions/workflows/quality-security.yml/runs?event=pull_request&head_sha=$head&status=success" |
-            jq -er --arg head "$head" 'first(.workflow_runs[] | select(.head_sha == $head and
-              .head_repository.id == .repository.id and .event == "pull_request" and .conclusion == "success") | .id)') || exit 0
-          [[ "$run" =~ ^[0-9]+$ ]]
-          gh api "$repo/actions/runs/$run/jobs?filter=latest" |
-            jq -e 'any(.jobs[]; .name == "Rust and CLI quality" and .conclusion == "success")' >/dev/null || exit 0
-          gh api "$repo/actions/runs/$run/artifacts" |
-            jq -e --arg name "rust-quality-$tree" 'any(.artifacts[]; .name == $name and .expired == false)' >/dev/null || exit 0
-          echo "Rust and CLI quality passed for tree $tree in PR run $run." >> "$GITHUB_STEP_SUMMARY"
-          echo 'tested=true' >> "$GITHUB_OUTPUT"
+    uses: ./.github/workflows/verified-tree.yml
+    with:
+      suite: quality-security
   quality:
     needs: previous
     if: ${{ !cancelled() && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}

@@ -41,11 +41,18 @@ development branch with an unpublished version.
 
 Release pushes to main qualify all six installers using the current run's
 ingress artifact. PR binaries never enter publication. Security still runs
-on main. Rust and CLI tests can be skipped on main only for a two-parent
-merge of a same-repository PR with successful checks and a matching Git
-tree recorded by that PR's quality workflow. Only artifact metadata is
-read. A changed tree, missing or expired marker (seven days), unavailable
-API, squash or direct push runs the tests again. Scheduled checks still run.
+on main. Rust and CLI quality, public CLI acceptance and native model SDK
+can reuse results independently. Each requires a two-parent merge of a
+same-repository PR, its latest PR run within 24 hours, every expected job
+successful and a matching Git tree recorded by that workflow. The model
+suite includes all six native targets and the worker protocols. Only
+metadata is read. The seven-day marker retention supports inspection.
+
+A changed tree, missing or expired marker, stale result, unavailable API,
+squash or direct push runs the affected tests again. Scheduled and manual
+checks still run. Public CLI acceptance normally runs first on main because
+its PR trigger covers workflow changes. Security audits use current data,
+and GitHub maintains CodeQL results separately for the default branch.
 
 ## Retrying a release check
 

@@ -1,0 +1,64 @@
+name: Verify merged PR checks
+on:
+  workflow_call:
+    inputs:
+      suite:
+        required: true
+        type: string
+    outputs:
+      tested:
+        value: ${{ jobs.previous.outputs.tested }}
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+jobs:
+  # Compare metadata only. Never download or execute PR artifacts on main.
+  previous:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      tested: ${{ steps.lookup.outputs.tested }}
+    steps:
+      - id: lookup
+        name: Check the exact merged tree against a successful PR
+        continue-on-error: true
+        env:
+          SUITE: ${{ inputs.suite }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "$SUITE" in
+            quality-security) prefix=rust-quality; jobs='["Rust and CLI quality"]' ;;
+            public-cli) prefix=public-cli; jobs='["quickstart"]' ;;
+            model-sdk)
+              prefix=model-sdk
+              jobs='["Rig worker candidate protocols","Model SDK (ubuntu-24.04)","Model SDK (ubuntu-24.04-arm)","Model SDK (macos-15)","Model SDK (macos-15-intel)","Model SDK (windows-2025)","Model SDK (windows-11-arm)"]'
+              ;;
+            *) exit 1 ;;
+          esac
+          repo="repos/$GITHUB_REPOSITORY"
+          commit=$(gh api "$repo/git/commits/$GITHUB_SHA")
+          tree=$(jq -er '.tree.sha' <<< "$commit")
+          head=$(jq -er 'select(.parents | length == 2) | .parents[1].sha' <<< "$commit") || exit 0
+          [[ "$tree" =~ ^[0-9a-f]{40,64}$ && "$head" =~ ^[0-9a-f]{40,64}$ ]]
+          gh api "$repo/commits/$GITHUB_SHA/pulls" |
+            jq -e --arg head "$head" 'any(.[]; .merged_at != null and .base.ref == "main" and
+              .merge_commit_sha == env.GITHUB_SHA and .head.sha == $head and
+              .head.repo.full_name == env.GITHUB_REPOSITORY)' >/dev/null || exit 0
+          run=$(gh api "$repo/actions/workflows/$SUITE.yml/runs?event=pull_request&head_sha=$head" |
+            jq -er --arg head "$head" 'first(.workflow_runs[] | select(.head_sha == $head and .event == "pull_request")) |
+              select((.created_at | fromdateiso8601) >= (now - 86400) and
+              .head_repository.id == .repository.id and .conclusion == "success") | .id') || exit 0
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh api "$repo/actions/runs/$run/jobs?filter=latest" |
+            jq -e --argjson required "$jobs" '($required - [.jobs[] | select(.conclusion == "success") | .name]) == []' >/dev/null || exit 0
+          gh api "$repo/actions/runs/$run/artifacts" |
+            jq -e --arg name "$prefix-$tree" 'any(.artifacts[]; .name == $name and .expired == false)' >/dev/null || exit 0
+          echo "$SUITE passed for tree $tree in PR run $run." >> "$GITHUB_STEP_SUMMARY"
+          echo 'tested=true' >> "$GITHUB_OUTPUT"
