@@ -128,6 +128,20 @@ fn identity_hint(headers: &hyper::HeaderMap) -> Result<Option<String>> {
 
 impl Service {
     async fn prepare(root: PathBuf) -> Result<Self> {
+        let floor = std::env::var_os("FASTGENTIC_POLICY_FLOOR").map(PathBuf::from);
+        Self::prepare_with_floor(root, floor.as_deref()).await
+    }
+
+    async fn prepare_with_floor(root: PathBuf, floor: Option<&Path>) -> Result<Self> {
+        if let Some(path) = floor
+            && (!path.is_absolute()
+                || !path.symlink_metadata()?.is_dir()
+                || path.canonicalize()?.starts_with(root.canonicalize()?))
+        {
+            return Err(
+                "policy floor requires an absolute operator directory outside the image".into(),
+            );
+        }
         let read = |n| -> Result<Value> { Ok(serde_json::from_slice(&fs::read(root.join(n))?)?) };
         let public = read("ingress.json")?;
         let inventory = public["files"]
@@ -228,7 +242,13 @@ impl Service {
             let registry = config
                 .get("application_registry")
                 .map(|_| Path::new("/run/fastgentic-applications"));
-            ResidentHost::load_governed(&deployment, registry, profile.open()?).await
+            let policy = match floor {
+                Some(directory) => profile.open_pinned(directory)?,
+                None => profile.open()?,
+            };
+            ResidentHost::load_governed(&deployment, registry, policy).await
+        } else if floor.is_some() {
+            return Err("policy floor requires an inventoried authorization profile".into());
         } else if root.join(policy_name).try_exists()? {
             return Err("untracked authorization profile".into());
         } else if config.get("application_registry").is_some() {
@@ -830,6 +850,15 @@ mod tests {
             public["files"][name] = json!(hex::encode(Sha256::digest(&data)));
             fs::write(root.join("ingress.json"), public.to_string()).unwrap();
             if name == HEALTH_REQUEST_PATH {
+                let outside = tempfile::tempdir().unwrap();
+                assert!(
+                    matches!(Service::prepare_with_floor(root.into(),Some(outside.path())).await,Err(e) if e.to_string().contains("policy floor requires an inventoried"))
+                );
+                assert!(
+                    Service::prepare_with_floor(root.into(), Some(root))
+                        .await
+                        .is_err()
+                );
                 assert!(
                     matches!(Service::prepare(root.into()).await,Err(e) if e.to_string().contains("authorization profile required"))
                 );

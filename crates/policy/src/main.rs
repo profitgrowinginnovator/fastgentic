@@ -1,4 +1,4 @@
-//! Offline policy simulation. Never dispatches a request or grants credentials.
+//! Offline policy selection and simulation. Never dispatches a business request.
 use fastgentic_policy::{Check, Profile, request_digest};
 use std::{fs::File, io::Read};
 
@@ -12,8 +12,24 @@ fn input<R: Read, T: serde::de::DeserializeOwned>(source: R, limit: u64) -> Opti
 }
 fn main() -> Result<(), &'static str> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let [op, file, directory, expected] = args.as_slice()
+        && op == "install-floor"
+    {
+        let revision = expected
+            .to_str()
+            .and_then(|s| s.parse::<u64>().ok())
+            .ok_or("invalid expected revision")?;
+        let profile: Profile = input(File::open(file).map_err(|_| "cannot open profile")?, 524288)
+            .ok_or("invalid profile")?;
+        let active=profile.install_floor(std::path::Path::new(directory),revision)
+            .map_err(|_|"policy selection failed. Check the trusted profile, storage and current revision before retrying")?;
+        println!("{}", serde_json::json!({"revision":active}));
+        return Ok(());
+    }
     let [op, file] = args.as_slice() else {
-        return Err("usage: fastgentic-policy simulate PROFILE < CHECK");
+        return Err(
+            "usage: fastgentic-policy simulate PROFILE < CHECK or fastgentic-policy install-floor PROFILE DIRECTORY EXPECTED_REVISION",
+        );
     };
     if op != "simulate" {
         return Err("unknown operation");
