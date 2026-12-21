@@ -1,3 +1,4 @@
+import { attachDeliveries } from "../../parent-delivery.mjs";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
@@ -78,13 +79,16 @@ export async function startWorkbench(entries, web, procs, additionalLinks = []) 
         if (!gone) throw Error("The owned listener process is still present");
         rmSync(tokenFile);
       }
+      const directory = join(work, app);
+      const bindings = JSON.parse(readFileSync(join(directory, "profile.json"), "utf8")).parent_deliveries;
       async function launch(port) {
         child = await procs.launch(
           "fastgentic",
           [
             "sdk",
             "serve",
-            join(work, app),
+            directory,
+            ...(bindings ? ["--parent-stdio"] : []),
             "--port",
             String(port),
             "--web-assets",
@@ -94,7 +98,7 @@ export async function startWorkbench(entries, web, procs, additionalLinks = []) 
             "--token-file",
             tokenFile,
           ],
-          { stdio: ["ignore", "pipe", "inherit"] },
+          { stdio: [bindings ? "pipe" : "ignore", "pipe", "inherit"] },
           "SIGINT",
         );
         currentExit = once(child, "exit");
@@ -135,6 +139,7 @@ export async function startWorkbench(entries, web, procs, additionalLinks = []) 
           }),
           { mode: 0o600 },
         );
+        if (bindings) attachDeliveries(directory, bindings, child);
         gateway.url = url;
         gateway.pid = child.pid;
         gateway.generation++;

@@ -30,3 +30,25 @@ that the buyer firm can list and claim the uploaded declaration and that a
 seller cannot enter the funding workspace. A rollback must restore matching
 CLI and engine artifacts together. It requires no database migration and
 would restore the earlier inbox contention.
+
+## Supervisor delivery and read-only inspection
+
+The operator can opt in to a private request pipe with `sdk serve --parent-stdio`.
+Only use it with a trusted supervising process that owns both pipes. The
+supervisor already launches the deployment and controls the profile. Never
+connect it to a browser, a shell or an untrusted stream. Each profile binding
+names one identity, one route and one contract. An incoming line selects a
+binding and supplies JSON input. It cannot override the bound identity.
+The normal authenticated workspace path applies. The supervisor still
+verifies the signed envelope before submission. No HTTP route is added.
+
+The channel handles one bounded request at a time. A repeated instruction
+uses the digest of its input. A listener accepting several messages uses a
+distinct sequence per receipt and message index. Resume only an explicitly
+runnable result at the observed revision. An unresolved enquiry is reported
+as unconfirmed and needs reconciliation before another attempt.
+
+The signed read-only inspector runs on a private SQLite backup for each
+query. It retains the original identity, component and release. The adapter
+removes the temporary directory after the query. Snapshotting adds local
+I/O and requires space for a second copy of the execution database.

@@ -176,6 +176,10 @@ WHEN NEW.case_id <> 'FG-CONV-001' BEGIN SELECT RAISE(ABORT,'unassigned case'); E
     write(join(dir, "profile.json"), {
       actor: "operator",
       workspace_deployment: "deployment.json",
+      parent_deliveries: {
+        buyer_instruction: ["buyer", "instruct_buyer", "coordinator.instruct_buyer@1"],
+        seller_instruction: ["seller", "instruct_seller", "coordinator.instruct_seller@1"],
+      },
       public: Object.fromEntries(
         routes.map((r) => ["coordinator." + r, [r, "coordinator." + r + "@1"]]),
       ),

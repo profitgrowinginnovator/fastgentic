@@ -8,6 +8,7 @@ import { createHash, verify } from "node:crypto";
 import { acknowledgement } from "../house-buying/coordinator/readiness-message.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
+import { deliveryOwner } from "../parent-delivery.mjs";
 import { services } from "../services.mjs";
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -238,6 +239,20 @@ export async function watchTransport(root, signal, options = {}) {
         attempts.set(key, attempted + 1);
         count++;
         await audit({ ...item, phase: "intent", attempt: attempted + 1 });
+        if (item.kind === "enquiry" && deliveryOwner(join(root, "seller/sellerfirm"))) {
+          // The signed listener lives in the workspace process. Keep the
+          // protocol client here so only the supervisor owns the private pipe.
+          try {
+            const { carry } = await import("./transport-worker.mjs");
+            await carry(root, item.kind, item.role, item.id);
+            done.add(key);
+            await audit({ ...item, phase: "receipt", attempt: attempted + 1 });
+          } catch {
+            await audit({ ...item, phase: "unconfirmed", attempt: attempted + 1 });
+            attempts.set(key, 3);
+          }
+          continue;
+        }
         const support = item.kind === "support";
         const script = support
           ? "../house-buying/portal/collect-review-support.mjs"

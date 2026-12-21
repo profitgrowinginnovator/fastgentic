@@ -12,7 +12,7 @@ if (
   !path ||
   !Number.isSafeInteger(revision) ||
   revision < 1 ||
-  !/^local-[0-9]+-[0-9]+$/.test(execution ?? "")
+  !/^(?:local|resident)-[0-9]+-[0-9]+$/.test(execution ?? "")
 )
   throw Error(
     "Supply PRIVATE_VISITOR OFFER_REVISION COMPLETED_FIRM_AML_EXECUTION",

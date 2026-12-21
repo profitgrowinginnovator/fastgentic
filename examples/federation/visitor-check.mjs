@@ -85,7 +85,21 @@ async function deliverEnquiries() {
   const legal = join(root, "legal/buyerlegal"),
     seller = join(root, "seller");
   const task = await waitForExecution(legal, "review");
-  const { enquiries } = approvedReviewEnquiries(legal, task);
+  const { case_id, enquiries, deadline } = approvedReviewEnquiries(legal, task);
+  if (recovery === "--resume-reviewed") {
+    // The first phase already collected a signed A2A receipt. Reconcile
+    // the matching destination records before opening a second listener.
+    const database = join(seller, "sellerfirm/sql/business.sqlite");
+    const count = query(database,
+      "SELECT count(*) AS n FROM question WHERE review_task=?", task).n;
+    if (count) {
+      if (count !== enquiries.length || !enquiries.every(({ subject, question }) =>
+        query(database, "SELECT 1 AS found FROM question WHERE case_id=? AND review_task=? AND subject=? AND question_text=? AND deadline=?",
+          case_id, task, subject, question, deadline)?.found === 1))
+        throw Error("Seller enquiries differ from the approved buyer review");
+      return;
+    }
+  }
   await Promise.all([
     run("./receive-enquiries.mjs", seller, String(1 + enquiries.length)),
     run("./buyer-enquiry.mjs", legal, task, join(seller, "buyer-peer.json")),

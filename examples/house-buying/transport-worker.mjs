@@ -1,4 +1,5 @@
 // A bounded local carrier: source helpers verify completed human operations before disclosure.
+import { deliveryOwner } from "../parent-delivery.mjs";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { rmSync } from "node:fs";
@@ -39,6 +40,11 @@ export async function carry(root, kind, role, id, extra) {
     write(input, { listen: address });
     const receive = async () => {
       for (let n = 0; n < count; n++) {
+        const owner = deliveryOwner(destination);
+        if (owner) {
+          await owner(identity, route, { listen: address }, JSON.stringify([kind, role, id, n]));
+          continue;
+        }
         const result = await native(
           join(release(), "fastgentic-host"),
           [

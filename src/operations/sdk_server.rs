@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod parent;
 mod schedules;
 use super::*;
 use bytes::Bytes;
@@ -1752,6 +1753,7 @@ pub(crate) async fn serve(
     web: Option<&Path>,
     state: Option<&Path>,
     principal_digests: Option<&Path>,
+    parent_stdio: bool,
 ) -> Result<()> {
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
@@ -1796,6 +1798,9 @@ pub(crate) async fn serve(
                 .await
                 .map_err(|_| "scheduler workspace startup timed out")?
                 .map_err(|_| "scheduler workspace initialization failed")?;
+            }
+            if parent_stdio {
+                parent::start(server.clone())?;
             }
             println!("http://{authority}");
             // Build the resident workspace independently of any one HTTP

@@ -656,6 +656,8 @@ Options:
           [env: FASTGENTIC_ENV=]
       --principal-digests <PRINCIPAL_DIGESTS>
           Operator-owned JSON object mapping additional workspace identities to bearer SHA-256 digests
+      --parent-stdio
+          Accept configured private deliveries from the trusted launcher over stdin and stdout
       --state-dir <STATE_DIR>
 
   -h, --help
