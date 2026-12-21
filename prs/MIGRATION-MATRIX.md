@@ -124,3 +124,7 @@ revocation and unchanged historic approvals through installation, restart
 and rollback. Keep supported old releases pinned. No deletion yet.
 
 PC-15 retains `scripts/invoice_eval.py` for the model probe in `scripts/probe-invoice-model.py`. Retire it when generic plans reproduce invoice extraction and embedding comparisons with the same labels and negative fixtures. PC-11 covers shared business outcomes and does not replace these measurements.
+
+### PC-12 qualification status
+
+The webchat and standalone schedule board consume the same authenticated SDK contract. Keep the embedded examples as independent packaging clients and the federation clients as interoperability fixtures. Do not retire existing receiver supervision until the candidate replays an interrupted cross-firm delivery with the original correlated receipt and bounded retries. PC-12 retains ownership of this gate and separate iOS and Android qualification. See [qualification evidence](../docs/evidence/PR-PC-12.md).

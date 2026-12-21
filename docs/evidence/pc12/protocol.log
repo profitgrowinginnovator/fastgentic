@@ -1,0 +1,5 @@
+REST completed the signed capability.
+Independent A2A client got the same result. The listener refused an unsupported protocol version.
+The AG-UI stream delivered the same signed result.
+Independent MCP clients got the same result with UI negotiation and structured fallback.
+{"application":"530f90e379fc2f519c7d37e5d139ebfba3ebc6b36af7a1d3fdcfd91f1c65469f","host":"cdf27d779c8c2c1755b4a8f7ccffa434cd4326f26abcc1efa2babaccf157b0ac","infrastructure":"aa913ae5ee907f8ac9a53799a8f1e91521a5af51d750bdabc65eb3b0218bd519","scriptIntegrity":"Z67521j+5BNVWAWo1rOyGM1KzDfLZfNmsEP1keHAOQY=","styleIntegrity":"mliX1M+nKiwEl28umbQrJZYPiWT939FBzYmN4S8MOb4="}
