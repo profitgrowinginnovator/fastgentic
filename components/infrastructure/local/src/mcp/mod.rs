@@ -221,11 +221,14 @@ async fn request(
             if p.get("task").is_some() {
                 return Err((-32601, "Task-augmented tool calls are unavailable"));
             }
+            let call: rmcp::model::CallToolRequestParams = serde_json::from_value(p.clone())
+                .map_err(|_| (-32602, "Invalid tool parameters"))?;
             let t = visible()
-                .find(|t| p["name"] == t.name())
+                .find(|t| call.name == t.name())
                 .ok_or((-32602, "Tool unavailable"))?;
-            let args = p["arguments"]
-                .as_object()
+            let args = call
+                .arguments
+                .as_ref()
                 .ok_or((-32602, "Invalid arguments"))?;
             let input = if let Some(schema) = &t.arguments {
                 schema
