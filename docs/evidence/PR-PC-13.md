@@ -252,3 +252,22 @@ passed. The hosted installer rehearsal started on the prior revision.
 The [first hosted rehearsal](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50903975767)
 passed all six platform jobs on `0a5d026`. Those jobs exercised watch mode.
 They do not qualify the later change that checks both service paths.
+
+## First activation and shared installer registry
+
+The next review identified a failed first activation leaving starter data.
+New record sites now probe isolated mounts first. The rejection regression
+leaves no active pointer, marker or record database. A subsequent real CLI
+installation of the signed invoice package activated the site with one supplier
+and zero invoices. Existing databases keep their compatibility checks.
+
+The new `fastgentic-distribution installer-catalogue` command ran with the
+pinned P3 tools. It returned inventory
+`905159c360fd7687ade709a999e76a2459241b37801cfd85555e2660883dd7d1`.
+The local registry test rejects altered runtime bytes and extra files and
+binds permissions to the inventory digest. The expanded installed service
+check passed against the previous private installer with an empty PATH,
+including worker and knowledge builds and a 3,177 ms Hello edit. This is
+separate from the native public installer build. The CLI passed 48 checks,
+the host 10 and distribution 39. Nine opt-in checks remained excluded.
+Formatting, strict Clippy, actionlint and both boundary checks passed.

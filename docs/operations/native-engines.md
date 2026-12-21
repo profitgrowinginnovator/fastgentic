@@ -68,3 +68,27 @@ Independent engine builds run on changes to their checkout pin or
 workflow on development branches. Packaging updates consume the reviewed
 inventory without recompiling these engines. Other required workflows
 retain their own triggers and merge checks.
+
+### Installer catalogue
+
+The installer workflow builds the worker, knowledge and parallel components
+once per installer run, in parallel with Linux ingress. The Apple Silicon job
+verifies the pinned P3 tools, compiles locked source and strips the components.
+Each native packaging job downloads that run's catalogue and checks the
+SHA-256 inventory against the separate job output. The signed seed supplies
+the base registry and tools. The catalogue carries no private records, model
+weights or provider credentials.
+
+For a maintainer rehearsal on Apple Silicon, use a clean checkout with
+the qualified engine inventory. After provisioning the pinned P3 tools, run
+`fastgentic-distribution installer-catalogue` from the repository root.
+Retain the last output line as `FASTGENTIC_CATALOGUE_SHA256` and transfer
+`target/installer-catalogue` to the same path on the native build machine.
+Use the normal native build procedure with that variable set. Missing,
+additional or changed catalogue files stop packaging. Keep the digest
+independent of the transferred directory.
+
+The ordinary installer check exercises the packaged host. The watch check
+also builds the worker and knowledge templates and tests an edit and rollback.
+The operator must still arrange authorized model and knowledge services to
+run those integrations.

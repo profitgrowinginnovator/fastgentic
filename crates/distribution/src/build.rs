@@ -139,6 +139,36 @@ pub(super) fn inventory(
     }
     Ok(())
 }
+pub(super) fn catalogue_digest(root: &Path) -> Result<String> {
+    let mut inventory = BTreeMap::new();
+    for name in ["worker", "knowledge", "parallel"] {
+        let wasm = format!("{name}-runtime.wasm");
+        let manifest = format!("{name}.extension.json");
+        for file in [&wasm, &manifest] {
+            let path = root.join(file);
+            let metadata = path.symlink_metadata()?;
+            if !metadata.is_file()
+                || metadata.len() == 0
+                || metadata.len() > if file == &manifest { 1 << 20 } else { 32 << 20 }
+            {
+                return Err("invalid catalogue input".into());
+            }
+            inventory.insert(file.clone(), hash(&path)?);
+        }
+        let declaration = read(root.join(&manifest))?;
+        if declaration["id"] != format!("fastgentic.{name}@1")
+            || declaration["runtime"]["path"] != wasm
+            || declaration["runtime"]["sha256"] != inventory[&wasm]
+        {
+            return Err("catalogue declaration and component differ".into());
+        }
+    }
+    if fs::read_dir(root)?.count() != inventory.len() {
+        return Err("unexpected catalogue file".into());
+    }
+    Ok(hex::encode(Sha256::digest(serde_json::to_vec(&inventory)?)))
+}
+
 fn assemble(
     target: &str,
     version: &str,
@@ -195,6 +225,12 @@ fn assemble(
     for name in ["local.wasm", "sqlite.wasm", "registry"] {
         copy(base.join(name), lib.join(name))?;
     }
+    let extensions = Path::new("target/installer-catalogue");
+    let expected = std::env::var("FASTGENTIC_CATALOGUE_SHA256")?;
+    if catalogue_digest(extensions)? != expected {
+        return Err("installer catalogue digest mismatch".into());
+    }
+    copy(extensions, lib.join("registry"))?;
     copy("deployment/profiles.json", lib.join("profiles.json"))?;
     for (src, dest) in [
         ("examples/embedded-react/app.jsx", "app.jsx"),
@@ -211,7 +247,7 @@ fn assemble(
     ] {
         copy(src, lib.join("sdk").join(dest))?;
     }
-    for example in ["onboarding", "invoice"] {
+    for example in ["onboarding", "invoice", "workers", "knowledge"] {
         let statements = Path::new("examples").join(example).join("statements");
         if statements.is_dir() {
             copy(
@@ -479,4 +515,37 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             "compiler":hash(&release.join("libexec/fastgentic").join(format!("fastgentic-compiler{suffix}")))?
         }),
     )
+}
+
+#[cfg(test)]
+mod catalogue_tests {
+    use super::*;
+    #[test]
+    fn binds_every_provider_and_declared_runtime_to_the_same_inventory() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        for name in ["worker", "knowledge", "parallel"] {
+            let wasm = format!("{name}-runtime.wasm");
+            fs::write(root.join(&wasm), b"non-executed fixture")?;
+            write(
+                root.join(format!("{name}.extension.json")),
+                &json!({
+                    "id":format!("fastgentic.{name}@1"),
+                    "runtime":{"path":wasm,"sha256":hash(&root.join(&wasm))?}
+                }),
+            )?;
+        }
+        let expected = catalogue_digest(root)?;
+        let manifest = root.join("worker.extension.json");
+        let mut declaration = read(&manifest)?;
+        declaration["permissions"] = json!(["changed"]);
+        write(&manifest, &declaration)?;
+        assert_ne!(catalogue_digest(root)?, expected);
+        fs::write(root.join("unknown"), "extra")?;
+        assert!(catalogue_digest(root).is_err());
+        fs::remove_file(root.join("unknown"))?;
+        fs::write(root.join("knowledge-runtime.wasm"), "changed")?;
+        assert!(catalogue_digest(root).is_err());
+        Ok(())
+    }
 }

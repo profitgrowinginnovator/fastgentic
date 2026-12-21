@@ -59,6 +59,8 @@ struct Cli {
 enum Action {
     /// Verify frozen engines and all qualified guest source inputs before building.
     CheckSources,
+    /// Build portable P3 registry extensions once for all native installers.
+    InstallerCatalogue,
     /// Emit the reviewed run ID for downloading pinned engine artifacts.
     EngineRun,
     /// Print proposed pins for independent review. Never modifies the checkout.
@@ -361,6 +363,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Action::CheckSources => build::check_sources(),
+        Action::InstallerCatalogue => source_build::installer_catalogue(),
         Action::BuildIdentity {
             entropy_archive,
             output,

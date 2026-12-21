@@ -398,6 +398,51 @@ fn artifact(tools: &Path, registry: &Path, name: &str, cancel: &Cancellation) ->
     )?;
     Ok(json!({"path":file,"sha256":hash(&dest)?,"world":"fastgentic:runtime/application@0.1.0"}))
 }
+fn register_extensions(tools: &Path, registry: &Path, cancel: &Cancellation) -> Result<()> {
+    // Use the reviewed declaration for permissions. Only the runtime
+    // descriptor is derived from this source build's stripped P3 component.
+    for (name, source) in [
+        ("worker", "examples/workers/worker.extension.json"),
+        ("knowledge", "examples/knowledge/knowledge.extension.json"),
+        ("parallel", "examples/parallel/extension.json"),
+    ] {
+        let mut declaration = read(source)?;
+        if declaration["id"] != format!("fastgentic.{name}@1") {
+            return Err("unexpected extension id".into());
+        }
+        declaration["runtime"] = artifact(tools, registry, &format!("{name}-runtime"), cancel)?;
+        write(
+            registry.join(format!("{name}.extension.json")),
+            &declaration,
+        )?;
+    }
+    Ok(())
+}
+
+pub(super) fn installer_catalogue() -> Result<()> {
+    mac()?;
+    build::check_sources()?;
+    let cancel = Cancellation::install()?;
+    let tools = tools_root()?;
+    execute(
+        Command::new("cargo").args([NATIVE, "fetch", "--locked"]),
+        "fetch-catalogue-lock",
+        300,
+        &cancel,
+    )?;
+    guests(
+        &tools,
+        &["fastgentic-ai-capabilities", "fastgentic-human"],
+        &[],
+        &cancel,
+    )?;
+    let out = Path::new("target/installer-catalogue");
+    fs::create_dir(out)?;
+    register_extensions(&tools, out, &cancel)?;
+    println!("{}", build::catalogue_digest(out)?);
+    Ok(())
+}
+
 fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
     let registry = Path::new("target/pr-06/registry");
     fs::create_dir_all(registry)?;
@@ -454,23 +499,7 @@ fn invoice(tools: &Path, native: &Path, cancel: &Cancellation) -> Result<()> {
             "execution":"deterministic","permissions":permissions,"conformance":["invoice-intake"]}),
         )?;
     }
-    // Use the reviewed declaration for permissions. Only the runtime
-    // descriptor is derived from this source build's stripped P3 component.
-    for (name, source) in [
-        ("worker", "examples/workers/worker.extension.json"),
-        ("knowledge", "examples/knowledge/knowledge.extension.json"),
-        ("parallel", "examples/parallel/extension.json"),
-    ] {
-        let mut declaration = read(source)?;
-        if declaration["id"] != format!("fastgentic.{name}@1") {
-            return Err("unexpected extension id".into());
-        }
-        declaration["runtime"] = artifact(tools, registry, &format!("{name}-runtime"), cancel)?;
-        write(
-            registry.join(format!("{name}.extension.json")),
-            &declaration,
-        )?;
-    }
+    register_extensions(tools, registry, cancel)?;
     for (example, destination) in [
         ("invoice", "application"),
         ("workers", "worker-proof"),

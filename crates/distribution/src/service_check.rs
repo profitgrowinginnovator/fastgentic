@@ -131,8 +131,40 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
         cli(&asset, root, &project, &args)
     };
     let inventory = run(&["catalogue"])?;
-    if !inventory["declared_capabilities"]["fastgentic.flow@1"].is_object() {
-        return Err("packaged registry is missing the flow capability".into());
+    for kind in ["flow", "sor", "parallel", "worker", "knowledge"] {
+        if !inventory["declared_capabilities"][format!("fastgentic.{kind}@1")].is_object() {
+            return Err(format!("packaged registry is missing {kind}").into());
+        }
+    }
+    if watch {
+        for example in ["workers", "knowledge"] {
+            let dir = root.join(example);
+            cli(
+                &asset,
+                root,
+                root,
+                &[
+                    "init".as_ref(),
+                    dir.as_os_str(),
+                    "--example".as_ref(),
+                    example.as_ref(),
+                ],
+            )?;
+            let built = cli(
+                &asset,
+                root,
+                &dir,
+                &[
+                    "build".as_ref(),
+                    "application.json".as_ref(),
+                    "-o".as_ref(),
+                    "application.wasm".as_ref(),
+                ],
+            )?;
+            if built["sha256"] != hash(&dir.join("application.wasm"))? {
+                return Err("installed catalogue component mismatch".into());
+            }
+        }
     }
     run(&[
         "validate",

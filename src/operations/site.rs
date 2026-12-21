@@ -69,7 +69,6 @@ fn prepare_activation(site: &Path, id: &str) -> Result<PathBuf> {
             )?;
         }
     }
-    seed::activate(site, &path, &cfg)?;
     Ok(path)
 }
 
@@ -109,7 +108,7 @@ fn guard_provider_change(db: &Connection, previous: &Value, next: &Value) -> Res
     Ok(())
 }
 
-async fn preflight(active: &Path) -> Result<()> {
+async fn preflight(active: &Path, deployment: &Path) -> Result<()> {
     let meta = active.join("fastgentic-host").symlink_metadata()?;
     if !meta.is_file() || meta.len() == 0 {
         return Err("invalid installed host".into());
@@ -131,11 +130,44 @@ async fn preflight(active: &Path) -> Result<()> {
     {
         return Err("installed host does not support the expected protocol".into());
     }
-    let host = fastgentic_host::ResidentHost::load(&active.join("deployment.json")).await?;
+    let host = fastgentic_host::ResidentHost::load(deployment).await?;
     if host.stores_ready().await != Some(true) {
         return Err("installed store unavailable".into());
     }
     Ok(())
+}
+
+async fn admit_site(site: &Path, release: &str) -> Result<Value> {
+    let candidate = prepare_activation(site, release)?;
+    let deployment = candidate.join("deployment.json");
+    let cfg = read(&deployment)?;
+    if candidate.join("records.json").try_exists()? && !site.join("records").try_exists()? {
+        if site.join("records.initialized").try_exists()? {
+            return Err("missing existing records, restore a backup".into());
+        }
+        // Probe the signed SQL mounts privately. Failed or cancelled admission
+        // must not seed the next release's database.
+        let staging = tempfile::tempdir_in(site)?;
+        seed::activate(staging.path(), &candidate, &cfg)?;
+        let mut staged = resolved(&candidate, cfg.clone())?;
+        for mount in staged["routes"]["sql"]["files"]
+            .as_array_mut()
+            .ok_or("missing record mounts")?
+        {
+            let name = Path::new(string(mount, "path")?)
+                .file_name()
+                .ok_or("invalid record mount")?;
+            mount["path"] = json!(staging.path().join(name));
+        }
+        let probe = staging.path().join("deployment.json");
+        write(&probe, &staged)?;
+        preflight(&candidate, &probe).await?;
+        seed::activate(site, &candidate, &cfg)?;
+    } else {
+        seed::activate(site, &candidate, &cfg)?;
+        preflight(&candidate, &deployment).await?;
+    }
+    select_ready(site, &candidate)
 }
 
 fn select_ready(site: &Path, path: &Path) -> Result<Value> {
@@ -439,16 +471,12 @@ pub(super) async fn operate(lib: &Path, site: &Path, action: &SiteAction) -> Res
             let active = selected(&site, "active")?;
             compatible(&site)?;
             seed::check(&site, &active, &read(active.join("deployment.json"))?)?;
-            preflight(&active).await?;
+            preflight(&active, &active.join("deployment.json")).await?;
             Ok(
                 json!({"active":active.file_name().and_then(|n|n.to_str()).ok_or("invalid installed release")?, "ready":true}),
             )
         }
-        SiteAction::Activate { release } => {
-            let candidate = prepare_activation(&site, release)?;
-            preflight(&candidate).await?;
-            select_ready(&site, &candidate)
-        }
+        SiteAction::Activate { release } => admit_site(&site, release).await,
         SiteAction::Backup { destination } => snapshot(&site, destination, None),
         SiteAction::Restore {
             destination,
@@ -548,7 +576,9 @@ pub(super) async fn activate_if(
 mod portable_tests {
     use super::*;
     fn activate(site: &Path, id: &str) -> Result<Value> {
-        select_ready(site, &prepare_activation(site, id)?)
+        let path = prepare_activation(site, id)?;
+        seed::activate(site, &path, &read(path.join("deployment.json"))?)?;
+        select_ready(site, &path)
     }
 
     #[test]
@@ -588,8 +618,8 @@ mod portable_tests {
         guard_provider_change(&db, &first, &second)
     }
 
-    #[test]
-    fn snapshot_preserves_transactions_and_rejects_changed_statements() -> Result<()> {
+    #[tokio::test]
+    async fn snapshot_preserves_transactions_and_rejects_changed_statements() -> Result<()> {
         let temp = tempfile::tempdir()?;
         let site = temp.path().join("site");
         let digest = "1".repeat(64);
@@ -608,8 +638,30 @@ mod portable_tests {
             "execution-store":{"files":[{"path":"../../state","guest_path":"/data","read_only":false}]},
             "sql":{"files":[{"scope":"fs:sql","path":"../../records","guest_path":"/data","read_only":false},{"scope":"fs:sql","path":format!("../../{name}"),"guest_path":"/statements","read_only":true}]}
         }});
+        let mut dep = dep;
+        for route in ["execution-store", "sql"] {
+            dep["routes"][route]["component"] = json!("infrastructure.wasm");
+            dep["routes"][route]["release"] = json!(format!("{route}.json"));
+        }
         write(release.join("deployment.json"), &dep)?;
         let site = site.canonicalize()?;
+        let other = "2".repeat(64);
+        let broken = site.join("releases").join(&other);
+        fs::create_dir(&broken)?;
+        let mut bad_recipe = recipe.clone();
+        bad_recipe["declaration"]["rows"]["supplier"][0]["id"] = json!("Wrong");
+        let bytes = json_file_bytes(&bad_recipe)?;
+        let mut bad_cfg = dep.clone();
+        bad_cfg["routes"]["sql"]["files"][1]["path"] = json!(format!(
+            "../../statements-{}",
+            fastgentic_kernel::artifact::digest(&bytes)
+        ));
+        fs::write(broken.join("records.json"), bytes)?;
+        write(broken.join("deployment.json"), &bad_cfg)?;
+        assert!(admit_site(&site, &other).await.is_err());
+        for name in ["active", "records", "records.initialized"] {
+            assert!(!site.join(name).exists());
+        }
         activate(&site, &digest)?;
         Connection::open(site.join("state/executions.sqlite"))?.pragma_update(
             None,
