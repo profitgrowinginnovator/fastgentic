@@ -1,3 +1,4 @@
+import { isExecutionId } from "./execution-id.mjs";
 import { proposalRoute } from "../../federation/linked-proposal.mjs";
 // The sender runs with buyer-firm authority. Only the signed projection crosses firms.
 import { sign, verify, createPublicKey } from "node:crypto";
@@ -130,7 +131,7 @@ export async function receive(dir, envelope, apply) {
     !Number.isSafeInteger(price_pence) ||
     price_pence < 1 ||
     typeof execution !== "string" ||
-    !/^(?:(?:local|resident)-[0-9]+-[0-9]+|gateway-[a-f0-9]{64})$/.test(execution) ||
+    !isExecutionId(execution) ||
     typeof signature !== "string" ||
     !verify(
       null,

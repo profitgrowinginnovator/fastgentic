@@ -1,3 +1,4 @@
+import { isExecutionId } from "../coordinator/execution-id.mjs";
 // Trusted local dispatcher for queued, independently signed price instructions.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -13,7 +14,7 @@ export function claimableAgreement(record) {
 }
 
 export async function processOffer(dir, id, run = host) {
-  if (!/^(?:(?:local|resident)-[0-9]+-[0-9]+|gateway-[a-f0-9]{64})$/.test(id))
+  if (!isExecutionId(id))
     throw Error("Invalid coordinator execution");
   const store = new DatabaseSync(join(dir, "state/executions.sqlite"), {
     readOnly: true,

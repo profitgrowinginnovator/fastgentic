@@ -1,3 +1,4 @@
+import { isExecutionId } from "./execution-id.mjs";
 import { proposalRoute } from "../../federation/linked-proposal.mjs";
 import { offerMessage } from "./offer-message.mjs";
 import { existsSync } from "node:fs";
@@ -198,7 +199,7 @@ export async function deliver(dir, v, run = host) {
     !Number.isSafeInteger(v.expires) ||
     v.expires <= Date.now() ||
     !["accept", "decline"].includes(v.choice) ||
-    !/^(?:(?:local|resident)-[0-9]+-[0-9]+|gateway-[a-f0-9]{64})$/.test(v.execution) ||
+    !isExecutionId(v.execution) ||
     !verify(
       null,
       message(v),

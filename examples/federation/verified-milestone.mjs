@@ -1,3 +1,4 @@
+import { isExecutionId } from "../house-buying/coordinator/execution-id.mjs";
 import { proposalRoute } from "./linked-proposal.mjs";
 // Inspect a coordinator's own transaction. No authority is transferred by this inspection.
 import { join, resolve } from "node:path";
@@ -6,7 +7,7 @@ import { read } from "../travel/runtime.mjs";
 import { authorisedOutput, query } from "./price-delivery.mjs";
 
 export function verifiedMilestone(firm, proposal, phase, execution) {
-  if (!/^local-\d+-\d+$/.test(proposal) || !/^local-\d+-\d+$/.test(execution))
+  if (!isExecutionId(proposal) || !isExecutionId(execution))
     throw Error("Supply durable proposal and milestone execution IDs");
   const route = new Map([
     ["exchanged", "exchange"],
