@@ -1,3 +1,5 @@
+import {schedulePage,validControl,type ScheduleControl,type ScheduleStatus} from "./schedules.js";
+export type {ScheduleStatus,SchedulePage,ScheduleControl,ScheduleItem} from "./schedules.js";
 import { utf8ByteLength } from "./utf8.js";
 export { utf8ByteLength } from "./utf8.js";
 
@@ -1004,6 +1006,18 @@ export class FastgenticClient {
         };
       }
     }
+  }
+
+  async schedules(signal?:AbortSignal) {
+    const data=await this.postJson("schedules",{op:"list"},signal);
+    if (!schedulePage(data)) throw new FastgenticError("Unsupported schedule response");
+    return data;
+  }
+
+  async controlSchedule({id,revision,generation}:Pick<ScheduleStatus,"id"|"revision"|"generation">, control:ScheduleControl,signal?:AbortSignal){
+    if (!validControl(id,revision,generation,control)) throw new FastgenticError("Invalid schedule action");
+    const result=await this.postJson("schedules",{op:"control",id,revision,generation,control},signal);
+    if(!record(result)||result.updated!==true) throw new FastgenticError("Schedule change unconfirmed");
   }
 
   async workScreen(

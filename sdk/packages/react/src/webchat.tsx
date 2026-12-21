@@ -1,3 +1,4 @@
+import {FastgenticSchedules} from "./schedules.js";
 import { FastgenticWorkInbox } from "./work-inbox.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FastgenticClient, FastgenticError, type ClientOptions, type Execution } from "@fastgentic/client";
@@ -11,6 +12,7 @@ type Presentation = Awaited<ReturnType<FastgenticClient["presentation"]>>;
 export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccessToken" | "allowLocalHttp" | "fetch"> & {
   /** Change when the principal or effective authority changes. */
   sessionKey: string;
+  schedules?: boolean;
   workQueues?: readonly string[];
   thread: { id: string; title: string; alias: string; applicationDigest: string };
   encodeTurn: (message: Message) => unknown;
@@ -54,7 +56,7 @@ export function FastgenticWebchat(props: FastgenticWebchatProps) {
 
 function WebchatSession({
   endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
-  workQueues, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
+  schedules, workQueues, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
@@ -295,7 +297,7 @@ function WebchatSession({
     }
   }
 
-  return <div className="fg-webchat" data-theme={theme} data-accent={accent}>
+  const chat = <div className="fg-webchat" data-theme={theme} data-accent={accent}>
     <div className="workspace" data-compact={layout === "compact"}>
       <aside className="rail" data-open={historyOpen} aria-label="Conversation history">
         <div className="identity"><span className="identity-mark" aria-hidden="true">f</span><strong>Fastgentic</strong></div>
@@ -331,7 +333,7 @@ function WebchatSession({
         </header>
         <div className="transcript" role="region" aria-label="Conversation messages" tabIndex={0}>
           <div className="conversation-body">
-            {workQueues && <FastgenticWorkInbox key={JSON.stringify(workQueues)} queues={workQueues} client={client} theme={theme} />}
+            {!schedules && workQueues && <FastgenticWorkInbox key={JSON.stringify(workQueues)} queues={workQueues} client={client} theme={theme} />}
             {previousTurns.map(turn => <div key={turn.execution}>
               {turn.input && <div className="turn user-turn"><span className="speaker">You</span><div className="bubble">{turn.input}</div></div>}
               {turn.output && <div className="turn assistant-turn"><span className="speaker">Fastgentic</span><p>{turn.output}</p></div>}
@@ -428,4 +430,5 @@ function WebchatSession({
       </aside>
     </div>
   </div>;
+  return schedules ? <FastgenticSchedules client={client} queues={workQueues} theme={theme}>{chat}</FastgenticSchedules> : chat;
 }
