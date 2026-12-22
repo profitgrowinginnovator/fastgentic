@@ -115,8 +115,7 @@ struct Entry {
     transport: Option<ProviderTransport>,
     plan: prepared::Plan,
     manifest: Manifest,
-    release: Arc<Vec<u8>>,
-    bytes: Arc<Vec<u8>>,
+    release: Arc<artifact::VerifiedRelease>,
     files: Option<Arc<crate::filesystem::OwnedFiles>>,
     admission: Arc<Semaphore>,
     route: String,
@@ -439,8 +438,8 @@ impl Kernel {
         if route.is_empty() || route.len() > 256 {
             return Err(LoadError::Manifest);
         }
-        let (manifest, signer) =
-            artifact::verify_for_admission(&bytes, &release, &*self.0.roots.read().await, now())?;
+        let (manifest, signer, release) =
+            artifact::VerifiedRelease::admit(&bytes, release, &*self.0.roots.read().await, now())?;
         if let Some((baseline, _)) = activation
             && (self.0.resources.is_infrastructure(&route)
                 || manifest.tenant != baseline.tenant
@@ -508,7 +507,6 @@ impl Kernel {
                 route,
                 plan,
                 manifest,
-                bytes,
                 files: owned,
                 admission,
                 release: Arc::new(release),
@@ -531,7 +529,7 @@ impl Kernel {
                 return Err(LoadError::Manifest);
             }
             let entry = candidate.entry;
-            artifact::verify(&entry.bytes, &entry.release, &roots, now())?;
+            entry.release.revalidate(&roots, now())?;
             let key = entry.version_key();
             if versions
                 .get(&key)
@@ -562,7 +560,7 @@ impl Kernel {
                 .get(&key)
                 .or_else(|| versions.get(&key))
                 .ok_or(LoadError::Manifest)?;
-            let manifest = artifact::verify(&entry.bytes, &entry.release, &roots, now())?;
+            let manifest = entry.release.revalidate(&roots, now())?;
             if manifest.capability != baseline.capability
                 || manifest.contract != baseline.contract
                 || !manifest.max_grants.is_subset(&baseline.max_grants)
@@ -742,13 +740,10 @@ impl Kernel {
             .retained_entry(&record.route, &principal.tenant, &record.application_digest)
             .await
             .ok_or(ErrorCode::Unavailable)?;
-        artifact::verify(
-            &entry.bytes,
-            &entry.release,
-            &*self.0.roots.read().await,
-            now(),
-        )
-        .map_err(|_| ErrorCode::Denied)?;
+        entry
+            .release
+            .revalidate(&*self.0.roots.read().await, now())
+            .map_err(|_| ErrorCode::Denied)?;
         if entry.manifest.contract != record.contract
             || entry.manifest.capability != record.capability
         {
@@ -969,13 +964,10 @@ impl Kernel {
             .cloned()
             .ok_or(ErrorCode::Unavailable)?;
         // Revalidate revocation, expiry and digest at every invocation/resume.
-        artifact::verify(
-            &entry.bytes,
-            &entry.release,
-            &*self.0.roots.read().await,
-            now(),
-        )
-        .map_err(|_| ErrorCode::Denied)?;
+        entry
+            .release
+            .revalidate(&*self.0.roots.read().await, now())
+            .map_err(|_| ErrorCode::Denied)?;
         if entry.manifest.tenant != tenant {
             return Err(ErrorCode::Denied);
         }
@@ -999,13 +991,10 @@ impl Kernel {
         let Some(entry) = self.retained_entry(route, tenant, origin_digest).await else {
             return self.entry(route, tenant).await;
         };
-        artifact::verify(
-            &entry.bytes,
-            &entry.release,
-            &*self.0.roots.read().await,
-            now(),
-        )
-        .map_err(|_| ErrorCode::Denied)?;
+        entry
+            .release
+            .revalidate(&*self.0.roots.read().await, now())
+            .map_err(|_| ErrorCode::Denied)?;
         Ok(entry)
     }
 
@@ -1134,13 +1123,10 @@ impl Kernel {
                     else {
                         return StepResult::failed(ErrorCode::Unavailable);
                     };
-                    if artifact::verify(
-                        &entry.bytes,
-                        &entry.release,
-                        &*self.0.roots.read().await,
-                        now(),
-                    )
-                    .is_err()
+                    if entry
+                        .release
+                        .revalidate(&*self.0.roots.read().await, now())
+                        .is_err()
                     {
                         return StepResult::failed(ErrorCode::Denied);
                     }
@@ -1369,13 +1355,10 @@ impl Kernel {
                         if origin.files.is_some() || depth >= kernel.0.limits.depth {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
-                        if artifact::verify(
-                            &origin.bytes,
-                            &origin.release,
-                            &*kernel.0.roots.read().await,
-                            now(),
-                        )
-                        .is_err()
+                        if origin
+                            .release
+                            .revalidate(&*kernel.0.roots.read().await, now())
+                            .is_err()
                         {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }
@@ -1500,13 +1483,10 @@ impl Kernel {
                         };
                         if origin.files.is_some()
                             || depth >= kernel.0.limits.depth
-                            || artifact::verify(
-                                &origin.bytes,
-                                &origin.release,
-                                &*kernel.0.roots.read().await,
-                                now(),
-                            )
-                            .is_err()
+                            || origin
+                                .release
+                                .revalidate(&*kernel.0.roots.read().await, now())
+                                .is_err()
                         {
                             return Ok((StepResult::failed(ErrorCode::Denied),));
                         }

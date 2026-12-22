@@ -58,18 +58,43 @@ pub fn verify(
     roots: &TrustRoots,
     now: u64,
 ) -> Result<Manifest, LoadError> {
-    verify_for_admission(bytes, release, roots, now).map(|(manifest, _)| manifest)
+    verify_manifest(bytes, release, roots, Some(now)).map(|(manifest, _)| manifest)
 }
 
-/// Retain the verified signer identity across asynchronous preparation.
-/// Root keys are fixed at kernel creation. Only revocation can change.
-pub(crate) fn verify_for_admission(
-    bytes: &[u8],
-    release: &[u8],
-    roots: &TrustRoots,
-    now: u64,
-) -> Result<(Manifest, String), LoadError> {
-    verify_manifest(bytes, release, roots, Some(now))
+/// Private, process-local binding to an already verified component. Never
+/// deserialize this type or construct it from a cache key or caller digest.
+#[derive(PartialEq, Eq)]
+pub(crate) struct VerifiedRelease {
+    signed: Vec<u8>,
+    component_digest: String,
+}
+
+impl VerifiedRelease {
+    pub(crate) fn admit(
+        bytes: &[u8],
+        signed: Vec<u8>,
+        roots: &TrustRoots,
+        now: u64,
+    ) -> Result<(Manifest, String, Self), LoadError> {
+        let (manifest, signer) = verify_manifest(bytes, &signed, roots, Some(now))?;
+        let component_digest = manifest.sha256.clone();
+        Ok((
+            manifest,
+            signer,
+            Self {
+                signed,
+                component_digest,
+            },
+        ))
+    }
+
+    pub(crate) fn revalidate(&self, roots: &TrustRoots, now: u64) -> Result<Manifest, LoadError> {
+        let (manifest, _) = verify_metadata(&self.signed, roots, Some(now))?;
+        if manifest.sha256 != self.component_digest {
+            return Err(LoadError::Digest);
+        }
+        Ok(manifest)
+    }
 }
 
 /// Verify the signature and integrity of retained metadata without authorizing execution.
@@ -90,6 +115,22 @@ fn verify_manifest(
     if bytes.len() > 32 * 1024 * 1024 || release.len() > 65_536 {
         return Err(LoadError::Size);
     }
+    let (manifest, signer) = verify_metadata(release, roots, now)?;
+    if manifest.sha256 != digest(bytes) {
+        return Err(LoadError::Digest);
+    }
+    // Never execute serialized native/precompiled code supplied by a guest.
+    if bytes.get(..8) != Some(b"\0asm\x0d\0\x01\0") {
+        return Err(LoadError::Component);
+    }
+    Ok((manifest, signer))
+}
+
+fn verify_metadata(
+    release: &[u8],
+    roots: &TrustRoots,
+    now: Option<u64>,
+) -> Result<(Manifest, String), LoadError> {
     let release: SignedRelease =
         serde_json::from_slice(release).map_err(|_| LoadError::Manifest)?;
     let root = roots.get(&release.key_id).ok_or(LoadError::Signature)?;
@@ -122,13 +163,6 @@ fn verify_manifest(
     if manifest.abi != ABI {
         return Err(LoadError::Abi);
     }
-    if manifest.sha256 != digest(bytes) {
-        return Err(LoadError::Digest);
-    }
-    // Never execute serialized native/precompiled code supplied by a guest.
-    if bytes.get(..8) != Some(b"\0asm\x0d\0\x01\0") {
-        return Err(LoadError::Component);
-    }
     Ok((manifest, release.key_id))
 }
 
@@ -152,4 +186,76 @@ pub fn verify_detached_signature(key: &[u8; 32], message: &[u8], signature: &[u8
         key.verify_strict(message, &Signature::from_bytes(signature))
             .is_ok()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ed25519_dalek::{Signer, SigningKey};
+
+    #[test]
+    fn resident_release_requires_verified_bytes_and_current_trust() {
+        let key = SigningKey::from_bytes(&[7; 32]);
+        let bytes = b"\0asm\x0d\0\x01\0";
+        let mut roots = TrustRoots::from([(
+            "fixture".into(),
+            TrustRoot {
+                key: key.verifying_key(),
+                valid_until_unix_ms: 100,
+                revoked: false,
+            },
+        )]);
+        let manifest = serde_json::to_string(&Manifest {
+            schema: 1,
+            abi: ABI.into(),
+            sha256: digest(bytes),
+            tenant: "test".into(),
+            capability: "show".into(),
+            contract: "show@1".into(),
+            max_grants: BTreeSet::new(),
+            valid_until_unix_ms: 90,
+        })
+        .unwrap();
+        let release = serde_json::to_vec(&SignedRelease {
+            key_id: "fixture".into(),
+            signature: hex::encode(key.sign(manifest.as_bytes()).to_bytes()),
+            manifest,
+        })
+        .unwrap();
+        let (_, _, mut admitted) =
+            VerifiedRelease::admit(bytes, release.clone(), &roots, 1).unwrap();
+        assert!(matches!(
+            VerifiedRelease::admit(b"changed", release, &roots, 1),
+            Err(LoadError::Digest)
+        ));
+        assert_eq!(
+            admitted.revalidate(&roots, 89).unwrap().sha256,
+            digest(bytes)
+        );
+        assert!(matches!(
+            admitted.revalidate(&roots, 90),
+            Err(LoadError::Manifest)
+        ));
+        assert!(matches!(
+            admitted.revalidate(&roots, 100),
+            Err(LoadError::Signature)
+        ));
+        roots.get_mut("fixture").unwrap().revoked = true;
+        assert!(matches!(
+            admitted.revalidate(&roots, 1),
+            Err(LoadError::Signature)
+        ));
+        roots.get_mut("fixture").unwrap().revoked = false;
+        admitted.component_digest = digest(b"other");
+        assert!(matches!(
+            admitted.revalidate(&roots, 1),
+            Err(LoadError::Digest)
+        ));
+        admitted.component_digest = digest(bytes);
+        roots.get_mut("fixture").unwrap().key = SigningKey::from_bytes(&[8; 32]).verifying_key();
+        assert!(matches!(
+            admitted.revalidate(&roots, 1),
+            Err(LoadError::Signature)
+        ));
+    }
 }
