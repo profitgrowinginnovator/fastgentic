@@ -118,13 +118,15 @@ fn start_project(
     Ok(server)
 }
 
-pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
+pub(super) fn check(asset: &Path, watch: bool, pairs: u8) -> Result<()> {
     let asset = asset.canonicalize()?;
     let temp = tempfile::Builder::new().prefix("fg-installed-").tempdir()?;
     let root = temp.path();
     let project = root.join("hello");
     fs::create_dir(root.join("empty-path"))?;
+    let start = Instant::now();
     cli(&asset, root, root, &["init".as_ref(), project.as_os_str()])?;
+    let init_ns = start.elapsed().as_nanos();
     let run = |args: &[&str]| {
         let args: Vec<&std::ffi::OsStr> =
             args.iter().map(|arg| std::ffi::OsStr::new(*arg)).collect();
@@ -194,12 +196,15 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
             }
         }
     }
+    let start = Instant::now();
     run(&[
         "validate",
         "application.json",
         "--write-lock",
         "application.lock.json",
     ])?;
+    let validation_ns = start.elapsed().as_nanos();
+    let start = Instant::now();
     let build = run(&[
         "build",
         "application.json",
@@ -208,6 +213,7 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
         "--locked",
         "application.lock.json",
     ])?;
+    let build_ns = start.elapsed().as_nanos();
     run(&["export", "application.wasm", "-o", "canonical.json"])?;
     let rebuilt = run(&["build", "canonical.json", "-o", "canonical.wasm"])?;
     let digest = hash(&project.join("application.wasm"))?;
@@ -229,7 +235,9 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
         write(project.join("decision.json"), &app)?;
         run(&["build", "decision.json", "-o", "decision.wasm"])?;
     }
+    let start = Instant::now();
     let mut server = start_project(&asset, root, &project, watch, "hello.echo")?;
+    let ready_ns = start.elapsed().as_nanos();
     let invoke = || -> Result<Value> {
         let result = run(&["invoke", "hello.echo", "--input", "input.json"])?;
         if result["status"] != "completed" {
@@ -242,29 +250,71 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
         )?)
     };
     let output = invoke()?;
+    let first_response_ns = start.elapsed().as_nanos();
+    let mut edits = Vec::new();
+    let mut warm_ns = Vec::new();
+    let repetitions = 2 * u64::from(pairs);
     if output != json!({"message":"hello"}) {
         return Err("signed local invocation returned an unexpected receipt".into());
     }
     if watch {
         let status = || run(&["status", "--target", "local"]);
         let path = project.join("application.json");
-        let mut app = read(&path)?;
-        app["capabilities"]["echo"]["config"]["outputs"] = json!({"reply":"message"});
-        app["tests"]["echo"]["expected"] = json!({"reply":"hello"});
-        write(&path, &app)?;
-        let start = Instant::now();
-        let updated = loop {
-            let snapshot = status()?;
-            if snapshot["revision"] == 2 {
-                break snapshot;
+        let original = read(&path)?;
+        let mut edited = original.clone();
+        edited["capabilities"]["echo"]["config"]["outputs"] = json!({"reply":"message"});
+        edited["tests"]["echo"]["expected"] = json!({"reply":"hello"});
+        let reply = json!({"reply":"hello"});
+        for _ in 0..repetitions {
+            let start = Instant::now();
+            if invoke()? != output {
+                return Err("warm invocation changed the response".into());
             }
-            if start.elapsed() > Duration::from_secs(240) {
-                return Err("watched JSON edit was not approved".into());
+            warm_ns.push(start.elapsed().as_nanos());
+        }
+        // First edit compiles the new digest. Subsequent pairs alternate
+        // the two retained versions. Always leave the edited one active
+        // for the malformed-source and explicit rollback probes below.
+        let mut updated = Value::Null;
+        let mut edited_digest = None;
+        for index in 0..=repetitions {
+            let change = index % 2 == 0;
+            let revision = 2 + index;
+            let start = Instant::now();
+            write(&path, if change { &edited } else { &original })?;
+            updated = loop {
+                let snapshot = status()?;
+                if snapshot["revision"] == revision {
+                    break snapshot;
+                }
+                if snapshot["revision"] != revision - 1
+                    || start.elapsed() > Duration::from_secs(240)
+                {
+                    return Err("watched JSON edit was not approved in sequence".into());
+                }
+                thread::sleep(Duration::from_millis(if pairs > 0 { 50 } else { 1000 }));
+            };
+            let approved_ns = start.elapsed().as_nanos();
+            let active = updated["approved"]
+                .as_str()
+                .ok_or("missing approved digest")?;
+            let expected = if change {
+                edited_digest
+                    .get_or_insert_with(|| active.to_owned())
+                    .as_str()
+            } else {
+                digest.as_str()
+            };
+            if active != expected
+                || (change && active == digest)
+                || &invoke()? != if change { &reply } else { &output }
+            {
+                return Err("JSON edit did not reproduce the expected digest and response".into());
             }
-            thread::sleep(Duration::from_secs(1));
-        };
-        if updated["approved"] == digest || invoke()? != json!({"reply":"hello"}) {
-            return Err("edited application did not change the live result".into());
+            edits.push(
+                json!({"revision":revision,"active":active,"approved_ns":approved_ns,
+                "first_response_ns":start.elapsed().as_nanos()}),
+            );
         }
         fs::write(path, b"{")?;
         thread::sleep(Duration::from_secs(2));
@@ -279,7 +329,10 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
             &digest,
             "--yes",
         ])?;
-        if rollback["revision"] != 3 || status()?["approved"] != digest || invoke()? != output {
+        if rollback["revision"] != 3 + repetitions
+            || status()?["approved"] != digest
+            || invoke()? != output
+        {
             return Err("rollback failed to restore the original application".into());
         }
     }
@@ -293,9 +346,30 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
     println!(
         "{}",
         json!({"watch":watch,"component_sha256":digest,"stopped":true,"stage":"packaged-service","passed":true,"empty_path":true,
-            "capability":"hello.echo","output":output})
+            "capability":"hello.echo","output":output,
+            "timings":{"init_ns":init_ns,"validation_ns":validation_ns,"build_ns":build_ns,
+                "ready_ns":ready_ns,"first_response_ns":first_response_ns,
+                "warm_ns":warm_ns,"edits":edits}})
     );
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn watch_samples_are_bounded_and_opt_in() {
+    let parse = |extra: &[&str]| {
+        Cli::try_parse_from(
+            ["dist", "check-service", "candidate"]
+                .into_iter()
+                .chain(extra.iter().copied()),
+        )
+    };
+    assert!(parse(&[]).is_ok());
+    assert!(parse(&["--watch"]).is_ok());
+    assert!(parse(&["--watch-pairs", "15"]).is_err());
+    assert!(parse(&["--watch", "--watch-pairs", "0"]).is_err());
+    assert!(parse(&["--watch", "--watch-pairs", "31"]).is_err());
+    assert!(parse(&["--watch", "--watch-pairs", "15"]).is_ok());
 }
 
 #[cfg(all(test, unix))]

@@ -219,6 +219,9 @@ enum Action {
         /// Also qualify a live JSON change and rollback on the resident host.
         #[arg(long)]
         watch: bool,
+        /// Record additional pairs of JSON edits and warm calls, including CLI overhead.
+        #[arg(long, requires = "watch", value_parser = clap::value_parser!(u8).range(1..=30))]
+        watch_pairs: Option<u8>,
     },
     /// Freeze rebuilt SDK fixture digests before running acceptance.
     SdkCandidate {
@@ -466,7 +469,11 @@ fn main() -> Result<()> {
             supported_version(&version)?;
             signing::sign(&directory, &version)
         }
-        Action::CheckService { asset, watch } => service_check::check(&asset, watch),
+        Action::CheckService {
+            asset,
+            watch,
+            watch_pairs,
+        } => service_check::check(&asset, watch, watch_pairs.unwrap_or(0)),
         Action::SdkCandidate { manifest } => sdk::candidate(&manifest),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {
