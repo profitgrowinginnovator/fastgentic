@@ -303,12 +303,19 @@ impl Watch {
 
     pub(super) async fn listen(&self, lib: &Path, cfg: &Value) {
         let mut last = self.initial.clone();
+        // Check promptly for a follow-up save after processing an edit.
+        // Back off to the idle interval after two unchanged scans. Keep
+        // the full stability window and post-build source checks below.
+        let idle = Duration::from_millis(400);
+        let mut interval = idle;
         loop {
-            tokio::time::sleep(Duration::from_millis(400)).await;
+            tokio::time::sleep(interval).await;
             let next = source_hash(&self.source);
             if next == last {
+                interval = (interval * 2).min(idle);
                 continue;
             }
+            interval = Duration::from_millis(100);
             tokio::time::sleep(Duration::from_millis(350)).await;
             if next != source_hash(&self.source) {
                 continue;
