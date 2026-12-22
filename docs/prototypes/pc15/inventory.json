@@ -1,0 +1,212 @@
+{
+  "base": 300,
+  "trackedSql": 167,
+  "extraSql": [],
+  "changed": [
+    {
+      "path": "crates/distribution/src/build.rs",
+      "kind": "embedded SQL or driver",
+      "prior": "c528c26b5c14040af76b6d5b28c3a8f08e9cee1ea72282fd7d12895a6f7353de",
+      "hash": "4846d2df30a5862b3a04859ba7832dd495e7152113cfca04b84d40bc77ce6cf8"
+    },
+    {
+      "path": "crates/distribution/src/production_image.rs",
+      "kind": "embedded SQL or driver",
+      "prior": "07d4e725b49ce9f8fe798df35ec0c5e5e282536226377117e8dc15ec8d687351",
+      "hash": "0d89532fd0e0d9f36d74eb5f2fddda9edb0b8ba856ea843dee1892b279b4aabb"
+    },
+    {
+      "path": "crates/distribution/src/source_build.rs",
+      "kind": "embedded SQL or driver",
+      "prior": "c0c42db58be58fb4902f7013b1b8086879a688096a946ce00e3d467de7997226",
+      "hash": "9e0e095b1c51b0c4ece5d6412b92249ece1c2fb7f7afd5c32663ee60657900cb"
+    },
+    {
+      "path": "examples/federation/human-date-check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "ec8d76daba166210651bf093eef17c80f39138d6911aa1da5b1ea1a6010c891c",
+      "hash": "0a9adc9a632ec15b118e26f93a4e27ea2626ea91428b380256dd08c6d26a6977"
+    },
+    {
+      "path": "examples/federation/human-price-check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "45f785487185102ca68a6c9c4a87d7a8d1087223ab26d857e6332a3e3b755a0c",
+      "hash": "3239e07455b652737aa8fe9958b41fbeae2282e6b8160bccc386e4ee339ee831"
+    },
+    {
+      "path": "examples/federation/verified-milestone.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "f861e85c4959e5520aef31e075e07a61e1aaeb2d2a6807a5375aed5f02e423ec",
+      "hash": "858de08228e0fa5778912d97cd62b8a5ff81ceca6b75406bc6c6db81848f2e37"
+    },
+    {
+      "path": "examples/house-buying/coordinator/readiness-authority.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "88652b840c7bfdd1e0ca16bce0fd2444cb379e06324fe6c6db236381a036f092",
+      "hash": "5da1c652179f3ae9d19d325215c3aa43164eb1f3ffc6bc3327a2c2897a51a9c0"
+    },
+    {
+      "path": "examples/house-buying/coordinator/session.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "936039c3f68228d1cb80020f9907c4ecab19681c875e8edc19e42ef8bcd9ae09",
+      "hash": "416b9e60a75edb76fd568f5a94670383e48c27f43aad9e7c485fea562651013e"
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "14260ff7523e9c8474297f13d163ae4a41a5957ebeaa23b16a7a4aefaf64846f",
+      "hash": "b55fe112e6c24cfaac0b614e97003d43b1813b26b248d6b26d76a31f77588b0c"
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/grants.sql",
+      "kind": "schema",
+      "prior": "624560557c6fc68b3f7e7ff6b00ca9dacefa44b3c928aff423d4e68fd2211ad5",
+      "hash": "283363eed67f8eefc8baaf507dcc2cda7a1a250425cf56ed1cfcf440543cbf4e"
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/statements/research_access.sql",
+      "kind": "statement",
+      "prior": "2f93fd58d88849dfe864cba95fd4e998660191670be76eda515c3c3a11457182",
+      "hash": "f20fb0ae20a0e60cfbb7b37a9f2870a7050778df9f143ebf9d70880fda622dd4"
+    },
+    {
+      "path": "examples/house-buying/knowledge/review/statements/research_check.sql",
+      "kind": "statement",
+      "prior": "97569f0b2a0eb8dbd5e7abea0e7bfa809384c0dd4b2c608181f9373c4a0f17cb",
+      "hash": "f4a3d6e5c7b838aea63744305fcd79e34c67c5280917b204a5f0cdc37035394d"
+    },
+    {
+      "path": "examples/house-buying/portal/agreement-relay.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "8ecba6d99803f940596f5023c21b39e961301484e21bb5191800d1e58a35def0",
+      "hash": "d4bfb42cd43ae99d7c121e3373598a811bf1b2d1b02fed9e153175c77f6fef6c"
+    },
+    {
+      "path": "examples/house-buying/portal/case-workspace.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "e15e138ce62353ce6cd0aeb00ed049b676677f6aac43f9c7d9a8d03a3887e7db",
+      "hash": "bf18a593578d4f11784c4c8e95d4d581744d2eb9e18970893177bc3bf6c134a6"
+    },
+    {
+      "path": "examples/house-buying/portal/collect-review-support.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "efd5bba466ad69acbea95499ee32f2331f41233e977dcfab4826a4d55d0a5ea8",
+      "hash": "9f7e112bb160dd1799f0a2a89cc758c36409bf7b41d1942a30d7f17765202234"
+    },
+    {
+      "path": "examples/house-buying/portal/funding-review-check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "4471629b6f67942fa9883441706472844997e5ff1d4a418f1627871bc6cd0b69",
+      "hash": "d32d07faae9c5e48127316e98cd6064998390c89f43ed53f56581276131fe976"
+    },
+    {
+      "path": "examples/house-buying/portal/funding-source-check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "eacd95e0507690c6f974a90826f2f8cc684f3373ed8ddac83dd51a513d5cc1fb",
+      "hash": "8a847032fa771b34d103cbacd49a556f9c023481adefc1dcfb2e72465493b89c"
+    },
+    {
+      "path": "examples/house-buying/portal/portfolio-prepare.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "dd53ec82433cec900fa3ad5bd269fd19462eea888d0e136367f94e673ce59d7f",
+      "hash": "0b375989136c05afd60f5052fb6cd6ca6d7be09f7981a4b66596ac17c35a2aef"
+    },
+    {
+      "path": "examples/house-buying/portal/process-offer.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "4e9242de176f397308bccddfddfde73065009dddc5a7076294403897dfe12673",
+      "hash": "2061268cc6ab9a59221116b1ff03c42f5150478f7cfa1218b629155a52536093"
+    },
+    {
+      "path": "examples/house-buying/portal/proposal-delivery.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "3eba6cfafd8e6293ed4e97a4105a616d8f879d6cd3ec641d71b729feb4d794df",
+      "hash": "30582c7e6a87c6515354d8bcc822ce91a3b2c6a5160d60b3d3830105745e3934"
+    },
+    {
+      "path": "examples/house-buying/portal/seller-prepare.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "16cc84c4ac529bc7cedbb74342c3c99231c9956ac4276092044c67922c21d1c2",
+      "hash": "b0873123f652a365a4a4bd6e54134ad205e7f1c26861420ec0375e793b8ee453"
+    },
+    {
+      "path": "examples/house-buying/portal/settlement-browser-check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "7d5cb896bdbbb6d1d0ea10c4e16357b4276533aba6675a3f6355292dc10ee5ae",
+      "hash": "237ba844ed0dccc9d94fffb1ab0226fb2ee453d053dce2e6549848527667c3e3"
+    },
+    {
+      "path": "examples/house-buying/portal/visitor-intake-check.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "900610d2a7a8aaf1a9b116170d7499a73938f02a25ff7d27090d81ed9b4d310b",
+      "hash": "bc5ee2a8d0bb46a9f980b6baeb758298d180d982317808786fe4dc0b813c6775"
+    },
+    {
+      "path": "examples/house-buying/transport.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "0f80182f7135dfd9b6902225d2e27b412c1dbff0338272e872a137e36409f3d1",
+      "hash": "8f4977b85052c28fb336cae6c5337fc6669027bb0d77c452c18d1455c3e80da6"
+    }
+  ],
+  "additionalCandidates": [
+    "crates/distribution/src/installation_check.rs",
+    "crates/distribution/tests/review_deadline.rs",
+    "examples/embedded-react/release/bundle.json",
+    "examples/explorer/check.mjs",
+    "examples/explorer/metadata-check.mjs",
+    "examples/explorer/restore-check.mjs",
+    "examples/explorer/retention-check.mjs",
+    "examples/federation/client-catalogue.mjs",
+    "examples/federation/lost-reservation-check.mjs",
+    "examples/federation/owned-evidence-review.mjs",
+    "examples/federation/package-lock.json",
+    "examples/federation/signed-services-check.mjs",
+    "examples/federation/task-control-check.mjs",
+    "examples/federation/visitor-check.mjs",
+    "examples/house-buying/coordinator/withdraw.mjs",
+    "examples/house-buying/knowledge/advice-check.mjs",
+    "examples/house-buying/portal/advice-browser-check.mjs",
+    "examples/house-buying/portal/claim-race-check.mjs",
+    "examples/house-buying/portal/enquiry-delivery.mjs",
+    "examples/house-buying/portal/legal-browser-check.mjs",
+    "examples/house-buying/portal/portfolio-browser-check.mjs",
+    "examples/house-buying/portal/registered-case-check.mjs",
+    "examples/house-buying/restart-check.mjs",
+    "examples/parallel/advice/warehouse.json",
+    "examples/scenarios/check.mjs",
+    "examples/travel/centre/recovery-check.mjs",
+    "examples/travel/mcp/check.mjs",
+    "scripts/demos/export-factory.mjs",
+    "scripts/evaluation/src/work.rs",
+    "scripts/pr09/check-cancellation.py",
+    "scripts/pr09/claim.py",
+    "scripts/pr09/durable_review.py",
+    "scripts/pr09/reviewer_audit.py",
+    "scripts/pr09/signed_claim.py",
+    "scripts/pr10/broker-profile.py",
+    "scripts/pr10/identity-profile.py",
+    "scripts/pr10/pool-profile.py",
+    "scripts/pr10/review-profile.py",
+    "scripts/pr11/private_postgres.py",
+    "scripts/pr11/qualify.py",
+    "scripts/pr12/executions.py",
+    "scripts/pr12/fixture.py",
+    "scripts/pr13/acceptance.py",
+    "scripts/pr13/image-test.py",
+    "scripts/pr13/record_template.py",
+    "scripts/pr13/references.py",
+    "scripts/pr14/hosted/recovery.py",
+    "scripts/pr14/human-work.py",
+    "scripts/pr14/reviewer-research.py",
+    "scripts/probe-durable-crash.py",
+    "scripts/reference-examples/travel/centre/check.py",
+    "scripts/reference-examples/travel/centre/inspect_check.py",
+    "scripts/reference-examples/travel/centre/restart_check.py",
+    "scripts/reference-examples/travel/mcp/check.py",
+    "scripts/verify-invoice-ai.py",
+    "src/bin/fastgentic-travel-demo.rs",
+    "src/operations/local.rs",
+    "src/operations/seed.rs",
+    "src/operations/site.rs"
+  ]
+}

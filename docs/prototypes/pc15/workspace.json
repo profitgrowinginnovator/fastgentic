@@ -1,0 +1,71 @@
+{
+  "name": "Operations review",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "invoice",
+        "capability": "match",
+        "inputOutput": "match",
+        "label": "INV 3048"
+      },
+      {
+        "application": "invoice",
+        "capability": "variance",
+        "inputOutput": "variance",
+        "label": "INV 7716"
+      },
+      {
+        "application": "invoice",
+        "capability": "duplicate",
+        "inputOutput": "duplicate",
+        "label": "INV 1029"
+      },
+      {
+        "application": "invoice",
+        "capability": "bank",
+        "inputOutput": "bank",
+        "label": "INV 5182"
+      },
+      {
+        "application": "onboarding",
+        "capability": "consent",
+        "inputOutput": "consent",
+        "label": "C 4831"
+      },
+      {
+        "application": "onboarding",
+        "capability": "address",
+        "inputOutput": "address",
+        "label": "C 4822"
+      },
+      {
+        "application": "onboarding",
+        "capability": "ownership",
+        "inputOutput": "ownership",
+        "label": "C 4819"
+      },
+      {
+        "application": "onboarding",
+        "capability": "finish",
+        "inputOutput": "finish",
+        "label": "C 4806"
+      }
+    ]
+  }
+}

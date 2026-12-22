@@ -1,0 +1,826 @@
+{
+  "schema_version": "1.0",
+  "application_id": "onboarding",
+  "version": "1.0.0",
+  "exports": {
+    "consent": {},
+    "address": {},
+    "ownership": {},
+    "finish": {}
+  },
+  "capabilities": {
+    "consent": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_consent",
+            "choices": [
+              "consent_yes",
+              "consent_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "consent_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Consent recorded · identity check pending"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Consent withheld · application paused"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "address": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_address",
+            "choices": [
+              "address_yes",
+              "address_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "address_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Waiting for a recent statement at the York address"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Referred for assisted verification"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "ownership": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "memo": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_ownership",
+            "choices": [
+              "ownership_yes",
+              "ownership_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "note_into": "memo"
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "ownership_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Waiting for a complete ownership schedule"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Specialist review pending · activation blocked"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "memo": "memo"
+        }
+      }
+    },
+    "finish": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_finish",
+            "choices": [
+              "finish_yes",
+              "finish_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "finish_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Checks complete · ready for account setup"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Returned to identity review"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    }
+  },
+  "ui": {
+    "consent": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Noor Hamid",
+              "description": "C 4831   ·   Personal   ·   Customer onboarding"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Consent needed",
+              "tone": "warning"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Checks complete",
+              "value": "1 of 4"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Evidence",
+              "rows": [
+                {
+                  "label": "Email",
+                  "value": "Confirmed 21 Dec"
+                },
+                {
+                  "label": "Privacy notice",
+                  "value": "Version 3.2 presented"
+                },
+                {
+                  "label": "Identity check",
+                  "value": "Waiting for permission"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Noor has reviewed notice 3.2. Record the customer’s own response about using identity documents for verification. Without permission the application stays paused."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "consent_yes",
+              "consent_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                }
+              ]
+            }
+          },
+          "consent_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "consent_yes",
+              "emphasis": "primary",
+              "confirmation": "The customer has given permission"
+            },
+            "on": {
+              "press": {
+                "action": "consent_yes"
+              }
+            }
+          },
+          "consent_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "consent_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "consent_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "address": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Maya Bennett",
+              "description": "C 4822   ·   Personal   ·   Customer onboarding"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Proof expired",
+              "tone": "warning"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Checks complete",
+              "value": "2 of 4"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Evidence",
+              "rows": [
+                {
+                  "label": "Photo ID",
+                  "value": "Accepted 20 Dec"
+                },
+                {
+                  "label": "Address evidence",
+                  "value": "Previous address"
+                },
+                {
+                  "label": "Next contact",
+                  "value": "Email by 23 Dec"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The utility statement is dated 3 August, outside this demo’s 90-day window. Maya moved to York in October. Request an updated statement or arrange an assisted review."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "address_yes",
+              "address_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                }
+              ]
+            }
+          },
+          "address_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "address_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "address_yes"
+              }
+            }
+          },
+          "address_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "address_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "address_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "ownership": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Wren Marine Ltd",
+              "description": "C 4819   ·   Business   ·   Customer onboarding"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Ownership unclear",
+              "tone": "danger"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Checks complete",
+              "value": "2 of 5"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Evidence",
+              "rows": [
+                {
+                  "label": "Company extract",
+                  "value": "Received 18 Dec"
+                },
+                {
+                  "label": "Owen Ellis",
+                  "value": "70% declared"
+                },
+                {
+                  "label": "Other shareholders",
+                  "value": "30% unresolved"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The application names one director. The ownership declaration accounts for only 70% of shares. Obtain the remaining owner details before completing company checks."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "ownership_yes",
+              "ownership_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                },
+                {
+                  "label": "Review note",
+                  "value": "No note recorded"
+                }
+              ]
+            }
+          },
+          "ownership_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "ownership_yes",
+              "emphasis": "primary",
+              "disclosure": "Request evidence"
+            },
+            "on": {
+              "press": {
+                "action": "ownership_yes"
+              }
+            }
+          },
+          "ownership_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "ownership_no",
+              "emphasis": "secondary",
+              "disclosure": "Escalate for review"
+            },
+            "on": {
+              "press": {
+                "action": "ownership_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        },
+        {
+          "target": "/elements/outcome/props/rows/1/value",
+          "output": "memo"
+        }
+      ]
+    },
+    "finish": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Elliot Shaw",
+              "description": "C 4806   ·   Personal   ·   Customer onboarding"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Ready for review",
+              "tone": "success"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Checks complete",
+              "value": "4 of 4"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Evidence",
+              "rows": [
+                {
+                  "label": "Consent · v3.2",
+                  "value": "Recorded 19 Dec"
+                },
+                {
+                  "label": "Identity · revision 2",
+                  "value": "Confirmed 21 Dec"
+                },
+                {
+                  "label": "Address",
+                  "value": "Confirmed 22 Dec"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Elliot corrected a spelling error on 20 Dec. The replacement identity record and current address now agree. Check the evidence dates before handing over to account setup."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "finish_yes",
+              "finish_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                }
+              ]
+            }
+          },
+          "finish_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "finish_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the corrected identity record"
+            },
+            "on": {
+              "press": {
+                "action": "finish_yes"
+              }
+            }
+          },
+          "finish_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "finish_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "finish_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "consent_yes": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Record consent",
+        "subscription": "decide_consent",
+        "payload": {
+          "choice": "consent_yes"
+        }
+      }
+    },
+    "consent_no": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Record refusal",
+        "subscription": "decide_consent",
+        "payload": {
+          "choice": "consent_no"
+        }
+      }
+    },
+    "address_yes": {
+      "capability": "address",
+      "execution_event": {
+        "label": "Request new proof",
+        "subscription": "decide_address",
+        "payload": {
+          "choice": "address_yes"
+        }
+      }
+    },
+    "address_no": {
+      "capability": "address",
+      "execution_event": {
+        "label": "Arrange support",
+        "subscription": "decide_address",
+        "payload": {
+          "choice": "address_no"
+        }
+      }
+    },
+    "ownership_yes": {
+      "capability": "ownership",
+      "execution_event": {
+        "label": "Request declaration",
+        "subscription": "decide_ownership",
+        "payload": {
+          "choice": "ownership_yes"
+        },
+        "text_input": {
+          "name": "note",
+          "label": "Evidence requested",
+          "max_length": 200
+        }
+      }
+    },
+    "ownership_no": {
+      "capability": "ownership",
+      "execution_event": {
+        "label": "Refer to specialist",
+        "subscription": "decide_ownership",
+        "payload": {
+          "choice": "ownership_no"
+        },
+        "text_input": {
+          "name": "note",
+          "label": "Reason for escalation",
+          "max_length": 200
+        }
+      }
+    },
+    "finish_yes": {
+      "capability": "finish",
+      "execution_event": {
+        "label": "Accept evidence",
+        "subscription": "decide_finish",
+        "payload": {
+          "choice": "finish_yes"
+        }
+      }
+    },
+    "finish_no": {
+      "capability": "finish",
+      "execution_event": {
+        "label": "Reopen checks",
+        "subscription": "decide_finish",
+        "payload": {
+          "choice": "finish_no"
+        }
+      }
+    }
+  }
+}

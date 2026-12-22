@@ -1,0 +1,338 @@
+[
+  {
+    "name": "overview-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "overview-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "match-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "match-decision-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-actions-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-decision-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "duplicate-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "duplicate-decision-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-decision-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-actions-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-decision-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-decision-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-actions-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-decision-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-decision-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  }
+]

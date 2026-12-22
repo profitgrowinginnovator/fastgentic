@@ -1,0 +1,949 @@
+{
+  "schema_version": "1.0",
+  "application_id": "invoice",
+  "version": "1.0.0",
+  "exports": {
+    "match": {},
+    "variance": {},
+    "duplicate": {},
+    "bank": {}
+  },
+  "capabilities": {
+    "match": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "net": "integer",
+          "tax": "integer",
+          "gross": "integer"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "set",
+            "into": "net",
+            "value": 288000
+          },
+          {
+            "op": "set",
+            "into": "tax",
+            "value": 57600
+          },
+          {
+            "op": "add",
+            "left": "net",
+            "right": "tax",
+            "into": "gross"
+          },
+          {
+            "op": "branch",
+            "field": "gross",
+            "equals": 345600,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_match",
+            "choices": [
+              "match_yes",
+              "match_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "match_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Ready for the 29 Dec payment run"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "On hold for warehouse confirmation"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "gross": "gross"
+        }
+      }
+    },
+    "variance": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "net": "integer",
+          "tax": "integer",
+          "gross": "integer"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "set",
+            "into": "net",
+            "value": 798000
+          },
+          {
+            "op": "set",
+            "into": "tax",
+            "value": 159600
+          },
+          {
+            "op": "add",
+            "left": "net",
+            "right": "tax",
+            "into": "gross"
+          },
+          {
+            "op": "branch",
+            "field": "gross",
+            "equals": 957600,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_variance",
+            "choices": [
+              "variance_yes",
+              "variance_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "variance_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Credit requested · payment on hold"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Awaiting amended order from procurement"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "gross": "gross"
+        }
+      }
+    },
+    "duplicate": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "net": "integer",
+          "tax": "integer",
+          "gross": "integer"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "set",
+            "into": "net",
+            "value": 104000
+          },
+          {
+            "op": "set",
+            "into": "tax",
+            "value": 20800
+          },
+          {
+            "op": "add",
+            "left": "net",
+            "right": "tax",
+            "into": "gross"
+          },
+          {
+            "op": "branch",
+            "field": "gross",
+            "equals": 124800,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_duplicate",
+            "choices": [
+              "duplicate_yes",
+              "duplicate_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "duplicate_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Duplicate linked to KO-1029 · no second payment"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Blocked for a second delivery check"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "gross": "gross"
+        }
+      }
+    },
+    "bank": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "net": "integer",
+          "tax": "integer",
+          "gross": "integer",
+          "memo": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "set",
+            "into": "net",
+            "value": 1560000
+          },
+          {
+            "op": "set",
+            "into": "tax",
+            "value": 312000
+          },
+          {
+            "op": "add",
+            "left": "net",
+            "right": "tax",
+            "into": "gross"
+          },
+          {
+            "op": "branch",
+            "field": "gross",
+            "equals": 1872000,
+            "yes": [],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_bank",
+            "choices": [
+              "bank_yes",
+              "bank_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "note_into": "memo"
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "bank_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Paused for supplier verification"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Escalated to financial controls · payment frozen"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "gross": "gross",
+          "memo": "memo"
+        }
+      }
+    }
+  },
+  "ui": {
+    "match": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Northbank Print",
+              "description": "INV 3048   ·   PO 11902   ·   Accounts payable"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Matched · due 29 Dec",
+              "tone": "success"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Gross amount",
+              "value": "£3,456.00"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Invoice breakdown",
+              "rows": [
+                {
+                  "label": "Print · 1,200 × £2.25",
+                  "value": "£2,700.00"
+                },
+                {
+                  "label": "Delivery · 3 pallets",
+                  "value": "£180.00"
+                },
+                {
+                  "label": "VAT · 20%",
+                  "value": "£576.00"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "1,200 handbooks delivered to Leeds on 17 Dec. Goods receipt GR 8341 matches the order. The account ends 3186, unchanged since July."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "match_yes",
+              "match_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                }
+              ]
+            }
+          },
+          "match_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "match_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the receipt and supplier account"
+            },
+            "on": {
+              "press": {
+                "action": "match_yes"
+              }
+            }
+          },
+          "match_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "match_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "match_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "variance": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Ashdown Logistics",
+              "description": "INV 7716   ·   PO 11948   ·   Accounts payable"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Above tolerance",
+              "tone": "warning"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Gross amount",
+              "value": "£9,576.00"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Invoice breakdown",
+              "rows": [
+                {
+                  "label": "Line haul · 4 loads",
+                  "value": "£7,600.00"
+                },
+                {
+                  "label": "Storage · 2 nights",
+                  "value": "£380.00"
+                },
+                {
+                  "label": "VAT · 20%",
+                  "value": "£1,596.00"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The agreed net price is £7,600. The carrier added £380 for storage, a 5% increase against a 2% tolerance. No variation is attached. A full credit includes £76 VAT."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "variance_yes",
+              "variance_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                }
+              ]
+            }
+          },
+          "variance_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "variance_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "variance_yes"
+              }
+            }
+          },
+          "variance_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "variance_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "variance_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "duplicate": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Kestrel Office",
+              "description": "INV 1029   ·   PO 11733   ·   Accounts payable"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Possible duplicate",
+              "tone": "danger"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Gross amount",
+              "value": "£1,248.00"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Invoice breakdown",
+              "rows": [
+                {
+                  "label": "Chairs · 8 × £130",
+                  "value": "£1,040.00"
+                },
+                {
+                  "label": "VAT · 20%",
+                  "value": "£208.00"
+                },
+                {
+                  "label": "Already paid · BACS 3891",
+                  "value": "£1,248.00"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The PDF arrived again under KO-1029A. Supplier, order and amount match the 14 Dec posting. The original cleared on 18 Dec. Check the delivery reference before closing."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "duplicate_yes",
+              "duplicate_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                }
+              ]
+            }
+          },
+          "duplicate_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "duplicate_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "duplicate_yes"
+              }
+            }
+          },
+          "duplicate_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "duplicate_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "duplicate_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "bank": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Fenland Electrical",
+              "description": "INV 5182   ·   PO 11870   ·   Accounts payable"
+            },
+            "children": [
+              "badge",
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "badge": {
+            "type": "StatusBadge",
+            "props": {
+              "label": "Bank details changed",
+              "tone": "danger"
+            }
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Gross amount",
+              "value": "£18,720.00"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Invoice breakdown",
+              "rows": [
+                {
+                  "label": "Switchgear · 2 units",
+                  "value": "£14,000.00"
+                },
+                {
+                  "label": "Commissioning",
+                  "value": "£1,600.00"
+                },
+                {
+                  "label": "VAT · 20%",
+                  "value": "£3,120.00"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The invoice gives a new account ending 6041. The supplier file ends 1297. Use the existing directory number for an independent callback. Neither option releases funds."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "bank_yes",
+              "bank_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Next step",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "Waiting for your review"
+                },
+                {
+                  "label": "Review note",
+                  "value": "No note recorded"
+                }
+              ]
+            }
+          },
+          "bank_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "bank_yes",
+              "emphasis": "primary",
+              "disclosure": "Request evidence"
+            },
+            "on": {
+              "press": {
+                "action": "bank_yes"
+              }
+            }
+          },
+          "bank_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "bank_no",
+              "emphasis": "secondary",
+              "disclosure": "Escalate for review"
+            },
+            "on": {
+              "press": {
+                "action": "bank_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        },
+        {
+          "target": "/elements/outcome/props/rows/1/value",
+          "output": "memo"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "match_yes": {
+      "capability": "match",
+      "execution_event": {
+        "label": "Release to payment queue",
+        "subscription": "decide_match",
+        "payload": {
+          "choice": "match_yes"
+        }
+      }
+    },
+    "match_no": {
+      "capability": "match",
+      "execution_event": {
+        "label": "Query receipt",
+        "subscription": "decide_match",
+        "payload": {
+          "choice": "match_no"
+        }
+      }
+    },
+    "variance_yes": {
+      "capability": "variance",
+      "execution_event": {
+        "label": "Request £456 credit",
+        "subscription": "decide_variance",
+        "payload": {
+          "choice": "variance_yes"
+        }
+      }
+    },
+    "variance_no": {
+      "capability": "variance",
+      "execution_event": {
+        "label": "Refer to buyer",
+        "subscription": "decide_variance",
+        "payload": {
+          "choice": "variance_no"
+        }
+      }
+    },
+    "duplicate_yes": {
+      "capability": "duplicate",
+      "execution_event": {
+        "label": "Link duplicate",
+        "subscription": "decide_duplicate",
+        "payload": {
+          "choice": "duplicate_yes"
+        }
+      }
+    },
+    "duplicate_no": {
+      "capability": "duplicate",
+      "execution_event": {
+        "label": "Investigate receipt",
+        "subscription": "decide_duplicate",
+        "payload": {
+          "choice": "duplicate_no"
+        }
+      }
+    },
+    "bank_yes": {
+      "capability": "bank",
+      "execution_event": {
+        "label": "Request callback",
+        "subscription": "decide_bank",
+        "payload": {
+          "choice": "bank_yes"
+        },
+        "text_input": {
+          "name": "note",
+          "label": "Evidence requested",
+          "max_length": 200
+        }
+      }
+    },
+    "bank_no": {
+      "capability": "bank",
+      "execution_event": {
+        "label": "Flag suspicious change",
+        "subscription": "decide_bank",
+        "payload": {
+          "choice": "bank_no"
+        },
+        "text_input": {
+          "name": "note",
+          "label": "Reason for escalation",
+          "max_length": 200
+        }
+      }
+    }
+  }
+}

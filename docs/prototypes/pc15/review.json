@@ -1,0 +1,251 @@
+{
+  "schema_version": "1.0",
+  "application_id": "review",
+  "version": "1.0.0",
+  "exports": {
+    "entry": {},
+    "detail": {}
+  },
+  "capabilities": {
+    "entry": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "layout": "text",
+          "title": "text",
+          "case_id": "text"
+        },
+        "inputs": [],
+        "steps": [
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "case_id": {
+                "kind": "cel",
+                "source": "\"DEC22\""
+              },
+              "layout": {
+                "kind": "cel",
+                "source": "\"single\""
+              },
+              "title": {
+                "kind": "cel",
+                "source": "\"Review desk\""
+              }
+            }
+          }
+        ],
+        "outputs": {
+          "layout": "layout",
+          "label": "title",
+          "title": "title",
+          "case_id": "case_id",
+          "status": "layout"
+        }
+      }
+    },
+    "detail": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "request": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "DEC22",
+            "yes": [
+              {
+                "op": "set",
+                "into": "request",
+                "value": "{\"case_id\":\"DEC22\"}"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "request",
+                "value": ""
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "match": "request",
+          "variance": "request",
+          "duplicate": "request",
+          "bank": "request",
+          "consent": "request",
+          "address": "request",
+          "ownership": "request",
+          "finish": "request"
+        }
+      }
+    }
+  },
+  "ui": {
+    "detail": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Tuesday, 22 December",
+              "description": "Choose a reference above to practise a decision. Each case starts fresh. All data is synthetic and no messages or payments are sent."
+            },
+            "children": [
+              "stats",
+              "invoices",
+              "people"
+            ]
+          },
+          "stats": {
+            "type": "Grid",
+            "props": {
+              "columns": 2
+            },
+            "children": [
+              "total",
+              "check"
+            ]
+          },
+          "total": {
+            "type": "KPI",
+            "props": {
+              "label": "Invoices",
+              "value": "£33,000.00",
+              "detail": "£29,544.00 on hold"
+            }
+          },
+          "check": {
+            "type": "KPI",
+            "props": {
+              "label": "New customers",
+              "value": "4",
+              "detail": "1 ready for handover"
+            }
+          },
+          "invoices": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Accounts payable",
+              "headers": [
+                "Invoice",
+                "Supplier",
+                "Gross",
+                "Review"
+              ],
+              "rows": [
+                {
+                  "id": "row0",
+                  "cells": [
+                    "INV 3048",
+                    "Northbank Print",
+                    "£3,456.00",
+                    "Matched · due 29 Dec"
+                  ]
+                },
+                {
+                  "id": "row1",
+                  "cells": [
+                    "INV 7716",
+                    "Ashdown Logistics",
+                    "£9,576.00",
+                    "Above tolerance"
+                  ]
+                },
+                {
+                  "id": "row2",
+                  "cells": [
+                    "INV 1029",
+                    "Kestrel Office",
+                    "£1,248.00",
+                    "Possible duplicate"
+                  ]
+                },
+                {
+                  "id": "row3",
+                  "cells": [
+                    "INV 5182",
+                    "Fenland Electrical",
+                    "£18,720.00",
+                    "Bank details changed"
+                  ]
+                }
+              ]
+            }
+          },
+          "people": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Customer onboarding",
+              "headers": [
+                "Case",
+                "Applicant",
+                "Checks",
+                "Review"
+              ],
+              "rows": [
+                {
+                  "id": "row0",
+                  "cells": [
+                    "C 4831",
+                    "Noor Hamid",
+                    "1 of 4",
+                    "Consent needed"
+                  ]
+                },
+                {
+                  "id": "row1",
+                  "cells": [
+                    "C 4822",
+                    "Maya Bennett",
+                    "2 of 4",
+                    "Proof expired"
+                  ]
+                },
+                {
+                  "id": "row2",
+                  "cells": [
+                    "C 4819",
+                    "Wren Marine Ltd",
+                    "2 of 5",
+                    "Ownership unclear"
+                  ]
+                },
+                {
+                  "id": "row3",
+                  "cells": [
+                    "C 4806",
+                    "Elliot Shaw",
+                    "4 of 4",
+                    "Ready for review"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": []
+    }
+  },
+  "conversations": {
+    "detail": {
+      "scope": "conversation:detail"
+    }
+  }
+}
