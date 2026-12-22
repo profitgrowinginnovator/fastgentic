@@ -1,6 +1,11 @@
 # PC-13 local lifecycle qualification
 
-Acceptance remains open. The implementation is on `pc/13-lifecycle` at `f8a84064ce793d754a120630ed3c754e4a3ef706d7b02728e84f80c42ad8b12b`, based on the reviewed PC-12 merge candidate `3de2b83`. The local builds inherit the package version from that base. These changes are separate from the 0.5.0 publication.
+Acceptance remains open for the 0.5.1 qualification candidate. See the
+[native engine inventory](#native-engine-inventory-for-051) and the
+[remaining acceptance gates](#remaining-acceptance-gates). These rehearsals
+do not authorize publication, merging or a live deployment.
+
+The initial implementation was on `pc/13-lifecycle` at `f8a84064ce793d754a120630ed3c754e4a3ef706d7b02728e84f80c42ad8b12b`, based on the reviewed PC-12 merge candidate `3de2b83`. The local builds inherit the package version from that base. These changes are separate from the 0.5.0 publication.
 
 ## Installation and provenance
 
@@ -577,3 +582,34 @@ distroless Debian 13 base and UID/GID 65532. The application SHA-256 was
 The plan and context agreed on release
 `5412ff083a8ddafbf719bc58de9f7b7a3cedd4a93a8045f8023b645e67215210`.
 This was an offline compatibility check with synthetic deployment settings.
+
+### Native engine inventory for 0.5.1
+
+[Run 51008971195](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51008971195)
+on `6edae1bbfb74d7b3c174db7578539801ba7f0ed821569f4aefe00ec08064a329`
+built the frozen source
+`2a63c4e106441207da30712c2b71efa51dcd92b91076875c83267510bfca9db3`.
+Only the engine source file and two literal workflow references changed
+between those revisions. The first two Apple Silicon jobs timed out before
+runner assignment. GitHub reported hosted capacity constraints. Attempt
+three ran that job on a native runner and all six jobs finished successfully.
+The five successful pairs stayed in the same run.
+
+```sh
+gh run view 51008971195 --json status,conclusion,headSha,attempt,jobs
+gh run download 51008971195 --pattern 'native-engines-*' --dir target/pc13-051-engines
+target/debug/fastgentic-distribution propose-engine-pins 51008971195 target/pc13-051-engines > target/pc13-051-pins.json
+file target/pc13-051-engines/*/*
+shasum -a 256 target/pc13-051-engines/*/* target/pc13-051-pins.json
+cmp target/pc13-051-pins.json scripts/binstall/engine-pins.json
+target/debug/fastgentic-distribution check-sources
+target/debug/fastgentic-distribution engine-run
+```
+
+All twelve regular files had the expected architecture and platform format.
+Each SHA-256 matched the proposed [inventory](../../scripts/binstall/engine-pins.json),
+whose SHA-256 was `5bde83471d3e04fab11bf4f72858f63ce315dc420ecb86c3baaf7a8aaa544f9e`.
+Compared with run 50899169625, both Windows pairs changed. The macOS
+and Linux pairs reproduced all eight prior hashes. Source validation passed
+and the distribution tool selected run 51008971195. Installer qualification
+and independent review are separate from this native build.
