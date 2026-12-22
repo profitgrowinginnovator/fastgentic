@@ -35,7 +35,9 @@ async function login(second = false) {
     .getByLabel("Invite code", { exact: true })
     .fill(
       readFileSync(
-        "target/durable/" + (second ? "second-invitation" : "invitation"),
+        (process.env.DESK_FIXTURE ?? "target/durable") +
+          "/" +
+          (second ? "second-invitation" : "invitation"),
         "utf8",
       ),
     );

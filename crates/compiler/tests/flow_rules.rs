@@ -19,6 +19,21 @@ fn registry(base: &Path) -> PathBuf {
     registry_for(base, "target/build6", None)
 }
 fn registry_for(base: &Path, build: &str, permissions: Option<Value>) -> PathBuf {
+    registry_from(
+        base,
+        build,
+        permissions,
+        include_str!("../../events/tests/registry.sha256"),
+        "",
+    )
+}
+fn registry_from(
+    base: &Path,
+    build: &str,
+    permissions: Option<Value>,
+    pins: &str,
+    prefix: &str,
+) -> PathBuf {
     let source = PathBuf::from(env::var_os("REGISTRY").unwrap());
     let reg = base.join("registry");
     fs::create_dir(&reg).unwrap();
@@ -37,9 +52,8 @@ fn registry_for(base: &Path, build: &str, permissions: Option<Value>) -> PathBuf
         }
         let bytes = fs::read(source.join(name)).unwrap();
         assert!(
-            include_str!("../../events/tests/registry.sha256")
-                .lines()
-                .any(|line| line == format!("{}  {name}", digest(&bytes)))
+            pins.lines()
+                .any(|line| line == format!("{}  {prefix}{name}", digest(&bytes)))
         );
         fs::write(reg.join(name), bytes).unwrap();
     }
@@ -92,13 +106,16 @@ async fn build(
     Ok(product)
 }
 async fn boot(base: &Path) -> (Kernel, ExecutionStoreBinding) {
-    let k = kernel();
-    let scopes = ["fs:execution-store".into(), "execution-store.manage".into()];
     let bytes = fs::read(root().join("target/wasm32-wasip3/debug/sqlite-provider.wasm")).unwrap();
     assert_eq!(
         digest(&bytes),
         "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e"
     );
+    boot_using(base, &bytes).await
+}
+async fn boot_using(base: &Path, bytes: &[u8]) -> (Kernel, ExecutionStoreBinding) {
+    let k = kernel();
+    let scopes = ["fs:execution-store".into(), "execution-store.manage".into()];
     let dir = base.join("state");
     fs::create_dir_all(&dir).unwrap();
     let interface = "fastgentic.execution-store@1".to_owned();
@@ -106,7 +123,7 @@ async fn boot(base: &Path) -> (Kernel, ExecutionStoreBinding) {
         &k,
         "execution-store",
         interface.clone(),
-        &bytes,
+        bytes,
         &scopes,
         Some(&dir),
     )

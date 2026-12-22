@@ -400,7 +400,7 @@ function Session({
     // it represents. Returning to a matter will re-read its assignments.
     reads.current.clear();
     setProgress({});
-    setThreads({});
+    if (caseTasks.some(task => task.restoreAssignment)) setThreads({});
   }, [overviewKey]);
 
   function updateProgress(key: string, offer: TaskOffer, state: TaskState, view: RowView) {

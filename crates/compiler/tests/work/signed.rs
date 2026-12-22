@@ -80,6 +80,34 @@ async fn wake(k: &Kernel, b: &ExecutionStoreBinding, e: &Execution, p: &Principa
 #[tokio::test]
 #[ignore = "requires P3 work guests, compiler tools, SQLite CLI and pinned router"]
 async fn signed_work() {
+    exercise(
+        &[
+            ("sale", include_str!("sale.json")),
+            ("discount", include_str!("discount.json")),
+        ],
+        false,
+    )
+    .await;
+}
+#[tokio::test]
+#[ignore = "requires pinned installed router, P3 release guests, compiler tools and SQLite CLI"]
+async fn signed_review_queues() {
+    exercise(
+        &[
+            (
+                "invoice",
+                include_str!("../../../../examples/invoice/review.json"),
+            ),
+            (
+                "onboarding",
+                include_str!("../../../../examples/onboarding/review.json"),
+            ),
+        ],
+        true,
+    )
+    .await;
+}
+async fn exercise(cases: &[(&str, &str)], installed: bool) {
     let build_dir = env::var("WORK_BUILD").unwrap();
     let provider = fs::read(
         root()
@@ -88,10 +116,14 @@ async fn signed_work() {
     )
     .unwrap();
     println!("workforce {}", digest(&provider));
-    for (id, fixture) in [
-        ("sale", include_str!("sale.json")),
-        ("discount", include_str!("discount.json")),
-    ] {
+    if installed {
+        assert_eq!(
+            digest(&provider),
+            "36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb"
+        );
+    }
+    for &(id, fixture) in cases {
+        let approve = matches!(id, "sale" | "invoice");
         let mut def: Value = serde_json::from_str(fixture).unwrap();
         let cap = &mut def["capabilities"]["review"];
         let policy: Policy =
@@ -112,6 +144,20 @@ async fn signed_work() {
                 "Clause 7 · Completion is due by 14:00 on 12 February. The buyer must transfer the balance to the seller’s conveyancer on completion.",
                 625000,
             )
+        } else if id == "invoice" {
+            (
+                "Northbank Print",
+                "Order 7184",
+                "Delivery confirmed. Order 7184 matches the invoice for GBP 820.00.",
+                82000,
+            )
+        } else if id == "onboarding" {
+            (
+                "Noor Hamid",
+                "Address check",
+                "The address on the statement differs from the application.",
+                2,
+            )
         } else {
             (
                 "Northstar Studio",
@@ -121,10 +167,24 @@ async fn signed_work() {
             )
         };
         directory(&base, &policy, subject, filename, preview);
-        registry_for(&base, &build_dir, Some(json!(grants)));
+        if installed {
+            registry_from(
+                &base,
+                &build_dir,
+                Some(json!(grants)),
+                include_str!("../../../../docs/evidence/pc14/portable-inputs.sha256"),
+                "./registry/",
+            );
+        } else {
+            registry_for(&base, &build_dir, Some(json!(grants)));
+        }
         let product = build(&base, "app", &def).await.unwrap();
         let setup = || async {
-            let (k, b) = boot(&base).await;
+            let (k, b) = if installed {
+                boot_using(&base, &provider).await
+            } else {
+                boot(&base).await
+            };
             register(
                 &k,
                 "workforce",
@@ -150,7 +210,7 @@ async fn signed_work() {
             let mut request = json!({"work":"screen","queues":[id],"history":false,"page":0});
             for (stage, label) in [
                 ("inbox", "Open & claim"),
-                ("detail", if id == "sale" { "Approve" } else { "Reject" }),
+                ("detail", if approve { "Approve" } else { "Reject" }),
                 ("receipt", ""),
             ] {
                 let response = worker(&k, who, &reviewer, request.clone()).await;
@@ -191,6 +251,7 @@ async fn signed_work() {
         assert_eq!(pending.application_digest, digest(&product.component));
         let out = output(pending);
         println!("{id} {out}");
-        assert_eq!(out["released"], id == "sale");
+        assert_eq!(out["released"], approve);
+        assert_eq!(out["decision"], if approve { "approve" } else { "reject" });
     }
 }

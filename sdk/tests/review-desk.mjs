@@ -272,6 +272,9 @@ try {
               ? "Ownership incomplete"
               : "Register for remaining 30%",
         );
+        // Move keyboard focus off the edit caret before pixel comparisons.
+        await input.press("Tab");
+        assert.equal(await input.evaluate(e => e === document.activeElement), false);
       }
       await btn(label).waitFor();
       if (!i && ["match", "consent", "finish"].includes(k))

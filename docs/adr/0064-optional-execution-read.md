@@ -1,6 +1,6 @@
 # Optional execution reads for durable assignments
 
-Status proposed for independent review, 22 December 2026.
+Personal assignment implementation reviewed at `3136652`, 22 December 2026. Provider rollout requires qualification.
 
 ## Decision
 
