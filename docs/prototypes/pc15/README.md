@@ -1,8 +1,8 @@
 # PC-15 · Review desk
 
-[Open Fastgentic locally](http://127.0.0.1:49415) on this Mac. Select **Choose invitation file**, press ⇧⌘G and paste `/private/tmp/fastgentic-pc15-webchat/target/desk/invitation`. Choose **Open workspace**. The file is private and works with this temporary local profile. Keep it outside the review package.
+Open the local URL printed by the [demo launcher](#local-runtime). Paste the **Invite code** from that private terminal and select **Open workspace**. Keep the code out of screenshots and shared logs.
 
-Select any invoice or application row to open the evidence. **Actions** shows the available decisions in context. Each table starts with two rows per page. Select **2** in the pager to reach the remaining rows or choose **4** under **Rows per page**. **Back to list** returns to the same page.
+Select any invoice or application row to open the evidence. **Actions** shows the available decisions in context. Each table starts with two rows per page. Select **2** in the pager to reach the remaining rows or choose **4** under **Rows per page**. **Back to list** returns to the same page and retains the current stage. Follow Northbank through payment scheduling and Noor through identity and address checks. For a fresh practice run, sign out and sign back in.
 
 [Desktop](screens/desk-1440-light.png) · [Invoice actions](screens/variance-inline-1440-light.png) · [Onboarding on a phone](screens/ownership-inline-390-dark.png) · [Local access](screens/local-390-light.png) · [Organisation sign-in](screens/sso-390-dark.png)
 
@@ -12,7 +12,7 @@ Four synthetic invoices total £33,000. Only Northbank's £3,456 matches the ord
 
 | Case | Evidence to check | Try both routes |
 | --- | --- | --- |
-| [INV 3048](screens/match-detail.png) | Northbank Print, matching delivery and unchanged bank details | Confirm checks and queue the item, or query the receipt |
+| [INV 3048](screens/match-detail.png) | Northbank Print, matching delivery and unchanged bank details | [Schedule or hold the payment](screens/match-follow.png) after approval, or query the receipt |
 | [INV 7716](screens/variance-detail.png) | Ashdown Logistics, 5% storage uplift against a 2% tolerance | [Request a credit](screens/variance-inline-390-light.png) or refer to the buyer |
 | [INV 1029](screens/duplicate-detail.png) | Kestrel Office, a second PDF for a paid order | Link to the original or investigate another delivery |
 | [INV 5182](screens/bank-detail.png) | Fenland Electrical, conflicting account endings | Record the callback evidence needed or give a reason for escalation |
@@ -21,7 +21,7 @@ For onboarding, compare consent refused with missing address evidence. Open Wren
 
 | Case | Evidence to check | Try both routes |
 | --- | --- | --- |
-| [C 4831](screens/consent-detail.png) | Noor Hamid, customer's response to notice 3.2 | Record permission or refusal |
+| [C 4831](screens/consent-detail.png) | Noor Hamid, customer's response to notice 3.2 | [Check identity](screens/consent-follow.png) and [confirm the address](screens/address-check.png) after consent, or record refusal |
 | [C 4822](screens/address-detail.png) | Maya Bennett, previous address on an expired statement | Request recent proof or arrange support |
 | [C 4819](screens/ownership-detail.png) | Wren Marine, partial declaration | [Request the register](screens/ownership-inline-390-light.png) or record a referral reason |
 | [C 4806](screens/finish-detail.png) | Elliot Shaw, corrected name and verified address | Confirm handover or reopen checks |
@@ -30,7 +30,7 @@ For onboarding, compare consent refused with missing address evidence. Open Wren
 
 This design uses [workspace bindings](workspace.json), a [signed synthetic index](review.json), [invoice flows](invoice.json) and [onboarding flows](onboarding.json). The shared Fastgentic webchat renders catalogue components. The local SDK gateway runs signed WASI P3 components. No application-specific web client or server is involved. The shared webchat changes require a new SDK build.
 
-The decision flows check the synthetic case key, calculate invoice sums in integer pence, wait for the current actor, accept a referenced decision and resume to an outcome. Two cases require a note. Opening the row after an inline decision shows the same execution. Returning to the list and starting that case again creates a fresh practice run. The desk totals, checks and exception labels are a fixed snapshot. No money moves, no messages are sent and no live verification or inference takes place.
+The decision flows check the synthetic case key, calculate invoice sums in integer pence, wait for the current actor, accept a referenced decision and resume to an outcome. Two cases require a note. Opening the row after an inline decision continues the same execution. The server issues the next available actions until the case reaches an outcome. The Stage column reflects that execution while this workspace stays open. Reloading or signing out starts a new practice session. No money moves, no messages are sent and no live verification or inference takes place.
 
 ## Shared platform work
 
@@ -44,19 +44,16 @@ The decision flows check the synthetic case key, calculate invoice sums in integ
 
 [Decision checks](browser.txt) · [Accessibility and visual stability](accessibility.json) · [Local sign-in](auth-a11y.json) · [Screenshots](screens) · [Build and verification notes](qualification.md) · [Checksums](checksums.sha256)
 
-The browser checks cover all 16 decisions, matching execution after an inline decision, keyboard use, required notes, [loading](screens/loading.png), [offline recovery](screens/offline.png) and sign-out. The desktop and phone captures include light and dark themes. Pixel comparisons of consecutive captures measure stability. Final visual acceptance, a cross-release baseline, assistive technology review and a live empty queue remain open.
+The browser checks cover all 16 initial choices, eight follow-up decisions, continuity after an inline decision or interrupted read, keyboard use, required notes, [loading](screens/loading.png), [offline recovery](screens/offline.png) and sign-out. The desktop and phone captures include light and dark themes. Pixel comparisons of consecutive captures measure stability. Final visual acceptance, a cross-release baseline, assistive technology review and a live empty queue remain open.
 
 [Inventory delta](inventory.json) compares all 300 rows in the PC-07 ledger to the prototype base. All 167 standalone example SQL files are accounted for by path. One schema, two statements and 21 of 133 potential embedded callers changed. A targeted text scan found another 59 possible references in examples, scripts, distribution and CLI sources. These require caller tracing and classification. They are not 59 confirmed migrations. Still review toy, parallel, hello, federation, models, infrastructure, scenarios, SDK samples and travel and house-sale migration. No existing example was changed or retired.
 
 ## Local runtime
 
-The local server is temporary. If the process stops while the private working directories still exist, restart only the same review instance with these commands and select the same invitation. Use a fresh token file name if the process previously exited abnormally.
+Start one copy from the repository root with a private profile, the current webchat assets and the current CLI. Keep the terminal open and use the URL it prints. Stop with Ctrl+C before restarting.
 
 ```sh
-cd /private/tmp/fastgentic-pc15-webchat
-target/history-install/bin/fastgentic sdk serve target/desk --port 49415 \
-  --token-file "target/operator-$$" --web-assets target/row-web \
-  --principal-digests target/desk/principals.json
+target/release/fastgentic demo run target/steps --local-webchat target/step-web
 ```
 
 [Build and validation notes](qualification.md) record the local inputs and digests. The operator profile, state and signing keys stay outside these files. After temporary files expire, the JSON and review evidence remain available.

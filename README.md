@@ -54,6 +54,20 @@ The CLI ships for macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared
 
 Pick one pair of commands. The first fetches a verified snapshot. The second starts a private session and opens the website. No checkout or frontend build is needed. All scenarios use sample data. If a website asks you to sign in, [retrieve the session credentials in a private terminal](docs/demos/getting-started.md#open-your-first-website).
 
+### Sign in to a local webchat
+
+With the current source build, run a prepared webchat demo in a private terminal using `fastgentic demo run DEMO`. For a local workspace with one participant, the launcher prints its loopback URL and **Invite code**. Keep the terminal open, copy the code, paste it into **Invite code** and select **Open workspace**. No file upload or email service is needed.
+
+For the [invoice and onboarding review desk](docs/prototypes/pc15/README.md), first build the private SDK profile and web assets described in the [setup guide](docs/prototypes/pc15/qualification.md). Then run the current CLI from the repository root.
+
+```sh
+fastgentic demo run target/steps --local-webchat target/step-web
+```
+
+Try **Release to payment queue** on Northbank Print to schedule a payment, or **Record consent** on Noor Hamid to continue to identity and address checks. **Back to list** keeps your place and shows the latest stage in this practice session.
+
+Keep the code private. Redirecting input or output, `--json` and `--quiet` suppress automatic display. Multi-participant demos require the [credential for your own role](docs/demos/README.md). The five published snapshots below keep their original sign-in methods. Organisational deployments use [SSO](docs/operations/oidc.md).
+
 ### Explore a network
 
 Start here for a quick tour without a model download. Look up a device, follow its connections and inspect the saved investigation. [Network Desk walkthrough](examples/network/README.md)

@@ -117,7 +117,7 @@ Usage: fastgentic demo [OPTIONS] <COMMAND>
 
 Commands:
   prepare      Resolve GitHub once and atomically prepare a verified snapshot
-  run          Launch an installed snapshot without accessing GitHub
+  run          Launch an installed demo or a private local webchat profile
   doctor       Inspect prepared versions and prerequisite status without network access
   versions     List installed immutable versions without checking GitHub
   credentials  Locate a private credential; --show requires an interactive terminal

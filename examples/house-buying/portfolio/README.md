@@ -203,14 +203,11 @@ signature and exchange authority follow their own workflows.
 
 ### Participant sign-in
 
-The shared workspace accepts a private invitation file from the native
-workspace service. Choose the file for your own identity in the session's
-credentials directory and select **Open workspace**. Use separate browser
-contexts to check each perspective. Only the participant invitation is
-needed. The operator file and any signing keys stay private. The file
-picker reads the invitation locally and exchanges the code at the existing
-gateway. The gateway still checks the configured principal digests. The
-code entry option remains available for other invitation formats.
+Paste your participant code into **Invite code** and select **Open workspace**.
+Use a separate browser profile for each participant. For multiple roles,
+retrieve your own invitation from the session organiser. The gateway
+checks its digest before exchanging it for a session. Never paste an
+operator token or a signing key.
 
 This applies to a provisioned workspace. The legacy full-sale package
 cannot be substituted for this profile. It still owns the unported

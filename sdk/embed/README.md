@@ -58,10 +58,20 @@ It never resubmits a decision automatically. See the
 ## Shared workspace sign-in
 
 Build the shared workspace with the usual bindings. The default development
-profile accepts a private invitation file or its code on loopback. Choose
-the file directly. An organiser with only principal digests cannot recover
-the original code. Retain the original file privately when provisioning
-a local identity. No email service is involved.
+profile asks for an **Invite code** on loopback. Paste the code printed by
+`fastgentic demo run` in a private terminal, then select **Open workspace**.
+The workspace exchanges the code for a session in memory. No file picker
+or email service is involved. With several identities, obtain only the
+participant code assigned to you. A digest alone cannot recover a code.
+
+For an existing private, single-participant SDK profile, use
+`fastgentic demo run PROFILE --local-webchat WEB_ASSETS`. The profile
+contains the signed workspace deployment, `principals.json` and a private
+`invitation` containing the matching 64 hex characters. Keep these outside
+the public web directory. Use trusted local assets. This command reuses
+the SDK loopback server and chooses a free port. It does not install a
+published snapshot. The ordinary `sdk serve` command remains silent about
+the invitation.
 
 For organisational sign-in, use a public client file outside the application
 definition. For example, use the following shape with operator-provided values.
@@ -107,3 +117,14 @@ detail.recordPageSize selects 2–100 rows per page for navigable tables.
 Pagination is local to the supplied rows. Independent positions last for
 the session and are bounded to 16 table snapshots. This does not implement
 streaming, sorting, filtering or server-side paging.
+
+For a multi-step inline task, optional `stages` maps an issued action ID to
+a short `title` and a `detail` hint. Use at most one hint per active decision.
+These hints are workspace copy. They cannot grant access, supply verified
+evidence or determine an outcome. The signed flow declares each wait and
+the server issues the permitted actions. Both detail and inline controls
+follow the same execution. On reopen the panel checks the active revision
+before showing the next stage. On completion the configured `replyOutput`
+supplies the row label. The browser retains references within one workspace
+session. A persistent cross-session inbox requires a live assignment and
+record revision binding.

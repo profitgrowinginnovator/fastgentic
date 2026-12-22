@@ -77,6 +77,13 @@
     "issues": []
   },
   {
+    "name": "match-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
     "name": "match-receipt",
     "width": 0,
     "same": true,
@@ -147,6 +154,13 @@
     "issues": []
   },
   {
+    "name": "variance-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
     "name": "variance-receipt",
     "width": 0,
     "same": true,
@@ -175,6 +189,13 @@
     "issues": []
   },
   {
+    "name": "bank-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
     "name": "bank-receipt",
     "width": 0,
     "same": true,
@@ -189,6 +210,20 @@
     "issues": []
   },
   {
+    "name": "consent-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-check",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
     "name": "consent-receipt",
     "width": 0,
     "same": true,
@@ -197,6 +232,13 @@
   },
   {
     "name": "address-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-follow",
     "width": 0,
     "same": true,
     "check": true,
@@ -273,6 +315,13 @@
     "issues": []
   },
   {
+    "name": "ownership-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
     "name": "ownership-receipt",
     "width": 0,
     "same": true,
@@ -281,6 +330,13 @@
   },
   {
     "name": "finish-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-follow",
     "width": 0,
     "same": true,
     "check": true,

@@ -1,20 +1,13 @@
+loading transient
 PASS two independent local pagers
-VERIFIED inline INV 3048 Release to payment queue Ready for the 29 Dec payment run
-SAME EXECUTION INV 3048
-VERIFIED inline INV 7716 Request £456 credit Credit requested · payment on hold
-SAME EXECUTION INV 7716
+VERIFIED inline INV 3048 Release to payment queue Scheduled for 29 Dec · batch AP-2912
+VERIFIED inline INV 7716 Request £456 credit Credit applied · £9,120 due
 VERIFIED inline INV 1029 Link duplicate Duplicate linked to KO-1029 · no second payment
-SAME EXECUTION INV 1029
-VERIFIED inline INV 5182 Request callback Paused for supplier verification
-SAME EXECUTION INV 5182
-VERIFIED inline C 4831 Record consent Consent recorded · identity check pending
-SAME EXECUTION C 4831
-VERIFIED inline C 4822 Request new proof Waiting for a recent statement at the York address
-SAME EXECUTION C 4822
-VERIFIED inline C 4819 Request declaration Waiting for a complete ownership schedule
-SAME EXECUTION C 4819
-VERIFIED inline C 4806 Accept evidence Checks complete · ready for account setup
-SAME EXECUTION C 4806
+VERIFIED inline INV 5182 Request callback Account change blocked · payment frozen
+VERIFIED inline C 4831 Record consent Checks complete · ready for handover
+VERIFIED inline C 4822 Request new proof Address verified · ready for final review
+VERIFIED inline C 4819 Request declaration Owners recorded · screening queued
+VERIFIED inline C 4806 Accept evidence Handed to account services
 VERIFIED detail INV 3048 Query receipt On hold for warehouse confirmation
 VERIFIED detail INV 7716 Refer to buyer Awaiting amended order from procurement
 VERIFIED detail INV 1029 Investigate receipt Blocked for a second delivery check
@@ -28,4 +21,5 @@ PASS earlier open cannot supersede later selection
 offline retry, keyboard, required notes, sign-out passed
 [{"w":1440,"colorScheme":"light","overflow":0,"violations":[]},{"w":1440,"colorScheme":"dark","overflow":0,"violations":[]},{"w":390,"colorScheme":"light","overflow":0,"violations":[]},{"w":390,"colorScheme":"dark","overflow":0,"violations":[]},{"w":320,"colorScheme":"light","overflow":0,"violations":[]},{"w":320,"colorScheme":"dark","overflow":0,"violations":[]}]
 Rejected malformed local invitation
-COMPLETE 74
+Rejected unissued local invitation
+COMPLETE 82

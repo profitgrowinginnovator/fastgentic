@@ -2,7 +2,13 @@
 
 The owner included the review desk redesign on 22 December 2026 and requested implementation and completion across PC-13 through PC-15. This is the isolated design worktree. Live qualification, final visual acceptance, distribution, deployment and merge are separate gates.
 
-The [review guide](../prototypes/pc15/README.md) links the eight cases, actual browser results and remaining platform requirements. [Qualification](../prototypes/pc15/qualification.md) records signed components, CLI and frontend digests, the two review rounds and reproduction steps. Product acceptance is open.
+The [review guide](../prototypes/pc15/README.md) links the eight cases, actual browser results and remaining platform requirements. [Qualification](../prototypes/pc15/qualification.md) records signed components, CLI and frontend digests, the review rounds and reproduction steps. Product acceptance is open.
+
+## Local sign-in and case progression
+
+After approval of the original design, the owner requested code-only local access, automatic terminal display and continued work after a decision. The signed applications now use additional conditional human waits. In the shared webchat, each returned choice is checked against current issued actions, and a reopened inline panel reconciles the current execution with its presentation revision. This is a practice session with static starting offers. Stages and outcomes are retained when going back to the desk. A new login starts a new practice session. The new screens still require owner review.
+
+The reviewer requested corrections to interrupted-response handling and operator exclusion at `fd2380e`. The local prototype review passed at `f8d60ce`. The installed-demo path now checks the mapped actor as well as the credential name at `9e7b032`. The [test record](../prototypes/pc15/qualification.md#follow-up-verification) includes the qualified scope and the remaining boundaries.
 
 ## Delivery review
 
