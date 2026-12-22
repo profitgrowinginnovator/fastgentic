@@ -127,3 +127,13 @@ After review of 2b30e25, the webchat preserves the visible name of a selected fi
 The updated SDK built with JavaScript SHA-256 a361a2ae33e1bd3d0526a2e1ac3a416b70000d5e354a5f6726ffd1b30c8f846b for the digital, human portfolio and browser test configurations. The CSS digest was unchanged. All 80 SDK tests and the strict workspace type check passed. On a fresh extended seed the assignment check passed. The disposable browser test house-upload-recovery.mjs lost one accepted response and verified that the next read removed the request without replay. The local fixture copy explicitly pinned the locally built PMD validator. The repository retains the distribution pin. The final sale audit with --portfolio passed on the previous completed store. The entire sale has not been replayed after these review changes.
 
 A separate signed digital exercise used the local Rig adapter with Gemma 3 and reached the Willow Avenue exchange consent step in 10.54 seconds after selecting Run checks. The first launch found an existing owner of the model binding. A fresh isolated profile with its own binding directory and store resolved that conflict. This is a single observation of a four-file exercise, outside the integrated benchmark. See the [result](../demos/screens/digital-after.png).
+
+On return from a document or selection in the queue, workspaces with the
+new action section now read the selected matter again. A fresh local
+Chromium run of `sdk/tests/house-upload-recovery.mjs` confirmed one buyer
+submission despite a dropped response and a fresh seller read after
+**Back to case** without a duplicate upload prompt. The two builds
+produced the same JS digest
+`93fc96d88dfb4136af967cac71e6886d4304b029b1995f6a1f0bc067a13e961f`.
+All 80 SDK tests and the workspace TypeScript check passed. The broader
+sale rehearsal above used the earlier build.

@@ -71,6 +71,37 @@ try {
   console.log(
     "Lost receipt reconciled with one accepted submission and no replay",
   );
+
+  const seller = await browser.newPage();
+  seller.setDefaultTimeout(45000);
+  await seller.goto(url);
+  await seller
+    .getByLabel("Invite code", { exact: true })
+    .fill(
+      readFileSync(
+        join(root, "session/workspace/invitations/seller"),
+        "utf8",
+      ).trim(),
+    );
+  await seller.getByRole("button", { name: "Open workspace" }).click();
+  const actions = seller.getByRole("region", { name: "Your actions" });
+  await actions
+    .locator("input[type=file]")
+    .setInputFiles(join(root, "samples", "Seller-fixtures.pmd"));
+  const receipt = seller.waitForResponse("**/artifact-upload");
+  await actions.getByRole("button", { name: "Upload document" }).click();
+  assert((await receipt).ok());
+  await seller
+    .getByRole("button", { name: /Memorandum of sale.*Revision 1/ })
+    .click();
+  const fresh = seller.waitForResponse("**/invoke/matter_portfolio.detail");
+  await seller.getByRole("button", { name: "Back to case" }).click();
+  assert((await fresh).ok());
+  await actions.getByRole("button", { name: "Refresh case" }).waitFor();
+  assert.equal(await actions.locator("input[type=file]").count(), 0);
+  console.log(
+    "Returning from a document rechecked the completed seller request",
+  );
 } finally {
   await browser.close();
 }

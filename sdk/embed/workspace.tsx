@@ -716,15 +716,19 @@ function Session({
     caseTask,
   ]);
 
-  const refreshOverview = useCallback(() => {
-    if (!overviewKey) return;
+  const invalidateOverview = useCallback((key: string | undefined) => {
+    if (!key) return;
     setThreads(current => {
-      if (!current[overviewKey]) return current;
+      if (!current[key]) return current;
       const next = { ...current };
-      delete next[overviewKey];
+      delete next[key];
       return next;
     });
-  }, [overviewKey]);
+  }, []);
+  const refreshOverview = useCallback(
+    () => invalidateOverview(overviewKey),
+    [invalidateOverview, overviewKey],
+  );
   const section = workspace.detail.afterSummary;
   const afterSummary: ActionSectionOptions | undefined =
     section && thread && !taskOpen && (!document || thread.availableTasks?.length)
@@ -919,6 +923,8 @@ function Session({
                           setTask(undefined);
                           leaveCaseTask();
                           setDocument(undefined);
+                          if (section)
+                            invalidateOverview(JSON.stringify([row.key, undefined, undefined]));
                           setSelected(row);
                           setQueueOpen(false);
                         }}
@@ -986,6 +992,7 @@ function Session({
                   setDocument(revision);
                 }}
                 onOverview={() => {
+                  if (section) refreshOverview();
                   setTask(undefined);
                   leaveCaseTask();
                   setDocument(undefined);
