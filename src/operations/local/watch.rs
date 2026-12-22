@@ -137,6 +137,55 @@ fn select(
     Ok(revision)
 }
 
+fn stage_version(
+    directory: &Path,
+    version: &str,
+    bytes: &[u8],
+    releases: &Value,
+    envelopes: &BTreeMap<String, String>,
+) -> Result<Option<site::PendingObjects>> {
+    let root = directory.join("objects");
+    private_dir(&root)?;
+    if !root.symlink_metadata()?.is_dir() {
+        return Err("invalid registry object root".into());
+    }
+    let path = root.join(version);
+    if path.try_exists()? {
+        // Never own or repair pre-existing content. The host verifies it
+        // against the candidate's component and envelope digests below.
+        if !path.symlink_metadata()?.is_dir() {
+            return Err("invalid registry object directory".into());
+        }
+        return Ok(None);
+    }
+    // Bound leftovers even after abrupt process death or cleanup failure.
+    if fs::read_dir(&root)?.take(16).count() >= 16 {
+        return Err("watch object history is full".into());
+    }
+    fs::create_dir(&path)?;
+    let mut pending = site::PendingObjects {
+        directory: path.clone(),
+        files: Vec::new(),
+        committed: false,
+    };
+    let mut add = |name: &str, data: &[u8]| -> Result<()> {
+        let file = path.join(name);
+        immutable(&file, data)?;
+        pending.files.push(file);
+        Ok(())
+    };
+    add("application.wasm", bytes)?;
+    for (route, hash) in envelopes {
+        add(
+            &format!("{}-{hash}.json", sha(route.as_bytes())),
+            &json_file_bytes(&releases[route])?,
+        )?;
+    }
+    #[cfg(unix)]
+    fs::File::open(root)?.sync_all()?;
+    Ok(Some(pending))
+}
+
 impl Watch {
     pub(super) async fn open(dep: &Path, artifact: &Path, source: &Path) -> Result<Self> {
         let source = source.canonicalize()?;
@@ -182,7 +231,13 @@ impl Watch {
         )
     }
 
-    async fn approve(&self, index: Value, revision: u64, source: Option<&str>) -> Result<Value> {
+    async fn approve(
+        &self,
+        index: Value,
+        revision: u64,
+        source: Option<&str>,
+        stage: impl FnOnce(&Path) -> Result<Option<site::PendingObjects>>,
+    ) -> Result<Value> {
         let mut candidate = tempfile::NamedTempFile::new_in(&self.directory)?;
         candidate.write_all(&json_file_bytes(&index)?)?;
         site::activate_if(
@@ -190,6 +245,7 @@ impl Watch {
             candidate.path(),
             revision,
             Some(&self.host),
+            stage,
             || source.is_none_or(|expected| source_hash(&self.source).as_deref() == Some(expected)),
         )
         .await
@@ -201,7 +257,7 @@ impl Watch {
         if dry_run {
             return Ok(json!({"target":target,"expected_revision":revision}));
         }
-        self.approve(index, revision, None).await
+        self.approve(index, revision, None, |_| Ok(None)).await
     }
 
     async fn update(&self, lib: &Path, cfg: &Value, source_digest: &str) -> Result<Value> {
@@ -216,7 +272,6 @@ impl Watch {
         let version = sha(&bytes);
         let releases = read(path.with_extension("routes.json"))?;
         let mut envelopes = BTreeMap::new();
-        let objects = self.directory.join("objects").join(&version);
         for (route, release) in releases.as_object().ok_or("invalid routes")? {
             let data = json_file_bytes(release)?;
             envelopes.insert(route.clone(), sha(&data));
@@ -226,14 +281,24 @@ impl Watch {
         }) {
             return Ok(json!({"unchanged":true,"revision":index["revision"]}));
         }
+        let retained = index["routes"].as_object().is_some_and(|routes| {
+            routes.values().all(|route| {
+                route["retained"]
+                    .as_array()
+                    .is_some_and(|items| items.iter().any(|item| item == &version))
+            })
+        });
         let revision = select(&mut index, &version, Some(&envelopes))?;
-        private_dir(&objects)?;
-        immutable(&objects.join("application.wasm"), &bytes)?;
-        for (route, hash) in envelopes {
-            let name = format!("{}-{hash}.json", sha(route.as_bytes()));
-            immutable(&objects.join(name), &json_file_bytes(&releases[&route])?)?;
-        }
-        self.approve(index, revision, Some(source_digest)).await
+        self.approve(index, revision, Some(source_digest), |directory| {
+            if directory != self.directory || current(directory)?["revision"] != revision {
+                return Err("application registry changed during build".into());
+            }
+            if retained {
+                return Ok(None);
+            }
+            stage_version(directory, &version, &bytes, &releases, &envelopes)
+        })
+        .await
     }
 
     pub(super) async fn listen(&self, lib: &Path, cfg: &Value) {
@@ -303,6 +368,58 @@ mod tests {
         }
         assert!(select(&mut index, "c", None).is_err());
         assert!(select(&mut index, "c", Some(&BTreeMap::new())).is_err());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn rejected_and_cancelled_candidates_release_only_their_own_objects() -> Result<()> {
+        let root = tempfile::tempdir()?;
+        let versions = root.path().join("versions");
+        private_dir(&versions)?;
+        let dep = root.path().join("deployment.json");
+        let candidate = root.path().join("candidate.json");
+        // Deliberately incomplete deployment rejects after staging.
+        write(&dep, &json!({"application_registry":"versions"}))?;
+        write(&candidate, &baseline())?;
+        let envelopes = BTreeMap::from([("read".into(), "hash".into())]);
+        let stage =
+            |v: &str| stage_version(&versions, v, b"wasm", &json!({"read":"signed"}), &envelopes);
+        let mut approved = stage("approved")?.unwrap();
+        approved.committed = true;
+        drop(approved);
+        let objects = versions.join("objects");
+        for i in 0..20 {
+            let mut staged = false;
+            let result = site::activate_if(
+                &dep,
+                &candidate,
+                1,
+                None,
+                |dir| {
+                    assert_eq!(dir, versions);
+                    assert!(lock_file(&versions.join("activation.lock"), "busy").is_err());
+                    staged = true;
+                    stage(&format!("rejected-{i}"))
+                },
+                || true,
+            )
+            .await;
+            assert!(staged && result.is_err());
+            assert_eq!(fs::read_dir(&objects)?.count(), 1);
+        }
+        let held = stage("cancelled")?;
+        assert!(stage("approved")?.is_none());
+        drop(held);
+        assert!(!objects.join("cancelled").exists());
+        assert_eq!(
+            fs::read(objects.join("approved/application.wasm"))?,
+            b"wasm"
+        );
+        for i in 0..15 {
+            fs::create_dir(objects.join(i.to_string()))?;
+        }
+        assert!(stage("excess").is_err());
+        assert_eq!(fs::read_dir(objects)?.count(), 16);
         Ok(())
     }
 

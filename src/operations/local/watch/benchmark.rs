@@ -78,8 +78,15 @@ async fn signed_watch_admission() -> Result<()> {
             let revision = select(&mut index, target, Some(&hashes))?;
             write(&candidate, &index)?;
             let start = Instant::now();
-            let receipt =
-                site::activate_if(&deployment, &candidate, revision, source, || true).await?;
+            let receipt = site::activate_if(
+                &deployment,
+                &candidate,
+                revision,
+                source,
+                |_| Ok(None),
+                || true,
+            )
+            .await?;
             let approved = start.elapsed().as_nanos();
             let output = probe(&host, "identity").await?;
             let ready = start.elapsed().as_nanos();
@@ -104,14 +111,28 @@ async fn signed_watch_admission() -> Result<()> {
     select(&mut index, &original, None)?;
     write(&candidate, &index)?;
     assert!(
-        site::activate_if(&deployment, &candidate, revision, Some(&host), || false)
-            .await
-            .is_err()
+        site::activate_if(
+            &deployment,
+            &candidate,
+            revision,
+            Some(&host),
+            |_| Ok(None),
+            || false
+        )
+        .await
+        .is_err()
     );
     assert!(
-        site::activate_if(&deployment, &candidate, revision - 1, Some(&host), || true)
-            .await
-            .is_err()
+        site::activate_if(
+            &deployment,
+            &candidate,
+            revision - 1,
+            Some(&host),
+            |_| Ok(None),
+            || true
+        )
+        .await
+        .is_err()
     );
     assert_eq!(current(&directory)?["revision"], revision);
     assert!(
