@@ -2,7 +2,7 @@ mod durable;
 
 use fastgentic_compiler::{Tools, compile, json};
 use fastgentic_kernel::artifact::{self, SignedRelease, TrustRoot, TrustRoots};
-use fastgentic_kernel::contracts::StepResult;
+use fastgentic_kernel::contracts::{ErrorCode, StepResult};
 use fastgentic_kernel::{Kernel, Limits, Principal};
 use serde::Serialize;
 use std::collections::BTreeSet;
@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
-use tokio::sync::{Barrier, watch};
+use tokio::sync::{Barrier, Semaphore, watch};
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 
@@ -33,6 +33,7 @@ struct Config {
     cold_iterations: Option<usize>,
     warmup: usize,
     concurrency: Vec<usize>,
+    max_in_flight: Option<usize>,
     smoke: bool,
 }
 
@@ -96,6 +97,7 @@ struct ConfigurationReport {
     iterations: usize,
     warmup: usize,
     concurrency: Vec<usize>,
+    max_in_flight: Option<usize>,
     run_kind: &'static str,
     quiet_session_required: bool,
     cache_state: &'static str,
@@ -392,6 +394,7 @@ durable_rs_sha256: artifact::digest(include_bytes!("durable.rs")),
             cold_iterations: config.cold_iterations.unwrap_or(config.iterations),
             warmup: config.warmup,
             concurrency: config.concurrency.clone(),
+            max_in_flight: config.max_in_flight,
             run_kind: if config.smoke { "correctness_smoke" } else { "timing_observation" },
             quiet_session_required: true,
             cache_state: "reported per mode; OS page cache is not forcibly evicted",
@@ -462,6 +465,7 @@ fn parse_args() -> Result<Config, String> {
         cold_iterations: None,
         warmup: 3,
         concurrency: vec![1, 4, 16],
+        max_in_flight: None,
         smoke: false,
     };
     let mut args = env::args().skip(1);
@@ -487,6 +491,13 @@ fn parse_args() -> Result<Config, String> {
             }
             "--iterations" => config.iterations = parse_positive("--iterations", &mut args)?,
             "--warmup" => config.warmup = parse_nonnegative("--warmup", &mut args)?,
+            "--max-in-flight" => {
+                let limit = parse_positive("--max-in-flight", &mut args)?;
+                if limit > MAX_CONCURRENCY {
+                    return Err(format!("--max-in-flight exceeds {MAX_CONCURRENCY}"));
+                }
+                config.max_in_flight = Some(limit);
+            }
             "--concurrency" => {
                 let raw = args.next().ok_or("--concurrency requires a value")?;
                 config.concurrency = raw
@@ -510,7 +521,7 @@ fn parse_args() -> Result<Config, String> {
             "--smoke" => config.smoke = true,
             "--help" => {
                 println!(
-                    "Usage: fastgentic-benchmarks [--fixture-dir DIR] [--durable-cli FILE --durable-project DIR] [--definition FILE --registry DIR] [--output FILE] [--iterations N] [--cold-iterations N] [--warmup N] [--concurrency 1,4,16] [--smoke]"
+                    "Usage: fastgentic-benchmarks [--fixture-dir DIR] [--durable-cli FILE --durable-project DIR] [--definition FILE --registry DIR] [--output FILE] [--iterations N] [--cold-iterations N] [--warmup N] [--concurrency 1,4,16] [--max-in-flight N] [--smoke]"
                 );
                 std::process::exit(0);
             }
@@ -973,17 +984,38 @@ async fn run_concurrency_level(
     let mut samples = Vec::with_capacity(config.iterations);
     let mut passed = 0;
     let mut rejected = 0;
+    let gate = config.max_in_flight.map(|n| Arc::new(Semaphore::new(n)));
+    let exhausted = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     for round in 0..config.warmup {
-        let _ = parallel_round(&kernel, fixture, concurrency, "warmup", round).await;
+        let _ = parallel_round(
+            &kernel,
+            fixture,
+            concurrency,
+            "warmup",
+            round,
+            &gate,
+            &exhausted,
+        )
+        .await;
     }
+    exhausted.store(0, std::sync::atomic::Ordering::Relaxed);
     for round in 0..config.iterations {
-        let (elapsed, completed) =
-            parallel_round(&kernel, fixture, concurrency, "measured", round).await;
+        let (elapsed, completed) = parallel_round(
+            &kernel,
+            fixture,
+            concurrency,
+            "measured",
+            round,
+            &gate,
+            &exhausted,
+        )
+        .await;
         samples.push(elapsed);
         passed += completed;
         rejected += concurrency - completed;
     }
-    measured(
+    let exhausted = exhausted.load(std::sync::atomic::Ordering::Relaxed);
+    let mut row = measured(
         &name,
         "runtime",
         "Kernel::invoke concurrent rounds",
@@ -992,7 +1024,9 @@ async fn run_concurrency_level(
         passed,
         rejected,
         "all tasks reach a start gate before release; measured round includes release scheduling and the slowest result, excludes task creation, and does not establish simultaneous guest execution",
-    )
+    );
+    row.note.push_str(&format!(". Exhausted: {exhausted}. Other failures: {}. Client in-flight limit: {:?}. Queue time included.", rejected - exhausted, config.max_in_flight));
+    row
 }
 
 async fn parallel_round(
@@ -1001,12 +1035,30 @@ async fn parallel_round(
     concurrency: usize,
     phase: &str,
     round: usize,
+    gate: &Option<Arc<Semaphore>>,
+    exhausted: &Arc<std::sync::atomic::AtomicUsize>,
 ) -> (u64, usize) {
     concurrent_round(concurrency, |index| {
         let kernel = kernel.clone();
         let fixture = Arc::clone(fixture);
         let execution = format!("parallel-{phase}-{round}-{index}");
-        async move { is_expected(&invoke(&kernel, &fixture, &execution).await, &fixture) }
+        let gate = gate.clone();
+        let exhausted = exhausted.clone();
+        async move {
+            let _permit = match gate {
+                Some(gate) => Some(
+                    gate.acquire_owned()
+                        .await
+                        .expect("private benchmark semaphore"),
+                ),
+                None => None,
+            };
+            let result = invoke(&kernel, &fixture, &execution).await;
+            if matches!(&result, StepResult::Failed(f) if f.code == ErrorCode::Exhausted) {
+                exhausted.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+            is_expected(&result, &fixture)
+        }
     })
     .await
 }

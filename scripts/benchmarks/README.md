@@ -185,3 +185,14 @@ The modes record whether the relevant operation ran:
 Never label a fresh process or an in-process restart as disk-cold. Run quiet
 qualification sessions separately and preserve the exact commit, workload,
 fixture digest, cache state, hardware and toolchain in each report.
+
+### Saturation and queueing
+
+Run once with the default unrestricted client and again with
+`--max-in-flight 32`. The latter releases all tasks at the same barrier
+and includes time waiting for a client permit in each round. It leaves
+kernel limits unchanged. It does not retry any invocation. The report
+keeps resource exhaustion and other failed requests in the error total,
+and exits unsuccessfully when either occurred. Compare the two workloads
+separately. A successful queued workload does not establish that 100
+guests can execute at the same time.
