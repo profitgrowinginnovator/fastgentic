@@ -1,3 +1,4 @@
+mod watch;
 use super::*;
 use std::collections::BTreeMap;
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
@@ -22,22 +23,86 @@ fn exclusive() -> Result<fs::File> {
         "a local service owns this project",
     )
 }
+fn initialize_database(database: &Path, state: &Path, seed: &Path, cfg: &Value) -> Result<()> {
+    let marker = state.join("records.initialized");
+    let db = database.join("business.sqlite");
+    if !db.try_exists()?
+        && (marker.try_exists()? || state.join("executions.sqlite").try_exists()?)
+    {
+        return Err("business database missing, restore project before restarting".into());
+    }
+    private_dir(database)?;
+    if !database.symlink_metadata()?.is_dir() {
+        return Err("invalid business database directory".into());
+    }
+    if !db.try_exists()? {
+        let mut tmp = tempfile::NamedTempFile::new_in(database)?;
+        std::io::copy(&mut fs::File::open(seed)?, tmp.as_file_mut())?;
+        tmp.as_file().sync_all()?;
+        tmp.persist_noclobber(&db)?;
+    }
+    if !db.symlink_metadata()?.is_file() {
+        return Err("invalid business database".into());
+    }
+    if let Some(expected) = cfg.get("local_record_contract") {
+        let conn =
+            rusqlite::Connection::open_with_flags(&db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let version = conn.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))?;
+        if expected["version"] != version || (marker.try_exists()? && read(&marker)? != *expected) {
+            return Err("project database requires migration".into());
+        }
+    }
+    if !marker.try_exists()? {
+        write(marker, &cfg["local_record_contract"])?;
+    }
+    Ok(())
+}
+
 pub(super) async fn deployment(
     lib: &Path,
     cfg: &Value,
     artifact: &Path,
     state: &Path,
     folder: &Path,
-) -> Result<PathBuf> {
+) -> Result<(PathBuf, Option<Vec<u8>>)> {
+    prepare_deployment(lib, cfg, artifact, state, folder, false).await
+}
+
+async fn prepare_deployment(
+    lib: &Path,
+    cfg: &Value,
+    artifact: &Path,
+    state: &Path,
+    folder: &Path,
+    resident: bool,
+) -> Result<(PathBuf, Option<Vec<u8>>)> {
     private_dir(state)?;
     let state = state.canonicalize()?;
     let infra = PathBuf::from(string(cfg, "infrastructure")?);
     if !infra.try_exists()? {
-        build(lib, cfg, Path::new("infrastructure.json"), Some(&infra)).await?;
+        build(
+            lib,
+            cfg,
+            Path::new("infrastructure.json"),
+            Some(&infra),
+            None,
+        )
+        .await?;
     }
     let infra = infra.canonicalize()?;
+    let mut canonical = None;
     for component in [artifact, &infra] {
-        crate::definition(component, Path::new(".fastgentic/trust.json"), None).await?;
+        let trust = Path::new(".fastgentic/trust.json");
+        if resident {
+            // Verify the detached release here. ResidentHost verifies every route
+            // and compiles once before the socket can accept a request.
+            crate::verify_component(component, trust, None)?;
+        } else {
+            let (definition, _, _) = crate::definition(component, trust, None).await?;
+            if component == artifact {
+                canonical = Some(definition);
+            }
+        }
     }
     let bindings = read(artifact.with_extension("routes.json"))?;
     let mut routes = serde_json::Map::new();
@@ -71,20 +136,7 @@ pub(super) async fn deployment(
             .to_os_string();
         name.push("-sql");
         let database = state.with_file_name(name);
-        private_dir(&database)?;
-        let db = database.join("business.sqlite");
-        if !db.try_exists()? {
-            let mut tmp = tempfile::NamedTempFile::new_in(&database)?;
-            std::io::copy(
-                &mut fs::File::open(".fastgentic/seed.sqlite")?,
-                tmp.as_file_mut(),
-            )?;
-            if let Err(e) = tmp.persist_noclobber(&db)
-                && e.error.kind() != std::io::ErrorKind::AlreadyExists
-            {
-                return Err(e.into());
-            }
-        }
+        initialize_database(&database, &state, Path::new(".fastgentic/seed.sqlite"), cfg)?;
         let release = folder.join("local-sql.release.json");
         write(&release, &sign(&infra, "sql", "local.sql@1", grants, cfg)?)?;
         routes.insert("sql".into(),json!({"component":infra,"release":release,"infrastructure":true,"files":[{"scope":"fs:sql","path":database,"guest_path":"/data","read_only":false},{"scope":"fs:sql","path":Path::new("statements").canonicalize()?,"guest_path":"/statements","read_only":true}]}));
@@ -94,7 +146,7 @@ pub(super) async fn deployment(
         &path,
         &json!({"routes":routes,"identities":{"caller":{"tenant":"local","actor":"developer","scopes":cfg["scopes"]},"store":{"tenant":"local","actor":"store","scopes":["invoke:execution-store","fs:state","execution-store.manage"]}},"trust_roots":read(".fastgentic/trust.json")?,"resource_policy":read(lib.join("resource-policy.json"))?,"execution_limits":{"deadline_ms":60000,"fuel":200000000,"dispatch_depth":8},"execution_store":{"identity":"store","route":"execution-store","contract":"local.execution-store@1","policy_ref":"local"}}),
     )?;
-    Ok(path)
+    Ok((path, canonical))
 }
 async fn host(
     lib: &Path,
@@ -118,6 +170,16 @@ async fn host(
         c.arg("resume").arg(dep).arg(actor).arg(route);
     }
     let v: Value = serde_json::from_slice(&command(lib, c).await?)?;
+    result(v)
+}
+async fn resident(
+    host: &fastgentic_host::ResidentHost,
+    actor: &str,
+    op: fastgentic_host::HostOperation,
+) -> Result<Value> {
+    result(serde_json::from_slice(&host.dispatch(actor, op).await?)?)
+}
+fn result(v: Value) -> Result<Value> {
     if matches!(v["status"].as_str(), Some("failed" | "cancelled")) {
         return Err(format!("execution {}: {}", v["status"], v["failure"]).into());
     }
@@ -151,9 +213,11 @@ pub(super) async fn test(
         )
     } else {
         let artifact = dir.join("application.wasm");
-        build(lib, config, source, Some(&artifact)).await?;
+        build(lib, config, source, Some(&artifact), None).await?;
         (
-            deployment(lib, config, &artifact, &dir.join("state"), &dir).await?,
+            deployment(lib, config, &artifact, &dir.join("state"), &dir)
+                .await?
+                .0,
             artifact,
             "caller",
             read(source)?["tests"].clone(),
@@ -308,8 +372,8 @@ pub(super) async fn serve(
     config: &Value,
     artifact: &Path,
     profile: &str,
-    fixture: Option<&Path>,
-    actor: Option<&str>,
+    (fixture, actor): (Option<&Path>, Option<&str>),
+    watch: Option<&Path>,
     quiet: bool,
 ) -> Result<()> {
     if profile != "local" {
@@ -318,14 +382,32 @@ pub(super) async fn serve(
     let _lock = exclusive()?;
     let artifact = artifact.canonicalize()?;
     let tmp = tempfile::tempdir()?;
-    let dir = tmp.path().canonicalize()?;
+    let dir = if watch.is_some() {
+        if !config["signing"].is_null() {
+            return Err("watch requires the private development key".into());
+        }
+        let root = Path::new(SITE).join("runtime");
+        private_dir(&root)?;
+        root.canonicalize()?
+    } else {
+        tmp.path().canonicalize()?
+    };
     let (dep, actor) = match fixture {
         Some(p) => (
             p.canonicalize()?,
             actor.ok_or("select a configured identity")?,
         ),
         None => (
-            deployment(lib, config, &artifact, Path::new(".fastgentic/state"), &dir).await?,
+            prepare_deployment(
+                lib,
+                config,
+                &artifact,
+                Path::new(".fastgentic/state"),
+                &dir,
+                watch.is_some(),
+            )
+            .await?
+            .0,
             "caller",
         ),
     };
@@ -359,6 +441,10 @@ pub(super) async fn serve(
             (cap, contract(base, &cfg["routes"][cap], &artifact)?),
         );
     }
+    let live = match watch {
+        Some(source) => Some(watch::Watch::open(&dep, &artifact, source).await?),
+        None => None,
+    };
     let path = endpoint()?;
     if path.try_exists()? {
         fs::remove_file(&path)?;
@@ -403,8 +489,17 @@ pub(super) async fn serve(
         let _ = tokio::signal::ctrl_c().await;
     };
     tokio::pin!(stopping);
+    let watching = async {
+        if let Some(live) = &live {
+            live.listen(lib, config).await;
+        }
+        std::future::pending::<()>().await
+    };
+    tokio::pin!(watching);
     loop {
-        let (mut s, _) = tokio::select! {_= &mut stopping=>break,v=listener.accept()=>v?};
+        let (mut s, _) =
+            tokio::select! {_= &mut stopping=>break,_=&mut watching=>break,v=listener.accept()=>v?};
+        let mut shutdown = false;
         let reply: Result<Value> = async {
             #[cfg(windows)]
             {
@@ -426,19 +521,84 @@ pub(super) async fn serve(
             }
             let req = frame(&mut s, 10).await?;
             match string(&req, "op")? {
+                "stop" if req == json!({"op":"stop"}) => {
+                    shutdown = true;
+                    Ok(json!({"stopped":true}))
+                }
+                "status" => live.as_ref().ok_or("start run with --watch")?.status(),
+                "rollback" => {
+                    live.as_ref()
+                        .ok_or("start run with --watch")?
+                        .rollback(
+                            string(&req, "target")?,
+                            req["dry_run"]
+                                .as_bool()
+                                .ok_or("missing dry-run selection")?,
+                        )
+                        .await
+                }
                 "invoke" => {
                     let capability = string(&req, "capability")?;
                     let (route, contract) = routes
                         .get(&capability.to_owned())
                         .ok_or("unsupported capability")?;
                     let input = req.get("input").ok_or("missing input")?;
+                    if let Some(live) = &live {
+                        let input = serde_json::to_vec(input)?;
+                        if input.len() > 65_536 {
+                            return Err("input exceeds limit".into());
+                        }
+                        let op = fastgentic_host::HostOperation::Run {
+                            route: route.to_string(),
+                            contract: contract.clone(),
+                            input,
+                            idempotency_key: None,
+                        };
+                        return resident(&live.host, actor, op).await;
+                    }
                     host(lib, &dep, actor, route, Some((contract, input)), &dir).await
+                }
+                "resume" if live.is_some() => {
+                    use fastgentic_host::HostOperation;
+                    let host = &live.as_ref().ok_or("missing resident host")?.host;
+                    let execution = string(&req, "execution")?.to_owned();
+                    let status = || HostOperation::Status {
+                        execution: execution.clone(),
+                    };
+                    let mut current = resident(host, actor, status()).await?;
+                    if current["status"] == "waiting" && fixture.is_none() {
+                        host.wake_due_timers().await?;
+                        current = resident(host, actor, status()).await?;
+                    }
+                    if current["status"] != "runnable" && current["status"] != "running" {
+                        return Ok(current);
+                    }
+                    resident(
+                        host,
+                        actor,
+                        HostOperation::Resume {
+                            execution,
+                            expected_revision: Some(
+                                current["revision"]
+                                    .as_u64()
+                                    .ok_or("missing execution revision")?,
+                            ),
+                        },
+                    )
+                    .await
                 }
                 "resume" => host(lib, &dep, actor, string(&req, "execution")?, None, &dir).await,
                 _ => Err("unsupported invocation".into()),
             }
         }
         .await;
+        if shutdown {
+            // Release the endpoint and project before acknowledging a restart.
+            drop(listener);
+            drop(_remove);
+            drop(_lock);
+            return send(&mut s, &json!({"ok":reply?})).await;
+        }
         let _ = send(
             &mut s,
             &match reply {
@@ -449,4 +609,34 @@ pub(super) async fn serve(
         .await;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod record_tests {
+    use super::*;
+    #[test]
+    fn never_reseed_after_data_loss_or_rebind_incompatible_edit() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        let state = root.join("state");
+        let data = root.join("state-sql");
+        fs::create_dir(&state)?;
+        let mut app = read("examples/invoice/application.json")?;
+        let cfg = json!({"local_record_contract":seed::contract(&app,"save")?});
+        seed::compatible(&cfg, &app)?;
+        app["capabilities"]["save"]["config"]["schema_version"] = json!(2);
+        assert!(seed::compatible(&cfg, &app).is_err());
+        app["capabilities"]["save"]["config"]["schema_version"] = json!(1);
+        app["capabilities"]["save"]["config"]["entities"]["invoice"]["fields"]["id"] =
+            json!("integer");
+        assert!(seed::compatible(&cfg, &app).is_err());
+        let seed = root.join("seed.sqlite");
+        rusqlite::Connection::open(&seed)?.pragma_update(None, "user_version", 1)?;
+        initialize_database(&data, &state, &seed, &cfg)?;
+        initialize_database(&data, &state, &seed, &cfg)?;
+        fs::remove_file(data.join("business.sqlite"))?;
+        assert!(initialize_database(&data, &state, &seed, &cfg).is_err());
+        assert!(!data.join("business.sqlite").exists());
+        Ok(())
+    }
 }

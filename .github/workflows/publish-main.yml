@@ -182,6 +182,40 @@ jobs:
           name: cloud-ingress-amd64
           path: target/x86_64-unknown-linux-musl/release/fastgentic-ingress
           if-no-files-found: error
+  installer-catalogue:
+    needs: version
+    if: >-
+      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    runs-on: macos-15
+    timeout-minutes: 40
+    outputs:
+      digest: ${{ steps.catalogue.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: /private/tmp/fastgentic-p3-qualification
+          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
+      - name: Verify toolchain and build P3 catalogue once for all installers
+        id: catalogue
+        run: |
+          set -euo pipefail
+          cargo build --locked -p fastgentic-distribution
+          target/debug/fastgentic-distribution install-p3 /private/tmp/fastgentic-p3-qualification
+          target/debug/fastgentic-distribution installer-catalogue | tee "$RUNNER_TEMP/catalogue.log"
+          digest=$(tail -1 "$RUNNER_TEMP/catalogue.log")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: installer-catalogue
+          path: target/installer-catalogue
+          retention-days: 7
+          if-no-files-found: error
   # PRs validate source pins. Only trusted release pushes and explicit
   # rehearsals assemble installers, always using ingress from this same run.
   build:
@@ -191,7 +225,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-    needs: [version, linux-ingress]
+    needs: [version, linux-ingress, installer-catalogue]
     strategy:
       fail-fast: false
       matrix:
@@ -209,6 +243,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: installer-catalogue
+          path: target/installer-catalogue
       # The two original seed archives already contain their native tools.
       - name: Restore the signed installer containing native WAC and wasm-tools
         if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-unknown-linux-gnu'
@@ -282,6 +320,8 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y strace
       - name: Build and run the signed travel application with the packaged CLI
         id: native-build
+        env:
+          FASTGENTIC_CATALOGUE_SHA256: ${{ needs.installer-catalogue.outputs.digest }}
         run: cargo run --locked -p fastgentic-distribution -- build ${{ matrix.target }} ${{ needs.version.outputs.version }}
       - name: Preserve compilation work before later qualification steps
         if: always() && steps.native-rust-cache.outcome == 'success' && (steps.native-build.outcome == 'success' || steps.native-build.outcome == 'failure' || steps.native-unit-tests.outcome == 'failure') && steps.native-rust-cache.outputs.cache-hit != 'true'
@@ -304,6 +344,7 @@ jobs:
           asset=(dist/main/fastgentic-*)
           test "${#asset[@]}" = 1
           cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}"
+          cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}" --watch
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         with:

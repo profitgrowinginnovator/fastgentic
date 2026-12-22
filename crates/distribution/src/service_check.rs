@@ -53,6 +53,8 @@ fn command(asset: &Path, root: &Path, cwd: &Path) -> Command {
     command
         .current_dir(cwd)
         .env("PATH", root.join("empty-path"))
+        .env_remove("FASTGENTIC_REGISTRY")
+        .env_remove("FASTGENTIC_ENV")
         .env("XDG_CACHE_HOME", root.join("cache"))
         .env("LOCALAPPDATA", root.join("appdata"))
         .stdin(Stdio::null());
@@ -75,31 +77,20 @@ fn cli(asset: &Path, root: &Path, cwd: &Path, args: &[&std::ffi::OsStr]) -> Resu
     Ok(serde_json::from_reader(output.take(8 << 20))?)
 }
 
-pub(super) fn check(asset: &Path) -> Result<()> {
-    let asset = asset.canonicalize()?;
-    let temp = tempfile::Builder::new().prefix("fg-installed-").tempdir()?;
-    let root = temp.path();
-    let project = root.join("hello");
-    fs::create_dir(root.join("empty-path"))?;
-    cli(&asset, root, root, &["init".as_ref(), project.as_os_str()])?;
-    cli(
-        &asset,
-        root,
-        &project,
-        &[
-            "build".as_ref(),
-            "application.json".as_ref(),
-            "-o".as_ref(),
-            "application.wasm".as_ref(),
-        ],
-    )?;
+fn start_project(
+    asset: &Path,
+    root: &Path,
+    project: &Path,
+    watch: bool,
+    capability: &str,
+) -> Result<OwnedChild> {
     let ready_path = root.join("server.stdout");
-    let mut server = OwnedChild(
-        command(&asset, root, &project)
-            .args(["run", "application.wasm", "--profile", "local"])
-            .stdout(fs::File::create(&ready_path)?)
-            .spawn()?,
-    );
+    let mut service = command(asset, root, project);
+    service.args(["run", "application.wasm", "--profile", "local"]);
+    if watch {
+        service.args(["--watch", "application.json"]);
+    }
+    let mut server = OwnedChild(service.stdout(fs::File::create(&ready_path)?).spawn()?);
     let started = Instant::now();
     loop {
         let bytes = fs::read(&ready_path)?;
@@ -110,42 +101,198 @@ pub(super) fn check(asset: &Path) -> Result<()> {
             let ready: Value = serde_json::from_slice(&bytes[..end])?;
             if !ready["capabilities"]
                 .as_array()
-                .is_some_and(|items| items.iter().any(|item| item == "hello.echo"))
+                .is_some_and(|items| items.iter().any(|item| item == capability))
             {
-                return Err("signed hello service did not advertise hello.echo".into());
+                return Err("signed service did not advertise the requested capability".into());
             }
             break;
         }
         if let Some(status) = server.0.try_wait()? {
-            return Err(format!("signed hello service exited before readiness: {status}").into());
+            return Err(format!("signed service exited before readiness: {status}").into());
         }
         if started.elapsed() >= Duration::from_secs(240) {
-            return Err("signed hello service readiness exceeded 240s".into());
+            return Err("signed service readiness exceeded 240s".into());
         }
         thread::sleep(Duration::from_millis(50));
     }
-    let result = cli(
-        &asset,
-        root,
-        &project,
-        &[
-            "invoke".as_ref(),
-            "hello.echo".as_ref(),
-            "--input".as_ref(),
-            "input.json".as_ref(),
-        ],
-    )?;
-    let output: Value = serde_json::from_str(
-        result["output_json"]
-            .as_str()
-            .ok_or("signed local invocation omitted output_json")?,
-    )?;
-    if result["status"] != "completed" || output != json!({"message":"hello"}) {
+    Ok(server)
+}
+
+pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
+    let asset = asset.canonicalize()?;
+    let temp = tempfile::Builder::new().prefix("fg-installed-").tempdir()?;
+    let root = temp.path();
+    let project = root.join("hello");
+    fs::create_dir(root.join("empty-path"))?;
+    cli(&asset, root, root, &["init".as_ref(), project.as_os_str()])?;
+    let run = |args: &[&str]| {
+        let args: Vec<&std::ffi::OsStr> =
+            args.iter().map(|arg| std::ffi::OsStr::new(*arg)).collect();
+        cli(&asset, root, &project, &args)
+    };
+    let inventory = run(&["catalogue"])?;
+    for kind in ["flow", "sor", "parallel", "worker", "knowledge"] {
+        if !inventory["declared_capabilities"][format!("fastgentic.{kind}@1")].is_object() {
+            return Err(format!("packaged registry is missing {kind}").into());
+        }
+    }
+    if watch {
+        for (example, field, replacement) in [
+            (
+                "workers",
+                "/capabilities/analyst/config/max_output_tokens",
+                192,
+            ),
+            ("knowledge", "/capabilities/knowledge/config/top_k", 1),
+        ] {
+            let dir = root.join(example);
+            cli(
+                &asset,
+                root,
+                root,
+                &[
+                    "init".as_ref(),
+                    dir.as_os_str(),
+                    "--example".as_ref(),
+                    example.as_ref(),
+                ],
+            )?;
+            let build = || -> Result<String> {
+                let built = cli(
+                    &asset,
+                    root,
+                    &dir,
+                    &[
+                        "build".as_ref(),
+                        "application.json".as_ref(),
+                        "-o".as_ref(),
+                        "application.wasm".as_ref(),
+                    ],
+                )?;
+                let digest = hash(&dir.join("application.wasm"))?;
+                if built["sha256"] != digest {
+                    return Err("installed catalogue component mismatch".into());
+                }
+                Ok(digest)
+            };
+            let source = dir.join("application.json");
+            let original = read(&source)?;
+            let before = build()?;
+            let mut edited = original.clone();
+            *edited
+                .pointer_mut(field)
+                .ok_or("missing catalogue fixture field")? = json!(replacement);
+            write(&source, &edited)?;
+            if build()? == before {
+                return Err(format!("{example} JSON edit did not change the component").into());
+            }
+            write(&source, &original)?;
+            if build()? != before {
+                return Err(
+                    format!("{example} rebuild did not reproduce the original digest").into(),
+                );
+            }
+        }
+    }
+    run(&[
+        "validate",
+        "application.json",
+        "--write-lock",
+        "application.lock.json",
+    ])?;
+    let build = run(&[
+        "build",
+        "application.json",
+        "-o",
+        "application.wasm",
+        "--locked",
+        "application.lock.json",
+    ])?;
+    run(&["export", "application.wasm", "-o", "canonical.json"])?;
+    let rebuilt = run(&["build", "canonical.json", "-o", "canonical.wasm"])?;
+    let digest = hash(&project.join("application.wasm"))?;
+    if build["sha256"] != digest
+        || rebuilt["sha256"] != digest
+        || hash(&project.join("canonical.wasm"))? != digest
+    {
+        return Err("packaged JSON round trip changed the signed component".into());
+    }
+    if watch {
+        let mut app = read(project.join("application.json"))?;
+        app.as_object_mut()
+            .ok_or("missing application")?
+            .remove("tests");
+        let config = &mut app["capabilities"]["echo"]["config"];
+        config["fields"]["choice"] = json!("text");
+        config["steps"].as_array_mut().ok_or("missing steps")?.push(json!({"op":"human_choice","assignee":"$actor","subscription":"review","choices":["accept","decline"],"into":"choice","timeout_ms":300000}));
+        config["outputs"] = json!({"choice":"choice"});
+        write(project.join("decision.json"), &app)?;
+        run(&["build", "decision.json", "-o", "decision.wasm"])?;
+    }
+    let mut server = start_project(&asset, root, &project, watch, "hello.echo")?;
+    let invoke = || -> Result<Value> {
+        let result = run(&["invoke", "hello.echo", "--input", "input.json"])?;
+        if result["status"] != "completed" {
+            return Err("signed local invocation did not complete".into());
+        }
+        Ok(serde_json::from_str(
+            result["output_json"]
+                .as_str()
+                .ok_or("missing invocation output")?,
+        )?)
+    };
+    let output = invoke()?;
+    if output != json!({"message":"hello"}) {
         return Err("signed local invocation returned an unexpected receipt".into());
+    }
+    if watch {
+        let status = || run(&["status", "--target", "local"]);
+        let path = project.join("application.json");
+        let mut app = read(&path)?;
+        app["capabilities"]["echo"]["config"]["outputs"] = json!({"reply":"message"});
+        app["tests"]["echo"]["expected"] = json!({"reply":"hello"});
+        write(&path, &app)?;
+        let start = Instant::now();
+        let updated = loop {
+            let snapshot = status()?;
+            if snapshot["revision"] == 2 {
+                break snapshot;
+            }
+            if start.elapsed() > Duration::from_secs(240) {
+                return Err("watched JSON edit was not approved".into());
+            }
+            thread::sleep(Duration::from_secs(1));
+        };
+        if updated["approved"] == digest || invoke()? != json!({"reply":"hello"}) {
+            return Err("edited application did not change the live result".into());
+        }
+        fs::write(path, b"{")?;
+        thread::sleep(Duration::from_secs(2));
+        if status()? != updated || invoke()? != json!({"reply":"hello"}) {
+            return Err("invalid source displaced the approved version".into());
+        }
+        let rollback = run(&[
+            "rollback",
+            "--target",
+            "local",
+            "--revision",
+            &digest,
+            "--yes",
+        ])?;
+        if rollback["revision"] != 3 || status()?["approved"] != digest || invoke()? != output {
+            return Err("rollback failed to restore the original application".into());
+        }
+    }
+    if run(&["stop"])?["stopped"] != true {
+        return Err("local service did not acknowledge shutdown".into());
+    }
+    wait(&mut server.0, Duration::from_secs(30), "shutdown")?;
+    if !project.join(".fastgentic/state").is_dir() {
+        return Err("shutdown removed project state".into());
     }
     println!(
         "{}",
-        json!({"stage":"packaged-service","passed":true,"empty_path":true,
+        json!({"watch":watch,"component_sha256":digest,"stopped":true,"stage":"packaged-service","passed":true,"empty_path":true,
             "capability":"hello.echo","output":output})
     );
     Ok(())
@@ -170,5 +317,221 @@ mod tests {
         let mut child = OwnedChild(Command::new("/usr/bin/false").spawn().unwrap());
         let error = wait(&mut child.0, Duration::from_secs(2), "fixture").unwrap_err();
         assert!(error.to_string().contains("fixture exited with"));
+    }
+}
+
+#[cfg(test)]
+mod lifecycle {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn now() -> Result<u64> {
+        Ok(SystemTime::now()
+            .duration_since(UNIX_EPOCH)?
+            .as_millis()
+            .try_into()?)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "requires FASTGENTIC_TEST_INSTALLER with the local OCI profile"]
+    fn installed_site_timer_pins_sibling_across_activation_and_rollback() -> Result<()> {
+        let asset = PathBuf::from(std::env::var("FASTGENTIC_TEST_INSTALLER")?).canonicalize()?;
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        fs::create_dir(root.join("empty-path"))?;
+        cli(&asset, root, root, &["init".as_ref(), "project".as_ref()])?;
+        let project = root.join("project");
+        let run = |args: &[&str]| {
+            let args: Vec<_> = args.iter().map(std::ffi::OsStr::new).collect();
+            cli(&asset, root, &project, &args)
+        };
+        let config = project.join("fastgentic.json");
+        let mut settings = read(&config)?;
+        settings["scopes"] = json!(["invoke:echo", "invoke:validate"]);
+        write(&config, &settings)?;
+        let source = project.join("application.json");
+        let mut app = read(&source)?;
+        app.as_object_mut().unwrap().remove("tests");
+        app["capabilities"]["echo"]["permissions"] = json!(["invoke:validate"]);
+        app["capabilities"]["echo"]["config"] = json!({
+            "fields":{"message":"text","due":"integer"},"inputs":["message","due"],
+            "steps":[{"op":"timer","until":"due"},
+                {"op":"call","target":"validate","contract":"hello.validate@1",
+                "input":{"message":"message"},"output":{"message":"message"}}],
+            "outputs":{"message":"message"}
+        });
+        let mut install = |label: &str| -> Result<String> {
+            app["capabilities"]["validate"] = json!({"kind":"fastgentic.flow@1","permissions":[],
+                "config":{"fields":{"message":"text"},"inputs":["message"],
+                    "steps":[{"op":"set","into":"message","value":label}],
+                    "outputs":{"message":"message"}}});
+            write(&source, &app)?;
+            let wasm = format!("{label}.wasm");
+            let layout = format!("{label}.oci");
+            run(&["build", "application.json", "-o", &wasm])?;
+            run(&["package", &wasm, "-o", &layout])?;
+            let installed = run(&[
+                "install",
+                &layout,
+                "site/releases",
+                "--trust",
+                ".fastgentic/development.pub.pem",
+            ])?;
+            Ok(installed["manifest"]
+                .as_str()
+                .ok_or("missing manifest")?
+                .into())
+        };
+        let prior = install("prior")?;
+        let next = install("current")?;
+        assert_ne!(prior, next);
+        for (from, to, expected) in [(&prior, &next, "prior"), (&next, &prior, "current")] {
+            run(&["site", "site", "activate", from])?;
+            let due = now()? + 60000;
+            write(
+                project.join("input.json"),
+                &json!({"message":"start","due":due}),
+            )?;
+            let mut state = run(&[
+                "site",
+                "site",
+                "run",
+                "active",
+                "caller",
+                "echo",
+                "hello.echo@1",
+                "input.json",
+            ])?;
+            let execution = state["execution"]
+                .as_str()
+                .ok_or("missing execution")?
+                .to_owned();
+            let wake = || -> Result<Value> {
+                let batch = run(&["site", "site", "wake", "caller"])?;
+                Ok(batch
+                    .as_array()
+                    .and_then(|rows| rows.iter().find(|row| row["execution"] == execution))
+                    .ok_or("missing resumed execution")?
+                    .clone())
+            };
+            for _ in 0..4 {
+                if state["status"] != "runnable" {
+                    break;
+                }
+                state = wake()?;
+            }
+            assert_eq!(state["status"], "waiting");
+            run(&["site", "site", "activate", to])?;
+            thread::sleep(Duration::from_millis(
+                due.saturating_sub(now()?).min(60000) + 100,
+            ));
+            for _ in 0..8 {
+                state = wake()?;
+                if state["status"] == "completed" {
+                    break;
+                }
+                assert_eq!(state["status"], "runnable");
+            }
+            assert_eq!(state["status"], "completed");
+            assert_eq!(
+                serde_json::from_str::<Value>(
+                    state["output_json"].as_str().ok_or("missing output")?
+                )?,
+                json!({"message":expected})
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires FASTGENTIC_TEST_INSTALLER pointing to a current native candidate"]
+    fn waiting_execution_survives_upgrade_and_crash() -> Result<()> {
+        let asset = PathBuf::from(std::env::var("FASTGENTIC_TEST_INSTALLER")?).canonicalize()?;
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        fs::create_dir(root.join("empty-path"))?;
+        cli(&asset, root, root, &["init".as_ref(), "timer".as_ref()])?;
+        let project = root.join("timer");
+        let run = |args: &[&str]| {
+            let args: Vec<_> = args.iter().map(std::ffi::OsStr::new).collect();
+            cli(&asset, root, &project, &args)
+        };
+        let source = project.join("application.json");
+        let mut app = read(&source)?;
+        app.as_object_mut().unwrap().remove("tests");
+        app["capabilities"]["echo"]["config"] = json!({
+            "fields":{"message":"text","due":"integer"},"inputs":["message","due"],
+            "steps":[{"op":"timer","until":"due"},{"op":"set","into":"message","value":"prior"}],
+            "outputs":{"message":"message"}
+        });
+        write(&source, &app)?;
+        let digest =
+            run(&["build", "application.json", "-o", "application.wasm"])?["sha256"].clone();
+        let server = start_project(&asset, root, &project, true, "hello.echo")?;
+        let due = now()? + 30000;
+        write(
+            project.join("input.json"),
+            &json!({"message":"hello","due":due}),
+        )?;
+        let invoke = || run(&["invoke", "hello.echo", "--input", "input.json"]);
+        let resume = |v: &Value| {
+            run(&[
+                "resume",
+                v["execution"].as_str().ok_or("missing execution")?,
+            ])
+        };
+        let mut old = invoke()?;
+        for _ in 0..4 {
+            if old["status"] != "runnable" {
+                break;
+            }
+            old = resume(&old)?;
+        }
+        assert_eq!(old["status"], "waiting");
+        assert_eq!(resume(&old)?["status"], "waiting");
+        app["capabilities"]["echo"]["config"]["steps"][1]["value"] = json!("current");
+        write(&source, &app)?;
+        let status = || run(&["status", "--target", "local"]);
+        let started = Instant::now();
+        let approved = loop {
+            let s = status()?;
+            if s["revision"] == 2 {
+                break s;
+            }
+            if started.elapsed() > Duration::from_secs(240) {
+                return Err("timer update not approved".into());
+            }
+            thread::sleep(Duration::from_secs(1));
+        };
+        assert_ne!(approved["approved"], digest);
+        // Drop kills only this installed service, without a graceful stop.
+        drop(server);
+        let mut replacement = start_project(&asset, root, &project, true, "hello.echo")?;
+        assert_eq!(status()?, approved);
+        thread::sleep(Duration::from_millis(
+            due.saturating_sub(now()?).min(30000) + 100,
+        ));
+        let finish = |mut v: Value, expected: &str| -> Result<()> {
+            let id = v["execution"].clone();
+            for _ in 0..8 {
+                if v["status"] == "completed" {
+                    break;
+                }
+                assert!(v["status"] == "waiting" || v["status"] == "runnable");
+                v = resume(&v)?;
+                assert_eq!(v["execution"], id);
+            }
+            assert_eq!(v["status"], "completed");
+            assert_eq!(
+                serde_json::from_str::<Value>(v["output_json"].as_str().ok_or("no output")?)?,
+                json!({"message":expected})
+            );
+            Ok(())
+        };
+        finish(old, "prior")?;
+        finish(invoke()?, "current")?;
+        run(&["stop"])?;
+        wait(&mut replacement.0, Duration::from_secs(30), "shutdown")
     }
 }

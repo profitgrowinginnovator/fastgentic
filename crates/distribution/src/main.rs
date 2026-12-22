@@ -59,6 +59,8 @@ struct Cli {
 enum Action {
     /// Verify frozen engines and all qualified guest source inputs before building.
     CheckSources,
+    /// Build portable P3 registry extensions once for all native installers.
+    InstallerCatalogue,
     /// Emit the reviewed run ID for downloading pinned engine artifacts.
     EngineRun,
     /// Print proposed pins for independent review. Never modifies the checkout.
@@ -214,6 +216,9 @@ enum Action {
     /// Qualify the installed local service without any tools on PATH.
     CheckService {
         asset: PathBuf,
+        /// Also qualify a live JSON change and rollback on the resident host.
+        #[arg(long)]
+        watch: bool,
     },
     /// Freeze rebuilt SDK fixture digests before running acceptance.
     SdkCandidate {
@@ -358,6 +363,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Action::CheckSources => build::check_sources(),
+        Action::InstallerCatalogue => source_build::installer_catalogue(),
         Action::BuildIdentity {
             entropy_archive,
             output,
@@ -460,7 +466,7 @@ fn main() -> Result<()> {
             supported_version(&version)?;
             signing::sign(&directory, &version)
         }
-        Action::CheckService { asset } => service_check::check(&asset),
+        Action::CheckService { asset, watch } => service_check::check(&asset, watch),
         Action::SdkCandidate { manifest } => sdk::candidate(&manifest),
         Action::Sdk { manifest, archive } => sdk::package(&manifest, &archive),
         Action::Build { target, version } => {

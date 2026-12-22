@@ -128,3 +128,26 @@ PC-15 retains `scripts/invoice_eval.py` for the model probe in `scripts/probe-in
 ### PC-12 interfaces and recovery
 
 Keep the embedded examples as independent packaging clients and the federation clients as interoperability fixtures. The [receiver rehearsal](../docs/evidence/PR-PC-12.md#independent-acceptance) recovered both original acknowledgements after a restart. Keep generic receiver supervision for durable delivery. PC-17 owns replacing sale-specific wiring after the five-role sale passes with the shared contracts. The shared SDK and renderer own schedule controls and signed tasks.
+
+### PC-13 installation status
+
+The invoice starter now derives its initial SQLite schema from the project
+record definition and declared starter rows. The installer catalogue uses
+the same source registration as the source builder. The older signed
+tool seed still supplies local infrastructure and native tools. Its
+registry is no longer an installer input. Keep travel and buyer funding
+on their existing prepared schemas until PC-16 and PC-17 respectively prove
+data and behavior parity. The remaining installed-profile and policy
+qualification belongs to PC-13. See [the evidence](../docs/evidence/PR-PC-13.md).
+
+The six-target installer rehearsal at `42b5647` and the Apple Silicon
+timer recovery test passed. Retain the prepared paths above. Verify
+production secret rotation, operator policy rollout and the packaged
+Rig adapter before retiring their existing installation paths.
+
+[Local provider qualification](../docs/evidence/PR-PC-13.md#installed-adapter-and-secret-changes)
+now covers signed OCI delivery of the optional Apple Silicon Rig adapter,
+running adapter rotation with synthetic HTTP, disposable Vault with signed
+SQLite and ingress startup across operator selections. Keep optional
+provider configuration external. The deployment operator still needs to
+demonstrate the supported private profile with persistent external state.

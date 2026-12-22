@@ -13,6 +13,7 @@ Commands:
   config                 Manage non-secret scoped development configuration and inspect its source
   secret                 Administer private plaintext values for an explicit local development scope
   demo                   Prepare and supervise immutable, publisher-authenticated local demos
+  catalogue              List declared registry capabilities and available JSON schemas
   init                   Create a project. Example: fastgentic init hello
   validate               Validate with the compiler. Example: fastgentic validate application.json
   build                  Compose and sign. Example: fastgentic build application.json -o application.wasm
@@ -21,6 +22,7 @@ Commands:
   export                 Read canonical bytes from signed WASM. Example: fastgentic export application.wasm -o exported.json
   run                    Start local service. Example: fastgentic run application.wasm --profile local
   invoke                 Invoke through local service. Example: fastgentic invoke hello.echo --input input.json
+  stop                   Stop the foreground project service after the current request, keeping its state
   resume                 Resume a durable invocation. Example: fastgentic resume EXECUTION
   test                   Run declared tests. Example: fastgentic test application.json
   sdk                    Generate an embedded client project
@@ -132,6 +134,22 @@ Options:
   -h, --help                       Print help
 ```
 
+## catalogue
+
+```text
+List declared registry capabilities and available JSON schemas
+
+Usage: fastgentic catalogue [OPTIONS]
+
+Options:
+      --json
+      --schema <SCHEMA>            Print one versioned JSON Schema instead of listing the registry [possible values: application, json-render, schedule]
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
 ## init
 
 ```text
@@ -163,6 +181,7 @@ Arguments:
 
 Options:
       --json
+      --write-lock <WRITE_LOCK>    Save a new application lock for a subsequent build --locked
       --verbose
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
@@ -182,6 +201,7 @@ Arguments:
 Options:
       --json
   -o, --output <OUTPUT>
+      --locked <LOCKED>            Require the exact compiler lock and component digest before signing
       --verbose
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
@@ -264,12 +284,13 @@ Arguments:
 
 Options:
       --json
+      --watch <WATCH>              Watch a local JSON entry file and approve compatible signed edits
       --profile <PROFILE>          [default: local]
-      --deployment <DEPLOYMENT>
       --verbose
-      --identity <IDENTITY>
+      --deployment <DEPLOYMENT>
       --quiet
       --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+      --identity <IDENTITY>
   -h, --help                       Print help
 ```
 
@@ -285,6 +306,21 @@ Arguments:
 
 Options:
       --input <INPUT>
+      --json
+      --verbose
+      --quiet
+      --environment <ENVIRONMENT>  [env: FASTGENTIC_ENV=]
+  -h, --help                       Print help
+```
+
+## stop
+
+```text
+Stop the foreground project service after the current request, keeping its state
+
+Usage: fastgentic stop [OPTIONS]
+
+Options:
       --json
       --verbose
       --quiet

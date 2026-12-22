@@ -662,6 +662,44 @@ impl ResidentHost {
         ))
     }
 
+    /// Advance due timers in a single operator-owned execution store. The
+    /// caller cannot choose the tenant, supply a clock, or run awakened work.
+    pub async fn wake_due_timers(&self) -> Result<(), String> {
+        if !self.deployment.execution_stores.is_empty() {
+            return Err("timer wake requires one dedicated store".into());
+        }
+        let config = self
+            .deployment
+            .execution_store
+            .as_ref()
+            .ok_or("missing execution store")?;
+        let service = self
+            .deployment
+            .identities
+            .get(&config.identity)
+            .ok_or("missing store principal")?;
+        let (binding, expiry) = self.store_binding(config, &service.tenant).await?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| "invalid clock")?
+            .as_millis()
+            .try_into()
+            .map_err(|_| "invalid time")?;
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+        let response = tokio::time::timeout_at(
+            expiry.map_or(deadline, |e| e.min(deadline)),
+            self.kernel
+                .store_request(&binding, &Request::WakeTimers { now }),
+        )
+        .await
+        .map_err(|_| "timer wake expired")?
+        .map_err(|_| "timer wake rejected")?;
+        if !matches!(response, Response::Ids(_)) {
+            return Err("unexpected timer response".into());
+        }
+        Ok(())
+    }
+
     /// Probe each configured store through the same signed resident provider as execution.
     pub async fn stores_ready(&self) -> Option<bool> {
         if self.deployment.execution_stores.is_empty() {

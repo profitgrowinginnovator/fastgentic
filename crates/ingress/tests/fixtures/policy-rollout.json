@@ -1,0 +1,18 @@
+[
+  {
+    "public_key": "16e62b8337169e6d1c7750f622d244fc501664b5e01cc9c4e1dde2ce654c575f",
+    "minimum_revision": 1,
+    "envelope": {
+      "document": "{\"schema\":1,\"revision\":1,\"expires\":4102444800,\"actors\":[{\"tenant\":\"local\",\"id\":\"reader\",\"kind\":\"human\",\"roles\":[\"reader\"]}],\"resources\":[{\"tenant\":\"local\",\"owner\":\"reader\",\"class\":\"private\",\"operation\":\"read\",\"target\":\"cases\"}],\"policies\":[\"permit(principal,action,resource);\"]}",
+      "signature": "255bb08ed5c3f94ed23615a758de60bc87d398ec98b6a76ef0b255c028a4272095cd868490ae055930c371de37d18bce0db21748f05234246e811ea225840d0f"
+    }
+  },
+  {
+    "public_key": "16e62b8337169e6d1c7750f622d244fc501664b5e01cc9c4e1dde2ce654c575f",
+    "minimum_revision": 1,
+    "envelope": {
+      "document": "{\"schema\":1,\"revision\":2,\"expires\":4102444800,\"actors\":[{\"tenant\":\"local\",\"id\":\"reader\",\"kind\":\"human\",\"roles\":[\"reader\"]}],\"resources\":[{\"tenant\":\"local\",\"owner\":\"reader\",\"class\":\"private\",\"operation\":\"read\",\"target\":\"cases\"}],\"policies\":[\"forbid(principal,action,resource);\"]}",
+      "signature": "beab066480ce7bf3899f857fb80f7c4e898e1dcc1ef67bd949a9bf298a71c0b3ecceeb5674543e92b949ca503abc7b95346d1fdc5bb7d9c02daa94356d0f6804"
+    }
+  }
+]
