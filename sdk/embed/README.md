@@ -93,9 +93,13 @@ federated business access still requires an integrated deployment test.
 
 ## Record tables
 
-An optional task rowId binds one offered task to a unique row ID across
-the signed presentation. Duplicate IDs remain read-only. Use inlineActions
-only for decision tasks with no separate document review or message input.
+A workspace can offer up to 12 configured tasks. For a navigable table the
+signed row ID, task rowId, inputOutput and capability must agree. Duplicate
+row IDs remain read-only. Use inlineActions only for decision tasks with
+no separate document review or message input. The configured label must
+match a signed cell and the task's signed Card title. These are consistency
+checks for fixed offers. A live queue still needs a signed record and
+assignment reference with current revision checks.
 The panel requests the task's signed presentation on demand. Its actions
 remain subject to current gateway grants and revision checks. A badge
 requires an exact signed cell value and a configured column and tone.

@@ -1,335 +1,517 @@
 [
   {
-    "name": "overview-1440-light",
+    "name": "desk-1440-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-1440-dark",
+    "name": "desk-1440-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-1024-light",
+    "name": "desk-1024-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-1024-dark",
+    "name": "desk-1024-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-390-light",
+    "name": "desk-390-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-390-dark",
+    "name": "desk-390-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-320-light",
+    "name": "desk-320-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "overview-320-dark",
+    "name": "desk-320-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "match-1440-light",
+    "name": "paging-Accounts",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "match-decision-1440-light",
+    "name": "paging-Customer",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-1440-light",
+    "name": "match-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-1440-dark",
+    "name": "match-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-1024-light",
+    "name": "variance-inline-1440-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-1024-dark",
+    "name": "variance-inline-1440-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-390-light",
+    "name": "variance-inline-1024-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-390-dark",
+    "name": "variance-inline-1024-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-320-light",
+    "name": "variance-inline-390-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-320-dark",
+    "name": "variance-inline-390-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-actions-390-light",
+    "name": "variance-inline-320-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "variance-decision-390-light",
+    "name": "variance-inline-320-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "duplicate-1440-light",
+    "name": "variance-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "duplicate-decision-1440-light",
+    "name": "variance-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "bank-1440-light",
+    "name": "duplicate-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "bank-decision-1440-light",
+    "name": "duplicate-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-1440-light",
+    "name": "bank-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-1440-dark",
+    "name": "bank-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-1024-light",
+    "name": "consent-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-1024-dark",
+    "name": "consent-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-390-light",
+    "name": "address-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-390-dark",
+    "name": "address-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-320-light",
+    "name": "ownership-inline-1440-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-320-dark",
+    "name": "ownership-inline-1440-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-actions-390-light",
+    "name": "ownership-inline-1024-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "consent-decision-390-light",
+    "name": "ownership-inline-1024-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "address-1440-light",
+    "name": "ownership-inline-390-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "address-decision-1440-light",
+    "name": "ownership-inline-390-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-1440-light",
+    "name": "ownership-inline-320-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-1440-dark",
+    "name": "ownership-inline-320-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-1024-light",
+    "name": "ownership-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-1024-dark",
+    "name": "ownership-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-390-light",
+    "name": "finish-actions",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-390-dark",
+    "name": "finish-receipt",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-320-light",
+    "name": "match-detail",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-320-dark",
+    "name": "variance-detail-1440-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-actions-390-light",
+    "name": "variance-detail-1440-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "ownership-decision-390-light",
+    "name": "variance-detail-1024-light",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "finish-1440-light",
+    "name": "variance-detail-1024-dark",
     "width": 0,
     "same": true,
     "check": true,
     "issues": []
   },
   {
-    "name": "finish-decision-1440-light",
+    "name": "variance-detail-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "duplicate-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-detail",
     "width": 0,
     "same": true,
     "check": true,

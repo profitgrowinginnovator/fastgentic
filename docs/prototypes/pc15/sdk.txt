@@ -1,0 +1,14 @@
+ℹ tests 77
+ℹ suites 0
+ℹ pass 77
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4115.336917
+House sales
+Shared workspace passed OIDC cancellation, sign-in, denied access without local fallback and logout
+OIDC SDK passed PKCE, callback single use, refresh, revocation and sign-out
+Review desk
+Shared workspace passed OIDC cancellation, sign-in, denied access without local fallback and logout
+OIDC SDK passed PKCE, callback single use, refresh, revocation and sign-out

@@ -1,0 +1,38 @@
+[
+  {
+    "w": 1440,
+    "colorScheme": "light",
+    "overflow": 0,
+    "violations": []
+  },
+  {
+    "w": 1440,
+    "colorScheme": "dark",
+    "overflow": 0,
+    "violations": []
+  },
+  {
+    "w": 390,
+    "colorScheme": "light",
+    "overflow": 0,
+    "violations": []
+  },
+  {
+    "w": 390,
+    "colorScheme": "dark",
+    "overflow": 0,
+    "violations": []
+  },
+  {
+    "w": 320,
+    "colorScheme": "light",
+    "overflow": 0,
+    "violations": []
+  },
+  {
+    "w": 320,
+    "colorScheme": "dark",
+    "overflow": 0,
+    "violations": []
+  }
+]
