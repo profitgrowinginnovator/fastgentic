@@ -39,15 +39,9 @@ try {
     page.setDefaultTimeout(90000);
     try {
       await page.goto(url);
-      await page
-        .getByLabel("Invitation file", { exact: true })
-        .setInputFiles({
-          name: "invitation",
-          mimeType: "text/plain",
-          buffer: readFileSync(
-            join(root, "session/workspace/invitations", role),
-          ),
-        });
+      await page.getByLabel("Invite code", { exact: true }).fill(
+        readFileSync(join(root, "session/workspace/invitations", role), "utf8").trim(),
+      );
       await button("Open workspace").click();
       await page.getByText("Case overview", { exact: true }).waitFor();
       await page.waitForLoadState("networkidle");

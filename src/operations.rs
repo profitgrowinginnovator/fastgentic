@@ -511,7 +511,7 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
         return Ok(Some(Value::Null));
     }
     if let Action::Demo { action } = &cli.command {
-        return Ok(Some(demo::operate(action).await?));
+        return Ok(Some(demo::operate(action, !cli.json && !cli.quiet).await?));
     }
     if let Action::CloudPreflight { project } = &cli.command {
         let report = cloud::preflight(project).await?;
@@ -806,7 +806,11 @@ pub(super) async fn dispatch(cli: &Cli, lib: &Path) -> Result<Option<Value>> {
                 web_assets.as_deref(),
                 state_dir.as_deref(),
                 principal_digests.as_deref(),
-                *parent_stdio,
+                if *parent_stdio {
+                    sdk_server::Startup::Parent
+                } else {
+                    sdk_server::Startup::Standalone
+                },
             )
             .await?;
             Value::Null

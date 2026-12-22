@@ -20,6 +20,9 @@ export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccess
   actionsOnly?: boolean;
   /** Bounded task offers from the active workspace read, never from a historical message. */
   rowNavigation?: import("./table.js").RecordRowNavigation;
+  /** Only report the current, revision-matched execution and its issued actions. */
+  onTaskState?: (state: Execution, view: Presentation) => void;
+  taskStage?: { title: string; detail: string };
   readMessage?: (input: unknown) => string | undefined;
   readReply?: (output: unknown) => string | undefined;
   /** Resolve authorized data slots for the current execution and revision. */
@@ -58,7 +61,7 @@ export function FastgenticWebchat(props: FastgenticWebchatProps) {
 
 function WebchatSession({
   endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
-  schedules, workQueues, rowNavigation, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
+  schedules, workQueues, rowNavigation, onTaskState, taskStage, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
@@ -274,6 +277,13 @@ function WebchatSession({
   const previousTurns = !disconnected && earlier && earlier.page === page && earlier.selected === selected
     ? earlier.turns : [];
   const actions = state && presentation?.revision === state.revision ? presentation.actions : [];
+  const report = useRef(onTaskState);
+  report.current = onTaskState;
+  useEffect(() => {
+    if (state && presentation && state.execution === thread.id &&
+        presentation.applicationDigest === thread.applicationDigest &&
+        presentation.revision === state.revision) report.current?.(state, presentation);
+  }, [state, presentation, thread.id, thread.applicationDigest]);
   const canCancel = !!state && !terminal(state.status);
 
   async function manage(command: "cancel" | "resume") {
@@ -344,6 +354,8 @@ function WebchatSession({
               <div className="bubble">{input}{attachmentName && <span className="file-chip">{attachmentName}</span>}</div>
             </div>}
             <div className="turn assistant-turn">
+              {taskStage && state?.status === "waiting" && selected === thread.id &&
+                <section role="status" className="fg-task-stage"><strong>{taskStage.title}</strong><p>{taskStage.detail}</p></section>}
               {hasPresentation && <FastgenticSignedPresentation theme={theme} accent={accent}
                 rowNavigation={selected === thread.id && state?.execution === thread.id ? rowNavigation : undefined}
                 spec={presentation.spec} patches={presentation.patches} actions={actions}

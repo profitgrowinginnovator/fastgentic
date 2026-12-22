@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "onboarding",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "exports": {
     "consent": {},
     "address": {},
@@ -16,7 +16,8 @@
         "fields": {
           "case_id": "text",
           "choice": "text",
-          "result": "text"
+          "result": "text",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -53,6 +54,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Consent recorded · identity check pending"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -60,8 +66,101 @@
                 "op": "set",
                 "into": "result",
                 "value": "Consent withheld · application paused"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_consent_0",
+            "choices": [
+              "next_consent_0_yes",
+              "next_consent_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_consent_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Identity confirmed"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Specialist identity review"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_consent_1",
+            "choices": [
+              "next_consent_1_yes",
+              "next_consent_1_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_consent_1_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Checks complete · ready for handover"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Awaiting address evidence"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -76,7 +175,8 @@
         "fields": {
           "case_id": "text",
           "choice": "text",
-          "result": "text"
+          "result": "text",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -113,6 +213,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Waiting for a recent statement at the York address"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -120,8 +225,57 @@
                 "op": "set",
                 "into": "result",
                 "value": "Referred for assisted verification"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_address_0",
+            "choices": [
+              "next_address_0_yes",
+              "next_address_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_address_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Address verified · ready for final review"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Awaiting corrected proof"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -137,7 +291,8 @@
           "case_id": "text",
           "choice": "text",
           "result": "text",
-          "memo": "text"
+          "memo": "text",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -175,6 +330,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Waiting for a complete ownership schedule"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -182,8 +342,57 @@
                 "op": "set",
                 "into": "result",
                 "value": "Specialist review pending · activation blocked"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_ownership_0",
+            "choices": [
+              "next_ownership_0_yes",
+              "next_ownership_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_ownership_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Owners recorded · screening queued"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Ownership under specialist review"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -199,7 +408,8 @@
         "fields": {
           "case_id": "text",
           "choice": "text",
-          "result": "text"
+          "result": "text",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -236,6 +446,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Checks complete · ready for account setup"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -243,8 +458,57 @@
                 "op": "set",
                 "into": "result",
                 "value": "Returned to identity review"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_finish_0",
+            "choices": [
+              "next_finish_0_yes",
+              "next_finish_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_finish_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Handed to account services"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Account setup paused"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -266,7 +530,6 @@
               "description": "C 4831   ·   Personal   ·   Customer onboarding"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
@@ -274,24 +537,17 @@
               "outcome"
             ]
           },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Consent needed",
-              "tone": "warning"
-            }
-          },
           "amount": {
             "type": "KPI",
             "props": {
-              "label": "Checks complete",
+              "label": "Checks at intake",
               "value": "1 of 4"
             }
           },
           "facts": {
             "type": "RecordDetail",
             "props": {
-              "title": "Evidence",
+              "title": "Intake evidence",
               "rows": [
                 {
                   "label": "Email",
@@ -322,17 +578,21 @@
             },
             "children": [
               "consent_yes",
-              "consent_no"
+              "consent_no",
+              "next_consent_0_yes",
+              "next_consent_0_no",
+              "next_consent_1_yes",
+              "next_consent_1_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 }
               ]
             }
@@ -361,6 +621,54 @@
                 "action": "consent_no"
               }
             }
+          },
+          "next_consent_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_consent_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_consent_0_yes"
+              }
+            }
+          },
+          "next_consent_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_consent_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_consent_0_no"
+              }
+            }
+          },
+          "next_consent_1_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_consent_1_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_consent_1_yes"
+              }
+            }
+          },
+          "next_consent_1_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_consent_1_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_consent_1_no"
+              }
+            }
           }
         }
       },
@@ -383,7 +691,6 @@
               "description": "C 4822   ·   Personal   ·   Customer onboarding"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
@@ -391,24 +698,17 @@
               "outcome"
             ]
           },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Proof expired",
-              "tone": "warning"
-            }
-          },
           "amount": {
             "type": "KPI",
             "props": {
-              "label": "Checks complete",
+              "label": "Checks at intake",
               "value": "2 of 4"
             }
           },
           "facts": {
             "type": "RecordDetail",
             "props": {
-              "title": "Evidence",
+              "title": "Intake evidence",
               "rows": [
                 {
                   "label": "Photo ID",
@@ -439,17 +739,19 @@
             },
             "children": [
               "address_yes",
-              "address_no"
+              "address_no",
+              "next_address_0_yes",
+              "next_address_0_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 }
               ]
             }
@@ -477,6 +779,30 @@
                 "action": "address_no"
               }
             }
+          },
+          "next_address_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_address_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_address_0_yes"
+              }
+            }
+          },
+          "next_address_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_address_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_address_0_no"
+              }
+            }
           }
         }
       },
@@ -499,7 +825,6 @@
               "description": "C 4819   ·   Business   ·   Customer onboarding"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
@@ -507,24 +832,17 @@
               "outcome"
             ]
           },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Ownership unclear",
-              "tone": "danger"
-            }
-          },
           "amount": {
             "type": "KPI",
             "props": {
-              "label": "Checks complete",
+              "label": "Checks at intake",
               "value": "2 of 5"
             }
           },
           "facts": {
             "type": "RecordDetail",
             "props": {
-              "title": "Evidence",
+              "title": "Intake evidence",
               "rows": [
                 {
                   "label": "Company extract",
@@ -555,17 +873,19 @@
             },
             "children": [
               "ownership_yes",
-              "ownership_no"
+              "ownership_no",
+              "next_ownership_0_yes",
+              "next_ownership_0_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 },
                 {
                   "label": "Review note",
@@ -599,6 +919,30 @@
                 "action": "ownership_no"
               }
             }
+          },
+          "next_ownership_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_ownership_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_ownership_0_yes"
+              }
+            }
+          },
+          "next_ownership_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_ownership_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_ownership_0_no"
+              }
+            }
           }
         }
       },
@@ -625,7 +969,6 @@
               "description": "C 4806   ·   Personal   ·   Customer onboarding"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
@@ -633,24 +976,17 @@
               "outcome"
             ]
           },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Ready for review",
-              "tone": "success"
-            }
-          },
           "amount": {
             "type": "KPI",
             "props": {
-              "label": "Checks complete",
+              "label": "Checks at intake",
               "value": "4 of 4"
             }
           },
           "facts": {
             "type": "RecordDetail",
             "props": {
-              "title": "Evidence",
+              "title": "Intake evidence",
               "rows": [
                 {
                   "label": "Consent · v3.2",
@@ -681,17 +1017,19 @@
             },
             "children": [
               "finish_yes",
-              "finish_no"
+              "finish_no",
+              "next_finish_0_yes",
+              "next_finish_0_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 }
               ]
             }
@@ -718,6 +1056,30 @@
             "on": {
               "press": {
                 "action": "finish_no"
+              }
+            }
+          },
+          "next_finish_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_finish_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_finish_0_yes"
+              }
+            }
+          },
+          "next_finish_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_finish_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_finish_0_no"
               }
             }
           }
@@ -819,6 +1181,106 @@
         "subscription": "decide_finish",
         "payload": {
           "choice": "finish_no"
+        }
+      }
+    },
+    "next_consent_0_yes": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Confirm identity",
+        "subscription": "next_consent_0",
+        "payload": {
+          "choice": "next_consent_0_yes"
+        }
+      }
+    },
+    "next_consent_0_no": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Refer identity",
+        "subscription": "next_consent_0",
+        "payload": {
+          "choice": "next_consent_0_no"
+        }
+      }
+    },
+    "next_consent_1_yes": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Confirm address",
+        "subscription": "next_consent_1",
+        "payload": {
+          "choice": "next_consent_1_yes"
+        }
+      }
+    },
+    "next_consent_1_no": {
+      "capability": "consent",
+      "execution_event": {
+        "label": "Request proof",
+        "subscription": "next_consent_1",
+        "payload": {
+          "choice": "next_consent_1_no"
+        }
+      }
+    },
+    "next_address_0_yes": {
+      "capability": "address",
+      "execution_event": {
+        "label": "Accept statement",
+        "subscription": "next_address_0",
+        "payload": {
+          "choice": "next_address_0_yes"
+        }
+      }
+    },
+    "next_address_0_no": {
+      "capability": "address",
+      "execution_event": {
+        "label": "Return statement",
+        "subscription": "next_address_0",
+        "payload": {
+          "choice": "next_address_0_no"
+        }
+      }
+    },
+    "next_ownership_0_yes": {
+      "capability": "ownership",
+      "execution_event": {
+        "label": "Confirm ownership",
+        "subscription": "next_ownership_0",
+        "payload": {
+          "choice": "next_ownership_0_yes"
+        }
+      }
+    },
+    "next_ownership_0_no": {
+      "capability": "ownership",
+      "execution_event": {
+        "label": "Refer ownership",
+        "subscription": "next_ownership_0",
+        "payload": {
+          "choice": "next_ownership_0_no"
+        }
+      }
+    },
+    "next_finish_0_yes": {
+      "capability": "finish",
+      "execution_event": {
+        "label": "Confirm handover",
+        "subscription": "next_finish_0",
+        "payload": {
+          "choice": "next_finish_0_yes"
+        }
+      }
+    },
+    "next_finish_0_no": {
+      "capability": "finish",
+      "execution_event": {
+        "label": "Pause setup",
+        "subscription": "next_finish_0",
+        "payload": {
+          "choice": "next_finish_0_no"
         }
       }
     }

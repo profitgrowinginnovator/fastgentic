@@ -17,8 +17,15 @@ try {
   await p.addInitScript({ path: axe });
   await p.goto(url);
   assert.equal(new URL(p.url()).origin, new URL(url).origin);
-  await p.locator("input[type=file]").setInputFiles(invitation);
-  await btn("Open workspace").click();
+  const invite = p.getByLabel("Invite code", { exact: true });
+  const login = async () => {
+    await invite.waitFor();
+    assert.equal(await p.locator("input[type=file]").count(), 0);
+    await invite.fill(fs.readFileSync(invitation, "utf8").trim());
+    await invite.press("Enter");
+    await btn("Actions for Northbank Print").waitFor({timeout:90000});
+  };
+  await login();
   const capture = async (name) =>
     p.screenshot({ path: out + "/" + name + ".png", animations: "disabled" });
   await p
@@ -191,7 +198,21 @@ try {
     await nav.getByRole("combobox").selectOption("2");
   }
   console.log("PASS two independent local pagers");
-  for (let i = 0; i < 2; i++)
+  const next = {
+    match: ["Payment scheduling", "Schedule for 29 Dec", "Scheduled for 29 Dec · batch AP-2912"],
+    variance: ["Credit note review", "Apply £456 credit", "Credit applied · £9,120 due"],
+    bank: ["Callback review", "Block changed account", "Account change blocked · payment frozen"],
+    consent: ["Identity check", "Confirm identity", "Checks complete · ready for handover"],
+    address: ["Address check", "Accept statement", "Address verified · ready for final review"],
+    ownership: ["Ownership review", "Confirm ownership", "Owners recorded · screening queued"],
+    finish: ["Account setup", "Confirm handover", "Handed to account services"],
+  };
+  const restart = async () => {
+    await btn("Sign out").click();
+    await login();
+  };
+  for (let i = 0; i < 2; i++) {
+    if (i) await restart();
     for (let [k, ref, name, ...choices] of cases) {
       const [label, expected] = choices[i];
       const pager = p.getByRole("navigation", {
@@ -258,24 +279,44 @@ try {
       await btn(label).evaluate((el) => el.scrollIntoView({ block: "center" }));
       await shot(k + (i ? "-detail" : "-actions"));
       await btn(label).click();
-      await p
-        .getByText(i ? expected : "Complete · " + expected, { exact: true })
-        .waitFor({ timeout: 30000 });
+      const follow = i ? undefined : next[k];
+      const outcome = follow?.[2] ?? expected;
+      const text = value => p.getByText(value, {exact:true}).first();
+      if (follow) {
+        await btn(follow[1]).waitFor();
+        await text(follow[0]).waitFor();
+        assert.equal(await btn(label).count(), 0);
+        await shot(k + "-follow");
+        await refButton(ref, name).click();
+        await btn(follow[1]).waitFor();
+        await text(follow[0]).waitFor();
+        await btn("Back to list").click();
+        await text(follow[0]).waitFor();
+        await menu(name).click();
+        await btn(follow[1]).click();
+        if (k === "consent") {
+          await btn("Confirm address").waitFor();
+          await text("Address check").waitFor();
+          await shot("address-check");
+          await btn("Confirm address").click();
+        }
+      }
+      await text(outcome).waitFor();
       assert.equal(await btn(label).count(), 0);
-      console.log("VERIFIED", i ? "detail" : "inline", ref, label, expected);
+      console.log("VERIFIED", i ? "detail" : "inline", ref, label, outcome);
       if (!i) {
         await shot(k + "-receipt");
-        await refButton(ref, name).click();
-        await p
-          .getByText(expected, { exact: true })
-          .waitFor({ timeout: 30000 });
-        console.log("SAME EXECUTION", ref);
+        await refButton(ref,name).click();
+        await btn("Back to list").waitFor();
+        await text(outcome).waitFor();
+        assert.equal(await btn(label).count(), 0);
       }
       await viewport(1440, 900);
       await btn("Back to list").click();
-      await menu(name).waitFor();
+      await text(outcome).waitFor();
     }
-
+  }
+  await restart();
   await p
     .getByRole("navigation", { name: "Accounts payable pages" })
     .getByRole("button", { name: "Page 1" })
@@ -362,8 +403,9 @@ try {
     throw Error("blank allowed");
   await field.fill("Confirm through directory");
   await btn("Request callback").click();
+  await btn("Request further checks").click();
   await p
-    .getByText("Paused for supplier verification", { exact: true })
+    .getByText("Awaiting further checks", { exact: true })
     .waitFor({ timeout: 30000 });
   await btn("Sign out").click();
   await btn("Open workspace").waitFor();
@@ -391,7 +433,7 @@ try {
     "target/auth-a11y.json",
     JSON.stringify(authChecks, null, 2),
   );
-  await p.getByText("Use an invitation code instead").click();
+  assert.equal((await invite.inputValue()).length, 0);
   await p.locator("input[name=invitation]").fill("invalid");
   await btn("Open workspace").click();
   await p.getByRole("alert").waitFor();

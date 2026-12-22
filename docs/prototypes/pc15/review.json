@@ -104,7 +104,7 @@
             "type": "Card",
             "props": {
               "title": "Tuesday, 22 December",
-              "description": "Select a row to review the evidence. Each case starts a fresh practice run. No payments or messages are sent."
+              "description": "Open a record or choose Actions to continue. Progress is saved for this practice session. No money or messages are sent."
             },
             "children": [
               "stats",
@@ -127,7 +127,7 @@
             "props": {
               "label": "4 invoices",
               "value": "£33,000.00",
-              "detail": "£29,544.00 on hold"
+              "detail": "Gross value including VAT"
             }
           },
           "check": {
@@ -135,7 +135,7 @@
             "props": {
               "label": "Customer applications",
               "value": "4",
-              "detail": "1 ready for handover"
+              "detail": "3 personal · 1 business"
             }
           },
           "invoices": {
@@ -146,7 +146,7 @@
                 "Invoice",
                 "Supplier",
                 "Gross",
-                "Review"
+                "Stage"
               ],
               "rows": [
                 {
@@ -195,8 +195,8 @@
               "headers": [
                 "Case",
                 "Applicant",
-                "Checks",
-                "Review"
+                "Account",
+                "Stage"
               ],
               "rows": [
                 {
@@ -204,7 +204,7 @@
                   "cells": [
                     "C 4831",
                     "Noor Hamid",
-                    "1 of 4",
+                    "Personal",
                     "Consent needed"
                   ]
                 },
@@ -213,7 +213,7 @@
                   "cells": [
                     "C 4822",
                     "Maya Bennett",
-                    "2 of 4",
+                    "Personal",
                     "Proof expired"
                   ]
                 },
@@ -222,7 +222,7 @@
                   "cells": [
                     "C 4819",
                     "Wren Marine Ltd",
-                    "2 of 5",
+                    "Business",
                     "Ownership unclear"
                   ]
                 },
@@ -231,7 +231,7 @@
                   "cells": [
                     "C 4806",
                     "Elliot Shaw",
-                    "4 of 4",
+                    "Personal",
                     "Ready for review"
                   ]
                 }

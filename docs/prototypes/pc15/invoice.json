@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "application_id": "invoice",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "exports": {
     "match": {},
     "variance": {},
@@ -19,7 +19,8 @@
           "result": "text",
           "net": "integer",
           "tax": "integer",
-          "gross": "integer"
+          "gross": "integer",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -83,6 +84,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Ready for the 29 Dec payment run"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -90,8 +96,57 @@
                 "op": "set",
                 "into": "result",
                 "value": "On hold for warehouse confirmation"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_match_0",
+            "choices": [
+              "next_match_0_yes",
+              "next_match_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_match_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Scheduled for 29 Dec · batch AP-2912"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Payment held for treasury review"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -110,7 +165,8 @@
           "result": "text",
           "net": "integer",
           "tax": "integer",
-          "gross": "integer"
+          "gross": "integer",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -174,6 +230,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Credit requested · payment on hold"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -181,8 +242,57 @@
                 "op": "set",
                 "into": "result",
                 "value": "Awaiting amended order from procurement"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_variance_0",
+            "choices": [
+              "next_variance_0_yes",
+              "next_variance_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_variance_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Credit applied · £9,120 due"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Credit disputed · payment held"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -293,7 +403,8 @@
           "net": "integer",
           "tax": "integer",
           "gross": "integer",
-          "memo": "text"
+          "memo": "text",
+          "advance": "boolean"
         },
         "inputs": [
           "case_id"
@@ -358,6 +469,11 @@
                 "op": "set",
                 "into": "result",
                 "value": "Paused for supplier verification"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
               }
             ],
             "no": [
@@ -365,8 +481,57 @@
                 "op": "set",
                 "into": "result",
                 "value": "Escalated to financial controls · payment frozen"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
               }
             ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_bank_0",
+            "choices": [
+              "next_bank_0_yes",
+              "next_bank_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_bank_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Account change blocked · payment frozen"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Awaiting further checks"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
           }
         ],
         "outputs": {
@@ -390,20 +555,12 @@
               "description": "INV 3048   ·   PO 11902   ·   Accounts payable"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
               "options",
               "outcome"
             ]
-          },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Matched · due 29 Dec",
-              "tone": "success"
-            }
           },
           "amount": {
             "type": "KPI",
@@ -446,17 +603,19 @@
             },
             "children": [
               "match_yes",
-              "match_no"
+              "match_no",
+              "next_match_0_yes",
+              "next_match_0_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 }
               ]
             }
@@ -485,6 +644,30 @@
                 "action": "match_no"
               }
             }
+          },
+          "next_match_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_match_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_match_0_yes"
+              }
+            }
+          },
+          "next_match_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_match_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_match_0_no"
+              }
+            }
           }
         }
       },
@@ -507,20 +690,12 @@
               "description": "INV 7716   ·   PO 11948   ·   Accounts payable"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
               "options",
               "outcome"
             ]
-          },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Above tolerance",
-              "tone": "warning"
-            }
           },
           "amount": {
             "type": "KPI",
@@ -563,17 +738,19 @@
             },
             "children": [
               "variance_yes",
-              "variance_no"
+              "variance_no",
+              "next_variance_0_yes",
+              "next_variance_0_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 }
               ]
             }
@@ -601,6 +778,30 @@
                 "action": "variance_no"
               }
             }
+          },
+          "next_variance_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_variance_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_variance_0_yes"
+              }
+            }
+          },
+          "next_variance_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_variance_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_variance_0_no"
+              }
+            }
           }
         }
       },
@@ -623,20 +824,12 @@
               "description": "INV 1029   ·   PO 11733   ·   Accounts payable"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
               "options",
               "outcome"
             ]
-          },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Possible duplicate",
-              "tone": "danger"
-            }
           },
           "amount": {
             "type": "KPI",
@@ -685,11 +878,11 @@
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 }
               ]
             }
@@ -739,20 +932,12 @@
               "description": "INV 5182   ·   PO 11870   ·   Accounts payable"
             },
             "children": [
-              "badge",
               "amount",
               "facts",
               "summary",
               "options",
               "outcome"
             ]
-          },
-          "badge": {
-            "type": "StatusBadge",
-            "props": {
-              "label": "Bank details changed",
-              "tone": "danger"
-            }
           },
           "amount": {
             "type": "KPI",
@@ -795,17 +980,19 @@
             },
             "children": [
               "bank_yes",
-              "bank_no"
+              "bank_no",
+              "next_bank_0_yes",
+              "next_bank_0_no"
             ]
           },
           "outcome": {
             "type": "RecordDetail",
             "props": {
-              "title": "Next step",
+              "title": "Outcome",
               "rows": [
                 {
                   "label": "Decision",
-                  "value": "Waiting for your review"
+                  "value": "In progress"
                 },
                 {
                   "label": "Review note",
@@ -837,6 +1024,30 @@
             "on": {
               "press": {
                 "action": "bank_no"
+              }
+            }
+          },
+          "next_bank_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_bank_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_bank_0_yes"
+              }
+            }
+          },
+          "next_bank_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_bank_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_bank_0_no"
               }
             }
           }
@@ -942,6 +1153,66 @@
           "name": "note",
           "label": "Reason for escalation",
           "max_length": 200
+        }
+      }
+    },
+    "next_match_0_yes": {
+      "capability": "match",
+      "execution_event": {
+        "label": "Schedule for 29 Dec",
+        "subscription": "next_match_0",
+        "payload": {
+          "choice": "next_match_0_yes"
+        }
+      }
+    },
+    "next_match_0_no": {
+      "capability": "match",
+      "execution_event": {
+        "label": "Hold payment",
+        "subscription": "next_match_0",
+        "payload": {
+          "choice": "next_match_0_no"
+        }
+      }
+    },
+    "next_variance_0_yes": {
+      "capability": "variance",
+      "execution_event": {
+        "label": "Apply £456 credit",
+        "subscription": "next_variance_0",
+        "payload": {
+          "choice": "next_variance_0_yes"
+        }
+      }
+    },
+    "next_variance_0_no": {
+      "capability": "variance",
+      "execution_event": {
+        "label": "Dispute credit",
+        "subscription": "next_variance_0",
+        "payload": {
+          "choice": "next_variance_0_no"
+        }
+      }
+    },
+    "next_bank_0_yes": {
+      "capability": "bank",
+      "execution_event": {
+        "label": "Block changed account",
+        "subscription": "next_bank_0",
+        "payload": {
+          "choice": "next_bank_0_yes"
+        }
+      }
+    },
+    "next_bank_0_no": {
+      "capability": "bank",
+      "execution_event": {
+        "label": "Request further checks",
+        "subscription": "next_bank_0",
+        "payload": {
+          "choice": "next_bank_0_no"
         }
       }
     }

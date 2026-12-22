@@ -82,13 +82,7 @@ export async function verifySources({
       const button = (name) => page.getByRole("button", { name, exact: true });
       try {
         await page.goto(url);
-        await page
-          .getByLabel("Invitation file", { exact: true })
-          .setInputFiles({
-            name: "invitation",
-            mimeType: "text/plain",
-            buffer: Buffer.from(invitations.buyer_conveyancer),
-          });
+        await page.getByLabel("Invite code", { exact: true }).fill(invitations.buyer_conveyancer);
         await button("Open workspace").click();
         await button("Review funding evidence").waitFor();
         await page.waitForLoadState("networkidle");

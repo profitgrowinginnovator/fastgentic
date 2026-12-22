@@ -1768,14 +1768,20 @@ async fn shutdown_waits_for_detached_handlers_after_disconnect() {
     assert!(futures_util::poll!(&mut drain).is_ready());
 }
 
-pub(crate) async fn serve(
+pub(super) enum Startup {
+    Standalone,
+    Parent,
+    LocalDemo { show: bool, no_open: bool },
+}
+
+pub(super) async fn serve(
     source: &Path,
     port: u16,
     token_file: &Path,
     web: Option<&Path>,
     state: Option<&Path>,
     principal_digests: Option<&Path>,
-    parent_stdio: bool,
+    startup: Startup,
 ) -> Result<()> {
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
@@ -1821,10 +1827,17 @@ pub(crate) async fn serve(
                 .map_err(|_| "scheduler workspace startup timed out")?
                 .map_err(|_| "scheduler workspace initialization failed")?;
             }
-            if parent_stdio {
+            if matches!(startup, Startup::Parent) {
                 parent::start(server.clone())?;
             }
             println!("http://{authority}");
+            if let Startup::LocalDemo { show, no_open } = startup {
+                if show && server.credentials.len() == 1 {
+                    let digest = server.credentials.keys().next().expect("one principal");
+                    super::demo::show_invite(&source.join("invitation"), &hex::encode(digest));
+                }
+                super::demo::open_browser(&format!("http://{authority}"), no_open).await;
+            }
             // Build the resident workspace independently of any one HTTP
             // request. A slow cold load must survive client timeouts, without
             // starting a business operation or extending its deadline.

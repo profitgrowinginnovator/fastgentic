@@ -148,6 +148,13 @@ if (
     (task) =>
       (task?.rowId !== undefined &&
         (task.rowId !== task.inputOutput || task.rowId !== task.capability)) ||
+      (task?.stages !== undefined &&
+        (!task.inlineActions || !task.badge || !task.stages || typeof task.stages !== "object" ||
+          Array.isArray(task.stages) || Object.keys(task.stages).length > 32 ||
+          Object.entries(task.stages).some(([action, stage]) =>
+            !key.test(action) || typeof stage?.title !== "string" ||
+            !stage.title.trim() || stage.title.length > 80 || typeof stage.detail !== "string" ||
+            !stage.detail.trim() || stage.detail.length > 512))) ||
       (task?.badge !== undefined &&
         (!task.rowId || !Number.isInteger(task.badge?.column) ||
           task.badge.column < 1 || task.badge.column > 15 ||

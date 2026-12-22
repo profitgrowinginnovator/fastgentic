@@ -22,6 +22,7 @@ type CaseTask = Route & {
   rowId?: string;
   inlineActions?: boolean;
   badge?: RecordBadge;
+  stages?: Record<string, { title: string; detail: string }>;
   review?: ReviewBinding;
   label: string;
   summaryOutput?: string;
@@ -165,7 +166,12 @@ function matchesTask(view: RowView, offer: TaskOffer) {
   return root?.type === "Card" && root.props.title === offer.label;
 }
 
-function RowActions({ client, offer, getTask, dark }: {
+type TaskState = NonNullable<Awaited<ReturnType<FastgenticClient["executionState"]>>["snapshot"]>;
+type Progress = { revision: number; title: string; detail?: string; complete: boolean };
+
+function RowActions({ client, offer, getTask, dark, report, progress }: {
+  report: (result: TaskState, view: RowView) => void;
+  progress?: Progress;
   client: FastgenticClient;
   offer: TaskOffer;
   getTask: () => Promise<Thread>;
@@ -196,7 +202,11 @@ function RowActions({ client, offer, getTask, dark }: {
   if (!ready) return <p role="status">Checking available actions…</p>;
   const { task, view } = ready;
   if (!view.actions.length) return <p role="status">No active actions. Open the record for details.</p>;
-  return <FastgenticSignedPresentation controlsOnly theme={dark ? "dark" : "light"}
+  return <>
+  {progress?.detail && <section role="status" className="fg-task-stage">
+    <strong>{progress.title}</strong><p>{progress.detail}</p>
+  </section>}
+  <FastgenticSignedPresentation controlsOnly theme={dark ? "dark" : "light"}
     spec={view.spec} patches={view.patches} actions={view.actions}
     onAction={async (reference, text) => {
       try {
@@ -204,6 +214,15 @@ function RowActions({ client, offer, getTask, dark }: {
         for (let step = 0; step < 8 && result.status === "runnable"; step++)
           result = await client.resume(task.id, signal, result.revision);
         if (signal.aborted) return;
+        const next = await client.presentation(task.id, signal);
+        if (signal.aborted) return;
+        if (result.execution !== task.id || next.revision !== result.revision ||
+            next.applicationDigest !== task.applicationDigest || !matchesTask(next, offer)) throw Error();
+        report(result, next);
+        if (result.status === "waiting" && next.actions.length) {
+          setReady({ task, view: next });
+          return;
+        }
         if (result.status !== "completed") {
           setNotice("Open the record to check its current status.");
           return;
@@ -215,19 +234,19 @@ function RowActions({ client, offer, getTask, dark }: {
         if (!signal.aborted) setNotice("Decision could not be confirmed. Check the record before retrying.");
       }
     }}
-  />;
+  /></>;
 }
 
 function Session({
   session: login,
   onExit,
 }: {
-  session: LoginSession | string;
+  session: LoginSession | ReturnType<typeof localToken>;
   onExit: () => void;
 }) {
   const [key] = useState(() => crypto.randomUUID());
   const getAccessToken = useMemo(() =>
-    typeof login === "string" ? localToken(login) : login.getAccessToken,
+    typeof login === "function" ? login : login.getAccessToken,
     [login]);
   const client = useMemo(() =>
     new FastgenticClient({ endpoint, allowLocalHttp: local, getAccessToken }),
@@ -366,7 +385,23 @@ function Session({
   }>());
   const session = useMemo(() => new AbortController(), [client]);
   useEffect(() => () => session.abort(), [session]);
-  useEffect(() => { reads.current.clear(); }, [overviewKey]);
+  const [progress, setProgress] = useState<Record<string, Progress>>({});
+  useEffect(() => { reads.current.clear(); setProgress({}); }, [overviewKey]);
+
+  function updateProgress(key: string, offer: TaskOffer, state: TaskState, view: RowView) {
+    if (reads.current.get(key)?.execution !== state.execution ||
+        state.revision !== view.revision || !matchesTask(view, offer)) return;
+    const complete = state.status === "completed";
+    const stage = state.status === "waiting"
+      ? view.actions.map(a => offer.stages?.[a.id]).find(Boolean) : undefined;
+    if (!complete && !stage) return;
+    const title = complete
+      ? readText(offer.replyOutput)?.(JSON.parse(state.output_json ?? "{}")) || "Complete"
+      : stage!.title;
+    setProgress(current => (current[key]?.revision ?? -1) >= state.revision ? current : {
+      ...current, [key]: { revision: state.revision, title, detail: stage?.detail, complete },
+    });
+  }
 
   // Details and inline controls share a single issuance. A deliberate retry
   // reuses the same key, even if the original receipt never reached the client.
@@ -411,10 +446,13 @@ function Session({
       const getTask = () => loadRow(key, offer);
       rowNavigation.set(offer.rowId, {
         label: offer.label,
-        badge: offer.badge,
+        badge: offer.badge && { ...offer.badge, progress: progress[key]?.title },
         open: () => setCaseTask(offer),
         actions: offer.inlineActions && !offer.review && !offer.messageInput
-          ? <RowActions client={client} offer={offer} getTask={getTask} dark={dark} />
+          ? progress[key]?.complete
+            ? <p className="fg-decision-receipt" role="status">Complete · {progress[key].title}</p>
+            : <RowActions client={client} offer={offer} getTask={getTask} dark={dark}
+                progress={progress[key]} report={(state, view) => updateProgress(key, offer, state, view)} />
           : undefined,
       });
     }
@@ -636,6 +674,10 @@ function Session({
 
   function leaveCaseTask() {
     if (!caseTask) return;
+    if (caseTask.inlineActions) {
+      setCaseTask(undefined);
+      return;
+    }
     if (threadKey) reads.current.delete(threadKey);
     setThreads((current) => {
       const next = { ...current };
@@ -967,6 +1009,10 @@ function Session({
               workQueues={workspace.workQueues}
               thread={thread}
               rowNavigation={rowNavigation}
+              onTaskState={caseTask?.inlineActions && threadKey
+                ? (state, view) => updateProgress(threadKey, caseTask, state, view) : undefined}
+              taskStage={threadKey && progress[threadKey]?.detail
+                ? {title: progress[threadKey].title, detail: progress[threadKey].detail!} : undefined}
               layout="compact"
               encodeTurn={({ text }) =>
                 caseTask?.messageInput
@@ -1015,15 +1061,13 @@ function Session({
 }
 
 function App() {
-  const [session, setSession] = useState<LoginSession | string>();
+  const [session, setSession] = useState<LoginSession | ReturnType<typeof localToken>>();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  const [fileName, setFileName] = useState("");
   if (session) return <Session session={session} onExit={async () => {
     setSession(undefined);
-    setFileName("");
     setProblem("");
-    if (typeof session === "string") return;
+    if (typeof session === "function") return;
     setBusy(true);
     const ok = await session.logout().catch(() => false);
     setProblem(ok
@@ -1057,56 +1101,47 @@ function App() {
     <main className="live-sign-in">
       <Brand />
       <h1>{workspace.name}</h1>
-      <p>Open your local invitation file or paste its code. No email needed.</p>
+      <p id="invite-help">Paste the invite code from your terminal to open this local workspace.</p>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          const fields = new FormData(event.currentTarget);
-          const file = fields.get("file");
-          const code = String(fields.get("invitation") ?? "").trim();
-          if (file instanceof File && file.name) {
-            if (code) {
-              setProblem("Use either an invitation file or a code.");
-              return;
-            }
-            try {
-              if (file.size > 66) throw Error();
-              const value = (await file.text()).trim();
-              if (!/^[a-f0-9]{64}$/i.test(value)) throw Error();
-              setSession(value);
-            } catch {
-              setProblem("Choose a valid invitation file from your organiser.");
-            }
-          } else if (code) {
-            if (!/^[a-f0-9]{64}$/i.test(code)) {
-              setProblem("Check the invitation code and try again.");
-              return;
-            }
-            setSession(code);
-          } else {
-            setProblem("Choose your invitation file or enter a code.");
+          if (busy) return;
+          const form = event.currentTarget;
+          const code = String(new FormData(form).get("invitation") ?? "").trim();
+          if (!/^[a-f0-9]{64}$/i.test(code)) {
+            setProblem("Paste the full invite code from your terminal.");
+            return;
+          }
+          setBusy(true);
+          setProblem("");
+          try {
+            const getToken = localToken(code);
+            await getToken();
+            form.reset();
+            setSession(() => getToken);
+          } catch {
+            setProblem("Couldn’t sign in. Check the code and that your demo is running.");
+          } finally {
+            setBusy(false);
           }
         }}
       >
-        <label className="live-file">
-          <input type="file" name="file" aria-label="Invitation file" onChange={e => {
-            setFileName(e.target.files?.[0]?.name ?? "");
-            setProblem("");
-          }} />
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6">
-            <path d="M3 8V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Zm0 2h18"/>
-          </svg>
-          <span>{fileName || "Choose invitation file"}</span>
+        <label>
+          Invite code
+          <input
+            name="invitation"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Paste invite code"
+            readOnly={busy}
+            aria-invalid={!!problem}
+            aria-describedby={problem ? "invite-error" : "invite-help"}
+            onChange={() => setProblem("")}
+          />
         </label>
-        <details>
-          <summary>Use an invitation code instead</summary>
-          <label>
-            Workspace invitation
-            <input name="invitation" type="password" autoComplete="off" />
-          </label>
-        </details>
-        {problem && <p role="alert">{problem}</p>}
-        <button type="submit">Open workspace</button>
+        {problem && <p id="invite-error" role="alert">{problem}</p>}
+        <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Open workspace"}</button>
       </form>
     </main>
   );

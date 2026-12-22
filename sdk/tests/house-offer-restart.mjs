@@ -67,11 +67,7 @@ if (phase === "recover") {
     page.setDefaultTimeout(60000);
     const button = (name) => page.getByRole("button", { name, exact: true });
     await page.goto(endpoint);
-    await page.getByLabel("Invitation file", { exact: true }).setInputFiles({
-      name: "invitation",
-      mimeType: "text/plain",
-      buffer: Buffer.from(invitation),
-    });
+    await page.getByLabel("Invite code", { exact: true }).fill(invitation);
     await button("Open workspace").click();
     await page.getByText("Case overview", { exact: true }).waitFor();
     await page.waitForLoadState("networkidle");

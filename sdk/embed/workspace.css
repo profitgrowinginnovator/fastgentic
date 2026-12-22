@@ -290,15 +290,15 @@ body {
 .live-sign-in form {
   gap: 20px;
 }
-.live-sign-in summary {
-  color: #28477d;
-  cursor: pointer;
-}
-.live-sign-in details[open] summary {
-  margin-bottom: 12px;
-}
+.live-sign-in label { font-weight: 600; }
 .live-sign-in input {
-  border: 1px solid #acbdd4;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-weight: 400;
+  font-size: 16px;
+  border: 1px solid #8693ad;
   border-radius: 8px;
 }
 .live-sign-in button {
@@ -387,25 +387,19 @@ body {
 .live-sign-in button:hover { background: #2839ad; }
 .live-sign-in button:disabled { opacity: 0.75; cursor: wait; }
 .live-sign-in button + p { margin-block: 1rem 0; }
-.live-sign-in .live-file {
-  position: relative; display: flex; justify-content: center; align-items: center;
-  padding: 1.35rem 1rem; border: 1px dashed #98a5ca; border-radius: 0.75rem;
-  background: #f6f8ff; color: #3446c5; font-weight: 600; overflow-wrap: anywhere;
-}
-.live-file input { opacity: 0; position: absolute; inset: 0; width: 100%; box-sizing: border-box; cursor: pointer; }
-.live-file:focus-within { outline: 2px solid #3446c5; outline-offset: 3px; }
-.live-sign-in .live-file:hover { background: #eef1ff; }
-.live-sign-in summary { font-size: 0.9rem; font-weight: 550; }
+.live-sign-in input:focus-visible { outline: 2px solid #3446c5; outline-offset: 2px; }
+.live-sign-in input::placeholder { color: #596780; opacity: 1; }
+.live-sign-in p[role="alert"] { margin: 0; color: #942929; }
 @media (prefers-color-scheme: dark) {
   body:has(.live-sign-in) { background: #111827; }
   .live-sign-in { background: #1a2436; border-color: #384764; color: #f2f5ff; }
   .live-sign-in p { color: #bbc6db; }
-  .live-sign-in .live-file, .live-sign-in input { background: #212e49; color: #dce3ff; border-color: #6479a1; }
-  .live-sign-in .live-file:hover { background: #2b3959; }
-  .live-sign-in summary { color: #bdcafe; }
+  .live-sign-in input { background: #212e49; color: #dce3ff; border-color: #6479a1; }
+  .live-sign-in input::placeholder { color: #bbc6db; }
+  .live-sign-in input:focus-visible { outline-color: #b3bfff; }
   .live-sign-in button { background: #b3bfff; border-color: #b3bfff; color: #111827; }
   .live-sign-in button:hover { background: #ccd5ff; }
-  .live-sign-in [role="alert"] { color: #ff9eab; }
+  .live-sign-in p[role="alert"] { color: #ff9eab; }
 }
 .live-header {
   background: var(--portal-panel);
@@ -497,3 +491,16 @@ body {
   .live-workspace[data-single="true"] .thread-header .mobile-toggle { padding: 0.4rem; }
   .live-workspace[data-single="true"] .conversation-body { padding: 0.35rem 1rem 1rem; }
 }
+
+.fg-task-stage {
+  border-inline-start: 3px solid #6575df;
+  background: var(--portal-panel);
+  color: var(--portal-text);
+  padding: 0.8rem 1rem;
+  margin: 0 0 1rem;
+  border-radius: 6px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.fg-task-stage p { margin: 0.35rem 0 0; font-size: 0.94rem; }
+.fg-badge { white-space: normal; overflow-wrap: anywhere; }

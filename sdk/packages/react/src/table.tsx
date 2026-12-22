@@ -25,6 +25,7 @@ export const recordTableSchema = z
   );
 export type RecordBadge = {
   column: number;
+  progress?: string;
   value: string;
   tone: "success" | "warning" | "danger" | "neutral";
 };
@@ -93,7 +94,7 @@ export const recordTableRegistry = {
                         aria-label={`Open ${value || row.id} · ${target.label}`}
                         onClick={target.open}>{value || row.id}</button>
                     ) : target?.badge?.column === i && target.badge.value === value ? (
-                      <span className="fg-badge" data-tone={target.badge.tone}>{value}</span>
+                      <span className="fg-badge" data-tone={target.badge.progress ? "neutral" : target.badge.tone}>{target.badge.progress ?? value}</span>
                     ) : value}
                   </td>
                 ))}
