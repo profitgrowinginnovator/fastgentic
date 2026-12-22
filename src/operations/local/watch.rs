@@ -111,6 +111,15 @@ fn current(directory: &Path) -> Result<Value> {
     Ok(value)
 }
 
+fn unchanged(index: &Value, version: &str) -> Option<Value> {
+    index["routes"]
+        .as_object()
+        .filter(|routes| {
+            !routes.is_empty() && routes.values().all(|route| route["active"] == version)
+        })
+        .map(|_| json!({"unchanged":true,"revision":index["revision"]}))
+}
+
 fn select(
     index: &mut Value,
     target: &str,
@@ -236,7 +245,7 @@ impl Watch {
         &self,
         index: Value,
         revision: u64,
-        source: Option<&str>,
+        guard: impl FnOnce() -> bool,
         stage: impl FnOnce(&Path) -> Result<Option<site::PendingObjects>>,
     ) -> Result<Value> {
         let mut candidate = tempfile::NamedTempFile::new_in(&self.directory)?;
@@ -247,7 +256,7 @@ impl Watch {
             revision,
             Some(&self.host),
             stage,
-            || source.is_none_or(|expected| source_hash(&self.source).as_deref() == Some(expected)),
+            guard,
         )
         .await
     }
@@ -258,7 +267,7 @@ impl Watch {
         if dry_run {
             return Ok(json!({"target":target,"expected_revision":revision}));
         }
-        self.approve(index, revision, None, |_| Ok(None)).await
+        self.approve(index, revision, || true, |_| Ok(None)).await
     }
 
     async fn update(
@@ -275,18 +284,25 @@ impl Watch {
         let key = snapshot
             .as_ref()
             .and_then(|_| reuse::key(lib, cfg, source_digest));
+        // Check the build inputs and source together after asynchronous
+        // registry validation, immediately before publication.
+        let guard = || {
+            key.as_ref().is_none_or(|expected| {
+                reuse::key(lib, cfg, source_digest).as_ref() == Some(expected)
+            }) && source_hash(&self.source).as_deref() == Some(source_digest)
+        };
         if let Some(ref key) = key
             && let Some(version) = recent.lookup(key)
         {
+            if let Some(result) = unchanged(&index, version) {
+                return Ok(result);
+            }
             // Same admission path as explicit rollback, plus the live source
             // guard. Missing or damaged retained objects fail closed.
             let revision = select(&mut index, version, None)?;
             return self
-                .approve(index, revision, Some(source_digest), |directory| {
-                    if directory != self.directory
-                        || current(directory)?["revision"] != revision
-                        || reuse::key(lib, cfg, source_digest).as_ref() != Some(key)
-                    {
+                .approve(index, revision, guard, |directory| {
+                    if directory != self.directory || current(directory)?["revision"] != revision {
                         return Err("watch inputs changed before reuse".into());
                     }
                     Ok(None)
@@ -314,10 +330,8 @@ impl Watch {
             let data = json_file_bytes(release)?;
             envelopes.insert(route.clone(), sha(&data));
         }
-        if index["routes"].as_object().is_some_and(|routes| {
-            !routes.is_empty() && routes.values().all(|r| r["active"] == version)
-        }) {
-            return Ok(json!({"unchanged":true,"revision":index["revision"]}));
+        if let Some(result) = unchanged(&index, &version) {
+            return Ok(result);
         }
         let retained = index["routes"].as_object().is_some_and(|routes| {
             routes.values().all(|route| {
@@ -328,7 +342,7 @@ impl Watch {
         });
         let revision = select(&mut index, &version, Some(&envelopes))?;
         let outcome = self
-            .approve(index, revision, Some(source_digest), |directory| {
+            .approve(index, revision, guard, |directory| {
                 if directory != self.directory || current(directory)?["revision"] != revision {
                     return Err("application registry changed during build".into());
                 }
@@ -338,9 +352,7 @@ impl Watch {
                 stage_version(directory, &version, &bytes, &releases, &envelopes)
             })
             .await?;
-        if let Some(key) = key
-            && reuse::key(lib, cfg, source_digest).as_ref() == Some(&key)
-        {
+        if let Some(key) = key {
             recent.remember(key, version);
         }
         Ok(outcome)
@@ -388,6 +400,22 @@ mod tests {
     fn baseline() -> Value {
         let selection = json!({"active":"a","retained":["a"],"release_digests":{}});
         json!({"revision":1,"routes":{"read":selection,"write":selection}})
+    }
+
+    #[test]
+    fn retained_no_op_keeps_the_revision_only_when_all_routes_match() {
+        let mut index = baseline();
+        let mut recent = reuse::Recent::default();
+        recent.remember("source".into(), "a".into());
+        let version = recent.lookup("source").unwrap();
+        for _ in 0..300 {
+            assert_eq!(
+                unchanged(&index, version),
+                Some(json!({"unchanged":true,"revision":1}))
+            );
+        }
+        index["routes"]["write"]["active"] = json!("b");
+        assert!(unchanged(&index, version).is_none());
     }
 
     #[test]

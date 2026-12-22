@@ -36,7 +36,8 @@ fn installation(lib: &Path, cfg: &Value) -> Result<String> {
     {
         return Err("custom build settings".into());
     }
-    let signing = SigningKey::from_pkcs8_pem(&fs::read_to_string(".fastgentic/development.pem")?)?;
+    let pem = bounded(Path::new(".fastgentic/development.pem"), 8192)?;
+    let signing = SigningKey::from_pkcs8_pem(std::str::from_utf8(&pem)?)?;
     let mut files = BTreeMap::new();
     let mut remaining = 128 << 20;
     for path in [
