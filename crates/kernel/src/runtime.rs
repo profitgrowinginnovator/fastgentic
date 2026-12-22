@@ -19,7 +19,7 @@ use wasmtime::component::{
     __internal::{CanonicalAbiInfo, InstanceType, InterfaceType, LiftContext},
     Component, ComponentType, Instance, Lift, Linker, ResourceTable, WasmList,
 };
-use wasmtime::{Config, Engine, Store};
+use wasmtime::{Engine, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 use wasmtime_wasi_http::{
     Error as HttpError, RequestOptions, WasiBody, WasiHttpCtx, WasiHttpCtxView, WasiHttpHooks,
@@ -137,11 +137,10 @@ pub struct PreparedApplication {
 }
 
 struct Inner {
-    engine: Engine,
     roots: RwLock<TrustRoots>,
     routes: RwLock<BTreeMap<String, Entry>>,
     versions: RwLock<BTreeMap<(String, String, String), Entry>>,
-    compiled: prepared::CodeCache,
+    compiled: Arc<prepared::CodeCache>,
     diagnostics: telemetry::Diagnostics,
     limits: Limits,
     resources: Admission,
@@ -243,6 +242,18 @@ impl Kernel {
         policy: ResourcePolicy,
         infrastructure_fuel: BTreeMap<String, u64>,
     ) -> Result<Self, wasmtime::Error> {
+        Self::with_preparation_source(roots, limits, policy, infrastructure_fuel, None)
+    }
+
+    /// Create a fresh admission domain. An isolated validator may reuse only
+    /// a compatible resident engine and its bounded, verified code plans.
+    pub fn with_preparation_source(
+        roots: TrustRoots,
+        limits: Limits,
+        policy: ResourcePolicy,
+        infrastructure_fuel: BTreeMap<String, u64>,
+        source: Option<&Self>,
+    ) -> Result<Self, wasmtime::Error> {
         wasmtime::ensure!(
             infrastructure_fuel
                 .iter()
@@ -267,21 +278,18 @@ impl Kernel {
                 && limits.timeout <= Duration::from_secs(300),
             "invalid limits"
         );
-        let mut config = Config::new();
-        config
-            .memory_reservation(reservation)
-            .memory_reservation_for_growth(0)
-            .wasm_threads(false)
-            .wasm_component_model_async(true)
-            .wasm_component_model_threading(true)
-            .consume_fuel(true);
+        let compiled = match source {
+            Some(kernel) if kernel.0.compiled.reservation == reservation => {
+                kernel.0.compiled.clone()
+            }
+            _ => Arc::new(prepared::CodeCache::new(reservation)?),
+        };
         Ok(Self(
             Arc::new(Inner {
-                engine: Engine::new(&config)?,
                 roots: RwLock::new(roots),
                 routes: RwLock::new(BTreeMap::new()),
                 versions: RwLock::new(BTreeMap::new()),
-                compiled: prepared::CodeCache::default(),
+                compiled,
                 diagnostics: telemetry::Diagnostics::default(),
                 resources,
                 limits,
@@ -1300,7 +1308,7 @@ impl Kernel {
             }
         }
         let mut store = Store::new(
-            &self.0.engine,
+            &self.0.compiled.engine,
             State {
                 journal,
                 kernel: self.clone(),

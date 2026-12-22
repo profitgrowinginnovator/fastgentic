@@ -234,6 +234,11 @@ pub struct ResidentHost {
     application_registry: Option<application_registry::Registry>,
 }
 
+enum LoadMode<'a> {
+    Serve,
+    Validate { resident: Option<&'a ResidentHost> },
+}
+
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     let mut bytes = vec![];
     std::fs::File::open(path)
@@ -274,12 +279,12 @@ impl ResidentHost {
     /// Load and verify a deployment once, retaining its Wasmtime engine and
     /// compiled components for subsequent requests.
     pub async fn load(path: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, None, false, None).await
+        Self::load_deployment(path, None, LoadMode::Serve, None).await
     }
 
     /// Load a frozen deployment copy while resolving the registry from its original directory.
     pub async fn load_relocated(path: &Path, registry_base: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, Some(registry_base), false, None).await
+        Self::load_deployment(path, Some(registry_base), LoadMode::Serve, None).await
     }
 
     pub async fn load_governed(
@@ -287,13 +292,13 @@ impl ResidentHost {
         registry_base: Option<&Path>,
         access: std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>,
     ) -> Result<Self, String> {
-        Self::load_deployment(path, registry_base, false, Some(access)).await
+        Self::load_deployment(path, registry_base, LoadMode::Serve, Some(access)).await
     }
 
     async fn load_deployment(
         path: &Path,
         registry_base: Option<&Path>,
-        application_validation: bool,
+        mode: LoadMode<'_>,
         access: Option<std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>>,
     ) -> Result<Self, String> {
         let mut deployment: Deployment =
@@ -343,11 +348,15 @@ impl ResidentHost {
         }) {
             return Err("fuel override requires a declared infrastructure route".into());
         }
-        let kernel = Kernel::with_infrastructure_fuel(
+        let kernel = Kernel::with_preparation_source(
             roots,
             limits,
             policy,
             deployment.infrastructure_fuel.clone(),
+            match mode {
+                LoadMode::Serve => None,
+                LoadMode::Validate { resident } => resident.map(|host| &host.kernel),
+            },
         )
         .map_err(|e| format!("engine initialization failed: {e}"))?;
         if deployment.authorization_required && access.is_none() {
@@ -421,7 +430,7 @@ impl ResidentHost {
                     .iter()
                     .chain(deployment.execution_stores.values())
                     .any(|config| config.route == *name);
-            if application_validation && !registry_application {
+            if matches!(mode, LoadMode::Validate { .. }) && !registry_application {
                 continue;
             }
             if route.retained.len() > 16 || (!route.retained.is_empty() && !route.files.is_empty())
@@ -472,7 +481,9 @@ impl ResidentHost {
         let application_registry = registry_directory
             .map(|directory| application_registry::Registry::new(directory, baselines));
         if let Some(registry) = &application_registry {
-            registry.refresh(&kernel, !application_validation).await?;
+            registry
+                .refresh(&kernel, matches!(mode, LoadMode::Serve))
+                .await?;
         }
         Ok(Self {
             verifier: None,
@@ -489,7 +500,25 @@ impl ResidentHost {
         expected_revision: u64,
         candidate: &[u8],
     ) -> Result<u64, String> {
-        let validator = Self::load_deployment(deployment, None, true, None).await?;
+        Self::validate_application_index_with_source(deployment, expected_revision, candidate, None)
+            .await
+    }
+
+    /// Watch mode can lend verified code to the isolated validator. It must
+    /// never validate by mutating the resident registry before disk commit.
+    pub async fn validate_application_index_with_source(
+        deployment: &Path,
+        expected_revision: u64,
+        candidate: &[u8],
+        source: Option<&Self>,
+    ) -> Result<u64, String> {
+        let validator = Self::load_deployment(
+            deployment,
+            None,
+            LoadMode::Validate { resident: source },
+            None,
+        )
+        .await?;
         let registry = validator
             .application_registry
             .as_ref()

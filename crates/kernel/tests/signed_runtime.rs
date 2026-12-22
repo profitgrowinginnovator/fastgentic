@@ -352,3 +352,66 @@ async fn revocation_during_preparation_preserves_the_active_route() {
         serde_json::json!({"actor":"alice","tenant":"acme"})
     );
 }
+
+#[tokio::test]
+async fn isolated_validation_shares_only_compatible_verified_code() {
+    use fastgentic_kernel::resources::ResourcePolicy;
+    let resident = Kernel::new(roots(), Limits::default()).unwrap();
+    let validator = |limits: Limits| {
+        let policy = ResourcePolicy::local(limits.memory, limits.calls);
+        Kernel::with_preparation_source(
+            roots(),
+            limits,
+            policy,
+            Default::default(),
+            Some(&resident),
+        )
+        .unwrap()
+    };
+    let candidate = validator(Limits::default());
+    let bytes = fixture();
+    let signed = release(&bytes, "acme");
+    let admit = |kernel: Kernel| {
+        let bytes = bytes.clone();
+        let signed = signed.clone();
+        async move { kernel.register("echo".into(), bytes, signed).await }
+    };
+    admit(candidate.clone()).await.unwrap();
+    assert!(matches!(
+        invoke(&resident, "{}").await,
+        StepResult::Failed(_)
+    ));
+    assert_eq!(resident.preparation_stats().await.compilations, 1);
+    let incompatible = validator(Limits {
+        memory: 16 << 20,
+        ..Default::default()
+    });
+    assert_eq!(incompatible.preparation_stats().await.plans, 0);
+
+    let mut corrupt = bytes.clone();
+    corrupt[12] ^= 1;
+    assert!(matches!(
+        resident
+            .register("echo".into(), corrupt, signed.clone())
+            .await,
+        Err(artifact::LoadError::Digest)
+    ));
+    candidate.revoke_key("synthetic-test-only").await;
+    assert!(matches!(
+        admit(candidate.clone()).await,
+        Err(artifact::LoadError::Signature)
+    ));
+    assert!(matches!(
+        invoke(&candidate, "{}").await,
+        StepResult::Failed(_)
+    ));
+    assert_eq!(resident.preparation_stats().await.hits, 0);
+
+    admit(resident.clone()).await.unwrap();
+    assert_eq!(
+        completed(invoke(&resident, r#"{"test":"identity"}"#).await),
+        serde_json::json!({"actor":"alice","tenant":"acme"})
+    );
+    let stats = resident.preparation_stats().await;
+    assert_eq!((stats.hits, stats.compilations), (1, 1));
+}

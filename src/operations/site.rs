@@ -511,13 +511,14 @@ pub(super) async fn activate_applications(
     candidate: &Path,
     expected_revision: u64,
 ) -> Result<Value> {
-    activate_if(deployment, candidate, expected_revision, || true).await
+    activate_if(deployment, candidate, expected_revision, None, || true).await
 }
 
 pub(super) async fn activate_if(
     deployment: &Path,
     candidate: &Path,
     expected_revision: u64,
+    resident: Option<&fastgentic_host::ResidentHost>,
     unchanged: impl FnOnce() -> bool,
 ) -> Result<Value> {
     let config = read(deployment)?;
@@ -542,10 +543,11 @@ pub(super) async fn activate_if(
         return Err("application index exceeds limit".into());
     }
     let start = std::time::Instant::now();
-    let revision = fastgentic_host::ResidentHost::validate_application_index(
+    let revision = fastgentic_host::ResidentHost::validate_application_index_with_source(
         deployment,
         expected_revision,
         &bytes,
+        resident,
     )
     .await?;
     let approvals = directory.join("approved");

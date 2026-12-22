@@ -185,9 +185,13 @@ impl Watch {
     async fn approve(&self, index: Value, revision: u64, source: Option<&str>) -> Result<Value> {
         let mut candidate = tempfile::NamedTempFile::new_in(&self.directory)?;
         candidate.write_all(&json_file_bytes(&index)?)?;
-        site::activate_if(&self.deployment, candidate.path(), revision, || {
-            source.is_none_or(|expected| source_hash(&self.source).as_deref() == Some(expected))
-        })
+        site::activate_if(
+            &self.deployment,
+            candidate.path(),
+            revision,
+            Some(&self.host),
+            || source.is_none_or(|expected| source_hash(&self.source).as_deref() == Some(expected)),
+        )
         .await
     }
 
@@ -322,3 +326,6 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod benchmark;
