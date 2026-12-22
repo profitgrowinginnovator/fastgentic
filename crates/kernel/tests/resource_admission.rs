@@ -178,7 +178,11 @@ async fn mixed_tenants_during_signed_waits() {
             )
             .await
     };
-    for trial in 0..5 {
+    let trials = std::env::var("FASTGENTIC_WAIT_TRIALS")
+        .map(|n| n.parse::<usize>().expect("integer wait trial count"))
+        .unwrap_or(5);
+    assert!((5..=360).contains(&trials));
+    for trial in 0..trials {
         let start = Instant::now();
         let stop = CancellationToken::new();
         let timer = run(
