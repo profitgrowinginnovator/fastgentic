@@ -21,7 +21,9 @@ MIGRATION-MATRIX.md; examples/demo-models, embedded-headless, embedded-react, em
 
 ## Review desk redesign
 
-On 22 December 2026 the owner included the [review desk redesign](../../docs/prototypes/pc15/README.md) in PC-15. Use the same signed presentation catalogue and shared Fastgentic webchat for invoice and customer onboarding. Open records from the row, expose issued decisions and their confirmation or evidence fields inline, preserve independent page positions and remove duplicate case navigation. Use the supplied ribbon emblem across sign-in and workspace views. Keep provider-managed SSO separate from local development invitations. Check mobile and desktop, both themes, keyboard access, denial, recovery, stale tasks and cross-tenant isolation. The signed practice cases are design evidence. Production migration still requires durable live data, parity, recovery evidence and final human review.
+On 22 December 2026 the owner approved the [review desk redesign](../../docs/prototypes/pc15/README.md) at `6133f58` for implementation in PC-15. The decision covers desktop and mobile, both themes, row navigation, inline actions and evidence fields, independent pagination, the ribbon emblem and the shared sign-in experience.
+
+Use the same signed presentation catalogue and shared Fastgentic webchat for invoice and customer onboarding. Remove duplicate case navigation. Keep provider-managed SSO separate from local development invitations. Check keyboard access, denial, recovery, stale tasks and cross-tenant isolation. The signed practice cases are design evidence. Production migration still requires durable live data, parity, recovery evidence and final human review. PC-13 and PC-14 acceptance remain prerequisites for PC-15 acceptance.
 
 ## Legacy SQL migration transferred from PC-07
 
