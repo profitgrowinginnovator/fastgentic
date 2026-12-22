@@ -562,6 +562,13 @@ pub(crate) fn transition<T: Transaction>(
                 Response::Execution(Box::new(record))
             }
         }
+        Request::Find { id: key } => match lookup(tx, &ctx.tenant, &key)? {
+            Some(record) => Response::Execution(Box::new(record)),
+            None => Response::Missing {
+                id: key,
+                tenant: ctx.tenant.clone(),
+            },
+        },
         Request::Get { id: key } => Response::Execution(Box::new(get(tx, &ctx.tenant, &key)?)),
         Request::Claim {
             id: key,

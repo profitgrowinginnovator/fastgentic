@@ -2,7 +2,12 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-const [url, invitation, axe, directory] = process.argv.slice(2);
+const [url, invitation, axe, directory, alternate, recovery] = process.argv.slice(2);
+// Persistent desks need independent synthetic principals for incompatible
+// outcomes and interrupted reads. The legacy ephemeral fixture takes one.
+assert.equal(Boolean(alternate), Boolean(recovery));
+const invitations = [invitation, alternate ?? invitation, recovery ?? invitation];
+let session = 0;
 assert.match(url, /^http:\/\/127\.0\.0\.1:[0-9]+\/?$/);
 const out = directory + "/screens";
 fs.mkdirSync(out, { recursive: true });
@@ -21,7 +26,7 @@ try {
   const login = async () => {
     await invite.waitFor();
     assert.equal(await p.locator("input[type=file]").count(), 0);
-    await invite.fill(fs.readFileSync(invitation, "utf8").trim());
+    await invite.fill(fs.readFileSync(invitations[session++], "utf8").trim());
     await invite.press("Enter");
     await btn("Actions for Northbank Print").waitFor({timeout:90000});
   };

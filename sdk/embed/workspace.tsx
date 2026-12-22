@@ -395,7 +395,13 @@ function Session({
   const session = useMemo(() => new AbortController(), [client]);
   useEffect(() => () => session.abort(), [session]);
   const [progress, setProgress] = useState<Record<string, Progress>>({});
-  useEffect(() => { reads.current.clear(); setProgress({}); }, [overviewKey]);
+  useEffect(() => {
+    // A cached thread must not outlive the progress and execution handles
+    // it represents. Returning to a matter will re-read its assignments.
+    reads.current.clear();
+    setProgress({});
+    setThreads({});
+  }, [overviewKey]);
 
   function updateProgress(key: string, offer: TaskOffer, state: TaskState, view: RowView) {
     if (reads.current.get(key)?.execution !== state.execution ||

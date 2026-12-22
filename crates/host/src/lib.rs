@@ -1420,11 +1420,12 @@ impl ResidentHost {
                     }
                     let execution = if let Some(key) = idempotency_key {
                         let id = idempotent_id(&principal, &route, &contract, &key);
-                        match self
-                            .kernel
-                            .store_request(&binding, &Request::Get { id: id.clone() })
-                            .await
-                        {
+                        let request = if lookup {
+                            Request::Find { id: id.clone() }
+                        } else {
+                            Request::Get { id: id.clone() }
+                        };
+                        match self.kernel.store_request(&binding, &request).await {
                             Ok(Response::Execution(record)) => {
                                 if record.actor != principal.actor
                                     || record.route != route
@@ -1442,10 +1443,11 @@ impl ResidentHost {
                                     })?;
                                 return execution_receipt(&record);
                             }
-                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) if lookup => {
+                            Ok(Response::Missing { .. }) if lookup => {
                                 return Ok(b"null".to_vec());
                             }
-                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) => {}
+                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable)
+                                if !lookup => {}
                             Err(error) => {
                                 return Err(format!("idempotency lookup failed {error:?}"));
                             }
