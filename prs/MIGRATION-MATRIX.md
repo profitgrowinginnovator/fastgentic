@@ -151,3 +151,11 @@ running adapter rotation with synthetic HTTP, disposable Vault with signed
 SQLite and ingress startup across operator selections. Keep optional
 provider configuration external. The deployment operator still needs to
 demonstrate the supported private profile with persistent external state.
+
+### PC-14 preparation reuse
+
+Watch validation can share the resident engine and its bounded index of
+verified code. The independent registry, signature checks and standalone
+activation remain necessary. No released artifact or migration path is
+removed. [Measurements and qualification limits](../docs/evidence/PR-PC-14.md)
+remain provisional pending PC-13 acceptance and a rerun on the accepted base.

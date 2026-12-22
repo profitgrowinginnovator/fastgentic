@@ -1,0 +1,566 @@
+{
+  "original": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+  "changed": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+  "samples": [
+    {
+      "mode": "fresh",
+      "revision": 2,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 10724002833,
+      "ready_ns": 16156126916,
+      "resident": {
+        "calls": 2,
+        "failures": 1,
+        "elapsed_us": 7934,
+        "dropped": 0,
+        "cache_hits": 0,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "fresh",
+      "revision": 3,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 10881554333,
+      "ready_ns": 10887669958,
+      "resident": {
+        "calls": 5,
+        "failures": 1,
+        "elapsed_us": 22301,
+        "dropped": 0,
+        "cache_hits": 0,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "fresh",
+      "revision": 4,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 10559563833,
+      "ready_ns": 10565172375,
+      "resident": {
+        "calls": 7,
+        "failures": 2,
+        "elapsed_us": 29560,
+        "dropped": 0,
+        "cache_hits": 0,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "fresh",
+      "revision": 5,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 10673210125,
+      "ready_ns": 10679041334,
+      "resident": {
+        "calls": 10,
+        "failures": 2,
+        "elapsed_us": 43392,
+        "dropped": 0,
+        "cache_hits": 0,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "fresh",
+      "revision": 6,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 10980858625,
+      "ready_ns": 10986584167,
+      "resident": {
+        "calls": 12,
+        "failures": 3,
+        "elapsed_us": 50333,
+        "dropped": 0,
+        "cache_hits": 0,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 7,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 46974541,
+      "ready_ns": 52640291,
+      "resident": {
+        "calls": 15,
+        "failures": 3,
+        "elapsed_us": 64183,
+        "dropped": 0,
+        "cache_hits": 2,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 8,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 51860500,
+      "ready_ns": 57703416,
+      "resident": {
+        "calls": 17,
+        "failures": 4,
+        "elapsed_us": 71353,
+        "dropped": 0,
+        "cache_hits": 4,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 9,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 48049833,
+      "ready_ns": 53547000,
+      "resident": {
+        "calls": 20,
+        "failures": 4,
+        "elapsed_us": 85140,
+        "dropped": 0,
+        "cache_hits": 6,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 10,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 53549750,
+      "ready_ns": 59146750,
+      "resident": {
+        "calls": 22,
+        "failures": 5,
+        "elapsed_us": 92030,
+        "dropped": 0,
+        "cache_hits": 8,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 11,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 49524666,
+      "ready_ns": 55265416,
+      "resident": {
+        "calls": 25,
+        "failures": 5,
+        "elapsed_us": 106161,
+        "dropped": 0,
+        "cache_hits": 10,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 12,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 52968708,
+      "ready_ns": 58948792,
+      "resident": {
+        "calls": 27,
+        "failures": 6,
+        "elapsed_us": 113302,
+        "dropped": 0,
+        "cache_hits": 12,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 13,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 49939583,
+      "ready_ns": 55850958,
+      "resident": {
+        "calls": 30,
+        "failures": 6,
+        "elapsed_us": 127468,
+        "dropped": 0,
+        "cache_hits": 14,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 14,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 53434750,
+      "ready_ns": 58949250,
+      "resident": {
+        "calls": 32,
+        "failures": 7,
+        "elapsed_us": 134535,
+        "dropped": 0,
+        "cache_hits": 16,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 15,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 49468167,
+      "ready_ns": 55437792,
+      "resident": {
+        "calls": 35,
+        "failures": 7,
+        "elapsed_us": 148308,
+        "dropped": 0,
+        "cache_hits": 18,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 16,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 52691667,
+      "ready_ns": 58399042,
+      "resident": {
+        "calls": 37,
+        "failures": 8,
+        "elapsed_us": 155242,
+        "dropped": 0,
+        "cache_hits": 20,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 17,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 78284500,
+      "ready_ns": 85426042,
+      "resident": {
+        "calls": 40,
+        "failures": 8,
+        "elapsed_us": 169748,
+        "dropped": 0,
+        "cache_hits": 22,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 18,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 57180125,
+      "ready_ns": 62996709,
+      "resident": {
+        "calls": 42,
+        "failures": 9,
+        "elapsed_us": 176879,
+        "dropped": 0,
+        "cache_hits": 24,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 19,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 57134125,
+      "ready_ns": 63255959,
+      "resident": {
+        "calls": 45,
+        "failures": 9,
+        "elapsed_us": 191571,
+        "dropped": 0,
+        "cache_hits": 26,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 20,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 61596583,
+      "ready_ns": 68038250,
+      "resident": {
+        "calls": 47,
+        "failures": 10,
+        "elapsed_us": 199374,
+        "dropped": 0,
+        "cache_hits": 28,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 21,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 63409500,
+      "ready_ns": 71167084,
+      "resident": {
+        "calls": 50,
+        "failures": 10,
+        "elapsed_us": 215496,
+        "dropped": 0,
+        "cache_hits": 30,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 22,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 57104458,
+      "ready_ns": 62702458,
+      "resident": {
+        "calls": 52,
+        "failures": 11,
+        "elapsed_us": 222679,
+        "dropped": 0,
+        "cache_hits": 32,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 23,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 50439375,
+      "ready_ns": 56287667,
+      "resident": {
+        "calls": 55,
+        "failures": 11,
+        "elapsed_us": 236831,
+        "dropped": 0,
+        "cache_hits": 34,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 24,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 51358791,
+      "ready_ns": 56905291,
+      "resident": {
+        "calls": 57,
+        "failures": 12,
+        "elapsed_us": 243779,
+        "dropped": 0,
+        "cache_hits": 36,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 25,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 48506458,
+      "ready_ns": 54250333,
+      "resident": {
+        "calls": 60,
+        "failures": 12,
+        "elapsed_us": 257587,
+        "dropped": 0,
+        "cache_hits": 38,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 26,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 51714916,
+      "ready_ns": 57376583,
+      "resident": {
+        "calls": 62,
+        "failures": 13,
+        "elapsed_us": 264511,
+        "dropped": 0,
+        "cache_hits": 40,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 27,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 60448584,
+      "ready_ns": 68718792,
+      "resident": {
+        "calls": 65,
+        "failures": 13,
+        "elapsed_us": 284057,
+        "dropped": 0,
+        "cache_hits": 42,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 28,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 59361458,
+      "ready_ns": 65229333,
+      "resident": {
+        "calls": 67,
+        "failures": 14,
+        "elapsed_us": 291153,
+        "dropped": 0,
+        "cache_hits": 44,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 29,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 53425458,
+      "ready_ns": 61726833,
+      "resident": {
+        "calls": 70,
+        "failures": 14,
+        "elapsed_us": 309163,
+        "dropped": 0,
+        "cache_hits": 46,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 30,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 56074125,
+      "ready_ns": 61792250,
+      "resident": {
+        "calls": 72,
+        "failures": 15,
+        "elapsed_us": 316285,
+        "dropped": 0,
+        "cache_hits": 48,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 31,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 51914291,
+      "ready_ns": 57597875,
+      "resident": {
+        "calls": 75,
+        "failures": 15,
+        "elapsed_us": 330703,
+        "dropped": 0,
+        "cache_hits": 50,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 32,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 53338583,
+      "ready_ns": 59087041,
+      "resident": {
+        "calls": 77,
+        "failures": 16,
+        "elapsed_us": 337646,
+        "dropped": 0,
+        "cache_hits": 52,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 33,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 48150708,
+      "ready_ns": 53693333,
+      "resident": {
+        "calls": 80,
+        "failures": 16,
+        "elapsed_us": 351546,
+        "dropped": 0,
+        "cache_hits": 54,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 34,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 55801667,
+      "ready_ns": 61765417,
+      "resident": {
+        "calls": 82,
+        "failures": 17,
+        "elapsed_us": 358964,
+        "dropped": 0,
+        "cache_hits": 56,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 35,
+      "active": "8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553",
+      "approval_ns": 47911625,
+      "ready_ns": 54182208,
+      "resident": {
+        "calls": 85,
+        "failures": 17,
+        "elapsed_us": 373522,
+        "dropped": 0,
+        "cache_hits": 58,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    },
+    {
+      "mode": "shared",
+      "revision": 36,
+      "active": "933c0b3512b5c0faf2c7073e6b653bac7f2b8956952dcfdc1f24da74f87f3ed1",
+      "approval_ns": 52549709,
+      "ready_ns": 58364334,
+      "resident": {
+        "calls": 87,
+        "failures": 18,
+        "elapsed_us": 380565,
+        "dropped": 0,
+        "cache_hits": 60,
+        "preparations": 2,
+        "retained_source_bytes": 8441232
+      }
+    }
+  ]
+}

@@ -78,3 +78,45 @@ RSS in 88.22 s wall time. [Bounded process](pc14/bounded.time) peaked
 at 80,658,432 bytes in 89.59 s with 250.79 s user and 1.11 s system CPU.
 The echo fixture differs from PC-00. These observations do not establish
 a speedup over the historical browser workload or qualify a full flow.
+
+## Isolated signed admission
+
+Tested `26caf700f85a0bacd18133e2f6aac0dcdeedaddfc945f4b026d961cdfa9a8bb7`.
+Keep the PC-02 fixture above. Build the test once and time the executable
+reported by Cargo on an idle host. The local test binary had SHA-256
+`eb8eb1b738df593fff54d2465f96966842a765ff8dea258722d582c69b6d6f03`.
+
+```sh
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+cargo test --offline --locked -p fastgentic --bin fastgentic --no-run
+/usr/bin/time -l target/debug/deps/fastgentic-6e37d84d5ef2cf18 signed_watch_admission --ignored --nocapture > target/pc14/admission.log 2> target/pc14/admission.time
+sed -n 's/^ADMISSION //p' target/pc14/admission.log | jq . > target/pc14/admission.json
+```
+
+The [raw observations](pc14/admission.json) alternate the original echo
+component with a signed second digest that removes nested echo permission.
+After every approval the first invocation must return the expected principal.
+A second probe outside the timer verifies that the active grant changed.
+The 18 expected denials in resident metrics are those narrower-grant probes.
+Stale revisions and a failed final source check could not move the approval
+or restore the wider grant.
+
+| Validator | Trials | Approval p95 | Through first response p50 | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Fresh engine | 5 | 10,981 ms | 10,888 ms | 16,156 ms | 16,156 ms |
+| Resident engine | 30 | 63.4 ms | 58.9 ms | 71.2 ms | 85.4 ms |
+
+The first fresh trial also populated the resident cache for the second
+digest. The following fresh trials recompiled retained objects in the
+validator. The 30 shared trials added 60 hits and zero compilations. The
+resident retained two plans representing 8,441,232 source bytes. The
+[whole process](pc14/admission.time) peaked at 366,755,840 bytes RSS and
+used 64.54 s user and 0.39 s system in 67.88 s elapsed. This comparison
+covers staged releases in debug builds. It excludes JSON compilation,
+watch debounce and browser readiness. It cannot establish a full cold
+startup improvement or bound long-term process memory.
+
+[ADR 0062](../adr/0062-watch-validation.md) describes the cache lifetime,
+eviction and rollback. Only the preparation source changes. Standalone
+approval keeps the fresh-engine path. Trust, revocation, resource
+configuration, registries and execution state are independent.
