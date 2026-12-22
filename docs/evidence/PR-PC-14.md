@@ -237,3 +237,34 @@ acceptance. Repeat on the accepted base with a newly qualified engine
 inventory. Full browser and container cold comparisons, mixed tenants and
 long waits under load, memory retention, performance misses and independent
 exact-revision review remain open. No downstream brief is unlocked.
+
+## Integration of reviewed lifecycle changes
+
+At `3d08e02820a9aea9c692a68e3c15006778036fcdd0fe32508fde1d406d3f05b1`
+the branch incorporates the PC-13 changes through `b83f070`. The isolated
+validator now receives its preparation source alongside the staging callback.
+The callback runs under the activation lock. A rejected edit can leave
+prepared code subject to LRU eviction, but it cannot retain the newly staged
+files or publish an approval. The installer pins in this worktree describe
+PC-13 only. PC-14 requires new native builds before installer packaging.
+
+The optimized CLI had SHA-256
+`c3dee2fa34a8b52ab2b87c397387c6c8a76ab775126432f367dddfa6fe69e965`.
+The host and compiler reproduced the candidate hashes above. Build and
+stage the three native binaries as above, using a new directory named
+`fixed-install`. The test below passed both cases in 304.01 s. A pending
+timer called a sibling from the original release after activation and
+again in the reverse direction after rollback. The separate watcher test
+preserved the prior timer and served the new behavior after forced restart.
+Eight targeted CLI tests and four-package strict Clippy also passed.
+
+```sh
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+cargo test --offline --locked -j 1 -p fastgentic --bin fastgentic operations::local::watch
+cargo test --offline --locked -j 1 -p fastgentic --bin fastgentic operations::site::
+cargo clippy --locked --offline -j 1 -p fastgentic -p fastgentic-host -p fastgentic-kernel -p fastgentic-distribution --all-targets -- -D warnings
+FASTGENTIC_TEST_INSTALLER="$PWD"/target/pc14/fixed-install/bin/fastgentic cargo test --locked --offline -p fastgentic-distribution service_check::lifecycle -- --ignored --nocapture --test-threads=1
+```
+
+The timing tables above predate this integration. Acceptance requires the
+accepted PC-13 revision, remaining benchmark cases and independent review.
