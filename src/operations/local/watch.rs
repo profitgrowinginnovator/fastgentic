@@ -1,4 +1,5 @@
 //! Development-only updates. Admission and retention belong to the host registry.
+mod reuse;
 use super::*;
 use fastgentic_kernel::artifact::digest as sha;
 use std::io::Read;
@@ -260,11 +261,48 @@ impl Watch {
         self.approve(index, revision, None, |_| Ok(None)).await
     }
 
-    async fn update(&self, lib: &Path, cfg: &Value, source_digest: &str) -> Result<Value> {
+    async fn update(
+        &self,
+        lib: &Path,
+        cfg: &Value,
+        source_digest: &str,
+        recent: &mut reuse::Recent,
+    ) -> Result<Value> {
         let mut index = current(&self.directory)?;
         let stage = tempfile::tempdir_in(&self.directory)?;
         let path = stage.path().join("application.wasm");
-        build(lib, cfg, &self.source, Some(&path), None).await?;
+        let snapshot = reuse::snapshot(&self.source, source_digest);
+        let key = snapshot
+            .as_ref()
+            .and_then(|_| reuse::key(lib, cfg, source_digest));
+        if let Some(ref key) = key
+            && let Some(version) = recent.lookup(key)
+        {
+            // Same admission path as explicit rollback, plus the live source
+            // guard. Missing or damaged retained objects fail closed.
+            let revision = select(&mut index, version, None)?;
+            return self
+                .approve(index, revision, Some(source_digest), |directory| {
+                    if directory != self.directory
+                        || current(directory)?["revision"] != revision
+                        || reuse::key(lib, cfg, source_digest).as_ref() != Some(key)
+                    {
+                        return Err("watch inputs changed before reuse".into());
+                    }
+                    Ok(None)
+                })
+                .await;
+        }
+        let source = if let (Some(bytes), Some(_)) = (snapshot, &key) {
+            let input = stage.path().join("input");
+            fs::create_dir(&input)?;
+            let file = input.join(self.source.file_name().ok_or("missing source name")?);
+            fs::write(&file, bytes)?;
+            file
+        } else {
+            self.source.clone()
+        };
+        build(lib, cfg, &source, Some(&path), None).await?;
         if source_hash(&self.source).as_deref() != Some(source_digest) {
             return Err("source changed during compilation".into());
         }
@@ -289,20 +327,28 @@ impl Watch {
             })
         });
         let revision = select(&mut index, &version, Some(&envelopes))?;
-        self.approve(index, revision, Some(source_digest), |directory| {
-            if directory != self.directory || current(directory)?["revision"] != revision {
-                return Err("application registry changed during build".into());
-            }
-            if retained {
-                return Ok(None);
-            }
-            stage_version(directory, &version, &bytes, &releases, &envelopes)
-        })
-        .await
+        let outcome = self
+            .approve(index, revision, Some(source_digest), |directory| {
+                if directory != self.directory || current(directory)?["revision"] != revision {
+                    return Err("application registry changed during build".into());
+                }
+                if retained {
+                    return Ok(None);
+                }
+                stage_version(directory, &version, &bytes, &releases, &envelopes)
+            })
+            .await?;
+        if let Some(key) = key
+            && reuse::key(lib, cfg, source_digest).as_ref() == Some(&key)
+        {
+            recent.remember(key, version);
+        }
+        Ok(outcome)
     }
 
     pub(super) async fn listen(&self, lib: &Path, cfg: &Value) {
         let mut last = self.initial.clone();
+        let mut recent = reuse::Recent::default();
         // Check promptly for a follow-up save after processing an edit.
         // Back off to the idle interval after two unchanged scans. Keep
         // the full stability window and post-build source checks below.
@@ -325,7 +371,7 @@ impl Watch {
                 eprintln!("watch: source unavailable, keeping current release");
                 continue;
             };
-            match self.update(lib, cfg, hash).await {
+            match self.update(lib, cfg, hash, &mut recent).await {
                 Ok(result) => eprintln!("{result}"),
                 Err(_) => eprintln!(
                     "watch: update rejected, keeping current release. Check the definition with fastgentic validate"
