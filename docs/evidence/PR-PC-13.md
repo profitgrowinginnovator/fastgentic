@@ -550,3 +550,30 @@ path separately from the development adapter test.
 - To back out, keep the prior installer and retained signed releases. Revert
   a policy change using a newly signed higher revision, never by erasing the
   external selection. No persistent data or production secrets changed.
+
+### 0.5.1 qualification decision and Cloud Run dry run
+
+On 22 December the owner approved version 0.5.1 for PC-13 qualification
+only. [Run 51008519760](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51008519760)
+correctly refused to reuse published 0.5.0 for changed inputs. The project
+and lock now name 0.5.1. The supported series still begins at 0.5.0.
+No merge, publication, traffic change or deployment was approved.
+
+The hosted Apple Silicon candidate at `42b5647` packaged the portable
+signed fixture from [main run 50895475502](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50895475502).
+The main production-fixture job passed. Using the empty-PATH candidate
+function above, in the same shell as the fresh installation, run
+
+```sh
+gh run download 50895475502 --name signed-packaging-fixture --dir "$base/cloud-project"
+cd "$base/cloud-project"
+candidate package application.wasm --target cloud-run -o image
+candidate deploy application.wasm --target gcp --dry-run > ../offline-plan.json
+```
+
+Both commands succeeded. The generated context uses a digest-pinned
+distroless Debian 13 base and UID/GID 65532. The application SHA-256 was
+`0462582e99fcaf31cf26cde9977cf0634f71c911a2557374505813e61df7a6af`.
+The plan and context agreed on release
+`5412ff083a8ddafbf719bc58de9f7b7a3cedd4a93a8045f8023b645e67215210`.
+This was an offline compatibility check with synthetic deployment settings.
