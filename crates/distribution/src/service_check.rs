@@ -137,7 +137,14 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
         }
     }
     if watch {
-        for example in ["workers", "knowledge"] {
+        for (example, field, replacement) in [
+            (
+                "workers",
+                "/capabilities/analyst/config/max_output_tokens",
+                192,
+            ),
+            ("knowledge", "/capabilities/knowledge/config/top_k", 1),
+        ] {
             let dir = root.join(example);
             cli(
                 &asset,
@@ -150,19 +157,40 @@ pub(super) fn check(asset: &Path, watch: bool) -> Result<()> {
                     example.as_ref(),
                 ],
             )?;
-            let built = cli(
-                &asset,
-                root,
-                &dir,
-                &[
-                    "build".as_ref(),
-                    "application.json".as_ref(),
-                    "-o".as_ref(),
-                    "application.wasm".as_ref(),
-                ],
-            )?;
-            if built["sha256"] != hash(&dir.join("application.wasm"))? {
-                return Err("installed catalogue component mismatch".into());
+            let build = || -> Result<String> {
+                let built = cli(
+                    &asset,
+                    root,
+                    &dir,
+                    &[
+                        "build".as_ref(),
+                        "application.json".as_ref(),
+                        "-o".as_ref(),
+                        "application.wasm".as_ref(),
+                    ],
+                )?;
+                let digest = hash(&dir.join("application.wasm"))?;
+                if built["sha256"] != digest {
+                    return Err("installed catalogue component mismatch".into());
+                }
+                Ok(digest)
+            };
+            let source = dir.join("application.json");
+            let original = read(&source)?;
+            let before = build()?;
+            let mut edited = original.clone();
+            *edited
+                .pointer_mut(field)
+                .ok_or("missing catalogue fixture field")? = json!(replacement);
+            write(&source, &edited)?;
+            if build()? == before {
+                return Err(format!("{example} JSON edit did not change the component").into());
+            }
+            write(&source, &original)?;
+            if build()? != before {
+                return Err(
+                    format!("{example} rebuild did not reproduce the original digest").into(),
+                );
             }
         }
     }
