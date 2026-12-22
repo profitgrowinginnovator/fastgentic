@@ -472,6 +472,7 @@
 .fg-presentation table[data-navigable] .fg-row-menu button {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
   min-height: 2.25rem; font-size: 0.82rem; font-weight: 550;
+  white-space: nowrap; min-inline-size: max-content;
   padding: 0.4rem 0.75rem;
 }
 .fg-presentation table[data-navigable] .fg-row-menu button:not([aria-expanded=true]) {

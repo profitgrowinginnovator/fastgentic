@@ -108,6 +108,14 @@ try {
   const shot = async (name, check = true) => {
     await p.evaluate(() => document.fonts.ready);
     await wait(500);
+    const wrapped = await p.locator(".fg-row-menu button:visible").evaluateAll(buttons =>
+      buttons.some(button => {
+        const range = document.createRange();
+        range.selectNodeContents(button.firstChild);
+        return range.getClientRects().length > 1 || button.scrollWidth > button.clientWidth;
+      })
+    );
+    assert.equal(wrapped, false, "Wrapped action control in " + name);
     const a = await p.screenshot({
       path: out + "/" + name + ".png",
       animations: "disabled",

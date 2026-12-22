@@ -42,6 +42,8 @@ The decision flows check the synthetic case key, calculate invoice sums in integ
 
 ## Review evidence
 
+The [durable workspace](durable.md#final-recordtable-check) includes the latest [desktop](history/history-restored-1440-light.png) and [mobile](history/history-restored-390-dark.png) captures and the [current test log](history/reviewed-ui.txt). The original suite below is preserved for comparison.
+
 [Decision checks](browser.txt) · [Accessibility and visual stability](accessibility.json) · [Local sign-in](auth-a11y.json) · [Screenshots](screens) · [Build and verification notes](qualification.md) · [Checksums](checksums.sha256)
 
 The browser checks cover all 16 initial choices, eight follow-up decisions, continuity after an inline decision or interrupted read, keyboard use, required notes, [loading](screens/loading.png), [offline recovery](screens/offline.png) and sign-out. The desktop and phone captures include light and dark themes. Pixel comparisons of consecutive captures measure stability. Final visual acceptance, a cross-release baseline, assistive technology review and a live empty queue remain open.

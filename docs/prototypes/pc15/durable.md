@@ -91,3 +91,15 @@ For the full browser suite, prepare a fresh private profile with the same releas
 ```sh
 node sdk/tests/review-desk.mjs http://127.0.0.1:49427 target/resumable/invitation target/a11y/node_modules/axe-core/axe.min.js target/pc15/final-choices target/resumable/second-invitation target/branches/recovery
 ```
+
+## Final RecordTable check
+
+A restored payment status exposed a wrapped Actions label on desktop.
+The shared table now reserves enough room for the label and chevron.
+The browser regression checks text line count and clipping on visible row
+controls. [All 82 pairs](history/final-branches.json) passed again using the
+integrated CLI with the [final webchat assets](history/artifacts.sha256).
+The [six restored-state checks](history/results.json) also passed. The
+previous combined assets are identified in [the earlier manifest](history/pre-layout.sha256).
+The restored mobile and desktop links above show the final rendering.
+Human visual acceptance is still required.
