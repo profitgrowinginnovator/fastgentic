@@ -1,5 +1,6 @@
 // Disposable --firm-review factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
+import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -117,6 +118,37 @@ try {
         path: join(out, side + "-" + width + ".png"),
         fullPage: true,
       });
+    }
+    const reviewed = () => {
+      const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
+        readOnly: true,
+      });
+      try {
+        return db
+          .prepare(
+            "SELECT reviewed FROM matter_document_review_current WHERE case_id=? AND actor=? AND document_id=? AND revision=?",
+          )
+          .get(
+            "CASE-01",
+            side + "_conveyancer",
+            side === "buyer" ? "lender" : "fixtures",
+            1,
+          ).reviewed;
+      } finally {
+        db.close();
+      }
+    };
+    assert.equal(reviewed(), 0);
+    if (text.includes(expected)) {
+      await finding.click();
+      await page
+        .getByRole("status")
+        .filter({ hasText: /^Complete$/ })
+        .waitFor();
+      assert.equal(await finding.count(), 0);
+      assert.equal(await page.getByText("Awaiting your action").count(), 0);
+      assert.equal(reviewed(), 1);
+      console.log(side, "human confirmation recorded");
     }
   }
 } finally {

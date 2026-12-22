@@ -1,5 +1,7 @@
 # Home moves · design review
 
+Start with [the five-role sale](../../demos/webchat.md#one-property-five-people) or [the same sale with two AI analysts](firm-review/README.md). The earlier single-user design previews follow.
+
 The two previews share the Fastgentic webchat, prices, evidence and practice outcomes.
 The human-led version lets you play each part. In the digital version you
 authorise a local worker, inspect the findings and make the decisions that

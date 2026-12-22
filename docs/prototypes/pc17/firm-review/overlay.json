@@ -518,5 +518,92 @@
         }
       }
     }
+  },
+  "ui": {
+    "review": {
+      "spec": {
+        "elements": {
+          "review": {
+            "children": [
+              "receipt",
+              "record_review",
+              "inspect_fixtures",
+              "inspect_lender",
+              "inspect_terms",
+              "inspect_uncertain"
+            ],
+            "props": {
+              "title": "Document review",
+              "description": "Check the original before recording your review. A completed review leaves the document unsigned."
+            }
+          },
+          "inspect_fixtures": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_fixtures",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_fixtures"
+              }
+            }
+          },
+          "inspect_lender": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_lender",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_lender"
+              }
+            }
+          },
+          "inspect_terms": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_terms",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_terms"
+              }
+            }
+          },
+          "inspect_uncertain": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "inspect_uncertain",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "inspect_uncertain"
+              }
+            }
+          },
+          "receipt": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Review details",
+              "rows": [
+                {
+                  "label": "Reviewer",
+                  "value": "Your signed-in account"
+                },
+                {
+                  "label": "Evidence",
+                  "value": "This document revision only"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": []
+    }
   }
 }

@@ -57,6 +57,32 @@ Repeat the signature checks for the PMD. After the receiver acknowledges both fi
 
 [![Case at simulated registration](screens/registered.png)](screens/registered.png)
 
+## Try the same sale with two AI analysts
+
+Keep all five tabs. Open **18 Willow Avenue** in each firm’s **My matters**.
+In **Case documents**, choose **Mortgage offer summary** on the buyer side
+or **Fixtures and fittings** on the seller side. Read the original, then
+choose **Open review task**. Local Gemma checks the synthetic passage.
+The buyer's analyst looks for the allowance for fees. The seller's analyst
+checks whether anything will be removed.
+
+| Buyer’s firm | Seller’s firm |
+| --- | --- |
+| [![Buyer’s AI finding on the mortgage summary](screens/firm-buyer.png)](screens/firm-buyer.png) | [![Seller’s AI finding on the fixtures list](screens/firm-seller.png)](screens/firm-seller.png) |
+
+Choose **Record review** after you’ve checked the finding. **Complete**
+confirms the review for this revision. Signatures and exchange are separate
+decisions. Try **Memorandum of sale** revision 2 with either firm, then
+open **Roof survey extract** to compare a manual review.
+
+[Prepare the local five-role prototype](../prototypes/pc17/firm-review/README.md)
+· [Buyer’s firm on a phone](screens/firm-buyer-phone.png)
+· [Seller’s firm on a phone](screens/firm-seller-phone.png)
+
+This source prototype uses two firm-scoped analysts on demand. They read
+signed excerpts from selected synthetic revisions. Autonomous queue pickup
+and analysis of new uploads are still in development.
+
 ## Give a digital worker one check
 
 Open the [digital practice workspace](../prototypes/pc17/qualification.md) and select **18 Willow Avenue**. Choose **Run checks**. The local worker compares the title references. The signed flow checks funding and waits for the buyer to agree or defer. Next, try **6 Mill Lane** to see what happens when proof of a gift is missing.

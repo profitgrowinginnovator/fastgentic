@@ -137,3 +137,43 @@ produced the same JS digest
 `93fc96d88dfb4136af967cac71e6886d4304b029b1995f6a1f0bc067a13e961f`.
 All 80 SDK tests and the workspace TypeScript check passed. The broader
 sale rehearsal above used the earlier build.
+
+### Five-role assisted document review
+
+[Local reproduction and limits](../prototypes/pc17/firm-review/README.md).
+The optimised 0.5.1 qualification host built from the kernel at 9e6e73d
+with Rust 1.97.0. The signed-runtime suite passed nine tests, including
+identity and guest limits. Kernel Clippy, formatting and native and WIT
+boundaries passed. The permission change and ADR received independent
+local review. The wider identity limit changes admission, as described in
+[ADR 0065](../adr/0065-principal-scope-projection.md).
+
+In a fresh local factory, the first entry took 10,394 ms. The Chromium run of
+`sdk/tests/house-firm-review.mjs` opened five roles in one profile. The three
+work lists each had nine matters. The buyer's mortgage review reached the
+fee finding in 939 ms and the seller's fixture review reached the exclusion
+finding in 924 ms. These are individual observations with local Gemma,
+including UI time, outside performance qualification. The execution store
+showed one model receipt and one analyst receipt per firm. Both decisions
+stayed open until the browser test clicked the human action. Both records
+then showed reviewed and the webchat showed Complete. The rehearsal used
+the separately built local PMD test validator noted above.
+
+Earlier attempts failed on identity capacity, missing plan grants, too many
+steps before the decision, missing action bindings and stale receipt text.
+The shared review spans two private grant sets. The runtime correctly
+redacts its output. The card uses authorised status and the test checks the
+underlying record separately. The debug host timed out during startup.
+No failed model invocation was retried in place.
+
+| Local artifact | SHA-256 |
+| --- | --- |
+| Optimised CLI | `f591156003c94dfeb83c0bc05cdb05ea4db69e0a716baeadd3fb40dafb38561a` |
+| Portfolio | `7a44f1c3a4eda2e41859fa470f0cdcd602124e398459b44f36b3f1fc615e6711` |
+| Analyst application | `1439e5f706175a5e934e63e3427fef050b93b0c45f9629bdff9f0cd84f4423ec` |
+
+This uses the same webchat digest as the navigation correction. No frontend
+or gateway fork, new production launcher or SQL was introduced. No legacy
+path was retired. Real delegated queue work, new evidence retrieval,
+exception routing, full digital settlement parity, accessibility and
+regression gates, integrated performance and owner acceptance remain open.

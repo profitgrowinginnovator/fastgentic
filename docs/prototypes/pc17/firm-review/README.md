@@ -104,7 +104,7 @@ address without any invitation or handoff fragment. Run
 `node sdk/tests/house-firm-review.mjs "$ROOT" "$URL" "$OUT"` after the
 [entry check](../../../../sdk/tests/house-warmup.mjs). The test signs in
 five participants in one Chromium profile, checks portfolio counts and
-private document visibility, then requests both assessments. It leaves
-the two human decisions pending. Inspect the reported findings and
+private document visibility, then requests both assessments. It checks that the AI response alone leaves the review open. For the expected findings,
+it clicks the confirmation and checks the review receipt in the shared record. Inspect the reported findings and
 desktop and phone captures. An inconclusive model answer tests the fallback
 only. It does not establish correct classification.
