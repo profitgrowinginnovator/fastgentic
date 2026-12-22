@@ -1,0 +1,19 @@
+Error: "one or more benchmark operations failed correctness checks"
+       88.22 real       245.96 user         1.18 sys
+            86147072  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               44984  page reclaims
+                1607  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                  10  voluntary context switches
+              255696  involuntary context switches
+       2179225464016  instructions retired
+        761675586085  cycles elapsed
+            59491816  peak memory footprint
