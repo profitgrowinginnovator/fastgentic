@@ -1,0 +1,491 @@
+{
+  "capabilities": {
+    "review": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [
+        "invoke:review_open",
+        "invoke:review_record",
+        "fs:sql",
+        "invoke:sql",
+        "sql:document_review_open",
+        "sql:document_review_record",
+        "sql:document_review_receipt",
+        "invoke:buyer_analyst",
+        "invoke:buyer_model",
+        "fs:model",
+        "model:tools",
+        "model:continuations",
+        "model:profile:assistant",
+        "tcp:connect:127.0.0.1:49521",
+        "invoke:seller_analyst",
+        "invoke:seller_model",
+        "tcp:connect:127.0.0.1:49522",
+        "tool:plan:e5fd85276068d46097716c115682e2cee957b532d7e017f79ed5398210aa8039",
+        "tool:plan:a09f7f46d82b39e1a62dd47c9a6f2ed6d54a7472da4bfbdce5744bec82f64ba9"
+      ],
+      "config": {
+        "fields": {
+          "tenant": "text",
+          "actor": "text",
+          "case_id": "text",
+          "document_id": "text",
+          "revision": "integer",
+          "pmd_sha256": "text",
+          "decision": "text",
+          "choice": "text",
+          "prompt": "text",
+          "answer": "text",
+          "manual": "boolean",
+          "lender": "boolean",
+          "fixtures": "boolean",
+          "terms": "boolean",
+          "uncertain": "boolean"
+        },
+        "inputs": [
+          "case_id",
+          "document_id",
+          "revision"
+        ],
+        "outputs": {
+          "pmd_sha256": "pmd_sha256",
+          "decision": "decision"
+        },
+        "steps": [
+          {
+            "op": "call",
+            "target": "review_open",
+            "contract": "matter_portfolio.review_open@1",
+            "input": {
+              "case_id": "case_id",
+              "document_id": "document_id",
+              "revision": "revision"
+            },
+            "output": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "pmd_sha256": "pmd_sha256"
+            }
+          },
+          {
+            "op": "set",
+            "into": "choice",
+            "value": "pending"
+          },
+          {
+            "op": "set",
+            "into": "manual",
+            "value": true
+          },
+          {
+            "op": "set",
+            "into": "lender",
+            "value": false
+          },
+          {
+            "op": "set",
+            "into": "fixtures",
+            "value": false
+          },
+          {
+            "op": "set",
+            "into": "terms",
+            "value": false
+          },
+          {
+            "op": "set",
+            "into": "uncertain",
+            "value": false
+          },
+          {
+            "op": "branch",
+            "field": "actor",
+            "equals": "buyer_conveyancer",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "pmd_sha256",
+                "equals": "f7304463944a6624baa0b716b8cc4ab581bf0be7aa9c72f05c822a6fac229da3",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "prompt",
+                    "value": "Does the stated buyer contribution include an allowance for fees?\nPassage from Mortgage offer summary, revision 1:\n## Buyer file · Private\n\nThe lender has offered £500,000 against the revised valuation. The buyer will contribute £127,000 including the £2,000 fee allowance.\n\n## Evidence requested\n\nPlease upload the training contribution statement under Your actions for your conveyancer."
+                  },
+                  {
+                    "op": "call",
+                    "target": "buyer_analyst",
+                    "contract": "firm_advice.buyer_analyst@1",
+                    "input": {
+                      "prompt": "prompt"
+                    },
+                    "output": {
+                      "text": "answer"
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "manual",
+                    "value": false
+                  },
+                  {
+                    "op": "branch",
+                    "field": "answer",
+                    "equals": "YES",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "lender",
+                        "value": true
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES\n",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "lender",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "set",
+                            "into": "uncertain",
+                            "value": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "no": []
+              },
+              {
+                "op": "branch",
+                "field": "pmd_sha256",
+                "equals": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "prompt",
+                    "value": "Does the previous price remain in effect pending acceptance?\nPassage from Memorandum of sale, revision 2:\n## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access."
+                  },
+                  {
+                    "op": "call",
+                    "target": "buyer_analyst",
+                    "contract": "firm_advice.buyer_analyst@1",
+                    "input": {
+                      "prompt": "prompt"
+                    },
+                    "output": {
+                      "text": "answer"
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "manual",
+                    "value": false
+                  },
+                  {
+                    "op": "branch",
+                    "field": "answer",
+                    "equals": "YES",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "terms",
+                        "value": true
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES\n",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "terms",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "set",
+                            "into": "uncertain",
+                            "value": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "no": []
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "branch",
+            "field": "actor",
+            "equals": "seller_conveyancer",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "pmd_sha256",
+                "equals": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "prompt",
+                    "value": "Does the seller intend to remove any items?\nPassage from Fixtures and fittings, revision 1:\n## Seller file · Private\n\nThe seller is leaving the integrated oven, induction hob and fitted wardrobes. The dining table and freestanding bookcase will be removed.\n\n## Evidence requested\n\nPlease upload the training fixtures confirmation under Your actions."
+                  },
+                  {
+                    "op": "call",
+                    "target": "seller_analyst",
+                    "contract": "firm_advice.seller_analyst@1",
+                    "input": {
+                      "prompt": "prompt"
+                    },
+                    "output": {
+                      "text": "answer"
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "manual",
+                    "value": false
+                  },
+                  {
+                    "op": "branch",
+                    "field": "answer",
+                    "equals": "YES",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "fixtures",
+                        "value": true
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES\n",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "fixtures",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "set",
+                            "into": "uncertain",
+                            "value": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "no": []
+              },
+              {
+                "op": "branch",
+                "field": "pmd_sha256",
+                "equals": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "prompt",
+                    "value": "Does the previous price remain in effect pending acceptance?\nPassage from Memorandum of sale, revision 2:\n## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access."
+                  },
+                  {
+                    "op": "call",
+                    "target": "seller_analyst",
+                    "contract": "firm_advice.seller_analyst@1",
+                    "input": {
+                      "prompt": "prompt"
+                    },
+                    "output": {
+                      "text": "answer"
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "manual",
+                    "value": false
+                  },
+                  {
+                    "op": "branch",
+                    "field": "answer",
+                    "equals": "YES",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "terms",
+                        "value": true
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "branch",
+                        "field": "answer",
+                        "equals": "YES\n",
+                        "yes": [
+                          {
+                            "op": "set",
+                            "into": "terms",
+                            "value": true
+                          }
+                        ],
+                        "no": [
+                          {
+                            "op": "set",
+                            "into": "uncertain",
+                            "value": true
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "no": []
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "ack_document_review",
+            "choices": [
+              "record_review"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "manual"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_lender",
+            "choices": [
+              "inspect_lender"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "lender"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_fixtures",
+            "choices": [
+              "inspect_fixtures"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "fixtures"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_terms",
+            "choices": [
+              "inspect_terms"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "terms"
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "inspect_uncertain",
+            "choices": [
+              "inspect_uncertain"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "when": "uncertain"
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "pending",
+            "yes": [
+              {
+                "op": "reject"
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "call",
+            "target": "review_record",
+            "contract": "matter_portfolio.review_record@1",
+            "input": {
+              "tenant": "tenant",
+              "actor": "actor",
+              "case_id": "case_id",
+              "document_id": "document_id",
+              "revision": "revision",
+              "pmd_sha256": "pmd_sha256"
+            },
+            "output": {
+              "decision": "decision"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "actions": {
+    "inspect_lender": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI found the fee allowance · Record review",
+        "subscription": "inspect_lender",
+        "payload": {
+          "choice": "inspect_lender"
+        }
+      }
+    },
+    "inspect_fixtures": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI found exclusions · Record review",
+        "subscription": "inspect_fixtures",
+        "payload": {
+          "choice": "inspect_fixtures"
+        }
+      }
+    },
+    "inspect_terms": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI flagged a pending price · Record review",
+        "subscription": "inspect_terms",
+        "payload": {
+          "choice": "inspect_terms"
+        }
+      }
+    },
+    "inspect_uncertain": {
+      "capability": "review",
+      "execution_event": {
+        "label": "AI inconclusive · Record manual review",
+        "subscription": "inspect_uncertain",
+        "payload": {
+          "choice": "inspect_uncertain"
+        }
+      }
+    }
+  }
+}

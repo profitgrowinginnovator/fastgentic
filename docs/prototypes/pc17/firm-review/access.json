@@ -1,0 +1,122 @@
+{
+  "actors": {
+    "buyer_conveyancer": [
+      "invoke:buyer_analyst",
+      "invoke:buyer_model",
+      "fs:model",
+      "model:tools",
+      "model:continuations",
+      "model:profile:assistant",
+      "tcp:connect:127.0.0.1:49521",
+      "deliver:inspect_lender",
+      "deliver:inspect_terms",
+      "deliver:inspect_uncertain",
+      "tool:plan:e5fd85276068d46097716c115682e2cee957b532d7e017f79ed5398210aa8039"
+    ],
+    "seller_conveyancer": [
+      "invoke:seller_analyst",
+      "invoke:seller_model",
+      "fs:model",
+      "model:tools",
+      "model:continuations",
+      "model:profile:assistant",
+      "tcp:connect:127.0.0.1:49522",
+      "deliver:inspect_fixtures",
+      "deliver:inspect_terms",
+      "deliver:inspect_uncertain",
+      "tool:plan:a09f7f46d82b39e1a62dd47c9a6f2ed6d54a7472da4bfbdce5744bec82f64ba9"
+    ]
+  },
+  "models": {
+    "buyer_model": {
+      "capability": "buyer_model",
+      "contract": "local.model@1",
+      "max_grants": [
+        "fs:model",
+        "model:continuations",
+        "model:profile:assistant",
+        "model:tools",
+        "tcp:connect:127.0.0.1:49521"
+      ]
+    },
+    "seller_model": {
+      "capability": "seller_model",
+      "contract": "local.model@1",
+      "max_grants": [
+        "fs:model",
+        "model:continuations",
+        "model:profile:assistant",
+        "model:tools",
+        "tcp:connect:127.0.0.1:49522"
+      ]
+    }
+  },
+  "routes": {
+    "buyer_analyst": {
+      "files": [],
+      "infrastructure": false
+    },
+    "buyer_model": {
+      "files": [
+        {
+          "guest_path": "/binding",
+          "path": "{{session}}/project/buyer_model",
+          "scope": "fs:model",
+          "read_only": true
+        }
+      ],
+      "infrastructure": true
+    },
+    "seller_analyst": {
+      "files": [],
+      "infrastructure": false
+    },
+    "seller_model": {
+      "files": [
+        {
+          "guest_path": "/binding",
+          "path": "{{session}}/project/seller_model",
+          "scope": "fs:model",
+          "read_only": true
+        }
+      ],
+      "infrastructure": true
+    }
+  },
+  "bindings": {
+    "buyer_model": {
+      "schema_version": 1,
+      "actor": "buyer_conveyancer",
+      "scope": {
+        "project": "purchase",
+        "environment": "local",
+        "application": "firm_advice",
+        "tenant": "local"
+      },
+      "profiles": [
+        "assistant"
+      ],
+      "capability": "buyer_model",
+      "endpoint": "127.0.0.1:49521",
+      "schemas": [],
+      "tools": []
+    },
+    "seller_model": {
+      "schema_version": 1,
+      "actor": "seller_conveyancer",
+      "scope": {
+        "project": "purchase",
+        "environment": "local",
+        "application": "firm_advice",
+        "tenant": "local"
+      },
+      "profiles": [
+        "assistant"
+      ],
+      "capability": "seller_model",
+      "endpoint": "127.0.0.1:49522",
+      "schemas": [],
+      "tools": []
+    }
+  }
+}

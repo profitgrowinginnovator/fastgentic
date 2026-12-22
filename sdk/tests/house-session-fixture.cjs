@@ -19,6 +19,8 @@ const [
   endpoint,
   clearance,
   variant,
+  workerWasm,
+  adapterWasm,
 ] = process.argv.slice(2);
 if (!Number.isInteger(+port) || +port < 1024 || +port > 65534)
   throw Error("Expected a local browser test port");
@@ -69,7 +71,13 @@ const {
   profile,
   providers,
 } = require("./fixtures/house-review/bindings.json");
-if (variant && variant !== "--portfolio")
+const assisted = variant === "--firm-review";
+if (assisted && (!workerWasm || !adapterWasm))
+  throw Error("Missing worker or adapter");
+if (
+  !assisted &&
+  (workerWasm || adapterWasm || (variant && variant !== "--portfolio"))
+)
   throw Error("Unknown synthetic fixture");
 const sample = variant
   ? require("./fixtures/house-review/portfolio.json")
@@ -130,6 +138,33 @@ const installed = new Set(),
     app: require(src + name + "/application.json"),
     wasm,
   }));
+// Only the synthetic factory uses these review bindings. No worker invitations
+// or public worker endpoints. Both adapters need separate, fresh local secrets.
+const adapterRoutes = new Set();
+if (assisted) {
+  const dir = path.resolve(__dirname, "../../docs/prototypes/pc17/firm-review");
+  const { actors, models, routes, bindings } = require(
+    path.join(dir, "access.json"),
+  );
+  const overlay = require(path.join(dir, "overlay.json"));
+  Object.assign(apps[0].app.capabilities, overlay.capabilities);
+  apps.push({ app: require(path.join(dir, "workers.json")), wasm: workerWasm });
+  Object.assign(conf.routes, routes);
+  Object.assign(providers, models);
+  for (const [actor, scopes] of Object.entries(actors))
+    conf.identities[actor].scopes.push(...scopes);
+  if (
+    hash(read(adapterWasm)) !==
+    "99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336"
+  )
+    throw Error("Adapter pin mismatch");
+  for (const [name, binding] of Object.entries(bindings)) {
+    adapterRoutes.add(name);
+    recipe.secrets.push(name);
+    put(name + "/token", "{{secret:" + name + "}}", "text");
+    put(name + "/config.json", binding);
+  }
+}
 for (const [name, r] of Object.entries(conf.routes)) {
   const provider = providers[name];
   const binding = apps.find(({ app }) => Object.hasOwn(app.capabilities, name));
@@ -139,13 +174,15 @@ for (const [name, r] of Object.entries(conf.routes)) {
     max_grants: binding.app.capabilities[name].permissions.toSorted(),
   };
   const component = read(
-    provider
-      ? name.endsWith("_attest") ||
-        name === "check_receipt" ||
-        name === "send_pair"
-        ? attestation
-        : sqlite
-      : binding.wasm,
+    adapterRoutes.has(name)
+      ? adapterWasm
+      : provider
+        ? name.endsWith("_attest") ||
+          name === "check_receipt" ||
+          name === "send_pair"
+          ? attestation
+          : sqlite
+        : binding.wasm,
   );
   const digest = hash(component),
     file = "wasm/" + digest + ".wasm";
