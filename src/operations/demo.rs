@@ -1000,7 +1000,8 @@ fn reserve_loopback(leases: &Path, requested: u16) -> Result<(std::net::TcpListe
     }
     Err("unable to allocate an unleased loopback port; existing services were not stopped".into())
 }
-pub(super) fn participant(actor: &str) -> bool {
+
+fn participant(actor: &str) -> bool {
     id(actor).is_ok()
         && !matches!(
             actor.to_ascii_lowercase().as_str(),
@@ -1008,10 +1009,41 @@ pub(super) fn participant(actor: &str) -> bool {
         )
 }
 
+pub(super) fn is_demo_participant(name: &str, profile: &Value, identities: &Value) -> bool {
+    let Some(default) = profile["actor"].as_str() else {
+        return false;
+    };
+    let Some(subject) = identities[name]["actor"].as_str() else {
+        return false;
+    };
+    participant(name)
+        && participant(subject)
+        && name != default
+        && subject != default
+        && identities[default]["actor"]
+            .as_str()
+            .is_some_and(|operator| operator != subject)
+}
+
+fn workspace_metadata(root: &Path, path: &Path, max: u64) -> Option<Value> {
+    let meta = path.symlink_metadata().ok()?;
+    if !meta.is_file()
+        || meta.len() > max
+        || !path
+            .canonicalize()
+            .ok()?
+            .starts_with(root.canonicalize().ok()?)
+    {
+        return None;
+    }
+    read(path).ok()
+}
+
 // A verified workspace frontend may have several participants. Never guess
 // between them, print a gateway credential or take a secret from a ready record.
 fn participant_invite(dir: &Path, service: &str, config: &Path) -> Option<(PathBuf, String)> {
     let NativeConfig::WorkspaceHttp {
+        profile,
         principals: Some(file),
         ..
     } = serde_json::from_slice(&fs::read(config).ok()?).ok()?
@@ -1020,22 +1052,17 @@ fn participant_invite(dir: &Path, service: &str, config: &Path) -> Option<(PathB
     };
     let workspace = dir.join("workspace");
     let path = workspace.join(safe_path(&file).ok()?);
-    if !path.symlink_metadata().ok()?.is_file()
-        || path.metadata().ok()?.len() > 8192
-        || !path
-            .canonicalize()
-            .ok()?
-            .starts_with(workspace.canonicalize().ok()?)
-    {
-        return None;
-    }
-    let values = read(path).ok()?;
+    let values = workspace_metadata(&workspace, &path, 8192)?;
     let entries = values.as_object()?;
     if entries.len() != 1 {
         return None;
     }
     let (actor, digest) = entries.iter().next()?;
-    if !participant(actor) {
+    let source = workspace.join(safe_path(&profile).ok()?);
+    let profile = workspace_metadata(&workspace, &source.join("profile.json"), METADATA_LIMIT)?;
+    let deployment = safe_path(profile["workspace_deployment"].as_str()?).ok()?;
+    let binding = workspace_metadata(&workspace, &source.join(deployment), METADATA_LIMIT)?;
+    if !is_demo_participant(actor, &profile, &binding["identities"]) {
         return None;
     }
     let credentials = dir.join("credentials");
@@ -1580,6 +1607,26 @@ mod tests {
         let digest = hash(format!("Bearer {code}").as_bytes());
         let principals = workspace.join("principals.json");
         write(&principals, &json!({"alex":digest})).unwrap();
+        let profile = workspace.join("profile");
+        private_dir(&profile).unwrap();
+        write(
+            profile.join("profile.json"),
+            &json!({"actor":"owner","workspace_deployment":"deployment.json"}),
+        )
+        .unwrap();
+        for subject in ["operator", "gateway-operator", "owner", "service"] {
+            write(
+                profile.join("deployment.json"),
+                &json!({"identities":{"owner":{"actor":"service"},"alex":{"actor":subject}}}),
+            )
+            .unwrap();
+            assert!(participant_invite(dir, "desk", &config).is_none());
+        }
+        write(
+            profile.join("deployment.json"),
+            &json!({"identities":{"owner":{"actor":"service"},"alex":{"actor":"alex"}}}),
+        )
+        .unwrap();
         let (path, expected) = participant_invite(dir, "desk", &config).unwrap();
         assert_eq!(path, participant.join("alex"));
         assert!(checked_invite(&path, &expected).is_none());

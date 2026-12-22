@@ -1836,10 +1836,11 @@ pub(super) async fn serve(
                 if show
                     && server.credentials.len() == 1
                     && let Some((digest, actor)) = server.credentials.iter().next()
-                    && super::demo::participant(actor)
-                    && let Some(subject) = server.workspace_identities[actor]["actor"].as_str()
-                    && super::demo::participant(subject)
-                    && subject != string(&server.profile, "actor")?
+                    && super::demo::is_demo_participant(
+                        actor,
+                        &server.profile,
+                        &server.workspace_identities,
+                    )
                 {
                     super::demo::show_invite(&source.join("invitation"), &hex::encode(digest));
                 }
