@@ -1,0 +1,215 @@
+
+running 1 test
+test mixed_tenants_during_signed_waits ... trial=0 round=0 pair_us=5632
+trial=0 round=1 pair_us=8349
+trial=0 round=2 pair_us=4555
+trial=0 round=3 pair_us=5292
+trial=0 round=4 pair_us=4894
+trial=0 round=5 pair_us=4132
+trial=0 cancel_us=264 elapsed_us=10010662 plans=1 bytes=4220614
+trial=1 round=0 pair_us=9653
+trial=1 round=1 pair_us=14021
+trial=1 round=2 pair_us=5206
+trial=1 round=3 pair_us=6868
+trial=1 round=4 pair_us=6322
+trial=1 round=5 pair_us=7800
+trial=1 cancel_us=230 elapsed_us=10007490 plans=1 bytes=4220614
+trial=2 round=0 pair_us=5813
+trial=2 round=1 pair_us=8687
+trial=2 round=2 pair_us=6614
+trial=2 round=3 pair_us=3397
+trial=2 round=4 pair_us=3959
+trial=2 round=5 pair_us=8588
+trial=2 cancel_us=229 elapsed_us=10007272 plans=1 bytes=4220614
+trial=3 round=0 pair_us=5536
+trial=3 round=1 pair_us=7985
+trial=3 round=2 pair_us=11810
+trial=3 round=3 pair_us=5213
+trial=3 round=4 pair_us=5965
+trial=3 round=5 pair_us=3509
+trial=3 cancel_us=191 elapsed_us=10006124 plans=1 bytes=4220614
+trial=4 round=0 pair_us=7748
+trial=4 round=1 pair_us=11337
+trial=4 round=2 pair_us=5201
+trial=4 round=3 pair_us=9041
+trial=4 round=4 pair_us=10571
+trial=4 round=5 pair_us=4185
+trial=4 cancel_us=233 elapsed_us=10017387 plans=1 bytes=4220614
+trial=5 round=0 pair_us=6690
+trial=5 round=1 pair_us=6590
+trial=5 round=2 pair_us=8231
+trial=5 round=3 pair_us=5027
+trial=5 round=4 pair_us=3726
+trial=5 round=5 pair_us=96566
+trial=5 cancel_us=252 elapsed_us=10016324 plans=1 bytes=4220614
+trial=6 round=0 pair_us=5136
+trial=6 round=1 pair_us=8499
+trial=6 round=2 pair_us=3661
+trial=6 round=3 pair_us=3170
+trial=6 round=4 pair_us=4364
+trial=6 round=5 pair_us=4224
+trial=6 cancel_us=232 elapsed_us=10017618 plans=1 bytes=4220614
+trial=7 round=0 pair_us=4523
+trial=7 round=1 pair_us=3196
+trial=7 round=2 pair_us=3984
+trial=7 round=3 pair_us=11445
+trial=7 round=4 pair_us=6848
+trial=7 round=5 pair_us=3408
+trial=7 cancel_us=252 elapsed_us=10006333 plans=1 bytes=4220614
+trial=8 round=0 pair_us=16324
+trial=8 round=1 pair_us=23307
+trial=8 round=2 pair_us=5892
+trial=8 round=3 pair_us=6502
+trial=8 round=4 pair_us=8210
+trial=8 round=5 pair_us=5695
+trial=8 cancel_us=317 elapsed_us=10103695 plans=1 bytes=4220614
+trial=9 round=0 pair_us=5664
+trial=9 round=1 pair_us=5843
+trial=9 round=2 pair_us=9010
+trial=9 round=3 pair_us=3366
+trial=9 round=4 pair_us=3737
+trial=9 round=5 pair_us=3075
+trial=9 cancel_us=150 elapsed_us=10078908 plans=1 bytes=4220614
+trial=10 round=0 pair_us=3236
+trial=10 round=1 pair_us=4006
+trial=10 round=2 pair_us=2811
+trial=10 round=3 pair_us=3112
+trial=10 round=4 pair_us=17467
+trial=10 round=5 pair_us=4303
+trial=10 cancel_us=145 elapsed_us=10005972 plans=1 bytes=4220614
+trial=11 round=0 pair_us=5381
+trial=11 round=1 pair_us=6532
+trial=11 round=2 pair_us=4375
+trial=11 round=3 pair_us=3233
+trial=11 round=4 pair_us=2888
+trial=11 round=5 pair_us=4845
+trial=11 cancel_us=135 elapsed_us=10007056 plans=1 bytes=4220614
+trial=12 round=0 pair_us=3339
+trial=12 round=1 pair_us=3515
+trial=12 round=2 pair_us=2548
+trial=12 round=3 pair_us=4054
+trial=12 round=4 pair_us=2787
+trial=12 round=5 pair_us=3092
+trial=12 cancel_us=200 elapsed_us=10008761 plans=1 bytes=4220614
+trial=13 round=0 pair_us=8369
+trial=13 round=1 pair_us=3292
+trial=13 round=2 pair_us=5266
+trial=13 round=3 pair_us=10794
+trial=13 round=4 pair_us=3882
+trial=13 round=5 pair_us=3199
+trial=13 cancel_us=138 elapsed_us=10008215 plans=1 bytes=4220614
+trial=14 round=0 pair_us=3852
+trial=14 round=1 pair_us=4992
+trial=14 round=2 pair_us=5402
+trial=14 round=3 pair_us=4697
+trial=14 round=4 pair_us=6054
+trial=14 round=5 pair_us=4847
+trial=14 cancel_us=11486 elapsed_us=10007280 plans=1 bytes=4220614
+trial=15 round=0 pair_us=4506
+trial=15 round=1 pair_us=4739
+trial=15 round=2 pair_us=4563
+trial=15 round=3 pair_us=5190
+trial=15 round=4 pair_us=4997
+trial=15 round=5 pair_us=5592
+trial=15 cancel_us=363 elapsed_us=10007431 plans=1 bytes=4220614
+trial=16 round=0 pair_us=5245
+trial=16 round=1 pair_us=3651
+trial=16 round=2 pair_us=4171
+trial=16 round=3 pair_us=5508
+trial=16 round=4 pair_us=4870
+trial=16 round=5 pair_us=5872
+trial=16 cancel_us=198 elapsed_us=10009310 plans=1 bytes=4220614
+trial=17 round=0 pair_us=5247
+trial=17 round=1 pair_us=4280
+trial=17 round=2 pair_us=5105
+trial=17 round=3 pair_us=6480
+trial=17 round=4 pair_us=9676
+trial=17 round=5 pair_us=4127
+trial=17 cancel_us=278 elapsed_us=10006625 plans=1 bytes=4220614
+trial=18 round=0 pair_us=8971
+trial=18 round=1 pair_us=5679
+trial=18 round=2 pair_us=7006
+trial=18 round=3 pair_us=6350
+trial=18 round=4 pair_us=5535
+trial=18 round=5 pair_us=5817
+trial=18 cancel_us=715 elapsed_us=10007318 plans=1 bytes=4220614
+trial=19 round=0 pair_us=4833
+trial=19 round=1 pair_us=5958
+trial=19 round=2 pair_us=6033
+trial=19 round=3 pair_us=3414
+trial=19 round=4 pair_us=5329
+trial=19 round=5 pair_us=5906
+trial=19 cancel_us=202 elapsed_us=10006688 plans=1 bytes=4220614
+trial=20 round=0 pair_us=3585
+trial=20 round=1 pair_us=6330
+trial=20 round=2 pair_us=4998
+trial=20 round=3 pair_us=4959
+trial=20 round=4 pair_us=7308
+trial=20 round=5 pair_us=6381
+trial=20 cancel_us=329 elapsed_us=10008189 plans=1 bytes=4220614
+trial=21 round=0 pair_us=7685
+trial=21 round=1 pair_us=7111
+trial=21 round=2 pair_us=7658
+trial=21 round=3 pair_us=5189
+trial=21 round=4 pair_us=14322
+trial=21 round=5 pair_us=4322
+trial=21 cancel_us=423 elapsed_us=10007793 plans=1 bytes=4220614
+trial=22 round=0 pair_us=6901
+trial=22 round=1 pair_us=5066
+trial=22 round=2 pair_us=5487
+trial=22 round=3 pair_us=7962
+trial=22 round=4 pair_us=5315
+trial=22 round=5 pair_us=5337
+trial=22 cancel_us=305 elapsed_us=10004497 plans=1 bytes=4220614
+trial=23 round=0 pair_us=5424
+trial=23 round=1 pair_us=5436
+trial=23 round=2 pair_us=4923
+trial=23 round=3 pair_us=4389
+trial=23 round=4 pair_us=4545
+trial=23 round=5 pair_us=3233
+trial=23 cancel_us=249 elapsed_us=10015172 plans=1 bytes=4220614
+trial=24 round=0 pair_us=5458
+trial=24 round=1 pair_us=6172
+trial=24 round=2 pair_us=4347
+trial=24 round=3 pair_us=17788
+trial=24 round=4 pair_us=5342
+trial=24 round=5 pair_us=5104
+trial=24 cancel_us=213 elapsed_us=10007847 plans=1 bytes=4220614
+trial=25 round=0 pair_us=5459
+trial=25 round=1 pair_us=6050
+trial=25 round=2 pair_us=7129
+trial=25 round=3 pair_us=4237
+trial=25 round=4 pair_us=5941
+trial=25 round=5 pair_us=9699
+trial=25 cancel_us=399 elapsed_us=10008754 plans=1 bytes=4220614
+trial=26 round=0 pair_us=5611
+trial=26 round=1 pair_us=4583
+trial=26 round=2 pair_us=5539
+trial=26 round=3 pair_us=6895
+trial=26 round=4 pair_us=3615
+trial=26 round=5 pair_us=5224
+trial=26 cancel_us=231 elapsed_us=10021317 plans=1 bytes=4220614
+trial=27 round=0 pair_us=15117
+trial=27 round=1 pair_us=5112
+trial=27 round=2 pair_us=5271
+trial=27 round=3 pair_us=4715
+trial=27 round=4 pair_us=5533
+trial=27 round=5 pair_us=3637
+trial=27 cancel_us=261 elapsed_us=10015093 plans=1 bytes=4220614
+trial=28 round=0 pair_us=5129
+trial=28 round=1 pair_us=11962
+trial=28 round=2 pair_us=5193
+trial=28 round=3 pair_us=4152
+trial=28 round=4 pair_us=5400
+trial=28 round=5 pair_us=8040
+trial=28 cancel_us=240 elapsed_us=10007901 plans=1 bytes=4220614
+trial=29 round=0 pair_us=5010
+trial=29 round=1 pair_us=6254
+trial=29 round=2 pair_us=7296
+trial=29 round=3 pair_us=6905
+trial=29 round=4 pair_us=4177
+trial=29 round=5 pair_us=5475
+trial=29 cancel_us=153 elapsed_us=10011440 plans=1 bytes=4220614
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 320.99s

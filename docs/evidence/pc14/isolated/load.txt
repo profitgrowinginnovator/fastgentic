@@ -1,0 +1,6 @@
+19:26  up 11:51, 2 users, load averages: 9.54 14.06 16.09
+19:27  up 11:52, 2 users, load averages: 6.72 12.36 15.30
+19:28  up 11:53, 2 users, load averages: 7.07 11.88 15.01
+19:28  up 11:53, 2 users, load averages: 7.62 11.44 14.70
+19:29  up 11:54, 2 users, load averages: 9.23 11.19 14.43
+19:30  up 11:55, 2 users, load averages: 9.31 11.02 14.22

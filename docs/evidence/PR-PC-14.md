@@ -769,3 +769,170 @@ provider inventory, PMD and receiver. Validate longer retention, deployment
 resources and the four gates again after PC-13 acceptance. The PC-13
 operator environment remains unavailable. These local checks grant no
 release, merge, migration or deployment authority.
+
+## Local qualification after PC-13 acceptance
+
+On 22 December 2026 the owner assigned the integrated cold browser and
+container runs to [PC-17](../../prs/PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification).
+They remain mandatory with the original 30-second and conditional fivefold
+thresholds. The [PC-13 acceptance](PR-PC-13.md#local-and-installer-acceptance)
+is incorporated as `ed7fd03` on top of its earlier recovery changes.
+The integrated comparison is outstanding. The CLI times here do not measure
+browser readiness or a speedup against the historical five-party sale.
+
+### Retained versions
+
+The two metered evaluations of disposable compiler lowerers now use
+unoptimized Cranelift. That change alone at `946f59f` missed the cached
+edit target. The subsequent watcher keeps at most 16 process-local
+fingerprints of successfully built single-file inputs and their retained
+release versions. It snapshots exact source bytes for the build, checks
+the installation and signer fingerprint again before publication, then
+checks the current source. It still requires fresh admission, valid
+signatures, current policy and normal atomic activation. It never caches
+a credential, executable or decision. Custom build settings and complex
+definitions take the full build path. A no-op never consumes a generation.
+
+The reviewer requested the publication recheck, bounded key read and
+no-op guard at `e91ae26`. The fixes at `8358a51` passed read-only review
+at `b467713`, which changed only the wait test length. The reviewer
+independently recomputed the metrics from the recorded samples.
+
+| Stage, ms | [Lowering only](pc14/lowering/summary.json) p95 | [Retained builds](pc14/verified/summary.json) p95 |
+| --- | ---: | ---: |
+| Validation | 7,609.11 | 9,157.51 |
+| Initial build | 9,106.12 | 6,830.26 |
+| Service ready | 20,520.47 | 18,495.01 |
+| First signed response | 20,730.84 | 18,635.71 |
+| First changed definition | 19,698.31 | 18,759.87 |
+| Cached edit through a healthy response | 5,676.87 | 931.92 |
+| Warm invocation | 90.31 | 137.88 |
+
+Each column used five fresh local projects and passed response, rollback
+and shutdown checks. The first project included 30 warm calls and 30
+edits alternating two retained definitions after the initial change.
+The first return rebuilt, leaving 29 eligible hits. A novel edit can
+still take substantially longer than five seconds. Neither column
+establishes a full empty-cache launch. Concurrent development load was
+variable. The second column missed the warm target with four calls over
+100 ms. Both sets retain machine load, raw timings, resource counters
+and binary hashes. Summary files use nearest rank, sample standard
+deviation and a descriptive Student-t 95% half-width for the mean.
+Observations in a single process may be correlated.
+
+### Mixed-tenant retention
+
+The [extended run](pc14/extended/report.txt) completed 30 trials in
+320.99 seconds with 180 pairs of actor-specific responses across two
+tenants. One wait finished and one was cancelled in each trial. A single
+plan and 4,220,614 source bytes remained throughout, with unchanged
+compilation count. [Samples](pc14/extended/retention.txt) ranged from
+19,824 to 49,936 KiB RSS and ended at 22,800 KiB. The measured process
+peak was 62,554,112 bytes. This five-minute observation cannot establish
+indefinite retention or behavior under a production load.
+
+### Reproduction for this revision
+
+Use the same Apple M3, matched portable inputs and offline dependencies
+described above. The assembly below reuses the verified non-native
+payload of the prior local installation. Build the three native binaries
+from the stated revision. Retain each round in its own empty directory.
+
+```sh
+set -eu
+export RUSTUP_TOOLCHAIN=1.97.0-aarch64-apple-darwin CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+d=target/pc14/verified; mkdir -p "$d"
+cargo fmt --all --check
+git diff --check; shasum -a 256 -c target/pc14/burst/binaries.sha256
+cargo build --offline --locked -j 3 --release -p fastgentic --bin fastgentic -p fastgentic-host --bin fastgentic-host -p fastgentic-compiler --bin fastgentic-compiler > "$d/build.log" 2>&1 || { tail -8 "$d/build.log"; exit 1; }
+dest="$PWD/target/pc14/verified-install"
+mkdir -p "$dest/bin" "$dest/libexec/fastgentic"
+inventory="$PWD/docs/evidence/pc14/portable-inputs.sha256"
+(cd target/pc14/burst-install/libexec/fastgentic && cp -R registry tools local.wac local.wasm sqlite.wasm resource-policy.json profiles.json local.json examples "$dest/libexec/fastgentic/")
+(cd "$dest/libexec/fastgentic" && shasum -a 256 -c "$inventory") > "$d/inventory.log"
+cp target/release/fastgentic "$dest/bin/"
+cp target/release/fastgentic-host target/release/fastgentic-compiler "$dest/libexec/fastgentic/"
+shasum -a 256 target/debug/fastgentic-distribution target/pc14/verified-install/bin/fastgentic target/pc14/verified-install/libexec/fastgentic/fastgentic-{host,compiler} > "$d/binaries.sha256"
+cat "$d/binaries.sha256"
+set -eu
+export RUSTUP_TOOLCHAIN=1.97.0-aarch64-apple-darwin CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+d=target/pc14/verified; mkdir -p "$d"
+shasum -a 256 -c "$d/binaries.sha256"
+git rev-parse HEAD > "$d/revision"
+uptime > "$d/load.txt"
+for trial in 1 2 3 4 5; do
+ extra=()
+ if [ "$trial" = 1 ]; then extra=(--watch-pairs 15); fi
+ /usr/bin/time -l target/debug/fastgentic-distribution check-service target/pc14/verified-install/bin/fastgentic --watch "${extra[@]}" > "$d/run-$trial.json" 2> "$d/run-$trial.time" || { head -6 "$d/run-$trial.time";exit 1; }
+ jq -ce '[.passed,.stopped,.timings.ready_ns,.timings.first_response_ns,(.timings.warm_ns|length),(.timings.edits|length)]' "$d/run-$trial.json"
+ uptime >> "$d/load.txt"
+done
+d=target/pc14/extended;mkdir -p "$d"
+cargo test --locked --offline -p fastgentic-kernel --test resource_admission --no-run --message-format=json > "$d/build.jsonl"
+bin=$(jq -r 'select(.target.name=="resource_admission" and .executable!=null)|.executable' "$d/build.jsonl"|tail -1)
+shasum -a256 "$bin" target/wasm32-wasip3/debug/kernel-fixture.wasm > "$d/inputs.sha256"
+export FASTGENTIC_WAIT_TRIALS=30
+/usr/bin/time -l "$bin" mixed_tenants_during_signed_waits --ignored --exact --nocapture --test-threads=1 > "$d/report.txt" 2>"$d/resources.txt" &
+runner=$!
+printf 'elapsed rss_kib\n' > "$d/retention.txt"
+while kill -0 "$runner" 2>/dev/null; do
+  ps -axo ppid,etime,rss,comm | awk -v runner="$runner" '$1==runner && /resource_admission/ {print $2,$3}' >> "$d/retention.txt"
+  sleep 5
+done
+wait "$runner";tail -5 "$d/report.txt"
+```
+
+## Local decision
+
+The isolated repeat used the same binaries after the active development
+builds stopped. One attempt could not bind a socket in the sandbox. No
+observations from that attempt were counted. [All five fresh projects](pc14/isolated/summary.json)
+passed correctness, retained-release rollback and shutdown. Run the same
+command above with the output directory set to `target/pc14/isolated`
+and the verified binary manifest copied there before checking it.
+
+| Local observation | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| Build | 3301.73 ms | 4288.02 ms | 4288.02 ms |
+| Validation | 2929.53 ms | 3441.28 ms | 3441.28 ms |
+| Service readiness | 6822.80 ms | 7145.45 ms | 7145.45 ms |
+| First response | 6884.49 ms | 7199.50 ms | 7199.50 ms |
+| Initial edit | 6222.84 ms | 7199.61 ms | 7199.61 ms |
+| Warm CLI | 59.03 ms | 81.72 ms | 128.29 ms |
+| Cached edit | 597.38 ms | 810.75 ms | 4072.02 ms |
+
+Init, validation, build and first-response times summed to 13.457, 11.911, 14.223, 13.363, 12.786
+seconds respectively. These measurements exclude package setup, other
+examples and browser startup. The conditional fivefold comparison requires
+the matching PC-17 workload. The fresh service and cached edit are separate
+measurements. Leave the first edit visible even when it exceeds five seconds.
+
+The [signed admission benchmark](pc14/after-review/admission.json)
+measured 30 shared observations at p95 236.78 ms against 250 ms. The
+[first attempt](pc14/after-review/admission-first.json) measured 134.43 ms.
+Its test passed but the OS denied the resource counter read. The complete
+rerun includes resource counters and the 534.13 ms maximum. Both include
+five fresh admissions. The benchmark deliberately exercises denied requests.
+
+[Regression results](pc14/after-review/check.log) include three resource
+tests, seven signed runtime tests, seven watch tests and two compiler
+tests. The two opt-in tests ran separately. Formatting, Clippy, native
+boundaries, four security checks and constitution checks passed.
+
+```sh
+cargo clippy --offline --locked -p fastgentic-kernel --test resource_admission -- -D warnings
+cargo test --locked --offline -p fastgentic-kernel --test resource_admission --test signed_runtime -- --test-threads=1
+cargo test --locked --offline -p fastgentic --bin fastgentic operations::local::watch -- --test-threads=1
+cargo test --offline --locked -p fastgentic-compiler --lib
+cargo clippy --offline --locked -p fastgentic-compiler -p fastgentic --lib --bins -- -D warnings
+/usr/bin/time -l target/debug/deps/fastgentic-6e37d84d5ef2cf18 signed_watch_admission --ignored --nocapture
+CARGO_NET_OFFLINE=true python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+node scripts/orchestration/check-constitution.mjs
+```
+
+The platform still consumes JSON with no app-specific code, protocol or UI
+changes. Single-file reuse applies across applications. No release or
+migration path was removed. Restart drops all hints. Existing bounds and
+pin checks still apply. Authorization for publishing, merging or deploying
+remains separate.
