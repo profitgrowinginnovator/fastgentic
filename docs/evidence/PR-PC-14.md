@@ -268,3 +268,55 @@ FASTGENTIC_TEST_INSTALLER="$PWD"/target/pc14/fixed-install/bin/fastgentic cargo 
 
 The timing tables above predate this integration. Acceptance requires the
 accepted PC-13 revision, remaining benchmark cases and independent review.
+
+## Five fresh local projects after the lifecycle fixes
+
+Tested `6bbfc710094213b10acd6664860febac6bccb5a069fc48ca88c53bdf6091ff71`
+after the local build and other test workloads exited. The distribution
+runner SHA-256 is `cebc10cfe1c68a33946701be137918b6ac6fd17f2cd1e5801d8ef0137e7ef203`.
+Use the fixed installation above. Every invocation creates a new private
+project, cache, signed release and resident service. The OS page cache
+persists. The first project includes the 30 warm calls and 30 cached edits.
+The remaining projects exercise the normal single-edit service check with
+its coarser one-second status polling. The first project's first edit used
+50 ms status polling. All five reproduced the same baseline and edited
+digests, survived invalid source, rolled back and stopped.
+
+```sh
+set -eu
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+cargo build --locked --offline -p fastgentic-distribution
+dir=target/pc14/post-review-trials
+mkdir "$dir"
+git rev-parse HEAD > "$dir/revision"
+shasum -a 256 target/debug/fastgentic-distribution target/pc14/fixed-install/bin/fastgentic
+for trial in 1 2 3 4 5; do
+  extra=()
+  if [ "$trial" = 1 ]; then extra=(--watch-pairs 15); fi
+  /usr/bin/time -l target/debug/fastgentic-distribution check-service target/pc14/fixed-install/bin/fastgentic --watch "${extra[@]}" > "$dir/run-$trial.json" 2> "$dir/run-$trial.time"
+  jq -ce '[.passed,.stopped,.timings.ready_ns,.timings.first_response_ns,(.timings.warm_ns|length),(.timings.edits|length)]' "$dir/run-$trial.json"
+done
+```
+
+[Samples and resource logs](pc14/post-review-trials/) include one report
+and one time log per project. The [summary](pc14/post-review-trials/summary.json)
+uses the harness percentile rule (round the zero-based fractional index),
+sample standard deviation and a descriptive 95% mean half-width of
+1.96 times standard deviation divided by the square root of the sample count.
+Small samples and successive edits in one process limit inference.
+
+| Stage | Count | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Validate and write lock | 5 | 4,226 | 4,431 | 4,431 |
+| Locked application build | 5 | 4,145 | 4,613 | 4,613 |
+| Service launch to readiness | 5 | 7,535 | 15,391 | 15,391 |
+| Service launch through first response | 5 | 7,645 | 15,552 | 15,552 |
+| First edit to new digest | 5 | 9,313 | 11,469 | 11,469 |
+| Repeated edits to retained digests | 30 | 4,025 | 4,683 | 4,730 |
+| Warm CLI to verified result | 30 | 105 | 129 | 132 |
+
+The 5 s cached-edit target was met here. Uncached edits exceed that
+threshold. The 100 ms warm target remains unmet through the CLI.
+Launch timings begin after the application was built. They cannot be
+compared with the historical browser or container baseline. The same
+provisional acceptance limits apply.
