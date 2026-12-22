@@ -1114,7 +1114,9 @@ impl Kernel {
                     || context.tenant.len() > 128
                     || context.execution.is_empty()
                     || context.execution.len() > 128
-                    || context.scopes.len() > 64
+                    // An authenticated identity can span multiple applications.
+                    // The verified manifest below still caps each guest at 64.
+                    || context.scopes.len() > 128
                 {
                     return StepResult::failed(ErrorCode::Denied);
                 }
