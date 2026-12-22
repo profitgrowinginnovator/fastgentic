@@ -320,3 +320,86 @@ threshold. The 100 ms warm target remains unmet through the CLI.
 Launch timings begin after the application was built. They cannot be
 compared with the historical browser or container baseline. The same
 provisional acceptance limits apply.
+
+## Mixed tenants during signed WASI P3 waits
+
+Test code at `096a12008a935db6fc5c102674a85accc0ae9389fe0902197b2b7b85e141ef29`.
+One four-store kernel, two independently signed routes for two synthetic
+tenants, one prepared plan. Each of five trials holds two 10 s monotonic
+clock waits. In the first part of each trial, six rounds send paired
+identity requests with unique actors, with a 600 ms pause after each pair.
+The test checks each actor and tenant, cancels one outstanding wait and
+requires the other to complete naturally. It asserts unchanged plan count,
+source bytes and compilation count after each trial. The elapsed time of
+a pair includes both response checks. This measures the kernel under
+active waits. Suspended durable workflows, network delivery, the authenticated
+CLI and business processing have separate costs.
+
+```sh
+export RUSTUP_TOOLCHAIN=1.97.0-aarch64-apple-darwin
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+L="$PWD/target/pc14/fixed-install/libexec/fastgentic"; mkdir -p target/pr-06; P3_DEV_ROOT="$L/tools" "$L/fastgentic-compiler" build "$PWD/examples/invoice/application.json" "$L/registry" "$PWD/target/pr-06/application"
+cargo fmt --all -- --check
+cargo clippy --offline --locked -p fastgentic-kernel --test resource_admission -- -D warnings
+cargo test --locked --offline -p fastgentic-kernel --test resource_admission --test signed_runtime -- --test-threads=1
+python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+node scripts/orchestration/check-constitution.mjs
+cargo test --offline --locked -p fastgentic-kernel --test resource_admission --no-run
+# Use the test executable printed by Cargo for this build.
+set -eu
+d=target/pc14/mixed/isolated
+mkdir -p "$d"
+bin=target/debug/deps/resource_admission-a922066677553de1
+shasum -a 256 "$bin" target/wasm32-wasip3/debug/kernel-fixture.wasm
+/usr/bin/time -l "$bin" mixed_tenants_during_signed_waits --ignored --exact --nocapture --test-threads=1 > "$d/report.txt" 2>"$d/resources.txt" &
+runner=$!
+printf 'elapsed rss_kib\n' > "$d/retention.txt"
+while kill -0 "$runner" 2>/dev/null; do
+  ps -axo ppid,etime,rss,comm | awk -v runner="$runner" '$1==runner && /resource_admission/ {print $2,$3}' >> "$d/retention.txt"
+  sleep 2
+done
+wait "$runner"
+tail -5 "$d/report.txt"; head -4 "$d/resources.txt"; tail -5 "$d/retention.txt"
+```
+
+The first preflight regression run lacked the PR-06 multi-table invoice
+fixture. A compiler invocation without P3_DEV_ROOT then failed to locate
+WAC. Using the installed compiler, registry and matching tools rebuilt
+the example as `13cecac48f39ce1b55ff88faf27800122923ae01be66ca70330bcbc6ff03d887`.
+The subsequent [checks](pc14/mixed/verified.txt) passed formatting,
+strict Clippy for the changed test, three regular resource tests, seven
+signed runtime tests, native and WIT boundaries, four security tests
+and constitution checks. The opt-in test ran separately. There are no
+product code changes in this follow-up.
+
+Fixture SHA-256 `8a661b0f38637ef24a8d775ea77c814f55cafbcedca3e1576ebc04bd37c02553`.
+Test binary SHA-256 `1fa156f60aa037a7b3667528accfeb5312bf2502bd7b493c73aebca241c91722`.
+The [first test](pc14/mixed/first.txt) passed. Its [time wrapper](pc14/mixed/initial-time.txt)
+exited with a blocked macOS sysctl. The [second run](pc14/mixed/overlap/report.txt)
+overlapped launching the browser review, so its results are retained
+separately. The final run followed the recovery suite and browser startup.
+The local demo remained available. The OS page cache was retained.
+
+[Final samples](pc14/mixed/isolated/report.txt) ·
+[CPU and peak memory](pc14/mixed/isolated/resources.txt) ·
+[Process samples](pc14/mixed/isolated/retention.txt).
+
+| Observation | Count | p50 µs | p95 µs | p99 µs | Mean µs | Sample SD µs | Approx. 95% mean half-width µs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Concurrent pair with both waits active | 30 | 7,405 | 12,940 | 13,393 | 7,804 | 2,238 | 801 |
+| Cancellation to cancelled result | 5 | 189 | 208 | 208 | 172 | 40 | 35 |
+
+The summary uses the percentile rule and descriptive interval above.
+All 60 replies matched the principal. The five cancellations returned
+the expected error and all five other waits completed. The prepared
+cache held one plan for 4,220,614 bytes of source. A 59.61 s trial used
+8.92 s user and 0.11 s system time. Peak RSS was 69,681,152 bytes.
+The last sample was 67,552 KiB. This short observation cannot establish
+a long-term bound. The initial saturation and cached edit results above
+stand. The full warm CLI result still misses 100 ms p95.
+
+The PC-13 installer rehearsal now passes on six targets. PC-13 live
+qualification and acceptance, comparable browser and container runs,
+a longer retention study, the warm CLI target, the accepted-base rerun
+and independent review remain outstanding. No product gate is relaxed.
