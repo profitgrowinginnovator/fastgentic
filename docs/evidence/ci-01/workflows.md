@@ -54,6 +54,10 @@ flowchart TD
   Q --> A
   B --> A
   R --> A
+  C[Managed Rust CodeQL upload] -.-> A
+  E[Reviewed native engine run] -.-> B
+  S[Isolated readiness status] -.-> H
+  S -.-> Q
   B --> H[production-readiness]
   B --> F[production-fixture]
   H --> F
@@ -70,6 +74,15 @@ flowchart TD
   V --> X[publication-validation on repair dispatch]
 ```
 
+Solid arrows represent job dependencies. Dashed arrows represent data
+and status checks inside the jobs. The readiness statuses are distinct
+for house and production and scoped to the run and attempt.
+
+* Before signing demos, the [Rust CodeQL gate](../../../crates/distribution/src/codeql.rs)
+  requires a successful main analysis for the exact commit and category
+  `/language:rust`. It checks at 30s intervals with a 20-minute budget.
+  Missing or errored results block publication. Preserve this dependency
+  even if the public package build is separated from ordinary main CI.
 * Each of six installers consumes this run's Linux ingress and reviewed
   native engines. Both Windows grant legs also gate preview and publish.
   Production readiness calls isolated-ready. The single-use production
@@ -103,4 +116,7 @@ demo publication hit a rate limit at 22:39:23. On attempt 3 that stage
 ran another 1,482s, ending at 23:05:34. Preview finished at 23:07:48.
 Publish waited 136s, ran 139s and finished at 23:10:10. Repeated demo
 work and scheduling governed this release even though the final publish
-job ran for just over two minutes.
+job ran for just over two minutes. The Rust CodeQL wait inside
+demo-publications took one second on each of attempts 2 and 3. The
+analysis had already completed. Its long standalone duration does not
+translate directly into release time saved.

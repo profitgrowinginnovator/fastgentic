@@ -168,6 +168,17 @@ versus **427/791s** on a miss. Even within ubuntu-24.04 medians were
 differ. This observational sample excludes failures and silent cache
 clients. It cannot establish causal speedup or compiler hit rate.
 
+## First prospective measurement
+
+After the snapshot, the initial report-only revision
+[041f207](https://github.com/profitgrowinginnovator/fastgentic/commit/041f2074cedcc7d05e9fde49744740e5ebe22750fb110d2f6745ec8ba7d11a36)
+added Markdown, TSV and a jq replay under docs. Both required workflows
+started at 10:02:14 UTC on 22 Dec. [SDK](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51028975259)
+finished in 55s. [Quality and security](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51028975245)
+finished in 894s. This mixed evidence change exceeded two minutes.
+Use a separate pure Markdown fixture when evaluating narrower routing.
+These observations are outside the frozen cohort.
+
 ## Migration and acceptance measurements
 
 Measure the same SHA, impact, gate set and runner architecture before and
