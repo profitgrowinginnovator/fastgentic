@@ -252,7 +252,7 @@ function WebchatSession({
   }
 
   async function submitDocument() {
-    if (!request || submittedName || !submissionFile || !lifetime || lifetime.signal.aborted || activeCommand.current) return;
+    if (!request || submittedName || submissionError || !submissionFile || !lifetime || lifetime.signal.aborted || activeCommand.current) return;
     setSubmissionError("");
     activeCommand.current = true;
     setUploading(true);
@@ -265,8 +265,12 @@ function WebchatSession({
       }
     } catch {
       if (!lifetime.signal.aborted) {
-        if (afterSummary?.spec.upload) setSubmissionError("Submission could not be confirmed. Check the file and refresh before retrying.");
-        else setMessageError("The document could not be submitted. Check the file and try again.");
+        if (afterSummary?.spec.upload) {
+          // The server might already have accepted the file. A new read must
+          // confirm that the request is still open before another submission.
+          setSubmissionFile(undefined);
+          setSubmissionError("Submission could not be confirmed. Refresh to check whether the document is still requested.");
+        } else setMessageError("The document could not be submitted. Check the file and try again.");
       }
     } finally {
       activeCommand.current = false;
@@ -333,6 +337,11 @@ function WebchatSession({
     }
   }
 
+  const taskLabels = [
+    ...actions.map(action => action.label),
+    ...(section?.offers.map(offer => offer.label) ?? []),
+  ];
+  if (section?.spec.upload && request && !submittedName) taskLabels.push(section.spec.upload.submit);
   const chat = <div className="fg-webchat" data-theme={theme} data-accent={accent}>
     <div className="workspace" data-compact={layout === "compact"}>
       <aside className="rail" data-open={historyOpen} aria-label="Conversation history">
@@ -401,9 +410,9 @@ function WebchatSession({
                 }} />}
               {section && <ActionSection {...section} busy={busy}
                 upload={request && section.spec.upload ? {
-                  requestId: request.requestId, selected: !!submissionFile,
+                  requestId: request.requestId, selected: submissionFile?.name,
                   receipt: submittedName, error: submissionError,
-                  select: file => { setSubmissionFile(file); setSubmissionError(""); },
+                  select: setSubmissionFile,
                   submit: () => void submitDocument(),
                 } : undefined} />}
               {!hasPresentation && output && <p>{output}</p>}
@@ -462,7 +471,8 @@ function WebchatSession({
       <aside className="context" data-open={detailsOpen} aria-label="Workspace details">
         <h2>Workspace details</h2>
         <section className="context-section"><h3>Active tasks</h3>
-          {actions.length ? <ul>{actions.map(action => <li key={action.id}>{action.label}</li>)}</ul> : <p>No active tasks.</p>}
+          {taskLabels.length ? <ul>{taskLabels.map((label, i) => <li key={i}>{label}</li>)}</ul>
+            : <p>{section?.missing ? "Some tasks could not be checked." : "No active tasks."}</p>}
         </section>
         <section className="context-section"><h3>Sources</h3>
           {presentation?.citations.length ? <ul>{presentation.citations.map(source =>

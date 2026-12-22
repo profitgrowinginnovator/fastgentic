@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
+const extended = process.argv[3] === "--portfolio";
 const project = join(process.argv[2], "session/workspace/project");
 assert.deepEqual(readdirSync(join(project, "..", "invitations")).sort(), [
   "buyer",
@@ -60,11 +61,28 @@ try {
     );
   }
   assert.equal(rows("SELECT * FROM matter_price_review").length, 2);
-  assert.equal(rows("SELECT * FROM active_deal").length, 29);
+  assert.equal(rows("SELECT * FROM active_deal").length, extended ? 12 : 29);
   assert.equal(
     rows("SELECT * FROM active_deal WHERE case_id='CASE-01'").length,
     0,
   );
+  if (extended) {
+    assert.equal(rows("SELECT * FROM sale").length, 13);
+    assert.equal(rows("SELECT * FROM matter_document_request").length, 2);
+    assert.equal(rows("SELECT * FROM matter_document").length, 18);
+    assert.equal(
+      rows(
+        "SELECT * FROM matter_document_grant WHERE actor='estate_agent' AND document_id IN ('lender','fixtures')",
+      ).length,
+      0,
+    );
+    assert.equal(
+      rows(
+        "SELECT actor FROM matter_assignment GROUP BY actor HAVING COUNT(*)=9",
+      ).length,
+      3,
+    );
+  }
   for (const table of [
     "signature_due",
     "signature_receipt",
@@ -74,7 +92,17 @@ try {
     "matter_offer_decision",
     "completion_event",
   ])
-    assert.equal(rows("SELECT * FROM " + table).length, 0, table);
+    assert.equal(
+      rows(
+        "SELECT * FROM " +
+          table +
+          (extended && table === "completion_event"
+            ? " WHERE case_id='CASE-01'"
+            : ""),
+      ).length,
+      0,
+      table,
+    );
   console.log(
     "Verified preinstalled assignments and pending price. Signing blocked.",
   );

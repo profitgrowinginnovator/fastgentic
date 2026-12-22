@@ -5,7 +5,8 @@ import { join } from "node:path";
 import assert from "node:assert/strict";
 import { verifyDelivery } from "./house-auto-delivery.mjs";
 import { verifyReceipt } from "./house-signature-proofs.mjs";
-const [root, remote] = process.argv.slice(2);
+const [root, remote, variant] = process.argv.slice(2);
+const extended = variant === "--portfolio";
 const project = join(root, "session/workspace/project");
 const db = new DatabaseSync(join(project, "sql/business.sqlite"), {
   readOnly: true,
@@ -73,7 +74,10 @@ assert.equal(rows("SELECT * FROM pending_delivery").length, 0);
 assert.equal(rows("SELECT * FROM matter_ready").length, 0);
 assert.equal(rows("SELECT * FROM clearance_ready").length, 0);
 assert.equal(
-  rows("SELECT * FROM portfolio_matter WHERE stage='Registered'").length,
+  rows(
+    "SELECT * FROM portfolio_matter WHERE stage='Registered'" +
+      (extended ? " AND case_id='CASE-01'" : ""),
+  ).length,
   1,
 );
 assert.equal(
@@ -131,8 +135,14 @@ for (const table of ["clearance_decision", "matter_decision"]) {
 }
 assert.equal(rows("SELECT * FROM signature_receipt").length, 4);
 assert.equal(rows("SELECT * FROM delivery_receipt").length, 2);
-assert.equal(rows("SELECT * FROM sale").length, 30);
-assert.equal(rows("SELECT * FROM completion_event").length, 4);
+assert.equal(rows("SELECT * FROM sale").length, extended ? 13 : 30);
+assert.equal(
+  rows(
+    "SELECT * FROM completion_event" +
+      (extended ? " WHERE case_id='CASE-01'" : ""),
+  ).length,
+  4,
+);
 assert.equal(
   rows("SELECT * FROM participant WHERE earliest=20830 AND latest=20830")
     .length,

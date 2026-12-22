@@ -1,0 +1,508 @@
+{
+  "routes": {
+    "review": {
+      "files": [],
+      "infrastructure": false
+    },
+    "review_open": {
+      "files": [],
+      "infrastructure": false
+    },
+    "review_record": {
+      "files": [],
+      "infrastructure": false
+    },
+    "submission_open": {
+      "files": [],
+      "infrastructure": false
+    },
+    "submission_record": {
+      "files": [],
+      "infrastructure": false
+    }
+  },
+  "profile": {
+    "matter_portfolio.review": [
+      "review",
+      "matter_portfolio.review@1"
+    ]
+  },
+  "upload": {
+    "authorize": [
+      "submission_open",
+      "matter_portfolio.submission_open@1"
+    ],
+    "record": [
+      "submission_record",
+      "matter_portfolio.submission_record@1"
+    ]
+  },
+  "grants": {
+    "buyer_conveyancer": [
+      "deliver:ack_document_review",
+      "invoke:review",
+      "invoke:review_open",
+      "invoke:review_record",
+      "sql:document_review_open",
+      "sql:document_review_record",
+      "sql:document_review_receipt"
+    ],
+    "estate_agent": [
+      "deliver:ack_document_review",
+      "invoke:review",
+      "invoke:review_open",
+      "invoke:review_record",
+      "sql:document_review_open",
+      "sql:document_review_record",
+      "sql:document_review_receipt"
+    ],
+    "buyer": [
+      "deliver:ack_document_review",
+      "invoke:review",
+      "invoke:review_open",
+      "invoke:review_record",
+      "sql:document_review_open",
+      "sql:document_review_record",
+      "sql:document_review_receipt",
+      "invoke:submission_open",
+      "sql:document_submission_open",
+      "invoke:submission_record",
+      "sql:document_submission_record",
+      "sql:document_submission_receipt"
+    ],
+    "seller": [
+      "deliver:ack_document_review",
+      "invoke:review",
+      "invoke:review_open",
+      "invoke:review_record",
+      "sql:document_review_open",
+      "sql:document_review_record",
+      "sql:document_review_receipt",
+      "invoke:submission_open",
+      "sql:document_submission_open",
+      "invoke:submission_record",
+      "sql:document_submission_record",
+      "sql:document_submission_receipt"
+    ],
+    "seller_conveyancer": [
+      "deliver:ack_document_review",
+      "invoke:review",
+      "invoke:review_open",
+      "invoke:review_record",
+      "sql:document_review_open",
+      "sql:document_review_record",
+      "sql:document_review_receipt"
+    ]
+  },
+  "sql": [
+    "sql:document_review_open",
+    "sql:document_review_record",
+    "sql:document_review_receipt",
+    "sql:document_submission_open",
+    "sql:document_submission_record",
+    "sql:document_submission_receipt"
+  ],
+  "sales": [
+    {
+      "id": "CASE-01",
+      "address": "18 Willow Avenue",
+      "city": "Bath",
+      "pricePence": 63500000,
+      "events": [],
+      "assigned": [
+        "buyer",
+        "seller",
+        "buyer_conveyancer",
+        "seller_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-02",
+      "address": "6 Mill Lane, York",
+      "city": "York",
+      "pricePence": 32000000,
+      "events": [],
+      "assigned": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ]
+    },
+    {
+      "id": "CASE-03",
+      "address": "12 Orchard Mews, Leeds",
+      "city": "Leeds",
+      "pricePence": 26750000,
+      "events": [],
+      "assigned": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-04",
+      "address": "3 Harbour View, Bristol",
+      "city": "Bristol",
+      "pricePence": 56000000,
+      "events": [
+        "exchanged"
+      ],
+      "assigned": [
+        "seller_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-05",
+      "address": "47 Rowan Drive, Oxford",
+      "city": "Oxford",
+      "pricePence": 41200000,
+      "events": [
+        "exchanged",
+        "completed"
+      ],
+      "assigned": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ]
+    },
+    {
+      "id": "CASE-06",
+      "address": "9 Kingfisher Wharf, Reading",
+      "city": "Reading",
+      "pricePence": 38350000,
+      "events": [],
+      "assigned": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-07",
+      "address": "25 Fern Bank, Sheffield",
+      "city": "Sheffield",
+      "pricePence": 29200000,
+      "events": [
+        "exchanged",
+        "completed",
+        "registered"
+      ],
+      "assigned": [
+        "seller_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-08",
+      "address": "7 Richmond Crescent, Cambridge",
+      "city": "Cambridge",
+      "pricePence": 74500000,
+      "events": [],
+      "assigned": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ]
+    },
+    {
+      "id": "CASE-09",
+      "address": "32 Station Road, Norwich",
+      "city": "Norwich",
+      "pricePence": 35800000,
+      "events": [
+        "exchanged"
+      ],
+      "assigned": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-10",
+      "address": "5 Chapel Yard, Exeter",
+      "city": "Exeter",
+      "pricePence": 22500000,
+      "events": [],
+      "assigned": [
+        "seller_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-11",
+      "address": "16 Beech Close, Winchester",
+      "city": "Winchester",
+      "pricePence": 46500000,
+      "events": [
+        "exchanged",
+        "completed"
+      ],
+      "assigned": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ]
+    },
+    {
+      "id": "CASE-12",
+      "address": "84 Victoria Street, Manchester",
+      "city": "Manchester",
+      "pricePence": 59750000,
+      "events": [],
+      "assigned": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ]
+    },
+    {
+      "id": "CASE-13",
+      "address": "2 Orchard Walk, Bath",
+      "city": "Bath",
+      "pricePence": 33900000,
+      "events": [],
+      "assigned": [
+        "seller_conveyancer",
+        "estate_agent"
+      ]
+    }
+  ],
+  "requests": [
+    {
+      "actor": "buyer",
+      "id": "Contribution-statement",
+      "file": "Buyer-contribution",
+      "markdown": "# Buyer contribution\n\nI confirm the training contribution of £127,000 for 18 Willow Avenue, subject to the revised terms.\n\nSynthetic file · CASE-01\n"
+    },
+    {
+      "actor": "seller",
+      "id": "Fixtures-confirmation",
+      "file": "Seller-fixtures",
+      "markdown": "# Seller fixtures\n\nI confirm that the kitchen fittings, wardrobes and garden shed are included in the Willow Avenue sale.\n\nSynthetic file · CASE-01\n"
+    }
+  ],
+  "documents": [
+    {
+      "case_id": "CASE-01",
+      "id": "terms",
+      "rev": 1,
+      "title": "Memorandum of sale",
+      "body": "## Agreed terms · 4 December\n\nThe agreed price is £635,000. The sale includes the fitted kitchen, garden shed and two parking spaces.\n\n## Next step\n\nThe agent has sent the memorandum to both firms. A building survey is booked for 9 December.",
+      "roles": [
+        "buyer",
+        "seller",
+        "buyer_conveyancer",
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": false
+    },
+    {
+      "case_id": "CASE-01",
+      "id": "terms",
+      "rev": 2,
+      "title": "Memorandum of sale",
+      "body": "## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access.",
+      "roles": [
+        "buyer",
+        "seller",
+        "buyer_conveyancer",
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-01",
+      "id": "survey",
+      "rev": 1,
+      "title": "Roof survey extract",
+      "body": "## Inspection · 9 December\n\nThe surveyor found displaced slates above the rear bedroom. The roofer estimated £8,400 for repairs and £1,600 for scaffolding.\n\n## Recommendation\n\nKeep the loft dry until the repairs are complete. Obtain a revised quote before instructing the contractor.",
+      "roles": [
+        "buyer",
+        "buyer_conveyancer",
+        "seller",
+        "seller_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-01",
+      "id": "lender",
+      "rev": 1,
+      "title": "Mortgage offer summary",
+      "body": "## Buyer file · Private\n\nThe lender has offered £500,000 against the revised valuation. The buyer will contribute £127,000 including the £2,000 fee allowance.\n\n## Evidence requested\n\nPlease upload the training contribution statement under Your actions for your conveyancer.",
+      "roles": [
+        "buyer",
+        "buyer_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-01",
+      "id": "fixtures",
+      "rev": 1,
+      "title": "Fixtures and fittings",
+      "body": "## Seller file · Private\n\nThe seller is leaving the integrated oven, induction hob and fitted wardrobes. The dining table and freestanding bookcase will be removed.\n\n## Evidence requested\n\nPlease upload the training fixtures confirmation under Your actions.",
+      "roles": [
+        "seller",
+        "seller_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-01",
+      "id": "handover",
+      "rev": 1,
+      "title": "Keys and access plan",
+      "body": "## Branch file\n\nThe branch holds two front door keys and one garage remote in packet WA-18. The seller will deliver the rear door key at the final inspection.\n\n## Collection\n\nCheck the release instruction in the sale before recording collection.",
+      "roles": [
+        "seller",
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-02",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n6 Mill Lane, York · £320,000\n\n## File update\n\nThe lender requested a signed gift declaration. The buyer has supplied a bank statement.",
+      "roles": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-03",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n12 Orchard Mews, Leeds · £267,500\n\n## File update\n\nThe draft transfer refers to bay 9. Check the lease plan, which marks bay 6.",
+      "roles": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-04",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Exchanged\n\n3 Harbour View, Bristol · £560,000\n\n## File update\n\nThe removal company has confirmed access from 10 am. Confirm the lift reservation.",
+      "roles": [
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-05",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Completed\n\n47 Rowan Drive, Oxford · £412,000\n\n## File update\n\nKeys collected at 14:05. The transfer is awaiting the registration receipt.",
+      "roles": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-06",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n9 Kingfisher Wharf, Reading · £383,500\n\n## File update\n\nReview the management pack and the proposed service charge increase.",
+      "roles": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-07",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Registered\n\n25 Fern Bank, Sheffield · £292,000\n\n## File update\n\nThe updated title arrived. The closing statement and receipt are on file.",
+      "roles": [
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-08",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n7 Richmond Crescent, Cambridge · £745,000\n\n## File update\n\nThe rear extension needs its building control completion certificate.",
+      "roles": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-09",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Exchanged\n\n32 Station Road, Norwich · £358,000\n\n## File update\n\nThe buyer requested the meter readings on the day of completion.",
+      "roles": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-10",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n5 Chapel Yard, Exeter · £225,000\n\n## File update\n\nCheck the right of way over the shared driveway against the plan.",
+      "roles": [
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-11",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Completed\n\n16 Beech Close, Winchester · £465,000\n\n## File update\n\nCompletion confirmed. Send the final service charge adjustment.",
+      "roles": [
+        "buyer_conveyancer",
+        "seller_conveyancer"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-12",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n84 Victoria Street, Manchester · £597,500\n\n## File update\n\nThe freeholder has supplied an updated insurance schedule.",
+      "roles": [
+        "buyer_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    },
+    {
+      "case_id": "CASE-13",
+      "id": "brief",
+      "rev": 1,
+      "title": "Sale progress note",
+      "body": "## Before exchange\n\n2 Orchard Walk, Bath · £339,000\n\n## File update\n\nSeller has asked to retain the summerhouse. Check the fixtures schedule.",
+      "roles": [
+        "seller_conveyancer",
+        "estate_agent"
+      ],
+      "review": true
+    }
+  ]
+}

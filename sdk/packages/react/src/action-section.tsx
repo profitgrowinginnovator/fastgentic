@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import {
   JSONUIProvider,
   Renderer,
@@ -50,7 +50,7 @@ type Bindings = ActionSectionOptions & {
     requestId: string;
     select: (file?: File) => void;
     submit: () => void;
-    selected: boolean;
+    selected?: string;
     receipt: string;
     error: string;
   };
@@ -139,7 +139,6 @@ const registry = {
   },
   RequestedFile: () => {
     const { upload, spec, busy } = useContext(Context)!;
-    const [generation, reset] = useState(0);
     const config = spec.upload;
     if (!config || !upload) return null;
     const title = config.requests.find((r) => r.id === upload.requestId)?.title;
@@ -147,29 +146,28 @@ const registry = {
       <div className="fg-next-item fg-next-file">
         <div>
           {title && <strong>{title}</strong>}
-          {upload.receipt ? (
+          {upload.error ? (
+            <p role="alert">{upload.error}</p>
+          ) : upload.receipt ? (
             <p role="status">Submitted · {upload.receipt}</p>
+          ) : upload.selected ? (
+            <>
+              <p role="status">{upload.selected}</p>
+              <Command
+                label="Remove file"
+                run={() => upload.select()}
+                disabled={busy}
+              />
+            </>
           ) : (
             <FastgenticFileUpload
-              key={generation}
               spec={config.control}
               disabled={busy}
               onSelect={(file) => upload.select(file ?? undefined)}
             />
           )}
-          {upload.selected && (
-            <Command
-              label="Remove file"
-              run={() => {
-                upload.select();
-                reset((n) => n + 1);
-              }}
-              disabled={busy}
-            />
-          )}
-          {upload.error && <p role="alert">{upload.error}</p>}
         </div>
-        {!upload.receipt && (
+        {!upload.receipt && !upload.error && (
           <Command
             label={config.submit}
             run={upload.submit}

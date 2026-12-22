@@ -7,7 +7,7 @@ What happens after you click **Approve**? Try sending an invoice to the payment 
 | Launch a website with the installed CLI | [Five published demos and their commands](../../README.md#try-a-demo) |
 | Review invoices and onboard customers from a source checkout | [Build a practice desk](../prototypes/pc15/durable.md#reproduce-the-local-exercise) |
 | Claim a shared task with two people | [Prepare the team inbox](../prototypes/pc15/team.md#try-it) |
-| Exercise the five-party handoff | [Set up the signed test environment](../../examples/house-buying/signing/delivery/README.md#local-qualification) |
+| Exercise the five-party handoff | [Set up the signed test environment](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) |
 
 ## Invoice and onboarding desk
 
@@ -29,7 +29,7 @@ target/release/fastgentic demo run target/durable --local-webchat target/web-dur
 
 ## One property, five people
 
-The screens below come from a local synthetic sale using the shared webchat and signed Fastgentic applications. The [published house-buying website](../../README.md#buy-or-sell-a-home) has a different interface. The illustrated sale requires prepared assignments, a signed receiver and the matching sample files. Keep real documents out of the exercise.
+The screens below come from a local synthetic sale using the shared webchat and signed Fastgentic applications. The [published house-buying website](../../README.md#buy-or-sell-a-home) has a different interface. Use the [extended portfolio fixture](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) with a signed receiver and the generated sample files. The default 30-sale test seed omits these requests and earlier revisions. Keep real documents out of the exercise.
 
 Start with [18 Willow Avenue](screens/buyer.png). Both customers see their own case. The two conveyancers and the estate agent choose an assigned sale in **My matters**. Try an earlier revision in **Case documents** and compare what each person can see.
 
@@ -56,6 +56,16 @@ Return to the buyer’s conveyancer tab. **Refresh case** retrieves the next ste
 Repeat the signature checks for the PMD. After the receiver acknowledges both files, the firms can answer and approve the evidence enquiry. Each customer authorises exchange. The buyer’s conveyancer records exchange, verifies simulated funds and completes the sale. The agent can then release the keys. Finish by recording simulated registration.
 
 [![Case at simulated registration](screens/registered.png)](screens/registered.png)
+
+## Give a digital worker one check
+
+Open the [digital practice workspace](../prototypes/pc17/qualification.md) and select **18 Willow Avenue**. Choose **Run checks**. The local worker compares the title references. The signed flow checks funding and waits for the buyer to agree or defer. Next, try **6 Mill Lane** to see what happens when proof of a gift is missing.
+
+| Authorise the check | Decide after the result |
+| --- | --- |
+| [![Buyer instruction before a digital check](screens/digital-before.png)](screens/digital-before.png) | [![Exchange consent remains with the buyer after the worker reports](screens/digital-after.png)](screens/digital-after.png) |
+
+This separate exercise uses four synthetic files and one practice identity. Willow Avenue has a different price here. It demonstrates local inference and human consent. Independent digital firms operating on the five-person sale are still in development.
 
 ## Sign in to a prepared local workspace
 
