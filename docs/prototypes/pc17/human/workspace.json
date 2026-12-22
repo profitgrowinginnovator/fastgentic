@@ -1,0 +1,121 @@
+{
+  "name": "Home moves",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "sale",
+        "capability": "willow",
+        "inputOutput": "willow",
+        "label": "Maya & Leo",
+        "rowId": "willow",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Title review",
+          "tone": "success"
+        },
+        "stages": {
+          "willow_0_yes": {
+            "title": "Title review",
+            "detail": "Buyer’s conveyancer · Compare AV 18420 on the contract and register. Check the driveway agreement in the search pack."
+          },
+          "willow_1_yes": {
+            "title": "Funding review",
+            "detail": "Buyer’s conveyancer · Reconcile the £388,000 mortgage offer and £97,000 savings against the agreed price of £485,000."
+          },
+          "willow_2_yes": {
+            "title": "Exchange consent",
+            "detail": "Buyer · The firms agree on 15 January. Review the £485,000 terms before giving your instruction."
+          },
+          "willow_3_yes": {
+            "title": "Completion",
+            "detail": "Seller’s conveyancer · Both instructions are on file in this scenario. Check the simulated £485,000 receipt before releasing keys."
+          }
+        }
+      },
+      {
+        "application": "sale",
+        "capability": "mill",
+        "inputOutput": "mill",
+        "label": "Aisha Khan",
+        "rowId": "mill",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Gift evidence",
+          "tone": "warning"
+        },
+        "stages": {
+          "mill_0_yes": {
+            "title": "Gift evidence",
+            "detail": "Buyer’s conveyancer · Compare the verified funds with the price. Request a declaration from the buyer or refer the case."
+          }
+        }
+      },
+      {
+        "application": "sale",
+        "capability": "orchard",
+        "inputOutput": "orchard",
+        "label": "Jacob Ellis",
+        "rowId": "orchard",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Title discrepancy",
+          "tone": "danger"
+        },
+        "stages": {
+          "orchard_0_yes": {
+            "title": "Title discrepancy",
+            "detail": "Buyer’s conveyancer · Check the plan references. Return the draft to the seller’s firm or refer for independent review."
+          }
+        }
+      },
+      {
+        "application": "sale",
+        "capability": "quay",
+        "inputOutput": "quay",
+        "label": "Owen Price",
+        "rowId": "quay",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Date conflict",
+          "tone": "neutral"
+        },
+        "stages": {
+          "quay_0_yes": {
+            "title": "Date conflict",
+            "detail": "Estate agent · The buyer asked for 12 February. The seller can move on 19 February. Send the later date for consideration."
+          },
+          "quay_1_yes": {
+            "title": "Buyer decision",
+            "detail": "Buyer · Confirm 19 February works before the firms prepare the revised draft."
+          }
+        }
+      }
+    ],
+    "recordPageSize": 4,
+    "composer": false
+  }
+}

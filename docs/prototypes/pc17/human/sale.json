@@ -1,0 +1,1263 @@
+{
+  "schema_version": "1.0",
+  "application_id": "sale",
+  "version": "1.0.0",
+  "exports": {
+    "willow": {},
+    "mill": {},
+    "orchard": {},
+    "quay": {}
+  },
+  "capabilities": {
+    "willow": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "HUMAN",
+            "yes": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "In progress"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Invalid"
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "willow_0",
+            "choices": [
+              "willow_0_yes",
+              "willow_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "willow_0_yes",
+            "yes": [],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Driveway enquiry sent to seller’s firm"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "willow_1",
+            "choices": [
+              "willow_1_yes",
+              "willow_1_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "willow_1_yes",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Funding query sent to buyer"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "willow_2",
+            "choices": [
+              "willow_2_yes",
+              "willow_2_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "willow_2_yes",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Exchange deferred by buyer"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "willow_3",
+            "choices": [
+              "willow_3_yes",
+              "willow_3_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "willow_3_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Keys released · receipt WA-18420"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Keys held for a receipt check"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "mill": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "HUMAN",
+            "yes": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "In progress"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Invalid"
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "mill_0",
+            "choices": [
+              "mill_0_yes",
+              "mill_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "mill_0_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Awaiting gift declaration · exchange blocked"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Referred to buyer’s firm"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "orchard": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "HUMAN",
+            "yes": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "In progress"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Invalid"
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "orchard_0",
+            "choices": [
+              "orchard_0_yes",
+              "orchard_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "orchard_0_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Corrected plan requested · exchange blocked"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Independent title review · on hold"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    },
+    "quay": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "HUMAN",
+            "yes": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "In progress"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Invalid"
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "quay_0",
+            "choices": [
+              "quay_0_yes",
+              "quay_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "quay_0_yes",
+            "yes": [],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Awaiting another date from seller"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "quay_1",
+            "choices": [
+              "quay_1_yes",
+              "quay_1_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "quay_1_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "19 Feb agreed · revised draft requested"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Date declined · agent to follow up"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result"
+        }
+      }
+    }
+  },
+  "actions": {
+    "willow_0_yes": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Clear title",
+        "subscription": "willow_0",
+        "payload": {
+          "choice": "willow_0_yes"
+        }
+      }
+    },
+    "willow_0_no": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Raise enquiry",
+        "subscription": "willow_0",
+        "payload": {
+          "choice": "willow_0_no"
+        }
+      }
+    },
+    "willow_1_yes": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Confirm funds",
+        "subscription": "willow_1",
+        "payload": {
+          "choice": "willow_1_yes"
+        }
+      }
+    },
+    "willow_1_no": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Query funds",
+        "subscription": "willow_1",
+        "payload": {
+          "choice": "willow_1_no"
+        }
+      }
+    },
+    "willow_2_yes": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Agree to exchange",
+        "subscription": "willow_2",
+        "payload": {
+          "choice": "willow_2_yes"
+        }
+      }
+    },
+    "willow_2_no": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Defer exchange",
+        "subscription": "willow_2",
+        "payload": {
+          "choice": "willow_2_no"
+        }
+      }
+    },
+    "willow_3_yes": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Release keys",
+        "subscription": "willow_3",
+        "payload": {
+          "choice": "willow_3_yes"
+        }
+      }
+    },
+    "willow_3_no": {
+      "capability": "willow",
+      "execution_event": {
+        "label": "Hold keys",
+        "subscription": "willow_3",
+        "payload": {
+          "choice": "willow_3_no"
+        }
+      }
+    },
+    "mill_0_yes": {
+      "capability": "mill",
+      "execution_event": {
+        "label": "Request proof",
+        "subscription": "mill_0",
+        "payload": {
+          "choice": "mill_0_yes"
+        }
+      }
+    },
+    "mill_0_no": {
+      "capability": "mill",
+      "execution_event": {
+        "label": "Refer privately",
+        "subscription": "mill_0",
+        "payload": {
+          "choice": "mill_0_no"
+        }
+      }
+    },
+    "orchard_0_yes": {
+      "capability": "orchard",
+      "execution_event": {
+        "label": "Return draft",
+        "subscription": "orchard_0",
+        "payload": {
+          "choice": "orchard_0_yes"
+        }
+      }
+    },
+    "orchard_0_no": {
+      "capability": "orchard",
+      "execution_event": {
+        "label": "Refer title",
+        "subscription": "orchard_0",
+        "payload": {
+          "choice": "orchard_0_no"
+        }
+      }
+    },
+    "quay_0_yes": {
+      "capability": "quay",
+      "execution_event": {
+        "label": "Propose 19 Feb",
+        "subscription": "quay_0",
+        "payload": {
+          "choice": "quay_0_yes"
+        }
+      }
+    },
+    "quay_0_no": {
+      "capability": "quay",
+      "execution_event": {
+        "label": "Keep 12 Feb",
+        "subscription": "quay_0",
+        "payload": {
+          "choice": "quay_0_no"
+        }
+      }
+    },
+    "quay_1_yes": {
+      "capability": "quay",
+      "execution_event": {
+        "label": "Accept 19 Feb",
+        "subscription": "quay_1",
+        "payload": {
+          "choice": "quay_1_yes"
+        }
+      }
+    },
+    "quay_1_no": {
+      "capability": "quay",
+      "execution_event": {
+        "label": "Decline date",
+        "subscription": "quay_1",
+        "payload": {
+          "choice": "quay_1_no"
+        }
+      }
+    }
+  },
+  "ui": {
+    "willow": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Maya & Leo",
+              "description": "18 Willow Avenue · Bath · Freehold · Human conveyancing"
+            },
+            "children": [
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Agreed price",
+              "value": "£485,000"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Offer and evidence",
+              "rows": [
+                {
+                  "label": "Property",
+                  "value": "18 Willow Avenue"
+                },
+                {
+                  "label": "Mortgage offer",
+                  "value": "£388,000"
+                },
+                {
+                  "label": "Verified savings",
+                  "value": "£97,000"
+                },
+                {
+                  "label": "Draft title",
+                  "value": "AV 18420"
+                },
+                {
+                  "label": "Register",
+                  "value": "AV 18420"
+                },
+                {
+                  "label": "Initial target",
+                  "value": "15 Jan 2027"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Anita Shah accepted the offer on 18 December. The search pack includes the shared driveway agreement. Both parties proposed 15 January for completion."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "willow_0_yes",
+              "willow_0_no",
+              "willow_1_yes",
+              "willow_1_no",
+              "willow_2_yes",
+              "willow_2_no",
+              "willow_3_yes",
+              "willow_3_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Case record",
+              "rows": [
+                {
+                  "label": "Outcome",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "willow_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "willow_0_yes"
+              }
+            }
+          },
+          "willow_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "willow_0_no"
+              }
+            }
+          },
+          "willow_1_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_1_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "willow_1_yes"
+              }
+            }
+          },
+          "willow_1_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_1_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "willow_1_no"
+              }
+            }
+          },
+          "willow_2_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_2_yes",
+              "emphasis": "primary",
+              "confirmation": "I agree to the price and completion date in this rehearsal"
+            },
+            "on": {
+              "press": {
+                "action": "willow_2_yes"
+              }
+            }
+          },
+          "willow_2_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_2_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "willow_2_no"
+              }
+            }
+          },
+          "willow_3_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_3_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the simulated completion receipt"
+            },
+            "on": {
+              "press": {
+                "action": "willow_3_yes"
+              }
+            }
+          },
+          "willow_3_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "willow_3_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "willow_3_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "mill": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Aisha Khan",
+              "description": "6 Mill Lane · York · Freehold · Human conveyancing"
+            },
+            "children": [
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Agreed price",
+              "value": "£320,000"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Offer and evidence",
+              "rows": [
+                {
+                  "label": "Property",
+                  "value": "6 Mill Lane"
+                },
+                {
+                  "label": "Mortgage offer",
+                  "value": "£256,000"
+                },
+                {
+                  "label": "Verified savings",
+                  "value": "£44,000"
+                },
+                {
+                  "label": "Draft title",
+                  "value": "YK 50291"
+                },
+                {
+                  "label": "Register",
+                  "value": "YK 50291"
+                },
+                {
+                  "label": "Initial target",
+                  "value": "22 Jan 2027"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "A £20,000 family gift would close the gap. The declaration is missing. Do not share the donor’s details with the seller."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "mill_0_yes",
+              "mill_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Case record",
+              "rows": [
+                {
+                  "label": "Outcome",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "mill_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "mill_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "mill_0_yes"
+              }
+            }
+          },
+          "mill_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "mill_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "mill_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "orchard": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Jacob Ellis",
+              "description": "12 Orchard Mews · Leeds · Leasehold · Human conveyancing"
+            },
+            "children": [
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Agreed price",
+              "value": "£267,500"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Offer and evidence",
+              "rows": [
+                {
+                  "label": "Property",
+                  "value": "12 Orchard Mews"
+                },
+                {
+                  "label": "Mortgage offer",
+                  "value": "£214,000"
+                },
+                {
+                  "label": "Verified savings",
+                  "value": "£53,500"
+                },
+                {
+                  "label": "Draft title",
+                  "value": "WY 78261"
+                },
+                {
+                  "label": "Register",
+                  "value": "WY 78216"
+                },
+                {
+                  "label": "Initial target",
+                  "value": "29 Jan 2027"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The seller’s draft includes parking bay 6. The register refers to bay 9. Keep the purchase on hold until the correct plan arrives."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "orchard_0_yes",
+              "orchard_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Case record",
+              "rows": [
+                {
+                  "label": "Outcome",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "orchard_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "orchard_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "orchard_0_yes"
+              }
+            }
+          },
+          "orchard_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "orchard_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "orchard_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "quay": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Owen Price",
+              "description": "3 Harbour View · Bristol · Freehold · Human conveyancing"
+            },
+            "children": [
+              "amount",
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "amount": {
+            "type": "KPI",
+            "props": {
+              "label": "Agreed price",
+              "value": "£560,000"
+            }
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Offer and evidence",
+              "rows": [
+                {
+                  "label": "Property",
+                  "value": "3 Harbour View"
+                },
+                {
+                  "label": "Mortgage offer",
+                  "value": "£420,000"
+                },
+                {
+                  "label": "Verified savings",
+                  "value": "£140,000"
+                },
+                {
+                  "label": "Draft title",
+                  "value": "BL 62911"
+                },
+                {
+                  "label": "Register",
+                  "value": "BL 62911"
+                },
+                {
+                  "label": "Initial target",
+                  "value": "12 Feb 2027"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The seller is moving into a new build and needs another week. The buyer’s mortgage offer runs until 28 February."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "quay_0_yes",
+              "quay_0_no",
+              "quay_1_yes",
+              "quay_1_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Case record",
+              "rows": [
+                {
+                  "label": "Outcome",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "quay_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "quay_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "quay_0_yes"
+              }
+            }
+          },
+          "quay_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "quay_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "quay_0_no"
+              }
+            }
+          },
+          "quay_1_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "quay_1_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "quay_1_yes"
+              }
+            }
+          },
+          "quay_1_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "quay_1_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "quay_1_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    }
+  }
+}

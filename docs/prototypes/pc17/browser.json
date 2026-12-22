@@ -1,0 +1,114 @@
+[
+  {
+    "mode": "human",
+    "case": "willow",
+    "path": "continue",
+    "expected": "Keys released · receipt WA-18420",
+    "ms": 5258
+  },
+  {
+    "mode": "human",
+    "case": "willow",
+    "path": "stop",
+    "expected": "Driveway enquiry sent to seller’s firm",
+    "ms": 3124
+  },
+  {
+    "mode": "human",
+    "case": "mill",
+    "path": "continue",
+    "expected": "Awaiting gift declaration · exchange blocked",
+    "ms": 1849
+  },
+  {
+    "mode": "human",
+    "case": "mill",
+    "path": "stop",
+    "expected": "Referred to buyer’s firm",
+    "ms": 1301
+  },
+  {
+    "mode": "human",
+    "case": "orchard",
+    "path": "continue",
+    "expected": "Corrected plan requested · exchange blocked",
+    "ms": 1548
+  },
+  {
+    "mode": "human",
+    "case": "orchard",
+    "path": "stop",
+    "expected": "Independent title review · on hold",
+    "ms": 1531
+  },
+  {
+    "mode": "human",
+    "case": "quay",
+    "path": "continue",
+    "expected": "19 Feb agreed · revised draft requested",
+    "ms": 2961
+  },
+  {
+    "mode": "human",
+    "case": "quay",
+    "path": "stop",
+    "expected": "Awaiting another date from seller",
+    "ms": 1839
+  },
+  {
+    "mode": "digital",
+    "case": "willow",
+    "path": "continue",
+    "expected": "Keys released · receipt WA-18420",
+    "ms": 2956
+  },
+  {
+    "mode": "digital",
+    "case": "willow",
+    "path": "stop",
+    "expected": "Consent withheld · no review",
+    "ms": 1543
+  },
+  {
+    "mode": "digital",
+    "case": "mill",
+    "path": "continue",
+    "expected": "Awaiting gift declaration · exchange blocked",
+    "ms": 2913
+  },
+  {
+    "mode": "digital",
+    "case": "mill",
+    "path": "stop",
+    "expected": "Consent withheld · funds unchecked",
+    "ms": 1312
+  },
+  {
+    "mode": "digital",
+    "case": "orchard",
+    "path": "continue",
+    "expected": "Corrected plan requested · exchange blocked",
+    "ms": 4029
+  },
+  {
+    "mode": "digital",
+    "case": "orchard",
+    "path": "stop",
+    "expected": "Consent withheld · title unchecked",
+    "ms": 5646
+  },
+  {
+    "mode": "digital",
+    "case": "quay",
+    "path": "continue",
+    "expected": "19 Feb agreed · revised draft requested",
+    "ms": 4560
+  },
+  {
+    "mode": "digital",
+    "case": "quay",
+    "path": "stop",
+    "expected": "Awaiting another date from seller",
+    "ms": 2075
+  }
+]

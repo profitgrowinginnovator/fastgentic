@@ -59,6 +59,48 @@ and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
 
 Preserve qualified home-sale semantics while eliminating remaining domain-specific runtime and prepared profiles.
 
+## Two ways to run the same purchase · 22 December 2026
+
+The owner requested two working design prototypes before product implementation.
+Review both in the shared Fastgentic webchat on desktop and mobile. Record
+design approval separately from final acceptance. The [prototype guide](../../docs/prototypes/pc17/README.md)
+tracks what runs today. The dependency gates above still apply.
+
+### Shared experience
+
+Start with the property, agreed price, funding breakdown, next decision and
+who owns it. Open the property from the table, inspect evidence, act there
+or in the row and see the next authorised step immediately. Show holds with
+a reason and a route back to work. Follow a purchase from offer and
+counteroffer through enquiries, funding, exchange, completion, keys and
+registration. Include withdrawal, conflicting dates, a missing gift
+declaration and a title discrepancy. Keep the private source of funds
+inside the buyer firm. Give the seller only the permitted readiness signal.
+
+Use the same case schema, evidence, gates, outcomes and webchat bundle.
+Select a signed JSON operating policy at instruction and pin it to the case.
+Keep in-flight executions on their release through upgrades and rollback.
+No custom client, server, route, relay, SQL or app-specific runtime switch.
+
+| Work | Human-led purchase | Digital-worker purchase |
+| --- | --- | --- |
+| Instruction and terms | Buyer, seller and estate agent agree the offer | Same people control terms, consent and withdrawal |
+| Review and enquiries | Separate buyer and seller conveyancers claim checks and return evidence | Separate firm-scoped digital workers retrieve cited originals, compare facts, raise enquiries and hand off through durable flows |
+| Funding and exceptions | Buyer firm checks funds and requests missing proof | Rules reconcile amounts. Workers propose follow-up. Missing, contradictory or untrusted evidence stops progression for authorised review |
+| Exchange and completion | Firms coordinate dates, independent attestations and signed instructions | Flows coordinate eligible tasks and verify receipts. Retain party signatures, independent approvals and reserved human decisions in both versions |
+
+### Capability checks before implementation
+
+- Prove server-backed queues, renewed tasks after evidence changes and a
+  current per-case timeline across roles, reload, restart and reassignment.
+- Prove scoped Rig worker invocation from signed flows with bounded reads,
+  explicit tools, versioned citations and traceable recommendations. Route
+  timeouts, conflicting answers and low confidence to a named human queue.
+  No model may authorise exchange, sign, attest or move funds.
+- Verify native document review and cross-firm delivery against the same
+  pinned evidence. Add missing primitives once in the generic platform
+  after review and prove them with a second unrelated application.
+
 ## Inspect and reuse first
 
 examples/house-buying, RD-14, existing signed P3 records, settlement, review/signatures, receiver supervisor, five-role integrated rehearsal; funding/knowledge remaining gaps.
@@ -71,6 +113,8 @@ examples/house-buying, RD-14, existing signed P3 records, settlement, review/sig
 - Maintain old/new digest behavior, actor separation, idempotent effects, cross-org correlation and document/version pinning; add robust failure/recovery scenarios.
 
 ## Acceptance criteria (all applicable mandatory)
+
+- [ ] Replay the same cases in both modes on one unchanged frontend digest. Compare decisions, blocked actions, recovery and receipts. Record actual actor, tool and inference evidence for digital work and independent human authority for protected actions. Verify desktop and mobile, light and dark, accessibility, visual regression and final owner review.
 
 - [ ] Prove shared work from installed five-role clients with simultaneous claims, interrupted review, stale originals, countersigning and cross-firm attestations for DOCX and PMD. Verify old signed approvals through restart and rollback before retiring the superseded engine branches and screens. A text projection alone is insufficient.
 

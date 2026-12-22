@@ -1,0 +1,111 @@
+# PC-17 · Human and digital conveyancing review
+
+22 December 2026 · Prototype only · Base `85d560e` on the PC-15 design branch
+
+The owner requested a paired webchat prototype and a brief update. The
+[design guide](../prototypes/pc17/README.md) explains the journeys. No
+design approval, product acceptance, deployment, publication or retirement
+is recorded. Further implementation awaits owner review of the two designs.
+
+## Closeout assessment of the preceding work
+
+| Work | Verified scope | Why formal acceptance remains open |
+| --- | --- | --- |
+| PC-13 · `b83f070` | Local checks, independent review and [six platform installer jobs](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51021574723) for 0.5.1 qualification | Owner kept live qualification blocked. An authorised operator must still install, roll out policy, exercise revocation and roll back with a real external store and workload identity. |
+| PC-14 · `84831f9` | Reviewed local sample across five projects. Warm CLI p95 86.28 ms passed. Cached edit p95 5.342 s exceeded 5 s. | Meet the edit goal, compare equivalent browser and container workloads, verify longer retention and rerun against accepted PC-13. |
+| PC-15 · `85d560e` | Reviewed shared webchat, local invitation and signed invoice and onboarding transitions. | Verify server-backed queues and paging, durable handoffs, application and embedded-client migration, recovery, rollback and final review against accepted dependencies. |
+
+This closes the review of the available evidence. It leaves each active
+brief in place. There is no PC-16 dependency. The new preview does not
+change acceptance of any predecessor.
+
+## What ran
+
+Two isolated SDK profiles served exactly the same JavaScript and CSS.
+The only application inputs are the seven JSON files in the two prototype
+directories. Both use the same generic records flow, execution store,
+presentation catalogue and SDK gateway. Digital cases also call the signed
+`fastgentic.worker@1` capability through a WASI P3 model adapter and the
+local Rig process. A successful worker turn has a 12-token output ceiling,
+no tools and no permission to sign, transfer or change a record. Each
+question is fixed in the synthetic flow. The text is compared internally
+and never bound to the display. No inference was claimed for human cases.
+
+See the [reproduction instructions](../prototypes/pc17/qualification.md)
+for commands, isolated development grants, manual walkthroughs and checks.
+Local tooling used Fastgentic 0.5.1, Node 24.18.0, Playwright 1.61.0,
+Chromium 159.0.8154.6, axe-core 4.11.0 and Ollama with Gemma 3.
+The profile uses the locally installed model tag. Pin the model digest,
+provider and inference settings before relying on reproducible evaluations.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Shared app.js | `d5481363a6ba1fbee86ad5b538f3a5b46035a5d015972b4c2c5779dc77609356` |
+| Shared app.css | `6f6c0d031822c105b6c3740527f480831184122cabcb25846af442f09feee377` |
+| Human review | `426aa4a308f936857e06db5d469992109377bd65329543520126636eec49f1a2` |
+| Human sale | `735fe59dc2da77c77cd74a266dbc28a8dfe2d5fedaa28b18d54b371d6e5085b6` |
+| Digital review | `25dba09a4f40fa509252c820b01710e77c45c5eddf46e2ebe9e7cdf375a027f1` |
+| Digital sale | `7aa0d03a77b247e21d979b796eef6eb7a136881f89cbd579b02c6973e4c9f24c` |
+| Worker | `9a4c32b67d6c0c24a20910ef911f6d2fae51611a01b3e6788ac227f64cf0149f` |
+| Model adapter | `99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336` |
+| History store | `82137d6e97e774198fc1b61eed883cb38bbe0513a7ee7a794c95178847bfa314` |
+
+## Rebuild and checks
+
+Rebuilding with fresh development keys and profiles reproduced all seven
+WASM binaries and both sets of index.html, app.js and app.css byte for byte.
+The signed release envelopes and local credentials are per installation.
+The [browser evidence](../prototypes/pc17/browser.json) and
+[visual evidence](../prototypes/pc17/visual.json) contain no invitations.
+
+- `cargo fmt --all --check` passed.
+- `cargo clippy --locked --offline -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings` passed in 6m 06s.
+- `cd sdk && npm ci --offline --no-audit --no-fund && npm test` passed
+  all 77 tests.
+- `CARGO_NET_OFFLINE=true python3 scripts/check-native-boundary.py`
+  passed the native allowlists and WIT checks.
+- `python3 scripts/audit-source.py` found no secrets with Gitleaks 8.30.1
+  on the initial source set. The final review files are checked separately.
+
+## Browser findings and corrections
+
+- All 16 browser paths passed. Each file exercised the first secondary
+  action and the full primary sequence in both modes. Each test reopened
+  the record, checked the outcome, checked that the first action was gone
+  and returned to the list. The action and navigation portion took 1.301
+  to 5.646 seconds per path. These are functional checks, not benchmarks.
+- 56 same-state screenshot pairs matched at 1440, 390 and 320 pixels
+  in light and dark. No horizontal overflow or automated WCAG 2.0/2.1
+  A/AA violations were detected in those states. The bundle also contains
+  eight outcome views. Pixel stability is not a historical baseline.
+- Early flow definitions failed sandbox lowering. Initialising both sides
+  and reducing the decision tree let the signed definitions compile.
+  The first model generated an invented financial claim during a private
+  test. That version was stopped. A bounded check then caught unexpected
+  text and returned a manual review outcome. The smaller model was
+  inconsistent. The final Gemma questions returned the expected labels
+  in twelve direct checks and the signed browser flows. Exact text matching
+  is intentionally conservative. A changed line ending can cause a referral.
+- The first consent test expected a disabled button. The shared webchat
+  uses required HTML validation. The corrected test submitted the unchecked
+  form, verified the missing value and then exercised the checked action.
+
+## Remaining work and rollback
+
+The two designs change by JSON alone and reuse PC-15 components. The
+gateway discovers the signed exports. A private development registry and
+explicit model grants are still needed. The mode is selected by profile.
+This is a single-actor rehearsal from offer acceptance, with signed facts
+and simulated receipts. It lacks the five-role purchase, independent
+firm workers, cited DOCX and PMD review, exchange authority, registration,
+durable queues, revocation, replay, failure recovery, performance and
+migration proof. A referral ends the exercise. There is no staffed queue.
+The global completion label describes the request, which can be confusing
+on a held file. Verify a clearer distinction in shared webchat with PC-15.
+
+Add typed worker outcomes, grounding, timeout handling and a durable manual
+review continuation before production use. Prove them on another app.
+No old code or data was removed. Stop the local listeners and adapter to
+withdraw the previews. The previous profiles and signed releases remain
+independent. No dependency gate is unlocked. Human design review,
+independent exact-revision review and full qualification remain open.
