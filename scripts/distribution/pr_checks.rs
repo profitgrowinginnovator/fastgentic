@@ -8,6 +8,20 @@ pub fn changed(base: &str) -> Option<String> {
     if !matches!(base.len(), 40 | 64) || !base.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
+    // A 40-hex prefix can resolve uniquely in a SHA-256 repository.
+    // Require the canonical commit ID, never an abbreviation or tag.
+    let canonical = capture(
+        Command::new("git").args([
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("{base}^{{commit}}"),
+        ]),
+        128,
+    )?;
+    if !canonical.trim_end().eq_ignore_ascii_case(base) {
+        return None;
+    }
     if !Command::new("git")
         .args(["merge-base", "--is-ancestor", base, "HEAD"])
         .status()

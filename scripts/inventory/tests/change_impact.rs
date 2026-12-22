@@ -5,7 +5,7 @@ use std::{fs, path::PathBuf, process::Command, time::SystemTime};
 struct Repo(PathBuf);
 
 impl Repo {
-    fn new() -> Self {
+    fn new(format: &str) -> Self {
         let nonce = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap()
@@ -13,7 +13,7 @@ impl Repo {
         let path = std::env::temp_dir().join(format!("ci-impact-{}-{nonce}", std::process::id()));
         fs::create_dir(&path).unwrap();
         let repo = Self(path);
-        repo.git(&["init", "--quiet"]);
+        repo.git(&["init", "--quiet", &format!("--object-format={format}")]);
         repo.write("Cargo.toml", "[package]\nname='fastgentic'\nversion='0.1.0'\nedition='2024'\n[workspace]\nmembers=['crates/ingress']\n");
         repo.write("src/main.rs", "fn main() {}");
         repo.write(
@@ -75,7 +75,7 @@ impl Drop for Repo {
 
 #[test]
 fn committed_diff_preserves_deleted_owner_and_fails_broad_on_uncertainty() {
-    let repo = Repo::new();
+    let repo = Repo::new("sha1");
     let initial = repo.commit();
     repo.write("docs/readme.md", "notes");
     assert_eq!(repo.report(&initial)["full"], true); // Untracked local change.
@@ -97,4 +97,17 @@ fn committed_diff_preserves_deleted_owner_and_fails_broad_on_uncertainty() {
     let broken = repo.report(&after);
     assert_eq!(broken["full"], true);
     assert_eq!(broken["skip"], serde_json::json!([]));
+}
+
+#[test]
+fn sha256_repository_rejects_resolvable_forty_digit_prefix() {
+    let repo = Repo::new("sha256");
+    let base = repo.commit();
+    repo.write("docs/readme.md", "notes");
+    repo.commit();
+    assert_eq!(base.len(), 64);
+    assert_eq!(repo.report(&base)["full"], false);
+    let short = &base[..40];
+    assert_eq!(repo.git(&["rev-parse", "--verify", short]), base);
+    assert_eq!(repo.report(short)["full"], true);
 }

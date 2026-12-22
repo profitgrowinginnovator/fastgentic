@@ -70,10 +70,18 @@ engine pins remain independent of the PR proposal.
 | docs/operations/notes.md | No additional family for this synthetic documentation case |
 | sdk/gallery/gallery.css | Frontend, SDK and mobile |
 | crates/ingress/src/cloud_job.rs | Rust leaf, ingress, installers and deployment |
-| sdk/packages/client/src/index.ts | SDK and frontend, mobile, demos, installer consumers and Rust |
+| sdk/packages/client/src/index.ts | SDK, frontend, mobile, demos, Rust, WASM, deployment and installer consumers |
 | components/router/src/lib.rs | WASM, Rust, signed consumer demos, models, installers, deployment, SDK, mobile and frontend |
-| examples/travel/application.json | Demo and model journeys, WASM, clients, Rust, installer and deployment checks |
+| examples/travel/application.json | All families including the compiler, CLI and isolated provider cases |
 | deployment/profiles.json | All families |
+
+The local infrastructure component [embeds the shared stylesheet](../../components/infrastructure/local/src/mcp/mod.rs).
+SDK packaging also supplies CLI starters. Non-gallery SDK inputs therefore
+include the local component, distribution and CLI along with their reverse
+dependencies. Example files serve both as application inputs and as
+compile-time fixtures for the compiler, CLI, AI component and separately
+locked providers. Until those edges can be accounted for across workspaces,
+an example edit requests all families.
 
 ## Promotion gate
 
