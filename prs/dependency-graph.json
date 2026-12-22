@@ -184,7 +184,10 @@
     {
       "id": "PC-13",
       "title": "Clean install, compile, sign, deploy and edit",
-      "brief": "PRs/PC-13-lifecycle.md",
+      "brief": "done/PC-13-lifecycle.md",
+      "status": "accepted",
+      "reviewed_head": "b83f0707e7d5859c1a28100c342c883b119d8bc58b59674014ea60661178de2a",
+      "accepted_on": "2026-12-22",
       "depends_on": [
         "PC-12",
         "PC-03",

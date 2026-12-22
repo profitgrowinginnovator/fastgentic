@@ -23,6 +23,25 @@ Full PC-00 inventory and migration matrix, existing RD-15/16 and new gates, depe
 
 ## Acceptance criteria (all applicable mandatory)
 
+### Mandatory private deployment exercise
+
+- [ ] Before production, the deployment operator must complete the
+  [exercise transferred from PC-13](../../docs/evidence/PR-PC-13.md#local-and-installer-acceptance)
+  on an approved private environment. Use the candidate installer, external
+  durable storage, workload identity and an operator-owned signed policy
+  selection outside the release. Record the exact artifacts and identities
+  by reference only. Demonstrate an allowed request and a durable wait.
+- [ ] Follow the [rollout procedure](../../docs/operations/authorization.md).
+  Drain all old replicas, promote the new signed policy, verify health and
+  demonstrate revocation on every serving replica. Refuse stale policy and
+  conflicting writers. Interrupt rollout, recover and resume the pinned wait.
+- [ ] Roll back application code without discarding intervening transactions,
+  duplicating effects or restoring revoked access. Preserve the selection
+  through backup recovery. Record redacted evidence and independent review.
+  Missing environment, local-only simulations or a dry run keep production blocked.
+
+### Integrated cutover checks
+
 - [ ] Every inventory row marked migrated or justified isolated fixture, with actual command/qualification, owner-reviewed deletion or retention rationale; no unresolved legacy runtime dependency in active deploy/CI. CI scans fail on resurrected forbidden entrypoints; clean cargo/build/test/package, relevant SDK tests and signed P3 verification.
 - [ ] From fresh machine, execute all applicable examples via common CLI; generic CPQ exact golden outcomes in four industries; home buying integrated multi-role, event-driven network/travel, genuine agent evals and human approval. Verify same host/frontend artifact digests across examples and compatible CPQ dataset digest.
 - [ ] Unchanged host/renderer after JSON-only changes across records, flows, agent, human, RAG, event, policy and UI; old/new pinned executions, recovery and migration proven with audit. No hand-edited DB/prepared profile. Security and mandatory deterministic gates 100% pass; report actual failed/skipped/live gates and don't declare completion while required gate open.

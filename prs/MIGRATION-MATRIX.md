@@ -158,4 +158,8 @@ Watch validation can share the resident engine and its bounded index of
 verified code. The independent registry, signature checks and standalone
 activation remain necessary. No released artifact or migration path is
 removed. [Measurements and qualification limits](../docs/evidence/PR-PC-14.md)
-remain provisional pending PC-13 acceptance and a rerun on the accepted base.
+remain provisional pending a rerun on the accepted PC-13 base.
+
+## Installer lifecycle handoff
+
+[PC-13](done/PC-13-lifecycle.md) owns the verified local and installer lifecycle. [PC-20](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise) owns live operator verification before production. Retain previous releases and operator policy state through recovery.

@@ -651,3 +651,23 @@ FASTGENTIC_TEST_INSTALLER="$asset" cargo test --locked --offline -p fastgentic-d
 
 Review and final installer evidence still need the corrected revision.
 The operator-owned cloud qualification remains open.
+
+## Local and installer acceptance
+
+On 22 December 2026 the owner transferred the live operator exercise to
+[PC-20](../../prs/PRs/PC-20-cutover.md#mandatory-private-deployment-exercise).
+It remains mandatory before production. The local and installer lifecycle
+was independently reviewed at `b83f0707e7d5859c1a28100c342c883b119d8bc58b59674014ea60661178de2a`.
+The read-only reviewer rechecked the [final qualification record](pc13/installer-qualification.md)
+including the six installer builds, engine receipts, signed recovery tests,
+and matching local and hosted packaging. The GitHub revision association
+and five unavailable installer archive hashes rely on the recorded run.
+The hosted installer exercised recovery with in-flight work after upgrade,
+forced termination and rollback. This satisfies the revised engineering
+dependency for PC-14. The accepted artifact is the 0.5.1 candidate. No
+publication, deployment or merge is implied.
+
+The operator exercise has never run. Local policy selection tests establish
+startup enforcement only. Browser-driven decisions and live inference across
+all edits remain part of integrated application and cutover verification.
+Historical pending statements above describe the state before this decision.

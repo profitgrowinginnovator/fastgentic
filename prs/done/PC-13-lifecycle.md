@@ -2,7 +2,7 @@
 
 **Depends on:** PC-12, PC-03, PC-04, PC-05, PC-08, PC-10
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Local and installer lifecycle accepted on 22 December 2026 at [b83f070](../../docs/evidence/PR-PC-13.md#local-and-installer-acceptance). Live private deployment is mandatory in [PC-20](../PRs/PC-20-cutover.md#mandatory-private-deployment-exercise).
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
@@ -22,6 +22,8 @@ Existing fastgentic CLI, compiler/catalogue/signing, release packaging, prepared
 - Provide fresh-machine documented install for local and chosen supported cloud profiles, native/distroless host and optional services; no custom per-example orchestration or prepared DB required.
 
 ## Acceptance criteria (all applicable mandatory)
+
+The original checklist below is preserved for traceability. See the linked evidence for the actual tested scope, limitations and production gate.
 
 - [ ] On disposable clean host, install released or exact candidate artifact, fetch catalogue/assets, validate/compile/sign/start JSON with one generic documented command sequence and no prebuilt application DB or hand-installed SQL.
 - [ ] Change records, flow, agent, human, knowledge, event/policy and UI JSON; verify new digest and no host/frontend rebuild, existing waiting work resumes old definition; invalid update leaves last healthy version.
