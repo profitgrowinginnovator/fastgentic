@@ -1832,8 +1832,15 @@ pub(super) async fn serve(
             }
             println!("http://{authority}");
             if let Startup::LocalDemo { show, no_open } = startup {
-                if show && server.credentials.len() == 1 {
-                    let digest = server.credentials.keys().next().expect("one principal");
+                // Server::prepare already rejects unknown and default identities.
+                if show
+                    && server.credentials.len() == 1
+                    && let Some((digest, actor)) = server.credentials.iter().next()
+                    && super::demo::participant(actor)
+                    && let Some(subject) = server.workspace_identities[actor]["actor"].as_str()
+                    && super::demo::participant(subject)
+                    && subject != string(&server.profile, "actor")?
+                {
                     super::demo::show_invite(&source.join("invitation"), &hex::encode(digest));
                 }
                 super::demo::open_browser(&format!("http://{authority}"), no_open).await;

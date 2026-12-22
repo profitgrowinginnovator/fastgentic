@@ -1000,6 +1000,14 @@ fn reserve_loopback(leases: &Path, requested: u16) -> Result<(std::net::TcpListe
     }
     Err("unable to allocate an unleased loopback port; existing services were not stopped".into())
 }
+pub(super) fn participant(actor: &str) -> bool {
+    id(actor).is_ok()
+        && !matches!(
+            actor.to_ascii_lowercase().as_str(),
+            "operator" | "gateway-operator" | "gateway_operator"
+        )
+}
+
 // A verified workspace frontend may have several participants. Never guess
 // between them, print a gateway credential or take a secret from a ready record.
 fn participant_invite(dir: &Path, service: &str, config: &Path) -> Option<(PathBuf, String)> {
@@ -1027,7 +1035,7 @@ fn participant_invite(dir: &Path, service: &str, config: &Path) -> Option<(PathB
         return None;
     }
     let (actor, digest) = entries.iter().next()?;
-    if matches!(actor.as_str(), "operator" | "gateway-operator") {
+    if !participant(actor) {
         return None;
     }
     let credentials = dir.join("credentials");
@@ -1551,6 +1559,15 @@ mod tests {
     }
     #[test]
     fn webchat_invite_requires_one_matching_private_participant() {
+        for actor in [
+            "operator",
+            "gateway-operator",
+            "GATEWAY_OPERATOR",
+            "Operator",
+            "../name",
+        ] {
+            assert!(!participant(actor));
+        }
         let temp = tempfile::tempdir().unwrap();
         let dir = temp.path();
         let workspace = dir.join("workspace");

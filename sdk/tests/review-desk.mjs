@@ -293,12 +293,25 @@ try {
         await btn("Back to list").click();
         await text(follow[0]).waitFor();
         await menu(name).click();
-        await btn(follow[1]).click();
         if (k === "consent") {
+          // Drop only the presentation read after the real decision commits.
+          // Reopening must recover without redelivering the action or displaying stale evidence.
+          await btn(follow[1]).waitFor();
+          await p.route("**/presentation", route => route.abort(), { times: 1 });
+          await btn(follow[1]).click();
+          await p.getByText(/Decision could not be confirmed/).waitFor();
+          await menu(name).click();
+          await menu(name).click();
           await btn("Confirm address").waitFor();
+          await menu(name).click();
+          await menu(name).click();
+          await btn("Confirm address").waitFor();
+          assert.equal(await p.getByText("Identity check", { exact: true }).count(), 0);
           await text("Address check").waitFor();
           await shot("address-check");
           await btn("Confirm address").click();
+        } else {
+          await btn(follow[1]).click();
         }
       }
       await text(outcome).waitFor();
@@ -438,6 +451,10 @@ try {
   await btn("Open workspace").click();
   await p.getByRole("alert").waitFor();
   console.log("Rejected malformed local invitation");
+  await invite.fill("f".repeat(64));
+  await btn("Open workspace").click();
+  await p.getByText(/Couldn’t sign in/).waitFor();
+  console.log("Rejected unissued local invitation");
 
   assert.deepEqual(errors, []);
   assert.ok(authChecks.every((c) => !c.overflow && c.violations.length === 0));

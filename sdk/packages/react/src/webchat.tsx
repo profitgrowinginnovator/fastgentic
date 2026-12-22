@@ -22,7 +22,7 @@ export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccess
   rowNavigation?: import("./table.js").RecordRowNavigation;
   /** Only report the current, revision-matched execution and its issued actions. */
   onTaskState?: (state: Execution, view: Presentation) => void;
-  taskStage?: { title: string; detail: string };
+  taskStage?: { title: string; detail: string; revision: number };
   readMessage?: (input: unknown) => string | undefined;
   readReply?: (output: unknown) => string | undefined;
   /** Resolve authorized data slots for the current execution and revision. */
@@ -354,7 +354,8 @@ function WebchatSession({
               <div className="bubble">{input}{attachmentName && <span className="file-chip">{attachmentName}</span>}</div>
             </div>}
             <div className="turn assistant-turn">
-              {taskStage && state?.status === "waiting" && selected === thread.id &&
+              {taskStage && state?.status === "waiting" && taskStage.revision === state.revision &&
+                presentation?.revision === state.revision && selected === thread.id &&
                 <section role="status" className="fg-task-stage"><strong>{taskStage.title}</strong><p>{taskStage.detail}</p></section>}
               {hasPresentation && <FastgenticSignedPresentation theme={theme} accent={accent}
                 rowNavigation={selected === thread.id && state?.execution === thread.id ? rowNavigation : undefined}

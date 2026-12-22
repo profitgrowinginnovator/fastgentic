@@ -187,7 +187,15 @@ function RowActions({ client, offer, getTask, dark, report, progress }: {
     void request().then(async (task) => {
       const view = await client.presentation(task.id, signal);
       if (view.applicationDigest !== task.applicationDigest || !matchesTask(view, offer)) throw Error();
-      if (!signal.aborted) setReady({ task, view });
+      // A previous submission may have committed just before a disconnect.
+      // Read the authoritative snapshot, never replay that submission.
+      const state = await client.executionState(task.id, null, signal);
+      if (!state.snapshot || state.applicationDigest !== task.applicationDigest ||
+          state.snapshot.revision !== view.revision) throw Error();
+      if (!signal.aborted) {
+        report(state.snapshot, view);
+        setReady({ task, view });
+      }
     }).catch(() => {
       if (!signal.aborted) setNotice("Actions unavailable. Open the record to check its status.");
     });
@@ -203,7 +211,7 @@ function RowActions({ client, offer, getTask, dark, report, progress }: {
   const { task, view } = ready;
   if (!view.actions.length) return <p role="status">No active actions. Open the record for details.</p>;
   return <>
-  {progress?.detail && <section role="status" className="fg-task-stage">
+  {progress?.detail && progress.revision === view.revision && <section role="status" className="fg-task-stage">
     <strong>{progress.title}</strong><p>{progress.detail}</p>
   </section>}
   <FastgenticSignedPresentation controlsOnly theme={dark ? "dark" : "light"}
@@ -1012,7 +1020,7 @@ function Session({
               onTaskState={caseTask?.inlineActions && threadKey
                 ? (state, view) => updateProgress(threadKey, caseTask, state, view) : undefined}
               taskStage={threadKey && progress[threadKey]?.detail
-                ? {title: progress[threadKey].title, detail: progress[threadKey].detail!} : undefined}
+                ? {title: progress[threadKey].title, detail: progress[threadKey].detail!, revision: progress[threadKey].revision} : undefined}
               layout="compact"
               encodeTurn={({ text }) =>
                 caseTask?.messageInput
