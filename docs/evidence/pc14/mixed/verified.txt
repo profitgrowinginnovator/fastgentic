@@ -1,0 +1,37 @@
+f7e9d93ab832d9e495bf81be0446aa2eeeff636deee24fe63cea7e475709062a
+13cecac48f39ce1b55ff88faf27800122923ae01be66ca70330bcbc6ff03d887  target/pr-06/application/application.wasm
+    Finished `dev` profile [unoptimized] target(s) in 3.45s
+    Finished `test` profile [unoptimized] target(s) in 2.95s
+     Running tests/resource_admission.rs (target/debug/deps/resource_admission-a922066677553de1)
+
+running 4 tests
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+test mixed_tenants_during_signed_waits ... ignored, requires the signed P3 fixture and a quiet minute
+test trusted_resource_partitions_and_cancellation ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 129.68s
+
+     Running tests/signed_runtime.rs (target/debug/deps/signed_runtime-a780c329db5b2300)
+
+running 7 tests
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test isolated_validation_shares_only_compatible_verified_code ... ok
+test prepared_code_is_shared_but_identity_and_admission_are_not ... ok
+test revocation_during_preparation_preserves_the_active_route ... ok
+test signatures_and_tampering_fail_closed ... ok
+test signed_component_identity_and_boundaries ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.43s
+
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+Constitution and local links passed for 12 documents.
