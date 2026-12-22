@@ -44,7 +44,14 @@ fn wait(child: &mut Child, timeout: Duration, stage: &str) -> Result<()> {
         if started.elapsed() >= timeout {
             return Err(format!("packaged-service {stage} exceeded {}s", timeout.as_secs()).into());
         }
-        thread::sleep(Duration::from_millis(50));
+        // Keep the timeout and cleanup path for slow builds. A fixed 50 ms
+        // poll adds almost an entire warm call to some CLI observations.
+        let interval = if started.elapsed() < Duration::from_millis(500) {
+            2
+        } else {
+            50
+        };
+        thread::sleep(Duration::from_millis(interval));
     }
 }
 
