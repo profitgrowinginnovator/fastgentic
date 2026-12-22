@@ -2,10 +2,10 @@ import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from
 import { RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient, FastgenticError } from "@fastgentic/client";
-import { RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticSignedPresentation, type PresentationSource, type RecordBadge } from "@fastgentic/react";
+import { updateSignedPresentation, RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticSignedPresentation, type PresentationSource, type RecordBadge } from "@fastgentic/react";
 import "@fastgentic/react/presentation.css";
 import "@fastgentic/react/webchat.css";
 import "./workspace.css";
@@ -159,6 +159,12 @@ type RowView = Awaited<ReturnType<FastgenticClient["presentation"]>>;
 
 // A row is a way into the existing task, never a source of permissions.
 // Only a deliberate expansion starts work. Never replay an uncertain action.
+function matchesTask(view: RowView, offer: TaskOffer) {
+  const spec = updateSignedPresentation(view.spec, view.patches);
+  const root = spec?.elements[spec.root];
+  return root?.type === "Card" && root.props.title === offer.label;
+}
+
 function RowActions({ client, offer, getTask, dark }: {
   client: FastgenticClient;
   offer: TaskOffer;
@@ -174,7 +180,7 @@ function RowActions({ client, offer, getTask, dark }: {
   useEffect(() => {
     void request().then(async (task) => {
       const view = await client.presentation(task.id, signal);
-      if (view.applicationDigest !== task.applicationDigest) throw Error();
+      if (view.applicationDigest !== task.applicationDigest || !matchesTask(view, offer)) throw Error();
       if (!signal.aborted) setReady({ task, view });
     }).catch(() => {
       if (!signal.aborted) setNotice("Actions unavailable. Open the record to check its status.");
@@ -353,44 +359,60 @@ function Session({
             document?.revision,
           ]));
   const thread = threadKey ? threads[threadKey] : undefined;
-  const reads = useRef(new Map<string,Promise<Thread>>());
+  const reads = useRef(new Map<string, {
+    idempotencyKey: string;
+    execution?: string;
+    pending?: Promise<Thread>;
+  }>());
   const session = useMemo(() => new AbortController(), [client]);
   useEffect(() => () => session.abort(), [session]);
   useEffect(() => { reads.current.clear(); }, [overviewKey]);
+
+  // Details and inline controls share a single issuance. A deliberate retry
+  // reuses the same key, even if the original receipt never reached the client.
+  const loadRow = useCallback((key: string, offer: TaskOffer) => {
+    let state = reads.current.get(key);
+    if (!state) {
+      state = { idempotencyKey: crypto.randomUUID() };
+      reads.current.set(key, state);
+    }
+    const attempt = state;
+    const { signal } = session;
+    attempt.pending ??= (async () => {
+      let result = await workspaceRead(client, {
+        application: offer.application, capability: offer.capability,
+        input: offer.input, idempotencyKey: attempt.idempotencyKey,
+      }, signal);
+      if (attempt.execution && attempt.execution !== result.execution) throw Error();
+      attempt.execution = result.execution;
+      for (let step = 0; step < 8 && result.status === "runnable"; step++) {
+        result = await client.resume(result.execution, signal, result.revision);
+        if (result.execution !== attempt.execution) throw Error();
+      }
+      if (result.status !== "waiting" && result.status !== "completed") throw Error();
+      const view = await client.presentation(result.execution, signal);
+      if (offer.inlineActions && !matchesTask(view, offer)) throw Error();
+      return {
+        id: result.execution, applicationDigest: view.applicationDigest,
+        alias: offer.application + "." + offer.capability, title: offer.label,
+      };
+    })().catch(error => {
+      attempt.pending = undefined;
+      throw error;
+    });
+    return attempt.pending;
+  }, [client, session]);
   const toolbarTasks = thread?.offers?.filter((offer) => !offer.rowId);
   const rowNavigation = new Map<string, { label: string; open: () => void; actions?: ReactNode; badge?: RecordBadge }>();
   if (!document && !taskOpen) {
     for (const offer of thread?.offers ?? []) {
       if (!offer.rowId || !selected) continue;
       const key = JSON.stringify([selected.key, offer.application, offer.capability, offer.input]);
-      const getTask = () => {
-        if (threads[key]) return Promise.resolve(threads[key]);
-        const existing = reads.current.get(key);
-        if (existing) return existing;
-        const { signal } = session;
-        const request = (async () => {
-          let result = await workspaceRead(client, { application: offer.application,
-            capability: offer.capability, input: offer.input }, signal);
-          for (let step = 0; step < 8 && result.status === "runnable"; step++)
-            result = await client.resume(result.execution, signal, result.revision);
-          if (result.status !== "waiting" && result.status !== "completed") throw Error();
-          const view = await client.presentation(result.execution, signal);
-          const task = { id: result.execution, applicationDigest: view.applicationDigest,
-            alias: offer.application + "." + offer.capability, title: offer.label };
-          if (!signal.aborted) setThreads(current => ({...current,[key]:task}));
-          return task;
-        })();
-        reads.current.set(key,request);
-        return request;
-      };
+      const getTask = () => loadRow(key, offer);
       rowNavigation.set(offer.rowId, {
         label: offer.label,
         badge: offer.badge,
-        open: () => {
-          const pending = reads.current.get(key);
-          if (!pending) setCaseTask(offer);
-          else void pending.then(() => setCaseTask(offer)).catch(() => setMatterError("Task unavailable."));
-        },
+        open: () => setCaseTask(offer),
         actions: offer.inlineActions && !offer.review && !offer.messageInput
           ? <RowActions client={client} offer={offer} getTask={getTask} dark={dark} />
           : undefined,
@@ -415,6 +437,11 @@ function Session({
     const { signal } = controller;
     setMatterError("");
     void (async () => {
+      if (caseTask?.rowId && caseTask.inlineActions) {
+        const opened = await loadRow(threadKey, caseTask);
+        if (!signal.aborted) setThreads(current => ({...current, [threadKey]: opened}));
+        return;
+      }
       let result = await workspaceRead(
         client,
         { application: route.application, capability: route.capability, input },
@@ -593,6 +620,7 @@ function Session({
     retry,
     taskOpen,
     reviewing,
+    loadRow,
     documentBinding,
     task,
     caseTask,

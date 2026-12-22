@@ -573,3 +573,21 @@ test("only a unique signed row with an offered task can open a record", async ()
   spec.elements.b = table("available");
   assert.doesNotMatch(render(offers), /fg-open-record/);
 });
+
+test("inline controls require a matching signed record label", async () => {
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const spec = {
+    catalogue: "fastgentic.presentation@1", root: "table",
+    elements: { table: {
+      type: "RecordTable",
+      props: { title: "Parts", headers: ["Code", "Part"],
+        rows: [{id: "part", cells: ["F-18", "Bracket"]}] },
+    }},
+  };
+  const render = (label) => renderToStaticMarkup(React.createElement(
+    FastgenticSignedPresentation,
+    {spec, rowNavigation: new Map([["part", {label, open: assert.fail, actions: "Inspect"}]])},
+  ));
+  assert.doesNotMatch(render("Flange"), /fg-open-record|Actions for/);
+  assert.match(render("Bracket"), /Actions for Bracket/);
+});

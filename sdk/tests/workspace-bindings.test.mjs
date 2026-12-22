@@ -49,7 +49,7 @@ test("Follow-up bindings keep the record key fixed and the webchat reusable", ()
     };
     writeFileSync(file, JSON.stringify(invoice));
     assert.ok(bundle(file).equals(bundle(house)));
-    const row = { ...task, rowId: "part", inlineActions: true, messageInput: undefined };
+    const row = { ...task, inputOutput: "part", capability: "part", rowId: "part", inlineActions: true, messageInput: undefined };
     invoice.detail.tasks = [row];
     for (const invalid of [0, 1, 2.5, 101, "4"]) {
       invoice.detail.recordPageSize = invalid;
@@ -59,6 +59,11 @@ test("Follow-up bindings keep the record key fixed and the webchat reusable", ()
     invoice.detail.recordPageSize = 2;
     writeFileSync(file, JSON.stringify(invoice));
     assert.ok(bundle(file).equals(bundle(house)));
+    for (const mismatch of [{inputOutput: "other"}, {capability: "other"}]) {
+      invoice.detail.tasks = [{ ...row, ...mismatch }];
+      writeFileSync(file, JSON.stringify(invoice));
+      assert.throws(() => bundle(file), /Invalid case task bindings/);
+    }
     invoice.detail.tasks = [row, { ...row, inputOutput: "other" }];
     writeFileSync(file, JSON.stringify(invoice));
     assert.throws(() => bundle(file), /Invalid case task bindings/);

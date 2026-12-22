@@ -300,7 +300,7 @@
 .fg-action-field input { width: 100%; font-weight: 400; }
 
 
-.fg-presentation :is(button[data-emphasis], .fg-action-disclosure, .fg-confirmation) +
+.fg-presentation :is(button[data-emphasis], .fg-action-disclosure, .fg-confirmation):not(.fg-grid > *, .fg-row-decisions > *) +
   :is(button[data-emphasis], .fg-action-disclosure, .fg-confirmation) {
   margin-inline-start: 0.65rem;
 }

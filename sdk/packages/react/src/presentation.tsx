@@ -142,8 +142,9 @@ function uniqueRowTargets(elements: Record<string, { type: string; props: Record
   const seen = new Set<string>();
   for (const element of Object.values(elements)) {
     if (element.type !== "RecordTable") continue;
-    for (const { id } of element.props.rows as { id: string }[]) {
-      if (seen.has(id)) targets.delete(id);
+    for (const { id, cells } of element.props.rows as { id: string; cells: string[] }[]) {
+      const offer = targets.get(id);
+      if (seen.has(id) || (offer?.actions && !cells.includes(offer.label))) targets.delete(id);
       seen.add(id);
     }
   }

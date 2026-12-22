@@ -446,7 +446,11 @@ body {
   --fg-webchat-presentation-width: 66rem;
 }
 .live-workspace[data-single="true"] .live-case { border: none; }
-.live-workspace[data-single="true"] .fg-webchat .workspace { background: var(--portal-surface); }
+.live-workspace[data-single="true"] .fg-webchat .workspace {
+  background: var(--portal-surface);
+  overflow: clip;
+  grid-template-rows: minmax(0, 1fr);
+}
 .live-workspace[data-single="true"] .thread-header {
   width: min(100%,69rem);
   padding: 1.35rem 1.5rem 0.7rem;

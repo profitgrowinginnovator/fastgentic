@@ -54,7 +54,7 @@ export const recordTableRegistry = {
     const pages = Math.ceil(rows.length / limit);
     const current = Math.min(page, Math.max(0, pages - 1));
     const first = Math.max(0, Math.min(current - 1, pages - 3));
-    const sizes = [...new Set([2, 5, 10, 25, 50, limit, rows.length])]
+    const sizes = [...new Set([2, 5, 10, 25, 50, initialSize, limit, rows.length])]
       .filter(n => n <= rows.length).sort((a, b) => a - b);
     function move(page: number, size = limit) {
       const next = { page, limit: size };

@@ -146,6 +146,8 @@ if (
   detailTasks.length > 12 ||
   detailTasks.some(
     (task) =>
+      (task?.rowId !== undefined &&
+        (task.rowId !== task.inputOutput || task.rowId !== task.capability)) ||
       (task?.badge !== undefined &&
         (!task.rowId || !Number.isInteger(task.badge?.column) ||
           task.badge.column < 1 || task.badge.column > 15 ||
