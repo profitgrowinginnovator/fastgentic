@@ -66,6 +66,40 @@ Review both in the shared Fastgentic webchat on desktop and mobile. Record
 design approval separately from final acceptance. The [prototype guide](../../docs/prototypes/pc17/README.md)
 tracks what runs today. The dependency gates above still apply.
 
+### One property across five independently authenticated sessions
+
+The next prototype review follows PC-13 through PC-15 closeout. The owner
+selected five independent sessions for one property. The earlier single-user
+previews demonstrate a layout only. Reuse the signed webchat catalogue and
+one authenticated gateway. Issue a distinct invitation to each participant
+and isolate browser storage. Never offer a client-side role switch. Each
+operating mode gets an independent test sale with equivalent starting facts.
+
+| Participant | First screen | Next action |
+| --- | --- | --- |
+| Buyer | My new home, property summary, agreed price, funds still needed, next milestone | Accept terms, supply evidence or resolve a funding question |
+| Seller | My sale, expected proceeds, target move date and outstanding requests | Respond to terms, supply forms or agree a date |
+| Buyer’s conveyancer | Purchase queue, title, funding and outstanding enquiries | Claim a check, inspect original evidence or resolve an exception |
+| Seller’s conveyancer | Sale queue, contract pack, replies and release conditions | Return an enquiry, countersign or put the sale on hold |
+| Estate agent | Offer history, chain readiness, dependencies and key release | Record a counteroffer, coordinate dates or confirm key handover |
+
+Keep buyer and seller screens simple on a phone. Lead with the property,
+a plain-language status and the one decision needed now. Place details
+and evidence behind accessible disclosure controls. Use the professional
+table and work panels for firms and the estate agent. In digital mode,
+the two firm sessions show authorized oversight and exceptions. Workers
+use separate delegated identities and cannot impersonate a client.
+
+Demonstrate a buyer offer arriving in the seller session, a counteroffer
+returning to the buyer, both firms acting independently, and the agent
+seeing only permitted milestones. Show a simultaneous decision, stale
+revision, refused invitation, revoked access, offline return and restart.
+A receipt must advance the shared record before another participant can
+act. Verify each projection at the same revision, including the absence of
+private financing, legal notes and unrelated cases. If the platform lacks
+these projections or delivery, add a reusable capability and demonstrate
+it in a second application before claiming the five-session workflow.
+
 ### Shared experience
 
 Start with the property, agreed price, funding breakdown, next decision and
