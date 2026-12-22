@@ -200,6 +200,9 @@ if (
   new Set(detailTasks.map((t) => t.inputOutput)).size !== detailTasks.length
 )
   throw Error("Invalid case task bindings");
+if (config.inboxOnly !== undefined && (typeof config.inboxOnly !== "boolean" ||
+    (config.inboxOnly && (!config.entry || !config.workQueues || detailTasks.length || config.documents || config.schedules))))
+  throw Error("Inbox-only workspaces require a signed entry and work queues without case tasks");
 const output = resolve(process.argv[3]);
 await mkdir(output, { recursive: true });
 await build({

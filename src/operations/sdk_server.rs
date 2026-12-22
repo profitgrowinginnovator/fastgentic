@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod launch;
 mod parent;
 mod schedules;
 use super::*;
@@ -111,6 +112,7 @@ fn bind_scopes(list: &mut Value, token_scope: &str, listener: &str) -> Result<()
     Ok(())
 }
 struct Session {
+    renewal: Option<[u8; 32]>,
     actor: String,
     expires: std::time::Instant,
     revoked: AtomicBool,
@@ -463,6 +465,7 @@ struct Server {
     token: String,
     workspace_identities: Value,
     registry_base: Option<PathBuf>,
+    launches: launch::Launches,
     credentials: Credentials,
     sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Arc<Session>>>,
     authority: String,
@@ -674,6 +677,7 @@ impl Server {
             web: web.unwrap_or(&source).canonicalize()?,
             artifact_root,
             artifact_upload,
+            launches: Default::default(),
             credentials: credentials(principal_digests, &workspace, string(&profile, "actor")?)?,
             profile,
             guest,
@@ -1142,7 +1146,14 @@ impl Server {
         )
         .into();
         let default_actor = string(&self.profile, "actor")?;
-        let actor = if expected.as_slice() == received {
+        let launch = if path == "/local-access-token" {
+            self.launches.actor(&received)
+        } else {
+            None
+        };
+        let actor = if let Some(actor) = launch.as_ref() {
+            actor.clone()
+        } else if expected.as_slice() == received {
             default_actor.to_owned()
         } else if path == "/local-access-token"
             && let Some(actor) = self.credentials.get(&received)
@@ -1231,6 +1242,9 @@ impl Server {
             if path == "/logout" {
                 if let Some(session) = self.sessions.borrow_mut().remove(&received) {
                     session.revoked.store(true, Ordering::Release);
+                    if let Some(hash) = session.renewal {
+                        self.launches.revoke(&hash);
+                    }
                 }
                 return Ok(reply(200, json!({})));
             }
@@ -1246,18 +1260,31 @@ impl Server {
             if sessions.len() >= 64 {
                 return Ok(reply(429, json!({})));
             }
+            let renewal = if launch.is_some() {
+                let Some(key) = self.launches.exchange(&received, &actor)? else {
+                    return Ok(reply(401, json!({})));
+                };
+                Some(key)
+            } else {
+                None
+            };
             let mut bytes = [0; 32];
             getrandom::fill(&mut bytes)?;
             let token = hex::encode(bytes);
             sessions.insert(
                 Sha256::digest(format!("Bearer {token}")).into(),
                 Arc::new(Session {
+                    renewal: renewal.as_deref().map(launch::digest),
                     actor,
                     expires: now + Duration::from_secs(20),
                     revoked: AtomicBool::new(false),
                 }),
             );
-            return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
+            let mut response = json!({"access_token":token,"expires_in":20});
+            if let Some(key) = renewal {
+                response["renewal"] = json!(key);
+            }
+            return Ok(reply(200, response));
         }
         if wants_journal {
             let Ok(query) = serde_json::from_value(data) else {
@@ -1834,6 +1861,7 @@ pub(super) enum Startup {
     Standalone,
     Parent,
     LocalDemo { show: bool, no_open: bool },
+    InstalledDemo { credentials: PathBuf, tabs: PathBuf },
 }
 
 pub(super) async fn serve(
@@ -1893,20 +1921,43 @@ pub(super) async fn serve(
                 parent::start(server.clone())?;
             }
             println!("http://{authority}");
-            if let Startup::LocalDemo { show, no_open } = startup {
-                // Server::prepare already rejects unknown and default identities.
-                if show
-                    && server.credentials.len() == 1
-                    && let Some((digest, actor)) = server.credentials.iter().next()
-                    && super::demo::is_demo_participant(
-                        actor,
-                        &server.profile,
-                        &server.workspace_identities,
-                    )
-                {
-                    super::demo::show_invite(&source.join("invitation"), &hex::encode(digest));
+            let participants = |root: &Path, local: bool| {
+                super::demo::participants(
+                    &server.profile,
+                    &server.workspace_identities,
+                    root,
+                    local,
+                    server
+                        .credentials
+                        .iter()
+                        .map(|(digest, name)| (name.clone(), hex::encode(digest))),
+                )
+            };
+            match startup {
+                Startup::LocalDemo { show, no_open } => {
+                    let people = if show {
+                        participants(source, true)
+                    } else {
+                        vec![]
+                    };
+                    let links = if no_open {
+                        Default::default()
+                    } else {
+                        server.launches.create(&people)?
+                    };
+                    let url = format!("http://{authority}");
+                    tokio::task::spawn_local(async move {
+                        super::demo::open_participants(&url, &people, &links, no_open).await;
+                    });
                 }
-                super::demo::open_browser(&format!("http://{authority}"), no_open).await;
+                Startup::InstalledDemo { credentials, tabs }
+                    if super::demo::validate_private_dir(&tabs).is_ok() =>
+                {
+                    let people = participants(&credentials, false);
+                    let links = server.launches.create(&people)?;
+                    super::demo::atomic(&tabs.join("links.json"), &serde_json::to_vec(&links)?)?;
+                }
+                _ => {}
             }
             // Build the resident workspace independently of any one HTTP
             // request. A slow cold load must survive client timeouts, without

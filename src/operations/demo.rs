@@ -8,7 +8,7 @@ use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -460,7 +460,7 @@ pub(super) fn private_dir(p: &Path) -> Result<()> {
     }
     validate_private_dir(p)
 }
-fn validate_private_dir(p: &Path) -> Result<()> {
+pub(super) fn validate_private_dir(p: &Path) -> Result<()> {
     if !p.symlink_metadata()?.is_dir() {
         return Err("demo storage must be a real directory".into());
     }
@@ -474,7 +474,7 @@ fn validate_private_dir(p: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn atomic(p: &Path, data: &[u8]) -> Result<()> {
+pub(super) fn atomic(p: &Path, data: &[u8]) -> Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(p.parent().ok_or("invalid pointer")?)?;
     tmp.write_all(data)?;
     tmp.as_file().sync_all()?;
@@ -1039,9 +1039,7 @@ fn workspace_metadata(root: &Path, path: &Path, max: u64) -> Option<Value> {
     read(path).ok()
 }
 
-// A verified workspace frontend may have several participants. Never guess
-// between them, print a gateway credential or take a secret from a ready record.
-fn participant_invite(dir: &Path, service: &str, config: &Path) -> Option<(PathBuf, String)> {
+fn installed_participants(dir: &Path, service: &str, config: &Path) -> Option<Vec<Participant>> {
     let NativeConfig::WorkspaceHttp {
         profile,
         principals: Some(file),
@@ -1054,22 +1052,30 @@ fn participant_invite(dir: &Path, service: &str, config: &Path) -> Option<(PathB
     let path = workspace.join(safe_path(&file).ok()?);
     let values = workspace_metadata(&workspace, &path, 8192)?;
     let entries = values.as_object()?;
-    if entries.len() != 1 {
+    if entries.is_empty() || entries.len() > 32 {
         return None;
     }
-    let (actor, digest) = entries.iter().next()?;
+
     let source = workspace.join(safe_path(&profile).ok()?);
     let profile = workspace_metadata(&workspace, &source.join("profile.json"), METADATA_LIMIT)?;
     let deployment = safe_path(profile["workspace_deployment"].as_str()?).ok()?;
     let binding = workspace_metadata(&workspace, &source.join(deployment), METADATA_LIMIT)?;
-    if !is_demo_participant(actor, &profile, &binding["identities"]) {
-        return None;
-    }
     let credentials = dir.join("credentials");
     validate_private_dir(&credentials).ok()?;
     let roles = credentials.join(id(service).ok()?);
     validate_private_dir(&roles).ok()?;
-    Some((roles.join(id(actor).ok()?), digest.as_str()?.to_owned()))
+    Some(participants(
+        &profile,
+        &binding["identities"],
+        &roles,
+        false,
+        entries.iter().map(|(actor, digest)| {
+            (
+                actor.clone(),
+                digest.as_str().unwrap_or_default().to_string(),
+            )
+        }),
+    ))
 }
 
 fn checked_invite(path: &Path, digest: &str) -> Option<String> {
@@ -1094,30 +1100,131 @@ fn checked_invite(path: &Path, digest: &str) -> Option<String> {
     Some(code)
 }
 
-pub(super) fn show_invite(path: &Path, digest: &str) {
-    if let Some(code) = checked_invite(path, digest) {
-        eprintln!("Invite code: {code}");
-    } else {
-        eprintln!("Invite code unavailable. Check the private participant invitation.");
+pub(super) struct Participant {
+    pub(super) name: String,
+    code: String,
+}
+
+pub(super) fn participants(
+    profile: &Value,
+    identities: &Value,
+    root: &Path,
+    local: bool,
+    entries: impl Iterator<Item = (String, String)>,
+) -> Vec<Participant> {
+    if validate_private_dir(root).is_err() {
+        return vec![];
+    }
+    let mut seen = BTreeSet::new();
+    let mut mapped = BTreeSet::new();
+    let mut people = Vec::new();
+    for (name, digest) in entries {
+        if !is_demo_participant(&name, profile, identities)
+            || !mapped.insert(
+                identities[&name]["actor"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
+            || !seen.insert(digest.clone())
+            || people.len() >= 32
+        {
+            return vec![];
+        }
+        let code = if local {
+            let folder = root.join("invitations");
+            validate_private_dir(&folder)
+                .ok()
+                .and_then(|_| checked_invite(&folder.join(&name), &digest))
+                .or_else(|| checked_invite(&root.join("invitation"), &digest))
+        } else {
+            checked_invite(&root.join(&name), &digest)
+        };
+        let Some(code) = code else { return vec![] };
+        people.push(Participant { name, code });
+    }
+    people.sort_by(|a, b| a.name.cmp(&b.name));
+    people
+}
+
+pub(super) async fn open_participants(
+    url: &str,
+    people: &[Participant],
+    tickets: &BTreeMap<String, String>,
+    no_open: bool,
+) {
+    for person in people {
+        eprintln!("{} · Invite code: {}", person.name, person.code);
+    }
+    if no_open {
+        return;
+    }
+    if people.is_empty()
+        || !people.iter().all(|p| {
+            tickets
+                .get(&p.name)
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        })
+    {
+        open_browser(url, false).await;
+        return;
+    }
+    for person in people {
+        let ticket = &tickets[&person.name];
+        if open_handoff(url, ticket).await.is_err() {
+            eprintln!(
+                "Could not open {}. Open the local URL and use the displayed code.",
+                person.name
+            );
+        }
     }
 }
 
-pub(super) async fn open_browser(url: &str, no_open: bool) {
+async fn open_handoff(url: &str, ticket: &str) -> Result<()> {
+    // No bearer material in process arguments. The OS opens a private
+    // temporary redirect document. The fragment stays off the HTTP wire.
+    let mut file = tempfile::Builder::new().suffix(".html").tempfile()?;
+    use std::io::Write;
+    write!(
+        file,
+        "<meta name=referrer content=no-referrer><meta http-equiv=refresh content=\"0;url={url}/#fastgentic-launch={ticket}\">"
+    )?;
+    file.flush()?;
+    let path = file.into_temp_path();
+    let file_url = reqwest::Url::from_file_path(&path).map_err(|_| "invalid local launch path")?;
+    if !open_browser(file_url.as_str(), false).await {
+        return Err("browser unavailable".into());
+    }
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        drop(path);
+    });
+    Ok(())
+}
+
+pub(super) async fn open_browser(url: &str, no_open: bool) -> bool {
+    if no_open {
+        return false;
+    }
     #[cfg(target_os = "macos")]
-    if !no_open {
-        let _ = Command::new("/usr/bin/open")
+    let mut opener = Command::new("/usr/bin/open");
+    #[cfg(target_os = "windows")]
+    let mut opener = Command::new("explorer.exe");
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut opener = Command::new("xdg-open");
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        opener
             .arg(url)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .kill_on_drop(true)
-            .status()
-            .await;
-    }
-    #[cfg(not(target_os = "macos"))]
-    let _ = (url, no_open);
+            .status(),
+    )
+    .await
+    .is_ok_and(|out| out.is_ok_and(|s| s.success()))
 }
-
 async fn run(
     root: &Path,
     name: &str,
@@ -1237,6 +1344,23 @@ async fn run(
         if ready.try_exists()? {
             fs::remove_file(&ready)?;
         }
+        // Old pinned service binaries ignore this optional private handoff directory.
+        // Its existence never grants a role. The child revalidates the actual files.
+        let tabs = ready.with_extension("tabs");
+        if tabs.try_exists()? {
+            validate_private_dir(&tabs)?;
+            let stale = tabs.join("links.json");
+            if stale.try_exists()? {
+                fs::remove_file(stale)?;
+            }
+            fs::remove_dir(&tabs)?;
+        }
+        let handoff = if service.frontend && show && !no_open {
+            private_dir(&tabs)?;
+            Some(tabs)
+        } else {
+            None
+        };
         let config = dir.join(format!("{}.launch.json", service.id));
         atomic(
             &config,
@@ -1307,8 +1431,19 @@ async fn run(
             eprintln!("{url}");
             if show {
                 let config = tree.join("files").join(&service.config);
-                if let Some((path, digest)) = participant_invite(&dir, &service.id, &config) {
-                    show_invite(&path, &digest);
+                if let Some(people) = installed_participants(&dir, &service.id, &config) {
+                    let links = handoff
+                        .as_ref()
+                        .and_then(|folder| {
+                            let file = folder.join("links.json");
+                            let value = workspace_metadata(folder, &file, 8192)?;
+                            let _ = fs::remove_file(file);
+                            let _ = fs::remove_dir(folder);
+                            serde_json::from_value(value).ok()
+                        })
+                        .unwrap_or_default();
+                    open_participants(&url, &people, &links, no_open).await;
+                    continue;
                 }
             }
             open_browser(&url, no_open).await;
@@ -1585,7 +1720,7 @@ mod tests {
         assert!(!root.path().join("network/sessions").join(unknown).exists());
     }
     #[test]
-    fn webchat_invite_requires_one_matching_private_participant() {
+    fn webchat_invites_require_distinct_matching_private_participants() {
         for actor in [
             "operator",
             "gateway-operator",
@@ -1620,17 +1755,22 @@ mod tests {
                 &json!({"identities":{"owner":{"actor":"service"},"alex":{"actor":subject}}}),
             )
             .unwrap();
-            assert!(participant_invite(dir, "desk", &config).is_none());
+            assert!(installed_participants(dir, "desk", &config).is_none_or(|p| p.is_empty()));
         }
         write(
             profile.join("deployment.json"),
             &json!({"identities":{"owner":{"actor":"service"},"alex":{"actor":"alex"}}}),
         )
         .unwrap();
-        let (path, expected) = participant_invite(dir, "desk", &config).unwrap();
+        let path = participant.join("alex");
+        let expected = digest.clone();
         assert_eq!(path, participant.join("alex"));
         assert!(checked_invite(&path, &expected).is_none());
         atomic(&path, code.as_bytes()).unwrap();
+        assert_eq!(
+            installed_participants(dir, "desk", &config).unwrap()[0].name,
+            "alex"
+        );
         assert_eq!(
             checked_invite(&path, &expected).as_deref(),
             Some(code.as_str())
@@ -1645,7 +1785,7 @@ mod tests {
             json!({"../alex":digest}),
         ] {
             write(&principals, &entries).unwrap();
-            assert!(participant_invite(dir, "desk", &config).is_none());
+            assert!(installed_participants(dir, "desk", &config).is_none_or(|p| p.is_empty()));
         }
         #[cfg(unix)]
         {
@@ -1952,7 +2092,10 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 Some(&web),
                 None,
                 principals.as_deref(),
-                super::sdk_server::Startup::Standalone,
+                super::sdk_server::Startup::InstalledDemo {
+                    credentials: public.clone(),
+                    tabs: launch.ready_file.with_extension("tabs"),
+                },
             );
             let ready = async {
                 let client = reqwest::Client::builder()

@@ -5,7 +5,7 @@ import { workspaceRead } from "./workspace-read";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient, FastgenticError } from "@fastgentic/client";
-import { updateSignedPresentation, RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticSignedPresentation, type PresentationSource, type RecordBadge } from "@fastgentic/react";
+import { updateSignedPresentation, RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticWorkInbox, FastgenticSignedPresentation, type PresentationSource, type RecordBadge } from "@fastgentic/react";
 import "@fastgentic/react/presentation.css";
 import "@fastgentic/react/webchat.css";
 import "./workspace.css";
@@ -38,6 +38,7 @@ type TaskOffer = CaseTask & {
 type Workspace = {
   schedules?: boolean;
   workQueues?: string[];
+  inboxOnly?: boolean;
   name: string;
   list: Route & { key: string; label: string; status: string };
   detail: Route & {
@@ -128,8 +129,8 @@ function records(values: unknown): { rows: Row[]; next: number | null } {
 
 function localToken(invitation: string) {
   let token: { value: string; expiry: number } | undefined;
-  const getAccessToken = async () => {
-    if (token && Date.now() < token.expiry) return token.value;
+  let pending: Promise<string> | undefined;
+  async function refresh() {
     const response = await fetch("/local-access-token", {
       method: "POST",
       credentials: "omit",
@@ -148,13 +149,22 @@ function localToken(invitation: string) {
       !Number.isFinite(data.expires_in)
     )
       throw Error("Invalid session response");
+    if (data.renewal !== undefined) {
+      if (typeof data.renewal !== "string" || !/^[a-f0-9]{64}$/.test(data.renewal))
+        throw Error("Invalid workspace renewal");
+      invitation = data.renewal;
+    }
     token = {
       value: data.access_token,
       expiry: Date.now() + Math.max(0, data.expires_in - 3) * 1000,
     };
     return token.value;
+  }
+  return async () => {
+    if (token && Date.now() < token.expiry) return token.value;
+    pending ??= refresh().finally(() => { pending = undefined; });
+    return pending;
   };
-  return getAccessToken;
 }
 
 type RowView = Awaited<ReturnType<FastgenticClient["presentation"]>>;
@@ -261,6 +271,11 @@ function Session({
     new FastgenticClient({ endpoint, allowLocalHttp: local, getAccessToken }),
     [getAccessToken]);
   const [identity, setIdentity] = useState("");
+  useEffect(() => {
+    const original = window.document.title;
+    if (local && identity) window.document.title = identity.replaceAll("_", " ") + " · " + workspace.name;
+    return () => { window.document.title = original; };
+  }, [identity]);
   const paging = useMemo(() => ({
     initialSize: workspace.detail.recordPageSize,
     positions: new Map<string, RecordPage>(),
@@ -323,7 +338,7 @@ function Session({
             if (!signal.aborted) {
               setIdentity(actor);
               setSingleTitle(title);
-              setSelected(row);
+              if (!workspace.inboxOnly) setSelected(row);
             }
             return;
           }
@@ -1019,7 +1034,9 @@ function Session({
               </button>
             </p>
           )}
-          {reviewing && caseTask?.review && selected ? (
+          {workspace.inboxOnly && workspace.workQueues && singleTitle ? (
+            <FastgenticWorkInbox client={client} queues={workspace.workQueues} theme={dark ? "dark" : "light"} />
+          ) : reviewing && caseTask?.review && selected ? (
             <RevisionReview
               key={threadKey}
               client={client}
@@ -1090,10 +1107,34 @@ function Session({
   );
 }
 
+// Clear the single-use fragment before the first React render. The invitation
+// itself never leaves the local launcher during automatic opening.
+function consumeLaunch() {
+  if (!local || !location.hash.startsWith("#fastgentic-launch=")) return;
+  const key = location.hash.slice("#fastgentic-launch=".length);
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!/^[a-f0-9]{64}$/.test(key)) return;
+  const token = localToken(key);
+  return token().then(() => token, () => undefined);
+}
+let startup = consumeLaunch();
+
 function App() {
   const [session, setSession] = useState<LoginSession | ReturnType<typeof localToken>>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(Boolean(startup));
   const [problem, setProblem] = useState("");
+  useEffect(() => {
+    if (!startup) return;
+    let active = true;
+    void startup.then(token => {
+      if (!active) return;
+      startup = undefined;
+      if (token) setSession(() => token);
+      else setProblem("This launch link expired. Enter the invite code from your terminal.");
+      setBusy(false);
+    });
+    return () => { active = false; };
+  }, []);
   if (session) return <Session session={session} onExit={async () => {
     setSession(undefined);
     setProblem("");

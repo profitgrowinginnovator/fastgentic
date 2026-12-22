@@ -1,6 +1,8 @@
 # PC-15 · Review desk
 
-Open the local URL printed by the [demo launcher](#local-runtime). Paste the **Invite code** from that private terminal and select **Open workspace**. Keep the code out of screenshots and shared logs.
+The [demo launcher](#local-runtime) opens a signed-in webchat for each verified local participant. If the tab opens at sign-in, paste the **Invite code** from your private terminal and select **Open workspace**. Keep codes out of screenshots and logs.
+
+For a shared queue, use the [team review exercise](team.md). The practice desk below keeps separate case histories for each participant.
 
 Select any invoice or application row to open the evidence. **Actions** shows the available decisions in context. Each table starts with two rows per page. Select **2** in the pager to reach the remaining rows or choose **4** under **Rows per page**. **Back to list** returns to the same page and retains the current stage. Follow Northbank through payment scheduling and Noor through identity and address checks. Sign back in with the same invitation to continue. A different participant has separate practice cases.
 

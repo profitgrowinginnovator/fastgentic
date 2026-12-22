@@ -1,0 +1,6 @@
+Five distinct identities in one browser, no persistent browser storage
+team-desktop { issues: [], overflow: false, stable: true }
+team-mobile { issues: [], overflow: false, stable: true }
+One claim won. The other reviewer reloaded the authoritative inbox.
+team-detail { issues: [], overflow: false, stable: true }
+Both decisions recorded and the inbox emptied after access-token renewal.

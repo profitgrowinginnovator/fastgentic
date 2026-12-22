@@ -8,6 +8,18 @@ Fastgentic runs that whole process. You describe the work, the people, the data 
 
 [Try a demo](#try-a-demo) · [Build your first application](#build-your-first-application) · [Explore the JSON](docs/application-blueprint.md) · [Read the architecture](ARCHITECTURE.md)
 
+## A look inside the review desk
+
+Open a flagged invoice, compare the purchase order with the delivery record and decide whether to release it. In customer onboarding, see which evidence is missing and what the customer needs to do next.
+
+[![Fastgentic invoice and onboarding review desk with amounts, priorities and row actions](docs/prototypes/pc15/screens/desk-1440-light.png)](docs/prototypes/pc15/README.md)
+
+| Investigate a price difference | Check company ownership |
+| --- | --- |
+| [![Invoice evidence and available actions](docs/prototypes/pc15/screens/variance-detail-1440-light.png)](docs/prototypes/pc15/screens/variance-detail-1440-light.png) | [![Customer ownership evidence in webchat](docs/prototypes/pc15/screens/ownership-detail-1440-light.png)](docs/prototypes/pc15/screens/ownership-detail-1440-light.png) |
+
+[Try the review desk](#sign-in-to-a-local-webchat) · [See mobile onboarding](docs/prototypes/pc15/screens/consent-detail-390-dark.png) · [Explore shared claims](docs/prototypes/pc15/team.md)
+
 ## What will you build?
 
 | You decide | Fastgentic handles | Explore |
@@ -56,7 +68,9 @@ Pick one pair of commands. The first fetches a verified snapshot. The second sta
 
 ### Sign in to a local webchat
 
-With the current source build, run a prepared webchat demo in a private terminal using `fastgentic demo run DEMO`. For a local workspace with one participant, the launcher prints its loopback URL and **Invite code**. Keep the terminal open, copy the code, paste it into **Invite code** and select **Open workspace**. No file upload or email service is needed.
+Run a current webchat demo with `fastgentic demo run DEMO` in a private terminal. The launcher asks your browser to open one signed-in tab per verified participant and prints a labelled **Invite code** for each. It uses a one-time launch ticket for each tab. Your browser decides whether to open tabs or windows.
+
+To open the demo yourself, add `--no-open`. Visit the printed loopback URL, paste a participant's code into **Invite code** and select **Open workspace**. Use this fallback after a page reload or if the one-minute launch link expires. Keep the terminal open. No file upload or email service is needed.
 
 For the [invoice and onboarding review desk](docs/prototypes/pc15/README.md), first build the private SDK profile and web assets described in the [setup guide](docs/prototypes/pc15/qualification.md). Then run the current CLI from the repository root.
 
@@ -66,7 +80,7 @@ fastgentic demo run target/steps --local-webchat target/step-web
 
 Try **Release to payment queue** on Northbank Print to schedule a payment, or **Record consent** on Noor Hamid to continue to identity and address checks. **Back to list** keeps your place and shows the latest stage. In the [durable review profile](docs/prototypes/pc15/durable.md), sign back in with the same invite code to continue after a restart.
 
-Keep the code private. Redirecting input or output, `--json` and `--quiet` suppress automatic display. Multi-participant demos require the [credential for your own role](docs/demos/README.md). The five published snapshots below keep their original sign-in methods. Organisational deployments use [SSO](docs/operations/oidc.md).
+Treat every code as private. Redirecting input or output, `--json` and `--quiet` suppress codes and automatic sign-in. Only use trusted local web assets with synthetic accounts. See the [multi-user setup and browser checks](docs/prototypes/pc15/team.md). The five published snapshots below keep their original sign-in methods. Organisational deployments use [SSO](docs/operations/oidc.md).
 
 ### Explore a network
 

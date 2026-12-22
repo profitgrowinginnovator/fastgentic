@@ -175,6 +175,13 @@ body {
   flex-direction: column;
   height: var(--portal-height);
 }
+.live-case > .fg-work-inbox {
+  width: min(100%, 69rem);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 1.5rem);
+  overflow-y: auto;
+}
 .live-case > .fg-webchat {
   flex: 1;
   min-height: 0;

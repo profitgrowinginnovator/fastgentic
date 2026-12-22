@@ -37,6 +37,10 @@ openssl rand -hex 32 | tr -d '\n' >second-invitation
 { printf 'Bearer '; cat second-invitation; } | shasum -a 256 | awk '{print $1}' | jq -R '{mina_lee:.}' > second.json
 jq -s 'add' principals.json second.json > participants.json
 mv participants.json principals.json
+mkdir -m 700 invitations
+cp invitation invitations/alex_morgan
+cp second-invitation invitations/mina_lee
+chmod 600 invitations/*
 shasum -a 256 *.wasm)
 
 

@@ -1,0 +1,5 @@
+1227006fbb1768b59f8e7f1777882757a04faadcaac48b7471edd8254669820b  target/release/fastgentic
+2614ab2e33d6d2cabc8cb641ce5dced37064b2f8fe4249ec25043213ddf78d3d  target/web-team/app.js
+36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb  target/pc15-guests/wasm32-wasip3/release/sqlite-provider.wasm
+5f7ccaf11ffc6d7e586fa77eb5042eba7b6fcf83962d141b33edd5b1b82416b6  target/team3/invoice/app/application.wasm
+ebd017c98147a6b0b56404fc802af05ae3045baf26d9110e6bf5285366902281  target/team3/onboarding/app/application.wasm
