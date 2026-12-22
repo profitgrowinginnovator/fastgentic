@@ -652,3 +652,23 @@ test("work screens forward only the submitted action and reject invalid pages an
   );
   assert.equal(calls, 3);
 });
+
+test("assignment lookup uses only the read endpoint and validates the receipt", async () => {
+  let calls=0;
+  const client=new FastgenticClient({
+    endpoint:"https://example.invalid",
+    getAccessToken: async () => "unit-test",
+    fetch:async (url,opts)=>{
+      calls++;
+      assert.equal(new URL(url).pathname,"/assignment/files.review");
+      assert.equal(opts.method,"POST");
+      assert.deepEqual(JSON.parse(opts.body),{ref:"one"});
+      return Response.json(calls===1?null:{unexpected:true});
+    },
+  });
+  const request={application:"files",capability:"review",input:{ref:"one"}};
+  assert.equal(await client.lookupAssignment(request),null);
+  await assert.rejects(client.lookupAssignment(request));
+  await assert.rejects(client.lookupAssignment({...request,capability:"bad/name"}));
+  assert.equal(calls,2);
+});

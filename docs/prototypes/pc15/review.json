@@ -104,7 +104,7 @@
             "type": "Card",
             "props": {
               "title": "Tuesday, 22 December",
-              "description": "Open a record or choose Actions to continue. Progress is saved for this practice session. No money or messages are sent."
+              "description": "Open a record or choose Actions to continue. Your decisions are saved when you sign out. No money or messages are sent."
             },
             "children": [
               "stats",

@@ -380,6 +380,48 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
     serde_json::from_str(result["output_json"].as_str()?).ok()
 }
 
+// The deployment opts a route into one execution per actor and immutable
+// assignment. Aliases share the same route. Host authorization, canonical
+// input comparison and current release checks apply to both paths.
+fn validate_assignments(profile: &Value) -> Result<()> {
+    let Some(bindings) = profile.get("assignment_keys") else {
+        return Ok(());
+    };
+    let map = bindings.as_object().ok_or("invalid assignment bindings")?;
+    let public = profile["public"]
+        .as_object()
+        .ok_or("missing public routes")?;
+    if map.is_empty() || map.len() > 128 || profile.get("workspace_deployment").is_none() {
+        return Err("invalid assignment bindings".into());
+    }
+    for (route, field) in map {
+        id(route)?;
+        id(field.as_str().ok_or("invalid assignment key")?)?;
+        if !public
+            .values()
+            .any(|binding| binding[0].as_str() == Some(route))
+        {
+            return Err("unknown assignment route".into());
+        }
+    }
+    Ok(())
+}
+
+fn assignment_key(profile: &Value, route: &str, data: &Value) -> Result<Option<String>> {
+    let Some(field) = profile["assignment_keys"].get(route) else {
+        return Ok(None);
+    };
+    let field = field.as_str().ok_or("invalid assignment field")?;
+    let value = data[field]
+        .as_str()
+        .filter(|s| !s.trim().is_empty() && s.len() <= 256 && !s.chars().any(char::is_control))
+        .ok_or("invalid assignment reference")?;
+    Ok(Some(format!(
+        "assignment-{}",
+        hex::encode(Sha256::digest(value.as_bytes()))
+    )))
+}
+
 // The packaged adapter and workspace share exclusive state and SQL mounts.
 // Keep one owner and reject conflicting policies before signing any route.
 fn streaming_workspace(profile: &Value) -> Result<Value> {
@@ -438,6 +480,7 @@ impl Server {
     ) -> Result<Self> {
         let source = source.canonicalize()?;
         let profile = read(source.join("profile.json"))?;
+        validate_assignments(&profile)?;
         let artifact_root = if let Some(config) = profile.get("artifact_read") {
             let folder = relative(&source, string(config, "directory")?)?.canonicalize()?;
             if folder == source || !folder.starts_with(&source) || !folder.is_dir() {
@@ -1058,6 +1101,7 @@ impl Server {
             ) && self.profile.get("workforce_review").is_some())
             || path
                 .strip_prefix("/invoke/")
+                .or_else(|| path.strip_prefix("/assignment/"))
                 .or_else(|| path.strip_prefix("/record-page/"))
                 .is_some_and(|alias| self.profile["public"].get(alias).is_some());
         if req.method() != "POST"
@@ -1446,22 +1490,40 @@ impl Server {
                     after,
                 },
             )
-        } else if let Some(alias) = path.strip_prefix("/invoke/") {
-            let route = &self.profile["public"][alias];
-            if !self.permits_public(actor, route) {
+        } else if let Some(alias) = path
+            .strip_prefix("/invoke/")
+            .or_else(|| path.strip_prefix("/assignment/"))
+        {
+            let binding = &self.profile["public"][alias];
+            if !self.permits_public(actor, binding) {
                 return Ok(reply(403, json!({})));
             }
-            required_scope = route[2].as_str();
-            (
-                "workspace",
-                &self.workspace_host,
+            required_scope = binding[2].as_str();
+            let route = binding[0].as_str().ok_or("missing route")?.to_owned();
+            let contract = binding[1].as_str().ok_or("missing contract")?.to_owned();
+            let Ok(assignment) = assignment_key(&self.profile, &route, &data) else {
+                return Ok(reply(400, json!({})));
+            };
+            let input = json_file_bytes(&data)?;
+            let operation = if path.starts_with("/assignment/") {
+                if assignment.is_none() {
+                    return Ok(reply(403, json!({})));
+                }
+                HostOperation::Lookup {
+                    route,
+                    contract,
+                    input,
+                    idempotency_key: assignment,
+                }
+            } else {
                 HostOperation::Run {
-                    route: route[0].as_str().ok_or("missing route")?.into(),
-                    contract: route[1].as_str().ok_or("missing contract")?.into(),
-                    input: json_file_bytes(&data)?,
-                    idempotency_key,
-                },
-            )
+                    route,
+                    contract,
+                    input,
+                    idempotency_key: assignment.or(idempotency_key),
+                }
+            };
+            ("workspace", &self.workspace_host, operation)
         } else {
             let identifier = if matches!(
                 path.as_str(),
@@ -2052,5 +2114,38 @@ mod inspection_tests {
         ] {
             assert!(redacted_effect_page(&page).is_none());
         }
+    }
+}
+
+#[cfg(test)]
+mod assignment_tests {
+    use super::*;
+    #[test]
+    fn assignments_are_opt_in_and_bound_to_an_immutable_reference() {
+        let mut profile = json!({"workspace_deployment":"workspace.json","public":{"app.read":["read","app.read@1"]}});
+        let data = json!({"record":"007","revision":1});
+        assert!(assignment_key(&profile, "read", &data).unwrap().is_none());
+        profile["assignment_keys"] = json!({"read":"record"});
+        validate_assignments(&profile).unwrap();
+        let key = assignment_key(&profile, "read", &data).unwrap().unwrap();
+        assert_eq!(
+            Some(key.clone()),
+            assignment_key(&profile, "read", &json!({"record":"007","revision":2})).unwrap()
+        );
+        assert_ne!(
+            Some(key),
+            assignment_key(&profile, "read", &json!({"record":"008"})).unwrap()
+        );
+        for bad in [
+            json!(null),
+            json!(""),
+            json!(true),
+            json!(1),
+            json!("x".repeat(257)),
+        ] {
+            assert!(assignment_key(&profile, "read", &json!({"record":bad})).is_err());
+        }
+        profile["assignment_keys"] = json!({"missing":"field"});
+        assert!(validate_assignments(&profile).is_err());
     }
 }

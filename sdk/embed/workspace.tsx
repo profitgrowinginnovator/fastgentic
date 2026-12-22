@@ -21,6 +21,7 @@ type CaseTask = Route & {
   inputOutput: string;
   rowId?: string;
   inlineActions?: boolean;
+  restoreAssignment?: boolean;
   badge?: RecordBadge;
   stages?: Record<string, { title: string; detail: string }>;
   review?: ReviewBinding;
@@ -621,6 +622,21 @@ function Session({
           if(typeof received!=="boolean")throw Error("Invalid document status");
           offers.push({ ...binding, input: payload, summary, review:review&&received?{...review,upload:false}:review });
         }
+      // Lookups are read-only. A list render must never start, advance, or
+      // replay a business operation. Only a deliberate open invokes a task.
+      for (const offer of offers) {
+        if (!offer.restoreAssignment || !offer.rowId) continue;
+        const saved = await client.lookupAssignment(offer, signal);
+        if (signal.aborted) return;
+        if (!saved) continue;
+        const key = JSON.stringify([selected.key, offer.application, offer.capability, offer.input]);
+        const view = await client.presentation(saved.execution, signal);
+        if (signal.aborted) return;
+        if (!matchesTask(view, offer) || saved.revision !== view.revision)
+          throw Error("Assignment changed during restore");
+        reads.current.set(key, { idempotencyKey: crypto.randomUUID(), execution: saved.execution });
+        updateProgress(key, offer, saved, view);
+      }
       if (!signal.aborted)
         setThreads((current) => ({
           ...current,

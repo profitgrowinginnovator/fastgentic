@@ -145,6 +145,13 @@ pub enum HostOperation {
         digest: String,
         after: i64,
     },
+    /// Resolve an existing actor-scoped invocation without starting work.
+    Lookup {
+        route: String,
+        contract: String,
+        input: Vec<u8>,
+        idempotency_key: Option<String>,
+    },
     Run {
         route: String,
         contract: String,
@@ -196,7 +203,7 @@ pub enum HostOperation {
 
 fn operation_name(operation: &HostOperation) -> &'static str {
     match operation {
-        HostOperation::Run { .. } => "invoke",
+        HostOperation::Run { .. } | HostOperation::Lookup { .. } => "invoke",
         HostOperation::RecordPage { .. } => "record-page",
         HostOperation::Resume { .. } => "resume",
         HostOperation::Status { .. } => "status",
@@ -216,6 +223,7 @@ fn operation_name(operation: &HostOperation) -> &'static str {
 pub fn gateway_access(operation: &HostOperation) -> (&'static str, &str) {
     let target = match operation {
         HostOperation::Run { route, .. }
+        | HostOperation::Lookup { route, .. }
         | HostOperation::RecordPage { route, .. }
         | HostOperation::ConversationTurn { route, .. } => route.as_str(),
         _ => "execution",
@@ -1017,6 +1025,7 @@ impl ResidentHost {
                 .await
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
+            let lookup = matches!(&operation, HostOperation::Lookup { .. });
             let result = match operation {
                 HostOperation::ExecutionTransitions {
                     execution,
@@ -1387,7 +1396,13 @@ impl ResidentHost {
                         .map_err(|e| format!("record page unavailable {e:?}"))?;
                     return execution_receipt(&authorized);
                 }
-                HostOperation::Run {
+                HostOperation::Lookup {
+                    route,
+                    contract,
+                    input,
+                    idempotency_key,
+                }
+                | HostOperation::Run {
                     route,
                     contract,
                     input,
@@ -1400,6 +1415,9 @@ impl ResidentHost {
                         String::from_utf8(bounded_input(input, 12_000).map_err(|e| e.to_string())?)
                             .map_err(|_| "invalid input")?;
                     let keyed = idempotency_key.is_some();
+                    if lookup && !keyed {
+                        return Err("missing lookup key".into());
+                    }
                     let execution = if let Some(key) = idempotency_key {
                         let id = idempotent_id(&principal, &route, &contract, &key);
                         match self
@@ -1423,6 +1441,9 @@ impl ResidentHost {
                                         format!("idempotency receipt denied {error:?}")
                                     })?;
                                 return execution_receipt(&record);
+                            }
+                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) if lookup => {
+                                return Ok(b"null".to_vec());
                             }
                             Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) => {}
                             Err(error) => {

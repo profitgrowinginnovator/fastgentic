@@ -36,7 +36,8 @@
             "title": "Payment scheduling",
             "detail": "Receipt confirmed. Check the 29 December batch for £3,456 to the supplier account ending 3186."
           }
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "invoice",
@@ -56,7 +57,8 @@
             "title": "Credit note review",
             "detail": "Credit note CN-7716 is for £456 including VAT. The revised total is £9,120. Check the reference against INV 7716."
           }
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "invoice",
@@ -70,7 +72,8 @@
           "column": 3,
           "value": "Possible duplicate",
           "tone": "danger"
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "invoice",
@@ -90,7 +93,8 @@
             "title": "Callback review",
             "detail": "The supplier’s listed contact confirmed the account ending 2401 was not authorised. The original account remains on file."
           }
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "onboarding",
@@ -114,7 +118,8 @@
             "title": "Address check",
             "detail": "Identity confirmed. The November statement shows the same Leeds address as the application. Check the address before handover."
           }
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "onboarding",
@@ -134,7 +139,8 @@
             "title": "Address check",
             "detail": "The new statement is dated 14 December. It shows the York address on Maya’s application."
           }
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "onboarding",
@@ -154,7 +160,8 @@
             "title": "Ownership review",
             "detail": "The updated register lists a 70% holding and a second 30% holding. Confirm that both owners are declared before screening."
           }
-        }
+        },
+        "restoreAssignment": true
       },
       {
         "application": "onboarding",
@@ -174,7 +181,8 @@
             "title": "Account setup",
             "detail": "Evidence accepted. Check the handover for Elliot Shaw before sending the practice case to account services."
           }
-        }
+        },
+        "restoreAssignment": true
       }
     ],
     "recordPageSize": 2,

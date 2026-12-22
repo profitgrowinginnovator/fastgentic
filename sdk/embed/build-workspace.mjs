@@ -148,6 +148,8 @@ if (
     (task) =>
       (task?.rowId !== undefined &&
         (task.rowId !== task.inputOutput || task.rowId !== task.capability)) ||
+      (task?.restoreAssignment !== undefined &&
+        (typeof task.restoreAssignment !== "boolean" || !task.inlineActions || !task.rowId || !task.badge)) ||
       (task?.stages !== undefined &&
         (!task.inlineActions || !task.badge || !task.stages || typeof task.stages !== "object" ||
           Array.isArray(task.stages) || Object.keys(task.stages).length > 32 ||
