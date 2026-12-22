@@ -1,0 +1,87 @@
+name: Rust cache qualification
+on:
+  pull_request:
+    paths:
+      - .github/workflows/compiler-cache.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: compiler-cache-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compare:
+    name: Compare clean and cached distribution builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: 3
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Verify compiler cache tool and prepare locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=sccache-v0.22.0-x86_64-unknown-linux-musl.tar.gz
+          curl --fail --silent --show-error --location --retry 2 --proto '=https' \
+            "https://github.com/mozilla/sccache/releases/download/v0.22.0/$archive" \
+            -o "$RUNNER_TEMP/$archive"
+          echo "4b3f16ecc0fb2062961848ec79443fe1a925be80b9d1f9a6985a4fbd839e357c  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -C "$RUNNER_TEMP" --strip-components=1 -xzf "$RUNNER_TEMP/$archive" "${archive%.tar.gz}/sccache"
+          "$RUNNER_TEMP/sccache" --version
+          rustc -vV
+          cargo fetch --locked --target x86_64-unknown-linux-gnu
+      - name: Measure identical builds with fresh Cargo output directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrapper="$RUNNER_TEMP/sccache"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/build"
+          # Nothing crosses a job or trust boundary. All inputs are local.
+          export SCCACHE_DIR="$RUNNER_TEMP/compiler-cache"
+          export SCCACHE_CACHE_SIZE=1G
+          test ! -e "$SCCACHE_DIR"
+          test ! -e "$CARGO_TARGET_DIR"
+          measure() {
+            local phase="$1" start finish binary
+            start=$(date +%s%3N)
+            cargo build --locked --offline -p fastgentic-distribution
+            finish=$(date +%s%3N)
+            binary="$CARGO_TARGET_DIR/debug/fastgentic-distribution"
+            printf '| %s | %d | %s |\n' "$phase" "$((finish-start))" "$(sha256sum "$binary" | cut -d' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$phase" != plain ]]; then
+              cmp "$RUNNER_TEMP/reference" "$binary"
+            fi
+            if [[ "$phase" != plain* ]]; then
+              "$wrapper" --show-stats > "$RUNNER_TEMP/$phase.stats"
+              grep -E '^(Cache hits |Cache misses |Non-cacheable calls |Cache errors )' "$RUNNER_TEMP/$phase.stats"
+              awk '$1=="Cache" && $2=="errors" && $3=="0" { ok=1 } END { exit !ok }' "$RUNNER_TEMP/$phase.stats"
+            fi
+          }
+          printf '## Distribution helper compilation\n\n| Phase | Wall ms | SHA-256 |\n|---|---:|---|\n' >> "$GITHUB_STEP_SUMMARY"
+          unset RUSTC_WRAPPER
+          measure plain
+          cp "$CARGO_TARGET_DIR/debug/fastgentic-distribution" "$RUNNER_TEMP/reference"
+          measure plain-repeat
+          mv "$CARGO_TARGET_DIR" "$RUNNER_TEMP/plain-output"
+          "$wrapper" --start-server
+          trap '"$wrapper" --stop-server' EXIT
+          export RUSTC_WRAPPER="$wrapper"
+          measure cold
+          mv "$CARGO_TARGET_DIR" "$RUNNER_TEMP/cold-output"
+          "$wrapper" --zero-stats
+          measure warm
+          awk '$1=="Cache" && $2=="hits" && $3+0>0 { hit=1 } END { exit !hit }' "$RUNNER_TEMP/warm.stats"
+          "$wrapper" --zero-stats
+          measure warm-repeat
+          for phase in cold warm warm-repeat; do
+            printf '\n### %s cache statistics\n\n' "$phase" >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^(Cache hits |Cache misses |Non-cacheable calls |Cache errors )' "$RUNNER_TEMP/$phase.stats" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          done
+          cargo test --offline --locked -p fastgentic-distribution --bin fastgentic-distribution
