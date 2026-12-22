@@ -60,6 +60,13 @@ Watch uses the development key. Only enable it for trusted sources. It monitors 
 
 Rollback creates a new approval for a retained digest. It preserves the database, later versions and source files. Restart with the same baseline and watch command to use the last approval. Changes made while stopped need a fresh save with a content change after startup. An ordinary run without watch uses the explicitly named artifact. Changing routes, expanding permissions or migrating stored data needs a reviewed deployment. The host retains up to 16 versions per route and bounds the approval history. Keep the project state private and back it up before replacing a baseline.
 
+The watcher stages new objects under the activation lock. Rejection and
+cancellation discard files created by that attempt. A hard stop may leave
+an incomplete object directory. The watcher refuses to exceed 16 object
+directories or to repair an existing object in place. Stop the service,
+preserve the entire project and check the approval history before recovering
+from a backup. Never remove a digest referenced by a retained approval.
+
 ## Offline archive installation
 
 For offline installation, use the release archive and its adjacent checksum from the same qualified build. The archive includes one public entrypoint, a private library directory, an inventory of file hashes and third-party notices. The native local CLI uses the packaged compiler, host and composition tools. The Unix service requires a filesystem that supports Unix sockets. The hello workflow can run offline. See the [release evidence](evidence/PR-13.md) for tested platforms and first-run timings.
@@ -157,6 +164,13 @@ Activation initializes a new site once. Reactivating a compatible release
 retains business records. A change to the application ID, record capability,
 entity definitions or schema version requires a migration. Keep the previous
 release installed for rollback and pending executions.
+
+Before switching either direction, the site checks the entry route and
+sibling capabilities needed by unfinished executions. Removing one or
+replacing it with infrastructure blocks activation. Drain pending work
+before making an incompatible change. On wake, the signed application
+routes from the pinned release travel together. Infrastructure stays
+under the active deployment's controls.
 
 ```sh
 fastgentic site ../billing-site backup ../billing-snapshot

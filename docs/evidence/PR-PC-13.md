@@ -613,3 +613,41 @@ Compared with run 50899169625, both Windows pairs changed. The macOS
 and Linux pairs reproduced all eight prior hashes. Source validation passed
 and the distribution tool selected run 51008971195. Installer qualification
 and independent review are separate from this native build.
+
+### Independent lifecycle review and corrections
+
+The independent reviewer blocked revision
+`b90be97faf0603e0cd24c93ed0ed2d2675e3da3db362c954806b0232a13485d7`.
+They reproduced the engine inventory, checked ADR 0060 and passed 7 policy
+tests, 8 lifecycle cases and an ingress startup case with two opt-in policy
+fixtures skipped. [Installer rehearsal 51019127949](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51019127949)
+uses that earlier revision and cannot qualify the following changes.
+
+* Rejected watch edits could leave unapproved objects. The writer lock now
+  covers object staging through approval. A cancelled or failed writer
+  discards its new files and never claims an existing directory. The
+  directory bound also covers leftovers after abrupt process death.
+* Site activation could remove a pending route. Wake previously restored
+  just the entry route, so a sibling dispatch could resolve the new
+  release. Activation now checks all pending application routes in the
+  candidate, including their signed envelopes in host preflight. Wake
+  supplies the pinned routes together. Infrastructure stays current.
+
+The CLI suite passed 50 cases including repeated rejected writes, staging
+guard disposal, preserving prior objects, the object limit and rejecting
+entry or sibling removal before the pointer changes. Strict Clippy passed.
+The earlier distribution suite passed 39 with 9 opt-in exclusions.
+The signed site fixture uses the catalogue-approved internal `validate`
+capability. Its first draft used an unregistered permission and the compiler
+correctly refused it. Use an absolute asset path because Cargo changes into
+the crate directory. Debug packaging exceeded the unchanged 300 s command
+limit. Verify the optimized candidate separately.
+
+```sh
+cargo test --locked --offline -p fastgentic --bin fastgentic --test catalogue_cli --test local_configuration_cli --test local_values_cli
+cargo clippy --locked --offline -p fastgentic --bin fastgentic -p fastgentic-distribution --all-targets -- -D warnings
+FASTGENTIC_TEST_INSTALLER="$asset" cargo test --locked --offline -p fastgentic-distribution installed_site_timer_pins_sibling -- --ignored --nocapture
+```
+
+Review and final installer evidence still need the corrected revision.
+The operator-owned cloud qualification remains open.

@@ -332,6 +332,118 @@ mod lifecycle {
             .try_into()?)
     }
 
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "requires FASTGENTIC_TEST_INSTALLER with the local OCI profile"]
+    fn installed_site_timer_pins_sibling_across_activation_and_rollback() -> Result<()> {
+        let asset = PathBuf::from(std::env::var("FASTGENTIC_TEST_INSTALLER")?).canonicalize()?;
+        let temp = tempfile::tempdir()?;
+        let root = temp.path();
+        fs::create_dir(root.join("empty-path"))?;
+        cli(&asset, root, root, &["init".as_ref(), "project".as_ref()])?;
+        let project = root.join("project");
+        let run = |args: &[&str]| {
+            let args: Vec<_> = args.iter().map(std::ffi::OsStr::new).collect();
+            cli(&asset, root, &project, &args)
+        };
+        let config = project.join("fastgentic.json");
+        let mut settings = read(&config)?;
+        settings["scopes"] = json!(["invoke:echo", "invoke:validate"]);
+        write(&config, &settings)?;
+        let source = project.join("application.json");
+        let mut app = read(&source)?;
+        app.as_object_mut().unwrap().remove("tests");
+        app["capabilities"]["echo"]["permissions"] = json!(["invoke:validate"]);
+        app["capabilities"]["echo"]["config"] = json!({
+            "fields":{"message":"text","due":"integer"},"inputs":["message","due"],
+            "steps":[{"op":"timer","until":"due"},
+                {"op":"call","target":"validate","contract":"hello.validate@1",
+                "input":{"message":"message"},"output":{"message":"message"}}],
+            "outputs":{"message":"message"}
+        });
+        let mut install = |label: &str| -> Result<String> {
+            app["capabilities"]["validate"] = json!({"kind":"fastgentic.flow@1","permissions":[],
+                "config":{"fields":{"message":"text"},"inputs":["message"],
+                    "steps":[{"op":"set","into":"message","value":label}],
+                    "outputs":{"message":"message"}}});
+            write(&source, &app)?;
+            let wasm = format!("{label}.wasm");
+            let layout = format!("{label}.oci");
+            run(&["build", "application.json", "-o", &wasm])?;
+            run(&["package", &wasm, "-o", &layout])?;
+            let installed = run(&[
+                "install",
+                &layout,
+                "site/releases",
+                "--trust",
+                ".fastgentic/development.pub.pem",
+            ])?;
+            Ok(installed["manifest"]
+                .as_str()
+                .ok_or("missing manifest")?
+                .into())
+        };
+        let prior = install("prior")?;
+        let next = install("current")?;
+        assert_ne!(prior, next);
+        for (from, to, expected) in [(&prior, &next, "prior"), (&next, &prior, "current")] {
+            run(&["site", "site", "activate", from])?;
+            let due = now()? + 60000;
+            write(
+                project.join("input.json"),
+                &json!({"message":"start","due":due}),
+            )?;
+            let mut state = run(&[
+                "site",
+                "site",
+                "run",
+                "active",
+                "caller",
+                "echo",
+                "hello.echo@1",
+                "input.json",
+            ])?;
+            let execution = state["execution"]
+                .as_str()
+                .ok_or("missing execution")?
+                .to_owned();
+            let wake = || -> Result<Value> {
+                let batch = run(&["site", "site", "wake", "caller"])?;
+                Ok(batch
+                    .as_array()
+                    .and_then(|rows| rows.iter().find(|row| row["execution"] == execution))
+                    .ok_or("missing resumed execution")?
+                    .clone())
+            };
+            for _ in 0..4 {
+                if state["status"] != "runnable" {
+                    break;
+                }
+                state = wake()?;
+            }
+            assert_eq!(state["status"], "waiting");
+            run(&["site", "site", "activate", to])?;
+            thread::sleep(Duration::from_millis(
+                due.saturating_sub(now()?).min(60000) + 100,
+            ));
+            for _ in 0..8 {
+                state = wake()?;
+                if state["status"] == "completed" {
+                    break;
+                }
+                assert_eq!(state["status"], "runnable");
+            }
+            assert_eq!(state["status"], "completed");
+            assert_eq!(
+                serde_json::from_str::<Value>(
+                    state["output_json"].as_str().ok_or("missing output")?
+                )?,
+                json!({"message":expected})
+            );
+        }
+        Ok(())
+    }
+
     #[test]
     #[ignore = "requires FASTGENTIC_TEST_INSTALLER pointing to a current native candidate"]
     fn waiting_execution_survives_upgrade_and_crash() -> Result<()> {

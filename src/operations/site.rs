@@ -137,10 +137,113 @@ async fn preflight(active: &Path, deployment: &Path) -> Result<()> {
     Ok(())
 }
 
+// A local package contains one application component with a signed
+// envelope per route. Pin the whole application for sibling dispatch.
+// The host still verifies every retained component and envelope.
+fn pin_application(
+    site: &Path,
+    cfg: &mut Value,
+    route: &str,
+    digest: &str,
+    tenant: &str,
+) -> Result<()> {
+    let mut releases = fs::read_dir(site.join("releases"))?.collect::<std::io::Result<Vec<_>>>()?;
+    releases.sort_by_key(|entry| entry.file_name());
+    for entry in releases {
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+        let src = entry.path();
+        let old = read(src.join("deployment.json"))?;
+        let Some(root) = old["routes"].get(route) else {
+            continue;
+        };
+        if root["infrastructure"] == true {
+            continue;
+        }
+        let manifest = |binding: &Value| -> Result<Value> {
+            let file = src.join(string(binding, "release")?);
+            if file.parent() != Some(src.as_path()) || !file.symlink_metadata()?.is_file() {
+                return Err("invalid pinned application envelope".into());
+            }
+            Ok(serde_json::from_str(string(&read(file)?, "manifest")?)?)
+        };
+        let origin = manifest(root)?;
+        if origin["sha256"] != digest || origin["tenant"] != tenant {
+            continue;
+        }
+        let component = src.join(string(root, "component")?);
+        if component.parent() != Some(src.as_path()) || !component.symlink_metadata()?.is_file() {
+            return Err("invalid pinned application component".into());
+        }
+        for (name, sibling) in old["routes"]
+            .as_object()
+            .ok_or("missing application routes")?
+        {
+            if sibling["infrastructure"] == true {
+                continue;
+            }
+            let signed = manifest(sibling)?;
+            if sibling["component"] != root["component"]
+                || signed["sha256"] != digest
+                || signed["tenant"] != tenant
+            {
+                return Err("inconsistent pinned application".into());
+            }
+            let active = &mut cfg["routes"][name];
+            if !active.is_object() || active["infrastructure"] == true {
+                return Err("pinned route missing from active release".into());
+            }
+            let retained =
+                json!({"component":component,"release":src.join(string(sibling, "release")?)});
+            if active["retained"].is_null() {
+                active["retained"] = json!([]);
+            }
+            let versions = active["retained"]
+                .as_array_mut()
+                .ok_or("invalid retained routes")?;
+            if !versions.contains(&retained) {
+                if versions.len() >= 16 {
+                    return Err("finish pending versions before activation".into());
+                }
+                versions.push(retained);
+            }
+        }
+        return Ok(());
+    }
+    Err("missing pinned application release".into())
+}
+
+fn pin_pending(site: &Path, cfg: &mut Value) -> Result<bool> {
+    if !site.join("state/executions.sqlite").try_exists()? {
+        return Ok(false);
+    }
+    let db = database(site)?;
+    let mut query = db.prepare(
+        "SELECT DISTINCT tenant, json_extract(record,'$.route'),
+        json_extract(record,'$.application_digest') FROM executions
+        WHERE status NOT IN ('Completed','Cancelled','Failed')",
+    )?;
+    let mut rows = query.query([])?;
+    let mut pending = false;
+    while let Some(row) = rows.next()? {
+        pin_application(
+            site,
+            cfg,
+            &row.get::<_, String>(1)?,
+            &row.get::<_, String>(2)?,
+            &row.get::<_, String>(0)?,
+        )?;
+        pending = true;
+    }
+    Ok(pending)
+}
+
 async fn admit_site(site: &Path, release: &str) -> Result<Value> {
     let candidate = prepare_activation(site, release)?;
     let deployment = candidate.join("deployment.json");
-    let cfg = read(&deployment)?;
+    let mut cfg = read(&deployment)?;
+    let pending = pin_pending(site, &mut cfg)?;
     if candidate.join("records.json").try_exists()? && !site.join("records").try_exists()? {
         if site.join("records.initialized").try_exists()? {
             return Err("missing existing records, restore a backup".into());
@@ -165,7 +268,14 @@ async fn admit_site(site: &Path, release: &str) -> Result<Value> {
         seed::activate(site, &candidate, &cfg)?;
     } else {
         seed::activate(site, &candidate, &cfg)?;
-        preflight(&candidate, &deployment).await?;
+        if pending {
+            let staging = tempfile::tempdir_in(site)?;
+            let probe = staging.path().join("deployment.json");
+            write(&probe, &resolved(&candidate, cfg)?)?;
+            preflight(&candidate, &probe).await?;
+        } else {
+            preflight(&candidate, &deployment).await?;
+        }
     }
     select_ready(site, &candidate)
 }
@@ -427,33 +537,14 @@ async fn wake(lib: &Path, site: &Path, actor: &str, limit: u32) -> Result<Value>
     for (eid, record) in rows {
         let rec: Value = serde_json::from_str(&record)?;
         let route = string(&rec, "route")?;
-        let mut options =
-            fs::read_dir(site.join("releases"))?.collect::<std::io::Result<Vec<_>>>()?;
-        options.sort_by_key(|e| e.file_name());
-        let mut retained = None;
-        for e in options {
-            let src = e.path();
-            if !e.file_type()?.is_dir() {
-                continue;
-            }
-            let old = read(src.join("deployment.json"))?;
-            let Some(r) = old["routes"].get(route) else {
-                continue;
-            };
-            let release = src.join(string(r, "release")?);
-            let manifest: Value = serde_json::from_str(string(&read(&release)?, "manifest")?)?;
-            if manifest["sha256"] == rec["application_digest"] {
-                retained =
-                    Some(json!({"component":src.join(string(r,"component")?),"release":release}));
-                break;
-            }
-        }
         let mut merged = cfg.clone();
-        if !merged["routes"][route].is_object() {
-            return Err("pinned route missing from active release".into());
-        }
-        merged["routes"][route]["retained"] =
-            json!([retained.ok_or("missing pinned application release")?]);
+        pin_application(
+            site,
+            &mut merged,
+            route,
+            string(&rec, "application_digest")?,
+            tenant,
+        )?;
         write(&dep, &resolved(&active, merged)?)?;
         results.push(invoke(lib, &active, &dep, "resume", actor, &[eid.as_ref()]).await?);
     }
@@ -511,13 +602,41 @@ pub(super) async fn activate_applications(
     candidate: &Path,
     expected_revision: u64,
 ) -> Result<Value> {
-    activate_if(deployment, candidate, expected_revision, || true).await
+    activate_if(
+        deployment,
+        candidate,
+        expected_revision,
+        |_| Ok(None),
+        || true,
+    )
+    .await
+}
+
+/// Own only the new directory and files created by this activation.
+/// Drop runs on rejection or cancellation, before the writer lock is released.
+pub(super) struct PendingObjects {
+    pub directory: PathBuf,
+    pub files: Vec<PathBuf>,
+    pub committed: bool,
+}
+
+impl Drop for PendingObjects {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+        for file in &self.files {
+            let _ = fs::remove_file(file);
+        }
+        let _ = fs::remove_dir(&self.directory);
+    }
 }
 
 pub(super) async fn activate_if(
     deployment: &Path,
     candidate: &Path,
     expected_revision: u64,
+    stage: impl FnOnce(&Path) -> Result<Option<PendingObjects>>,
     unchanged: impl FnOnce() -> bool,
 ) -> Result<Value> {
     let config = read(deployment)?;
@@ -542,6 +661,7 @@ pub(super) async fn activate_if(
         return Err("application index exceeds limit".into());
     }
     let start = std::time::Instant::now();
+    let pending = stage(&directory)?;
     let revision = fastgentic_host::ResidentHost::validate_application_index(
         deployment,
         expected_revision,
@@ -564,6 +684,10 @@ pub(super) async fn activate_if(
         return Err("source changed during admission".into());
     }
     approval.persist_noclobber(approvals.join(format!("{revision:020}.json")))?;
+    // The approval is visible even if a later directory sync fails.
+    if let Some(mut objects) = pending {
+        objects.committed = true;
+    }
     #[cfg(unix)]
     {
         fs::File::open(&approvals)?.sync_all()?;
@@ -601,6 +725,63 @@ mod portable_tests {
             provider_binding(&selected(site, &a)?, &cfg)?,
             provider_binding(&selected(site, &b)?, &cfg)?
         );
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn unfinished_work_requires_all_signed_application_routes_before_switch() -> Result<()> {
+        let temp = tempfile::tempdir()?;
+        let site = temp.path().canonicalize()?;
+        let prior = "1".repeat(64);
+        let next = "2".repeat(64);
+        let original = site.join("releases").join(&prior);
+        let candidate = site.join("releases").join(&next);
+        fs::create_dir_all(&original)?;
+        fs::create_dir_all(&candidate)?;
+        fs::create_dir(site.join("state"))?;
+        let mut cfg = json!({"execution_store":{"route":"store"},"routes":{
+            "store":{"infrastructure":true,"files":[{"path":"../../state","guest_path":"/data","read_only":false}]},
+            "start":{"component":"app.wasm","release":"start.json"},
+            "check":{"component":"app.wasm","release":"check.json"}
+        }});
+        write(original.join("deployment.json"), &cfg)?;
+        fs::write(original.join("app.wasm"), "test")?;
+        for route in ["start", "check"] {
+            write(
+                original.join(format!("{route}.json")),
+                &json!({"manifest":json!({"tenant":"local","sha256":"old"}).to_string()}),
+            )?;
+        }
+        fs::write(site.join("active"), &prior)?;
+        let db = Connection::open(site.join("state/executions.sqlite"))?;
+        db.execute_batch(
+            "PRAGMA user_version=1; CREATE TABLE executions(tenant TEXT, status TEXT, record TEXT)",
+        )?;
+        db.execute(
+            "INSERT INTO executions VALUES ('local','Waiting',?)",
+            [json!({"route":"start","application_digest":"old"}).to_string()],
+        )?;
+        for name in ["start", "check"] {
+            let mut missing = cfg.clone();
+            missing["routes"].as_object_mut().unwrap().remove(name);
+            write(candidate.join("deployment.json"), &missing)?;
+            let error = admit_site(&site, &next).await.unwrap_err();
+            assert!(
+                error.to_string().contains("pinned route missing"),
+                "{error}"
+            );
+            assert_eq!(fs::read_to_string(site.join("active"))?, prior);
+        }
+        assert!(pin_pending(&site, &mut cfg)?);
+        for name in ["start", "check"] {
+            assert_eq!(
+                cfg["routes"][name]["retained"][0]["component"],
+                json!(original.join("app.wasm"))
+            );
+        }
+        assert!(cfg["routes"]["store"]["retained"].is_null());
+        db.execute("UPDATE executions SET status='Completed'", [])?;
+        assert!(!pin_pending(&site, &mut cfg)?);
         Ok(())
     }
 
