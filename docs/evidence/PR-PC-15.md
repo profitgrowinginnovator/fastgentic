@@ -6,7 +6,7 @@ The [review guide](../prototypes/pc15/README.md) links the eight cases, actual b
 
 ## Local sign-in and case progression
 
-After approval of the original design, the owner requested code-only local access, automatic terminal display and continued work after a decision. The signed applications now use additional conditional human waits. In the shared webchat, each returned choice is checked against current issued actions, and a reopened inline panel reconciles the current execution with its presentation revision. This is a practice session with static starting offers. Stages and outcomes are retained when going back to the desk. A new login starts a new practice session. The new screens still require owner review.
+After approval of the original design, the owner requested code-only local access, automatic terminal display and continued work after a decision. The signed applications now use additional conditional human waits. In the shared webchat, each returned choice is checked against current issued actions, and a reopened inline panel reconciles the current execution with its presentation revision. This is a practice session with static starting offers. The [durable practice profile](../prototypes/pc15/durable.md) restores saved stages and receipts on a new login. The new screens still require owner review.
 
 The reviewer requested corrections to interrupted-response handling and operator exclusion at `fd2380e`. The local prototype review passed at `f8d60ce`. The installed-demo path now checks the mapped actor as well as the credential name at `9e7b032`. The [test record](../prototypes/pc15/qualification.md#follow-up-verification) includes the qualified scope and the remaining boundaries.
 
@@ -14,8 +14,8 @@ The reviewer requested corrections to interrupted-response handling and operator
 
 1. The four JSON definitions configure the sample behaviours and presentation. The table, webchat, branding and login changes required shared SDK work.
 2. The same client passed issuer sign-in and access denial for the practice desk and an unrelated home sales definition. The table tests include inventory. An independent successful business deployment with a second unrelated signed app is outstanding.
-3. The prior frontend needs a new build for these controls. The shared SDK gateway runs unchanged with a history-enabled store. Native gateway sign-in still needs a configured provider and an authorised end-to-end business test.
-4. Row decisions and retained page positions remove navigation steps. The temporary local profile and fixed task offers still need replacement with standard installation and durable assignment.
+3. The prior frontend needs a new build for these controls. Restoration requires the updated shared gateway and a history-enabled store supporting [optional reads](../adr/0064-optional-execution-read.md). Native gateway sign-in still needs a configured provider and an authorised end-to-end business test.
+4. Row decisions and retained page positions remove navigation steps. The temporary local profile and fixed task offers still need replacement with standard installation and live team assignment.
 5. Browser checks exercise each result, confirmation, reconnect, offline choice loading, identity denial and logout. Revision conflict, cross-tenant queue isolation, assignment, production performance, rollback and pinned migration are still required.
 6. No existing example, SQL or launcher was removed. All existing deployments and historical artifacts remain pinned until migration parity, recovery and retirement review.
 
@@ -43,3 +43,94 @@ Reproduce the literal reference scan from the repository root. Directory install
 rg -l 'add_supplier|find_invoice|create_supplier|save_invoice|create_invoice|read_node|seed\.sql' examples scripts crates src
 rg -l 'approval-workspace|approval\.jsx|approval\.html|examples/onboarding' examples scripts crates src
 ```
+
+## Durable assignment and migration checks
+
+The branch includes the [accepted PC-14 local changes](PR-PC-14.md#local-decision).
+On 22 December 2026 the owner assigned the 140 home-buying statements and
+their callers to PC-17 and the 21 network and travel statements and their
+callers to PC-16. Each receiving brief keeps all data, recovery and
+retirement checks. The [inventory check](../prototypes/pc15/history/migration-inventory.txt)
+covers 300 historical paths, including the 167 standalone statements.
+It compares the 24 recorded changes by digest and checks the presence of
+59 additional candidates. These are possible callers, pending tracing.
+
+### What was verified
+
+- Independent review of `59a4653` found ambiguous missing records, stale
+  matter state and conflicting browser fixtures. The corrected implementation
+  passed at `3136652`. The [optional-read decision](../adr/0064-optional-execution-read.md)
+  describes deployment order and preserving prior releases.
+- The [desk browser exercise](../prototypes/pc15/durable.md) tested a
+  sign-out, a server restart, a second participant and a restored database.
+  The same actor resumes the existing signed execution. A different actor
+  starts with separate offers. This does not allocate a shared team task.
+- The signed [invoice](../../examples/invoice/review.json) and
+  [onboarding](../../examples/onboarding/review.json) policies use the
+  same generic workforce provider. The independent test client in
+  `crates/compiler/tests/work/signed.rs` provisions synthetic people,
+  scopes and evidence, sends a wake from a non-reviewer, reopens the
+  kernel and submits each offered action twice concurrently for one
+  actor. Exactly one submission succeeds. It observes invoice release
+  and onboarding rejection through the original pinned flow. The [signed results](../prototypes/pc15/history/combined-queues.txt) are
+  provider evidence, separate from a live webchat team inbox.
+- The [migration runs](../prototypes/pc15/history/imports.txt) exercised
+  a read-only legacy export and two imports, the embedded device projection
+  and SQLite record operations. The [installed invoice](../prototypes/pc15/history/pinned.txt)
+  waited for approval during a schema upgrade and saved exactly 12,345
+  minor units under its original application digest. After independent
+  review, `4cde08e` checks the guest digest before registering either
+  route, shares the verified bytes and gives each registry variant its
+  own directory. The earlier SQL registration used a separate read
+  before the execution-store pin check. The corrected run passed.
+- The [combined checks](../prototypes/pc15/history/combined.txt) cover
+  formatting, Clippy, assignment identity and watch regressions. The
+  [SDK run](../prototypes/pc15/history/sdk.txt) passed 78 tests.
+  Build outputs are recorded separately for [browser checks](../prototypes/pc15/history/updated-artifacts.sha256)
+  and [integrated checks](../prototypes/pc15/history/artifacts.sha256).
+  The vendor C build still emits 33 compiler warnings.
+
+### Reproduce the provider tests
+
+Use the checkout root, Rust 1.97.0 on Apple arm64, SQLite CLI and the
+installed private registry from the [profile instructions](../prototypes/pc15/durable.md).
+The first three catalog tests also use the previously built audited PC-07
+guest set in `target/build7` (SQLite digest starting `88bb2dc4`, built
+before optional reads). Preserve that fixture for the historical checks.
+Build the current guests separately. Keep all fixture directories private.
+
+```sh
+node scripts/check-migration-inventory.mjs
+npm test --prefix sdk
+CARGO_TARGET_DIR="$PWD/target/pc15-guests" python3 scripts/cargo-v4.py build --offline --locked --release -j 2 --target wasm32-wasip3 -p fastgentic-sqlite-provider -p fastgentic-records --bins --features fastgentic-sqlite-provider/audited-workforce,fastgentic-sqlite-provider/execution-history
+export P3_DEV_ROOT="$PWD/target/history-install/libexec/fastgentic/tools"
+export REGISTRY="$PWD/target/history-install/libexec/fastgentic/registry"
+export WORK_BUILD=target/pc15-guests
+cargo test --release --offline --locked -p fastgentic-compiler --test flow_rules --test records_catalog -- --ignored --exact work::signed_review_queues installed_waiting_invoice --nocapture --test-threads=1
+cargo test --release --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --exact installed_waiting_invoice --nocapture --test-threads=1
+mkdir -p target/pc15
+export LEGACY_INVOICE_TEST_DB="$PWD/target/pc15/history-fixture.db"
+test ! -e "$LEGACY_INVOICE_TEST_DB" || exit 1
+sqlite3 "$LEGACY_INVOICE_TEST_DB" "PRAGMA foreign_keys=ON;$(cat examples/invoice/statements/create_supplier.sql);$(cat examples/invoice/statements/create_invoice.sql);INSERT INTO supplier VALUES('synthetic'); INSERT INTO invoice VALUES('inv-1','synthetic',21);"
+cargo test --release --offline --locked -p fastgentic-compiler --test records_catalog -- --ignored --exact sqlite imported_device_projection import_previous_invoice --nocapture --test-threads=1
+```
+
+### Acceptance stays open
+
+The five invoice statements and embedded React seed remain active. The
+source template and starter still install statements. The embedded sample
+uses the old device seed. The signed record plan and import demonstrations
+establish a migration path for synthetic inputs. PC-15 must verify all
+callers, the installed replacement and rollback before deleting these
+paths. Keep the historical signed bundles. The local review desk is not
+the published invoice launcher.
+
+The next platform requirement is a live, revision-bound list of assigned
+work and authorized claim references in the shared webchat. Link the
+record and workforce provider tests to that surface, including competing
+principals, stale decisions, shared queue paging and recovery. Complete the
+remaining technical example, model, federation and SDK installation checks,
+then obtain final visual approval. No proof of live inference, external
+SSO business access, mobile device conformance or production migration is
+claimed. Neither the full PC-15 milestone nor PC-17 product implementation
+is cleared by this evidence.

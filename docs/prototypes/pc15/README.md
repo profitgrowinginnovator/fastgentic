@@ -2,7 +2,7 @@
 
 Open the local URL printed by the [demo launcher](#local-runtime). Paste the **Invite code** from that private terminal and select **Open workspace**. Keep the code out of screenshots and shared logs.
 
-Select any invoice or application row to open the evidence. **Actions** shows the available decisions in context. Each table starts with two rows per page. Select **2** in the pager to reach the remaining rows or choose **4** under **Rows per page**. **Back to list** returns to the same page and retains the current stage. Follow Northbank through payment scheduling and Noor through identity and address checks. For a fresh practice run, sign out and sign back in.
+Select any invoice or application row to open the evidence. **Actions** shows the available decisions in context. Each table starts with two rows per page. Select **2** in the pager to reach the remaining rows or choose **4** under **Rows per page**. **Back to list** returns to the same page and retains the current stage. Follow Northbank through payment scheduling and Noor through identity and address checks. Sign back in with the same invitation to continue. A different participant has separate practice cases.
 
 [Desktop](screens/desk-1440-light.png) · [Invoice actions](screens/variance-inline-1440-light.png) · [Onboarding on a phone](screens/ownership-inline-390-dark.png) · [Local access](screens/local-390-light.png) · [Organisation sign-in](screens/sso-390-dark.png)
 
@@ -30,7 +30,7 @@ For onboarding, compare consent refused with missing address evidence. Open Wren
 
 This design uses [workspace bindings](workspace.json), a [signed synthetic index](review.json), [invoice flows](invoice.json) and [onboarding flows](onboarding.json). The shared Fastgentic webchat renders catalogue components. The local SDK gateway runs signed WASI P3 components. No application-specific web client or server is involved. The shared webchat changes require a new SDK build.
 
-The decision flows check the synthetic case key, calculate invoice sums in integer pence, wait for the current actor, accept a referenced decision and resume to an outcome. Two cases require a note. Opening the row after an inline decision continues the same execution. The server issues the next available actions until the case reaches an outcome. The Stage column reflects that execution while this workspace stays open. Reloading or signing out starts a new practice session. No money moves, no messages are sent and no live verification or inference takes place.
+The decision flows check the synthetic case key, calculate invoice sums in integer pence, wait for the current actor, accept a referenced decision and resume to an outcome. Two cases require a note. Opening the row after an inline decision continues the same execution. The server issues the next available actions until the case reaches an outcome. The Stage column is restored on sign-in when the deployment enables [durable assignments](durable.md). No money moves, no messages are sent and no live verification or inference takes place.
 
 ## Shared platform work
 
@@ -50,10 +50,10 @@ The browser checks cover all 16 initial choices, eight follow-up decisions, cont
 
 ## Local runtime
 
-Start one copy from the repository root with a private profile, the current webchat assets and the current CLI. Keep the terminal open and use the URL it prints. Stop with Ctrl+C before restarting.
+Prepare the [durable test profile](durable.md) first. Start one copy from the repository root with a private profile, the current webchat assets and the current CLI. Keep the terminal open and use the URL it prints. Stop with Ctrl+C before restarting.
 
 ```sh
-target/release/fastgentic demo run target/steps --local-webchat target/step-web
+target/release/fastgentic demo run target/durable --local-webchat target/web-durable
 ```
 
 [Build and validation notes](qualification.md) record the local inputs and digests. The operator profile, state and signing keys stay outside these files. After temporary files expire, the JSON and review evidence remain available.

@@ -1,0 +1,8 @@
+    Blocking waiting for file lock on build directory
+    Finished `release` profile [optimized] target(s) in 34.77s
+     Running tests/records_catalog.rs (target/release/deps/records_catalog-1c787afc513a2614)
+running 1 test
+test installed_waiting_invoice ... invoice pin=bd92047c77d22df6a12d32d9ef938f69aab851e4e6cdbbb0d0fe89376b2444e0
+sqlite-provider 36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 18.82s

@@ -1,0 +1,38 @@
+[
+  {
+    "file": "history-restored-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "history-restored-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "history-restored-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "history-restored-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "history-restored-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "history-restored-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  }
+]

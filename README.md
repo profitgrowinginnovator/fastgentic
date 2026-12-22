@@ -64,7 +64,7 @@ For the [invoice and onboarding review desk](docs/prototypes/pc15/README.md), fi
 fastgentic demo run target/steps --local-webchat target/step-web
 ```
 
-Try **Release to payment queue** on Northbank Print to schedule a payment, or **Record consent** on Noor Hamid to continue to identity and address checks. **Back to list** keeps your place and shows the latest stage in this practice session.
+Try **Release to payment queue** on Northbank Print to schedule a payment, or **Record consent** on Noor Hamid to continue to identity and address checks. **Back to list** keeps your place and shows the latest stage. In the [durable review profile](docs/prototypes/pc15/durable.md), sign back in with the same invite code to continue after a restart.
 
 Keep the code private. Redirecting input or output, `--json` and `--quiet` suppress automatic display. Multi-participant demos require the [credential for your own role](docs/demos/README.md). The five published snapshots below keep their original sign-in methods. Organisational deployments use [SSO](docs/operations/oidc.md).
 

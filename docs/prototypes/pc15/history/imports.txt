@@ -1,0 +1,12 @@
+     Running tests/records_catalog.rs (target/release/deps/records_catalog-1c787afc513a2614)
+running 3 tests
+test import_previous_invoice ... sqlite-provider 88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14
+preserved legacy database abe55c7e6460a0d8a10ea8661070a101c8acdf2db0c5125c497b3d3f434c09f8, two imports, one supplier and invoice, 21 minor units
+ok
+test imported_device_projection ... sqlite-provider 88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14
+ok
+test sqlite ... sqlite-provider 88bb2dc4ffd7c2c04366238d002694ba9110c6c3c5feecbbd642ba5d450a9b14
+pg=false namespace=stock78186
+pg=false signed page p50 6.210333ms p95 6.869458ms
+ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 24.65s

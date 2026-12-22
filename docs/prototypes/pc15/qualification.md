@@ -2,6 +2,8 @@
 
 This local review uses shared Fastgentic webchat code at `f8d60cec6282c0356561cc3bda07734b3f39e0af49460ce34699d69ee8b11a9f` and the standard SDK server. Four JSON files supply the application behaviour, catalogue composition and bindings. The reusable webchat changes are separate from the signed definitions. The operator-controlled deployment and SQL migration are outside this qualification.
 
+The following commands describe the historical session-only fixture at its recorded revision. That fixture used the pre-restoration workspace and profile together. For current JSON, follow [the durable profile](durable.md). Enabling restore on the new task bindings requires the matching assignment profile and provider.
+
 ## Exact environment
 
 Apple M3, macOS arm64. Fastgentic development installation from the PC-14 worktree, shared with the prototype at base `3de24f8`. The CLI was built after lifecycle integration. The SQLite guest comes from the PC-13 signed-test prerequisites at `b83f070`. No component source or workspace lock changes separate those two revisions. The stock profile's SQLite SHA-256 was `d86990d954d582dcf26f3c210d6eacee35a72989164a87723625f2e1efd472d6`. The isolated profile uses the same provider's execution-history feature. The local combined profile is a qualification input. The distributed installer has not been changed.
