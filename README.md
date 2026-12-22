@@ -8,6 +8,17 @@ Fastgentic runs that whole process. You describe the work, the people, the data 
 
 [Try a demo](#try-a-demo) · [Build your first application](#build-your-first-application) · [Explore the JSON](docs/application-blueprint.md) · [Read the architecture](ARCHITECTURE.md)
 
+## A home move in Fastgentic
+
+[![A conveyancer checks a title on the human-led desk](docs/prototypes/pc17/screens/human-inline-1440-light.png)](docs/prototypes/pc17/README.md)
+
+| Human-led review | Digital worker assistance |
+| --- | --- |
+| [![Check funds after the title review](docs/prototypes/pc17/screens/human-handoff-1440-dark.png)](docs/prototypes/pc17/screens/human-handoff-1440-dark.png) | [![Review the worker finding before exchange](docs/prototypes/pc17/screens/digital-handoff-1440-dark.png)](docs/prototypes/pc17/screens/digital-handoff-1440-dark.png) |
+| [Read the file on a phone](docs/prototypes/pc17/screens/human-purchase-390-light.png) | [Review a finding on a phone](docs/prototypes/pc17/screens/digital-next-390-light.png) |
+
+[Compare the two design previews](docs/prototypes/pc17/README.md). Each currently uses a single practice participant. The [five-party design](prs/PRs/PC-17-house-buying.md#one-property-across-five-independently-authenticated-sessions) will open one property in five separately signed-in tabs. The [published walkthrough](#buy-or-sell-a-home) still uses separate browser profiles.
+
 ## A look inside the review desk
 
 Open a flagged invoice, compare the purchase order with the delivery record and decide whether to release it. In customer onboarding, see which evidence is missing and what the customer needs to do next.

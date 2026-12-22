@@ -90,6 +90,14 @@ table and work panels for firms and the estate agent. In digital mode,
 the two firm sessions show authorized oversight and exceptions. Workers
 use separate delegated identities and cannot impersonate a client.
 
+#### Local launch acceptance
+
+On 22 December 2026 the owner requested one command, `fastgentic demo run house-buying`. A prepared release in either mode must create **one** sale, start the gateway once, print five clearly labelled invite codes in a private interactive terminal and open the matching signed-in webchat tabs. The five participants are the buyer, seller, buyer’s conveyancer, seller’s conveyancer and estate agent. The firms retain their oversight tabs in digital mode. Delegated workers never receive participant invitations.
+
+Use the shared launch mechanism for every compatible demo. Bind participants, workspaces and role projections through JSON and signed permissions. Do not branch the CLI or webchat on a demo name. Test all five tabs in one normal browser profile. Check single-use handoff, expired links, sign-out in just one tab, manual entry after reload, redirect-safe logs, `--no-open`, fallback after browser failure and restoration of the same property after a restart. Show that one participant cannot view another participant’s private records. The five-reviewer queue test proves the launch mechanism only. Its participants share eligibility.
+
+Before replacing the pinned walkthrough, update the root README with exact prepare and run commands for both modes and real browser images. Show the buyer and seller on phones, the three professional workspaces, and a cross-party handoff in both themes. Exclude codes, tickets and identifying live data. Keep the existing single-user screenshots labelled as design previews until replaced by approved five-session evidence.
+
 Demonstrate a buyer offer arriving in the seller session, a counteroffer
 returning to the buyer, both firms acting independently, and the agent
 seeing only permitted milestones. Show a simultaneous decision, stale
