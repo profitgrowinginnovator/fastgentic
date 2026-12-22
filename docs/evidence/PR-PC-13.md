@@ -309,3 +309,74 @@ It verifies signed definitions and runtime waits only. The separate
 timer recovery test covers resuming old work. The local suite again passed
 97 tests with nine opt-in exclusions. The six-target installer checks now
 also compile a human choice before accepting a watch-mode candidate.
+
+## Six-target human-choice installer rehearsal
+
+[Run 50917985774](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50917985774)
+succeeded in 28m13s on `42b56475fc30568001ccb0e873643d71745f1a96acbd9a04617e5685685a7361`.
+Verified with `gh run view 50917985774 --json headSha,jobs`. The catalogue,
+Linux ingress, both Windows grants jobs and six native builds passed
+(x86_64 and Arm64 on Linux, Windows and macOS). The build matrix runs
+signed travel and exercises the installed authenticated service with
+`check-service` both with and without `--watch`. This qualifies that
+candidate only. It does not establish cloud rollout, production secret
+rotation, Rig inclusion or independent acceptance.
+
+GitHub archive SHA-256 values from
+`gh api repos/profitgrowinginnovator/fastgentic/actions/runs/50917985774/artifacts`.
+These are service-reported ZIP digests. The Apple Silicon installer digest appears separately below.
+
+| Archive | SHA-256 |
+| --- | --- |
+| `binary-aarch64-apple-darwin` | `a1b0cdb7c6f0682ada1ceb6ffb4b0d573fe3214fabf133699ced25135824d16a` |
+| `binary-aarch64-pc-windows-msvc` | `a1fb9f7650ec1b2f5a08783a6e954811c3b8d97f3453cd779f003b9ff42b1b03` |
+| `binary-aarch64-unknown-linux-gnu` | `8f8e69f7d758f3ddcecbfcb612c96ecbf14f9d49495e423a11e3a4dabfd5b43a` |
+| `binary-x86_64-apple-darwin` | `8be84f94519d378c4030d4caab86952e965c95b061a0db2216c14d1f30d643d4` |
+| `binary-x86_64-pc-windows-msvc` | `42e68848ffd3aab0917a97aa405a0c84e7ecf52bcfdfe2cf7192b6f679a34428` |
+| `binary-x86_64-unknown-linux-gnu` | `d67ce415899783d9eb628748a83d8a5287e77e82a484a98d0a44c4e43cd22c46` |
+| `cloud-ingress-amd64` | `257d77be38c2526b4ddcbc6df4cd7ece9ee5ee6376793fe065a71b76aef75c51` |
+| `engines-aarch64-apple-darwin` | `a7e9fd1394547bc5c57f204161e52f21f4613ef64015c5514605770527fb3348` |
+| `engines-aarch64-pc-windows-msvc` | `a36e827a3a1db308cc6c48057d0a5a4964a730399c0e9e478ba298b290c5847d` |
+| `engines-aarch64-unknown-linux-gnu` | `76dbf24d15a240f27881a23e7110e00dfb42a6ed6cb88b7465cae3fdf086edaa` |
+| `engines-x86_64-apple-darwin` | `abb1810699403ffab0e96062677023d01ffdfa0238920b8d15bde41db6fbc6e7` |
+| `engines-x86_64-pc-windows-msvc` | `4f33700b0b9985b21c987c01d12736e1827eef3dbfd0af609ada4113b5766e4e` |
+| `engines-x86_64-unknown-linux-gnu` | `f24f62c4f1d55669d9536c7e498f9184ad5ed2c7ce2ccb01685962c802e18519` |
+| `installer-catalogue` | `9d967f3cd0d99b28d9037f17fdc531621683123b2c35d79ae7f0394e88ce87d7` |
+
+## Local reader rotation and installed recovery
+
+On 22 December 2026, Apple Silicon, Cargo 1.97.0, source `42b5647`
+with the local values regression extended. The same development reader
+now resolves the original value before two CLI processes race to update
+it. It then observes the winner, removal and restoration without reopening.
+Production workload and Vault rotation remain open.
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --locked -p fastgentic --bin fastgentic --test local_values_cli -- -D warnings
+cargo test --locked -p fastgentic --test local_values_cli --test local_configuration_cli --test catalogue_cli --bin fastgentic
+cargo test --locked -p fastgentic-policy -p fastgentic-ingress --tests -p fastgentic-distribution
+python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+gh run download 50917985774 --name binary-aarch64-apple-darwin --dir target/pc13-hosted
+shasum -a 256 target/pc13-hosted/fastgentic-aarch64-apple-darwin
+target/debug/deps/fastgentic_ingress-fb3308943c2f15d1 platform_metrics_http --ignored
+FASTGENTIC_TEST_INSTALLER=target/pc13-hosted/fastgentic-aarch64-apple-darwin target/debug/deps/fastgentic_distribution-103f7ceddffe5004 waiting_execution_survives_upgrade_and_crash --ignored
+```
+
+Formatting, strict Clippy, native and WIT boundaries and four security
+tests passed. The native check needed network access for the pinned
+nightly. Three CLI tests initially failed with sandbox permission errors.
+With loopback access all 48 CLI tests passed. Distribution passed 39,
+ingress four and policy seven, with 14 opt-in cases initially excluded.
+The separately invoked ingress HTTP metrics test passed in 0.26 s.
+Test executable suffixes vary by build. Use the paths printed by Cargo.
+
+The extracted Apple Silicon installer SHA-256 was
+`c1809651d97ded4e175f753cfca59a5579ad93ae2573247db26ac32de2e63dbd`.
+The separate empty-PATH timer recovery test passed in 51.95 s.
+Watch activated revision 2 in 3,902 ms. After forced termination, the
+replacement loaded revision 2, the waiting execution completed with
+`prior` and a new execution completed with `current`. Twelve opt-in
+cases remain excluded across these suites, including prepared demo,
+signing, model, resident gateway and historical policy fixtures.

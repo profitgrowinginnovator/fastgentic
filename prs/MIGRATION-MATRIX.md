@@ -139,3 +139,8 @@ registry is no longer an installer input. Keep travel and buyer funding
 on their existing prepared schemas until PC-16 and PC-17 respectively prove
 data and behavior parity. The remaining installed-profile and policy
 qualification belongs to PC-13. See [the evidence](../docs/evidence/PR-PC-13.md).
+
+The six-target installer rehearsal at `42b5647` and the Apple Silicon
+timer recovery test passed. Retain the prepared paths above. Verify
+production secret rotation, operator policy rollout and the packaged
+Rig adapter before retiring their existing installation paths.
