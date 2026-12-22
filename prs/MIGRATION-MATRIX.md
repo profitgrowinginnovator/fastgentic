@@ -144,3 +144,10 @@ The six-target installer rehearsal at `42b5647` and the Apple Silicon
 timer recovery test passed. Retain the prepared paths above. Verify
 production secret rotation, operator policy rollout and the packaged
 Rig adapter before retiring their existing installation paths.
+
+[Local provider qualification](../docs/evidence/PR-PC-13.md#installed-adapter-and-secret-changes)
+now covers signed OCI delivery of the optional Apple Silicon Rig adapter,
+running adapter rotation with synthetic HTTP, disposable Vault with signed
+SQLite and ingress startup across operator selections. Keep optional
+provider configuration external. The deployment operator still needs to
+demonstrate the supported private profile with persistent external state.

@@ -53,3 +53,7 @@ includes the live evidence review and satisfies the knowledge prerequisite for P
 [PC-11 local acceptance](../docs/evidence/PR-PC-11.md#independent-acceptance) satisfies the evaluation prerequisite for PC-15 through PC-18. Their other dependencies remain in force.
 
 [PC-12 engineering acceptance](../docs/evidence/PR-PC-12.md#independent-acceptance) satisfies the shared interface prerequisite for PC-13 and subsequent application migrations. Separate prerequisites and release checks remain in force.
+
+[PC-13 qualification](../docs/evidence/PR-PC-13.md#installer-edits-and-shared-checks)
+remains open. Downstream briefs still need independent acceptance of the
+final revision and evidence for the supported deployment profile.

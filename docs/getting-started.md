@@ -167,3 +167,20 @@ fastgentic site ../billing-restored status
 Keep the backup digest separately. Restore into a new directory. Protect the
 backup like the live database. It includes business data, execution history,
 retained releases and versioned statements.
+
+### Verify an optional Rig installation
+
+For a local Unix candidate, choose a qualified adapter for the host OS and
+architecture. Check its digest against the approved build before packaging.
+Only the explicit `--rig-adapter` option marks the executable in the signed
+OCI manifest. Do not add credential files, private deployment configuration
+or continuation state to the package.
+
+After `install`, compare the executable in the returned release directory
+with the approved adapter before activation. For example, on macOS run
+`shasum -a 256 "$RELEASE/rig-adapter"` with `RELEASE` set to that directory.
+The supervisor still needs private configuration, constrained model routes,
+a scoped secret reference and a separate continuation directory. A ready
+records site alone cannot prove model connectivity. See the
+[installed adapter qualification](evidence/PR-PC-13.md#installed-adapter-and-secret-changes)
+for the signed worker test and its limits.

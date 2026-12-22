@@ -380,3 +380,173 @@ replacement loaded revision 2, the waiting execution completed with
 `prior` and a new execution completed with `current`. Twelve opt-in
 cases remain excluded across these suites, including prepared demo,
 signing, model, resident gateway and historical policy fixtures.
+
+## Installed Rig and operator policy qualification, 22 December 2026
+
+Base `42b56475fc30568001ccb0e873643d71745f1a96acbd9a04617e5685685a7361`.
+The hosted Apple Silicon installer from the six-target run above supplied the
+CLI, host and compiler. Local tests used the changes committed in
+`ab6b38e`, `cd15a7f`, `ff790e4` and `006cfbc` on `pc/13-lifecycle`.
+No application ABI, shared Cargo lock, host, compiler or frontend change.
+No production authority or cloud resources were used.
+
+### Installed adapter and secret changes
+
+The installed CLI built a new invoice project with empty PATH and private
+cache, signed the OCI layout with its development key, installed it and
+reported ready after activation. The installed 60,411,000-byte Arm64
+executable matched the Rig 0.47.2 build byte for byte. The invoice used
+the record provider. The signed model tests launched the installed adapter
+separately with scoped grants and private test configuration.
+
+| Item | SHA-256 |
+| --- | --- |
+| Invoice | `13cecac48f39ce1b55ff88faf27800122923ae01be66ca70330bcbc6ff03d887` |
+| Signed OCI manifest | `2774a16f5d4d6af585773a2598f59380f31413d0434975d3826914652f2926a5` |
+| Installed Rig | `bfbe6384dd624aa35a842e350f6a5aa2acf7e864a16b1fdbe51e16df701f39ae` |
+| Signed test worker component | `170f4e7c3096c12595b9d43db1208473f49ea41fd47728c295a978c11d6f6ad0` |
+| Model adapter carrier | `99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336` |
+| SQLite | `e8529537692e95650f58a8f238a45314c6f72b83522f870a196dcf178a38a66a` |
+
+Two signed worker tests passed in 232.41 s. The loopback provider saw
+one original bearer, no call after removal and a different bearer after
+replacement. The separate configuration test switched the running adapter
+to a registered second endpoint without forwarding the bearer. Removing
+the configuration stopped dispatch. The local model responses were synthetic.
+These checks cover local development values, not production model inference
+or automatic supervisor configuration.
+
+From the repository root with the downloaded installer in
+`target/pc13-hosted`, an unused `target/pc13-site` path and the qualified P3
+tools under `/private/tmp/fastgentic-p3-qualification`, run the following
+in zsh. The signed Vault test uses only the isolated identity and envelope builds.
+
+```sh
+cargo +nightly-2026-12-05 build -j 3 --locked --manifest-path spikes/rig-workers/Cargo.toml --features http-tls --bin rig-adapter
+CARGO_TARGET_DIR="$PWD/target/pc13-guests" python3 scripts/cargo-v4.py build --locked --release -j 3 --target wasm32-wasip3 -p fastgentic-model-adapter-provider -p fastgentic-kernel-fixture -p fastgentic-sqlite-provider -p fastgentic-envelope-key-provider -p fastgentic-identity-provider --bins --features fastgentic-sqlite-provider/execution-history
+(
+base="$PWD/target/pc13-site"
+asset="$PWD/target/pc13-hosted/fastgentic-aarch64-apple-darwin"
+candidate() { PATH="$base/empty" XDG_CACHE_HOME="$base/cache" LOCALAPPDATA="$base/appdata" "$asset" "$@"; }
+mkdir -m 700 "$base"
+mkdir "$base/empty"
+adapter="$PWD/spikes/rig-workers/target/debug/rig-adapter"
+cd "$base"
+candidate init billing --example invoice
+cd billing
+candidate build application.json -o application.wasm
+candidate package application.wasm --target oci --rig-adapter "$adapter"
+mkdir -m 700 ../site
+candidate install release.oci ../site/releases --trust .fastgentic/development.pub.pem
+installed=(../site/releases/*/rig-adapter)
+cmp "$adapter" "$installed"
+candidate site ../site activate "$(basename "$(dirname "$installed")")"
+candidate site ../site status
+)
+export FASTGENTIC_MODEL_GUESTS="$PWD/target/pc13-guests/wasm32-wasip3/release"
+export FASTGENTIC_CONFIG_STORE_WASM="$FASTGENTIC_MODEL_GUESTS/sqlite-provider.wasm"
+export FASTGENTIC_SQL_STORE_WASM="$FASTGENTIC_CONFIG_STORE_WASM"
+export FASTGENTIC_TEST_CLI="$PWD/target/pc13-hosted/fastgentic-aarch64-apple-darwin"
+adapter=("$PWD"/target/pc13-site/site/releases/*/rig-adapter)
+export FASTGENTIC_RIG_ADAPTER="$adapter"
+export RAYON_NUM_THREADS=3
+cargo test -j 3 --locked -p fastgentic-provider-contracts --test signed_model -- signed_worker_uses_authenticated_native_rig_without_model_credentials signed_worker_uses_cli_managed_profile_and_separate_secret_reference --ignored --test-threads=1
+```
+
+### Signed provider builds and rotation
+
+Vault 1.20.2 ran with disposable TLS storage and test identities. Two Vault
+tests passed in 26.01 s, covering transit key rotation, rewrap, revocation,
+expiry and workload reauthentication. Initial identity packaging failed
+because its generated manifest still required base64 0.22.1 and its lock
+pinned 0.23.1. The envelope build then failed because the isolated provider
+contracts omitted sha2 0.11.3. Both isolated builds now succeed with
+`--offline --locked`. The envelope lock adds the same eight packages and
+versions used in the workspace graph. Both components passed wasm-tools
+1.264.0 validation with 19 P3 imports each, including P3 random.
+
+| Component | SHA-256 |
+| --- | --- |
+| Identity | `b82cfcdcfc0296eb2abe7f6020f803c5a16f481208999ba9992cb8088c6ddecc` |
+| Envelope key | `b6096554d748d4e2e802d809907d26bdb57fe4b624d35a889e3373d4f77d27ce` |
+
+```sh
+cargo test -j 3 --locked -p fastgentic-value-secrets --features signed-key-route --test vault -- real_vault_envelope_tamper_rewrap_retention_and_revocation workload_assertions_bootstrap_expire_reauthenticate_and_revoke --ignored --test-threads=1
+cargo build --locked -p fastgentic-distribution
+export CARGO_BUILD_JOBS=3
+archive=(~/.cargo/registry/cache/*/getrandom-0.2.17.crate)
+target/debug/fastgentic-distribution build-identity "$archive" target/pc13-identity2
+target/debug/fastgentic-distribution build-envelope-key "$archive" target/pc13-envelope2
+export FASTGENTIC_IDENTITY_WASM="$PWD/target/pc13-identity2/target/wasm32-wasip3/release/fastgentic-identity-provider.wasm"
+export FASTGENTIC_ENVELOPE_KEY_WASM="$PWD/target/pc13-envelope2/target/wasm32-wasip3/release/fastgentic-envelope-key-provider.wasm"
+cargo test -j 3 --locked --offline -p fastgentic-value-secrets --features signed-key-route --test vault signed_sqlite_identity_and_workload_credentials_use_signed_key_unwrap -- --ignored
+```
+
+### Installer edits and shared checks
+
+Implementation through `9b810c04a1eab715d94b180e08f351211782a972a5b51a46171704ea23a909a2`.
+The extended installer check passed locally against the hosted Apple Silicon
+binary. Each JSON edit changed the component. Restoring the original definition
+reproduced the original digest. The Hello service accepted a live edit in
+4,715 ms, retained the healthy release after invalid source, rolled back at
+revision 3 and stopped cleanly. Worker and knowledge rows measure builds only.
+
+| JSON change | Original SHA-256 | Edited SHA-256 |
+| --- | --- | --- |
+| Worker max_output_tokens 256 to 192 | `1a765463e440cca41da79baea606eeee08162b9f1c997323c299c7e83ada0c4d` | `c77fa4a9a012d8001678f1e7418140465bc5edd1fae3759cd29f88e44d395676` |
+| Knowledge top_k 2 to 1 | `762d9949a8dfd7adb19797a83a289859e0471fe4856ecc42b0a14df260d31e05` | `ecb0e49786442cd389dd13aac63129ad07193958382b1c6e87edca99d772a89f` |
+
+Ingress started a governed resident host from two inventoried synthetic images
+with a separate operator directory. It refused startup before selection,
+refused the second image before promotion and refused the old image after
+promotion. The selected image restarted twice. This exercises startup without
+application routes. It does not drain running replicas or verify a cloud mount.
+
+```sh
+target/debug/fastgentic-distribution check-service target/pc13-hosted/fastgentic-aarch64-apple-darwin --watch
+set -e
+export CARGO_BUILD_JOBS=3
+cargo fmt --all -- --check
+cargo clippy --locked -p fastgentic-ingress -p fastgentic-distribution -p fastgentic-provider-contracts --all-targets -- -D warnings
+cargo test --locked -p fastgentic-ingress -p fastgentic-distribution -p fastgentic-policy -p fastgentic-provider-contracts --tests
+python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+target/debug/fastgentic-distribution check-sources
+cargo test --locked --manifest-path scripts/inventory/Cargo.toml --test isolated
+cargo test --locked -p fastgentic-distribution real_signatures_reject_tampering_and_the_wrong_identity -- --ignored
+set -e
+cargo audit --file Cargo.lock
+for lock in scripts/pr10/{identity,envelope-key}.lock spikes/rig-workers/Cargo.lock; do cargo audit --no-fetch --file "$lock"; done
+(cd sdk && npm ci --ignore-scripts --no-audit --no-fund && npm test && node tests/build-examples.mjs)
+(cd sdk && python3 tests/pack.py && node tests/bundle-native.cjs)
+```
+
+The four Rust suites passed 82 tests, 23 opt-in exclusions before separate
+runs. The real minisign test passed with throwaway keys. The two isolated
+dependency tests and four security checks passed. Formatting, Clippy,
+native boundaries, WIT consistency and source pins passed. RustSec loaded
+1,673 advisories and returned success with 4, 3, 3 and 6 allowed warnings
+respectively. SQLite's vendored C code emitted 33 build warnings. The SDK
+first failed nine tests on Node 20.11.0. On the CI major, Node 24.18.0,
+all 74 passed. After redirecting the sandbox-blocked npm cache to a temporary
+directory the three clean package consumers and iOS and Android bundles passed.
+
+The combined signed SQLite, identity, workload and envelope-key test passed
+in 159.99 s with a real disposable Vault. This covers the encrypted provider
+path separately from the development adapter test.
+
+### Remaining acceptance gates
+
+- The deployment operator needs to exercise the chosen private cloud profile
+  with its external store, workload identity, operator-owned selection and
+  rollback. This checkout has no provisioned enterprise Lima fixture or
+  approved cloud target. Do not reuse unrelated credentials or resources.
+- The release operator needs six-platform results on the final installer
+  revision. The Rig exercise covers an optional Unix OCI layer on Apple
+  Silicon. It does not establish bundled Rig on every platform.
+- The independent reviewer must review ADR 0060, final code and exact-head
+  evidence. No dependent brief is unlocked. Preserve the travel and buyer
+  funding prepared profiles pending their separately owned parity tests.
+- To back out, keep the prior installer and retained signed releases. Revert
+  a policy change using a newly signed higher revision, never by erasing the
+  external selection. No persistent data or production secrets changed.
