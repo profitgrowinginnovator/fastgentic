@@ -6,10 +6,7 @@ use fastgentic_kernel::resources::{
 use std::time::Duration;
 use wasmtime::component::{Component, Instance, Linker};
 use wasmtime::{Config, Engine, Store};
-fn compile(
-    bytes: &[u8],
-    optimization: Option<wasmtime::OptLevel>,
-) -> Result<(Engine, Component, StorePolicy, InstanceCounts), Error> {
+fn compile(bytes: &[u8]) -> Result<(Engine, Component, StorePolicy, InstanceCounts), Error> {
     let policy = store_policy()?;
     let mut config = Config::new();
     config
@@ -19,9 +16,9 @@ fn compile(
         .wasm_component_model_async(true)
         .wasm_component_model_threading(true)
         .consume_fuel(true);
-    if let Some(level) = optimization {
-        config.cranelift_opt_level(level);
-    }
+    // Both ABI inspection and deterministic lowering discard the native
+    // code after this build. The resident execution engine is independent.
+    config.cranelift_opt_level(wasmtime::OptLevel::None);
     let engine = Engine::new(&config).map_err(|_| Error::Incompatible)?;
     let component = Component::new(&engine, bytes).map_err(|_| Error::Incompatible)?;
     if bytes
@@ -79,7 +76,7 @@ fn store_policy() -> Result<StorePolicy, Error> {
 pub async fn check_abi(bytes: &[u8]) -> Result<Requirements, Error> {
     // This throwaway instance is only used to verify typed exports and
     // resource declarations. Runtime preparation has its own engine.
-    let (engine, component, policy, counts) = compile(bytes, Some(wasmtime::OptLevel::None))?;
+    let (engine, component, policy, counts) = compile(bytes)?;
     let (mut store, instance) = instantiate(&engine, &component, policy.clone()).await?;
     let iface = instance
         .get_export(&mut store, None, ABI)
@@ -114,7 +111,7 @@ pub(crate) struct Lowerer {
 
 impl Lowerer {
     pub(crate) fn new(bytes: &[u8]) -> Result<Self, Error> {
-        let (engine, component, policy, _) = compile(bytes, None)?;
+        let (engine, component, policy, _) = compile(bytes)?;
         Ok(Self {
             engine,
             component,
@@ -175,7 +172,14 @@ mod tests {
     async fn validation_still_requires_the_typed_application_interface() {
         // An empty component decodes but exports no application interface.
         let empty = b"\0asm\x0d\0\x01\0";
-        assert!(compile(empty, Some(wasmtime::OptLevel::None)).is_ok());
+        let lowerer = Lowerer::new(empty).unwrap();
+        for _ in 0..2 {
+            assert!(matches!(
+                lowerer.lower(Vec::new()).await,
+                Err(Error::Incompatible)
+            ));
+        }
+        assert!(matches!(Lowerer::new(b"invalid"), Err(Error::Incompatible)));
         assert!(matches!(check_abi(empty).await, Err(Error::Incompatible)));
         assert!(matches!(
             check_abi(b"invalid").await,
