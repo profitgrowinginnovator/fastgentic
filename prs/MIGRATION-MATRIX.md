@@ -162,8 +162,7 @@ demonstrate the supported private profile with persistent external state.
 Watch validation can share the resident engine and its bounded index of
 verified code. The independent registry, signature checks and standalone
 activation remain necessary. No released artifact or migration path is
-removed. [Measurements and qualification limits](../docs/evidence/PR-PC-14.md)
-remain provisional pending a rerun on the accepted PC-13 base.
+removed. [PC-14 local timings](../docs/evidence/PR-PC-14.md#local-decision) were repeated after PC-13 acceptance. PC-17 retains integrated performance qualification.
 
 ## Installer lifecycle handoff
 

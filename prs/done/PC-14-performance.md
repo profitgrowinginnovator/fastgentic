@@ -2,14 +2,14 @@
 
 **Depends on:** PC-13, PC-02
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status:** Local acceptance on 22 December 2026. See [timings and limitations](../../docs/evidence/PR-PC-14.md#local-decision).
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
 ## Scope decision · 22 December 2026
 
 The owner transferred the integrated browser and container comparison
-to [PC-17](PC-17-house-buying.md#mandatory-integrated-performance-qualification).
+to [PC-17](../PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification).
 The integrated targets remain mandatory there. The remaining local checks
 and all local timing thresholds remain here. The original requirements
 below are retained for traceability.
@@ -29,7 +29,9 @@ Recorded ~235 s cold browser admission; existing Wasmtime cache/AOT, pooling/Ins
 - Baseline on declared reference machine and container; no network/model latency in deterministic microbenchmarks, report external latency separately. Measure cold (empty caches), warm admission, JSON edit->healthy app, p50/p95/p99, CPU, memory RSS, binary/image size, cache size and throughput. Include 1/10/100 concurrent operations with documented limits and workload, and mixed tenants/long waits.
 - Approved targets on the PC-00 reference machine: cold first usable local deterministic app <=30 s and >=5x faster than reproduced comparable baseline if baseline >=150 s; warm admission p95 <=250 ms; small JSON cached edit to healthy activation p95 <=5 s; warm deterministic flow p95 <=100 ms excluding external work. Report each miss and keep acceptance open until resolved. Preserve all security guarantees.
 
-## Acceptance criteria (all applicable mandatory)
+## Original acceptance criteria
+
+The scope decision above and linked evidence record the local disposition and the remaining integrated qualification.
 
 - [ ] Meet all four performance targets above with comparable before and after samples.
 - [ ] Reproducible benchmark harness with >=30 warm observations per case and >=5 cold trials, raw samples, cache policy/hardware, exact artifact SHA, confidence/variance and before/after. Report all targets and explicit blockers; no hidden prewarming in cold result.

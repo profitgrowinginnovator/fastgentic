@@ -200,7 +200,10 @@
     {
       "id": "PC-14",
       "title": "Performance, scale and resource efficiency",
-      "brief": "PRs/PC-14-performance.md",
+      "brief": "done/PC-14-performance.md",
+      "status": "accepted",
+      "reviewed_head": "e9cb21f17ec959d037f116e2c7d66ce8157b9e0f5401088f20f143aba518c195",
+      "accepted_on": "2026-12-22",
       "depends_on": [
         "PC-13",
         "PC-02"

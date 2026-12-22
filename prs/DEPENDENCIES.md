@@ -18,7 +18,7 @@ The explicit AND-dependencies below determine readiness; the numeric order is a 
 | [PC-11](done/PC-11-evaluation.md) | Rig evaluations and cross-platform conformance | PC-08, PC-09, PC-10, PC-02 |
 | [PC-12](done/PC-12-interfaces.md) | Shared UI, SDK, protocol adapters and scheduling | PC-03, PC-05, PC-08, PC-09, PC-10 |
 | [PC-13](done/PC-13-lifecycle.md) | Clean install, compile, sign, deploy and edit | PC-12, PC-03, PC-04, PC-05, PC-08, PC-10 |
-| [PC-14](PRs/PC-14-performance.md) | Performance, scale and resource efficiency | PC-13, PC-02 |
+| [PC-14](done/PC-14-performance.md) | Performance, scale and resource efficiency | PC-13, PC-02 |
 | [PC-15](PRs/PC-15-small-examples.md) | Migrate small, technical and embedded examples | PC-11, PC-12, PC-13, PC-14 |
 | [PC-16](PRs/PC-16-network-travel.md) | Migrate network and travel applications | PC-11, PC-12, PC-13, PC-14, PC-15 |
 | [PC-17](PRs/PC-17-house-buying.md) | Complete home-buying migration and integrated proof | PC-11, PC-12, PC-13, PC-14, PC-15 |
@@ -55,3 +55,5 @@ includes the live evidence review and satisfies the knowledge prerequisite for P
 [PC-12 engineering acceptance](../docs/evidence/PR-PC-12.md#independent-acceptance) satisfies the shared interface prerequisite for PC-13 and subsequent application migrations. Separate prerequisites and release checks remain in force.
 
 [PC-13 local and installer acceptance](../docs/evidence/PR-PC-13.md#local-and-installer-acceptance) satisfies its engineering prerequisite at the independently reviewed candidate. The private deployment exercise remains a [mandatory PC-20 production gate](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise).
+
+[PC-14 local qualification](../docs/evidence/PR-PC-14.md#local-decision) satisfies the local prerequisite. [PC-17](PRs/PC-17-house-buying.md#mandatory-integrated-performance-qualification) retains the browser and container performance gates.

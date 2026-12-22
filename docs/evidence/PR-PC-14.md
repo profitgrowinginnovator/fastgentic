@@ -884,6 +884,8 @@ wait "$runner";tail -5 "$d/report.txt"
 
 ## Local decision
 
+Independent review approved local engineering acceptance at `e9cb21f17ec959d037f116e2c7d66ce8157b9e0f5401088f20f143aba518c195` on 22 December 2026. The reviewer recomputed the timings, checked the binary hashes and confirmed retention and rollback. The OS page cache was retained. See the [separate formatting, constitution, native and security log](pc14/after-review/boundary.log).
+
 The isolated repeat used the same binaries after the active development
 builds stopped. One attempt could not bind a socket in the sandbox. No
 observations from that attempt were counted. [All five fresh projects](pc14/isolated/summary.json)

@@ -19,6 +19,8 @@ for after PC-20. Approval of the plan grants no release or deployment permission
 
 [PC-13](done/PC-13-lifecycle.md) passed local and installer acceptance on 22 December 2026. Production remains subject to the PC-20 operator exercise.
 
+[PC-14](done/PC-14-performance.md) passed local qualification on 22 December 2026. PC-17 must still qualify the integrated browser and container workload.
+
 ## Objective
 
 Complete the existing v4 redesign, not restart it. Fastgentic must be the small Rust/WASI P3 platform on which powerful business applications are defined by JSON: deterministic flows, agentic workers, human workers, system of record (SoR), knowledge/RAG, business event subscriptions, policy and presentation. A logical application definition compiles into one signed, versioned application component; a deployment may compose multiple applications for independent organisations and trust boundaries. Infrastructure providers and adapters compose separately. Prebuilt capability components and the native host are reused.
