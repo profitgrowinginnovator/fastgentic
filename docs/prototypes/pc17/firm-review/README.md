@@ -13,7 +13,7 @@ before recording your decision. Keep all data synthetic.
 | --- | --- | --- |
 | Buyer | Mortgage offer summary, revision 1 | Does the contribution include a fee allowance? |
 | Seller | Fixtures and fittings, revision 1 | Is the seller taking anything away? |
-| Either | Memorandum of sale, revision 2 | Is the earlier price still in force? |
+| Either | Memorandum of sale, revision 2 | What does the price clause say about acceptance? |
 
 An ordinary review, such as the roof survey, still follows the human route.
 The workers have no tools and cannot sign, release funds, approve exchange
@@ -24,7 +24,9 @@ They use the same local Ollama engine.
 ## What this tests
 
 [Signed flow changes](overlay.json) select a worker from the server's
-authorised review read and the exact PMD digest. The model sees a signed
+authorised review read and the exact PMD digest. The analyst permissions pin the exact worker instructions. Changing a worker
+requires a reviewed plan digest in the caller, worker and firm grants.
+The model sees a signed
 copy of the synthetic passage. An affirmative response selects a specific
 review prompt. Other completed responses request manual inspection.
 Unknown document hashes keep the usual human review. A failed model call

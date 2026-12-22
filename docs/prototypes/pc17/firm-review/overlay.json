@@ -67,40 +67,40 @@
             }
           },
           {
-            "op": "set",
-            "into": "choice",
-            "value": "pending"
-          },
-          {
-            "op": "set",
-            "into": "manual",
-            "value": true
-          },
-          {
-            "op": "set",
-            "into": "lender",
-            "value": false
-          },
-          {
-            "op": "set",
-            "into": "fixtures",
-            "value": false
-          },
-          {
-            "op": "set",
-            "into": "terms",
-            "value": false
-          },
-          {
-            "op": "set",
-            "into": "uncertain",
-            "value": false
-          },
-          {
             "op": "branch",
             "field": "actor",
             "equals": "buyer_conveyancer",
             "yes": [
+              {
+                "op": "set",
+                "into": "choice",
+                "value": "pending"
+              },
+              {
+                "op": "set",
+                "into": "manual",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "lender",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "fixtures",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "terms",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "uncertain",
+                "value": false
+              },
               {
                 "op": "branch",
                 "field": "pmd_sha256",
@@ -226,55 +226,72 @@
                 "no": []
               }
             ],
-            "no": []
-          },
-          {
-            "op": "branch",
-            "field": "actor",
-            "equals": "seller_conveyancer",
-            "yes": [
+            "no": [
+              {
+                "op": "set",
+                "into": "choice",
+                "value": "pending"
+              },
+              {
+                "op": "set",
+                "into": "manual",
+                "value": true
+              },
+              {
+                "op": "set",
+                "into": "lender",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "fixtures",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "terms",
+                "value": false
+              },
+              {
+                "op": "set",
+                "into": "uncertain",
+                "value": false
+              },
               {
                 "op": "branch",
-                "field": "pmd_sha256",
-                "equals": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4",
+                "field": "actor",
+                "equals": "seller_conveyancer",
                 "yes": [
                   {
-                    "op": "set",
-                    "into": "prompt",
-                    "value": "Does the seller intend to remove any items?\nPassage from Fixtures and fittings, revision 1:\n## Seller file · Private\n\nThe seller is leaving the integrated oven, induction hob and fitted wardrobes. The dining table and freestanding bookcase will be removed.\n\n## Evidence requested\n\nPlease upload the training fixtures confirmation under Your actions."
-                  },
-                  {
-                    "op": "call",
-                    "target": "seller_analyst",
-                    "contract": "firm_advice.seller_analyst@1",
-                    "input": {
-                      "prompt": "prompt"
-                    },
-                    "output": {
-                      "text": "answer"
-                    }
-                  },
-                  {
-                    "op": "set",
-                    "into": "manual",
-                    "value": false
-                  },
-                  {
                     "op": "branch",
-                    "field": "answer",
-                    "equals": "YES",
+                    "field": "pmd_sha256",
+                    "equals": "774b624a148c559058682b523e0a295485c3c9d5e74374293a8023b54dacb5a4",
                     "yes": [
                       {
                         "op": "set",
-                        "into": "fixtures",
-                        "value": true
-                      }
-                    ],
-                    "no": [
+                        "into": "prompt",
+                        "value": "Does the seller intend to remove any items?\nPassage from Fixtures and fittings, revision 1:\n## Seller file · Private\n\nThe seller is leaving the integrated oven, induction hob and fitted wardrobes. The dining table and freestanding bookcase will be removed.\n\n## Evidence requested\n\nPlease upload the training fixtures confirmation under Your actions."
+                      },
+                      {
+                        "op": "call",
+                        "target": "seller_analyst",
+                        "contract": "firm_advice.seller_analyst@1",
+                        "input": {
+                          "prompt": "prompt"
+                        },
+                        "output": {
+                          "text": "answer"
+                        }
+                      },
+                      {
+                        "op": "set",
+                        "into": "manual",
+                        "value": false
+                      },
                       {
                         "op": "branch",
                         "field": "answer",
-                        "equals": "YES\n",
+                        "equals": "YES",
                         "yes": [
                           {
                             "op": "set",
@@ -284,59 +301,59 @@
                         ],
                         "no": [
                           {
-                            "op": "set",
-                            "into": "uncertain",
-                            "value": true
+                            "op": "branch",
+                            "field": "answer",
+                            "equals": "YES\n",
+                            "yes": [
+                              {
+                                "op": "set",
+                                "into": "fixtures",
+                                "value": true
+                              }
+                            ],
+                            "no": [
+                              {
+                                "op": "set",
+                                "into": "uncertain",
+                                "value": true
+                              }
+                            ]
                           }
                         ]
                       }
-                    ]
-                  }
-                ],
-                "no": []
-              },
-              {
-                "op": "branch",
-                "field": "pmd_sha256",
-                "equals": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
-                "yes": [
-                  {
-                    "op": "set",
-                    "into": "prompt",
-                    "value": "Does the previous price remain in effect pending acceptance?\nPassage from Memorandum of sale, revision 2:\n## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access."
-                  },
-                  {
-                    "op": "call",
-                    "target": "seller_analyst",
-                    "contract": "firm_advice.seller_analyst@1",
-                    "input": {
-                      "prompt": "prompt"
-                    },
-                    "output": {
-                      "text": "answer"
-                    }
-                  },
-                  {
-                    "op": "set",
-                    "into": "manual",
-                    "value": false
+                    ],
+                    "no": []
                   },
                   {
                     "op": "branch",
-                    "field": "answer",
-                    "equals": "YES",
+                    "field": "pmd_sha256",
+                    "equals": "f0ff1b9dcc8261013ec93286541c2017c40c6749cccc70729f7efef016219c6f",
                     "yes": [
                       {
                         "op": "set",
-                        "into": "terms",
-                        "value": true
-                      }
-                    ],
-                    "no": [
+                        "into": "prompt",
+                        "value": "Does the previous price remain in effect pending acceptance?\nPassage from Memorandum of sale, revision 2:\n## Proposed amendment · 12 December\n\nThe buyer proposes £625,000 after the roof inspection. This is a reduction of £10,000. The earlier price remains in place until both parties accept.\n\n## Terms unchanged\n\nThe fitted kitchen, garden shed and both parking spaces remain included. The agent will coordinate access."
+                      },
+                      {
+                        "op": "call",
+                        "target": "seller_analyst",
+                        "contract": "firm_advice.seller_analyst@1",
+                        "input": {
+                          "prompt": "prompt"
+                        },
+                        "output": {
+                          "text": "answer"
+                        }
+                      },
+                      {
+                        "op": "set",
+                        "into": "manual",
+                        "value": false
+                      },
                       {
                         "op": "branch",
                         "field": "answer",
-                        "equals": "YES\n",
+                        "equals": "YES",
                         "yes": [
                           {
                             "op": "set",
@@ -346,19 +363,33 @@
                         ],
                         "no": [
                           {
-                            "op": "set",
-                            "into": "uncertain",
-                            "value": true
+                            "op": "branch",
+                            "field": "answer",
+                            "equals": "YES\n",
+                            "yes": [
+                              {
+                                "op": "set",
+                                "into": "terms",
+                                "value": true
+                              }
+                            ],
+                            "no": [
+                              {
+                                "op": "set",
+                                "into": "uncertain",
+                                "value": true
+                              }
+                            ]
                           }
                         ]
                       }
-                    ]
+                    ],
+                    "no": []
                   }
                 ],
                 "no": []
               }
-            ],
-            "no": []
+            ]
           },
           {
             "op": "human_choice",
@@ -470,7 +501,7 @@
     "inspect_terms": {
       "capability": "review",
       "execution_event": {
-        "label": "AI flagged a pending price · Record review",
+        "label": "AI found the price clause · Record review",
         "subscription": "inspect_terms",
         "payload": {
           "choice": "inspect_terms"
