@@ -18,7 +18,7 @@ The price of 18 Willow Avenue drops by £10,000. The buyer reviews the new offer
 | --- | --- |
 | [![Buyer’s conveyancer sees the signing request below the matter summary](docs/demos/screens/signature.png)](docs/demos/screens/signature.png) | [![Seller’s conveyancer can inspect the revision and countersign](docs/demos/screens/countersign-dark.png)](docs/demos/screens/countersign-dark.png) |
 
-[Follow the five-role walkthrough](docs/demos/webchat.md) · [Buyer on a phone](docs/demos/screens/buyer-phone-dark.png) · [Seller on a phone](docs/demos/screens/seller-phone.png) · [Try the same sale with two AI analysts](docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts)
+[Follow the five-role walkthrough](docs/demos/webchat.md) · [Buyer on a phone](docs/demos/screens/buyer-phone-dark.png) · [Seller on a phone](docs/demos/screens/seller-phone.png) · [See pending case reviews](docs/demos/screens/case-reviews.png) · [Try the same sale with two AI analysts](docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts)
 
 These are real screens from the source build with synthetic records and simulated settlement. The [published house-buying demo](#buy-or-sell-a-home) uses the earlier website and separate browser profiles.
 

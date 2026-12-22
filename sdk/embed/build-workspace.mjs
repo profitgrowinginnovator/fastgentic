@@ -128,6 +128,19 @@ if (
     new Set(tasks.map((task) => task.capability)).size !== tasks.length)
 )
   throw Error("Invalid document task bindings");
+const doc = config.documents?.document;
+if (doc?.taskPlacement !== undefined) {
+  const fields = [doc.parentInput, doc.keyInput, doc.revisionInput];
+  if (doc.taskPlacement !== "case" || !config.detail.afterSummary ||
+      !tasks?.length || doc.review !== undefined ||
+      new Set(fields).size !== fields.length ||
+      [...fields, config.documents.parentInput, config.documents.cursorInput,
+        config.documents.rowsOutput, config.documents.cursorOutput].some(
+        (field) => typeof field !== "string" || !key.test(field)) ||
+      config.documents.parentInput === config.documents.cursorInput ||
+      config.documents.rowsOutput === config.documents.cursorOutput)
+    throw Error("Invalid case document task bindings");
+}
 const detailTasks =
   config.detail.tasks ??
   (config.detail.task === undefined ? [] : [config.detail.task]);

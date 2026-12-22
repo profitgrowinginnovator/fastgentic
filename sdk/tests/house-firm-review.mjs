@@ -1,11 +1,12 @@
-// Disposable --firm-review factory only. Both roles use the same browser
+// Disposable --firm-review or --portfolio factory only. Both roles use the same browser
 // profile. Never retry an invocation after an uncertain model response.
 import { DatabaseSync } from "node:sqlite";
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
-const [root, url, out] = process.argv.slice(2);
+const [root, url, out, mode] = process.argv.slice(2);
+const manual = mode === "--manual";
 assert.equal(new URL(url).hostname, "127.0.0.1");
 mkdirSync(out, { recursive: true, mode: 0o700 });
 const project = join(root, "session/workspace/project");
@@ -14,28 +15,29 @@ const { identities } = read("deployment.json");
 const { public: published } = read("profile.json");
 const manifest = (name) =>
   JSON.parse(read("releases/" + name + ".json").manifest);
-for (const side of ["buyer", "seller"]) {
-  const firm = side + "_conveyancer";
-  const analyst = side + "_analyst";
-  for (const target of [analyst, side + "_model"]) {
-    assert.deepEqual(
-      Object.keys(identities).filter((name) =>
-        identities[name].scopes.includes("invoke:" + target),
-      ),
-      [firm],
-    );
-    assert(!Object.values(published).some(([route]) => route === target));
+if (!manual)
+  for (const side of ["buyer", "seller"]) {
+    const firm = side + "_conveyancer";
+    const analyst = side + "_analyst";
+    for (const target of [analyst, side + "_model"]) {
+      assert.deepEqual(
+        Object.keys(identities).filter((name) =>
+          identities[name].scopes.includes("invoke:" + target),
+        ),
+        [firm],
+      );
+      assert(!Object.values(published).some(([route]) => route === target));
+    }
+    const config = read(side + "_model/config.json");
+    assert.equal(config.actor, firm);
+    assert.deepEqual(config.tools, []);
+    const grants = manifest(analyst).max_grants;
+    assert.equal(grants.filter((g) => g.startsWith("tool:plan:")).length, 1);
+    for (const grant of grants) {
+      assert(identities[firm].scopes.includes(grant));
+      assert(manifest("review").max_grants.includes(grant));
+    }
   }
-  const config = read(side + "_model/config.json");
-  assert.equal(config.actor, firm);
-  assert.deepEqual(config.tools, []);
-  const grants = manifest(analyst).max_grants;
-  assert.equal(grants.filter((g) => g.startsWith("tool:plan:")).length, 1);
-  for (const grant of grants) {
-    assert(identities[firm].scopes.includes(grant));
-    assert(manifest("review").max_grants.includes(grant));
-  }
-}
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
 });
@@ -45,6 +47,11 @@ try {
   });
   context.setDefaultTimeout(65000);
   const tabs = {};
+  const reviews = [];
+  context.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/invoke/matter_portfolio.review")
+      reviews.push(r.postDataJSON());
+  });
   for (const name of [
     "buyer",
     "seller",
@@ -68,6 +75,21 @@ try {
     await page.waitForLoadState("networkidle");
     if (name.includes("_"))
       assert.equal(await page.locator(".live-queue li").count(), 9);
+    const actions = page.getByRole("region", { name: "Your actions" });
+    await actions
+      .getByText("Memorandum of sale · Revision 2", { exact: true })
+      .waitFor();
+    assert.equal(
+      await actions.getByText(/up to date|Revision 1.*Memorandum/i).count(),
+      0,
+    );
+    assert.equal(
+      await actions
+        .getByText("Memorandum of sale · Revision 1", { exact: true })
+        .count(),
+      0,
+    );
+    assert.equal(reviews.length, 0);
     console.log(name, "ready");
   }
   for (const [side, doc, privateTitle, expected] of [
@@ -93,19 +115,68 @@ try {
       await tabs.estate_agent.getByRole("button", { name: doc }).count(),
       0,
     );
-    await button(doc).click();
-    const open = button("Open review task");
+    const actions = page.getByRole("region", { name: "Your actions" });
+    const item = actions.locator(".fg-next-item").filter({ hasText: doc });
+    const open = item.getByRole("button", {
+      name: "Review document",
+      exact: true,
+    });
     await open.waitFor();
+    assert.equal(await actions.getByText(new RegExp(privateTitle)).count(), 0);
+    assert.equal(
+      await tabs.estate_agent
+        .getByRole("region", { name: "Your actions" })
+        .getByText(new RegExp(doc))
+        .count(),
+      0,
+    );
+    const before = reviews.length;
+    await page.setViewportSize({ width: 1440, height: 990 });
+    await open.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: join(out, side + "-case.png"),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open.scrollIntoViewIfNeeded();
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+    );
+    await page.screenshot({
+      path: join(out, side + "-case-phone.png"),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 990 });
+    if (side === "buyer") {
+      await button(doc).click();
+      await button("Back to case").waitFor();
+      await page
+        .getByRole("heading", { name: new RegExp(doc) })
+        .first()
+        .waitFor();
+      assert.equal(await button(/Review document|Open review task/).count(), 0);
+      await button("Back to case").click();
+      await open.waitFor();
+    }
+    assert.equal(reviews.length, before);
     const start = Date.now();
     const response = page.waitForResponse("**/invoke/matter_portfolio.review");
     await open.click();
     assert.equal((await response).status(), 200);
-    const finding = button(/AI found|AI inconclusive/);
+    const finding = button(
+      manual ? "Record document review" : /AI found|AI inconclusive/,
+    );
     await finding.waitFor();
     const text = await finding.innerText();
     console.log(side, text, Date.now() - start, "ms");
-    assert(text.includes(expected) || text.includes("AI inconclusive"));
-    assert.equal(await button("Record document review").count(), 0);
+    assert.equal(reviews.length, before + 1);
+    assert(
+      manual || text.includes(expected) || text.includes("AI inconclusive"),
+    );
+    if (!manual)
+      assert.equal(await button("Record document review").count(), 0);
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 1440 ? 990 : 844 });
       await finding.scrollIntoViewIfNeeded();
@@ -139,7 +210,7 @@ try {
       }
     };
     assert.equal(reviewed(), 0);
-    if (text.includes(expected)) {
+    if (manual || text.includes(expected)) {
       await finding.click();
       await page
         .getByRole("status")
@@ -148,7 +219,13 @@ try {
       assert.equal(await finding.count(), 0);
       assert.equal(await page.getByText("Awaiting your action").count(), 0);
       assert.equal(reviewed(), 1);
-      console.log(side, "human confirmation recorded");
+      await button("Back to case").click();
+      await actions
+        .getByText("Memorandum of sale · Revision 2", { exact: true })
+        .waitFor();
+      assert.equal(await item.count(), 0);
+      assert.equal(reviews.length, before + 1);
+      console.log(side, "human confirmation recorded, case action removed");
     }
   }
 } finally {

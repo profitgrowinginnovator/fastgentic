@@ -127,8 +127,18 @@ verify the entry and case-read rules against the SQLite schema.
 Apply `document-reviews.sql` after the document membership and asset
 migrations. Provision a task in `matter_document_review` for the owner
 of an active revision grant. The signed document result exposes task
-availability, and the shared workspace opens the signed review
-execution when the user chooses **Open review task**.
+availability. Both workspaces use `documents.document.taskPlacement` set to
+`"case"`. The shared workspace lists reviews and approvals for the signed-in
+participant in **Your actions** below the case summary. Choose **Review
+document** to start the signed flow for that exact revision. The document
+viewer only opens evidence. Returning to the case refreshes the offers.
+
+The placement requires an after-summary action section and configured
+document tasks. Each page reuses the authorised document list and checks
+metadata for at most eight revisions. No file, model or decision is requested
+by those checks. Use **Next actions** for later pages. Failed checks show
+a retry notice. Omitting the placement retains document-level controls for
+older configurations.
 
 Expose only `matter_portfolio.review` for this workflow. Bind the two
 internal review capabilities and their named SQL statements through the

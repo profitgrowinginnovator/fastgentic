@@ -339,7 +339,10 @@ function WebchatSession({
 
   const taskLabels = [
     ...actions.map(action => action.label),
-    ...(section?.offers.map(offer => offer.label) ?? []),
+    ...(section?.offers.map(offer => {
+      const subject = offer.title ?? offer.summary;
+      return subject ? offer.label + " · " + subject : offer.label;
+    }) ?? []),
   ];
   if (section?.spec.upload && request && !submittedName) taskLabels.push(section.spec.upload.submit);
   const chat = <div className="fg-webchat" data-theme={theme} data-accent={accent}>
@@ -472,7 +475,7 @@ function WebchatSession({
         <h2>Workspace details</h2>
         <section className="context-section"><h3>Active tasks</h3>
           {taskLabels.length ? <ul>{taskLabels.map((label, i) => <li key={i}>{label}</li>)}</ul>
-            : <p>{section?.missing ? "Some tasks could not be checked." : "No active tasks."}</p>}
+            : <p>{section?.missing ? "Some tasks could not be checked." : section?.previous || section?.next ? "No tasks on this page." : "No active tasks."}</p>}
         </section>
         <section className="context-section"><h3>Sources</h3>
           {presentation?.citations.length ? <ul>{presentation.citations.map(source =>

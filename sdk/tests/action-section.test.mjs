@@ -96,3 +96,33 @@ test("workspace action placement is JSON-only, optional and bound to a supplied 
   invoice.detail.afterSummary = { ...section, upload: undefined };
   assert.throws(() => bundle(invoice), /Invalid after-summary/);
 });
+
+test("document actions use only configured, distinct revision inputs and a case section", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "document-actions-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const build = fileURLToPath(
+    new URL("../embed/build-workspace.mjs", import.meta.url),
+  );
+  const file = join(dir, "workspace.json");
+  const bundle = (value) => {
+    writeFileSync(file, JSON.stringify(value));
+    execFileSync(process.execPath, [build, file, dir], { stdio: "pipe" });
+    return readFileSync(join(dir, "app.js"));
+  };
+  const legacy = structuredClone(workspace);
+  delete legacy.documents.document.taskPlacement;
+  assert.deepEqual(bundle(legacy), bundle(workspace));
+  const bad = structuredClone(workspace);
+  delete bad.detail.afterSummary;
+  assert.throws(() => bundle(bad), /Invalid case document/);
+  for (const change of [
+    { taskPlacement: "elsewhere" },
+    { revisionInput: "case_id" },
+    { tasks: [] },
+    { keyInput: "bad path" },
+  ]) {
+    const invalid = structuredClone(workspace);
+    Object.assign(invalid.documents.document, change);
+    assert.throws(() => bundle(invalid), /Invalid case document/);
+  }
+});

@@ -11,6 +11,9 @@ import "@fastgentic/react/webchat.css";
 import "./workspace.css";
 import {
   DocumentPanel,
+  caseDocumentOffers,
+  documentInput,
+  type DocumentPage,
   type DocumentRevision,
   type DocumentRoute,
   type DocumentTask,
@@ -31,7 +34,8 @@ type CaseTask = Route & {
   replyOutput?: string;
   source?: Route;
 };
-type TaskOffer = CaseTask & {
+type TaskOffer = Omit<CaseTask, "inputOutput"> & {
+  inputOutput?: string;
   summary?: string;
   input: Record<string, string | number | boolean>;
 };
@@ -96,6 +100,7 @@ type Thread = {
   submissionRequest?: string;
   offers?: TaskOffer[];
   missingOffers?: boolean;
+  documentPage?: DocumentPage;
 };
 
 function records(values: unknown): { rows: Row[]; next: number | null } {
@@ -292,6 +297,9 @@ function Session({
   const [selected, setSelected] = useState<Row>();
   const [document, setDocument] = useState<DocumentRevision>();
   const [task, setTask] = useState<DocumentTask>();
+  const [actionCursors, setActionCursors] = useState<number[]>([]);
+  const [actionOffset, setActionOffset] = useState(0);
+  const actionCursor = actionCursors.at(-1) ?? 0;
   const [caseTask, setCaseTask] = useState<TaskOffer>();
   const [confirmed, setConfirmed] = useState<TaskOffer>();
   const reviewing = !!caseTask?.review && confirmed !== caseTask;
@@ -498,11 +506,7 @@ function Session({
     if (caseTaskInput) return caseTaskInput;
     const binding = workspace.documents?.document;
     if (document && binding)
-      return {
-        [binding.parentInput]: selected.key,
-        [binding.keyInput]: document.document_id,
-        [binding.revisionInput]: document.revision,
-      };
+      return documentInput(binding, selected.key, document);
     return { [workspace.detail.input]: selected.key };
   }, [selected, document, caseTaskInput]);
   useEffect(() => {
@@ -649,6 +653,19 @@ function Session({
           if(typeof received!=="boolean")throw Error("Invalid document status");
           offers.push({ ...binding, input: payload, summary, review:review&&received?{...review,upload:false}:review });
         }
+      let documentPage: DocumentPage | undefined;
+      if (!taskOpen && !document && workspace.documents?.document.taskPlacement === "case") {
+        try {
+          const result = await caseDocumentOffers(client, workspace.documents, selected.key, actionCursor, signal);
+          if (signal.aborted) return;
+          documentPage = result.page;
+          offers.push(...result.offers);
+          missingOffers ||= result.missing;
+        } catch {
+          if (signal.aborted) return;
+          missingOffers = true;
+        }
+      }
       // Lookups are read-only. A list render must never start, advance, or
       // replay a business operation. Only a deliberate open invokes a task.
       for (const offer of offers) {
@@ -681,9 +698,10 @@ function Session({
                 ? submissionRequest
                 : undefined,
             offers,
+            documentPage,
             missingOffers,
             availableTasks:
-              !taskOpen && document && fields
+              !taskOpen && document && fields && documentBinding?.taskPlacement !== "case"
                 ? documentTasks.filter(
                     ({ availableOutput }) => fields[availableOutput] === true,
                   )
@@ -701,6 +719,7 @@ function Session({
     return () => controller.abort();
   }, [
     client,
+    actionCursor,
     selected,
     threadKey,
     input,
@@ -730,6 +749,14 @@ function Session({
     [invalidateOverview, overviewKey],
   );
   const section = workspace.detail.afterSummary;
+  // Keep each action section bounded, even when a revision offers several tasks.
+  const offset = actionOffset < (toolbarTasks?.length ?? 0) ? actionOffset : 0;
+  const nextCursor = thread?.documentPage?.next;
+  const changeActionPage = (cursors: number[]) => {
+    setActionCursors(cursors);
+    setActionOffset(0);
+    refreshOverview();
+  };
   const afterSummary: ActionSectionOptions | undefined =
     section && thread && !taskOpen && (!document || thread.availableTasks?.length)
       ? {
@@ -737,12 +764,18 @@ function Session({
           revision: thread.revision,
           missing: thread.missingOffers,
           refresh: document ? undefined : refreshOverview,
+          previous: document ? undefined : offset
+            ? () => setActionOffset(offset - 12)
+            : actionCursors.length ? () => changeActionPage(actionCursors.slice(0, -1)) : undefined,
+          next: document ? undefined : (toolbarTasks?.length ?? 0) > offset + 12
+            ? () => setActionOffset(offset + 12)
+            : nextCursor ? () => changeActionPage([...actionCursors, nextCursor]) : undefined,
           offers: document
             ? (thread.availableTasks ?? []).map(item => ({
                 label: item.label,
                 open: () => setTask(item),
               }))
-            : (toolbarTasks ?? []).map(item => ({
+            : (toolbarTasks ?? []).slice(offset, offset + 12).map(item => ({
                 label: item.label,
                 title: item.review && selected
                   ? revisionLabel(item.input[item.review.subjectInput], selected.key)
@@ -925,6 +958,8 @@ function Session({
                           setDocument(undefined);
                           if (section)
                             invalidateOverview(JSON.stringify([row.key, undefined, undefined]));
+                          setActionOffset(0);
+                          setActionCursors([]);
                           setSelected(row);
                           setQueueOpen(false);
                         }}
@@ -968,6 +1003,7 @@ function Session({
         <div className="live-case">
           {workspace.documents &&
             !caseTask?.review &&
+            !(caseTask && !caseTask.inputOutput) &&
             selected &&
             threads[JSON.stringify([selected.key, undefined, undefined])] && (
               <DocumentPanel
@@ -975,6 +1011,7 @@ function Session({
                 client={client}
                 route={workspace.documents}
                 caseId={selected.key}
+                initialPage={!actionCursor && overviewKey ? threads[overviewKey]?.documentPage : undefined}
                 selected={document}
                 onOpen={(revision) => {
                   const key = JSON.stringify([

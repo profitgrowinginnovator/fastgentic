@@ -60,9 +60,17 @@ Repeat the signature checks for the PMD. After the receiver acknowledges both fi
 ## Try the same sale with two AI analysts
 
 Keep all five tabs. Open **18 Willow Avenue** in each firm’s **My matters**.
-In **Case documents**, choose **Mortgage offer summary** on the buyer side
-or **Fixtures and fittings** on the seller side. Read the original, then
-choose **Open review task**. Local Gemma checks the synthetic passage.
+Under the case summary, **Your actions** lists the outstanding reviews
+by title and revision. Choose **Review document** beside **Mortgage offer
+summary** on the buyer side or **Fixtures and fittings** on the seller side.
+You can inspect the evidence in **Case documents** without starting any
+work. Use **Back to case** to return to the action list.
+
+[![Three reviews on the buyer’s case, each tied to a revision](screens/case-reviews.png)](screens/case-reviews.png)
+
+[Buyer’s action list on a phone](screens/case-reviews-phone.png) · [Seller’s action list](screens/sale-reviews.png)
+
+Local Gemma checks the synthetic passage.
 The buyer's analyst looks for the allowance for fees. The seller's analyst
 checks whether anything will be removed.
 
@@ -71,9 +79,9 @@ checks whether anything will be removed.
 | [![Buyer’s AI finding on the mortgage summary](screens/firm-buyer.png)](screens/firm-buyer.png) | [![Seller’s AI finding on the fixtures list](screens/firm-seller.png)](screens/firm-seller.png) |
 
 Choose **Record review** after you’ve checked the finding. **Complete**
-confirms the review for this revision. Signatures and exchange are separate
+confirms the review for this revision. Choose **Back to case** and the completed review drops off the list. Signatures and exchange are separate
 decisions. Try **Memorandum of sale** revision 2 with either firm, then
-open **Roof survey extract** to compare a manual review.
+choose **Review document** beside **Roof survey extract** to compare a manual review.
 
 [Prepare the local five-role prototype](../prototypes/pc17/firm-review/README.md)
 · [Buyer’s firm on a phone](screens/firm-buyer-phone.png)

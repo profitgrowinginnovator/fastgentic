@@ -177,3 +177,33 @@ or gateway fork, new production launcher or SQL was introduced. No legacy
 path was retired. Real delegated queue work, new evidence retrieval,
 exception routing, full digital settlement parity, accessibility and
 regression gates, integrated performance and owner acceptance remain open.
+
+### Reviews on the case, 22 December 2026
+
+The owner confirmed that document actions belong below the case summary.
+The existing approved action section now accepts offers for the listed
+revisions. Both home-sale configurations opt in. Opening a file only
+displays the evidence. The signed review flow still checks the actor,
+assignment and revision. No runtime, SQL or application-specific frontend
+was added. Other workspaces keep the earlier placement by default.
+The current list requires one metadata call per revision, up to eight on
+a page. A future bulk availability read could reduce that cost.
+
+The signed human and assisted fixtures passed the five-role Chromium
+exercise in `sdk/tests/house-firm-review.mjs`, with `--manual` on the human
+run. Both private reviews disappeared on return only after confirmation.
+The final assisted build reached the fee and fixtures findings in 912
+and 954 ms on this machine. These observations include local inference
+and are outside performance qualification. Isolated test adapters used
+ports 49621 and 49622 with corresponding local signed grants. The local
+PMD validator exception above still applies. Earlier test runs used a
+preliminary build before the accessible task labels were refined.
+
+The final browser JS SHA-256 was
+`4fb47cde3da3f51e91caecb6429205a4a0bbcd16e034fe18a1204a67b2b05406`.
+All 84 SDK tests, strict workspace type checking and the existing upload
+recovery test passed. A synthetic invoice test exercised the same discovery
+code with different route names, revision inputs and permission flags.
+Axe reported zero violations across both firm case lists at 320, 390 and
+1440 pixels in both themes. These checks do not qualify autonomous queue
+pickup, visual regression or the outstanding release gates.

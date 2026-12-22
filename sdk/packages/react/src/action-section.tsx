@@ -44,6 +44,8 @@ export type ActionSectionOptions = {
   }[];
   refresh?: () => void;
   missing?: boolean;
+  previous?: () => void;
+  next?: () => void;
 };
 type Bindings = ActionSectionOptions & {
   upload?: {
@@ -60,10 +62,12 @@ type Bindings = ActionSectionOptions & {
 const Context = createContext<Bindings | null>(null);
 function Command({
   label,
+  context,
   run,
   disabled,
 }: {
   label: string;
+  context?: string;
   run: () => void;
   disabled: boolean;
 }) {
@@ -71,7 +75,7 @@ function Command({
     <FastgenticTaskActions
       spec={{
         component: "TaskActions@1",
-        label,
+        label: context?.trim().slice(0, 120) || label,
         items: [{ action: "invoke", label }],
       }}
       commands={{ invoke: run }}
@@ -100,12 +104,37 @@ const registry = {
           )}
         </header>
         {children}
+        {(data.previous || data.next) && (
+          <nav className="fg-next-item" aria-label="Action pages">
+            {data.previous && (
+              <Command
+                label="Previous actions"
+                run={data.previous}
+                disabled={busy || !!upload?.selected}
+              />
+            )}
+            {data.next && (
+              <Command
+                label="Next actions"
+                run={data.next}
+                disabled={busy || !!upload?.selected}
+              />
+            )}
+          </nav>
+        )}
         {missing ? (
           <p role="alert">
             Some actions could not be checked. Refresh to try again.
           </p>
         ) : (
-          !offers.length && !upload && <p role="status">{spec.empty}</p>
+          !offers.length &&
+          !upload && (
+            <p role="status">
+              {data.previous || data.next
+                ? "No actions on this page."
+                : spec.empty}
+            </p>
+          )
         )}
       </section>
     );
@@ -131,6 +160,7 @@ const registry = {
         )}
         <Command
           label={item.label}
+          context={item.title ?? item.summary}
           run={item.open}
           disabled={busy || !!upload?.selected}
         />

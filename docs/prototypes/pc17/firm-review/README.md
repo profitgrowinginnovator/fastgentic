@@ -4,10 +4,12 @@ Open **18 Willow Avenue** in the same webchat used for the human rehearsal.
 Use the buyer and seller tabs to compare the original £635,000 memorandum
 with the £625,000 proposal. Keep the agent tab open to follow the sale.
 
-In each firm's **My matters**, choose the property. In **Case documents**,
-open the document below. Choose **Open review task** under the document.
-This starts one local model check on a supported revision. Review the original
-before recording your decision. Keep all data synthetic.
+In each firm's **My matters**, choose the property. Under the case summary,
+find **Your actions** and select **Review document** beside the relevant
+title and revision. This starts one local model check on supported revisions.
+Open originals from **Case documents** to inspect them separately. Viewing
+an original leaves the review pending. After confirming, choose **Back to
+case** to see the remaining work. Keep all data synthetic.
 
 | Firm | Try this evidence | What to check |
 | --- | --- | --- |
