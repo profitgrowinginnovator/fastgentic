@@ -187,25 +187,32 @@ impl Impact {
         if path.starts_with("sdk/gallery/") {
             self.add("gallery", &["frontend", "sdk", "mobile"]);
         } else if path.starts_with("sdk/") {
+            // Rust embeds presentation.css in the local component. The CLI
+            // consumes the packaged SDK, including files copied by distribution.
+            // Include the whole non-gallery SDK until these inputs are narrower.
+            for dir in ["components/infrastructure/local", "crates/distribution", ""] {
+                let Some(owner) = graph.packages.get(dir) else {
+                    return self.full("unmapped SDK consumer");
+                };
+                self.direct.insert(owner.clone());
+            }
             self.add(
-                "SDK consumers",
-                &["sdk", "frontend", "mobile", "demos", "installers", "rust"],
-            );
-        } else if path.starts_with("examples/") {
-            self.add(
-                "example or demo",
+                "SDK, embedded catalogue and starter consumers",
                 &[
-                    "demos",
                     "sdk",
                     "frontend",
                     "mobile",
-                    "models",
-                    "wasm",
+                    "demos",
                     "installers",
                     "rust",
+                    "wasm",
                     "deployment",
                 ],
             );
+        } else if path.starts_with("examples/") {
+            // Examples feed include_str!, include_bytes!, runtime loaders and
+            // separately locked providers outside the main metadata graph.
+            self.full("example inputs shared across workspaces");
         } else if path.starts_with("wit/") || path.starts_with("schemas/") {
             self.full("shared ABI or schema");
         } else if path.starts_with("src/") || path.starts_with("tests/") || path.starts_with("cli/")
@@ -457,6 +464,55 @@ mod tests {
                 assert!(!plan.reasons.contains_key("rust"));
             }
         }
+    }
+
+    #[test]
+    fn non_cargo_inputs_reach_embedded_and_fixture_consumers() {
+        let graph = workspace();
+        for path in [
+            "sdk/packages/react/presentation.css",
+            "sdk/packages/react/src/presentation.tsx",
+            "sdk/packages/react/src/comparison.tsx",
+            "sdk/embed/build.mjs",
+            "sdk/babel.config.js",
+        ] {
+            let plan = Impact::plan(Some(&graph), Some(&format!("{path}\0")));
+            for name in [
+                "fastgentic-local-infrastructure",
+                "fastgentic-distribution",
+                "fastgentic",
+            ] {
+                assert!(plan.affected.contains(name), "{name} missing for {path}");
+            }
+            for family in ["rust", "wasm", "deployment", "installers", "sdk", "demos"] {
+                assert!(
+                    plan.reasons.contains_key(family),
+                    "{family} missing for {path}"
+                );
+            }
+        }
+        for (path, owner) in [
+            ("examples/invoice/records.json", "fastgentic-compiler"),
+            ("examples/network/demo.json", "fastgentic"),
+            (
+                "examples/workers/application.json",
+                "fastgentic-ai-capabilities",
+            ),
+            (
+                "examples/embedded-react/release/seed.sql",
+                "fastgentic-compiler",
+            ),
+        ] {
+            let plan = Impact::plan(Some(&graph), Some(&format!("{path}\0")));
+            check_full(&plan);
+            assert!(plan.affected.contains(owner), "{owner} missing for {path}");
+        }
+        let mut missing = workspace();
+        missing.packages.remove("components/infrastructure/local");
+        check_full(&Impact::plan(
+            Some(&missing),
+            Some("sdk/packages/react/presentation.css\0"),
+        ));
     }
 
     #[test]
