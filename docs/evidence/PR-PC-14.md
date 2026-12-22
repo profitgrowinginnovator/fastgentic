@@ -403,3 +403,369 @@ The PC-13 installer rehearsal now passes on six targets. PC-13 live
 qualification and acceptance, comparable browser and container runs,
 a longer retention study, the warm CLI target, the accepted-base rerun
 and independent review remain outstanding. No product gate is relaxed.
+
+## Resident release revalidation
+
+Code and [ADR 0063](../adr/0063-resident-release.md) at
+`b5e5d2871b4d2d2143f76ebe92e8b1554b07521d249c7beebe6495494c964457`.
+The independent code reviewer passed this change and the watch validation
+path in ADR 0062. This is a provisional local measurement on the same
+Apple M3, macOS arm64 and Rust 1.97.0. The host was shared.
+
+The previous `fixed-install` project returned the expected output on
+240 successive CLI invocations. Sampling that service for six seconds
+with `/usr/bin/sample "$server" 6 5` showed repeated source digest calls
+under manifest verification for store operations. The sample is diagnostic
+and does not establish a timing distribution. The new artifact binding
+checks the entire source before admitting or sharing a plan. Each of the
+eight resident revalidation sites checks current signed metadata against
+the admitted digest. No mutable authorization result or external native
+code enters the plan. Source buffers previously retained by each entry
+for rehashing were removed. The running kernel retains immutable plans.
+There is no guest ABI, gateway or application JSON change.
+
+### Reproduction
+
+Use the earlier local toolchain and verified portable inputs. Work in a
+new output directory. The test-only PR-06 fixture and P3 guest are the
+same ones documented above. [Exact binaries](pc14/resident/binaries.sha256)
+and [inventory](pc14/resident/inventory.log) identify the inputs.
+[Regression output](pc14/resident/checked.log) and
+[eviction](pc14/resident/eviction.log) cover the new trust test, three
+regular resource tests, seven signed runtime cases, cache eviction,
+format, Clippy, constitution, native and WIT boundaries and four security tests.
+
+```sh
+set -eu
+export RUSTUP_TOOLCHAIN=1.97.0-aarch64-apple-darwin
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+d=target/pc14/resident
+mkdir -p "$d"
+cargo build --offline --locked -j 3 --release -p fastgentic --bin fastgentic -p fastgentic-host --bin fastgentic-host -p fastgentic-compiler --bin fastgentic-compiler > "$d/build.log" 2>&1
+cargo build --locked --offline -j 1 -p fastgentic-distribution >> "$d/build.log" 2>&1
+dest="$PWD/target/pc14/resident-install"
+mkdir -p "$dest/bin" "$dest/libexec/fastgentic"
+inventory="$PWD/docs/evidence/pc14/portable-inputs.sha256"
+(cd target/pc14/fixed-install/libexec/fastgentic && cp -R registry tools local.wac local.wasm sqlite.wasm resource-policy.json profiles.json local.json examples "$dest/libexec/fastgentic/")
+(cd "$dest/libexec/fastgentic" && shasum -a 256 -c "$inventory") > "$d/inventory.log"
+cp target/release/fastgentic "$dest/bin/"
+cp target/release/fastgentic-host target/release/fastgentic-compiler "$dest/libexec/fastgentic/"
+shasum -a 256 target/debug/fastgentic-distribution target/pc14/resident-install/bin/fastgentic target/pc14/resident-install/libexec/fastgentic/fastgentic-{host,compiler} > "$d/binaries.sha256"
+cat "$d/binaries.sha256"
+{
+  cargo fmt --all -- --check
+  cargo clippy --locked --offline -p fastgentic-kernel --lib --tests -- -D warnings
+  cargo test --locked --offline -p fastgentic-kernel --lib artifact::tests
+  cargo test --locked --offline -p fastgentic-kernel --test signed_runtime --test resource_admission -- --test-threads=1
+  node scripts/orchestration/check-constitution.mjs
+  python3 scripts/check-native-boundary.py
+  python3 scripts/pr13/test_security_boundaries.py
+  git diff --check
+} > "$d/checked.log" 2>&1
+tail -10 "$d/checked.log"
+cargo test --locked --offline -p fastgentic-kernel --lib runtime::prepared::tests::eviction_respects_recency_and_source_budget_without_invalidating_pins
+set -eu
+d=target/pc14/resident
+test -s "$d/binaries.sha256"
+shasum -a 256 -c "$d/binaries.sha256"
+git rev-parse HEAD > "$d/revision"
+uptime > "$d/load.txt"
+for trial in 1 2 3 4 5; do
+  extra=()
+  if [ "$trial" = 1 ]; then extra=(--watch-pairs 15); fi
+  /usr/bin/time -l target/debug/fastgentic-distribution check-service target/pc14/resident-install/bin/fastgentic --watch "${extra[@]}" > "$d/run-$trial.json" 2> "$d/run-$trial.time"
+  jq -ce '[.passed,.stopped,.timings.ready_ns,.timings.first_response_ns,(.timings.warm_ns|length),(.timings.edits|length)]' "$d/run-$trial.json"
+  uptime >> "$d/load.txt"
+done
+uptime > "$d/repeat-load.txt"
+/usr/bin/time -l target/debug/fastgentic-distribution check-service target/pc14/resident-install/bin/fastgentic --watch --watch-pairs 15 > "$d/repeat.json" 2> "$d/repeat.time"
+uptime >> "$d/repeat-load.txt"
+jq -ce '[.passed,.stopped,.timings.ready_ns,.timings.first_response_ns,(.timings.warm_ns|length),(.timings.edits|length)]' "$d/repeat.json"
+```
+
+Each check used a fresh project, an empty PATH, per-project cache roots,
+the ordinary OS page cache and the actual signed CLI service. The harness
+verifies the response and rollback and stops the service. The first
+project and the separate repeat each have 30 warm calls and 30 cached
+edits after the initial changed digest. The warm interval includes CLI
+startup, request, durable execution and checking the returned value.
+The edit interval ends at the first verified response on the new digest.
+The distribution harness and the two application digests match the
+previous local trials. The five-project results include concurrent
+desktop work and some browser checks. The repeat ran after those checks
+finished, on the same machine with the local demo listener available.
+Do not combine the two series. [Raw logs](pc14/resident/),
+[summary](pc14/resident/summary.json), [repeat](pc14/resident/repeat-summary.json)
+use the percentile and descriptive interval method above. A single
+observation has no sample variance.
+
+| Stage | n | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Validate and write lock | 5 | 4311.18 | 4589.21 | 4589.21 |
+| Locked build | 5 | 4816.95 | 6889.68 | 6889.68 |
+| Service ready | 5 | 8333.16 | 11854.37 | 11854.37 |
+| First response after launch | 5 | 8386.92 | 11992.54 | 11992.54 |
+| First changed digest | 5 | 7233.92 | 13560.56 | 13560.56 |
+| Warm CLI | 30 | 52.51 | 63.77 | 82.92 |
+| Cached edit | 30 | 5027.04 | 6633.53 | 8187.22 |
+| Warm CLI repeat | 30 | 50.91 | 87.12 | 107.23 |
+| Cached edit repeat | 30 | 4591.51 | 5539.97 | 5573.54 |
+
+The new warm CLI p95 cleared 100 ms on both samples. Cached edits missed
+5 seconds on both. The listener checks the source graph and recompiles
+the application before matching the retained digest. Each compiler run
+also compiles the composed guest for ABI inspection.
+
+The [mixed test](pc14/resident/mixed/report.txt) used the earlier
+`mixed_tenants_during_signed_waits` command and the newly built test
+executable. All 60 actor checks passed and five cancellations left
+the other five waits intact. One plan, 4,220,614 source bytes.
+[Pair p95](pc14/resident/mixed/summary.json) was 9.685 ms and
+cancellation p95 was 4.856 ms. The [57.01 s run](pc14/resident/mixed/resources.txt)
+used 6.97 s of user CPU and 0.05 s of system CPU. Peak RSS was 65,536,000
+bytes. [Process samples](pc14/resident/mixed/retention.txt) cover one minute.
+
+## Disposable compiler ABI inspection
+
+Revision `930c58b8c4c35559565d7b6df181cd87c1613193241abeeb5c86c05e1acca8b1`
+uses Cranelift OptLevel::None for the compiler's temporary ABI inspection.
+It runs the same component validation, P3 import filter, two metered
+instantiations, typed export and resource checks. The lowerer and resident
+engine settings stay unchanged. The independent code reviewer confirmed
+the installed distribution runner, host and CLI stayed identical. Only
+the compiler executable changed. Revert this change to restore the
+compiler's default optimization with no persistent state change.
+
+Repeat the preceding installation commands with `pc14/abi` and
+`pc14/abi-install` as output directories. The installed input inventory
+was checked again. The first release build preceded the addition of a
+test-only module. All production lines are identical. The 30-call and
+30-edit project ran last in this series, in the order 2, 3, 4, 5, 1.
+The compiler checks ran concurrently with the service qualification.
+The CLI and browser observations are separate.
+
+```sh
+set -eu
+export CARGO_BUILD_JOBS=1 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+d=target/pc14/abi
+{ cargo fmt --all -- --check
+cargo clippy --locked --offline -p fastgentic-compiler --lib --tests -- -D warnings
+cargo test --locked --offline -p fastgentic-compiler --lib
+node scripts/orchestration/check-constitution.mjs
+python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+git diff --check
+} > "$d/checked.log" 2>&1
+tail -9 "$d/checked.log"
+set -eu
+d=target/pc14/abi
+test -s "$d/binaries.sha256"
+shasum -a 256 -c "$d/binaries.sha256"
+git rev-parse HEAD > "$d/revision"
+uptime > "$d/load.txt"
+for trial in 2 3 4 5 1; do
+  extra=()
+  if [ "$trial" = 1 ]; then extra=(--watch-pairs 15); fi
+  /usr/bin/time -l target/debug/fastgentic-distribution check-service target/pc14/abi-install/bin/fastgentic --watch "${extra[@]}" > "$d/run-$trial.json" 2> "$d/run-$trial.time"
+  jq -ce '[.passed,.stopped,.timings.ready_ns,.timings.first_response_ns,(.timings.warm_ns|length),(.timings.edits|length)]' "$d/run-$trial.json"
+  uptime >> "$d/load.txt"
+done
+```
+
+For the [locked comparison](pc14/abi/matched.sha256), create a new
+private local project with the prior installation. Build the locked
+application once and retain the signing environment. This run used the
+same private synthetic project as the profiler. Within that environment
+the application component, signed release and route file compared equal
+with `cmp`. The second comparison uses the installed compiler and registry
+to check the reported resource counts, definition, application lock and
+component for two distinct JSON applications.
+
+```sh
+base="$PWD/target/pc14"
+F="$base/fixed-install/bin/fastgentic"
+mkdir -p "$base/profile-1"
+"$F" init "$base/profile-1/hello"
+(
+  cd "$base/profile-1/hello"
+  "$F" validate application.json --write-lock application.lock.json
+  "$F" build application.json -o application.wasm --locked application.lock.json
+)
+(
+set -eu
+d="$PWD/target/pc14/abi"
+project="$PWD/target/pc14/profile-1/hello"
+F="$PWD/target/pc14/abi-install/bin/fastgentic"
+cd "$project"
+"$F" build application.json -o "$d/application.wasm" --locked application.lock.json > "$d/matched.json"
+for part in wasm release.json routes.json; do
+  cmp "application.$part" "$d/application.$part"
+done
+cd "$d"
+shasum -a 256 application.wasm application.release.json application.routes.json > matched.sha256
+cat matched.sha256
+)
+(
+set -eu
+base="$PWD/target/pc14"
+for kind in resident abi; do
+ lib="$base/$kind-install/libexec/fastgentic"
+ for src in hello invoice; do
+ input="$base/profile-1/hello/application.json"
+ if [ "$src" = invoice ]; then input="$PWD/examples/invoice/application.json"; fi
+ P3_DEV_ROOT="$lib/tools" "$lib/fastgentic-compiler" build "$input" "$lib/registry" "$base/abi/$kind-$src"
+ done
+done
+cd "$base/abi"
+for src in hello invoice; do
+ for file in application.wasm application.resources.json application.lock.json definition.json; do
+ cmp "resident-$src/$file" "abi-$src/$file"
+ shasum -a 256 "abi-$src/$file"
+ done
+done > compared.sha256
+cat compared.sha256
+)
+```
+
+The new negative test rejects both malformed input and a valid empty
+component that lacks the required typed interface. [Compiler checks](pc14/abi/checked.log)
+cover formatting, strict Clippy on the compiler library and tests, both
+compiler library unit tests, native and WIT boundaries, the constitution
+and four security checks. This is a targeted run. No full workspace,
+fresh distribution or mobile conformance result is claimed.
+
+The [byte comparisons](pc14/abi/compared.sha256) passed for both Hello
+and invoice. Their respective WASM SHA-256 values were
+`f545f319457e841d226fd3dde5499be0a53e321a24d8e5b8ea3e22236a1bcdeb`
+and `13cecac48f39ce1b55ff88faf27800122923ae01be66ca70330bcbc6ff03d887`.
+[Five signed trials](pc14/abi/) returned expected outputs and shutdown.
+The [summary](pc14/abi/summary.json) shows a warm p95 under 100 ms and
+a cached-edit p95 48 ms over budget. Four projects ran during Cargo work.
+The compiler checks finished before the 30-edit loop. These timings
+cannot attribute all movement to the optimizer change alone.
+
+| Stage | n | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Validate and write lock | 5 | 4826.82 | 5512.07 | 5512.07 |
+| Locked build | 5 | 5235.90 | 6361.03 | 6361.03 |
+| Service ready | 5 | 8594.74 | 15109.57 | 15109.57 |
+| First response after launch | 5 | 8651.11 | 15186.15 | 15186.15 |
+| First changed digest | 5 | 9237.64 | 13387.29 | 13387.29 |
+| Warm CLI | 30 | 54.18 | 83.60 | 104.02 |
+| Cached edit | 30 | 4312.08 | 5048.37 | 5209.53 |
+
+## Following an active editing session
+
+Revision `4015f5b02c4e81394a7c57770433b693e465f8211a5afc44cf42e0226bd95c7e`
+checks for a follow-up save after 100 ms and backs off through 200 ms
+to the previous 400 ms idle interval. This costs two earlier scans when
+the editor stops. The same bounded include graph, 350 ms stability
+check, post-build source comparison and approval checks remain. Restore
+the fixed interval to undo the change. No data or trust migration is
+required.
+
+The same installation commands now use `pc14/burst` and
+`pc14/burst-install`. The CLI and compiler were rebuilt together after
+adding the compiler test. The final five-project series started after
+the checks, in the order 1, 2, 3, 4, 5, using the first project's 15
+pairs. See the [installation hashes](pc14/burst/binaries.sha256),
+[check output](pc14/burst/checked.log) and [samples](pc14/burst/).
+All local measurements retained the OS page cache. A 30-observation p95
+is the second largest value. It does not imply a bound on every edit.
+
+```sh
+set -eu
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_BUILD_JOBS=1 CARGO_INCREMENTAL=0
+d=target/pc14/burst
+{ cargo fmt --all -- --check
+cargo clippy --offline --locked -p fastgentic --bin fastgentic -- -D warnings
+cargo test --offline --locked -p fastgentic --bin fastgentic operations::local::watch -- --test-threads=1
+node scripts/orchestration/check-constitution.mjs
+python3 scripts/check-native-boundary.py
+python3 scripts/pr13/test_security_boundaries.py
+git diff --check
+} >"$d/checked.log" 2>&1
+tail -10 "$d/checked.log"
+set -eu
+d=target/pc14/burst
+test -s "$d/binaries.sha256"
+shasum -a 256 -c "$d/binaries.sha256"
+git rev-parse HEAD > "$d/revision"
+uptime > "$d/load.txt"
+for trial in 1 2 3 4 5; do
+  extra=()
+  if [ "$trial" = 1 ]; then extra=(--watch-pairs 15); fi
+  /usr/bin/time -l target/debug/fastgentic-distribution check-service target/pc14/burst-install/bin/fastgentic --watch "${extra[@]}" > "$d/run-$trial.json" 2> "$d/run-$trial.time"
+  jq -ce '[.passed,.stopped,.timings.ready_ns,.timings.first_response_ns,(.timings.warm_ns|length),(.timings.edits|length)]' "$d/run-$trial.json"
+  uptime >> "$d/load.txt"
+done
+```
+
+[Final statistics](pc14/burst/summary.json) use the same rounding and
+sample interval method as the earlier trials. Four focused watcher tests
+passed. The separate opt-in signed watch admission test was ignored
+and the filter excluded 39 unrelated tests. Formatting, strict CLI
+Clippy, constitution, native and WIT boundaries, and four security
+tests passed. The independent reviewer passed the code at `4015f5b`
+and verified the two compiler comparisons and prior trial statistics.
+
+| Stage | n | p50 ms | p95 ms | p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Validate and write lock | 5 | 3642.03 | 4033.76 | 4033.76 |
+| Locked build | 5 | 3525.98 | 3983.42 | 3983.42 |
+| Service ready | 5 | 7299.97 | 7741.21 | 7741.21 |
+| First response after launch | 5 | 7355.81 | 7799.36 | 7799.36 |
+| First changed digest | 5 | 7215.20 | 7320.19 | 7320.19 |
+| Warm CLI | 30 | 55.20 | 86.28 | 104.80 |
+| Cached edit | 30 | 4322.80 | 5341.60 | 5567.52 |
+
+All five fresh projects returned the expected output and stopped. The
+distribution harness, host and compiler hashes match the preceding ABI
+round. The CLI changed. Warm command p95 was 86.28 ms, down from
+128.59 ms in the [earlier trial](pc14/post-review-trials/summary.json),
+within the 100 ms budget. This is an end-to-end local CLI sample.
+
+**Cached edit p95 missed the 5 s target** at 5.342 s. Two of 30
+cached edits took longer than 5 s. Both were already over budget by
+approval, before the client verified the first reply. The earlier
+4.683 s and intermediate 5.048 s samples were faster. On this shared
+machine the data do not establish a latency gain from the earlier scan.
+The watcher still builds before it checks retention. Profile the
+compiler, signing, registry validation and activation separately before
+changing this path further. Do not skip verification on retained inputs.
+
+Recompute the table from the saved reports with Node.js.
+
+```sh
+node --input-type=module <<'JS'
+import { readFileSync } from 'node:fs'
+const runs = [1,2,3,4,5].map(i => JSON.parse(readFileSync(
+  'docs/evidence/pc14/burst/run-' + i + '.json', 'utf8')))
+if (!runs.every(r => r.passed && r.stopped)) throw Error('service failed')
+const rows = runs.map(r => r.timings)
+function report(stage, ns) {
+  const ms = ns.map(t => t / 1e6).sort((a,b) => a-b)
+  const values = [.50,.95,.99].map(q => ms[Math.round((ms.length-1)*q)].toFixed(2))
+  console.log(stage, ms.length, ...values)
+}
+for (const stage of ['validation','build','ready','first_response'])
+  report(stage, rows.map(r => r[stage + '_ns']))
+report('first_edit', rows.map(r => r.edits[0].first_response_ns))
+report('warm', rows.flatMap(r => r.warm_ns))
+report('cached_edit', rows.flatMap(r => r.edits.slice(1).map(e => e.first_response_ns)))
+JS
+```
+
+### Remaining acceptance gates
+
+The historical [235.476 s entry](PR-RD-14.md#integrated-rerun-with-the-independently-supervised-receiver)
+used a five-role sale with an independent receiver. The local signed CLI
+sample starts timing after the app build and cannot establish the
+browser target or fivefold improvement. The [PC-00 sample](PR-PC-00.md)
+also lacked a comparable browser run. Docker responded locally, but no
+matching qualified container or browser workload was measured here.
+Repeat the entire comparison with the matching prepared applications,
+provider inventory, PMD and receiver. Validate longer retention, deployment
+resources and the four gates again after PC-13 acceptance. The PC-13
+operator environment remains unavailable. These local checks grant no
+release, merge, migration or deployment authority.
