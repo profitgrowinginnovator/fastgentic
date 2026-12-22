@@ -180,3 +180,5 @@ export { FastgenticWebchat, type FastgenticWebchatProps } from "./webchat.js";
 export {FastgenticOperations} from "./operations.js";
 export { FastgenticWorkInbox } from "./work-inbox.js";
 export {FastgenticSchedules} from "./schedules.js";
+
+export { actionSectionSchema, type ActionSectionOptions } from "./action-section.js";

@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { actionSectionSchema } from "@fastgentic/react";
 
 if (process.argv.length !== 4 && !(process.argv.length === 6 && process.argv[4] === "--oidc"))
   throw Error("Usage: build-workspace.mjs workspace.json output-directory [--oidc public-client.json]");
@@ -203,6 +204,12 @@ if (
 if (config.inboxOnly !== undefined && (typeof config.inboxOnly !== "boolean" ||
     (config.inboxOnly && (!config.entry || !config.workQueues || detailTasks.length || config.documents || config.schedules))))
   throw Error("Inbox-only workspaces require a signed entry and work queues without case tasks");
+if (config.detail.afterSummary !== undefined) {
+  const section = actionSectionSchema.safeParse(config.detail.afterSummary);
+  if (!section.success || config.inboxOnly || boundRows.length ||
+      Boolean(section.data.upload) !== Boolean(config.detail.submissionRequestOutput))
+    throw Error("Invalid after-summary action section");
+}
 const output = resolve(process.argv[3]);
 await mkdir(output, { recursive: true });
 await build({

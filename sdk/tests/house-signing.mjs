@@ -1,3 +1,4 @@
+import { offeredAction } from "./house-actions.mjs";
 // Isolated synthetic project only. Do not supply real firm keys to this test.
 import { fileURLToPath } from "node:url";
 import { observeDelivery, verifyDelivery } from "./house-auto-delivery.mjs";
@@ -108,7 +109,7 @@ try {
         );
         assert.equal(
           await page
-            .getByRole("button", { name: "Review signature", exact: true })
+            .getByRole("button", { name: "Review and sign", exact: true })
             .count(),
           role === "buyer_conveyancer" ? 1 : 0,
         );
@@ -130,7 +131,7 @@ try {
         action = peer
           ? "Countersign reviewed document"
           : "Sign reviewed document",
-        label = peer ? "Review countersignature" : "Review signature";
+        label = peer ? "Review and countersign" : "Review and sign";
       const prior = receipt.get(a.subject.task, role);
       if (resume && prior) {
         verifyReceipt(
@@ -164,7 +165,7 @@ try {
         await button("Open workspace").click();
         await page.getByText("Case overview", { exact: true }).waitFor();
         await page.waitForLoadState("networkidle");
-        await button(label).click();
+        await (await offeredAction(page, label)).click();
         const format = a.subject.format;
         const file = (version) =>
           fileURLToPath(

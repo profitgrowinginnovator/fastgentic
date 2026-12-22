@@ -511,3 +511,16 @@ body {
 }
 .fg-task-stage p { margin: 0.35rem 0 0; font-size: 0.94rem; }
 .fg-badge { white-space: normal; overflow-wrap: anywhere; }
+
+
+@media (max-width: 680px) {
+  .live-documents:has(+ .fg-webchat .fg-next) ul {
+    flex-wrap:nowrap; overflow-x:auto; padding:.2rem; margin-inline:-.2rem; scroll-snap-type:x proximity;
+  }
+  .live-documents:has(+ .fg-webchat .fg-next) li {flex:none;scroll-snap-align:start}
+}
+
+.live-workspace .live-case:has(.fg-next) .mobile-toggle {display:inline-flex;align-items:center;gap:.45rem}
+@media(max-width:680px) {
+ .live-workspace .live-case:has(.fg-next) .mobile-toggle span {display:none}
+}

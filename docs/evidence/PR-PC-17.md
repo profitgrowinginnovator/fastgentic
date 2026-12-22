@@ -109,3 +109,13 @@ No old code or data was removed. Stop the local listeners and adapter to
 withdraw the previews. The previous profiles and signed releases remain
 independent. No dependency gate is unlocked. Human design review,
 independent exact-revision review and full qualification remain open.
+
+## Shared actions and five-role rehearsal, 22 December 2026
+
+The [walkthrough](../demos/webchat.md) uses the shared JSON-render webchat. The role-specific controls are built from the authenticated detail read, document grants and task offers. The workspace configuration supplies labels. File selection, task opening and confirmation remain separate. No application-specific renderer, service or CSS was added.
+
+The combined branch was based on a374ab7 plus the PC-17 design material and three CI drafts. The Fastgentic CLI and signed synthetic WASI P3 applications came from the existing local rehearsal. The new SDK was built with Node 24.18.0 and TypeScript 5.9.3. Both the portfolio and test workspace produced JavaScript SHA-256 237da9810dcf90d927f294614c88f2b68d9e38f8996f4f207de2f42c80dd5338 and CSS SHA-256 d6a0146170edd577498a89c56bb8e5169aa4c304ff8874175b9308201f1af617. A separate invoice binding exercised the same bundle in the SDK tests.
+
+The local Chromium run used 13 synthetic sales, nine assigned to each professional, with the complete signing path on CASE-01. Five authenticated pages shared a browser context. The test checked invalid file rejection, removal and tab return, two submissions, both price decisions, DOCX comparison and signatures, the estate agent's review, then the PMD signatures using house-signing.mjs in resume mode. The house-clearance.mjs test exercised all nine subsequent decisions. [Browser scans](pc17/accessibility.json) and [clearance scans](pc17/clearance-a11y.json) reported zero violations for the selected WCAG A and AA rules in 26 states. The first run left a separate review waiting. It was completed through the SDK. The fresh run explicitly recorded that review through webchat.
+
+The [audit](pc17/portfolio-audit.log) verified both deliveries and the journal. The test adjusted the fixture row count to 13 and scoped completion and registration counts to CASE-01 because other sales already had completion history. The total depends on reads, inspections and refreshes. It is not a performance benchmark. The rehearsal used a locally built PMD validator from the pinned source, synthetic assignments and a separately provisioned receiver. It does not qualify the published installer, the digital worker journey, migration or integrated benchmarks.

@@ -1,11 +1,11 @@
 import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from "./workspace-auth";
-import { RevisionReview, type ReviewBinding } from "./workspace-revision";
+import { revisionLabel, RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { FastgenticClient, FastgenticError } from "@fastgentic/client";
-import { updateSignedPresentation, RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticWorkInbox, FastgenticSignedPresentation, type PresentationSource, type RecordBadge } from "@fastgentic/react";
+import { updateSignedPresentation, RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticWorkInbox, FastgenticSignedPresentation, type PresentationSource, type RecordBadge, type ActionSectionOptions } from "@fastgentic/react";
 import "@fastgentic/react/presentation.css";
 import "@fastgentic/react/webchat.css";
 import "./workspace.css";
@@ -43,6 +43,7 @@ type Workspace = {
   list: Route & { key: string; label: string; status: string };
   detail: Route & {
     composer?: boolean;
+    afterSummary?: ActionSectionOptions["spec"];
     recordPageSize?: number;
     input: string;
     submissionRequestOutput?: string;
@@ -85,6 +86,7 @@ const documentTasks =
 
 type Row = { key: string; label: string; status: string };
 type Thread = {
+  revision: number;
   id: string;
   title: string;
   alias: string;
@@ -462,7 +464,7 @@ function Session({
       const view = await client.presentation(result.execution, signal);
       if (offer.inlineActions && !matchesTask(view, offer)) throw Error();
       return {
-        id: result.execution, applicationDigest: view.applicationDigest,
+        id: result.execution, revision: result.revision, applicationDigest: view.applicationDigest,
         alias: offer.application + "." + offer.capability, title: offer.label,
       };
     })().catch(error => {
@@ -667,6 +669,7 @@ function Session({
           ...current,
           [threadKey]: {
             id: result.execution,
+            revision: result.revision,
             title: document
               ? `${document.title} · Revision ${document.revision}`
               : selected.label,
@@ -712,6 +715,39 @@ function Session({
     task,
     caseTask,
   ]);
+
+  const refreshOverview = useCallback(() => {
+    if (!overviewKey) return;
+    setThreads(current => {
+      if (!current[overviewKey]) return current;
+      const next = { ...current };
+      delete next[overviewKey];
+      return next;
+    });
+  }, [overviewKey]);
+  const section = workspace.detail.afterSummary;
+  const afterSummary: ActionSectionOptions | undefined =
+    section && thread && !taskOpen && (!document || thread.availableTasks?.length)
+      ? {
+          spec: section,
+          revision: thread.revision,
+          missing: thread.missingOffers,
+          refresh: document ? undefined : refreshOverview,
+          offers: document
+            ? (thread.availableTasks ?? []).map(item => ({
+                label: item.label,
+                open: () => setTask(item),
+              }))
+            : (toolbarTasks ?? []).map(item => ({
+                label: item.label,
+                title: item.review && selected
+                  ? revisionLabel(item.input[item.review.subjectInput], selected.key)
+                  : undefined,
+                summary: item.summary,
+                open: () => setCaseTask(item),
+              })),
+        }
+      : undefined;
 
   const publication = usePublication(
     client,
@@ -956,7 +992,7 @@ function Session({
                 }}
               />
             )}
-          {thread?.missingOffers && (
+          {thread?.missingOffers && !afterSummary && (
             <div className="live-documents live-task-actions" role="status">
               Some tasks could not be checked.
               <button
@@ -973,7 +1009,7 @@ function Session({
               </button>
             </div>
           )}
-          {!document && (caseTask || !!toolbarTasks?.length) && (
+          {!document && (caseTask || (!afterSummary && !!toolbarTasks?.length)) && (
             <div className="live-documents live-task-actions">
               {caseTask ? (
                 <>
@@ -998,7 +1034,7 @@ function Session({
             </div>
           )}
           {document &&
-            (taskOpen || (thread?.availableTasks?.length ?? 0) > 0) && (
+            (taskOpen || (!afterSummary && (thread?.availableTasks?.length ?? 0) > 0)) && (
               <div className="live-documents live-task-actions">
                 {taskOpen ? (
                   <button
@@ -1064,6 +1100,7 @@ function Session({
                 ? (state, view) => updateProgress(threadKey, caseTask, state, view) : undefined}
               taskStage={threadKey && progress[threadKey]?.detail
                 ? {title: progress[threadKey].title, detail: progress[threadKey].detail!, revision: progress[threadKey].revision} : undefined}
+              afterSummary={afterSummary}
               layout="compact"
               encodeTurn={({ text }) =>
                 caseTask?.messageInput

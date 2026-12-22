@@ -1,3 +1,4 @@
+import { offeredAction } from "./house-actions.mjs";
 // Browser opens a signed buyer decision. After a real gateway restart the
 // same buyer continues that execution over the SDK. No mutation is retried.
 import { FastgenticClient } from "../packages/client/dist/index.js";
@@ -71,13 +72,14 @@ if (phase === "recover") {
     await button("Open workspace").click();
     await page.getByText("Case overview", { exact: true }).waitFor();
     await page.waitForLoadState("networkidle");
-    assert.equal(await button("Review signature").count(), 0);
+    assert.equal(await button("Review and sign").count(), 0);
+    const offer = await offeredAction(page, "Review revised offer");
     const [response] = await Promise.all([
       page.waitForResponse(
         (r) =>
           new URL(r.url()).pathname === "/invoke/matter_portfolio.price_review",
       ),
-      button("Review revised offer").click(),
+      offer.click(),
     ]);
     const { execution } = await response.json();
     for (const label of choices) await button(label).waitFor();

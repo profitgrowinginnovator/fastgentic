@@ -1,6 +1,6 @@
 # Start a Fastgentic demo
 
-This page is for prepared websites. For a small JSON application that builds
+For the new webchat, see [one sale in five sessions and the invoice review desk](webchat.md). The commands on this page launch published website snapshots. For a small JSON application that builds
 and runs without a model or website download, use the [offline application
 tutorial](../tutorials/deterministic-flow.md) first.
 
@@ -24,6 +24,8 @@ Network Desk needs no model download:
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/network/demo.json
 fastgentic demo run network
 ```
+
+[![Network Desk with a device investigation](../evidence/pr20-add/network-desk.png)](../evidence/pr20-add/network-desk.png)
 
 Keep that terminal running. The launcher opens the browser when the backend is ready and prints the local URL. In another private terminal, find the session and retrieve its access token:
 

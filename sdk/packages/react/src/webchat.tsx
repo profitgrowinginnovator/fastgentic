@@ -1,3 +1,4 @@
+import {ActionSection, type ActionSectionOptions} from "./action-section.js";
 import {FastgenticSchedules} from "./schedules.js";
 import { FastgenticWorkInbox } from "./work-inbox.js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,8 @@ export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccess
   encodeTurn: (message: Message) => unknown;
   /** Observe the structured task without fetching messages or composing turns. */
   actionsOnly?: boolean;
+  /** Read-only workspace offers. Opening a task still requires an explicit choice. */
+  afterSummary?: ActionSectionOptions;
   /** Bounded task offers from the active workspace read, never from a historical message. */
   rowNavigation?: import("./table.js").RecordRowNavigation;
   /** Only report the current, revision-matched execution and its issued actions. */
@@ -56,12 +59,12 @@ function textMessage(raw: string | null, decode?: FastgenticWebchatProps["readMe
 
 export function FastgenticWebchat(props: FastgenticWebchatProps) {
   return <WebchatSession key={JSON.stringify([props.endpoint, props.sessionKey, props.thread.id,
-    props.thread.alias, props.thread.applicationDigest, props.actionsOnly])} {...props} />;
+    props.thread.alias, props.thread.applicationDigest, props.actionsOnly, props.documentSubmission?.caseId, props.documentSubmission?.requestId])} {...props} />;
 }
 
 function WebchatSession({
   endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
-  schedules, workQueues, rowNavigation, onTaskState, taskStage, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
+  schedules, workQueues, rowNavigation, onTaskState, taskStage, afterSummary, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
@@ -78,10 +81,12 @@ function WebchatSession({
   const page = history?.after === after ? history.page : undefined;
   const [previous, setPrevious] = useState<(string | null)[]>([]);
   const [selected, setSelected] = useState(thread.id);
-  const submission = selected === thread.id ? documentSubmission : undefined;
+  const request = selected === thread.id ? documentSubmission : undefined;
+  const submission = afterSummary?.spec.upload ? undefined : request;
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<Message["attachment"]>();
   const [submissionFile, setSubmissionFile] = useState<File>();
+  const [submissionError, setSubmissionError] = useState("");
   const [submittedName, setSubmittedName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -247,18 +252,22 @@ function WebchatSession({
   }
 
   async function submitDocument() {
-    if (!submission || !submissionFile || !lifetime || activeCommand.current) return;
+    if (!request || submittedName || !submissionFile || !lifetime || lifetime.signal.aborted || activeCommand.current) return;
+    setSubmissionError("");
     activeCommand.current = true;
     setUploading(true);
     setMessageError("");
     try {
-      await client.submitArtifact(submission, submissionFile, lifetime.signal);
+      await client.submitArtifact(request, submissionFile, lifetime.signal);
       if (!lifetime.signal.aborted) {
         setSubmittedName(submissionFile.name);
         setSubmissionFile(undefined);
       }
     } catch {
-      if (!lifetime.signal.aborted) setMessageError("The document could not be submitted. Check the file and try again.");
+      if (!lifetime.signal.aborted) {
+        if (afterSummary?.spec.upload) setSubmissionError("Submission could not be confirmed. Check the file and refresh before retrying.");
+        else setMessageError("The document could not be submitted. Check the file and try again.");
+      }
     } finally {
       activeCommand.current = false;
       if (!lifetime.signal.aborted) setUploading(false);
@@ -284,6 +293,21 @@ function WebchatSession({
         presentation.applicationDigest === thread.applicationDigest &&
         presentation.revision === state.revision) report.current?.(state, presentation);
   }, [state, presentation, thread.id, thread.applicationDigest]);
+  // Never expose an earlier turn's actions or replace a draft on tab return.
+  const section = selected === thread.id && hasPresentation &&
+    state?.status === "completed" && state.execution === thread.id &&
+    presentation.revision === state.revision && presentation.applicationDigest === thread.applicationDigest &&
+    afterSummary?.revision === state.revision ? afterSummary : undefined;
+  const busy = uploading || sending || !!pending || !!draft || !!attached;
+  const refreshOverview = section?.refresh;
+  useEffect(() => {
+    if (!refreshOverview || !section?.spec.refreshOnReturn || busy || submissionFile) return;
+    const visible = () => {
+      if (!document.hidden && !activeCommand.current) refreshOverview();
+    };
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
+  }, [refreshOverview, section?.spec.refreshOnReturn, busy, submissionFile]);
   const canCancel = !!state && !terminal(state.status);
 
   async function manage(command: "cancel" | "resume") {
@@ -375,10 +399,17 @@ function WebchatSession({
                     if (!lifetime.signal.aborted) refresh();
                   }
                 }} />}
+              {section && <ActionSection {...section} busy={busy}
+                upload={request && section.spec.upload ? {
+                  requestId: request.requestId, selected: !!submissionFile,
+                  receipt: submittedName, error: submissionError,
+                  select: file => { setSubmissionFile(file); setSubmissionError(""); },
+                  submit: () => void submitDocument(),
+                } : undefined} />}
               {!hasPresentation && output && <p>{output}</p>}
               {!hasPresentation && !output && state && terminal(state.status) && <p>No displayable reply is available.</p>}
             </div>
-            <p role="status">{disconnected ? "Connection interrupted." : state ? statusLabels[state.status] : "Connecting…"}</p>
+            {!section && <p role="status">{disconnected ? "Connection interrupted." : state ? statusLabels[state.status] : "Connecting…"}</p>}
             {disconnected && <button className="secondary" type="button" onClick={refresh}>Reconnect</button>}
           </div>
         </div>
@@ -400,7 +431,7 @@ function WebchatSession({
               }} />}
               {attached && <div className="attachment-preview"><span>{attached.name}</span>
                 <button type="button" disabled={!!pending} onClick={() => setAttached(undefined)}>Remove file</button></div>}
-              {submittedName && <p role="status" className="connection-notice">Document submitted: {submittedName}</p>}
+              {!afterSummary?.spec.upload && submittedName && <p role="status" className="connection-notice">Document submitted: {submittedName}</p>}
               {submissionFile && submission && <div className="attachment-preview submission-preview">
                 <span>{submissionFile.name}</span>
                 <button type="button" disabled={uploading} onClick={() => setSubmissionFile(undefined)}>Remove file</button>

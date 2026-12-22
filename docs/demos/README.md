@@ -7,6 +7,8 @@ For a prepared website, follow the [demo setup](getting-started.md).
 
 The five prepared websites are qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
 
+For the latest source experience, [try the webchat walkthrough](webchat.md). It shows the shared action section, scoped uploads, signatures and the invoice and onboarding desk.
+
 ## Author a consumer
 
 Start with [manifest.template.json](manifest.template.json), the [schema](manifest.schema.json) and [README template](README.template.md). Add ordinary authenticated artifacts, a publisher recipe and a row in `scripts/demos/catalog.json`. The catalog drives building, browser qualification and signing; private sources live outside the cached public package tree. Network Desk uses the native SDK HTTP worker; House Buying and the read-only explorer use a standalone domain executable; travel uses an ordinary Rust executable. None requires a demo-specific CLI or kernel branch.

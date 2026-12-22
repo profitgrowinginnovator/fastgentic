@@ -128,3 +128,23 @@ before showing the next stage. On completion the configured `replyOutput`
 supplies the row label. The browser retains references within one workspace
 session. A persistent cross-session inbox requires a live assignment and
 record revision binding.
+
+## Actions beneath a summary
+
+Add `detail.afterSummary` to a workspace to place current tasks immediately after its signed presentation. For example, an invoice workspace with a configured review task can use this section.
+
+```json
+{
+  "component": "ActionSection@1",
+  "title": "Invoice actions",
+  "refresh": "Refresh invoice",
+  "empty": "No approval is due.",
+  "refreshOnReturn": true
+}
+```
+
+The workspace binds the current read revision to offers from `detail.tasks`. Opening an offer starts its existing review or confirmation. The presentation cannot create an offer. History and mismatched revisions never receive the current controls. Optional refresh on tab return repeats an idle read, preserving open forms, drafts and selected files. Leave the section out for toolbar actions or inline record tables.
+
+When `submissionRequestOutput` is configured, supply `upload` in the section. See the [complete JSON example](../../examples/house-buying/portfolio/workspace.json). A request maps to a descriptive label, never a grant. The current submission route accepts a nonempty PMD up to 256 KiB. Selecting a file leaves it local until the user submits it. Webchat checks the returned size and digest. A signed review of an assigned revision keeps its own exact-file checks.
+
+Build the SDK before running `embed/build-workspace.mjs`. The builder rejects unsupported section versions, unknown controls, duplicate request labels for the same identifier, and configurations that mix this section with inline row actions or inbox-only mode.

@@ -218,3 +218,138 @@
     .sc-totals{gap:.55rem;font-size:.75rem}
   }
 }
+
+/* Optional actions following the current signed presentation. */
+.fg-webchat .fg-next {
+  max-width: min(51rem, var(--fg-webchat-presentation-width, 37rem));
+  margin: 0.85rem auto 0;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 0 clamp(1rem, 3cqw, 1.85rem);
+  box-shadow: 0 3px 10px rgb(22 38 72 / 0.04);
+  container-type: inline-size;
+}
+.fg-webchat .fg-next :is(header, .fg-next-item) {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem 1rem;
+  justify-content: space-between;
+  padding: 0.85rem 0;
+}
+.fg-webchat .fg-next h2 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  gap: 0.55rem;
+  font-size: 1.15rem;
+  letter-spacing: -0.025em;
+}
+.fg-webchat .fg-next h2 span {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border-radius: 1rem;
+  padding: 0.08rem 0.52rem;
+  font-size: 0.82rem;
+}
+.fg-webchat .fg-next .fg-next-item {
+  border-top: 1px solid var(--line);
+}
+.fg-webchat .fg-next .fg-next-item > div {
+  min-width: 0;
+}
+.fg-webchat .fg-next p {
+  margin: 0.1rem 0 0.95rem;
+  color: var(--muted);
+}
+.fg-webchat .fg-next .fg-next-item p {
+  margin: 0;
+}
+.fg-webchat .fg-next strong {
+  font-size: 0.94rem;
+  font-weight: 620;
+}
+.fg-webchat .fg-next [role="group"] {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+.fg-webchat .fg-next button,
+.fg-webchat .fg-next input::file-selector-button {
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 0.55rem 0.85rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  min-height: 42px;
+  cursor: pointer;
+}
+.fg-webchat .fg-next header button {
+  background: transparent;
+  color: var(--accent);
+  padding: 0.4rem 0.15rem;
+}
+.fg-webchat .fg-next button:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--wash);
+  cursor: default;
+}
+.fg-webchat .fg-next .fg-next-file button,
+.fg-webchat .fg-next input::file-selector-button {
+  color: var(--accent);
+  border-color: var(--line);
+  background: var(--panel);
+}
+.fg-webchat .fg-next input::file-selector-button {
+  margin-right: 0.6rem;
+}
+.fg-webchat .fg-next button:enabled:hover,
+.fg-webchat .fg-next input:hover::file-selector-button {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.fg-webchat .fg-next label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.fg-webchat .fg-next input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  margin-top: 0.45rem;
+}
+@container (max-width:32rem) {
+  .fg-webchat .fg-next .fg-next-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .fg-webchat .fg-next .fg-next-item button {
+    width: 100%;
+  }
+  .fg-webchat .fg-next h2 {
+    font-size: 1rem;
+  }
+}
+
+.fg-webchat .fg-next .fg-next-file > div:first-child button {
+  background: transparent;
+  color: var(--accent);
+  border: none;
+  padding: 0.3rem 0;
+}
+
+.fg-webchat .fg-next details {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.fg-webchat .fg-next summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0.25rem 0;
+}

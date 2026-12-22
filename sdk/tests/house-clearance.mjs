@@ -1,3 +1,4 @@
+import { offeredAction } from "./house-actions.mjs";
 // Continue an isolated factory session after both real browser deliveries.
 // Only signed presentation actions can change the sale. Never retry a mutation.
 import assert from "node:assert/strict";
@@ -50,7 +51,7 @@ try {
           .getByRole("complementary", { name: "Assigned matters" })
           .getByRole("button", { name: /18 Willow Avenue/ })
           .click();
-      const task = button("Review · " + label);
+      const task = await offeredAction(page, "Review · " + label);
       await task.click({ timeout: 30000 });
       await button(label).waitFor();
       if (mobile)

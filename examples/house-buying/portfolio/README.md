@@ -42,11 +42,7 @@ participant invitation, exchanges it for a scoped session, and does
 not persist the invitation. Package fresh compatible releases with the
 same route aliases to keep the browser bundle unchanged.
 
-The browser starts with 25 assigned records. Each selected matter
-opens a durable case conversation with the signed summary, accepted
-offer and milestone status. Sending a message in this slice refreshes
-the case record. It does not run free-text business commands. Task, upload and external-interface flows are still separate from this
-signed workspace.
+A buyer or seller can open a single property. Professional users can choose from up to 25 assigned records per page. On the overview, **Your actions** shows the signed tasks available to that participant. **Refresh case** checks for the other party’s response. Opening a task keeps the comparison and confirmation steps separate. [Follow one sale in five roles](../../../docs/demos/webchat.md#one-property-five-people).
 
 ## Published document revisions
 
@@ -150,8 +146,7 @@ Apply `document-submissions.sql` after `membership.sql` and before
 activating the signed portfolio with the submission output. Link an open
 request to an existing matter assignment. The signed detail capability
 returns the first open request without a recorded submission for that
-principal. The shared composer then offers PMD selection and explicit
-submission. The SDK compares the receipt to the digest and size of the
+principal. Choose a PMD in **Your actions** and select **Upload document**. The SDK compares the receipt to the digest and size of the
 selected bytes.
 
 Configure the local SDK profile through
