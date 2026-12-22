@@ -85,8 +85,13 @@ reuse. See [qualification](../docs/evidence/PR-PC-07.md).
 
 The owner transferred all legacy SQL migration, parity checks and retirement
 from [PC-07](done/PC-07-system-of-record.md) to [PC-15](PRs/PC-15-small-examples.md)
-on 20 December 2026. PC-16 and PC-17 retain integrated travel and house-sale
-qualification respectively. PC-17 coordinates packaging cutover.
+on 20 December 2026. On 22 December the owner reassigned the 140 home-buying
+statements and callers to [PC-17](PRs/PC-17-house-buying.md#mandatory-legacy-conversion)
+and the 20 travel statements, one network statement and their callers to
+[PC-16](PRs/PC-16-network-travel.md#mandatory-legacy-conversion). The six other
+files and shared caller inventory remain in PC-15. Each domain retains
+all conversion, parity, recovery and retirement requirements, including
+paths in shared packaging and federation. PC-17 coordinates sales cutover.
 Before removing each file, trace dynamic installation, verify old-session
 resume, rehearse a read-only export and scoped import, compare reference
 and event history, and verify recovery. Shared sales need authorized

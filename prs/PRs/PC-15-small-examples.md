@@ -8,7 +8,7 @@
 
 ## Objective
 
-Prove the generic baseline on every small application, technical capability fixture and SDK sample. Migrate legacy SQL across all examples, including travel and house buying.
+Prove the generic baseline on every small application, technical capability fixture and SDK sample. Migrate legacy SQL in the retained examples and trace every shared caller to its owner.
 
 ## Inspect and reuse first
 
@@ -29,12 +29,19 @@ Use the same signed presentation catalogue and shared Fastgentic webchat for inv
 
 On 20 December 2026 the owner assigned all legacy SQL conversion and retirement to PC-15. Start with the [PC-07 rehearsals](../../docs/evidence/PR-PC-07.md) and [file ledger](../../docs/evidence/pc07/legacy.tsv). Refresh the inventory against current sources, including invoice, network, embedded React, setup scripts, packaging and dynamically installed statements. Trace each candidate to its callers. Record the reason and reviewer for any fixture-only classification or unrelated match.
 
-PC-16 and PC-17 retain integrated travel and house-sale qualification respectively. Coordinate packaging with PC-17. Keep the current application versions pinned until the replacement passes parity and recovery checks.
+On 22 December 2026 the owner reassigned the domain conversions with
+their callers and all parity, migration, recovery and retirement checks.
+[PC-16](PC-16-network-travel.md#mandatory-legacy-conversion) owns the 20
+travel and one network SQL files. [PC-17](PC-17-house-buying.md#mandatory-legacy-conversion)
+owns 140 home-buying SQL files. PC-15 retains the five invoice files,
+the embedded React seed and shared caller discovery. The conversion of
+a domain-specific path in a shared caller follows the owning domain.
+Keep current application versions pinned until parity and recovery pass.
 
 ## Acceptance criteria (all applicable mandatory)
 
-- [ ] Account for all 167 standalone SQL files, 133 potential embedded SQL or setup callers and newly discovered paths. Convert every preinstalled example-specific statement, inline query and schema driver to shared record plans or reusable platform capabilities. Link evidence for each disposition.
-- [ ] Test authorized shared-case access, tenant isolation, explicit historical owner mappings, partial unique indexes, atomic status audit and transactional travel transitions. Verify denied and conflicting writes leave records and events unchanged.
+- [ ] Account for all 167 standalone SQL files, 133 potential embedded SQL or setup callers and newly discovered paths. For the retained examples, convert every preinstalled example-specific statement, inline query and schema driver to shared record plans or reusable platform capabilities. Link evidence for each disposition.
+- [ ] Test applicable access checks, tenant isolation, explicit historical owner mappings, uniqueness and atomic status audit. The domain-specific shared sale and travel checks follow their respective conversions. Verify denied and conflicting writes leave records and events unchanged.
 - [ ] Rehearse backup, read-only export, scoped import, replay and rollback. Compare rows, references and event history, verify pinned sessions resume, and retire superseded paths only after parity and data preservation are demonstrated.
 
 - [ ] Every inventoried entry either runs through clean generic CLI/SDK path with signed app digest and meaningful behavior, or has reviewed fixture-only classification, isolated test command and reason.

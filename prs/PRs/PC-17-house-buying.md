@@ -38,6 +38,23 @@ decisions to original DOCX and PMD bytes and verify revision, signature,
 independent peer authority and revocation. Preserve historic approvals.
 See [PC-09 evidence](../../docs/evidence/PR-PC-09.md).
 
+## Mandatory legacy conversion
+
+On 22 December 2026 the owner transferred all 140 house-buying SQL files
+from PC-15 with their embedded, dynamic, installer, federation and
+packaging callers, wherever located. Use the [baseline ledger](../../docs/evidence/pc07/legacy.tsv)
+and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
+
+- [ ] Trace every caller and newly discovered path. Replace bespoke queries
+  and schemas with shared record plans or reusable capabilities. Record
+  evidence and disposition by file. Prove scoped cross-principal access, conditional uniqueness, partial unique indexes and atomic status audit for both operating modes.
+- [ ] Verify tenant isolation, explicit historical ownership and grants.
+  Denied or conflicting writes must leave records and events unchanged.
+- [ ] Rehearse backup, read-only export, scoped import, replay and rollback.
+  Compare rows, references and event history, verify pinned sessions resume
+  and retain signed releases and operator bindings. Retire old paths only
+  after independently reviewed behavior, data and recovery parity.
+
 ## Objective
 
 Preserve qualified home-sale semantics while eliminating remaining domain-specific runtime and prepared profiles.
