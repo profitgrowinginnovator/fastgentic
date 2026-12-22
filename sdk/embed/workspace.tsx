@@ -316,6 +316,8 @@ function Session({
       } else {
         // Native ingress verifies the bearer on each invocation and has no /whoami route.
         const actor = local ? await client.identity(signal) : "Organisation_account";
+        if (workspace.inboxOnly && (!workspace.entry || !workspace.workQueues?.length))
+          throw Error("Missing inbox configuration");
         if (workspace.entry) {
           const entry = await workspaceRead(
             client,
@@ -330,6 +332,8 @@ function Session({
             throw Error("Workspace unavailable");
           const record = JSON.parse(entry.output_json);
           const layout = record?.[workspace.entry.layout];
+          if (workspace.inboxOnly && layout !== "single")
+            throw Error("A work inbox requires a single workspace");
           if (layout === "single") {
             const title = record[workspace.entry.title];
             const [row] = records({ rows: [record], next: null }).rows;

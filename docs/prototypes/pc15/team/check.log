@@ -1,4 +1,5 @@
 Five distinct identities in one browser, no persistent browser storage
+Incompatible layout rejected before list access (injected UI response).
 team-desktop { issues: [], overflow: false, stable: true }
 team-mobile { issues: [], overflow: false, stable: true }
 One claim won. The other reviewer reloaded the authoritative inbox.

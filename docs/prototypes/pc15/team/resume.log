@@ -1,9 +1,7 @@
-    Finished `release` profile [optimized] target(s) in 1.83s
+    Finished `release` profile [optimized] target(s) in 1.27s
      Running tests/flow_rules.rs (target/release/deps/flow_rules-159dda9d85df564a)
-
 running 1 test
 invoice {"decision":"approve","released":true}
 onboarding {"decision":"reject","released":false}
 test work::resume_browser_queue ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 10.56s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 10.93s

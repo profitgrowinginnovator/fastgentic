@@ -72,10 +72,10 @@ Run a current webchat demo with `fastgentic demo run DEMO` in a private terminal
 
 To open the demo yourself, add `--no-open`. Visit the printed loopback URL, paste a participant's code into **Invite code** and select **Open workspace**. Use this fallback after a page reload or if the one-minute launch link expires. Keep the terminal open. No file upload or email service is needed.
 
-For the [invoice and onboarding review desk](docs/prototypes/pc15/README.md), first build the private SDK profile and web assets described in the [setup guide](docs/prototypes/pc15/qualification.md). Then run the current CLI from the repository root.
+For the [invoice and onboarding review desk](docs/prototypes/pc15/README.md), first build the private SDK profile and web assets described in the [durable setup guide](docs/prototypes/pc15/durable.md) through the web build. Then run the current CLI from the repository root.
 
 ```sh
-fastgentic demo run target/steps --local-webchat target/step-web
+target/release/fastgentic demo run target/durable --local-webchat target/web-durable
 ```
 
 Try **Release to payment queue** on Northbank Print to schedule a payment, or **Record consent** on Noor Hamid to continue to identity and address checks. **Back to list** keeps your place and shows the latest stage. In the [durable review profile](docs/prototypes/pc15/durable.md), sign back in with the same invite code to continue after a restart.

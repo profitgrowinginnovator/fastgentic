@@ -66,6 +66,32 @@ try {
   await retry.close();
   await btn(f, "Sign out").click();
   await f.getByLabel("Invite code", { exact: true }).waitFor();
+  // Negative UI contract test only. The successful queue path uses real signed output.
+  let listRequested = false;
+  f.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/invoke/review.list")
+      listRequested = true;
+  });
+  await f.route("**/invoke/review.entry", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.output_json = JSON.stringify({ layout: "portfolio" });
+    await route.fulfill({ response, json: data });
+  });
+  await f
+    .getByLabel("Invite code", { exact: true })
+    .fill(
+      fs.readFileSync(
+        dir + "/workspace/profile/invitations/" + names[4],
+        "utf8",
+      ),
+    );
+  await btn(f, "Open workspace").click();
+  await f.getByText("Could not load assigned matters.").waitFor();
+  assert.equal(listRequested, false);
+  console.log(
+    "Incompatible layout rejected before list access (injected UI response).",
+  );
   await shot(a, "team-desktop");
   await e.setViewportSize({ width: 390, height: 844 });
   await btn(e, "Switch to dark mode").click();
