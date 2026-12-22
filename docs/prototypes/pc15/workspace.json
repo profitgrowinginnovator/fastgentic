@@ -1,5 +1,5 @@
 {
-  "name": "Operations review",
+  "name": "Practice workspace",
   "entry": {
     "application": "review",
     "capability": "entry",
@@ -22,50 +22,116 @@
         "application": "invoice",
         "capability": "match",
         "inputOutput": "match",
-        "label": "INV 3048"
+        "label": "Northbank Print",
+        "rowId": "match",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Matched · due 29 Dec",
+          "tone": "success"
+        }
       },
       {
         "application": "invoice",
         "capability": "variance",
         "inputOutput": "variance",
-        "label": "INV 7716"
+        "label": "Ashdown Logistics",
+        "rowId": "variance",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Above tolerance",
+          "tone": "warning"
+        }
       },
       {
         "application": "invoice",
         "capability": "duplicate",
         "inputOutput": "duplicate",
-        "label": "INV 1029"
+        "label": "Kestrel Office",
+        "rowId": "duplicate",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Possible duplicate",
+          "tone": "danger"
+        }
       },
       {
         "application": "invoice",
         "capability": "bank",
         "inputOutput": "bank",
-        "label": "INV 5182"
+        "label": "Fenland Electrical",
+        "rowId": "bank",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Bank details changed",
+          "tone": "danger"
+        }
       },
       {
         "application": "onboarding",
         "capability": "consent",
         "inputOutput": "consent",
-        "label": "C 4831"
+        "label": "Noor Hamid",
+        "rowId": "consent",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Consent needed",
+          "tone": "warning"
+        }
       },
       {
         "application": "onboarding",
         "capability": "address",
         "inputOutput": "address",
-        "label": "C 4822"
+        "label": "Maya Bennett",
+        "rowId": "address",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Proof expired",
+          "tone": "warning"
+        }
       },
       {
         "application": "onboarding",
         "capability": "ownership",
         "inputOutput": "ownership",
-        "label": "C 4819"
+        "label": "Wren Marine Ltd",
+        "rowId": "ownership",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Ownership unclear",
+          "tone": "danger"
+        }
       },
       {
         "application": "onboarding",
         "capability": "finish",
         "inputOutput": "finish",
-        "label": "C 4806"
+        "label": "Elliot Shaw",
+        "rowId": "finish",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Ready for review",
+          "tone": "success"
+        }
       }
-    ]
+    ],
+    "recordPageSize": 2,
+    "composer": false
   }
 }

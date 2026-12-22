@@ -8,7 +8,7 @@ import {
 } from "@json-render/react";
 import { recordDetailRegistry } from "./records.js";
 import type { FastgenticClient } from "@fastgentic/client";
-import { FastgenticConversationTable, FastgenticPagedRecordTable, recordTableRegistry } from "./table.js";
+import { type RecordRowNavigation, FastgenticConversationTable, FastgenticPagedRecordTable, recordTableRegistry } from "./table.js";
 
 import { presentationActionSchema, type OfferedAction, signedPresentationTheme, updateSignedPresentation, type ChartProps, type FeedbackProps, type MetricProps, type PagedTableProps, type ActionButtonProps } from "./presentation-contract.js";
 export { updateSignedPresentation } from "./presentation-contract.js";
@@ -132,6 +132,24 @@ function PagedTable({ element }: ComponentRenderProps<PagedTableProps>) {
     spec={{ component: "RecordTable@1", ...spec }} read={binding.read} />;
 }
 
+const RowNavigationContext = createContext<RecordRowNavigation | undefined>(undefined);
+
+// A task must resolve to one signed row in this presentation. Repeated ids
+// across tables remain read-only, even if a host supplied a matching offer.
+function uniqueRowTargets(elements: Record<string, { type: string; props: Record<string, unknown> }>, offers?: RecordRowNavigation) {
+  if (!offers?.size) return undefined;
+  const targets = new Map(offers);
+  const seen = new Set<string>();
+  for (const element of Object.values(elements)) {
+    if (element.type !== "RecordTable") continue;
+    for (const { id } of element.props.rows as { id: string }[]) {
+      if (seen.has(id)) targets.delete(id);
+      seen.add(id);
+    }
+  }
+  return targets;
+}
+
 const registry = {
   ...sourcedRegistry,
   ConversationTable,
@@ -176,7 +194,9 @@ const registry = {
   ),
   ...answerRegistry,
   ...recordDetailRegistry,
-  ...recordTableRegistry,
+  RecordTable: (props: Parameters<typeof recordTableRegistry.RecordTable>[0]) => (
+    <recordTableRegistry.RecordTable {...props} navigation={useContext(RowNavigationContext)} />
+  ),
   Stack: ({ element, children }: ComponentRenderProps<{ gap?: string }>) => (
     <div className="fg-stack" data-gap={element.props.gap}>{children}</div>
   ),
@@ -208,6 +228,8 @@ export function FastgenticSignedPresentation({
   accent,
   conversation,
   pageSources,
+  rowNavigation,
+  controlsOnly,
   sources,
 }: {
   spec: unknown;
@@ -216,6 +238,8 @@ export function FastgenticSignedPresentation({
   accent?: "indigo" | "teal";
   actions?: unknown;
   conversation?: ConversationBinding;
+  rowNavigation?: RecordRowNavigation;
+  controlsOnly?: boolean;
   pageSources?: ReadonlyMap<string, PageSource>;
   sources?: ReadonlyMap<string, PresentationSource>;
   onAction?: (reference: string, text?: string) => Promise<void>;
@@ -280,7 +304,18 @@ export function FastgenticSignedPresentation({
           <ConversationContext.Provider value={conversation}>
             <PageSourcesContext.Provider value={pageSources}>
               <PresentationSourcesContext.Provider value={sources}>
-                <Renderer spec={view} registry={registry} />
+                <RowNavigationContext.Provider value={uniqueRowTargets(view.elements, rowNavigation)}>
+                  {controlsOnly ? (
+                    <div className="fg-row-decisions">
+                      {Object.values(view.elements).filter(e => e.type === "ActionButton")
+                        .sort((a, b) => Number(b.props.emphasis === "primary") - Number(a.props.emphasis === "primary"))
+                        .map(e => {
+                        const props = e.props as ActionButtonProps;
+                        return <IssuedActionButton key={props.actionId} {...props} />;
+                      })}
+                    </div>
+                  ) : <Renderer spec={view} registry={registry} />}
+                </RowNavigationContext.Provider>
               </PresentationSourcesContext.Provider>
             </PageSourcesContext.Provider>
           </ConversationContext.Provider>

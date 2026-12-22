@@ -125,7 +125,8 @@ export {
   milestoneSummarySchema,
   processTimelineSchema,
 } from "./timeline.js";
-export { FastgenticRecordTable, recordTableSchema } from "./table.js";
+export type { RecordRowNavigation, RecordBadge } from "./table.js";
+export { RecordPagingContext, type RecordPage, FastgenticRecordTable, recordTableSchema } from "./table.js";
 export {
   FastgenticDocumentComparison,
   FastgenticDocumentVersionHistory,

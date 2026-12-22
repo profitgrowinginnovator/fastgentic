@@ -545,3 +545,31 @@ test("network incident audit enforces ordered revisions and status codes", async
   assert.match(status("active"), /Under investigation/);
   assert.match(status("unknown"), /Unknown status/);
 });
+
+test("only a unique signed row with an offered task can open a record", async () => {
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const table = (id) => ({
+    type: "RecordTable",
+    props: {
+      title: "Parts",
+      headers: ["Code"],
+      rows: [{ id, cells: ["F-18"] }],
+    },
+  });
+  const spec = {
+    catalogue: "fastgentic.presentation@1",
+    root: "root",
+    elements: {
+      root: { type: "Stack", props: {}, children: ["a","b"] },
+      a: table("available"),
+      b: table("restricted"),
+    },
+  };
+  const render = (rowNavigation) =>
+    renderToStaticMarkup(React.createElement(FastgenticSignedPresentation, { spec, rowNavigation }));
+  const offers = new Map([["available", { label: "Bracket", open: assert.fail }]]);
+  assert.doesNotMatch(render(), /fg-open-record/);
+  assert.equal(render(offers).match(/fg-open-record/g)?.length, 1);
+  spec.elements.b = table("available");
+  assert.doesNotMatch(render(offers), /fg-open-record/);
+});

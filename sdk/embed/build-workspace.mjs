@@ -3,8 +3,24 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-if (process.argv.length !== 4)
-  throw Error("Usage: build-workspace.mjs workspace.json output-directory");
+if (process.argv.length !== 4 && !(process.argv.length === 6 && process.argv[4] === "--oidc"))
+  throw Error("Usage: build-workspace.mjs workspace.json output-directory [--oidc public-client.json]");
+// This public client configuration belongs to the deployment, outside the app bindings.
+let auth = { mode: "local" };
+if (process.argv[4] === "--oidc") {
+  const cfg = JSON.parse(await readFile(process.argv[5], "utf8"));
+  const issuer = new URL(cfg.issuer);
+  if (Object.keys(cfg).some(k => !["issuer", "clientId", "scopes"].includes(k)) ||
+      typeof cfg.issuer !== "string" || issuer.protocol !== "https:" ||
+      issuer.username || issuer.password || issuer.search || issuer.hash ||
+      typeof cfg.clientId !== "string" || !/^[!-~]{1,160}$/.test(cfg.clientId) ||
+      (cfg.scopes !== undefined && (!Array.isArray(cfg.scopes) || cfg.scopes.length > 16 ||
+        cfg.scopes.some(s => typeof s !== "string" || !/^[\x21\x23-\x5B\x5D-\x7E]{1,128}$/.test(s)))))
+    throw Error("Invalid public OIDC settings");
+  auth = { mode: "oidc", ...cfg };
+}
+const deployment = JSON.stringify(auth).replaceAll("<", "\\u003c");
+const logo = await readFile(new URL("./fastgentic.png", import.meta.url), "base64");
 const config = JSON.parse(await readFile(process.argv[2], "utf8"));
 if (config.schedules !== undefined && typeof config.schedules !== "boolean")
   throw Error("Invalid schedule visibility");
@@ -114,13 +130,29 @@ if (
 const detailTasks =
   config.detail.tasks ??
   (config.detail.task === undefined ? [] : [config.detail.task]);
+const boundRows = Array.isArray(detailTasks)
+  ? detailTasks.filter((task) => task?.rowId !== undefined).map((task) => task.rowId)
+  : undefined;
 if (
+  (config.detail.recordPageSize !== undefined &&
+    (!Number.isInteger(config.detail.recordPageSize) ||
+      config.detail.recordPageSize < 2 || config.detail.recordPageSize > 100)) ||
+  (config.detail.composer !== undefined && typeof config.detail.composer !== "boolean") ||
+  !boundRows || new Set(boundRows).size !== boundRows.length ||
+  boundRows.some((row) => typeof row !== "string" || !key.test(row)) ||
   (config.detail.tasks !== undefined &&
     (!Array.isArray(config.detail.tasks) ||
       config.detail.task !== undefined)) ||
   detailTasks.length > 12 ||
   detailTasks.some(
     (task) =>
+      (task?.badge !== undefined &&
+        (!task.rowId || !Number.isInteger(task.badge?.column) ||
+          task.badge.column < 1 || task.badge.column > 15 ||
+          typeof task.badge.value !== "string" || task.badge.value.length > 120 ||
+          !["success","warning","neutral","danger"].includes(task.badge.tone))) ||
+      (task?.inlineActions !== undefined &&
+        (typeof task.inlineActions !== "boolean" || !task.rowId || task.review || task.messageInput)) ||
       (task?.review !== undefined &&
         (typeof task.review?.subjectInput !== "string" ||
           !key.test(task.review.subjectInput) ||
@@ -137,7 +169,7 @@ if (
           (field) => typeof field !== "string" || !key.test(field),
         )) ||
       (task?.replyOutput !== undefined &&
-        (!task.messageInput ||
+        ((!task.messageInput && !task.inlineActions) ||
           typeof task.replyOutput !== "string" ||
           !key.test(task.replyOutput))) ||
       (task?.messageInput !== undefined &&
@@ -172,5 +204,5 @@ const css = await readFile(resolve(output, "app.css"), "utf8");
 const bindings = JSON.stringify(config).replaceAll("<", "\\u003c");
 await writeFile(
   resolve(output, "index.html"),
-  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fastgentic workspace</title><style>${css}</style><div id="root"></div><script id="workspace-bindings" type="application/json">${bindings}</script><script defer src="/app.js"></script></html>`,
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Fastgentic workspace</title><link rel="icon" type="image/png" href="data:image/png;base64,${logo}"><script id="workspace-auth" type="application/json">${deployment}</script><style>${css}</style><div id="root"></div><script id="workspace-bindings" type="application/json">${bindings}</script><script defer src="/app.js"></script></html>`,
 );

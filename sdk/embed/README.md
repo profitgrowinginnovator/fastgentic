@@ -54,3 +54,52 @@ browser submits a reference and any requested form input, then replaces the
 screen with the response. Reload after a disconnect reads current state.
 It never resubmits a decision automatically. See the
 [operator prerequisites](../../HUMAN_WORK.md#authoring-a-shared-queue).
+
+## Shared workspace sign-in
+
+Build the shared workspace with the usual bindings. The default development
+profile accepts a private invitation file or its code on loopback. Choose
+the file directly. An organiser with only principal digests cannot recover
+the original code. Retain the original file privately when provisioning
+a local identity. No email service is involved.
+
+For organisational sign-in, use a public client file outside the application
+definition. For example, use the following shape with operator-provided values.
+
+```json
+{"issuer":"https://identity.example","clientId":"workspace","scopes":["profile"]}
+```
+
+```sh
+node embed/build-workspace.mjs workspace.json output --oidc public-client.json
+```
+
+Serve the output at the HTTPS root on the gateway origin. Register that
+exact origin with a trailing slash for the browser redirect. Exclude the
+callback query from access logs. Permit the authorisation popup and allow
+the workspace origin at the trusted issuer. Use the public code client,
+gateway audience, immutable subject mappings and scoped deployment grants
+in [native gateway sign-in](../../docs/operations/oidc.md). Never add
+a client secret to this public file. Application bindings cannot select
+an issuer. The JavaScript is identical for local and federated builds.
+
+The provider controls authentication methods including passkeys and email
+codes. The browser uses the shared OIDC SDK, keeps the session in memory
+and reports unconfirmed revocation. Provider logout is separate. The local
+SDK server accepts synthetic sessions only. An OIDC deployment uses the
+native gateway and has no fallback to invitations. The browser fixture
+exercises login and denied access, with no deployment grants. Successful
+federated business access still requires an integrated deployment test.
+
+## Record tables
+
+An optional task rowId binds one offered task to a unique row ID across
+the signed presentation. Duplicate IDs remain read-only. Use inlineActions
+only for decision tasks with no separate document review or message input.
+The panel requests the task's signed presentation on demand. Its actions
+remain subject to current gateway grants and revision checks. A badge
+requires an exact signed cell value and a configured column and tone.
+detail.recordPageSize selects 2–100 rows per page for navigable tables.
+Pagination is local to the supplied rows. Independent positions last for
+the session and are bounded to 16 table snapshots. This does not implement
+streaming, sorting, filtering or server-side paging.

@@ -221,9 +221,10 @@ body {
   padding: 20px;
 }
 .live-sign-in {
-  max-width: 25rem;
-  margin: 10vh auto;
-  padding: 20px;
+  box-sizing: border-box;
+  width: min(26rem, calc(100% - 2rem));
+  margin: 12vh auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
 }
 .live-sign-in form,
 .live-sign-in label {
@@ -282,7 +283,8 @@ body {
   box-shadow: 0 8px 32px #19273c0d;
 }
 .live-sign-in h1 {
-  margin: 0 0 24px;
+  margin: 0 0 8px;
+  letter-spacing: -0.035em;
   font-size: 24px;
 }
 .live-sign-in form {
@@ -363,4 +365,131 @@ body {
 .revision-review summary {
   cursor: pointer;
   color: var(--portal-secondary);
+}
+
+/* Compact single-workspace layout. Keep the app name separate from the thread. */
+.live-brand, .live-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.live-brand {
+  gap: 9px;
+  font-size: 18px;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+.live-brand img { width: 39px; height: 39px; margin-inline: -4px; object-fit: contain; }
+.live-sign-in .live-brand { margin-bottom: 24px; font-size: 21px; }
+.live-sign-in .live-brand img { width: 47px; height: 47px; }
+.live-sign-in p { margin: 0 0 1.5rem; color: #505b71; line-height: 1.55; }
+.live-sign-in button { width: 100%; background: #3446c5; border-color: #3446c5; font-weight: 600; }
+.live-sign-in button:hover { background: #2839ad; }
+.live-sign-in button:disabled { opacity: 0.75; cursor: wait; }
+.live-sign-in button + p { margin-block: 1rem 0; }
+.live-sign-in .live-file {
+  position: relative; display: flex; justify-content: center; align-items: center;
+  padding: 1.35rem 1rem; border: 1px dashed #98a5ca; border-radius: 0.75rem;
+  background: #f6f8ff; color: #3446c5; font-weight: 600; overflow-wrap: anywhere;
+}
+.live-file input { opacity: 0; position: absolute; inset: 0; width: 100%; box-sizing: border-box; cursor: pointer; }
+.live-file:focus-within { outline: 2px solid #3446c5; outline-offset: 3px; }
+.live-sign-in .live-file:hover { background: #eef1ff; }
+.live-sign-in summary { font-size: 0.9rem; font-weight: 550; }
+@media (prefers-color-scheme: dark) {
+  body:has(.live-sign-in) { background: #111827; }
+  .live-sign-in { background: #1a2436; border-color: #384764; color: #f2f5ff; }
+  .live-sign-in p { color: #bbc6db; }
+  .live-sign-in .live-file, .live-sign-in input { background: #212e49; color: #dce3ff; border-color: #6479a1; }
+  .live-sign-in .live-file:hover { background: #2b3959; }
+  .live-sign-in summary { color: #bdcafe; }
+  .live-sign-in button { background: #b3bfff; border-color: #b3bfff; color: #111827; }
+  .live-sign-in button:hover { background: #ccd5ff; }
+  .live-sign-in [role="alert"] { color: #ff9eab; }
+}
+.live-header {
+  background: var(--portal-panel);
+  color: var(--portal-text);
+  border-bottom: 1px solid var(--portal-border);
+  padding-inline: max(calc((100% - 66rem)/2), 1.25rem);
+}
+.live-section {
+  padding-inline-start: 16px;
+  margin-inline-start: 4px;
+  border-inline-start: 1px solid var(--portal-border);
+  color: var(--portal-secondary);
+  font-size: 14px;
+}
+.live-avatar {
+  margin-inline-start: auto;
+  text-transform: uppercase;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-weight: 650;
+  font-size: 12px;
+  color: var(--portal-accent);
+  background: var(--portal-selected);
+}
+.live-header .live-identity { color: inherit; font-weight: 550; }
+.live-header button {
+  color: var(--portal-secondary);
+  font-size: 13px;
+  background: transparent;
+  border-color: transparent;
+  min-height: 36px;
+}
+.live-header button:hover { background: var(--portal-selected); }
+.live-workspace[data-single="true"] {
+  max-width: none;
+  --fg-webchat-transcript-width: 69rem;
+  --fg-webchat-presentation-width: 66rem;
+}
+.live-workspace[data-single="true"] .live-case { border: none; }
+.live-workspace[data-single="true"] .fg-webchat .workspace { background: var(--portal-surface); }
+.live-workspace[data-single="true"] .thread-header {
+  width: min(100%,69rem);
+  padding: 1.35rem 1.5rem 0.7rem;
+  margin-inline: auto;
+  border: 0;
+  min-height: auto;
+}
+.live-workspace[data-single="true"] .thread-name { order: -1; }
+.live-workspace[data-single="true"] .thread-header .mobile-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-weight: 550;
+  background: var(--portal-panel);
+  border: 1px solid var(--portal-border);
+  color: var(--portal-secondary);
+  min-height: 36px;
+  min-width: 36px;
+  font-size: 13px;
+  padding: 0.45rem 0.7rem;
+}
+.live-workspace[data-single="true"] .thread-header button:hover { color: var(--portal-accent); background: var(--portal-selected); }
+.live-workspace[data-single="true"] .conversation-body { padding: 0.3rem 1.5rem 1.5rem; }
+.live-workspace[data-single="true"] .live-task-actions {
+  padding-inline: max(calc((100% - 66rem)/2), 1.25rem);
+  background: var(--portal-surface);
+  padding-block: 0.8rem 0;
+  border: 0;
+}
+.live-workspace[data-single="true"] .live-task-actions button {
+  background: transparent; border: 0; color: var(--portal-accent);
+  font-size: 14px; font-weight: 600; padding-inline-start: 0;
+}
+.live-workspace[data-single="true"] .live-task-actions button::before { content: "←"; margin-inline-end: 0.5rem; }
+.live-workspace[data-single="true"] .conversation-body > p[role=status] {
+  color: var(--portal-secondary); font-size: 13px;
+}
+@media (max-width: 680px) {
+  .live-section, .live-header .live-identity, .live-workspace[data-single="true"] .mobile-toggle span { display: none; }
+  .live-header { padding-inline: 12px; gap: 4px; }
+  .live-brand { font-size: 16px; }
+  .live-workspace[data-single="true"] .thread-header { padding: 0.8rem 1rem 0.45rem; }
+  .live-workspace[data-single="true"] .thread-header .mobile-toggle { padding: 0.4rem; }
+  .live-workspace[data-single="true"] .conversation-body { padding: 0.35rem 1rem 1rem; }
 }

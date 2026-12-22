@@ -104,7 +104,7 @@
             "type": "Card",
             "props": {
               "title": "Tuesday, 22 December",
-              "description": "Choose a reference above to practise a decision. Each case starts fresh. All data is synthetic and no messages or payments are sent."
+              "description": "Select a row to review the evidence. Each case starts a fresh practice run. No payments or messages are sent."
             },
             "children": [
               "stats",
@@ -125,7 +125,7 @@
           "total": {
             "type": "KPI",
             "props": {
-              "label": "Invoices",
+              "label": "4 invoices",
               "value": "£33,000.00",
               "detail": "£29,544.00 on hold"
             }
@@ -133,7 +133,7 @@
           "check": {
             "type": "KPI",
             "props": {
-              "label": "New customers",
+              "label": "Customer applications",
               "value": "4",
               "detail": "1 ready for handover"
             }
@@ -150,7 +150,7 @@
               ],
               "rows": [
                 {
-                  "id": "row0",
+                  "id": "match",
                   "cells": [
                     "INV 3048",
                     "Northbank Print",
@@ -159,7 +159,7 @@
                   ]
                 },
                 {
-                  "id": "row1",
+                  "id": "variance",
                   "cells": [
                     "INV 7716",
                     "Ashdown Logistics",
@@ -168,7 +168,7 @@
                   ]
                 },
                 {
-                  "id": "row2",
+                  "id": "duplicate",
                   "cells": [
                     "INV 1029",
                     "Kestrel Office",
@@ -177,7 +177,7 @@
                   ]
                 },
                 {
-                  "id": "row3",
+                  "id": "bank",
                   "cells": [
                     "INV 5182",
                     "Fenland Electrical",
@@ -200,7 +200,7 @@
               ],
               "rows": [
                 {
-                  "id": "row0",
+                  "id": "consent",
                   "cells": [
                     "C 4831",
                     "Noor Hamid",
@@ -209,7 +209,7 @@
                   ]
                 },
                 {
-                  "id": "row1",
+                  "id": "address",
                   "cells": [
                     "C 4822",
                     "Maya Bennett",
@@ -218,7 +218,7 @@
                   ]
                 },
                 {
-                  "id": "row2",
+                  "id": "ownership",
                   "cells": [
                     "C 4819",
                     "Wren Marine Ltd",
@@ -227,7 +227,7 @@
                   ]
                 },
                 {
-                  "id": "row3",
+                  "id": "finish",
                   "cells": [
                     "C 4806",
                     "Elliot Shaw",

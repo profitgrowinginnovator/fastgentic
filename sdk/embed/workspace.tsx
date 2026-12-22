@@ -1,10 +1,11 @@
+import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from "./workspace-auth";
 import { RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { FastgenticClient } from "@fastgentic/client";
-import { FastgenticWebchat, type PresentationSource } from "@fastgentic/react";
+import { FastgenticClient, FastgenticError } from "@fastgentic/client";
+import { RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticSignedPresentation, type PresentationSource, type RecordBadge } from "@fastgentic/react";
 import "@fastgentic/react/presentation.css";
 import "@fastgentic/react/webchat.css";
 import "./workspace.css";
@@ -18,6 +19,9 @@ import {
 type Route = { application: string; capability: string };
 type CaseTask = Route & {
   inputOutput: string;
+  rowId?: string;
+  inlineActions?: boolean;
+  badge?: RecordBadge;
   review?: ReviewBinding;
   label: string;
   summaryOutput?: string;
@@ -35,6 +39,8 @@ type Workspace = {
   name: string;
   list: Route & { key: string; label: string; status: string };
   detail: Route & {
+    composer?: boolean;
+    recordPageSize?: number;
     input: string;
     submissionRequestOutput?: string;
     task?: CaseTask;
@@ -59,6 +65,13 @@ const bindings = document.getElementById("workspace-bindings")?.textContent;
 if (!bindings) throw Error("Workspace bindings are missing");
 const workspace: Workspace = JSON.parse(bindings);
 const endpoint = window.location.origin;
+const access: WorkspaceAccess = JSON.parse(document.getElementById("workspace-auth")!.textContent!);
+const local = access.mode === "local" && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+
+function Brand() {
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
+  return <div className="live-brand"><img alt="" src={icon.href} />Fastgentic</div>;
+}
 const caseTasks =
   workspace.detail.tasks ??
   (workspace.detail.task ? [workspace.detail.task] : []);
@@ -111,12 +124,14 @@ function records(values: unknown): { rows: Row[]; next: number | null } {
   };
 }
 
-function clientFor(invitation: string) {
+function localToken(invitation: string) {
   let token: { value: string; expiry: number } | undefined;
   const getAccessToken = async () => {
     if (token && Date.now() < token.expiry) return token.value;
     const response = await fetch("/local-access-token", {
       method: "POST",
+      credentials: "omit",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + invitation,
@@ -137,28 +152,85 @@ function clientFor(invitation: string) {
     };
     return token.value;
   };
-  return {
-    client: new FastgenticClient({
-      endpoint,
-      allowLocalHttp: true,
-      getAccessToken,
-    }),
-    getAccessToken,
-  };
+  return getAccessToken;
+}
+
+type RowView = Awaited<ReturnType<FastgenticClient["presentation"]>>;
+
+// A row is a way into the existing task, never a source of permissions.
+// Only a deliberate expansion starts work. Never replay an uncertain action.
+function RowActions({ client, offer, getTask, dark }: {
+  client: FastgenticClient;
+  offer: TaskOffer;
+  getTask: () => Promise<Thread>;
+  dark: boolean;
+}) {
+  const [request] = useState(() => getTask);
+  const [ready, setReady] = useState<{ task: Thread; view: RowView }>();
+  const [notice, setNotice] = useState("");
+  const [complete, setComplete] = useState(false);
+  const [controller] = useState(() => new AbortController());
+  const signal = controller.signal;
+  useEffect(() => {
+    void request().then(async (task) => {
+      const view = await client.presentation(task.id, signal);
+      if (view.applicationDigest !== task.applicationDigest) throw Error();
+      if (!signal.aborted) setReady({ task, view });
+    }).catch(() => {
+      if (!signal.aborted) setNotice("Actions unavailable. Open the record to check its status.");
+    });
+    return () => controller.abort();
+  }, [client, request, controller, signal]);
+  if (notice) return <p className="fg-decision-receipt" role="status">
+    {complete && <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="10" cy="10" r="8.5" /><path d="m6 10 3 3 5-6"/>
+    </svg>}
+    {notice}
+  </p>;
+  if (!ready) return <p role="status">Checking available actions…</p>;
+  const { task, view } = ready;
+  if (!view.actions.length) return <p role="status">No active actions. Open the record for details.</p>;
+  return <FastgenticSignedPresentation controlsOnly theme={dark ? "dark" : "light"}
+    spec={view.spec} patches={view.patches} actions={view.actions}
+    onAction={async (reference, text) => {
+      try {
+        let result = await client.performPresentationAction(task.id, reference, signal, text);
+        for (let step = 0; step < 8 && result.status === "runnable"; step++)
+          result = await client.resume(task.id, signal, result.revision);
+        if (signal.aborted) return;
+        if (result.status !== "completed") {
+          setNotice("Open the record to check its current status.");
+          return;
+        }
+        const message = readText(offer.replyOutput)?.(JSON.parse(result.output_json ?? "{}"));
+        setComplete(true);
+        setNotice(message ? "Complete · " + message : "Complete");
+      } catch {
+        if (!signal.aborted) setNotice("Decision could not be confirmed. Check the record before retrying.");
+      }
+    }}
+  />;
 }
 
 function Session({
-  invitation,
+  session: login,
   onExit,
 }: {
-  invitation: string;
+  session: LoginSession | string;
   onExit: () => void;
 }) {
-  const { client, getAccessToken } = useMemo(
-    () => clientFor(invitation),
-    [invitation],
-  );
+  const [key] = useState(() => crypto.randomUUID());
+  const getAccessToken = useMemo(() =>
+    typeof login === "string" ? localToken(login) : login.getAccessToken,
+    [login]);
+  const client = useMemo(() =>
+    new FastgenticClient({ endpoint, allowLocalHttp: local, getAccessToken }),
+    [getAccessToken]);
   const [identity, setIdentity] = useState("");
+  const paging = useMemo(() => ({
+    initialSize: workspace.detail.recordPageSize,
+    positions: new Map<string, RecordPage>(),
+  }), [identity]);
   const [singleTitle, setSingleTitle] = useState("");
   const [dark, setDark] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
@@ -193,7 +265,8 @@ function Session({
         );
         if (!signal.aborted) setPage(records(result));
       } else {
-        const actor = await client.identity(signal);
+        // Native ingress verifies the bearer on each invocation and has no /whoami route.
+        const actor = local ? await client.identity(signal) : "Organisation_account";
         if (workspace.entry) {
           const entry = await workspaceRead(
             client,
@@ -241,8 +314,12 @@ function Session({
           setDigest(presentation.applicationDigest);
         }
       }
-    })().catch(() => {
-      if (!signal.aborted) setPageError("Could not load assigned matters.");
+    })().catch((error) => {
+      if (signal.aborted) return;
+      setQueueOpen(true);
+      setPageError(error instanceof FastgenticError && [401, 403].includes(error.status ?? 0)
+        ? "Access denied. Sign out and check your account."
+        : "Could not load assigned matters.");
     });
     return () => controller.abort();
   }, [client, cursor, retry]);
@@ -276,6 +353,50 @@ function Session({
             document?.revision,
           ]));
   const thread = threadKey ? threads[threadKey] : undefined;
+  const reads = useRef(new Map<string,Promise<Thread>>());
+  const session = useMemo(() => new AbortController(), [client]);
+  useEffect(() => () => session.abort(), [session]);
+  useEffect(() => { reads.current.clear(); }, [overviewKey]);
+  const toolbarTasks = thread?.offers?.filter((offer) => !offer.rowId);
+  const rowNavigation = new Map<string, { label: string; open: () => void; actions?: ReactNode; badge?: RecordBadge }>();
+  if (!document && !taskOpen) {
+    for (const offer of thread?.offers ?? []) {
+      if (!offer.rowId || !selected) continue;
+      const key = JSON.stringify([selected.key, offer.application, offer.capability, offer.input]);
+      const getTask = () => {
+        if (threads[key]) return Promise.resolve(threads[key]);
+        const existing = reads.current.get(key);
+        if (existing) return existing;
+        const { signal } = session;
+        const request = (async () => {
+          let result = await workspaceRead(client, { application: offer.application,
+            capability: offer.capability, input: offer.input }, signal);
+          for (let step = 0; step < 8 && result.status === "runnable"; step++)
+            result = await client.resume(result.execution, signal, result.revision);
+          if (result.status !== "waiting" && result.status !== "completed") throw Error();
+          const view = await client.presentation(result.execution, signal);
+          const task = { id: result.execution, applicationDigest: view.applicationDigest,
+            alias: offer.application + "." + offer.capability, title: offer.label };
+          if (!signal.aborted) setThreads(current => ({...current,[key]:task}));
+          return task;
+        })();
+        reads.current.set(key,request);
+        return request;
+      };
+      rowNavigation.set(offer.rowId, {
+        label: offer.label,
+        badge: offer.badge,
+        open: () => {
+          const pending = reads.current.get(key);
+          if (!pending) setCaseTask(offer);
+          else void pending.then(() => setCaseTask(offer)).catch(() => setMatterError("Task unavailable."));
+        },
+        actions: offer.inlineActions && !offer.review && !offer.messageInput
+          ? <RowActions client={client} offer={offer} getTask={getTask} dark={dark} />
+          : undefined,
+      });
+    }
+  }
   const input = useMemo(() => {
     if (!selected) return undefined;
     if (caseTaskInput) return caseTaskInput;
@@ -487,6 +608,7 @@ function Session({
 
   function leaveCaseTask() {
     if (!caseTask) return;
+    if (threadKey) reads.current.delete(threadKey);
     setThreads((current) => {
       const next = { ...current };
       if (overviewKey) delete next[overviewKey];
@@ -556,7 +678,9 @@ function Session({
   return (
     <div className="live-shell" data-theme={dark ? "dark" : "light"}>
       <header className="live-header">
-        <h1>{singleTitle || workspace.name}</h1>
+        <Brand />
+        <div className="live-section">{singleTitle && !rowNavigation.size && !caseTask ? singleTitle : workspace.name}</div>
+        <span className="live-avatar" aria-hidden="true">{identity.split("_").map(part => part[0]).join("").slice(0,2)}</span>
         <span className="live-identity">{identity.replaceAll("_", " ")}</span>
         <button
           type="button"
@@ -588,7 +712,7 @@ function Session({
         </button>
         <button
           onClick={() => {
-            void client.logout().catch(() => {});
+            if (local) void client.logout().catch(() => {});
             onExit();
           }}
         >
@@ -730,19 +854,19 @@ function Session({
               </button>
             </div>
           )}
-          {!document && (caseTask || !!thread?.offers?.length) && (
+          {!document && (caseTask || !!toolbarTasks?.length) && (
             <div className="live-documents live-task-actions">
               {caseTask ? (
                 <>
                   {caseTask.summary && !caseTask.review && (
                     <strong>{caseTask.summary}</strong>
                   )}
-                  <button type="button" onClick={leaveCaseTask}>
-                    Back to case
+                  <button type="button" aria-label={caseTask.rowId ? "Back to list" : "Back to case"} autoFocus={!!caseTask.rowId} onClick={leaveCaseTask}>
+                    {caseTask.rowId ? "Back to list" : "Back to case"}
                   </button>
                 </>
               ) : (
-                thread?.offers?.map((offer) => (
+                toolbarTasks?.map((offer) => (
                   <button
                     key={offer.inputOutput}
                     type="button"
@@ -805,14 +929,16 @@ function Session({
               onReady={() => setConfirmed(caseTask)}
             />
           ) : thread && input ? (
+            <RecordPagingContext.Provider value={paging}>
             <FastgenticWebchat
               endpoint={endpoint}
-              allowLocalHttp
+              allowLocalHttp={local}
               getAccessToken={getAccessToken}
-              sessionKey={identity}
+              sessionKey={key}
               schedules={workspace.schedules === true}
               workQueues={workspace.workQueues}
               thread={thread}
+              rowNavigation={rowNavigation}
               layout="compact"
               encodeTurn={({ text }) =>
                 caseTask?.messageInput
@@ -822,7 +948,7 @@ function Session({
               readMessage={readText(caseTask?.messageInput)}
               readReply={readText(caseTask?.replyOutput)}
               presentationSources={taskOpen ? undefined : sources}
-              actionsOnly={taskOpen && !caseTask?.messageInput}
+              actionsOnly={taskOpen ? !caseTask?.messageInput : !document && workspace.detail.composer === false}
               advanceAfterAction={taskOpen}
               advanceAfterTurn={!!caseTask?.messageInput}
               documentSubmission={
@@ -835,6 +961,7 @@ function Session({
               }
               theme={dark ? "dark" : "light"}
             />
+            </RecordPagingContext.Provider>
           ) : (
             <section className="live-empty">
               {matterError ? (
@@ -860,13 +987,49 @@ function Session({
 }
 
 function App() {
-  const [invitation, setInvitation] = useState("");
+  const [session, setSession] = useState<LoginSession | string>();
+  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
-  if (invitation)
-    return <Session invitation={invitation} onExit={() => setInvitation("")} />;
+  const [fileName, setFileName] = useState("");
+  if (session) return <Session session={session} onExit={async () => {
+    setSession(undefined);
+    setFileName("");
+    setProblem("");
+    if (typeof session === "string") return;
+    setBusy(true);
+    const ok = await session.logout().catch(() => false);
+    setProblem(ok
+      ? "Signed out of Fastgentic. On shared devices, also sign out of your identity provider."
+      : "Signed out locally. Provider revocation could not be confirmed. Sign out with your provider.");
+    setBusy(false);
+  }} />;
+  if (access.mode === "oidc") return (
+    <main className="live-sign-in">
+      <Brand />
+      <h1>{workspace.name}</h1>
+      <p>Use your organisation’s sign-in method to open this workspace.</p>
+      <button type="button" disabled={busy} onClick={async () => {
+        setBusy(true);
+        setProblem("");
+        try {
+          setSession(await signIn(access));
+        } catch {
+          setProblem("Sign-in did not finish. Allow the sign-in window and try again.");
+        } finally {
+          setBusy(false);
+        }
+      }}>{busy ? "Please wait…" : "Continue with SSO"}</button>
+      {problem && <p role="status">{problem}</p>}
+    </main>
+  );
+  if (!local) return <main className="live-sign-in"><Brand />
+    <p role="alert">Sign-in is unavailable. Contact your workspace administrator.</p>
+  </main>;
   return (
     <main className="live-sign-in">
+      <Brand />
       <h1>{workspace.name}</h1>
+      <p>Open your local invitation file or paste its code. No email needed.</p>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
@@ -882,20 +1045,30 @@ function App() {
               if (file.size > 66) throw Error();
               const value = (await file.text()).trim();
               if (!/^[a-f0-9]{64}$/i.test(value)) throw Error();
-              setInvitation(value);
+              setSession(value);
             } catch {
               setProblem("Choose a valid invitation file from your organiser.");
             }
           } else if (code) {
-            setInvitation(code);
+            if (!/^[a-f0-9]{64}$/i.test(code)) {
+              setProblem("Check the invitation code and try again.");
+              return;
+            }
+            setSession(code);
           } else {
             setProblem("Choose your invitation file or enter a code.");
           }
         }}
       >
-        <label>
-          Invitation file
-          <input type="file" name="file" />
+        <label className="live-file">
+          <input type="file" name="file" aria-label="Invitation file" onChange={e => {
+            setFileName(e.target.files?.[0]?.name ?? "");
+            setProblem("");
+          }} />
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M3 8V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Zm0 2h18"/>
+          </svg>
+          <span>{fileName || "Choose invitation file"}</span>
         </label>
         <details>
           <summary>Use an invitation code instead</summary>
@@ -911,4 +1084,8 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+if (access.mode === "oidc" && receiveCallback()) {
+  document.getElementById("root")!.textContent = "Return to the workspace to finish signing in.";
+} else {
+  createRoot(document.getElementById("root")!).render(<App />);
+}

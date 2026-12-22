@@ -18,6 +18,8 @@ export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccess
   encodeTurn: (message: Message) => unknown;
   /** Observe the structured task without fetching messages or composing turns. */
   actionsOnly?: boolean;
+  /** Bounded task offers from the active workspace read, never from a historical message. */
+  rowNavigation?: import("./table.js").RecordRowNavigation;
   readMessage?: (input: unknown) => string | undefined;
   readReply?: (output: unknown) => string | undefined;
   /** Resolve authorized data slots for the current execution and revision. */
@@ -56,7 +58,7 @@ export function FastgenticWebchat(props: FastgenticWebchatProps) {
 
 function WebchatSession({
   endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
-  schedules, workQueues, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
+  schedules, workQueues, rowNavigation, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
@@ -323,13 +325,13 @@ function WebchatSession({
       </aside>
       <section className="chat" aria-label={thread.title}>
         <header className="thread-header">
-          <button className="mobile-toggle" type="button" aria-expanded={historyOpen} onClick={() => {
+          <button className="mobile-toggle" type="button" aria-label="History" aria-expanded={historyOpen} onClick={() => {
             setHistoryOpen(!historyOpen); setDetailsOpen(false);
-          }}>History</button>
+          }}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>History</span></button>
           <div className="thread-name"><h1>{thread.title}</h1></div>
-          <button className="mobile-toggle" type="button" aria-expanded={detailsOpen} onClick={() => {
+          <button className="mobile-toggle" type="button" aria-label="Details" aria-expanded={detailsOpen} onClick={() => {
             setDetailsOpen(!detailsOpen); setHistoryOpen(false);
-          }}>Details</button>
+          }}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg><span>Details</span></button>
         </header>
         <div className="transcript" role="region" aria-label="Conversation messages" tabIndex={0}>
           <div className="conversation-body">
@@ -343,6 +345,7 @@ function WebchatSession({
             </div>}
             <div className="turn assistant-turn">
               {hasPresentation && <FastgenticSignedPresentation theme={theme} accent={accent}
+                rowNavigation={selected === thread.id && state?.execution === thread.id ? rowNavigation : undefined}
                 spec={presentation.spec} patches={presentation.patches} actions={actions}
                 sources={state ? presentationSources?.(state.execution, state.revision, state.output_json) : undefined}
                 conversation={{ client, id: thread.id, applicationDigest: thread.applicationDigest, sessionGeneration: thread.id }}

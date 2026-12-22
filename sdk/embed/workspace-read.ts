@@ -5,9 +5,11 @@ export async function workspaceRead(
   input: Parameters<FastgenticClient["invoke"]>[0],
   signal: AbortSignal,
 ) {
+  // Native ingress requires a key. Keep it stable across admission retries.
+  const request = { ...input, idempotencyKey: input.idempotencyKey ?? crypto.randomUUID() };
   for (const delay of [200, 450, 1000]) {
     try {
-      return await client.invoke(input, signal);
+      return await client.invoke(request, signal);
     } catch (error) {
       if (
         signal.aborted ||
@@ -18,5 +20,5 @@ export async function workspaceRead(
     }
     await new Promise<void>((resolve) => setTimeout(resolve, delay));
   }
-  return client.invoke(input, signal);
+  return client.invoke(request, signal);
 }
