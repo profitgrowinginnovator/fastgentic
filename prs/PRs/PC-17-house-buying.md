@@ -6,6 +6,29 @@
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
+## Mandatory integrated performance qualification
+
+On 22 December 2026 the owner transferred the integrated browser and
+container comparison from PC-14 to this brief. PC-17 acceptance requires
+both runs. Keep all performance targets. Use the same reference machine
+and a documented container with matched CPU, memory and cache policy.
+Reproduce the five-party sale, independent receiver, authenticated browser,
+PMD, provider inventory and signed workload on the baseline and candidate.
+Keep the human and digital-worker paths separate in the evidence. Report
+external inference and network costs separately.
+
+- [ ] Collect at least five empty-cache starts on each target through the
+  first usable screen and validated deterministic response. Record every
+  phase, process and image digest, resource limit, CPU, peak RSS and cache
+  size. No hidden prewarming. Require at most 30 seconds and at least 5×
+  improvement if the reproduced comparable baseline is at least 150 seconds.
+  The historical 235.476 seconds alone cannot establish a speedup.
+- [ ] Reconfirm at least 30 warm observations per case, with p95 at most
+  250 ms for admission, five seconds for cached edits through a healthy
+  response and 100 ms for deterministic execution. Include raw samples,
+  variance, p50, p95, p99, throughput and independent reproduction.
+  Missing or incomparable evidence blocks acceptance.
+
 ## Owner-approved handoff from PC-09 · 20 December 2026
 
 PC-17 owns the live workforce integration and retirement of the old

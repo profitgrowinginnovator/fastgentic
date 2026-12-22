@@ -6,6 +6,14 @@
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
+## Scope decision · 22 December 2026
+
+The owner transferred the integrated browser and container comparison
+to [PC-17](PC-17-house-buying.md#mandatory-integrated-performance-qualification).
+The integrated targets remain mandatory there. The remaining local checks
+and all local timing thresholds remain here. The original requirements
+below are retained for traceability.
+
 ## Objective
 
 Reduce cold startup and edit/deploy overhead while keeping runtime small and isolation intact.
