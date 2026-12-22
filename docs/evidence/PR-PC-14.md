@@ -120,3 +120,120 @@ startup improvement or bound long-term process memory.
 eviction and rollback. Only the preparation source changes. Standalone
 approval keeps the fresh-engine path. Trust, revocation, resource
 configuration, registries and execution state are independent.
+
+## Local signed JSON watch comparison
+
+Use the release profile on the same Mac. The runner at `712be32` uses
+the PC-13 service check with the optional repeated measurement added
+in `e8ff95d`. The candidate CLI and both engines were built together
+from `26caf70` in this worktree. The earlier CLI is the installed
+Apple Silicon build of `42b5647` from [run 50917985774](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/50917985774).
+Its application, compiler, kernel and host sources match the provisional
+PC-13 base. The package version differs. Compare the two native
+installations as a whole. The staged test above isolates the code change.
+
+Verify the seed installer SHA-256
+`c1809651d97ded4e175f753cfca59a5579ad93ae2573247db26ac32de2e63dbd`
+before extraction. Use a fresh cache. The candidate uses only the unchanged
+portable registry, templates, local dependencies and pinned composition
+tools from that seed. [All 89 input hashes](pc14/portable-inputs.sha256)
+were checked. No host, compiler or CLI from the seed was installed in
+the candidate. No release or distribution signature is claimed here.
+
+```sh
+gh run download 50917985774 --name binary-aarch64-apple-darwin --dir target/pc14/seed
+seed=target/pc14/seed/fastgentic-aarch64-apple-darwin
+shasum -a 256 "$seed"
+chmod +x "$seed"
+XDG_CACHE_HOME="$PWD/target/pc14/seed-cache" "$seed" --help
+git diff --exit-code 42b5647 HEAD -- components scripts/binstall/guest-source.json crates/compiler wit
+cargo build --offline --locked -j 3 --release -p fastgentic --bin fastgentic -p fastgentic-host --bin fastgentic-host -p fastgentic-compiler --bin fastgentic-compiler
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --locked --offline -j 1 -p fastgentic-distribution
+prior=$(dirname "$(dirname "$(echo target/pc14/seed-cache/fastgentic/*/bin/fastgentic)")")
+dest="$PWD/target/pc14/dev-install"
+mkdir -p "$dest/bin" "$dest/libexec/fastgentic"
+inventory="$PWD/docs/evidence/pc14/portable-inputs.sha256"
+(cd "$prior/libexec/fastgentic" && cp -R registry tools local.wac local.wasm sqlite.wasm resource-policy.json profiles.json local.json examples "$dest/libexec/fastgentic/")
+(cd "$dest/libexec/fastgentic" && shasum -a 256 -c "$inventory")
+cp target/release/fastgentic "$dest/bin/"
+cp target/release/fastgentic-host target/release/fastgentic-compiler "$dest/libexec/fastgentic/"
+/usr/bin/time -l target/debug/fastgentic-distribution check-service "$dest/bin/fastgentic" --watch --watch-pairs 15 > target/pc14/watch-candidate.json 2> target/pc14/watch-candidate.time
+/usr/bin/time -l target/debug/fastgentic-distribution check-service "$prior/bin/fastgentic" --watch --watch-pairs 15 > target/pc14/watch-before.json 2> target/pc14/watch-before.time
+```
+
+| Executable | SHA-256 |
+| --- | --- |
+| Distribution test | `022993975672323f1fa217926307c619a0a5e064b417531641b83f2c88eb6b74` |
+| Earlier CLI | `e371214da64b5a05531b96202a199d32550566aa2d219b3a2cf65ad482bd0875` |
+| Earlier host | `017b37bb33e031f065c5cad3eee084cb9049e5efb878728cec94d7650a364e46` |
+| Earlier compiler | `211d0f75005453d480983d790a170090ab95c1ee347ce6b7faff3ae45f344caa` |
+| Candidate CLI, 38,475,856 bytes | `b2d2358103c3aa36a2e2cc258ae831ab79f8eba2a00cce16d2c407d9f81692c1` |
+| Candidate host, 25,768,432 bytes | `142dc568d4a9151f07a1f19b3084658d00954b9ddaee217e4690942821eaab94` |
+| Candidate compiler, 25,790,080 bytes | `789d62dd6e067c6234a2681b37afbfc5fd88ba0be3c918301342b7908f5ccf7c` |
+
+[Earlier](pc14/watch-before.json) and [candidate](pc14/watch-candidate.json)
+used separate temporary projects, empty PATH and local SQLite.
+Each edit begins before writing the source and includes debounce, build,
+approval, polling and a verified response from the local service. The
+first edit introduces a new digest. The next 30 alternate between the
+same two versions in both runs. Both rejected malformed input, restored
+the original response at revision 33 and stopped gracefully.
+
+| Observation | Earlier | Candidate |
+| --- | ---: | ---: |
+| Service launch to first response, one observation | 6.15 s | 6.37 s |
+| First new JSON edit, one observation | 9.86 s | 6.11 s |
+| Cached JSON edit p50 / p95 / p99 | 8.27 / 14.80 / 15.18 s | 4.16 / 4.76 / 4.94 s |
+| Warm CLI call p50 / p95 / p99 | 160 / 214 / 225 ms | 159 / 166 / 166 ms |
+
+The cached edit p95 met 5 s in this comparison. The first edit exceeded
+5 s. Warm CLI calls missed 100 ms. Both runs include process creation and
+50 ms exit polling. [Earlier resource totals](pc14/watch-before.time)
+and [candidate totals](pc14/watch-candidate.time) cover the whole test,
+including setup and negative checks. Do not infer long-term RSS or
+browser startup from these totals.
+
+The [follow-up observation](pc14/watch-precise.json) used runner `f05d2f9`
+with SHA-256 `cebc10cfe1c68a33946701be137918b6ac6fd17f2cd1e5801d8ef0137e7ef203`
+and the same candidate command, writing to `watch-precise`. Short command
+exit polling dropped to 2 ms for the first 500 ms. Warm p95 was 149 ms
+and cached edit p95 was 10.72 s. The [run](pc14/watch-precise.time) overlapped
+local inventory verification and review checks. It fails the quiet-session
+condition. Keep both misses visible and rerun in isolation. Do not attribute
+the differences solely to polling.
+
+## Verification and open gates
+
+On the provisional PC-13 base the CLI, host and kernel binary and library
+tests passed 55 with two opt-in tests excluded. The staged admission test
+above was run separately. All seven signed runtime tests and seven CLI
+integration tests passed. Distribution passed 40 with nine opt-in exclusions.
+The standalone harness passed seven. Formatting, strict Clippy for all four
+packages and the standalone harness, the native dependency and WIT checks,
+constitution and four security tests passed. On Node 24.18.0 all 74 SDK
+tests, three clean consumers and iOS and Android bundles passed. Metro
+warned about inherited terminal color settings.
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked --offline -p fastgentic -p fastgentic-host -p fastgentic-kernel --lib --bins -- --test-threads=2
+cargo test --locked --offline -p fastgentic-kernel --test signed_runtime -- --test-threads=1
+cargo test --locked --offline -p fastgentic --test catalogue_cli --test local_values_cli --test local_configuration_cli
+cargo test --locked --offline -p fastgentic-distribution
+cargo clippy --locked --offline -p fastgentic -p fastgentic-host -p fastgentic-kernel --all-targets -- -D warnings
+cargo clippy --locked --offline -p fastgentic-distribution --all-targets -- -D warnings
+cargo fmt --manifest-path scripts/benchmarks/Cargo.toml -- --check
+cargo test --manifest-path scripts/benchmarks/Cargo.toml --offline --locked --target-dir target/harness
+cargo clippy --manifest-path scripts/benchmarks/Cargo.toml --offline --locked --target-dir target/harness --all-targets -- -D warnings
+python3 scripts/check-native-boundary.py
+node scripts/orchestration/check-constitution.mjs
+python3 scripts/pr13/test_security_boundaries.py
+export npm_config_cache="$PWD/target/pc14/npm-cache"
+(cd sdk && npm ci --ignore-scripts --no-audit --no-fund && npm test && node tests/build-examples.mjs && python3 tests/pack.py && node tests/bundle-native.cjs)
+```
+
+PC-14 stays open. The pending PC-13 corrections must be integrated before
+acceptance. Repeat on the accepted base with a newly qualified engine
+inventory. Full browser and container cold comparisons, mixed tenants and
+long waits under load, memory retention, performance misses and independent
+exact-revision review remain open. No downstream brief is unlocked.
