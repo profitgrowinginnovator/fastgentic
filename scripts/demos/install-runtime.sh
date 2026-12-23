@@ -7,7 +7,13 @@ echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $base/bi
 tar -xzf "$base/binstall.tgz" -C "$base" cargo-binstall
 export PATH="$base:$PATH"
 cargo binstall --no-confirm --only-signed --strategies crate-meta-data --install-path "$base" fastgentic
-XDG_CACHE_HOME="$base/cache" "$base/fastgentic" --version
+version=$(XDG_CACHE_HOME="$base/cache" "$base/fastgentic" --version)
+echo "$version"
+if [[ ! "$version" =~ ^fastgentic\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]] ||
+   [[ $(printf '%s\n' 0.5.2 "${BASH_REMATCH[1]}" | sort -V | head -n1) != 0.5.2 ]]; then
+  echo "Portable examples require stable fastgentic 0.5.2 or later." >&2
+  exit 1
+fi
 shopt -s nullglob
 roots=("$base"/cache/fastgentic/*/libexec/fastgentic)
 [[ ${#roots[@]} == 1 ]]

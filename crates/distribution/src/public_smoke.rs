@@ -659,8 +659,12 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             if prepared["commit"] != expected {
                 return Err("prepared snapshot differs from the reviewed source commit".into());
             }
-            let repeated = context.cli(&["prepare", &source, "--yes"])?;
-            if repeated["cache"] != "verified" || repeated["version"] != prepared["version"] {
+            let published = format!("github:{REPO}@published:{manifest}");
+            let repeated = context.cli(&["prepare", &published, "--yes"])?;
+            if repeated["commit"] != expected
+                || repeated["cache"] != "verified"
+                || repeated["version"] != prepared["version"]
+            {
                 return Err(
                     "repeat public prepare did not verify the original installation".into(),
                 );
