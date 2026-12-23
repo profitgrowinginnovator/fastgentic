@@ -790,6 +790,40 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transition_guards_are_typed_and_part_of_the_grant() {
+        let mut spec = json!({
+            "namespace":"prices",
+            "history":[{"version":1,"entities":{"item":{"fields":{"price":"integer"}}}}],
+            "operation":{"op":"transaction","changes":[{
+                "entity":"item","id":"item_id","revision":"revision","values":{"price":"price"}
+            }]}
+        });
+        let parse = |input: &Value| serde_json::from_value::<Plan>(input.clone()).unwrap();
+        let original = parse(&spec);
+        let before = original.grant().unwrap();
+        assert!(
+            serde_json::to_value(original).unwrap()["operation"]["changes"][0]
+                .get("when")
+                .is_none()
+        );
+        spec["operation"]["changes"][0]["when"] = json!("after_price >= before_price");
+        let guarded = parse(&spec);
+        guarded.contract().unwrap();
+        assert_ne!(before, guarded.grant().unwrap());
+        for invalid in ["before_price", "after_unknown > 1", "before_price == true"] {
+            spec["operation"]["changes"][0]["when"] = json!(invalid);
+            assert!(parse(&spec).contract().is_err());
+        }
+        spec["operation"]["changes"][0]["when"] = json!("before_price > 0");
+        spec["operation"]["changes"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("revision");
+        assert!(parse(&spec).contract().is_err());
+    }
+
     #[test]
     fn reject_breaking_or_unbound_definitions() {
         let original =

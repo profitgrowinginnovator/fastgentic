@@ -1903,7 +1903,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("demo.json");
         let mut spec: Value =
-            serde_json::from_str(include_str!("../../examples/travel/demo.json")).unwrap();
+            serde_json::from_str(include_str!("../../docs/demos/manifest.template.json")).unwrap();
+        spec["requires"] = json!(["record-migrations"]);
         fs::write(&path, spec.to_string()).unwrap();
         assert_eq!(check_manifest(&path).unwrap()["compatible"], true);
         for invalid in [

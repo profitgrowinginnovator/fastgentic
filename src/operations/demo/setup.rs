@@ -295,13 +295,22 @@ pub(super) fn forward(command: &mut Command, demo: &str, route: &rig::Route) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[tokio::test]
-    async fn replace_unavailable_settings_without_redirecting_the_previous_key() {
-        let root = tempfile::tempdir().unwrap();
-        let m: Manifest = serde_json::from_str(include_str!(
+    fn configured_manifest() -> Manifest {
+        let mut manifest: Manifest = serde_json::from_str(include_str!(
             "../../../examples/house-buying-assisted/demo.json"
         ))
         .unwrap();
+        manifest.setup = Some(serde_json::from_value(json!({
+            "server":"models",
+            "scope":{"project":"demo","environment":"local","application":"advice","tenant":"local"}
+        })).unwrap());
+        manifest
+    }
+
+    #[tokio::test]
+    async fn replace_unavailable_settings_without_redirecting_the_previous_key() {
+        let root = tempfile::tempdir().unwrap();
+        let m = configured_manifest();
         let version = "b".repeat(64);
         let settings = root.path().join("settings");
         private_dir(&settings).unwrap();
@@ -358,10 +367,7 @@ mod tests {
     #[test]
     fn no_prompt_or_store_on_noninteractive_prepare() {
         let root = tempfile::tempdir().unwrap();
-        let m: Manifest = serde_json::from_str(include_str!(
-            "../../../examples/house-buying-assisted/demo.json"
-        ))
-        .unwrap();
+        let m = configured_manifest();
         m.validate().unwrap();
         let version = "a".repeat(64);
         assert!(

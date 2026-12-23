@@ -174,8 +174,7 @@ signed plan. It can read `record_id`, `before_<field>` on update or delete,
 and `after_<field>` on create or update. An unknown field or non-boolean
 expression invalidates the plan. A false guard conflicts and rolls back the
 entire transaction including its receipt. See the
-[transition decision](docs/adr/0069-guarded-record-transitions.md) and
-[travel booking example](examples/travel/records.json).
+[transition decision](docs/adr/0069-guarded-record-transitions.md).
 
 Use list/get as typed export and transaction as validated import. Review
 the proposal from the following authoring command before adding the plan
