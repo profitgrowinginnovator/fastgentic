@@ -54,12 +54,7 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
         {
             continue;
         }
-        // Tagged quickstarts refer to this release commit. Deploy independently.
-        // A release retry uses the mandatory whole-catalogue run for this
-        // commit. The marker is not a change to every example's inputs.
-        if path == "Cargo.toml" {
-            selected = all.clone();
-        }
+        // CLI releases do not trigger example deployments.
         if matches!(path, "examples/travel/runtime.mjs" | "examples/build.mjs") {
             selected = all.clone();
         }
@@ -124,7 +119,10 @@ mod tests {
         assert!(list("examples/house-buying/legacy/demo.json\0scripts/demos/conveyancing-full-check.mjs\0").is_empty());
         assert!(!list("Cargo.toml\0").contains(&"house-buying-legacy".to_owned()));
         assert_eq!(list("scripts/demos/catalog.json\0").len(), 7);
-        assert_eq!(list("Cargo.toml\0examples/invoice/demo.json\0").len(), 7);
+        assert_eq!(
+            list("Cargo.toml\0examples/invoice/demo.json\0"),
+            ["explorer", "invoice"]
+        );
         assert!(
             list(".github/release-retry\0docs/cli.md\0scripts/inventory/example_selection.rs\0")
                 .is_empty()
@@ -133,7 +131,7 @@ mod tests {
             list(".github/release-retry\0examples/invoice/demo.json\0"),
             ["explorer", "invoice"]
         );
-        assert_eq!(list(".github/release-retry\0Cargo.toml\0").len(), 7);
+        assert!(list(".github/release-retry\0Cargo.toml\0").is_empty());
         assert_eq!(list("examples/travel/runtime.mjs\0").len(), 7);
         assert_eq!(
             list("sdk/tests/house-session-fixture.cjs\0"),

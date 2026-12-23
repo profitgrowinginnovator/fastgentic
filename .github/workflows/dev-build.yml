@@ -80,6 +80,8 @@ jobs:
         with:
           name: cloud-ingress-amd64
           path: target/cloud-tools
+      - name: Build installed document and model providers
+        run: bash scripts/distribution/native-providers.sh
       - name: Select the reviewed native engine build
         id: engines
         shell: bash

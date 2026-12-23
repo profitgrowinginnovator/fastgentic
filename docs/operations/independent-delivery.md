@@ -11,7 +11,7 @@ publication as a separate authorization.
 | Example on main | One **Deliver one example** run per affected catalogue ID | Build stamp, journey, signed receipt and public clean install |
 | Experimental CLI | **Build fastgentic-dev**, then **Publish fastgentic-dev** | Selected platform, commit, run and signed asset |
 | New release version on main | **Publish Fastgentic** | Six signed binaries on a GitHub prerelease |
-| Stable CLI | **Promote a signed preview** | Same-head preview and complete catalogue runs, isolated production fixture, packaging and registry |
+| Stable CLI | **Promote a signed preview** | Same-head preview, isolated production fixture, packaging and registry |
 
 ## What a pull request runs
 
@@ -27,8 +27,7 @@ Run the standalone installer, native model, cache and mobile workflows
 manually to rehearse workflow edits. Six-platform model checks run on main
 for model inputs. Native installation, ingress and Windows checks run on
 a release or explicit rehearsal. The public CLI workflow checks both
-the installed release and the candidate. For an unsigned full demo
-rehearsal use **Publish Fastgentic** with only `qualify_websites` selected.
+the installed release and the candidate.
 
 ## Development builds
 
@@ -74,8 +73,7 @@ sync with main. Disable the publisher if this isolation cannot be guaranteed.
 
 The main push selector reads [the catalogue](../../scripts/demos/catalog.json).
 A change to two independent examples produces two workflow runs. Shared
-inputs can select more. A version manifest change selects all examples so
-tagged quickstarts have matching snapshots. The dispatch job confirms
+inputs can select more. Changing only the CLI version or release marker selects none. The dispatch job confirms
 submission only. Inspect each downstream run by its example name and SHA.
 
 ```sh
@@ -84,11 +82,7 @@ gh workflow run example.yml --ref main -f demo=review-desk -f source="$REVIEWED_
 gh workflow run hosted-mobile.yml --ref "$BRANCH" -f scope=android
 ```
 
-The example command signs and publishes on success. The legacy property demo is outside active delivery. Existing signed snapshots stay intact.
-Only the locally inferred assisted property demo requires a 16 GiB [isolated runner](release-runners.md) for individual
-qualification. The catalogue gate runs the human and assisted journeys independently. A model-free
-example skips Ollama. Model downloads follow the names and digests in the
-selected manifests. Only recipes using Bun download its pinned archive. The shared
+The example command signs and publishes on success. The legacy property, Travel and Explorer demos retain their historical snapshots outside active delivery. Each active example runs on Ubuntu with the signed stable CLI. The signed example index at `@published` resolves its own immutable commit. A release of the CLI does not advance the example index. Keep native programs in the signed installation. Package only WASM, web assets, declarations, notices and synthetic fixtures. The shared
 publication job queues writes to the same signed history. A failed journey
 leaves unrelated examples free to publish. Real device tests live in
 `hosted-mobile.yml`. Shared SDK unit tests and CLI consumer checks remain
@@ -108,7 +102,7 @@ On main, the assisted example reads the model scope from its reviewed
 catalogue binding. A fresh journey runs for every remote qualification.
 The adapter alone reads the private project. The job removes it after use.
 The browser, signed manifest, build and receipt never receive key material.
-The macOS ARM package still requires Apple Silicon. Local inference keeps
+Local inference keeps
 the pinned model and its memory check when no hosted settings are present.
 
 For a local opt-in set `FASTGENTIC_RIG_DEMO=house-buying-assisted`,
@@ -122,27 +116,13 @@ See [secret sources](../configuration-and-secrets.md#github-actions-secret-input
 
 ## Native preview and stable promotion
 
-For a release retry, the marker alone starts the native preview. It does
-not dispatch seven separate example runs. Actual example edits retain
-their own selection. Run the complete catalogue once on the same main
-commit using the command below. Reuse its run ID for promotion. For a
-failed job, check the previous attempt for side effects before retrying
-that job and its dependants.
-
-The version push builds six targets and waits for CodeQL and an exact
-current head before signing the preview. The preview has no production VM
-dependency. Run the complete catalogue gate on that same main commit before
-stable promotion. It includes cross-example journeys and publishes the
-qualified catalogue. For a rehearsal without publication use
-`qualify_websites=true` alone. Keep the main revision fixed and use the
-evidence while the original binary artifacts are available (seven days).
+A version push or reviewed release retry builds the six native targets. CodeQL and an exact current head are required before signing the preview. Promote the successful preview on the same main commit while its original binary artifacts are available (seven days). Example workflows have their own signatures and acceptance checks. No example run is an input to CLI promotion.
 
 ```sh
-gh workflow run publish-main.yml --ref main -f website_only=true
-gh workflow run production.yml --ref main -f preview_run="$PREVIEW_RUN" -f catalogue_run="$CATALOGUE_RUN"
+gh workflow run production.yml --ref main -f preview_run="$PREVIEW_RUN"
 ```
 
-The second command requires stable release approval, a ready production
+Promotion requires stable release approval, a ready production
 operator and the stable crates.io trusted publisher configured for
 `production.yml` and environment `release`. Coordinate that change after
 any in-flight release using the old publisher finishes. Promotion compares

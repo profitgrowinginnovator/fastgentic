@@ -58,25 +58,25 @@ pub(super) fn notices(dest: &Path, triple: &str) -> Result<()> {
 }
 
 pub(super) fn rig_notices(dest: &Path) -> Result<()> {
-    let rustup =
-        PathBuf::from(std::env::var_os("P3_DEV_ROOT").ok_or("missing isolated toolchain")?)
-            .join("rustup");
-    let meta: Value = serde_json::from_slice(&capture(
-        Command::new("cargo").env("RUSTUP_HOME", rustup).args([
-            "+nightly-2026-12-05",
-            "metadata",
-            "--offline",
-            "--locked",
-            "--format-version",
-            "1",
-            "--filter-platform",
-            "aarch64-apple-darwin",
-            "--manifest-path",
-            "spikes/rig-workers/Cargo.toml",
-            "--features",
-            "http-tls",
-        ]),
-    )?)?;
+    let triple = if cfg!(target_os = "linux") {
+        LINUX
+    } else {
+        MAC
+    };
+    let meta: Value = serde_json::from_slice(&capture(Command::new("cargo").args([
+        "+nightly-2026-12-05",
+        "metadata",
+        "--offline",
+        "--locked",
+        "--format-version",
+        "1",
+        "--filter-platform",
+        triple,
+        "--manifest-path",
+        "spikes/rig-workers/Cargo.toml",
+        "--features",
+        "http-tls",
+    ]))?)?;
     write_notices(dest, &meta)
 }
 
@@ -365,6 +365,17 @@ fn assemble(
         .join("notices");
     for name in ["wac", "wasm-tools"] {
         copy(seed_notices.join(name), release.join("notices").join(name))?;
+    }
+    if matches!(target, MAC | LINUX) {
+        let providers = Path::new("target/native-providers");
+        for tool in ["pmd", "rig-adapter"] {
+            copy(providers.join(tool), lib.join(tool))?;
+        }
+        copy(
+            "scripts/demos/licenses/pmd-MIT.txt",
+            release.join("notices/pmd-MIT.txt"),
+        )?;
+        rig_notices(&release.join("notices/rig"))?;
     }
     let mut files = BTreeMap::new();
     inventory(release, release, &mut files)?;

@@ -1,6 +1,7 @@
 //! Immutable GitHub snapshots, authenticated publications and isolated native demo sessions.
 //! No repository-controlled shell commands or archive extraction.
 mod model;
+mod payload;
 mod protocol;
 mod rig;
 use super::*;
@@ -110,6 +111,7 @@ struct Service {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 enum Kind {
+    Installed,
     NativeWorker,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -221,6 +223,8 @@ struct Installation {
 #[serde(deny_unknown_fields)]
 struct Session {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    runtime_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     rig_sha256: Option<String>,
     id: String,
     installation: String,
@@ -323,6 +327,16 @@ impl Source {
     }
 }
 impl Manifest {
+    fn portable(&self) -> bool {
+        self.platforms == ["portable"]
+    }
+    fn index(&self) -> String {
+        if self.portable() {
+            "portable".into()
+        } else {
+            platform()
+        }
+    }
     fn validate(&self) -> Result<()> {
         if self.schema_version != 1 {
             return Err("unsupported demo schema".into());
@@ -351,10 +365,18 @@ impl Manifest {
         {
             return Err("demo exceeds resource limits".into());
         }
+        if self.portable() && !self.actions.is_empty() {
+            return Err("portable demos cannot launch executable actions".into());
+        }
         let mut seen = BTreeSet::new();
         for service in &self.services {
             id(&service.id)?;
             safe_path(&service.artifact)?;
+            if matches!(service.kind, Kind::Installed) != self.portable()
+                || (self.portable() && service.artifact != "fastgentic")
+            {
+                return Err("portable services must use installed Fastgentic".into());
+            }
             safe_path(&service.config)?;
             if !(1..=600).contains(&service.readiness_seconds)
                 || !service.depends_on.iter().all(|d| seen.contains(d))
@@ -547,7 +569,10 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
         || publication.commit != commit
         || publication.manifest_path != source.path
         || publication.manifest_sha256 != hash(manifest)
-        || publication.platform != platform()
+        || publication.platform
+            != serde_json::from_slice::<Manifest>(manifest)
+                .map(|m| m.index())
+                .map_err(|_| "invalid demo manifest")?
     {
         return Err(
             "publication does not bind this exact source snapshot, manifest and platform".into(),
@@ -558,6 +583,11 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
     let mut encoded = 0u64;
     for artifact in &publication.artifacts {
         safe_path(&artifact.path)?;
+        if publication.platform == "portable"
+            && (artifact.executable || !payload::data_path(&artifact.path))
+        {
+            return Err("native artifact in portable publication".into());
+        }
         if !paths.insert(&artifact.path)
             || artifact.sha256.len() != 64
             || !pin(&artifact.sha256)
@@ -612,18 +642,27 @@ fn validate_tree_with(tree: &Path, install: &Installation, key: &str) -> Result<
     {
         return Err("installation record differs from authenticated publication".into());
     }
-    let pinned_runtime = publication
-        .artifacts
-        .iter()
-        .find(|a| a.path == "bin/fastgentic" && a.executable)
-        .ok_or("publication lacks a pinned CLI runtime")?;
-    if pinned_runtime.sha256 != install.cli_sha256 {
-        return Err("CLI runtime pin differs from authenticated inventory".into());
+    install.manifest.validate()?;
+    if !install.manifest.portable() {
+        let pinned_runtime = publication
+            .artifacts
+            .iter()
+            .find(|a| a.path == "bin/fastgentic" && a.executable)
+            .ok_or("publication lacks a pinned CLI runtime")?;
+        if pinned_runtime.sha256 != install.cli_sha256 {
+            return Err("CLI runtime pin differs from authenticated inventory".into());
+        }
     }
-
     for artifact in &install.publication.artifacts {
         let p = tree.join("files").join(&artifact.path);
         let m = p.symlink_metadata()?;
+        if install.manifest.portable() {
+            let mut header = [0; 8];
+            let n = std::io::Read::read(&mut fs::File::open(&p)?, &mut header)?;
+            if payload::native(&header[..n]) {
+                return Err("native content in portable demo".into());
+            }
+        }
         if artifact.executable {
             native_executable(&p)?;
         }
@@ -635,7 +674,7 @@ fn validate_tree_with(tree: &Path, install: &Installation, key: &str) -> Result<
             .into());
         }
     }
-    if digest(tree.join("runtime"))? != install.cli_sha256 {
+    if !install.manifest.portable() && digest(tree.join("runtime"))? != install.cli_sha256 {
         return Err("pinned CLI runtime missing or corrupt; restore original installation".into());
     }
     Ok(())
@@ -677,7 +716,28 @@ async fn prepare_with(
 ) -> Result<Value> {
     let source = Source::parse(source_text)?;
     let client = &transport.client;
-    let commit = if pin(&source.reference) {
+    // A moving example index is untrusted until its envelope binds the exact source.
+    let latest = if source.reference == "published" {
+        let url = format!(
+            "{}/{}/demo-publications/latest/{}",
+            transport.raw, source.repository, source.path
+        );
+        let bytes = bytes(client, &url, METADATA_LIMIT).await?;
+        let publication = verify(&serde_json::from_slice(&bytes)?, transport.key)?;
+        if !pin(&publication.commit)
+            || publication.platform != "portable"
+            || publication.repository != source.repository
+            || publication.manifest_path != source.path
+        {
+            return Err("published example does not match the requested source".into());
+        }
+        Some((publication.commit, bytes))
+    } else {
+        None
+    };
+    let commit = if let Some((commit, _)) = &latest {
+        commit.clone()
+    } else if pin(&source.reference) {
         source.reference.clone()
     } else {
         let url = format!(
@@ -695,7 +755,7 @@ async fn prepare_with(
     let manifest_bytes = bytes(client, &format!("{raw}/{}", source.path), METADATA_LIMIT).await?;
     let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
     manifest.validate()?;
-    if !manifest.platforms.contains(&platform()) {
+    if !manifest.portable() && !manifest.platforms.contains(&platform()) {
         return Err(format!("demo is not qualified for {}", platform()).into());
     }
     let metadata_url = format!(
@@ -703,13 +763,17 @@ async fn prepare_with(
         transport.raw,
         source.repository,
         manifest.id,
-        platform()
+        manifest.index()
     );
     // The publication branch is merely a transport. Only the provisioned key authenticates it.
-    let envelope_bytes=bytes(client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
+    let envelope_bytes = if let Some((_, bytes)) = latest {
+        bytes
+    } else {
+        bytes(client,&metadata_url,METADATA_LIMIT).await.map_err(|error|{
         if error.downcast_ref::<reqwest::Error>().and_then(reqwest::Error::status)==Some(reqwest::StatusCode::NOT_FOUND){format!("artifacts not yet available for {commit}; previous install retained; select a published pinned commit or retry after publication")}
         else{format!("cannot obtain authenticated publication for {commit}: {error}; previous install retained; retry when GitHub is reachable or run an already prepared version offline")}
-    })?;
+    })?
+    };
     let envelope: Envelope = serde_json::from_slice(&envelope_bytes)?;
     let publication = verify(&envelope, transport.key)?;
     bind(&publication, &source, &commit, &manifest_bytes)?;
@@ -871,10 +935,11 @@ async fn prepare_with(
     }
     prepare_models(root, local_models, Some(&temp.path().join("files"))).await?;
     for service in &manifest.services {
-        if !publication
-            .artifacts
-            .iter()
-            .any(|a| a.path == service.artifact && a.executable)
+        if (!manifest.portable()
+            && !publication
+                .artifacts
+                .iter()
+                .any(|a| a.path == service.artifact && a.executable))
             || !publication
                 .artifacts
                 .iter()
@@ -892,16 +957,21 @@ async fn prepare_with(
             return Err("declared demo action lacks an authenticated native executable".into());
         }
     }
-    let runtime = publication
-        .artifacts
-        .iter()
-        .find(|a| a.path == "bin/fastgentic" && a.executable)
-        .ok_or("publication lacks pinned CLI runtime")?;
-    let cli_sha256 = runtime.sha256.clone();
-    fs::copy(
-        temp.path().join("files/bin/fastgentic"),
-        temp.path().join("runtime"),
-    )?;
+    let cli_sha256 = if manifest.portable() {
+        digest(std::env::current_exe()?)?
+    } else {
+        let runtime = publication
+            .artifacts
+            .iter()
+            .find(|a| a.path == "bin/fastgentic" && a.executable)
+            .ok_or("publication lacks pinned CLI runtime")?;
+        let cli_sha256 = runtime.sha256.clone();
+        fs::copy(
+            temp.path().join("files/bin/fastgentic"),
+            temp.path().join("runtime"),
+        )?;
+        cli_sha256
+    };
     let install = Installation {
         source: source_text.to_owned(),
         requested_ref: source.reference,
@@ -1281,6 +1351,7 @@ async fn run(
         let dir = sessions.join(&session_id);
         private_dir(&dir)?;
         let session = Session {
+            runtime_sha256: None,
             rig_sha256: None,
             id: session_id,
             installation: version,
@@ -1295,6 +1366,17 @@ async fn run(
         "session is already running; choose a new session",
     )?;
     let mut session = session;
+    let runtime = if install.manifest.portable() {
+        let current = std::env::current_exe()?;
+        let sha = digest(&current)?;
+        if resume.is_some() && session.runtime_sha256.as_ref() != Some(&sha) {
+            return Err("session was created with a different Fastgentic runtime; restore that installation to resume or start a fresh session".into());
+        }
+        session.runtime_sha256 = Some(sha);
+        current
+    } else {
+        tree.join("runtime")
+    };
     let route = rig::Route::for_demo(name)?;
     if let Some(route) = &route {
         model::authority(&route.url)?;
@@ -1401,7 +1483,7 @@ async fn run(
         atomic(
             &config,
             &serde_json::to_vec(
-                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":tree.join("runtime"),"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models}),
+                &json!({"schema_version":1,"session":dir,"assets":tree.join("files"),"config":tree.join("files").join(&service.config),"runtime":runtime,"ports":session.ports,"service":service.id,"ready_file":ready,"model_cache":model_cache,"ollama":ollama,"models":install.manifest.models}),
             )?,
         )?;
         let mut options = fs::OpenOptions::new();
@@ -1412,7 +1494,11 @@ async fn run(
             options.mode(0o600);
         }
         let log = options.open(dir.join(format!("{}.log", service.id)))?;
-        let mut command = Command::new(tree.join("files").join(&service.artifact));
+        let mut command = Command::new(if install.manifest.portable() {
+            runtime.clone()
+        } else {
+            tree.join("files").join(&service.artifact)
+        });
         command
             .arg("demo-service")
             .arg(&config)
@@ -2527,8 +2613,8 @@ mod recovery_tests {
     #[test]
     fn snapshot_binding_rejects_commit_and_manifest_mismatch() {
         let source = Source::parse("github:owner/repo@main:demo.json").unwrap();
-        let before = b"{\"manifest\":1}";
-        let after = b"{\"manifest\":2}";
+        let before = include_bytes!("../../examples/network/demo.json");
+        let after = include_bytes!("../../examples/invoice/demo.json");
         let mut publication = Publication {
             schema_version: 1,
             repository: source.repository.clone(),
@@ -2536,7 +2622,7 @@ mod recovery_tests {
             source_inputs_sha256: "1".repeat(64),
             manifest_path: source.path.clone(),
             manifest_sha256: hash(before),
-            platform: platform(),
+            platform: serde_json::from_slice::<Manifest>(before).unwrap().index(),
             sequence: 1,
             expires_unix: u64::MAX,
             artifacts: vec![Artifact {
@@ -2566,7 +2652,14 @@ mod recovery_tests {
         let mut cyclic = manifest.clone();
         cyclic.services[0].depends_on = vec!["website".into()];
         assert!(cyclic.validate().is_err());
-        let unknown = valid.replace("native-worker", "shell");
+        let unknown = valid.replace(
+            if manifest.portable() {
+                "installed"
+            } else {
+                "native-worker"
+            },
+            "shell",
+        );
         assert!(serde_json::from_str::<Manifest>(&unknown).is_err());
         for real in [
             include_str!("../../examples/house-buying/demo.json"),
@@ -2851,8 +2944,7 @@ mod snapshot_protocol_tests {
     }
 
     // A GitHub-protocol fixture, with an independently provisioned test publisher.
-    // Minimal native headers below are never executed; real website binaries are
-    // exercised by scripts/demos/qualify.py, not substituted by this fixture.
+    // Real service execution is covered separately by the browser journeys.
     struct Publisher {
         key: SigningKey,
         files: BTreeMap<String, Vec<u8>>,
@@ -2861,18 +2953,13 @@ mod snapshot_protocol_tests {
         fn snapshot(&mut self, commit: &str, frontend: &[u8], sequence: u64) {
             let mut spec: Value =
                 serde_json::from_slice(include_bytes!("../../examples/network/demo.json")).unwrap();
-            // This protocol fixture never runs native bytes. Exercise the current
-            // test host without changing the real demo's qualified platforms.
-            spec["platforms"] = json!([platform()]);
+            spec["platforms"] = json!(["portable"]);
+            spec["services"][0]["kind"] = json!("installed");
+            spec["services"][0]["artifact"] = json!("fastgentic");
             let manifest_bytes = serde_json::to_vec(&spec).unwrap();
             let manifest = manifest_bytes.as_slice();
-            let native: &[u8] = match std::env::consts::OS {
-                "macos" => b"\xcf\xfa\xed\xfetest-native",
-                "windows" => b"MZtest-native",
-                _ => b"\x7fELFtest-native",
-            };
             let files = [
-                ("bin/fastgentic", native, true),
+                ("components/example.wasm", b"\0asm".as_slice(), false),
                 ("services/network.json", b"{}".as_slice(), false),
                 ("web/app.js", frontend, false),
             ];
@@ -2900,7 +2987,7 @@ mod snapshot_protocol_tests {
                 source_inputs_sha256: "1".repeat(64),
                 manifest_path: "demo.json".into(),
                 manifest_sha256: hash(manifest),
-                platform: platform(),
+                platform: "portable".into(),
                 sequence,
                 expires_unix: now().unwrap() + 3600,
                 artifacts,
@@ -2914,10 +3001,11 @@ mod snapshot_protocol_tests {
                 signature: format!("untrusted comment: fixture\n{}", STANDARD.encode(signature)),
             };
             self.files.insert(
-                format!(
-                    "/o/r/demo-publications/{commit}/network/{}.json",
-                    platform()
-                ),
+                format!("/o/r/demo-publications/{commit}/network/portable.json"),
+                serde_json::to_vec(&envelope).unwrap(),
+            );
+            self.files.insert(
+                "/o/r/demo-publications/latest/demo.json".into(),
                 serde_json::to_vec(&envelope).unwrap(),
             );
             self.files
@@ -2996,11 +3084,22 @@ mod snapshot_protocol_tests {
         let root = storage.path().join("demos");
         private_dir(&root).unwrap();
         let input = "github:o/r@main:demo.json";
-        let original = prepare_with(&root, input, true, LIMIT, &transport)
-            .await
-            .unwrap();
+        let original = prepare_with(
+            &root,
+            "github:o/r@published:demo.json",
+            true,
+            LIMIT,
+            &transport,
+        )
+        .await
+        .unwrap();
         let pointer = root.join("network/active");
         let first_version = fs::read(&pointer).unwrap();
+        let version_tree = root
+            .join("network/versions")
+            .join(std::str::from_utf8(&first_version).unwrap());
+        assert!(!version_tree.join("runtime").exists());
+        assert!(!version_tree.join("files/bin").exists());
         let objects = || {
             requests
                 .lock()
@@ -3131,7 +3230,16 @@ mod snapshot_protocol_tests {
         let installed: Installation =
             serde_json::from_slice(&fs::read(old_tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&old_tree, &installed, &root_key).unwrap();
-        // Every floating-ref prepare resolves exactly once, even across updates.
+        // Signed @published resolves independently. Branch references use the commits API.
+        assert_eq!(
+            requests
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|p| p.as_str() == "/o/r/demo-publications/latest/demo.json")
+                .count(),
+            1
+        );
         assert_eq!(
             requests
                 .lock()
@@ -3139,7 +3247,7 @@ mod snapshot_protocol_tests {
                 .iter()
                 .filter(|p| p.starts_with("/repos/"))
                 .count(),
-            8
+            7
         );
         server.abort();
     }
