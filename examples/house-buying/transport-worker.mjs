@@ -208,7 +208,7 @@ export async function carry(root, kind, role, id, extra) {
     );
   throw Error("Unknown fixed transport operation");
 }
-if (
+standaloneCommand: if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {

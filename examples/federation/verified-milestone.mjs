@@ -71,7 +71,7 @@ export function verifiedMilestone(firm, proposal, phase, execution) {
   }
   return { ...row, coordinator_proposal_execution: proposal, phase, execution };
 }
-if (
+standaloneCommand: if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {

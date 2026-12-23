@@ -55,7 +55,7 @@ export async function sendMilestone(
     throw Error("Unmatched estate milestone receipt");
   return result;
 }
-if (
+standaloneCommand: if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {

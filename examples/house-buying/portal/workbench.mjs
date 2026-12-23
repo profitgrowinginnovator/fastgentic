@@ -47,6 +47,9 @@ export async function bundleVisitor(root) {
     outdir: root,
     outExtension: { ".js": ".mjs" },
     bundle: true,
+    // In a bundle every imported module shares the entry's import.meta.url.
+    // Keep the visitor entry and omit the helpers' standalone CLI calls.
+    dropLabels: ["standaloneCommand"],
     platform: "node",
     format: "esm",
     target: "node24",
