@@ -244,7 +244,15 @@ the earlier inventory. The provider test compares the legacy device
 projection and rehearses a read-only SQLite snapshot of each synthetic
 passenger schema, explicit owner mapping, repeated import into an immutable
 archive, reference and ordered history comparison, conflict rejection and
-return to the original store. It tests the two seeded happy paths. Archive
+return to the original store. Eleven synthetic histories cover both schema
+variants, including rail, manager-approved flights, rejection and booking
+failure. The centre variant also covers closing with no offers and switching
+to rail after rejection or a failed booking. The test reopens the imported
+SQLite database before replay, denies reads by a different tenant or actor,
+rejects a conflicting reference and compares the full row and event order
+again. The records and SQLite suites passed 16 tests, and strict Clippy
+passed for both packages. These are historical data checks. They do not
+exercise a live supplier or resume an in-flight legacy execution. Archive
 fields are bounded to 512 UTF-8 bytes. Larger histories require a lossless
 representation and full operator migration rehearsal before retirement.
 

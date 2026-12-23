@@ -333,7 +333,19 @@ fn device_projection_matches_the_existing_lookup() {
 #[test]
 fn historical_passengers_export_replay_and_rollback() {
     use rusqlite::{OpenFlags, params};
-    for centre in [false, true] {
+    for (centre, choice, decision, status, retry) in [
+        (false, "train-1840", "within_policy", "booked", false),
+        (true, "train-1840", "within_policy", "booked", false),
+        (false, "flight-1930", "approve", "booked", false),
+        (true, "flight-1930", "approve", "booked", false),
+        (false, "flight-1930", "reject", "rejected", false),
+        (true, "flight-1930", "reject", "rejected", false),
+        (false, "flight-1930", "approve", "booking_failed", false),
+        (true, "flight-1930", "approve", "booking_failed", false),
+        (true, "flight-1930", "reject", "booked", true),
+        (true, "flight-1930", "approve", "booked", true),
+        (true, "", "close", "closed", false),
+    ] {
         let old = Connection::open_in_memory().unwrap();
         // Reproduce the historical variant selected in examples/travel/runtime.mjs.
         let schema = fixture!("travel/schema.sql");
@@ -381,7 +393,11 @@ fn historical_passengers_export_replay_and_rollback() {
         );
         let research = [
             id,
-            r#"[{"option":"train-1840"}]"#,
+            if choice.is_empty() {
+                "[]"
+            } else {
+                r#"[{"option":"train-1840"},{"option":"flight-1930"}]"#
+            },
             "{}",
             "train-1840",
             "under policy",
@@ -398,29 +414,54 @@ fn historical_passengers_export_replay_and_rollback() {
             ),
             id
         );
-        assert_eq!(old.execute(choose, ["train-1840", id]).unwrap(), 1);
-        assert_eq!(
-            found(
-                fixture!("travel/statements/confirm_choice.sql"),
-                &[id, "train-1840"]
-            ),
-            id
-        );
+        if !choice.is_empty() {
+            assert_eq!(old.execute(choose, [choice, id]).unwrap(), 1);
+            assert_eq!(
+                found(
+                    fixture!("travel/statements/confirm_choice.sql"),
+                    &[id, choice]
+                ),
+                id
+            );
+        }
         assert_eq!(old.execute(book, [id, "booked", "DEMO-case"]).unwrap(), 0);
-        assert_eq!(
-            old.execute(decide, ["within_policy", id, "train-1840"])
-                .unwrap(),
-            1
-        );
-        assert_eq!(found(confirm, &[id, "train-1840", "within_policy"]), id);
-        assert_eq!(old.execute(book, [id, "booked", "DEMO-case"]).unwrap(), 1);
-        assert_eq!(
-            found(
-                fixture!("travel/approval/statements/confirm_booking.sql"),
-                &[id, "booked", "DEMO-case"]
-            ),
-            id
-        );
+        if choice == "flight-1930" {
+            assert_eq!(
+                old.execute(decide, ["within_policy", id, choice]).unwrap(),
+                0
+            );
+        }
+        assert_eq!(old.execute(decide, [decision, id, choice]).unwrap(), 1);
+        assert_eq!(found(confirm, &[id, choice, decision]), id);
+        assert_eq!(old.execute(decide, [decision, id, choice]).unwrap(), 0);
+        let booking = |outcome, reference| {
+            let args = [id, outcome, reference];
+            assert_eq!(old.execute(book, args).unwrap(), 1);
+            assert_eq!(
+                found(
+                    fixture!("travel/approval/statements/confirm_booking.sql"),
+                    &args
+                ),
+                id
+            );
+            assert_eq!(old.execute(book, args).unwrap(), 0);
+        };
+        if status == "booking_failed" || (retry && decision == "approve") {
+            booking("booking_failed", "");
+        }
+        if retry {
+            assert_eq!(old.execute(choose, ["train-1840", id]).unwrap(), 1);
+            assert_eq!(
+                old.execute(decide, ["within_policy", id, "train-1840"])
+                    .unwrap(),
+                1
+            );
+        }
+        if status == "booked" {
+            booking("booked", "DEMO-case");
+        } else {
+            assert_eq!(old.execute(book, [id, "booked", "DEMO-case"]).unwrap(), 0);
+        }
         assert_eq!(
             found(fixture!("travel/statements/read_case.sql"), &[id]),
             id
@@ -462,8 +503,25 @@ fn historical_passengers_export_replay_and_rollback() {
         };
         let snapshot = export(&frozen);
         let log: Vec<String> = serde_json::from_str(snapshot["history"].as_str().unwrap()).unwrap();
-        assert_eq!(log.len(), 5);
-        assert_eq!(snapshot["reference"], "DEMO-case");
+        assert_eq!(
+            log.len(),
+            match (status, retry, decision) {
+                ("closed", _, _) => 3,
+                ("rejected", _, _) => 4,
+                (_, true, "reject") => 7,
+                (_, true, _) => 8,
+                _ => 5,
+            }
+        );
+        assert_eq!(
+            snapshot["choice"],
+            if retry { "train-1840" } else { choice }
+        );
+        assert_eq!(snapshot["status"], status);
+        assert_eq!(
+            snapshot["reference"],
+            if status == "booked" { "DEMO-case" } else { "" }
+        );
         assert_eq!(snapshot["original_flight"], flight);
 
         // Ownership is supplied by an operator-reviewed mapping. A row absent
@@ -476,9 +534,15 @@ fn historical_passengers_export_replay_and_rollback() {
         migrate(&mut target, &plan);
         let mut args = snapshot.clone();
         args["request_id"] = json!("import-1");
-        for _ in 0..2 {
-            apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
-        }
+        apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
+        // Replay after reopening the imported database, before any reads.
+        let archive = backup.join("archive.sqlite");
+        target
+            .execute("VACUUM INTO ?1", params![archive.to_str().unwrap()])
+            .unwrap();
+        drop(target);
+        let mut target = Connection::open(&archive).unwrap();
+        apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
         assert_eq!(events(&target, "archive"), 1);
         let mut get = plan.clone();
         let mut projection = plan["operation"]["changes"][0]["values"].clone();
@@ -493,17 +557,26 @@ fn historical_passengers_export_replay_and_rollback() {
             apply(&mut target, &get, key, tenant, "other", &get),
             Err(Error::Conflict)
         );
+        assert_eq!(
+            apply(&mut target, &get, json!({"id":id}), "other", actor, &get),
+            Err(Error::Conflict)
+        );
         args["reference"] = json!("wrong");
         assert_eq!(
             apply(&mut target, &plan, args, tenant, actor, &plan),
             Err(Error::Conflict)
         );
         assert_eq!(events(&target, "archive"), 1);
+        assert_eq!(
+            apply(&mut target, &get, json!({"id":id}), tenant, actor, &get).unwrap(),
+            snapshot
+        );
         // Rollback reads the untouched source, including the original sequence.
         drop(target);
         assert_eq!(export(&old), snapshot);
         assert_eq!(export(&frozen), snapshot);
         drop(frozen);
+        std::fs::remove_file(archive).unwrap();
         std::fs::remove_file(file).unwrap();
         std::fs::remove_dir(backup).unwrap();
     }
