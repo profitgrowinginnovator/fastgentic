@@ -28,6 +28,8 @@ mod qualification;
 mod receipt_signing;
 mod receipt_verification;
 mod receipts;
+#[path = "../../../src/operations/demo/rig.rs"]
+mod rig;
 mod sdk;
 mod service_check;
 mod signing;
@@ -68,6 +70,9 @@ impl DemoTarget {
 
 #[derive(Parser)]
 struct Cli {
+    /// Limit packaging and verification to one declared example. Omit for release qualification.
+    #[arg(long, env = "FASTGENTIC_ONLY_DEMO")]
+    only_demo: Option<String>,
     #[command(subcommand)]
     action: Action,
 }
@@ -215,6 +220,8 @@ enum Action {
         #[arg(long)]
         offline: bool,
     },
+    /// Report optional packaging and model tools for the admitted catalogue scope.
+    DemoTools,
     /// Print explicit source/build/qualification input identities.
     InputFingerprints {
         #[arg(default_value = ".")]
@@ -276,6 +283,17 @@ enum Action {
     Build {
         target: String,
         version: String,
+    },
+    /// Compare the verified development package to the immutable registry entry.
+    DevPublished {
+        number: u64,
+    },
+    /// Prepare a separately signed, single-target development installer crate.
+    PackageDev {
+        target: String,
+        number: u64,
+        commit: String,
+        directory: PathBuf,
     },
     Publish {
         version: String,
@@ -395,7 +413,17 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
     Ok(())
 }
 fn main() -> Result<()> {
-    match Cli::parse().action {
+    let cli = Cli::parse();
+    if let Some(id) = cli.only_demo.filter(|id| !id.is_empty()) {
+        if std::env::var_os("GITHUB_ACTIONS").is_some()
+            && std::env::var("GITHUB_WORKFLOW_REF")?
+                != format!("{REPO}/.github/workflows/example.yml@refs/heads/main")
+        {
+            return Err("single-example scope is forbidden in aggregate release workflows".into());
+        }
+        build_provenance::select(&id)?;
+    }
+    match cli.action {
         Action::ProposeEnginePins { run, directory } => {
             engines::check_sources()?;
             let proposal = engines::propose(run, &directory)?;
@@ -503,6 +531,13 @@ fn main() -> Result<()> {
         Action::PublishDemos { packages } => demo_publication::publish(&packages),
         Action::InstallP3 { directory } => source_build::install(&directory),
         Action::BootstrapSource { output, offline } => source_build::bootstrap(&output, offline),
+        Action::DemoTools => {
+            println!(
+                "{}",
+                serde_json::to_string(&build_provenance::demo_tools(Path::new("."))?)?
+            );
+            Ok(())
+        }
         Action::InputFingerprints { repository } => fingerprints::report(&repository),
         Action::OciReleaseId { layout } => installation_check::oci_release_id(&layout),
         Action::CheckInstallState { directory } => installation_check::state(&directory),
@@ -539,6 +574,16 @@ fn main() -> Result<()> {
             supported_version(&version)?;
             build::build(&target, &version)
         }
+        Action::DevPublished { number } => {
+            println!("{}", publish::dev_published(number)?);
+            Ok(())
+        }
+        Action::PackageDev {
+            target,
+            number,
+            commit,
+            directory,
+        } => publish::development(&target, number, &commit, &directory),
         Action::Publish {
             version,
             prepare_only,

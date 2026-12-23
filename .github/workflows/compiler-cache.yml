@@ -1,8 +1,5 @@
 name: Rust cache qualification
 on:
-  pull_request:
-    paths:
-      - .github/workflows/compiler-cache.yml
   workflow_dispatch:
 
 permissions:

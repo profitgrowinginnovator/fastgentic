@@ -1,6 +1,6 @@
 # PR-14 — Embedded React and React Native SDKs
 
-Status: open. [Executable qualification and remaining gates](../docs/evidence/PR-14.md). | Depends on PR-08, PR-09, PR-10, PR-12 and PR-13 acceptance.
+Status: open. [Executable qualification and remaining gates](../../docs/evidence/PR-14.md). | Depends on PR-08, PR-09, PR-10, PR-12 and PR-13 acceptance.
 
 ## Objective
 Enable existing web and mobile applications to embed Fastgentic assistants, business-process workspaces and headless capabilities with minimal integration code. Use the same signed application WASM on both platforms. Business logic, durable execution and authorisation remain server-side. This PR is a product milestone, not a new runtime.

@@ -30,6 +30,9 @@ pub(crate) enum SecretAction {
         name: String,
         #[arg(long)]
         stdin: bool,
+        /// Read the one explicitly mapped FASTGENTIC_SECRET_INPUT in a trusted GitHub Actions step.
+        #[arg(long, conflicts_with = "stdin")]
+        from_github_actions: bool,
     },
     /// Update exactly the current version, including restoring a tombstone.
     Update {
@@ -38,6 +41,9 @@ pub(crate) enum SecretAction {
         expected_version: u64,
         #[arg(long)]
         stdin: bool,
+        /// Read the one explicitly mapped FASTGENTIC_SECRET_INPUT in a trusted GitHub Actions step.
+        #[arg(long, conflicts_with = "stdin")]
+        from_github_actions: bool,
     },
     /// Remove exactly the current version while retaining its tombstone.
     Remove {
@@ -208,7 +214,25 @@ pub(super) fn configuration(
     };
     Ok(json!({"schema_version":1,"record":store.mutate(&grant,"local-operator",&mutation)?}))
 }
-async fn input(stdin: bool) -> Result<String> {
+fn github_input(read: impl Fn(&str) -> Option<String>) -> Result<String> {
+    if read("GITHUB_ACTIONS").as_deref() != Some("true")
+        || !matches!(
+            read("GITHUB_EVENT_NAME").as_deref(),
+            Some("push" | "workflow_dispatch")
+        )
+        || read("GITHUB_REF").as_deref() != Some("refs/heads/main")
+    {
+        return Err("GitHub secret input requires a trusted push or dispatch on main".into());
+    }
+    read("FASTGENTIC_SECRET_INPUT")
+        .filter(|value| !value.is_empty() && value.len() <= 4096 && !value.contains('\0'))
+        .ok_or_else(|| "missing or invalid GitHub secret input".into())
+}
+
+async fn input(stdin: bool, github: bool) -> Result<String> {
+    if github {
+        return github_input(|name| std::env::var(name).ok());
+    }
     let mut bytes = if stdin {
         let mut bytes = Vec::new();
         std::io::stdin().take(4097).read_to_end(&mut bytes)?;
@@ -246,18 +270,26 @@ pub(super) async fn secret(
         return Ok(json!({"schema_version":1,"scope":scope,"secrets":store.operator_metadata()?}));
     }
     let (name, operation, expected, value) = match action {
-        SecretAction::Add { name, stdin } => {
-            (name, AdminOperation::Add, None, Some(input(*stdin).await?))
-        }
+        SecretAction::Add {
+            name,
+            stdin,
+            from_github_actions,
+        } => (
+            name,
+            AdminOperation::Add,
+            None,
+            Some(input(*stdin, *from_github_actions).await?),
+        ),
         SecretAction::Update {
             name,
             expected_version,
             stdin,
+            from_github_actions,
         } => (
             name,
             AdminOperation::Update,
             Some(*expected_version),
-            Some(input(*stdin).await?),
+            Some(input(*stdin, *from_github_actions).await?),
         ),
         SecretAction::Remove {
             name,
@@ -355,4 +387,40 @@ async fn terminal_input() -> Result<Vec<u8>> {
 #[cfg(not(unix))]
 async fn terminal_input() -> Result<Vec<u8>> {
     Err("hidden terminal input is not qualified on this platform; use --stdin with a supported backend".into())
+}
+
+#[test]
+fn github_input_reads_only_the_explicit_mapping_after_context_checks() {
+    for (event, reference, value, valid) in [
+        ("push", "refs/heads/main", "test-one", true),
+        ("workflow_dispatch", "refs/heads/main", "test-two", true),
+        (
+            "pull_request_target",
+            "refs/heads/main",
+            "test-three",
+            false,
+        ),
+        ("pull_request", "refs/heads/main", "test-three", false),
+        ("push", "refs/heads/topic", "test-four", false),
+        ("push", "refs/heads/main", "", false),
+        ("push", "refs/heads/main", &"X".repeat(4097), false),
+    ] {
+        let result = github_input(|name| {
+            Some(
+                match name {
+                    "GITHUB_ACTIONS" => "true",
+                    "GITHUB_REF" => reference,
+                    "GITHUB_EVENT_NAME" => event,
+                    "FASTGENTIC_SECRET_INPUT" => value,
+                    _ => panic!("unexpected environment lookup"),
+                }
+                .to_owned(),
+            )
+        });
+        assert_eq!(result.is_ok(), valid);
+        if let Err(error) = result {
+            assert!(!error.to_string().contains("test-"));
+        }
+    }
+    assert!(github_input(|_| None).is_err());
 }

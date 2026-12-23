@@ -80,13 +80,18 @@ function checkLinks(file, source) {
   return targets;
 }
 
-const documents = [
+const documents = new Set([
   constitution,
   ...governingDocs,
   "docs/adr/0035-constitution-and-declarative-migration.md",
   "docs/operations/architecture-alignment.md",
   ...nested,
-];
+]);
+if (process.argv.includes("--documentation")) {
+  for (const file of execFileSync("git", ["ls-files", "-z", "--", "*.md"], {cwd: root, encoding: "utf8"}).split("\0")) {
+    if (file) documents.add(file);
+  }
+}
 for (const file of documents) {
   try {
     const path = realpathSync(resolve(root, file));
@@ -105,5 +110,5 @@ if (errors.length) {
   console.error(errors.join("\n"));
   process.exitCode = 1;
 } else {
-  console.log("Constitution and local links passed for " + documents.length + " documents.");
+  console.log("Constitution and local links passed for " + documents.size + " documents.");
 }

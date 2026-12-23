@@ -115,6 +115,8 @@ pub(super) fn fingerprint_at(repository: &Path, group: Group, commit: &str) -> R
             "crates/distribution/src/qualification.rs",
             "crates/distribution/src/qualification",
             "crates/distribution/src/receipts.rs",
+            ".github/actions/rig-secret",
+            "src/operations/demo/rig.rs",
             "examples",
             "sdk",
             "scripts/demos",

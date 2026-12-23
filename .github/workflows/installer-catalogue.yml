@@ -1,0 +1,44 @@
+name: Build shared installer catalogue
+on:
+  workflow_call:
+    outputs:
+      digest:
+        description: Digest of the validated catalogue used by all native targets
+        value: ${{ jobs.build.outputs.digest }}
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      P3_DEV_ROOT: ${{ github.workspace }}/target/catalogue-tools
+    timeout-minutes: 40
+    outputs:
+      digest: ${{ steps.catalogue.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            target/catalogue-tools/*.tar.gz
+          key: catalogue-archives-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/catalogue-linux.json') }}
+      - name: Verify toolchain and build P3 catalogue once for all installers
+        id: catalogue
+        run: |
+          set -euo pipefail
+          cargo build --locked -p fastgentic-distribution
+          target/debug/fastgentic-distribution install-p3 "$P3_DEV_ROOT"
+          target/debug/fastgentic-distribution installer-catalogue | tee "$RUNNER_TEMP/catalogue.log"
+          digest=$(tail -1 "$RUNNER_TEMP/catalogue.log")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          overwrite: ${{ github.run_attempt > 1 }}
+          name: installer-catalogue
+          path: target/installer-catalogue
+          retention-days: 7
+          if-no-files-found: error

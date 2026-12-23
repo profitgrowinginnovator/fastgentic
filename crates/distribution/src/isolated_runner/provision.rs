@@ -13,8 +13,10 @@ fn attempt(run: &Value, current: &Value, head: &str) -> Result<u64> {
         || run["head_sha"] != head
         || run["head_branch"] != "main"
         || run["head_repository"]["full_name"] != REPO
-        || run["path"] != ".github/workflows/publish-main.yml"
-        || !matches!(run["event"].as_str(), Some("push" | "workflow_dispatch"))
+        || !(super::production_run(run)
+            || super::isolated_example(run)
+            || (run["path"] == ".github/workflows/publish-main.yml"
+                && matches!(run["event"].as_str(), Some("push" | "workflow_dispatch"))))
     {
         return Err("requires an exact current-main publication run from this repository".into());
     }
@@ -186,15 +188,15 @@ pub(crate) fn watch(
         return Err("run already completed".into());
     }
     let work = private_temp()?;
+    let promoting = super::production_run(&first);
     let house = qualification::host_memory(&cancel)
         .and_then(|n| qualification::require_memory(n, 16 * 1024 * 1024 * 1024));
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     let mut owned_vm = None;
-    if temporary_vm && first["event"] != "push" {
-        return Err("temporary VM requires a production push".into());
+    if temporary_vm && !promoting {
+        return Err("temporary VM requires an explicit production promotion".into());
     }
-    // A production fixture failure must leave house qualification available.
-    let prod = (first["event"] == "push").then(|| {
+    let prod = promoting.then(|| {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         let lima = if temporary_vm {
             let source = assets
@@ -209,37 +211,29 @@ pub(crate) fn watch(
         };
         production(assets, lima, work.path(), &cancel)
     });
-    if let Err(e) = &house {
-        eprintln!("House runner unavailable: {e}")
-    }
-    if let Some(Err(e)) = &prod {
-        eprintln!("Production runner unavailable: {e}")
-    }
+    let house_ready = !promoting && house.is_ok();
     let ready = prod.as_ref().is_some_and(Result::is_ok);
-    let partial = house.is_err() || matches!(prod, Some(Err(_)));
-    if house.is_err() && !ready {
-        return Err("no eligible isolated runner".into());
+    if !promoting {
+        house?;
+    } else if let Some(Err(error)) = prod.as_ref() {
+        return Err(format!("production preflight failed: {error}").into());
     }
     let archive = download_runner(work.path(), &cancel)?;
     println!(
         "{}",
-        json!({"run":id,"attempt":initial,"house":house.is_ok(),"production":ready,"registered":false})
+        json!({"run":id,"attempt":initial,"house":house_ready,"production":ready,"registered":false})
     );
     if check_only {
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         if let Some(vm) = owned_vm.take() {
             vm.close()?;
         }
-        return if partial {
-            Err("some prerequisites are missing".into())
-        } else {
-            Ok(())
-        };
+        return Ok(());
     }
     if attempt(&api(&prefix, false, &cancel)?, &current()?, head)? != initial {
         return Err("attempt changed".into());
     }
-    if house.is_ok() {
+    if house_ready {
         notify_ready(id, head, initial, "house", &cancel)?;
     }
     if ready {
@@ -247,7 +241,7 @@ pub(crate) fn watch(
     }
     let start = Instant::now();
     let mut served = BTreeSet::new();
-    let mut failed = partial;
+    let mut failed = false;
     while start.elapsed() < Duration::from_secs(4 * 3600) {
         cancel.check("provision-release")?;
         let run = api(&prefix, false, &cancel)?;
@@ -270,8 +264,10 @@ pub(crate) fn watch(
             jobs.iter()
                 .any(|j| j["name"] == name && j["status"] == "queued")
         };
-        let result = if house.is_ok()
-            && queued("demo-qualification / qualify (house-buying)")
+        let result = if house_ready
+            && jobs
+                .iter()
+                .any(|j| j["status"] == "queued" && super::house_job(&run, j))
             && served.insert("house")
         {
             let runner = private_temp()?;
@@ -319,6 +315,13 @@ mod tests {
         let current = json!({"sha":sha});
         let run = json!({"head_branch":"main","head_sha":sha,"head_repository":{"full_name":REPO},"event":"push","path":".github/workflows/publish-main.yml","run_attempt":2});
         assert_eq!(attempt(&run, &current, &sha).unwrap(), 2);
+        let mut promotion = run.clone();
+        promotion["path"] = json!(".github/workflows/production.yml");
+        assert!(attempt(&promotion, &current, &sha).is_err());
+        promotion["event"] = json!("workflow_dispatch");
+        promotion["repository"] = json!({"full_name": REPO});
+        assert_eq!(attempt(&promotion, &current, &sha).unwrap(), 2);
+        assert!(!super::super::production_run(&run));
         for (key, value) in [
             ("head_branch", json!("feature")),
             ("event", json!("pull_request")),

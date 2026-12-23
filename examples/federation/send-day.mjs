@@ -59,7 +59,7 @@ export async function sendDay(firm, role, execution, connection) {
     throw Error("Unmatched date receipt");
   return result;
 }
-if (
+standaloneCommand: if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {

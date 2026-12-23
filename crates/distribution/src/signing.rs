@@ -71,7 +71,7 @@ fn key_bytes(raw: &[u8]) -> Result<Vec<u8>> {
     Ok(format!("{}\n{}\n", lines[0], lines[1]).into_bytes())
 }
 
-fn environment_key() -> Result<Vec<u8>> {
+pub(super) fn environment_key() -> Result<Vec<u8>> {
     let raw = std::env::var("MINISIGN_SECRET_KEY")
         .map_err(|_| "MINISIGN_SECRET_KEY is not provisioned")?;
     key_bytes(raw.as_bytes())

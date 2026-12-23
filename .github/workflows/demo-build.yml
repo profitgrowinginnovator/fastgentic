@@ -1,6 +1,10 @@
 name: Build prepared website artifacts
 on:
   workflow_call:
+    inputs:
+      demo:
+        type: string
+        default: ''
     outputs:
       cache_key:
         value: ${{ jobs.build.outputs.cache_key }}
@@ -8,7 +12,9 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    env:
+      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
+    runs-on: macos-26
     timeout-minutes: 100
     outputs:
       cache_key: ${{ steps.inputs.outputs.cache_key }}
@@ -17,6 +23,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Select the operator's model deployment
+        env:
+          RIG_TARGET: ${{ inputs.demo }}
+          RIG_URL: ${{ vars.FASTGENTIC_RIG_URL }}
+          RIG_MODEL: ${{ vars.FASTGENTIC_RIG_MODEL }}
+          RIG_REQUIRE_KEY: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
+        run: bash scripts/demos/configure-rig.sh
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
@@ -52,14 +65,14 @@ jobs:
           qualification=$(jq -er .qualification_inputs_sha256 target/demo-inputs.json)
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "qualification=$qualification" >> "$GITHUB_OUTPUT"
-          echo "cache_key=public-demos-v2-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+          echo "cache_key=public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/demo-packages
           key: ${{ steps.inputs.outputs.cache_key }}
           restore-keys: |
-            public-demos-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
-            public-demos-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
+            public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
+            public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
       - name: Verify signed build origin and all actual cached runtime bytes
         id: cached-build
         run: |
@@ -88,22 +101,9 @@ jobs:
         with:
           path: /private/tmp/fastgentic-p3-qualification
           key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
-      - name: Install checksum-pinned frontend packaging runtime
+      - name: Install only the pinned tools required by this build
         if: steps.cached-build.outputs.valid != 'true'
-        run: |
-          set -eu
-          mkdir -p "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip -o "$RUNNER_TEMP/bun.zip"
-          echo "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10  $RUNNER_TEMP/bun.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/bun.zip" -d "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://raw.githubusercontent.com/oven-sh/bun/bun-v1.4.5/LICENSE.md -o "$RUNNER_TEMP/demo-tools/BUN-LICENSE.md"
-          echo "362fe32c954ec829240bd7429c53d705eef08c6bfa45ffc2d02005f857cba4dd  $RUNNER_TEMP/demo-tools/BUN-LICENSE.md" | shasum -a 256 -c -
-          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
-          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
-          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
-          test -n "$ollama"
-          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+        run: bash scripts/demos/install-tools.sh build
       - name: Build the real pinned source runtime
         if: steps.cached-build.outputs.valid != 'true'
         run: |
@@ -115,18 +115,26 @@ jobs:
       - name: Build native worker and frontend tooling
         if: steps.cached-build.outputs.valid != 'true'
         run: |
-          cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
-          RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 fetch --locked --target aarch64-apple-darwin --manifest-path spikes/rig-workers/Cargo.toml
-          RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 build --release --locked --manifest-path spikes/rig-workers/Cargo.toml --bin rig-adapter --features http-tls
-          ./target/debug/fastgentic-distribution rig-notices target/webchat-providers/rig-notices
+          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == travel ]]; then
+            cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
+          fi
           mkdir -p target/webchat-providers
-          cp spikes/rig-workers/target/release/rig-adapter target/webchat-providers/
-          cargo install --locked --git https://github.com/portable-markdown/pmd-rs.git --rev ef8fe5f44ce301546aeb056d36811d461955a784 --root "$RUNNER_TEMP/pmd" pmd-cli
-          cp "$RUNNER_TEMP/pmd/bin/pmd" target/webchat-providers/
+          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == house-buying-assisted ]]; then
+            RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 fetch --locked --target aarch64-apple-darwin --manifest-path spikes/rig-workers/Cargo.toml
+            RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 build --release --locked --manifest-path spikes/rig-workers/Cargo.toml --bin rig-adapter --features http-tls
+            ./target/debug/fastgentic-distribution rig-notices target/webchat-providers/rig-notices
+            cp spikes/rig-workers/target/release/rig-adapter target/webchat-providers/
+          fi
+          if [[ -z "$FASTGENTIC_ONLY_DEMO" || "$FASTGENTIC_ONLY_DEMO" == house-buying* ]]; then
+            cargo install --locked --git https://github.com/portable-markdown/pmd-rs.git --rev ef8fe5f44ce301546aeb056d36811d461955a784 --root "$RUNNER_TEMP/pmd" pmd-cli
+            cp "$RUNNER_TEMP/pmd/bin/pmd" target/webchat-providers/
+          fi
           npm ci --prefix sdk
           npm run build --prefix sdk
-          npm ci --prefix examples/federation
-          npm ci --prefix examples/travel/mcp
+          if ! jq -e '.demos[]|select(.id==env.FASTGENTIC_ONLY_DEMO and .builder.script=="scripts/demos/webchat.mjs")' scripts/demos/catalog.json >/dev/null; then
+            npm ci --prefix examples/federation
+            npm ci --prefix examples/travel/mcp
+          fi
       - name: Build fresh public artifacts and record explicit inputs
         if: steps.cached-build.outputs.valid != 'true'
         run: |

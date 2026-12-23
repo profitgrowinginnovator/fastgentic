@@ -31,7 +31,8 @@ git diff --no-index scripts/binstall/engine-pins.json "$stage/pins.json"
 
 ## What runs before and after merge
 
-Every PR keeps the required Rust and CLI, SDK and security checks. New
+Code PRs keep the required Rust and CLI, SDK and security checks.
+[Documentation-only changes](ci-impact.md) use static checks and a credential scan. New
 commits cancel superseded PR checks. For relevant non-draft PRs, Publish
 Fastgentic validates source and engine pins and selects Windows ownership
 and Linux ingress checks from the merge diff. Unknown inputs select both.

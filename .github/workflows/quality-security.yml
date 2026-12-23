@@ -11,9 +11,32 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  scope:
+    uses: ./.github/workflows/documentation.yml
+  dispatch:
+    needs: scope
+    if: github.event_name == 'push' && needs.scope.outputs.names != '[]'
+    permissions:
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Start independent deliveries at this main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEMOS: ${{ needs.scope.outputs.names }}
+        run: |
+          set -euo pipefail
+          jq -e 'type=="array" and all(.[];test("^[a-z][a-z0-9-]{0,63}$"))' <<<"$DEMOS" >/dev/null
+          failed=0
+          while read -r demo; do
+            gh workflow run example.yml --repo "$GITHUB_REPOSITORY" --ref main -f demo="$demo" -f source="$GITHUB_SHA" || failed=1
+          done < <(jq -r '.[]' <<<"$DEMOS")
+          exit "$failed"
   # Compare metadata only. Never download or execute PR artifacts on main.
   previous:
-    if: github.event_name == 'push'
+    needs: scope
+    if: github.event_name == 'push' && needs.scope.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -50,16 +73,38 @@ jobs:
           echo "Rust and CLI quality passed for tree $tree in PR run $run." >> "$GITHUB_STEP_SUMMARY"
           echo 'tested=true' >> "$GITHUB_OUTPUT"
   quality:
-    needs: previous
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
+    needs: [previous, scope]
+    if: ${{ !cancelled() && needs.scope.outputs.rust == 'true' && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
     name: Rust and CLI quality
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+          # Source verification compares frozen engine inputs to their recorded commit.
+          fetch-depth: 0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug/.fingerprint
+            target/debug/build
+            target/debug/deps
+          key: quality-linux-v1-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - run: cargo fmt --all --check
+      - name: Verify release source and engine pins
+        if: github.event_name == 'pull_request'
+        run: |
+          cargo build --locked -p fastgentic-distribution
+          ./target/debug/fastgentic-distribution check-sources
+          ./target/debug/fastgentic-distribution engine-run
+          rustc --edition=2024 --test -D warnings scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-source"
+          "$RUNNER_TEMP/check-source"
       - run: cargo clippy --locked -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings
       - run: cargo test --locked -p fastgentic-contracts -p fastgentic-release-installer
       - name: Check scoped model and value-secret provider contracts
@@ -72,6 +117,7 @@ jobs:
           cargo test --locked -p fastgentic-local-values -p fastgentic-value-secrets --features fastgentic-value-secrets/signed-key-route
           cargo test --locked -p fastgentic --test local_values_cli --test local_configuration_cli
       - name: Check the genuine native Rig boundary against local protocol fixtures
+        if: needs.scope.outputs.rig == 'true'
         run: |
           cargo clippy --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls --all-targets -- -D warnings
           cargo test --locked --manifest-path spikes/rig-p3/Cargo.toml --features http-tls
@@ -86,8 +132,11 @@ jobs:
           package-manager-cache: false
       - name: Verify isolated dependency boundaries
         run: cargo test --locked --manifest-path scripts/inventory/Cargo.toml --test isolated
-      - name: Check engineering constitution and documentation links
-        run: node scripts/orchestration/check-constitution.mjs
+      - name: Check example inputs, documentation routing and local links
+        run: |
+          node --test scripts/orchestration/documentation.test.mjs scripts/orchestration/demo-inputs.test.mjs
+          node scripts/orchestration/check-constitution.mjs --documentation
+          node scripts/orchestration/readme.mjs
       - name: Check recorded worker constraints and browser syntax
         run: |
           rustc --test examples/travel/approval/preferences.rs -o "$RUNNER_TEMP/travel-preferences"
@@ -116,30 +165,83 @@ jobs:
           retention-days: 7
           overwrite: ${{ github.run_attempt > 1 }}
   security:
+    needs: scope
+    if: always()
     name: Security audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Require a valid selection before accepting any skipped checks
+        env:
+          STATE: ${{ needs.scope.result }}
+          ONLY: ${{ needs.scope.outputs.only }}
+          RUST: ${{ needs.scope.outputs.rust }}
+          SDK: ${{ needs.scope.outputs.sdk }}
+          AUDIT: ${{ needs.scope.outputs.audit }}
+          RIG: ${{ needs.scope.outputs.rig }}
+        run: |
+          test "$STATE" = success
+          for check in "$ONLY" "$RUST" "$SDK" "$AUDIT" "$RIG"; do
+            [[ "$check" == true || "$check" == false ]] || exit 1
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Scan Git history for credentials
+      - name: Scan for credentials, checking new commits and weekly full history
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           curl --fail --silent --show-error --location --output "$RUNNER_TEMP/gitleaks.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tgz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
-          "$RUNNER_TEMP/gitleaks" git --log-opts="HEAD" --redact=100 .
+          range=HEAD
+          if [[ "$EVENT" != schedule ]] && git merge-base --is-ancestor "$BASE" HEAD; then range="$BASE..HEAD"; fi
+          "$RUNNER_TEMP/gitleaks" git --log-opts="$range" --redact=100 .
       - run: cargo install cargo-audit --locked --version 0.22.2
+        if: needs.scope.outputs.audit == 'true'
       - run: cargo audit --file Cargo.lock
+        if: needs.scope.outputs.audit == 'true'
       - run: cargo audit --file spikes/rig-p3/Cargo.lock
+        if: needs.scope.outputs.audit == 'true'
       - run: cargo audit --file spikes/rig-workers/Cargo.lock
+        if: needs.scope.outputs.audit == 'true'
       - run: cargo audit --file spikes/pc01/Cargo.lock
+        if: needs.scope.outputs.audit == 'true'
       - run: cargo audit --file spikes/pc01-rig/Cargo.lock
+        if: needs.scope.outputs.audit == 'true'
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: needs.scope.outputs.audit == 'true'
         with:
           node-version: 24
           package-manager-cache: false
       - run: npm audit --prefix sdk --audit-level=high
+        if: needs.scope.outputs.audit == 'true'
       - run: npm audit --prefix examples/travel/mcp --audit-level=high
+        if: needs.scope.outputs.audit == 'true'
       - run: npm audit --prefix examples/federation --audit-level=high
+        if: needs.scope.outputs.audit == 'true'
+  packages:
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.sdk == 'true'
+    name: SDK quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node tests/build-examples.mjs
+      - run: python3 tests/pack.py
+      - run: node tests/bundle-native.cjs

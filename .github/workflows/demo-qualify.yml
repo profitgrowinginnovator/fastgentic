@@ -1,34 +1,46 @@
 name: Qualify prepared website artifacts
 on:
   workflow_call:
+    secrets:
+      FASTGENTIC_RIG_API_KEY:
+        required: false
+    inputs:
+      demo:
+        type: string
+        default: ''
+      isolated:
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
   statuses: read
 jobs:
   house-readiness:
+    if: (inputs.demo == '' && (github.ref != 'refs/heads/main' || vars.FASTGENTIC_RIG_URL == '' || vars.FASTGENTIC_RIG_MODEL == '')) || inputs.isolated
     permissions:
       statuses: read
     uses: ./.github/workflows/isolated-ready.yml
     with:
       role: house
   qualify:
+    env:
+      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     needs: house-readiness
     if: ${{ !cancelled() }}
     permissions:
       contents: read
       actions: read
-    # The full legal/model journey requires 16 GB; standard hosted ARM Macs have
-    # only 7 GB. The adequate native runner has only this run-specific label.
-    runs-on: ${{ matrix.demo == 'house-buying' && needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
+    # Only local inference requires the dedicated 16 GiB runner.
+    runs-on: ${{ (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying-assisted' && needs.house-readiness.result != 'skipped')) && (needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'ubuntu-24.04') || 'macos-26' }}
     timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        demo: [travel, network, explorer, invoice, review-desk, house-buying]
+        demo: ${{ fromJSON(inputs.demo != '' && format('[{0}]', toJSON(inputs.demo)) || '["travel","network","explorer","invoice","review-desk","house-buying","house-buying-assisted"]') }}
     steps:
       - name: Block house qualification on an inadequate host
-        if: matrix.demo == 'house-buying' && needs.house-readiness.result != 'success'
+        if: (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying-assisted' && needs.house-readiness.result != 'skipped')) && needs.house-readiness.result != 'success'
         run: |
           echo "::error::The trusted 16 GiB Mac is unavailable. See the house-readiness job."
           exit 1
@@ -36,6 +48,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Select the operator's model deployment
+        env:
+          RIG_TARGET: ${{ matrix.demo }}
+          RIG_URL: ${{ vars.FASTGENTIC_RIG_URL }}
+          RIG_MODEL: ${{ vars.FASTGENTIC_RIG_MODEL }}
+          RIG_REQUIRE_KEY: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
+        run: bash scripts/demos/configure-rig.sh
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
@@ -71,21 +90,15 @@ jobs:
           ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
           cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
       - name: Install checksum-pinned model server
-        run: |
-          set -eu
-          mkdir -p "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
-          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
-          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
-          test -n "$ollama"
-          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
+        run: bash scripts/demos/install-tools.sh journey
       - name: Prepare actual browser dependencies
         run: |
           npm ci --prefix sdk
           npm run build --prefix sdk
-          npm ci --prefix examples/federation
-          npm ci --prefix examples/travel/mcp
+          if ! jq -e '.demos[]|select(.id==env.FASTGENTIC_ONLY_DEMO and .builder.script=="scripts/demos/webchat.mjs")' scripts/demos/catalog.json >/dev/null; then
+            npm ci --prefix examples/federation
+            npm ci --prefix examples/travel/mcp
+          fi
           npm exec --prefix sdk -- playwright install chromium
       - name: Verify an existing signed journey against actual source, tools and bytes
         id: prior
@@ -95,25 +108,29 @@ jobs:
           case "$qualified" in true|false) ;; *) exit 1 ;; esac
           echo "qualified=$qualified" >> "$GITHUB_OUTPUT"
       - name: Fetch and verify actual qualified model contents for a fresh journey
-        if: steps.prior.outputs.qualified != 'true'
-        run: node examples/models.mjs both
+        if: steps.prior.outputs.qualified != 'true' && env.FASTGENTIC_RIG_DEMO == ''
+        run: |
+          manifest=$(jq -er --arg id "${{ matrix.demo }}" '.demos[]|select(.id==$id)|.manifest' scripts/demos/catalog.json)
+          node examples/models.mjs manifest "$manifest"
+      - name: Bind only the configured model credential
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && env.FASTGENTIC_RIG_DEMO != ''
+        uses: ./.github/actions/rig-secret
+        id: rig
+        with:
+          key: ${{ secrets.FASTGENTIC_RIG_API_KEY }}
+          require_key: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
       - name: Run the real journey and owned native process cleanup
         if: steps.prior.outputs.qualified != 'true'
+        env:
+          FASTGENTIC_RIG_SECRET_PROJECT: ${{ steps.rig.outputs.project }}
         run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
-      - name: Qualify additional property journeys on the same isolated Mac
-        if: matrix.demo == 'house-buying'
+      - name: Discard the private development project
+        if: always() && steps.rig.outputs.project != ''
+        env:
+          PROJECT: ${{ steps.rig.outputs.project }}
         run: |
-          set -euo pipefail
-          for demo in house-buying-assisted house-buying-legacy; do
-            ./target/debug/fastgentic-distribution check-demo-qualification target/demo-packages "$demo" target/demo-qualification-records > "$RUNNER_TEMP/$demo.jsonl"
-            qualified=$(jq -r 'select(has("qualified")) | .qualified' "$RUNNER_TEMP/$demo.jsonl")
-            case "$qualified" in
-              true) continue ;;
-              false) node examples/models.mjs both ;;
-              *) exit 1 ;;
-            esac
-            ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo "$demo" --receipt-directory target/demo-qualification-records
-          done
+          [[ "$PROJECT" == "$RUNNER_TEMP"/rig.???????? ]] || exit 1
+          rm -rf -- "$PROJECT"
       - name: Preserve only public qualification metadata, never private cases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

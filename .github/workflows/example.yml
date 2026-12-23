@@ -1,0 +1,91 @@
+name: Deliver one example
+run-name: ${{ inputs.demo }} at ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: Exact entry in scripts/demos/catalog.json
+        required: true
+        type: string
+      source:
+        description: Expected main commit (set by the change selector)
+        type: string
+permissions:
+  contents: read
+  actions: read
+  statuses: read
+jobs:
+  select:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      demo: ${{ steps.select.outputs.demo }}
+      isolated: ${{ steps.select.outputs.isolated }}
+      rig: ${{ steps.select.outputs.rig }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: select
+        env:
+          DEMO: ${{ inputs.demo }}
+          SOURCE: ${{ inputs.source }}
+          REMOTE_RIG: ${{ vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' }}
+        run: |
+          set -euo pipefail
+          [[ -z "$SOURCE" || "$SOURCE" == "$GITHUB_SHA" ]]
+          [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
+          jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
+            .[0] | "demo=\(.id)\nrig=\(.rig != null)\nisolated=\((.qualification_min_memory_bytes // 0) > 0 and (.rig == null or env.REMOTE_RIG != "true"))"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
+  preflight:
+    needs: select
+    if: needs.select.outputs.isolated == 'true'
+    uses: ./.github/workflows/isolated-ready.yml
+    with:
+      role: house
+  demo-build:
+    needs: [select, preflight]
+    if: >-
+      !cancelled() && needs.select.result == 'success' &&
+      (needs.select.outputs.isolated == 'false' || needs.preflight.result == 'success')
+    uses: ./.github/workflows/demo-build.yml
+    with:
+      demo: ${{ needs.select.outputs.demo }}
+  demo-qualification:
+    if: ${{ !cancelled() && needs.demo-build.result == 'success' }}
+    needs: [select, demo-build]
+    uses: ./.github/workflows/demo-qualify.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
+    with:
+      demo: ${{ needs.select.outputs.demo }}
+      isolated: ${{ needs.select.outputs.isolated == 'true' }}
+  demo-receipts:
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
+    needs: [select, demo-build, demo-qualification]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/demo-seal.yml
+    with:
+      demo: ${{ needs.select.outputs.demo }}
+      cache_key: ${{ needs.demo-build.outputs.cache_key }}
+  demo-publications:
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success' &&
+      needs.demo-receipts.result == 'success'
+    needs: [select, demo-build, demo-qualification, demo-receipts]
+    permissions:
+      actions: read
+      contents: write
+      checks: read
+      security-events: read
+    uses: ./.github/workflows/demo-publish.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
+    with:
+      demo: ${{ needs.select.outputs.demo }}

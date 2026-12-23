@@ -333,7 +333,7 @@ export async function watchTransport(root, signal, options = {}) {
     await journal.close();
   }
 }
-if (
+standaloneCommand: if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {

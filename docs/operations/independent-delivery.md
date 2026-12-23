@@ -1,0 +1,165 @@
+# Running independent deliveries
+
+Choose the smallest run that proves what you want to ship. The commands
+below apply after the workflows reach the default branch. Treat each
+publication as a separate authorization.
+
+| Change | What runs | Evidence to check |
+|---|---|---|
+| Markdown or documentation screenshots only | Documentation and change selection, credential scan | Local links, anchors, images, signed install and paired demo commands |
+| React Native or shared native inputs | Hosted native starter on relevant PRs | Device jobs for Android and iOS |
+| Example on main | One **Deliver one example** run per affected catalogue ID | Build stamp, journey, signed receipt and public clean install |
+| Experimental CLI | **Build fastgentic-dev**, then **Publish fastgentic-dev** | Selected platform, commit, run and signed asset |
+| New release version on main | **Publish Fastgentic** | Six signed binaries on a GitHub prerelease |
+| Stable CLI | **Promote a signed preview** | Same-head preview and complete catalogue runs, isolated production fixture, packaging and registry |
+
+## What a pull request runs
+
+Most PRs start one repository workflow. Its Linux job selects checks using
+both sides of renames. A demo JSON edit gets syntax validation and a
+credential scan, then a separate journey on main. SDK-only TypeScript
+edits get SDK tests. Changes to native inputs also start mobile testing.
+Runtime changes run Rust checks. Lock and package changes get dependency
+audits, and scheduled runs repeat full checks. Unknown inputs and invalid
+diffs select the broad path. GitHub can independently require code scanning.
+
+Run the standalone installer, native model, cache and mobile workflows
+manually to rehearse workflow edits. Six-platform model checks run on main
+for model inputs. Native installation, ingress and Windows checks run on
+a release or explicit rehearsal. The public CLI workflow checks both
+the installed release and the candidate. For an unsigned full demo
+rehearsal use **Publish Fastgentic** with only `qualify_websites` selected.
+
+## Development builds
+
+Use **Build fastgentic-dev** on main or a reviewed `dev/` branch. Linux x86-64
+is the default. Select Apple Silicon explicitly to build for a Mac. Linux
+prepares the P3 catalogue and ingress in parallel. The native job verifies
+pinned engines, runs installer tests, exercises the packaged CLI and checks
+the version. It has no release credentials or dependency on CodeQL, a full
+audit, other native targets, device tests or the catalogue of demos.
+
+```sh
+gh workflow run dev-build.yml --ref dev/my-change -f target=x86_64-unknown-linux-gnu
+gh run list --workflow dev-build.yml --limit 5
+gh run view "$BUILD_RUN" --json headSha,headBranch,conclusion,number
+```
+
+Review the full source commit, including build scripts, and the job logs
+before approving the development environment. The publisher verifies the
+repository, workflow files, run, commit, installer job and artifact ID.
+Use the **run ID** for dispatch. The **run number** sets the crate version.
+
+```sh
+gh workflow run dev-publish.yml --ref main -f build_run="$BUILD_RUN" -f commit="$REVIEWED_SHA"
+cargo binstall --only-signed "fastgentic-dev@0.0.$RUN_NUMBER"
+fastgentic-dev --version
+```
+
+Each version carries one native target. Pin the version for your platform.
+Use disposable data. A development release has no production qualification.
+
+Before enabling publication, configure the protected `development`
+environment for main only with required reviewers. Provide a dedicated
+Minisign Ed25519 key pair. Store the two-line unencrypted secret only as
+`DEV_MINISIGN_SECRET_KEY` and the public base64 line as
+`DEV_MINISIGN_PUBLIC_KEY`. Keep the stable secret scoped to `release`.
+Bootstrap the first crate version with authorized registry ownership and
+configure the crates.io trusted publisher for this repository, workflow
+`dev-publish.yml` and environment `development`. Never use a stable token
+to bootstrap CI. Keep the build workflow and reusable catalogue recipe in
+sync with main. Disable the publisher if this isolation cannot be guaranteed.
+
+## Examples and mobile
+
+The main push selector reads [the catalogue](../../scripts/demos/catalog.json).
+A change to two independent examples produces two workflow runs. Shared
+inputs can select more. A version manifest change selects all examples so
+tagged quickstarts have matching snapshots. The dispatch job confirms
+submission only. Inspect each downstream run by its example name and SHA.
+
+```sh
+gh run list --workflow example.yml --limit 12
+gh workflow run example.yml --ref main -f demo=review-desk -f source="$REVIEWED_SHA"
+gh workflow run hosted-mobile.yml --ref "$BRANCH" -f scope=android
+```
+
+The example command signs and publishes on success. The legacy property demo is outside active delivery. Existing signed snapshots stay intact.
+Only the locally inferred assisted property demo requires a 16 GiB [isolated runner](release-runners.md) for individual
+qualification. The catalogue gate runs the human and assisted journeys independently. A model-free
+example skips Ollama. Model downloads follow the names and digests in the
+selected manifests. Only recipes using Bun download its pinned archive. The shared
+publication job queues writes to the same signed history. A failed journey
+leaves unrelated examples free to publish. Real device tests live in
+`hosted-mobile.yml`. Shared SDK unit tests and CLI consumer checks remain
+separate from simulator and emulator jobs.
+
+## Hosted inference
+
+Set repository Actions variables `FASTGENTIC_RIG_URL` (an approved HTTPS
+OpenAI-compatible base URL including the API prefix) and `FASTGENTIC_RIG_MODEL`
+(a tool-capable model ID). For bearer authentication add the Actions secret
+`FASTGENTIC_RIG_API_KEY` and set variable `FASTGENTIC_RIG_REQUIRE_KEY=true`
+so a missing secret blocks the run. Leave the key and requirement unset
+for an anonymous endpoint. Never put credentials in the URL. Only use a
+provider approved for the synthetic documents and inference costs.
+
+On main, the assisted example reads the model scope from its reviewed
+catalogue binding. A fresh journey runs for every remote qualification.
+The adapter alone reads the private project. The job removes it after use.
+The browser, signed manifest, build and receipt never receive key material.
+The macOS ARM package still requires Apple Silicon. Local inference keeps
+the pinned model and its memory check when no hosted settings are present.
+
+For a local opt-in set `FASTGENTIC_RIG_DEMO=house-buying-assisted`,
+`FASTGENTIC_RIG_SERVER=models`, URL and model as above before preparing
+and running. For authentication set `FASTGENTIC_RIG_SECRET_PROJECT` to
+the absolute path of a private Fastgentic development project containing
+`api_key` in project `purchase`, environment `local`, application
+`firm_advice`, tenant `local`. Start a new case to change endpoints,
+model or authentication mode. Keep private projects outside the checkout.
+See [secret sources](../configuration-and-secrets.md#github-actions-secret-input).
+
+## Native preview and stable promotion
+
+The version push builds six targets and waits for CodeQL and an exact
+current head before signing the preview. The preview has no production VM
+dependency. Run the complete catalogue gate on that same main commit before
+stable promotion. It includes cross-example journeys and publishes the
+qualified catalogue. For a rehearsal without publication use
+`qualify_websites=true` alone. Keep the main revision fixed and use the
+evidence while the original binary artifacts are available (seven days).
+
+```sh
+gh workflow run publish-main.yml --ref main -f website_only=true
+gh workflow run production.yml --ref main -f preview_run="$PREVIEW_RUN" -f catalogue_run="$CATALOGUE_RUN"
+```
+
+The second command requires stable release approval, a ready production
+operator and the stable crates.io trusted publisher configured for
+`production.yml` and environment `release`. Coordinate that change after
+any in-flight release using the old publisher finishes. Promotion compares
+the six signed public assets with the qualified originals and checks the
+isolated image and Linux packaging before registry publication.
+
+## Activation and recovery
+
+1. Check the required Rust and CLI, SDK and Security audit contexts on both
+   documentation and mixed PRs. Repository-managed CodeQL may run separately.
+   Verify workflow dispatch permission and environment protections before rollout.
+2. Rehearse a development build, two independent example runs and a native
+   preview. Confirm artifact identities, queue behavior and the absence of
+   unexpected device jobs. Keep the registry publishers disabled until the
+   corresponding authorization and setup are complete.
+3. Inspect completed effects before a retry. For an unallocated runner,
+   confirm there were no steps or uploads and rerun just that job with
+   `gh run rerun --job "$JOB_ID"`. Recheck the run attempt and operator
+   authorization. An older workflow keeps its original graph.
+4. For partial publication verify the tag, exact commit, bytes, signatures
+   and registry checksum. Stop on disagreement. The development publisher
+   checks existing immutable assets. Stable promotion can resume after a
+   matching registry upload. Prefer a new reviewed version for changed bytes.
+5. To halt rollout disable the affected dispatch or publisher, preserve
+   signed history and revert the workflow revision through review. Restore
+   trusted publisher settings only after confirming the intended workflow.
+   Never move a published tag to repair a release.

@@ -29,8 +29,40 @@ pub(super) fn commit(value: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
+// Set once at command admission, before starting any workers. Every reader,
+// including receipt verification and publication, uses the same scope.
+static ONLY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+pub(super) fn select(id: &str) -> Result<()> {
+    if !demos(Path::new("."))?.contains_key(id) {
+        return Err("unknown example".into());
+    }
+    ONLY.set(id.into())
+        .map_err(|_| "example selection already fixed".into())
+}
+pub(super) fn selected() -> Option<&'static str> {
+    ONLY.get().map(String::as_str)
+}
+fn scoped(mut catalog: Value, only: Option<&str>) -> Result<Value> {
+    if let Some(id) = only {
+        let entries = catalog["demos"]
+            .as_array_mut()
+            .ok_or("missing demo catalog")?;
+        entries.retain(|entry| entry["id"].as_str() == Some(id));
+        if entries.len() != 1 {
+            return Err("unknown or duplicate example".into());
+        }
+    }
+    Ok(catalog)
+}
+pub(super) fn catalog(repository: &Path) -> Result<Value> {
+    scoped(
+        read(repository.join("scripts/demos/catalog.json"))?,
+        selected(),
+    )
+}
 pub(super) fn demos(repository: &Path) -> Result<BTreeMap<String, String>> {
-    let catalog = read(repository.join("scripts/demos/catalog.json"))?;
+    let catalog = catalog(repository)?;
     let entries = catalog["demos"].as_array().ok_or("missing demo catalog")?;
     if catalog["schema_version"] != 1 || entries.is_empty() || entries.len() > 64 {
         return Err("invalid demo catalog".into());
@@ -64,6 +96,37 @@ pub(super) fn demos(repository: &Path) -> Result<BTreeMap<String, String>> {
     }
     Ok(result)
 }
+#[derive(Serialize, Debug, Default, PartialEq)]
+pub(super) struct DemoTools {
+    pub models: bool,
+    pub bun: bool,
+}
+
+/// The aggregate gate keeps the union of all declared tool dependencies.
+/// A missing or malformed declaration cannot silently disable a tool check.
+pub(super) fn demo_tools(repository: &Path) -> Result<DemoTools> {
+    let manifests = demos(repository)?;
+    let entries = catalog(repository)?;
+    let mut tools = DemoTools::default();
+    for entry in entries["demos"].as_array().ok_or("missing catalogue")? {
+        let id = entry["id"].as_str().ok_or("invalid demo ID")?;
+        let manifest: Value =
+            json_file(&repository.join(manifests.get(id).ok_or("undeclared demo")?))?;
+        tools.models |= !crate::rig::selected(id)
+            && !manifest["models"]
+                .as_array()
+                .ok_or("invalid model declarations")?
+                .is_empty();
+        let args = entry["builder"]["arguments"]
+            .as_array()
+            .ok_or("invalid builder arguments")?;
+        tools.bun |= args
+            .iter()
+            .any(|value| value == "$bun" || value == "$bun_license");
+    }
+    Ok(tools)
+}
+
 pub(super) fn json_file<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     let metadata = path.symlink_metadata()?;
     if !metadata.is_file() || metadata.len() > 1 << 20 {
@@ -614,4 +677,49 @@ mod tests {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn single_selection_requires_one_exact_entry_and_leaves_default_complete() {
+    let full = json!({"demos":[{"id":"one"},{"id":"two"}]});
+    assert_eq!(scoped(full.clone(), None).unwrap(), full);
+    assert_eq!(
+        scoped(full.clone(), Some("two")).unwrap()["demos"],
+        json!([{"id":"two"}])
+    );
+    assert!(scoped(full, Some("../two")).is_err());
+    assert!(scoped(json!({"demos":[{"id":"two"},{"id":"two"}]}), Some("two")).is_err());
+}
+
+#[test]
+fn demo_tools_follow_actual_manifest_and_recipe() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("scripts/demos")).unwrap();
+    let catalogue = root.join("scripts/demos/catalog.json");
+    let declare = |args: Value| {
+        fs::write(&catalogue,json!({"schema_version":1,"demos":[{"id":"sample","manifest":"app.json","builder":{"arguments":args}}]}).to_string()).unwrap()
+    };
+    declare(json!(["$cli"]));
+    let file = root.join("app.json");
+    fs::write(&file, "{}").unwrap();
+    assert!(demo_tools(root).is_err());
+    fs::write(&file, r#"{"models":[]}"#).unwrap();
+    assert_eq!(demo_tools(root).unwrap(), DemoTools::default());
+    declare(json!(["$bun", "$cli"]));
+    assert_eq!(
+        demo_tools(root).unwrap(),
+        DemoTools {
+            models: false,
+            bun: true
+        }
+    );
+    fs::write(&file, r#"{"models":[{"name":"model"}]}"#).unwrap();
+    assert_eq!(
+        demo_tools(root).unwrap(),
+        DemoTools {
+            models: true,
+            bun: true
+        }
+    );
 }

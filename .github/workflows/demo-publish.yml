@@ -1,0 +1,102 @@
+name: Publish and exercise signed demos
+on:
+  workflow_call:
+    secrets:
+      # Supplied by the protected release environment only.
+      MINISIGN_SECRET_KEY:
+        required: false
+      FASTGENTIC_RIG_API_KEY:
+        required: false
+    inputs:
+      demo:
+        type: string
+        default: ''
+jobs:
+  publish:
+    env:
+      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
+    runs-on: macos-26
+    environment: release
+    timeout-minutes: 100
+    permissions:
+      actions: read
+      contents: write
+      checks: read
+      security-events: read
+    concurrency:
+      group: authenticated-demo-publications
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select the operator's model deployment
+        env:
+          RIG_TARGET: ${{ inputs.demo }}
+          RIG_URL: ${{ vars.FASTGENTIC_RIG_URL }}
+          RIG_MODEL: ${{ vars.FASTGENTIC_RIG_MODEL }}
+          RIG_REQUIRE_KEY: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
+        run: bash scripts/demos/configure-rig.sh
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: qualified-website-packages
+          path: ${{ runner.temp }}/prepared
+      - name: Restore and verify the qualified packages from this run
+        run: |
+          mkdir -p target
+          tar -xzf "$RUNNER_TEMP/prepared/qualified-demo-packages.tar.gz" -C target
+          cargo build --locked -p fastgentic-distribution
+          ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
+          cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
+          brew install minisign
+      - name: Prepare public acceptance browser and pinned model server
+        run: |
+          set -eu
+          npm ci --prefix sdk
+          npm exec --prefix sdk -- playwright install chromium
+          bash scripts/demos/install-tools.sh journey
+      - name: Wait for the complete Rust CodeQL configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./target/debug/fastgentic-distribution wait-codeql
+      - name: Require the reviewed revision to still be main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+      - name: Sign and append only public immutable demo artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: ./target/debug/fastgentic-distribution publish-demos target/demo-packages
+      - name: Bind only the configured model credential
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && env.FASTGENTIC_RIG_DEMO != ''
+        uses: ./.github/actions/rig-secret
+        id: rig
+        with:
+          key: ${{ secrets.FASTGENTIC_RIG_API_KEY }}
+          require_key: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
+      - name: Free only disposable build outputs before clean-cache qualification
+        run: |
+          test "$GITHUB_ACTIONS" = true
+          cp target/debug/fastgentic-distribution "$RUNNER_TEMP/fastgentic-distribution"
+          rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
+      - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
+        env:
+          FASTGENTIC_RIG_SECRET_PROJECT: ${{ steps.rig.outputs.project }}
+        run: '"$RUNNER_TEMP/fastgentic-distribution" public-smoke "target/demo-packages/${FASTGENTIC_ONLY_DEMO:-travel}/bin/fastgentic" --disable-checkout'
+      - name: Discard the private development project
+        if: always() && steps.rig.outputs.project != ''
+        env:
+          PROJECT: ${{ steps.rig.outputs.project }}
+        run: |
+          [[ "$PROJECT" == "$RUNNER_TEMP"/rig.???????? ]] || exit 1
+          rm -rf -- "$PROJECT"
+      - name: Verify main still matches the qualified snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"

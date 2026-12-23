@@ -120,10 +120,22 @@ fn install(bytes: &[u8], digest: &str, cache: &Path) -> io::Result<PathBuf> {
 }
 
 fn start() -> io::Result<()> {
+    let development = option_env!("FASTGENTIC_DEV_VERSION");
+    if let Some(version) = development
+        && std::env::args_os().len() == 2
+        && std::env::args_os()
+            .nth(1)
+            .is_some_and(|v| v == "--version" || v == "-V")
+    {
+        println!("fastgentic-dev {version}");
+        return Ok(());
+    }
     let path = install(
         PAYLOAD.0,
         PAYLOAD.1,
-        &cache::cache_directory(if cfg!(windows) {
+        &cache::cache_directory(if development.is_some() {
+            "fastgentic-dev"
+        } else if cfg!(windows) {
             "Fastgentic"
         } else {
             "fastgentic"

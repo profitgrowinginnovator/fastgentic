@@ -34,7 +34,7 @@ export async function deliverReadiness(proof, connection) {
   if (receipt.ok !== 1 || Object.keys(receipt).length !== 1)
     throw Error("Counterparty declined readiness");
 }
-if (
+standaloneCommand: if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {

@@ -72,17 +72,32 @@ fn prepare(
     for (target, name) in TARGETS.iter().zip(asset_names()) {
         let file = dist.join(&name);
         verify(&file, &dist.join(format!("{name}.sig")))?;
-        assets.insert(target,json!({"sha256":hash(&file)?,"size":file.metadata()?.len(),"url":format!("https://github.com/{REPO}/releases/download/v{version}/{name}")}));
+        assets.insert(*target,json!({"sha256":hash(&file)?,"size":file.metadata()?.len(),"url":format!("https://github.com/{REPO}/releases/download/v{version}/{name}")}));
     }
+    render_crate(version, output, public, &assets, published_readme, false)
+}
+
+fn render_crate(
+    version: &str,
+    output: &Path,
+    public: &str,
+    assets: &BTreeMap<&str, Value>,
+    published_readme: Option<&[u8]>,
+    development: bool,
+) -> Result<()> {
     let src = output.join("src");
     fs::create_dir_all(&src)?;
     write(src.join("assets.json"), &json!(assets))?;
-    copy("scripts/distribution/source.rs", src.join("main.rs"))?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     copy(
-        "crates/release-installer/src/cache.rs",
+        root.join("scripts/distribution/source.rs"),
+        src.join("main.rs"),
+    )?;
+    copy(
+        root.join("crates/release-installer/src/cache.rs"),
         src.join("cache.rs"),
     )?;
-    copy("LICENSE", output.join("LICENSE"))?;
+    copy(root.join("LICENSE"), output.join("LICENSE"))?;
     if let Some(readme) = published_readme {
         fs::write(output.join("README.md"), readme)?;
     } else {
@@ -95,6 +110,17 @@ fn prepare(
     let manifest = include_str!("../../../scripts/distribution/source.Cargo.toml.in")
         .replace("@VERSION@", version)
         .replace("@PUBLIC_KEY@", public);
+    let manifest = if development {
+        manifest
+            .replace("name = \"fastgentic\"", "name = \"fastgentic-dev\"")
+            .replace(
+                "Fastgentic signed WASI application runtime",
+                "Fastgentic experimental CLI for development only",
+            )
+            .replace("/download/v{ version }/", "/download/dev-v{ version }/")
+    } else {
+        manifest
+    };
     fs::write(output.join("Cargo.toml"), manifest)?;
     Ok(())
 }
@@ -340,7 +366,7 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             format!("Fastgentic {version}")
         };
         let notes = if preview {
-            "Six signed native installers passed platform acceptance. Follow README.md to open the review desk or the human and AI-assisted five-person property sales; their browser journeys are currently qualified on Apple Silicon macOS. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
+            "Six signed native installers passed platform acceptance. Demo packages qualify independently. Check each demo run before using its pinned README commands. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
         } else {
             "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64."
         };
@@ -390,6 +416,13 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
         return Ok(());
     }
     // This command is the stable publication path, gated by production qualification.
+    // The stable tag is the last effect. If promotion is interrupted, verify
+    // the immutable registry checksum before resuming the GitHub transition.
+    if !registry_contains(version, &source_crate)? {
+        run(Command::new("cargo")
+            .args(["publish", "--manifest-path"])
+            .arg(manifest))?;
+    }
     // A prior preview of these exact verified bytes may now be promoted.
     if existing.is_some_and(|release| release["prerelease"] == true) {
         run(Command::new("gh").args([
@@ -402,18 +435,26 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             "--latest",
         ]))?;
     }
-    if registry_contains(version, &source_crate)? {
-        Ok(())
-    } else {
-        run(Command::new("cargo")
-            .args(["publish", "--manifest-path"])
-            .arg(manifest))
+    Ok(())
+}
+
+pub(super) fn dev_published(number: u64) -> Result<bool> {
+    let version = format!("0.0.{number}");
+    let file =
+        Path::new("dist/dev/crate/target/package").join(format!("fastgentic-dev-{version}.crate"));
+    if number == 0 || !file.is_file() {
+        return Err("expected a verified development crate".into());
     }
+    matches_registry("fastgentic-dev", &version, &file)
 }
 
 // Public metadata only: no token is sent. crates.io requires an identifiable
 // client even when Cargo itself already has valid publishing credentials.
 fn registry_contains(version: &str, source_crate: &Path) -> Result<bool> {
+    matches_registry("fastgentic", version, source_crate)
+}
+
+fn matches_registry(package: &str, version: &str, source_crate: &Path) -> Result<bool> {
     let temp = tempfile::tempdir()?;
     let info = temp.path().join("registry.json");
     let status = String::from_utf8(capture(
@@ -436,7 +477,7 @@ fn registry_contains(version: &str, source_crate: &Path) -> Result<bool> {
             ])
             .arg(&info)
             .arg(format!(
-                "https://crates.io/api/v1/crates/fastgentic/{version}"
+                "https://crates.io/api/v1/crates/{package}/{version}"
             )),
     )?)?;
     match status.as_str() {
@@ -473,5 +514,95 @@ mod verification_tests {
         ] {
             assert!(verification_readme(Some(source), true).is_err());
         }
+    }
+}
+
+/// Only the trusted publisher calls this. Treat the downloaded binary as opaque data.
+pub(super) fn development(target: &str, number: u64, commit: &str, directory: &Path) -> Result<()> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    if !matches!(target, "aarch64-apple-darwin" | "x86_64-unknown-linux-gnu")
+        || number == 0
+        || !build_provenance::commit(commit)
+    {
+        return Err("invalid development build identity".into());
+    }
+    let public = std::env::var("DEV_PUBLIC_KEY")?;
+    let packet = STANDARD.decode(&public)?;
+    let stable = fs::read_to_string("scripts/binstall/release.pub")?;
+    if packet.len() != 42
+        || !packet.starts_with(b"Ed")
+        || packet[10..]
+            == STANDARD.decode(stable.lines().last().ok_or("missing stable key")?)?[10..]
+    {
+        return Err("require a dedicated development signing key".into());
+    }
+    let version = format!("0.0.{number}");
+    let name = format!("fastgentic-dev-{target}");
+    let path = directory.join(&name);
+    let meta = path.symlink_metadata()?;
+    if !meta.is_file()
+        || meta.len() == 0
+        || meta.len() > 2 << 30
+        || fs::read_dir(directory)?.count() != 1
+    {
+        return Err("expected exactly one native development binary".into());
+    }
+    let temp = tempfile::tempdir()?;
+    let key = temp.path().join("development.pub");
+    fs::write(
+        &key,
+        format!("untrusted comment: Fastgentic development\n{public}\n"),
+    )?;
+    signing::sign_verify_mode(
+        &path,
+        &directory.join(format!("{name}.sig")),
+        &signing::environment_key()?,
+        &key,
+        false,
+    )?;
+    let url = format!("https://github.com/{REPO}/releases/download/dev-v{version}/{name}");
+    let assets = BTreeMap::from([(
+        target,
+        json!({"url":url,"sha256":hash(&path)?,"size":meta.len()}),
+    )]);
+    let readme = format!(
+        "# Fastgentic development build {version}\n\nExperimental build for `{target}` from commit `{commit}`. Use only with disposable data. Full release qualification is pending.\n\nInstall with `cargo binstall --only-signed fastgentic-dev@{version}`.\n"
+    );
+    let output = directory.join("crate");
+    fs::create_dir(&output)?;
+    render_crate(
+        &version,
+        &output,
+        &public,
+        &assets,
+        Some(readme.as_bytes()),
+        true,
+    )
+}
+
+#[cfg(test)]
+mod dev_tests {
+    use super::*;
+    #[test]
+    fn dev_metadata_is_separate_from_stable() -> Result<()> {
+        for (dev, package, tag) in [
+            (true, "fastgentic-dev", "dev-v"),
+            (false, "fastgentic", "v"),
+        ] {
+            let dir = tempfile::tempdir()?;
+            render_crate(
+                "0.0.42",
+                dir.path(),
+                "fixture",
+                &BTreeMap::new(),
+                Some(b"test"),
+                dev,
+            )?;
+            let manifest = fs::read_to_string(dir.path().join("Cargo.toml"))?;
+            assert!(manifest.contains(&format!("name = \"{package}\"")));
+            assert!(manifest.contains(&format!("/download/{tag}{{ version }}/")));
+            assert!(!manifest.contains("@VERSION@"));
+        }
+        Ok(())
     }
 }

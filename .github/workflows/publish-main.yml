@@ -7,15 +7,15 @@ on:
         type: boolean
         default: false
       packaging_from_run:
-        description: Recheck only Linux packaging against a previous successful main production fixture; never publishes
+        description: Historical combined main runs only. Recheck Linux packaging without publication
         type: string
         default: ""
       publication_from_run:
-        description: Validate signing and Binstall only against a completed qualified main run; never publishes
+        description: Historical combined main runs only. Check Binstall without publication
         type: string
         default: ""
       website_only:
-        description: Development branches only; skip installer jobs during website or packaging qualification
+        description: Run only the aggregate catalogue gate. On main this signs and publishes after qualification
         type: boolean
         default: false
   push:
@@ -24,34 +24,6 @@ on:
     paths:
       - "Cargo.toml"
       - ".github/release-retry"
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
-    paths:
-      - ".github/workflows/publish-main.yml"
-      - ".github/release-retry"
-      - "scripts/distribution/**"
-      - "scripts/binstall/engine-pins.json"
-      - "spikes/p3/toolchain/catalogue-linux.json"
-      - "scripts/binstall/engine-source"
-      - "crates/host/**"
-      - "crates/compiler/**"
-      - "crates/contracts/**"
-      - "rust-toolchain.toml"
-      - "scripts/pr13/release.py"
-      - "scripts/pr13/record_template.py"
-      - "examples/house-buying/buyerfunding/**"
-      - "cli/**"
-      - "src/**"
-      - "crates/release-installer/**"
-      - "crates/ingress/**"
-      - "crates/kernel/src/filesystem*"
-      - "crates/kernel/src/filesystem/**"
-      - "crates/distribution/**"
-      - "deployment/**"
-      - "Cargo.*"
-concurrency:
-  group: native-release-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -62,8 +34,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      windows: ${{ steps.plan.outputs.windows }}
-      ingress: ${{ steps.plan.outputs.ingress }}
       version: ${{ steps.compute.outputs.version }}
       preview_ready: ${{ steps.compute.outputs.preview_ready }}
       released: ${{ steps.published.outputs.released || 'false' }}
@@ -72,17 +42,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Select supplemental PR checks from the merge diff
-        id: plan
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          rustc --edition=2024 --test scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan-tests"
-          "$RUNNER_TEMP/plan-tests"
-          rustc --edition=2024 scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan"
-          "$RUNNER_TEMP/plan" >> "$GITHUB_OUTPUT"
-          rustc --edition=2024 --test -D warnings scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-published-source-tests"
-          "$RUNNER_TEMP/check-published-source-tests"
       - id: compute
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
@@ -93,16 +52,9 @@ jobs:
           preview_ready=true
           if test -f prs/PR-20-add-GitHub-Two-Command-Demos.md; then preview_ready=false; fi
           echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
-      - name: Validate source and engine pins before merge
-        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-        run: |
-          cargo build --locked -p fastgentic-distribution
-          ./target/debug/fastgentic-distribution check-sources
-          ./target/debug/fastgentic-distribution engine-run
-          echo 'Full installer qualification runs on release pushes. Use workflow dispatch on a development branch for a pre-merge rehearsal.' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify an existing immutable release without rebuilding it
         id: published
-        if: ${{ github.event_name != 'pull_request' && !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
+        if: ${{ !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.compute.outputs.version }}
@@ -133,7 +85,7 @@ jobs:
           fi
   windows-grants:
     needs: version
-    if: (github.event_name != 'pull_request' || needs.version.outputs.windows == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     strategy:
       fail-fast: false
       matrix:
@@ -160,7 +112,7 @@ jobs:
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     needs: version
-    if: (github.event_name != 'pull_request' || needs.version.outputs.ingress == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -186,47 +138,15 @@ jobs:
   installer-catalogue:
     needs: version
     if: >-
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.version.outputs.released != 'true' &&
-      !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
-    runs-on: ubuntu-24.04
-    env:
-      P3_DEV_ROOT: ${{ github.workspace }}/target/catalogue-tools
-    timeout-minutes: 40
-    outputs:
-      digest: ${{ steps.catalogue.outputs.digest }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            target/catalogue-tools/*.tar.gz
-          key: catalogue-archives-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/catalogue-linux.json') }}
-      - name: Verify toolchain and build P3 catalogue once for all installers
-        id: catalogue
-        run: |
-          set -euo pipefail
-          cargo build --locked -p fastgentic-distribution
-          target/debug/fastgentic-distribution install-p3 "$P3_DEV_ROOT"
-          target/debug/fastgentic-distribution installer-catalogue | tee "$RUNNER_TEMP/catalogue.log"
-          digest=$(tail -1 "$RUNNER_TEMP/catalogue.log")
-          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          overwrite: ${{ github.run_attempt > 1 }}
-          name: installer-catalogue
-          path: target/installer-catalogue
-          retention-days: 7
-          if-no-files-found: error
+      needs.version.outputs.released != 'true' &&
+      !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+    uses: ./.github/workflows/installer-catalogue.yml
   # PRs validate source pins. Only trusted release pushes and explicit
   # rehearsals assemble installers, always using ingress from this same run.
   build:
     if: >-
-      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
-      !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+      needs.version.outputs.released != 'true' &&
+      !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     permissions:
       actions: read
       contents: read
@@ -383,7 +303,7 @@ jobs:
           retention-days: 7
   demo-build:
     needs: version
-    if: ${{ needs.version.outputs.released != 'true' && !inputs.packaging_from_run && !inputs.publication_from_run && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))) }}
+    if: github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites) && !inputs.packaging_from_run && !inputs.publication_from_run
     uses: ./.github/workflows/demo-build.yml
   demo-qualification:
     needs: demo-build
@@ -392,125 +312,28 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
   demo-receipts:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
+    if: github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]
-    runs-on: ubuntu-24.04
-    environment: release
-    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: prepared-website-packages
-          path: ${{ runner.temp }}/prepared
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: demo-receipt-*
-          path: target/demo-qualification-records
-          merge-multiple: true
-      - name: Restore public products and compile the signer without credentials
-        run: |
-          tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
-          cargo build --locked -p fastgentic-distribution
-          sudo apt-get update -qq && sudo apt-get install -y minisign
-      - name: Seal actual complete journeys while preserving reused proof timestamps
-        env:
-          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution sign-demo-receipts --target macos-aarch64 target/demo-packages target/demo-qualification-records
-      - name: Verify only public metadata and package bytes enter the reusable cache
-        run: ./target/debug/fastgentic-distribution inspect-demo-packages --target macos-aarch64 target/demo-packages
-      - name: Preserve signed runtime and qualification products before publishing
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: target/demo-packages
-          key: ${{ needs.demo-build.outputs.cache_key }}
-      - name: Archive the signed qualification bundle for this workflow run
-        run: tar -czf "$RUNNER_TEMP/qualified-demo-packages.tar.gz" -C target demo-packages demo-inputs.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          overwrite: ${{ github.run_attempt > 1 }}
-          name: qualified-website-packages
-          path: ${{ runner.temp }}/qualified-demo-packages.tar.gz
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/demo-seal.yml
+    with:
+      cache_key: ${{ needs.demo-build.outputs.cache_key }}
   demo-publications:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build.result == 'success'
-    needs: [build, demo-build, demo-qualification, demo-receipts]
-    runs-on: macos-15
-    environment: release
-    timeout-minutes: 100
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && inputs.website_only
+    needs: [demo-build, demo-qualification, demo-receipts]
     permissions:
       actions: read
       contents: write
       checks: read
       security-events: read
-    concurrency:
-      group: authenticated-demo-publications
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: qualified-website-packages
-          path: ${{ runner.temp }}/prepared
-      - name: Restore and verify the qualified packages from this run
-        run: |
-          mkdir -p target
-          tar -xzf "$RUNNER_TEMP/prepared/qualified-demo-packages.tar.gz" -C target
-          cargo build --locked -p fastgentic-distribution
-          ./target/debug/fastgentic-distribution input-fingerprints > "$RUNNER_TEMP/current-inputs.json"
-          cmp target/demo-inputs.json "$RUNNER_TEMP/current-inputs.json"
-          brew install minisign
-      - name: Prepare public acceptance browser and pinned model server
-        run: |
-          set -eu
-          npm ci --prefix sdk
-          npm exec --prefix sdk -- playwright install chromium
-          mkdir -p "$RUNNER_TEMP/demo-tools"
-          curl -fL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.21/ollama-darwin.tgz -o "$RUNNER_TEMP/ollama.tgz"
-          echo "f6eb3742fafa6ed9bfe337ddcb8047a4fc369bb75f4eb4097761624e19c012ac  $RUNNER_TEMP/ollama.tgz" | shasum -a 256 -c -
-          tar -xzf "$RUNNER_TEMP/ollama.tgz" -C "$RUNNER_TEMP/demo-tools"
-          ollama=$(find "$RUNNER_TEMP/demo-tools" -type f -name ollama | head -1)
-          test -n "$ollama"
-          echo "$(dirname "$ollama")" >> "$GITHUB_PATH"
-      - name: Wait for the complete Rust CodeQL configuration
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./target/debug/fastgentic-distribution wait-codeql
-      - name: Require the reviewed revision to still be main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-      - name: Sign and append only public immutable demo artifacts
-        env:
-          GH_TOKEN: ${{ github.token }}
-          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution publish-demos target/demo-packages
-      - name: Free only disposable build outputs before clean-cache qualification
-        run: |
-          test "$GITHUB_ACTIONS" = true
-          cp target/debug/fastgentic-distribution "$RUNNER_TEMP/fastgentic-distribution"
-          rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
-      - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
-        run: '"$RUNNER_TEMP/fastgentic-distribution" public-smoke target/demo-packages/travel/bin/fastgentic --disable-checkout'
-      - name: Verify main still matches the qualified snapshot
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+    uses: ./.github/workflows/demo-publish.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
   publication-validation:
     if: github.event_name == 'workflow_dispatch' && inputs.publication_from_run != '' && github.ref != 'refs/heads/main'
     needs: version
@@ -571,15 +394,17 @@ jobs:
         run: ./target/debug/fastgentic-distribution publish ${{ needs.version.outputs.version }} --prepare-only
   preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true' && needs.version.outputs.released != 'true'
-    needs: [version, windows-grants, build, demo-publications]
+    needs: [version, windows-grants, build]
     concurrency:
       group: cli-publication-${{ needs.version.outputs.version }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     environment: release
-    timeout-minutes: 15
+    timeout-minutes: 35
     permissions:
       contents: write
+      checks: read
+      security-events: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -592,6 +417,12 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
       - name: Compile the native signing command without release credentials
         run: cargo build --locked -p fastgentic-distribution
+      - name: Require successful CodeQL and the exact main head before preview signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./target/debug/fastgentic-distribution wait-codeql
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Sign and verify the six native preview assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
@@ -606,60 +437,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }} --preview
-  production-readiness:
-    if: github.event_name == 'push' && needs.build.result == 'success'
-    needs: build
-    permissions:
-      statuses: read
-    uses: ./.github/workflows/isolated-ready.yml
-    with:
-      role: production
-  production-fixture:
-    if: github.event_name == 'push' && needs.build.result == 'success'
-    needs: [build, production-readiness]
-    runs-on: ${{ format('fastgentic-release-{0}', github.run_id) }}
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: binary-aarch64-apple-darwin
-          path: dist/qualification
-      - name: Build and restart the release image against isolated TLS PostgreSQL
-        shell: bash
-        run: |
-          set -eu
-          : "${FASTGENTIC_QUALIFIED_ASSETS:?configure the qualified assets directory}"
-          : "${LIMA_HOME:?configure the isolated PostgreSQL qualification VM}"
-          for f in pr-10/durable-profile/infrastructure.wasm x86_64-unknown-linux-gnu/release/fastgentic-host x86_64-unknown-linux-musl/release/fastgentic-ingress; do
-            mkdir -p "target/$(dirname "$f")"
-            cp "$FASTGENTIC_QUALIFIED_ASSETS/$f" "target/$f"
-          done
-          export XDG_CACHE_HOME="$RUNNER_TEMP/fg-cache-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          chmod +x dist/qualification/fastgentic-aarch64-apple-darwin
-          dist/qualification/fastgentic-aarch64-apple-darwin doctor
-          export FASTGENTIC_PACKAGING_FIXTURE="$GITHUB_WORKSPACE/dist/cloud-project"
-          cli=$(find "$XDG_CACHE_HOME" -type f -path '*/bin/fastgentic')
-          test -x "$cli"
-          cargo build --locked -p fastgentic-distribution
-          ./target/debug/fastgentic-distribution qualify-production-image "$cli" --packaging-fixture "$FASTGENTIC_PACKAGING_FIXTURE"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          overwrite: ${{ github.run_attempt > 1 }}
-          name: signed-packaging-fixture
-          path: dist/cloud-project
-          if-no-files-found: error
-          retention-days: 1
   production-packaging:
-    # A repair branch can replay this stage against immutable prior artifacts.
-    # Stable publication still requires this main run's own production fixture.
-    if: always() && ((github.event_name == 'push' && needs.production-fixture.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.packaging_from_run != '' && github.ref != 'refs/heads/main'))
+    if: github.event_name == 'workflow_dispatch' && inputs.packaging_from_run != '' && github.ref != 'refs/heads/main'
     permissions:
       contents: read
       actions: read
-    needs: production-fixture
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -667,7 +449,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Admit only a passed main production fixture for a repair replay
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN: ${{ inputs.packaging_from_run }}
@@ -704,50 +485,8 @@ jobs:
           test -x "$cli"
           export FASTGENTIC_DISTRIBUTION="$GITHUB_WORKSPACE/target/debug/fastgentic-distribution"
           scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
-  publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true' && needs.version.outputs.released != 'true'
-    needs: [version, windows-grants, build, production-packaging, demo-publications]
-    concurrency:
-      group: cli-publication-${{ needs.version.outputs.version }}
-      cancel-in-progress: false
-    runs-on: ubuntu-24.04
-    environment: release
-    timeout-minutes: 25
-    permissions:
-      contents: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: binary-*
-          path: dist/main
-          merge-multiple: true
-      - run: sudo apt-get update -qq && sudo apt-get install -y minisign
-      - name: Compile the native signing command without release credentials
-        run: cargo build --locked -p fastgentic-distribution
-      - name: Sign and verify the qualified release assets
-        env:
-          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution sign dist/main ${{ needs.version.outputs.version }}
-      - name: Install the pinned cargo-binstall validator
-        run: |
-          curl -fsSL https://github.com/cargo-bins/cargo-binstall/releases/download/v1.29.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
-          echo "c8e8f2b51819b8b58603d38419898a610b9e571182a3344afe5e728004c62609  $RUNNER_TEMP/binstall.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$RUNNER_TEMP" cargo-binstall
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - id: auth
-        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
-      - name: Verify public assets and publish their Cargo manifest
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-          GH_TOKEN: ${{ github.token }}
-        run: cargo run --locked -p fastgentic-distribution -- publish ${{ needs.version.outputs.version }}
-
   retry-guide:
-    needs: [version, windows-grants, linux-ingress, build, demo-build, demo-qualification, demo-receipts, demo-publications, publication-validation, preview, production-fixture, production-packaging, publish]
+    needs: [version, windows-grants, linux-ingress, build, demo-build, demo-qualification, demo-receipts, demo-publications, publication-validation, preview, production-packaging]
     if: failure() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -763,10 +502,9 @@ jobs:
             echo '## Resume this run'
             echo "Commit \`$GITHUB_SHA\` · attempt $GITHUB_RUN_ATTEMPT"
             echo
-            echo 'For a transient failure, choose **Re-run failed jobs** or use the command for one job below. Dependent jobs also run.'
+            echo 'For a transient failure, select the affected job below. Dependent jobs also run.'
             echo 'Check external effects and publication state before retrying. A code fix needs a new commit. Isolated jobs need a fresh single-use runner.'
             echo
-            echo "\`gh run rerun $GITHUB_RUN_ID --failed --repo $GITHUB_REPOSITORY\`"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" |

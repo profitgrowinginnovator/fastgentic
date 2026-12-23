@@ -287,6 +287,7 @@ impl Context {
         let mut command = Command::new(self.binary.join("fastgentic"));
         command
             .env_clear()
+            .envs(crate::rig::settings())
             .env("HOME", &self.home)
             .env("PATH", &self.native_path)
             .env("TMPDIR", &self.home)
@@ -451,8 +452,14 @@ impl Context {
                     let services = lock["manifest"]["services"]
                         .as_array()
                         .ok_or("missing installed services")?;
-                    if ready(session, services, launched)? {
-                        for service in services {
+                    let route = crate::rig::Route::for_demo(demo)?;
+                    let services: Vec<_> = services
+                        .iter()
+                        .filter(|s| !route.as_ref().is_some_and(|r| s["id"] == r.server))
+                        .cloned()
+                        .collect();
+                    if ready(session, &services, launched)? {
+                        for service in &services {
                             let id = field(service, "id")?;
                             identity(id)?;
                             fs::copy(
@@ -481,6 +488,7 @@ impl Context {
         }
         source_build::execute(
             Command::new(&self.node)
+                .env_remove("FASTGENTIC_RIG_SECRET_PROJECT")
                 .arg(self.tooling.join("scripts/demos").join(driver))
                 .arg(session)
                 .current_dir(&self.tooling),
@@ -559,11 +567,12 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
         return Err("public acceptance requires a full immutable source commit".into());
     }
     let candidate = candidate.canonicalize()?;
-    let catalog = document(&root.join("scripts/demos/catalog.json"))?;
+    let aggregate = build_provenance::selected().is_none();
+    let catalog = build_provenance::catalog(&root)?;
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public catalog")?;
-    if catalog["schema_version"] != 1 || entries.len() != 8 {
+    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 7 } else { 1 } {
         return Err("unexpected public demo catalog".into());
     }
     let home = tempfile::Builder::new()
@@ -581,9 +590,10 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     fs::create_dir(&cwd)?;
     copy(candidate, binary.join("fastgentic"))?;
     let node = executable("node")?;
-    let ollama = executable("ollama")?;
     #[cfg(unix)]
-    std::os::unix::fs::symlink(ollama, binary.join("ollama"))?;
+    if build_provenance::demo_tools(&root)?.models {
+        std::os::unix::fs::symlink(executable("ollama")?, binary.join("ollama"))?;
+    }
     for package in ["playwright", "playwright-core"] {
         copy(
             root.join("sdk/node_modules").join(package),
@@ -675,11 +685,11 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 context.stop(other)?;
                 first_network = Some((entry, session.clone(), record.clone()));
             }
-            if demo == "house-buying-legacy" {
+            if aggregate && demo == "house-buying" {
                 house = Some((child, entry, session, record));
                 continue;
             }
-            if demo == "travel" {
+            if aggregate && demo == "travel" {
                 let (peer, peer_entry, peer_session, peer_record) = house
                     .take()
                     .ok_or("House Buying must be active before Travel")?;
@@ -692,10 +702,13 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 if restored != peer_record || retained != peer_session {
                     return Err("House Buying resume changed its original immutable pins".into());
                 }
+                if context.cli(&["doctor", "house-buying"])?["verified"] != true {
+                    return Err("resumed house session failed public verification".into());
+                }
                 context.stop(restarted)?;
                 println!(
                     "{}",
-                    json!({"demo":"house-buying-legacy","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
+                    json!({"demo":"house-buying","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
                 );
             }
             context.stop(child)?;
@@ -712,12 +725,15 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 json!({"demo":demo,"passed":true,"commit":record["commit"],"repeat_prepare":"verified-cache","original_pin_resume":true})
             );
         }
-        let (entry, session, record) = first_network.ok_or("missing retained Network session")?;
-        let (resumed, retained, after) = context.start(entry, Some(&session))?;
-        if after != record || retained != session {
-            return Err("preparing other demos changed the retained Network session".into());
+        if aggregate {
+            let (entry, session, record) =
+                first_network.ok_or("missing retained Network session")?;
+            let (resumed, retained, after) = context.start(entry, Some(&session))?;
+            if after != record || retained != session {
+                return Err("preparing other demos changed the retained Network session".into());
+            }
+            context.stop(resumed)?;
         }
-        context.stop(resumed)?;
         if context.children.iter().any(|child| !child.stopped) {
             return Err("public acceptance left an unstopped supervisor".into());
         }

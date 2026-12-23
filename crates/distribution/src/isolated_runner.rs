@@ -50,6 +50,12 @@ fn eligible(job: &Value) -> bool {
             })
         })
 }
+fn production_run(run: &Value) -> bool {
+    run["path"] == ".github/workflows/production.yml"
+        && run["event"] == "workflow_dispatch"
+        && run["repository"]["full_name"] == REPO
+}
+
 fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<Option<String>> {
     let label = run["id"]
         .as_u64()
@@ -65,8 +71,7 @@ fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<Option
         || run["head_sha"] != head
         || main["sha"] != head
         || run["head_branch"] != "main"
-        || run["event"] != "push"
-        || run["path"] != ".github/workflows/publish-main.yml"
+        || !production_run(run)
         || run["head_repository"]["full_name"] != REPO
         || candidates.next().is_some()
         || job["name"] != "production-fixture"
@@ -74,7 +79,7 @@ fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<Option
             && job["labels"] != json!(["self-hosted", "macOS", "ARM64", "fastgentic-release"]))
     {
         return Err(
-            "runner requires the unique queued production fixture on the exact current main push"
+            "runner requires the unique queued production fixture on the exact current main promotion"
                 .into(),
         );
     }
@@ -202,6 +207,39 @@ impl MacJob {
     }
 }
 
+fn isolated_example(run: &Value) -> bool {
+    run["event"] == "workflow_dispatch"
+        && run["head_branch"] == "main"
+        && run["path"] == ".github/workflows/example.yml"
+        && run["repository"]["full_name"] == REPO
+        && run["head_repository"]["full_name"] == REPO
+}
+const AGGREGATE_MODEL_JOB: &str = "demo-qualification / qualify (house-buying-assisted)";
+fn house_job(run: &Value, job: &Value) -> bool {
+    if !isolated_example(run) {
+        return job["name"] == AGGREGATE_MODEL_JOB;
+    }
+    let Some(name) = job["name"].as_str() else {
+        return false;
+    };
+    let Ok(catalog) =
+        serde_json::from_str::<Value>(include_str!("../../../scripts/demos/catalog.json"))
+    else {
+        return false;
+    };
+    job["run_id"] == run["id"]
+        && job["head_sha"] == run["head_sha"]
+        && job["run_attempt"] == run["run_attempt"]
+        && catalog["demos"].as_array().is_some_and(|entries| {
+            entries.iter().any(|entry| {
+                entry["qualification_min_memory_bytes"].as_u64() == Some(16 * 1024 * 1024 * 1024)
+                    && entry["id"]
+                        .as_str()
+                        .is_some_and(|id| name == format!("demo-qualification / qualify ({id})"))
+            })
+        })
+}
+
 fn admit_mac(
     role: MacJob,
     run: &Value,
@@ -218,6 +256,8 @@ fn admit_mac(
             && ["main", "release/v0.3.0-pipeline-recovery"].contains(&name));
     let workflow = if matches!(role, MacJob::Engines(_)) {
         ".github/workflows/qualify-engines.yml"
+    } else if matches!(role, MacJob::House) && isolated_example(run) {
+        ".github/workflows/example.yml"
     } else {
         ".github/workflows/publish-main.yml"
     };
@@ -232,7 +272,7 @@ fn admit_mac(
                 && matches!(run["status"].as_str(), Some("queued" | "in_progress")),
             "engines (macos-15, aarch64-apple-darwin)",
         ),
-        MacJob::House => (website, "demo-qualification / qualify (house-buying)"),
+        MacJob::House => (website, AGGREGATE_MODEL_JOB),
         MacJob::Installer(attempt) => (
             attempt > 0
                 && event == "push"
@@ -254,7 +294,11 @@ fn admit_mac(
         || run["path"] != workflow
         || run["head_repository"]["full_name"] != REPO
         || eligible.len() != 1
-        || eligible[0]["name"] != expected
+        || if matches!(role, MacJob::House) {
+            (isolated_example(run) && run["id"] != run_id) || !house_job(run, eligible[0])
+        } else {
+            eligible[0]["name"] != expected
+        }
         || matches!(role, MacJob::Installer(attempt) | MacJob::Engines(attempt) if eligible[0]["run_attempt"]!=attempt || eligible[0]["head_sha"] != head || eligible[0]["run_id"] != run_id)
     {
         return Err("isolated runner requires exactly one matching queued job on the current trusted branch/head with its run-specific label".into());
@@ -916,7 +960,7 @@ mod tests {
         let run_id = 921;
         let run = json!({"head_sha":head,"head_branch":"release/v0.3.0-pipeline-recovery","event":"workflow_dispatch","path":".github/workflows/publish-main.yml","head_repository":{"full_name":REPO}});
         let branch = json!({"sha":head});
-        let job = json!({"id":123,"name":"demo-qualification / qualify (house-buying)","status":"queued","labels":["fastgentic-house-921"]});
+        let job = json!({"id":123,"name":"demo-qualification / qualify (house-buying-assisted)","status":"queued","labels":["fastgentic-house-921"]});
         assert_eq!(
             admit_mac(
                 MacJob::House,
@@ -992,13 +1036,52 @@ mod tests {
             .is_err()
         );
         let mut wrong = job;
+        wrong["name"] = json!("demo-qualification / qualify (house-buying)");
+        assert!(
+            admit_mac(
+                MacJob::House,
+                &run,
+                &branch,
+                std::slice::from_ref(&wrong),
+                run_id,
+                &head
+            )
+            .is_err()
+        );
         wrong["name"] = json!("other-job");
         assert!(admit_mac(MacJob::House, &run, &branch, &[wrong], run_id, &head).is_err());
     }
     #[test]
+    fn isolated_example_admission_requires_a_declared_memory_bound_job() {
+        let head = "a".repeat(64);
+        let mut run = json!({"id":921,"event":"workflow_dispatch","head_branch":"main","path":".github/workflows/example.yml","repository":{"full_name":REPO},"head_repository":{"full_name":REPO},"head_sha":head,"run_attempt":2});
+        let mut job = json!({"run_id":921,"run_attempt":2,"head_sha":head,"id":7,"status":"queued","name":"demo-qualification / qualify (house-buying-assisted)","labels":["fastgentic-house-921"]});
+        let branch = json!({"sha":head});
+        let valid = |run: &Value, job: &Value| {
+            admit_mac(
+                MacJob::House,
+                run,
+                &branch,
+                std::slice::from_ref(job),
+                921,
+                &head,
+            )
+            .is_ok()
+        };
+        assert!(valid(&run, &job));
+        job["run_attempt"] = json!(1);
+        assert!(!valid(&run, &job));
+        job["run_attempt"] = json!(2);
+        job["name"] = json!("demo-qualification / qualify (review-desk)");
+        assert!(!valid(&run, &job));
+        run["event"] = json!("pull_request");
+        assert!(!valid(&run, &job));
+    }
+
+    #[test]
     fn runner_admission_requires_unique_exact_main_production_job() {
         let head = "a".repeat(64);
-        let run = json!({"id":921,"head_repository":{"full_name":REPO},"head_sha":head,"head_branch":"main","event":"push","path":".github/workflows/publish-main.yml"});
+        let run = json!({"id":921,"head_repository":{"full_name":REPO},"head_sha":head,"head_branch":"main","event":"workflow_dispatch","repository":{"full_name":REPO},"path":".github/workflows/production.yml"});
         let main = json!({"sha":head});
         let job = json!({"name":"production-fixture","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-release"]});
         let legacy = json!({"name":"quickstart","status":"queued","labels":["self-hosted","macOS","ARM64","fastgentic-p3"]});
@@ -1038,6 +1121,9 @@ mod tests {
             .is_err()
         );
         let mut other = run.clone();
+        other["event"] = json!("push");
+        other["path"] = json!(".github/workflows/publish-main.yml");
+        assert!(admit(&other, &main, std::slice::from_ref(&job), &head).is_err());
         other["event"] = json!("pull_request");
         assert!(admit(&other, &main, std::slice::from_ref(&job), &head).is_err());
         let mut labels = job.clone();

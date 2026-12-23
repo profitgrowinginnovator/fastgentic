@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { declaredModels } from "../../examples/models.mjs";
+
+const demos = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
+
+test("each delivery downloads exactly its declared pinned models", () => {
+  const selected = id => declaredModels([demos.find(row => row.id === id).manifest]);
+  assert.deepEqual(selected("travel"), ["all-minilm/22m"]);
+  assert.deepEqual(selected("house-buying-assisted"), ["gemma3/latest"]);
+  assert.deepEqual(selected("house-buying"), []);
+  assert.deepEqual(selected("review-desk"), []);
+  assert.deepEqual(declaredModels(demos.map(row => row.manifest)).sort(),
+    ["all-minilm/22m", "gemma3/latest"]);
+});
+
+test("missing declarations and unexpected model digests fail before network access", t => {
+  const dir = mkdtempSync(join(tmpdir(), "fg-model-inputs-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "demo.json");
+  writeFileSync(path, "{}");
+  assert.throws(() => declaredModels([path]), /Missing model declarations/);
+  writeFileSync(path, JSON.stringify({ models: [{ name: "gemma3:latest", sha256: "0".repeat(64) }] }));
+  assert.throws(() => declaredModels([path]), /Unknown model name or digest/);
+});
