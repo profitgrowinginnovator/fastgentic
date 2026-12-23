@@ -2,7 +2,7 @@ import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from
 import { revisionLabel, RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
-import { assignmentWait } from "./workspace-wait";
+import { assignmentWait, recordProgress, type Progress } from "./workspace-wait";
 import { AssignedInbox, type AssignmentDirectory } from "./workspace-assignments";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -190,7 +190,6 @@ function matchesTask(view: RowView, offer: TaskOffer) {
 }
 
 type TaskState = NonNullable<Awaited<ReturnType<FastgenticClient["executionState"]>>["snapshot"]>;
-type Progress = { revision: number; title: string; detail?: string; complete: boolean };
 
 function RowActions({ client, offer, getTask, dark, report, progress }: {
   report: (result: TaskState, view: RowView) => void;
@@ -232,7 +231,8 @@ function RowActions({ client, offer, getTask, dark, report, progress }: {
   </p>;
   if (!ready) return <p role="status">Checking available actions…</p>;
   const { task, view } = ready;
-  if (!view.actions.length) return <p role="status">{progress?.title ?? "No active actions. Open the record for details."}</p>;
+  if (!view.actions.length) return <p role="status">{progress && progress.revision === view.revision
+    ? progress.title : "No active actions. Open the record for details."}</p>;
   return <>
   {progress?.detail && progress.revision === view.revision && <section role="status" className="fg-task-stage">
     <strong>{progress.title}</strong><p>{progress.detail}</p>
@@ -462,13 +462,10 @@ function Session({
         : view.actions.map(a => offer.stages?.[a.id]).find(Boolean)
       : state.status === "runnable" && offer.waitingLabel
         ? { title: "Open actions to continue", detail: undefined } : undefined;
-    if (!complete && !stage) return;
-    const title = complete
-      ? readText(offer.replyOutput)?.(JSON.parse(state.output_json ?? "{}")) || "Complete"
-      : stage!.title;
-    setProgress(current => (current[key]?.revision ?? -1) >= state.revision ? current : {
-      ...current, [key]: { revision: state.revision, title, detail: stage?.detail, complete },
-    });
+    const next = complete
+      ? { title: readText(offer.replyOutput)?.(JSON.parse(state.output_json ?? "{}")) || "Complete", complete }
+      : stage && { ...stage, complete };
+    setProgress(current => recordProgress(current, key, state.revision, next));
   }
 
   // Details and inline controls share a single issuance. A deliberate retry

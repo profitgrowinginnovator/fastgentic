@@ -5,7 +5,16 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { assignmentWait } from "../embed/workspace-wait.ts";
+import { assignmentWait, recordProgress } from "../embed/workspace-wait.ts";
+test("An unknown effect replaces the earlier handoff and ignores delayed snapshots", () => {
+  const review = { title: "Pending review", complete: false };
+  const pending = recordProgress({}, "case", 4, review);
+  const uncertain = recordProgress(pending, "case", 5);
+  assert.equal(uncertain.case.title, "Check record status");
+  assert.equal(uncertain.case.revision, 5);
+  assert.equal(recordProgress(uncertain, "case", 4, review), uncertain);
+  assert.equal(recordProgress(uncertain, "case", 6, { title: "Booked", complete: true }).case.complete, true);
+});
 test("A delegated wait cannot conceal an uncertain effect, retry or failure", () => {
   const binding = { waitingSubscription: "review", waitingLabel: "Pending review" };
   const wait = { status: "waiting", subscription: "review", failure: null };
