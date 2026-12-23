@@ -8,7 +8,7 @@ const {chromium}=sdk("playwright");
 const session=resolve(process.argv[2]);
 const launch=JSON.parse(readFileSync(join(session,"launch.json")));
 const token=readFileSync(join(session,"credentials/website/operator"),"utf8");
-const browser=await chromium.launch({headless:true,executablePath:process.env.GITHUB_ACTIONS ? undefined : process.env.CHROMIUM_PATH});
+const browser=await chromium.launch({headless:true});
 try{
  const page=await browser.newPage();
  await page.goto(`http://127.0.0.1:${launch.ports.website}`);

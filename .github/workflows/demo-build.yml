@@ -115,10 +115,6 @@ jobs:
           fi
           npm ci --prefix sdk
           npm run build --prefix sdk
-          if ! jq -e '.demos[]|select(.id==env.FASTGENTIC_ONLY_DEMO and .builder.script=="scripts/demos/webchat.mjs")' scripts/demos/catalog.json >/dev/null; then
-            npm ci --prefix examples/federation
-            npm ci --prefix examples/travel/mcp
-          fi
       - name: Build fresh public artifacts and record explicit inputs
         if: steps.cached-build.outputs.valid != 'true'
         run: |

@@ -63,6 +63,8 @@ function render(value,key=""){
 const recipe={schema_version:1,validity_seconds:14400,keys,secrets,directories:directories.filter(n=>!/(?:^|\/)(?:registry|node_modules)(?:\/|$)/.test(n)),files:[],signatures:[],compositions:[],applications:[],inspections:[]};
 mkdirSync(join(output,"providers"));
 for(const name of ["local.wasm","sqlite.wasm"])copyFileSync(join(assets,"demo-providers",name),join(output,"providers",name));
+const lib=join(output,"libexec/fastgentic");mkdirSync(join(lib,"tools/wac/bin"),{recursive:true});mkdirSync(join(lib,"tools/wasm-tools-1.264.0-aarch64-macos"));
+for(const name of ["fastgentic-host","fastgentic-compiler","local.wac","tools/wac/bin/wac","tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools"])copyFileSync(join(release(),name),join(lib,name));
 for(const [digest,composition]of compositions){const source=`templates/compose-${recipe.compositions.length}.json`;writeFileSync(join(output,source),JSON.stringify(render(composition.definition)));recipe.compositions.push({id:digest,outputs:composition.outputs,definition:source,local:"providers/local.wasm",sqlite:"providers/sqlite.wasm"});}
 // Only application definitions with session-bound endpoints/keys need rebuilding.
 // Select an original registry by its independently verified dependency digests.

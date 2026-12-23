@@ -14,7 +14,7 @@ mkdirSync(out, {mode:0o700});
 const profileDir=join(out,"network");mkdirSync(profileDir);
 const compiler=join(release(),"fastgentic-compiler");
 const built=join(assets,"demo-network-onboarding");
-execFileSync(compiler,["build",join(root,"examples/onboarding/application.json"),join(assets,"pr-07/registry"),built],{timeout:180000,stdio:"inherit",env:{...process.env,P3_DEV_ROOT:join(release(),"tools")}});
+execFileSync(compiler,["build",join(root,"examples/onboarding/application.json"),join(assets,"pr-07/registry"),built],{timeout:180000,stdio:"inherit"});
 const profile=JSON.parse(readFileSync(join(root,"examples/embedded-react/release/profile.json")));
 const sources=new Map([
  ["1ba1dd76c8ba85c3fc7fe90e2abea485183a2209f6ed9ca46d0fc35dd1d0ebd3",join(assets,"pr-12/dispatch/application.wasm")],
@@ -38,6 +38,9 @@ copyFileSync(join(root,"examples/network/read_node.sql"),join(profileDir,"seed/s
 const sdk=createRequire(new URL("../../sdk/package.json",import.meta.url));
 await sdk("esbuild").build({entryPoints:[join(root,"examples/embedded-react/app.jsx")],outfile:join(profileDir,"app.js"),bundle:true,minify:true,format:"esm",nodePaths:[dirname(dirname(sdk.resolve("react/package.json")))],define:{"process.env.NODE_ENV":'"production"'}});
 copyFileSync(join(root,"examples/embedded-react/index.html"),join(profileDir,"index.html"));
+mkdirSync(join(out,"bin"));copyFileSync(resolve(cli),join(out,"bin/fastgentic"));
+mkdirSync(join(out,"libexec/fastgentic"),{recursive:true});
+copyFileSync(join(release(),"fastgentic-host"),join(out,"libexec/fastgentic/fastgentic-host"));
 mkdirSync(join(out,"services"));
 writeFileSync(join(out,"services/network.json"),JSON.stringify({kind:"sdk-http",profile:"network",web:"network",libexec:"libexec/fastgentic"}));
 copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));
