@@ -63,29 +63,43 @@ export function checkWorkspace(id, read = readJSON) {
   );
   if (scenario.records) {
     const { namespace, entity } = scenario.records;
-    const plans = profile.record_migrations.filter(
-      (m) => m.namespace === namespace,
-    );
-    assert.equal(plans.length, 1, "Missing or duplicate observed namespace");
-    const [migration] = plans;
-    assert.deepEqual(migration.operation, { op: "migrate", dry_run: false });
-    assert.ok(Object.hasOwn(migration.history.at(-1).entities, entity));
+    const plans = new Map();
+    for (const migration of profile.record_migrations) {
+      assert.ok(
+        !plans.has(migration.namespace),
+        "Duplicate migration namespace",
+      );
+      assert.deepEqual(migration.operation, { op: "migrate", dry_run: false });
+      plans.set(migration.namespace, migration.history);
+    }
+    assert.ok(plans.has(namespace), "Missing observed namespace");
+    assert.ok(Object.hasOwn(plans.get(namespace).at(-1).entities, entity));
     const writes = [...apps.values()].flatMap((app) =>
       Object.values(app.capabilities).filter(
         (cap) =>
           cap.kind === "fastgentic.sor@1" &&
-          cap.config.namespace === namespace &&
           cap.config.operation.op === "transaction",
       ),
     );
-    assert.ok(writes.length, "No record writes for observed namespace");
     for (const { config } of writes) {
+      assert.ok(
+        plans.has(config.namespace),
+        "Record write has no startup migration",
+      );
       assert.deepEqual(
         config.history,
-        migration.history,
+        plans.get(config.namespace),
         "Record schema differs from startup migration",
       );
     }
+    assert.ok(
+      writes.some(
+        ({ config }) =>
+          config.namespace === namespace &&
+          config.operation.changes.some((change) => change.entity === entity),
+      ),
+      "No record writes for observed entity",
+    );
   }
   const tasks = workspace.detail.tasks;
   const delegatedLabels = [];

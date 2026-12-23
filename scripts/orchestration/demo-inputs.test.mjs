@@ -39,7 +39,12 @@ test("travel preflight rejects missing decisions, extra privileges and missing m
     "examples/travel/bindings.json": ({ profile }) => {
       profile.record_migrations[0].namespace = "unrelated";
     },
-  }), /Missing or duplicate observed namespace/);
+  }), /Missing observed namespace/);
+  assert.throws(() => check({
+    "examples/travel/decisions.json": ({ capabilities }) => {
+      capabilities.open_record.config.namespace = "unrelated";
+    },
+  }), /Record write has no startup migration/);
 });
 
 test("each delivery downloads exactly its declared pinned models", () => {
