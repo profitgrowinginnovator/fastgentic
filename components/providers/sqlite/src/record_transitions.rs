@@ -1,0 +1,442 @@
+//! Provider qualification only. Exercise the exact JSON plans using the production transaction adapter.
+use super::*;
+
+fn apply(
+    db: &mut Connection,
+    plan: &Value,
+    args: Value,
+    tenant: &str,
+    actor: &str,
+    permitted: &Value,
+) -> Result<Value, Error> {
+    let request: Request =
+        serde_json::from_value(json!({"records":plan,"arguments":args})).unwrap();
+    let approved: fastgentic_records::catalog::Plan =
+        serde_json::from_value(permitted.clone()).unwrap();
+    let scopes = ["fs:sql".into(), approved.grant()?];
+    let mut tx = db
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .unwrap();
+    let result = request.execute(&mut Local(&mut tx), tenant, actor, &scopes)?;
+    tx.commit().unwrap();
+    Ok(result)
+}
+fn run(db: &mut Connection, plan: &Value, args: Value) -> Result<Value, Error> {
+    apply(db, plan, args, "tenant", "owner", plan)
+}
+fn migrate(db: &mut Connection, plan: &Value) {
+    let mut schema = plan.clone();
+    schema["operation"] = json!({"op":"migrate","dry_run":false});
+    apply(db, &schema, json!({}), "tenant", "admin", &schema).unwrap();
+}
+fn events(db: &Connection, namespace: &str) -> i64 {
+    assert!(namespace.bytes().all(|b| b.is_ascii_lowercase()));
+    db.query_row(
+        &format!(
+            "SELECT count(*) FROM fg{}{}_outbox",
+            namespace.len(),
+            namespace
+        ),
+        [],
+        |r| r.get(0),
+    )
+    .unwrap()
+}
+fn insert(db: &mut Connection, plan: &Value, args: Value) {
+    let mut initial = plan.clone();
+    let change = initial["operation"]["changes"][0].as_object_mut().unwrap();
+    change.remove("when");
+    change.remove("revision");
+    change.remove("finalize");
+    run(db, &initial, args).unwrap();
+}
+#[test]
+fn guarded_transitions_bind_grants_owner_revision_and_receipt() {
+    let travel: Value =
+        serde_json::from_str(include_str!("../../../../examples/travel/records.json")).unwrap();
+    let network: Value =
+        serde_json::from_str(include_str!("../../../../examples/network/incidents.json")).unwrap();
+    for (plan, initial, target) in [
+        (
+            travel,
+            json!({"original_flight":"FG101","preference":"rail","choice":"train-1840","status":"approved","train":true,"flight":false,"reference":""}),
+            json!({"status":"booked","reference":"DEMO-case"}),
+        ),
+        (
+            network,
+            json!({"node":"leeds","engineer":"alex","link":"edge-a","status":"approved","utilisation":28,"demand":34,"capacity":80}),
+            json!({"status":"rerouted","link":"edge-b"}),
+        ),
+    ] {
+        let namespace = plan["namespace"].as_str().unwrap();
+        let mut db = Connection::open_in_memory().unwrap();
+        migrate(&mut db, &plan);
+        let mut args = initial;
+        args["request_id"] = json!("open");
+        args["case_id"] = json!("case");
+        insert(&mut db, &plan, args.clone());
+        args["revision"] = json!(1);
+        args["request_id"] = json!("commit");
+        assert_eq!(run(&mut db, &plan, args.clone()), Err(Error::Conflict));
+        for (key, val) in target.as_object().unwrap() {
+            args[key] = val.clone()
+        }
+        for (tenant, actor) in [("tenant", "other"), ("other", "owner")] {
+            assert_eq!(
+                apply(&mut db, &plan, args.clone(), tenant, actor, &plan),
+                Err(Error::Conflict)
+            );
+        }
+        let mut forged = plan.clone();
+        forged["operation"]["changes"][0]["when"] = json!("true");
+        assert_eq!(
+            apply(&mut db, &forged, args.clone(), "tenant", "owner", &plan),
+            Err(Error::Denied)
+        );
+        let mut invalid = plan.clone();
+        invalid["operation"]["changes"][0]["when"] = json!("before_unknown == 0");
+        assert_eq!(run(&mut db, &invalid, args.clone()), Err(Error::Invalid));
+        // The first write and the outbox receipt must roll back when a second change fails.
+        let mut batch = plan.clone();
+        batch["operation"]["changes"]
+            .as_array_mut()
+            .unwrap()
+            .push(plan["operation"]["changes"][0].clone());
+        assert_eq!(run(&mut db, &batch, args.clone()), Err(Error::Conflict));
+        assert_eq!(events(&db, namespace), 1);
+        assert_eq!(
+            run(&mut db, &plan, args.clone()).unwrap(),
+            json!({"committed":true})
+        );
+        assert!(run(&mut db, &plan, args.clone()).is_ok());
+        let mut conflict = args.clone();
+        conflict["revision"] = json!(2);
+        assert_eq!(run(&mut db, &plan, conflict), Err(Error::Conflict));
+        args["request_id"] = json!("stale");
+        assert_eq!(run(&mut db, &plan, args), Err(Error::Conflict));
+        assert_eq!(events(&db, namespace), 2);
+    }
+}
+
+fn verify_record_calls(app: &Value, steps: &Value) {
+    for step in steps.as_array().unwrap() {
+        for branch in ["yes", "no", "body"] {
+            if let Some(children) = step.get(branch) {
+                verify_record_calls(app, children);
+            }
+        }
+        if step["op"] != "call" {
+            continue;
+        }
+        let target = step["target"].as_str().unwrap();
+        let cap = &app["capabilities"][target];
+        if cap["kind"] != "fastgentic.sor@1" {
+            continue;
+        }
+        let plan: fastgentic_records::catalog::Plan =
+            serde_json::from_value(cap["config"].clone()).unwrap();
+        let contract = plan.contract().unwrap();
+        // A flow variable and a stored field may have different names.
+        // The call must bind the plan's actual argument names.
+        let actual: std::collections::BTreeSet<_> =
+            step["input"].as_object().unwrap().keys().collect();
+        assert_eq!(actual, contract.inputs.keys().collect(), "{target}");
+    }
+}
+
+#[test]
+fn webchat_migrations_are_operator_only_and_changes_are_private() {
+    for (definition, deployment, session) in [
+        (
+            include_str!("../../../../examples/network/decisions.json"),
+            include_str!("../../../../examples/network/bindings.json"),
+            include_str!("../../../../examples/network/webchat.json"),
+        ),
+        (
+            include_str!("../../../../examples/travel/decisions.json"),
+            include_str!("../../../../examples/travel/bindings.json"),
+            include_str!("../../../../examples/travel/webchat.json"),
+        ),
+    ] {
+        let app: Value = serde_json::from_str(definition).unwrap();
+        let binding: Value = serde_json::from_str(deployment).unwrap();
+        let session: Value = serde_json::from_str(session).unwrap();
+        let profile = &binding["profile"];
+        let identities = &binding["deployment"]["identities"];
+        let operator = profile["actor"].as_str().unwrap();
+        let migration = &profile["record_migrations"][0];
+        let grant = |plan: &Value| {
+            serde_json::from_value::<fastgentic_records::catalog::Plan>(plan.clone())
+                .unwrap()
+                .grant()
+                .unwrap()
+        };
+        let migration_scope = json!(grant(migration));
+        assert!(
+            identities[operator]["scopes"]
+                .as_array()
+                .unwrap()
+                .contains(&migration_scope)
+        );
+        let mut changes = 0;
+        for (name, cap) in app["capabilities"].as_object().unwrap() {
+            if cap["kind"] == "fastgentic.flow@1" {
+                verify_record_calls(&app, &cap["config"]["steps"]);
+            }
+            if cap["kind"] != "fastgentic.sor@1" {
+                continue;
+            }
+            changes += 1;
+            let plan = &cap["config"];
+            assert_eq!(plan["history"], migration["history"]);
+            assert_eq!(plan["namespace"], migration["namespace"]);
+            assert_eq!(plan["operation"]["op"], "transaction");
+            assert!(
+                plan["operation"]["changes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|c| c["when"].is_string())
+            );
+            assert!(
+                cap["permissions"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!(grant(plan)))
+            );
+            assert!(
+                profile["public"]
+                    .as_object()
+                    .unwrap()
+                    .values()
+                    .all(|route| route[0] != *name && route[0] != "sql")
+            );
+        }
+        assert!(changes > 0);
+        for person in session["participants"].as_array().unwrap() {
+            let identity = &identities[person.as_str().unwrap()];
+            assert_ne!(identity["actor"], identities[operator]["actor"]);
+            assert!(
+                !identity["scopes"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&migration_scope)
+            );
+        }
+    }
+}
+
+// Legacy SQL is used solely as a historical reference client. No live
+// deployment, production DB or implicit default tenant is consulted.
+macro_rules! fixture {
+    ($file:literal) => {
+        include_str!(concat!("../../../../examples/", $file))
+    };
+}
+
+#[test]
+fn device_projection_matches_the_existing_lookup() {
+    let old = Connection::open_in_memory().unwrap();
+    old.execute_batch(fixture!("embedded-react/release/seed.sql"))
+        .unwrap();
+    let previous=old.query_row(fixture!("network/read_node.sql"),["edge-a"],|r|Ok(json!({
+        "node":r.get::<_,String>(0)?,"link":r.get::<_,String>(1)?,"engineer":r.get::<_,String>(2)?
+    }))).unwrap();
+    let get: Value = serde_json::from_str(fixture!("network/records.json")).unwrap();
+    let mut create = get.clone();
+    create["operation"] = json!({"op":"transaction","changes":[{
+       "entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}
+    }]});
+    let mut target = Connection::open_in_memory().unwrap();
+    migrate(&mut target, &get);
+    let mut import = previous.clone();
+    import["request_id"] = json!("baseline-node");
+    run(&mut target, &create, import.clone()).unwrap();
+    run(&mut target, &create, import).unwrap();
+    let key = json!({"id":"edge-a"});
+    assert_eq!(run(&mut target, &get, key.clone()).unwrap(), previous);
+    assert_eq!(events(&target, "devices"), 1);
+    assert_eq!(
+        apply(&mut target, &get, key, "other", "owner", &get),
+        Err(Error::Conflict)
+    );
+}
+
+#[test]
+fn historical_passengers_export_replay_and_rollback() {
+    use rusqlite::{OpenFlags, params};
+    for centre in [false, true] {
+        let old = Connection::open_in_memory().unwrap();
+        // Reproduce the historical variant selected in examples/travel/runtime.mjs.
+        let schema = fixture!("travel/schema.sql");
+        old.execute_batch(&schema.replace("FG101", if centre { "FG216" } else { "FG101" }))
+            .unwrap();
+        old.execute_batch(fixture!("travel/approval/migration.sql"))
+            .unwrap();
+        if centre {
+            old.execute_batch(fixture!("travel/centre/schema.sql"))
+                .unwrap();
+        }
+        let (flight, open, choose, decide, confirm, book) = if centre {
+            (
+                "FG216",
+                fixture!("travel/centre/statements/open_case.sql"),
+                fixture!("travel/centre/statements/choose_option.sql"),
+                fixture!("travel/centre/statements/record_decision.sql"),
+                fixture!("travel/centre/statements/confirm_decision.sql"),
+                fixture!("travel/centre/statements/save_booking.sql"),
+            )
+        } else {
+            (
+                "FG101",
+                fixture!("travel/statements/open_case.sql"),
+                fixture!("travel/statements/choose_option.sql"),
+                fixture!("travel/approval/statements/record_decision.sql"),
+                fixture!("travel/approval/statements/confirm_decision.sql"),
+                fixture!("travel/approval/statements/save_booking.sql"),
+            )
+        };
+        let id = "case";
+        assert_eq!(old.execute(open, [id, flight, "rail"]).unwrap(), 1);
+        let found = |statement: &str, values: &[&str]| {
+            old.query_row(statement, rusqlite::params_from_iter(values), |r| {
+                r.get::<_, String>(0)
+            })
+            .unwrap()
+        };
+        assert_eq!(
+            found(
+                fixture!("travel/statements/confirm_open.sql"),
+                &[id, flight, "rail"]
+            ),
+            id
+        );
+        let research = [
+            id,
+            r#"[{"option":"train-1840"}]"#,
+            "{}",
+            "train-1840",
+            "under policy",
+        ];
+        old.execute(
+            fixture!("travel/approval/statements/save_research.sql"),
+            research,
+        )
+        .unwrap();
+        assert_eq!(
+            found(
+                fixture!("travel/approval/statements/confirm_research.sql"),
+                &research
+            ),
+            id
+        );
+        assert_eq!(old.execute(choose, ["train-1840", id]).unwrap(), 1);
+        assert_eq!(
+            found(
+                fixture!("travel/statements/confirm_choice.sql"),
+                &[id, "train-1840"]
+            ),
+            id
+        );
+        assert_eq!(old.execute(book, [id, "booked", "DEMO-case"]).unwrap(), 0);
+        assert_eq!(
+            old.execute(decide, ["within_policy", id, "train-1840"])
+                .unwrap(),
+            1
+        );
+        assert_eq!(found(confirm, &[id, "train-1840", "within_policy"]), id);
+        assert_eq!(old.execute(book, [id, "booked", "DEMO-case"]).unwrap(), 1);
+        assert_eq!(
+            found(
+                fixture!("travel/approval/statements/confirm_booking.sql"),
+                &[id, "booked", "DEMO-case"]
+            ),
+            id
+        );
+        assert_eq!(
+            found(fixture!("travel/statements/read_case.sql"), &[id]),
+            id
+        );
+
+        let backup =
+            std::env::temp_dir().join(format!("fg-history-{}-{centre}", std::process::id()));
+        std::fs::create_dir(&backup).unwrap();
+        let file = backup.join("snapshot.sqlite");
+        old.execute("VACUUM INTO ?1", params![file.to_str().unwrap()])
+            .unwrap();
+        let frozen = Connection::open_with_flags(&file, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let export = |db: &Connection| {
+            db.query_row(
+                fixture!("travel/approval/statements/view_itinerary.sql"),
+                [id],
+                |r| {
+                    let cols = [
+                        "case_id",
+                        "original_flight",
+                        "preference",
+                        "choice",
+                        "status",
+                        "offers",
+                        "policy",
+                        "recommendation",
+                        "explanation",
+                        "reference",
+                        "history",
+                    ];
+                    let mut row = json!({});
+                    for (n, col) in cols.iter().enumerate() {
+                        row[*col] = json!(r.get::<_, String>(n)?);
+                    }
+                    Ok(row)
+                },
+            )
+            .unwrap()
+        };
+        let snapshot = export(&frozen);
+        let log: Vec<String> = serde_json::from_str(snapshot["history"].as_str().unwrap()).unwrap();
+        assert_eq!(log.len(), 5);
+        assert_eq!(snapshot["reference"], "DEMO-case");
+        assert_eq!(snapshot["original_flight"], flight);
+
+        // Ownership is supplied by an operator-reviewed mapping. A row absent
+        // from this mapping must never receive an inferred default owner.
+        let mapping = std::collections::BTreeMap::from([("case", ("tenant", "passenger"))]);
+        assert!(!mapping.contains_key("unknown"));
+        let (tenant, actor) = mapping.get(snapshot["case_id"].as_str().unwrap()).unwrap();
+        let plan: Value = serde_json::from_str(fixture!("travel/history-import.json")).unwrap();
+        let mut target = Connection::open_in_memory().unwrap();
+        migrate(&mut target, &plan);
+        let mut args = snapshot.clone();
+        args["request_id"] = json!("import-1");
+        for _ in 0..2 {
+            apply(&mut target, &plan, args.clone(), tenant, actor, &plan).unwrap();
+        }
+        assert_eq!(events(&target, "archive"), 1);
+        let mut get = plan.clone();
+        let mut projection = plan["operation"]["changes"][0]["values"].clone();
+        projection["case_id"] = json!("id");
+        get["operation"] = json!({"op":"get","entity":"itinerary","projection":projection});
+        let key = json!({"id":id});
+        assert_eq!(
+            apply(&mut target, &get, key.clone(), tenant, actor, &get).unwrap(),
+            snapshot
+        );
+        assert_eq!(
+            apply(&mut target, &get, key, tenant, "other", &get),
+            Err(Error::Conflict)
+        );
+        args["reference"] = json!("wrong");
+        assert_eq!(
+            apply(&mut target, &plan, args, tenant, actor, &plan),
+            Err(Error::Conflict)
+        );
+        assert_eq!(events(&target, "archive"), 1);
+        // Rollback reads the untouched source, including the original sequence.
+        drop(target);
+        assert_eq!(export(&old), snapshot);
+        assert_eq!(export(&frozen), snapshot);
+        drop(frozen);
+        std::fs::remove_file(file).unwrap();
+        std::fs::remove_dir(backup).unwrap();
+    }
+}

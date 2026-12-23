@@ -103,6 +103,10 @@ if (ports.receiver) {
 } else if (scenario) {
   // Independent test expectations, never loaded by the webchat or gateway.
   assert.deepEqual(people, scenario.participants);
+  const axe = createRequire(new URL("../../sdk/package.json", import.meta.url))(
+    "axe-core",
+  );
+  const violations = [];
   const { chromium } = createRequire(
     new URL("../../sdk/package.json", import.meta.url),
   )("playwright");
@@ -112,6 +116,7 @@ if (ports.receiver) {
   try {
     const context = await browser.newContext();
     context.setDefaultTimeout(60000);
+    await context.addInitScript({ content: axe.source });
     for (const [path, person] of people.entries()) {
       const page = await context.newPage();
       const button = (name) => page.getByRole("button", { name, exact: true });
@@ -160,8 +165,27 @@ if (ports.receiver) {
               path: join(session, [state, device, theme].join("-") + ".png"),
               animations: "disabled",
             });
+            const failures = await page.evaluate(async () => {
+              const { violations } = await window.axe.run(document, {
+                runOnly: {
+                  type: "tag",
+                  values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+                },
+              });
+              return violations.map(({ id, nodes }) => [
+                id,
+                nodes.map((n) => n.target),
+              ]);
+            });
+            if (failures.length)
+              violations.push({ state, device, theme, failures });
           }
         }
+        console.log(
+          "Captured and scanned",
+          state,
+          "in four viewports and themes",
+        );
         await button("Switch to light mode").click();
         await page.setViewportSize({ width: 1440, height: 960 });
       };
@@ -202,7 +226,58 @@ if (ports.receiver) {
         .first()
         .waitFor();
       await page.close();
+      console.log("Verified decisions and reconnect for participant", path + 1);
     }
+    // Independent read-only observer. The signed flow alone chooses and writes outcomes.
+    if (scenario.records) {
+      const { DatabaseSync } = await import("node:sqlite");
+      const { namespace, entity, rows } = scenario.records;
+      for (const name of [namespace, entity])
+        assert.match(name, /^[a-z][a-z0-9_]{0,19}$/);
+      const prefix = "fg" + namespace.length + namespace;
+      const db = new DatabaseSync(
+        join(session, "workspace/project/records/business.sqlite"),
+        {
+          readOnly: true,
+        },
+      );
+      try {
+        const actual = db
+          .prepare(
+            `SELECT tenant, principal, c_status, c_revision, c_finalized
+           FROM ${prefix}_e_${entity} ORDER BY principal`,
+          )
+          .all();
+        assert.deepEqual(
+          actual.map((r) => [
+            r.tenant,
+            r.principal,
+            r.c_status,
+            r.c_revision,
+            r.c_finalized,
+          ]),
+          rows,
+        );
+        const receipts = db
+          .prepare(
+            `SELECT tenant, principal, COUNT(*) AS count FROM ${prefix}_outbox
+           GROUP BY tenant, principal ORDER BY principal`,
+          )
+          .all();
+        assert.deepEqual(
+          receipts.map((r) => [r.tenant, r.principal, r.count]),
+          rows.map(([tenant, actor, , revision]) => [tenant, actor, revision]),
+        );
+        console.log(
+          "Verified record revisions and transaction receipts for",
+          rows.length,
+          "participants",
+        );
+      } finally {
+        db.close();
+      }
+    }
+    assert.deepEqual(violations, []);
     console.log(
       "Verified isolated paths and restored decisions",
       people.length * scenario.tasks.length,

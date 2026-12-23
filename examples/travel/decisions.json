@@ -10,7 +10,20 @@
   "capabilities": {
     "journey": {
       "kind": "fastgentic.flow@1",
-      "permissions": [],
+      "permissions": [
+        "fs:sql",
+        "invoke:book",
+        "invoke:hold_rail",
+        "invoke:open_record",
+        "invoke:release_seat",
+        "invoke:request_air",
+        "invoke:sql",
+        "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
+        "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
+        "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
+        "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
+        "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
+      ],
       "config": {
         "fields": {
           "case_id": "text",
@@ -23,7 +36,17 @@
           "requires_manager": "boolean",
           "option": "text",
           "booked": "boolean",
-          "itinerary": "text"
+          "itinerary": "text",
+          "original_flight": "text",
+          "preference": "text",
+          "status": "text",
+          "reference": "text",
+          "train": "boolean",
+          "flight": "boolean",
+          "request_id": "text",
+          "revision": "integer",
+          "saved": "boolean",
+          "selection": "text"
         },
         "inputs": [
           "case_id",
@@ -69,6 +92,63 @@
                 "kind": "cel",
                 "source": "\"\""
               }
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "original_flight": {
+                "kind": "cel",
+                "source": "\"FG101\""
+              },
+              "preference": {
+                "kind": "cel",
+                "source": "\"rail\""
+              },
+              "selection": {
+                "kind": "cel",
+                "source": "\"\""
+              },
+              "reference": {
+                "kind": "cel",
+                "source": "\"\""
+              },
+              "train": {
+                "kind": "cel",
+                "source": "true"
+              },
+              "flight": {
+                "kind": "cel",
+                "source": "true"
+              },
+              "status": {
+                "kind": "cel",
+                "source": "\"awaiting_choice\""
+              },
+              "request_id": {
+                "kind": "cel",
+                "source": "\"travel-open_record\""
+              }
+            }
+          },
+          {
+            "op": "call",
+            "target": "open_record",
+            "contract": "travel.open_record@1",
+            "input": {
+              "original_flight": "original_flight",
+              "preference": "preference",
+              "choice": "selection",
+              "status": "status",
+              "reference": "reference",
+              "train": "train",
+              "flight": "flight",
+              "case_id": "case_id",
+              "request_id": "request_id"
+            },
+            "output": {
+              "committed": "saved"
             }
           },
           {
@@ -131,6 +211,46 @@
                 "op": "set",
                 "into": "advance",
                 "value": true
+              },
+              {
+                "op": "set",
+                "into": "selection",
+                "value": "train-1840"
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": "approved"
+              },
+              {
+                "op": "set",
+                "into": "request_id",
+                "value": "travel-hold_rail"
+              },
+              {
+                "op": "set",
+                "into": "revision",
+                "value": 1
+              },
+              {
+                "op": "call",
+                "target": "hold_rail",
+                "contract": "travel.hold_rail@1",
+                "input": {
+                  "original_flight": "original_flight",
+                  "preference": "preference",
+                  "choice": "selection",
+                  "status": "status",
+                  "reference": "reference",
+                  "train": "train",
+                  "flight": "flight",
+                  "case_id": "case_id",
+                  "request_id": "request_id",
+                  "revision": "revision"
+                },
+                "output": {
+                  "committed": "saved"
+                }
               }
             ],
             "no": [
@@ -154,6 +274,46 @@
                 "op": "set",
                 "into": "advance",
                 "value": false
+              },
+              {
+                "op": "set",
+                "into": "selection",
+                "value": "flight-1930"
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": "awaiting_manager"
+              },
+              {
+                "op": "set",
+                "into": "request_id",
+                "value": "travel-request_air"
+              },
+              {
+                "op": "set",
+                "into": "revision",
+                "value": 1
+              },
+              {
+                "op": "call",
+                "target": "request_air",
+                "contract": "travel.request_air@1",
+                "input": {
+                  "original_flight": "original_flight",
+                  "preference": "preference",
+                  "choice": "selection",
+                  "status": "status",
+                  "reference": "reference",
+                  "train": "train",
+                  "flight": "flight",
+                  "case_id": "case_id",
+                  "request_id": "request_id",
+                  "revision": "revision"
+                },
+                "output": {
+                  "committed": "saved"
+                }
               }
             ]
           },
@@ -215,6 +375,46 @@
                     "op": "set",
                     "into": "result",
                     "value": "18:40 Waverley → 21:05 King’s Cross · C14 · £145"
+                  },
+                  {
+                    "op": "set",
+                    "into": "reference",
+                    "value": "DEMO-FG101"
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": "booked"
+                  },
+                  {
+                    "op": "set",
+                    "into": "request_id",
+                    "value": "travel-book"
+                  },
+                  {
+                    "op": "set",
+                    "into": "revision",
+                    "value": 2
+                  },
+                  {
+                    "op": "call",
+                    "target": "book",
+                    "contract": "travel.book@1",
+                    "input": {
+                      "original_flight": "original_flight",
+                      "preference": "preference",
+                      "choice": "selection",
+                      "status": "status",
+                      "reference": "reference",
+                      "train": "train",
+                      "flight": "flight",
+                      "case_id": "case_id",
+                      "request_id": "request_id",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "committed": "saved"
+                    }
                   }
                 ],
                 "no": [
@@ -227,6 +427,41 @@
                     "op": "set",
                     "into": "advance",
                     "value": false
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": "released"
+                  },
+                  {
+                    "op": "set",
+                    "into": "request_id",
+                    "value": "travel-release_seat"
+                  },
+                  {
+                    "op": "set",
+                    "into": "revision",
+                    "value": 2
+                  },
+                  {
+                    "op": "call",
+                    "target": "release_seat",
+                    "contract": "travel.release_seat@1",
+                    "input": {
+                      "original_flight": "original_flight",
+                      "preference": "preference",
+                      "choice": "selection",
+                      "status": "status",
+                      "reference": "reference",
+                      "train": "train",
+                      "flight": "flight",
+                      "case_id": "case_id",
+                      "request_id": "request_id",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "committed": "saved"
+                    }
                   }
                 ]
               }
@@ -504,6 +739,275 @@
           "event_id": "event_id"
         }
       }
+    },
+    "open_record": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": false,
+              "id": "case_id",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "after_status == \"awaiting_choice\" && after_choice == \"\" && after_original_flight == \"FG101\""
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e"
+      ]
+    },
+    "hold_rail": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": false,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "before_status == \"awaiting_choice\" && before_train && after_choice == \"train-1840\" && after_status == \"approved\""
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b"
+      ]
+    },
+    "request_air": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": false,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "before_status == \"awaiting_choice\" && before_flight && after_choice == \"flight-1930\" && after_status == \"awaiting_manager\""
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700"
+      ]
+    },
+    "book": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": true,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "before_status == \"approved\" && after_choice == before_choice && after_original_flight == before_original_flight && after_preference == before_preference && after_status == \"booked\" && after_train == before_train && after_flight == before_flight"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
+      ]
+    },
+    "release_seat": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": true,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "before_status == \"approved\" && before_choice == \"train-1840\" && after_status == \"released\""
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933"
+      ]
     }
   },
   "ui": {

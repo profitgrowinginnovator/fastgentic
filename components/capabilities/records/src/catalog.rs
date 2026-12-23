@@ -85,6 +85,9 @@ pub struct Change {
     entity: String,
     id: String,
     revision: Option<String>,
+    // Omit absent guards from the signed representation of pre-existing plans.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    when: Option<String>,
     #[serde(default)]
     values: Mapping,
     #[serde(default)]
@@ -128,6 +131,26 @@ fn rule(source: &str) -> rules::Bindings {
         },
     )]
     .into()
+}
+impl Change {
+    fn predicate<'a>(
+        &self,
+        entity: &Entity,
+        bindings: &'a rules::Bindings,
+    ) -> Result<rules::Plan<'a>> {
+        let mut fields = Fields::from([("record_id".into(), Ty::Text)]);
+        for (name, ty) in &entity.fields {
+            if self.revision.is_some() {
+                fields.insert(format!("before_{name}"), *ty);
+            }
+            if !self.delete {
+                fields.insert(format!("after_{name}"), *ty);
+            }
+        }
+        let known = fields.keys().cloned().collect();
+        fields.insert("valid".into(), Ty::Boolean);
+        rules::prepare(1, bindings, &fields, &known).map_err(|_| Invalid)
+    }
 }
 impl Entity {
     fn ty(&self, col: &str) -> Result<Ty> {
@@ -274,6 +297,9 @@ impl Plan {
                 field(&mut inputs, "request_id", Ty::Text)?;
                 for c in changes {
                     let e = entities.get(&c.entity).ok_or(Invalid)?;
+                    if let Some(source) = &c.when {
+                        c.predicate(e, &rule(source))?;
+                    }
                     field(&mut inputs, &c.id, Ty::Text)?;
                     if let Some(r) = &c.revision {
                         field(&mut inputs, r, Ty::Integer)?
@@ -582,6 +608,44 @@ impl Request {
                         format!("{condition} AND c_id=$3 AND c_revision=$4 AND c_finalized=0");
                     if let Some(rev) = &c.revision {
                         params.push(a[rev].clone())
+                    }
+                    if let Some(source) = &c.when {
+                        let entity = &schema.entities[&c.entity];
+                        let mut vars = Vars::from([("record_id".into(), a[&c.id].clone())]);
+                        if c.revision.is_some() {
+                            // The mutation below repeats this tenant, owner, revision and
+                            // finalization predicate. A concurrent change fails the write.
+                            let cols = entity
+                                .fields
+                                .keys()
+                                .map(|k| column(k))
+                                .collect::<Vec<_>>()
+                                .join(",");
+                            let rows = db.query(
+                                &format!("SELECT {cols} FROM {table} WHERE {guard}"),
+                                &params,
+                            )?;
+                            let [row] = rows.as_slice() else {
+                                return Err(Conflict);
+                            };
+                            if row.len() != entity.fields.len() {
+                                return Err(Incompatible);
+                            }
+                            for ((field, ty), value) in entity.fields.iter().zip(row) {
+                                vars.insert(format!("before_{field}"), decode(value, *ty)?);
+                            }
+                        }
+                        for (field, argument) in &c.values {
+                            vars.insert(format!("after_{field}"), a[argument].clone());
+                        }
+                        let bindings = rule(source);
+                        let outcome = c
+                            .predicate(entity, &bindings)?
+                            .evaluate(&vars, &mut 1)
+                            .map_err(|_| Invalid)?;
+                        if outcome.get("valid") != Some(&Value::Bool(true)) {
+                            return Err(Conflict);
+                        }
                     }
                     if c.revision.is_none() {
                         db.query(

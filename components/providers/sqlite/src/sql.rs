@@ -248,6 +248,10 @@ pub fn execute(ctx: &Context, input: &[u8]) -> Result<Vec<u8>, ErrorCode> {
 }
 
 #[cfg(test)]
+#[path = "record_transitions.rs"]
+mod record_transitions;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

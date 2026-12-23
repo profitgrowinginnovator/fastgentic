@@ -1,5 +1,14 @@
 {
   "network": {
+    "records": {
+      "namespace": "incidents",
+      "entity": "incident",
+      "rows": [
+        ["local", "alex_morgan", "escalated", 2, 1],
+        ["local", "mina_lee", "recovered", 4, 1],
+        ["local", "omar_diaz", "rolled_back", 4, 1]
+      ]
+    },
     "participants": ["alex_morgan", "mina_lee", "omar_diaz"],
     "tasks": [
       {
@@ -71,6 +80,15 @@
     "confirm": ["Reroute to edge-b", "Verify recovery", "Pause transfer"]
   },
   "travel": {
+    "records": {
+      "namespace": "journeys",
+      "entity": "disruption",
+      "rows": [
+        ["local", "alex_morgan", "awaiting_manager", 2, 0],
+        ["local", "mina_lee", "booked", 3, 1],
+        ["local", "omar_diaz", "released", 3, 1]
+      ]
+    },
     "participants": ["alex_morgan", "mina_lee", "omar_diaz"],
     "tasks": [
       {

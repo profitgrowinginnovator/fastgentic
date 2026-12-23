@@ -15,6 +15,23 @@ const tracked = new Set(
   execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" }).split("\0"),
 );
 const known = new Map(inventory.changed.map((c) => [c.path, c]));
+// Preserve the earlier reviewed snapshot. Later packaging changes must
+// reference its exact digest and still belong to the original ledger.
+const packaging = JSON.parse(read("docs/evidence/pc16/packaging.json"));
+const historical = new Map(
+  ledger.map((row) => {
+    const [path, prior, , kind] = row.split("\t");
+    return [path, { path, prior, kind, hash: prior }];
+  }),
+);
+for (const { path, base, hash, reason } of packaging) {
+  const previous = known.get(path) ?? historical.get(path);
+  assert.ok(
+    previous && reason && previous.hash === base && hash !== base,
+    path,
+  );
+  known.set(path, { ...previous, hash });
+}
 const seen = new Set();
 let changes = 0;
 for (const row of ledger) {
@@ -34,7 +51,7 @@ for (const row of ledger) {
   );
 }
 assert.equal(seen.size, inventory.base);
-assert.equal(changes, inventory.changed.length);
+assert.equal(changes, known.size);
 const sql = [...tracked].filter(
   (p) => p.startsWith("examples/") && p.endsWith(".sql"),
 );
@@ -63,6 +80,18 @@ function group(path) {
   return "PC-15";
 }
 for (const path of sql) buckets.get(group(path)).push(path);
+const dispositions = read("docs/evidence/pc16/legacy.tsv")
+  .trimEnd()
+  .split("\n")
+  .slice(1);
+assert.deepEqual(
+  dispositions.map((row) => row.split("\t")[0]).sort(),
+  buckets.get("PC-16").slice().sort(),
+);
+for (const row of dispositions) {
+  const [, callers, replacement, disposition, owner] = row.split("\t");
+  assert.ok(callers && replacement && disposition && owner === "PC-16", row);
+}
 const additional = new Set(inventory.additionalCandidates);
 assert.equal(additional.size, inventory.additionalCandidates.length);
 for (const file of additional) {

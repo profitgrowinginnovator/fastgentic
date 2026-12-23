@@ -1,0 +1,46 @@
+{
+  "namespace": "archive",
+  "history": [
+    {
+      "version": 1,
+      "entities": {
+        "itinerary": {
+          "fields": {
+            "original_flight": "text",
+            "preference": "text",
+            "choice": "text",
+            "status": "text",
+            "offers": "text",
+            "policy": "text",
+            "recommendation": "text",
+            "explanation": "text",
+            "reference": "text",
+            "history": "text"
+          }
+        }
+      }
+    }
+  ],
+  "operation": {
+    "op": "transaction",
+    "changes": [
+      {
+        "entity": "itinerary",
+        "id": "case_id",
+        "values": {
+          "original_flight": "original_flight",
+          "preference": "preference",
+          "choice": "choice",
+          "status": "status",
+          "offers": "offers",
+          "policy": "policy",
+          "recommendation": "recommendation",
+          "explanation": "explanation",
+          "reference": "reference",
+          "history": "history"
+        },
+        "finalize": true
+      }
+    ]
+  }
+}

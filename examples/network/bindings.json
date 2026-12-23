@@ -4,7 +4,11 @@
       "operator": {
         "actor": "operator",
         "tenant": "local",
-        "scopes": []
+        "scopes": [
+          "fs:sql",
+          "invoke:sql",
+          "sql:plan:cbd3e36c30b01e1bb2d7320e909cc6d587d6f647d51330e71aad573a1726566b"
+        ]
       },
       "alex_morgan": {
         "actor": "alex_morgan",
@@ -24,7 +28,21 @@
           "deliver:decide_power",
           "deliver:next_power_0",
           "deliver:decide_flap",
-          "deliver:next_flap_0"
+          "deliver:next_flap_0",
+          "fs:sql",
+          "invoke:apply_route",
+          "invoke:approve_route",
+          "invoke:open_record",
+          "invoke:page_lead",
+          "invoke:sql",
+          "invoke:undo_route",
+          "invoke:verify_route",
+          "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712",
+          "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0",
+          "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99",
+          "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721",
+          "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4",
+          "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
         ]
       },
       "store": {
@@ -54,7 +72,21 @@
           "deliver:decide_power",
           "deliver:next_power_0",
           "deliver:decide_flap",
-          "deliver:next_flap_0"
+          "deliver:next_flap_0",
+          "fs:sql",
+          "invoke:apply_route",
+          "invoke:approve_route",
+          "invoke:open_record",
+          "invoke:page_lead",
+          "invoke:sql",
+          "invoke:undo_route",
+          "invoke:verify_route",
+          "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712",
+          "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0",
+          "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99",
+          "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721",
+          "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4",
+          "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
         ]
       },
       "omar_diaz": {
@@ -75,7 +107,21 @@
           "deliver:decide_power",
           "deliver:next_power_0",
           "deliver:decide_flap",
-          "deliver:next_flap_0"
+          "deliver:next_flap_0",
+          "fs:sql",
+          "invoke:apply_route",
+          "invoke:approve_route",
+          "invoke:open_record",
+          "invoke:page_lead",
+          "invoke:sql",
+          "invoke:undo_route",
+          "invoke:verify_route",
+          "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712",
+          "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0",
+          "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99",
+          "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721",
+          "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4",
+          "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
         ]
       }
     },
@@ -116,6 +162,43 @@
       "flap": {
         "component": "{{session}}/project/network.wasm",
         "release": "{{session}}/project/flap.signed.json"
+      },
+      "sql": {
+        "component": "{{session}}/project/history.wasm",
+        "release": "{{session}}/project/records.release.json",
+        "infrastructure": true,
+        "files": [
+          {
+            "scope": "fs:sql",
+            "path": "{{session}}/project/records",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      },
+      "open_record": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/open_record.signed.json"
+      },
+      "approve_route": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/approve_route.signed.json"
+      },
+      "apply_route": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/apply_route.signed.json"
+      },
+      "page_lead": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/page_lead.signed.json"
+      },
+      "verify_route": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/verify_route.signed.json"
+      },
+      "undo_route": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/undo_route.signed.json"
       }
     },
     "trust_roots": {
@@ -227,7 +310,38 @@
         "flap",
         "network.flap@1"
       ]
-    }
+    },
+    "record_migrations": [
+      {
+        "namespace": "incidents",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "incident": {
+                "fields": {
+                  "node": "text",
+                  "link": "text",
+                  "engineer": "text",
+                  "status": "text",
+                  "utilisation": "integer",
+                  "demand": "integer",
+                  "capacity": "integer"
+                },
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "migrate",
+          "dry_run": false
+        }
+      }
+    ]
   },
   "permissions": [
     "execution-store.manage",

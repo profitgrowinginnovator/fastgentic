@@ -4,7 +4,11 @@
       "operator": {
         "actor": "operator",
         "tenant": "local",
-        "scopes": []
+        "scopes": [
+          "fs:sql",
+          "invoke:sql",
+          "sql:plan:dfc60e5ec9e6dfc397f26471b670c3a23ece088477838a68b5a8508bdb9c7340"
+        ]
       },
       "alex_morgan": {
         "actor": "alex_morgan",
@@ -21,7 +25,19 @@
           "deliver:decide_updates",
           "deliver:next_updates_0",
           "deliver:decide_access",
-          "deliver:next_access_0"
+          "deliver:next_access_0",
+          "fs:sql",
+          "invoke:book",
+          "invoke:hold_rail",
+          "invoke:open_record",
+          "invoke:release_seat",
+          "invoke:request_air",
+          "invoke:sql",
+          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
+          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
+          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
+          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
+          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
         ]
       },
       "store": {
@@ -48,7 +64,19 @@
           "deliver:decide_updates",
           "deliver:next_updates_0",
           "deliver:decide_access",
-          "deliver:next_access_0"
+          "deliver:next_access_0",
+          "fs:sql",
+          "invoke:book",
+          "invoke:hold_rail",
+          "invoke:open_record",
+          "invoke:release_seat",
+          "invoke:request_air",
+          "invoke:sql",
+          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
+          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
+          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
+          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
+          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
         ]
       },
       "omar_diaz": {
@@ -66,7 +94,19 @@
           "deliver:decide_updates",
           "deliver:next_updates_0",
           "deliver:decide_access",
-          "deliver:next_access_0"
+          "deliver:next_access_0",
+          "fs:sql",
+          "invoke:book",
+          "invoke:hold_rail",
+          "invoke:open_record",
+          "invoke:release_seat",
+          "invoke:request_air",
+          "invoke:sql",
+          "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
+          "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
+          "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
+          "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
+          "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
         ]
       }
     },
@@ -103,6 +143,39 @@
       "access": {
         "component": "{{session}}/project/travel.wasm",
         "release": "{{session}}/project/access.signed.json"
+      },
+      "sql": {
+        "component": "{{session}}/project/history.wasm",
+        "release": "{{session}}/project/records.release.json",
+        "infrastructure": true,
+        "files": [
+          {
+            "scope": "fs:sql",
+            "path": "{{session}}/project/records",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      },
+      "open_record": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/open_record.signed.json"
+      },
+      "hold_rail": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/hold_rail.signed.json"
+      },
+      "request_air": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/request_air.signed.json"
+      },
+      "book": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/book.signed.json"
+      },
+      "release_seat": {
+        "component": "{{session}}/project/travel.wasm",
+        "release": "{{session}}/project/release_seat.signed.json"
       }
     },
     "trust_roots": {
@@ -209,7 +282,38 @@
         "access",
         "travel.access@1"
       ]
-    }
+    },
+    "record_migrations": [
+      {
+        "namespace": "journeys",
+        "history": [
+          {
+            "version": 1,
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "original_flight": "text",
+                  "preference": "text",
+                  "choice": "text",
+                  "status": "text",
+                  "reference": "text",
+                  "train": "boolean",
+                  "flight": "boolean"
+                },
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))",
+                "indexes": [
+                  "status"
+                ]
+              }
+            }
+          }
+        ],
+        "operation": {
+          "op": "migrate",
+          "dry_run": false
+        }
+      }
+    ]
   },
   "permissions": [
     "execution-store.manage",

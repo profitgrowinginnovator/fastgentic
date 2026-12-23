@@ -101,7 +101,9 @@ fastgentic demo run house-buying
 
 ### House buying with AI-assisted review
 
-Try the same five roles with two local analysts. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first. Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
+Try the same five roles with two document analysts. During interactive preparation, press Enter to use [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) locally or choose **h** for an OpenAI-compatible endpoint. Enter the HTTPS URL, model and optional API key when prompted. Fastgentic keeps the key in its local secret store. Use synthetic documents you are allowed to send to that provider.
+
+Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json

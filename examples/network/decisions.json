@@ -11,7 +11,22 @@
   "capabilities": {
     "optical": {
       "kind": "fastgentic.flow@1",
-      "permissions": [],
+      "permissions": [
+        "fs:sql",
+        "invoke:apply_route",
+        "invoke:approve_route",
+        "invoke:open_record",
+        "invoke:page_lead",
+        "invoke:sql",
+        "invoke:undo_route",
+        "invoke:verify_route",
+        "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712",
+        "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0",
+        "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99",
+        "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721",
+        "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4",
+        "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
+      ],
       "config": {
         "fields": {
           "case_id": "text",
@@ -26,7 +41,15 @@
           "demand": "integer",
           "safe_limit": "integer",
           "backup_loss": "integer",
-          "eligible": "boolean"
+          "eligible": "boolean",
+          "node": "text",
+          "link": "text",
+          "engineer": "text",
+          "status": "text",
+          "capacity": "integer",
+          "request_id": "text",
+          "revision": "integer",
+          "saved": "boolean"
         },
         "inputs": [
           "case_id",
@@ -107,6 +130,55 @@
             }
           },
           {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "node": {
+                "kind": "cel",
+                "source": "\"leeds\""
+              },
+              "link": {
+                "kind": "cel",
+                "source": "\"edge-a\""
+              },
+              "engineer": {
+                "kind": "cel",
+                "source": "\"alex\""
+              },
+              "capacity": {
+                "kind": "cel",
+                "source": "80"
+              },
+              "status": {
+                "kind": "cel",
+                "source": "\"alert\""
+              },
+              "request_id": {
+                "kind": "cel",
+                "source": "\"network-open_record\""
+              }
+            }
+          },
+          {
+            "op": "call",
+            "target": "open_record",
+            "contract": "network.open_record@1",
+            "input": {
+              "node": "node",
+              "link": "link",
+              "engineer": "engineer",
+              "status": "status",
+              "utilisation": "utilisation",
+              "demand": "demand",
+              "capacity": "capacity",
+              "case_id": "case_id",
+              "request_id": "request_id"
+            },
+            "output": {
+              "committed": "saved"
+            }
+          },
+          {
             "op": "human_choice",
             "assignee": "$actor",
             "subscription": "decide_optical",
@@ -142,6 +214,81 @@
                 "op": "set",
                 "into": "advance",
                 "value": true
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": "approved"
+              },
+              {
+                "op": "set",
+                "into": "request_id",
+                "value": "network-approve_route"
+              },
+              {
+                "op": "set",
+                "into": "revision",
+                "value": 1
+              },
+              {
+                "op": "call",
+                "target": "approve_route",
+                "contract": "network.approve_route@1",
+                "input": {
+                  "node": "node",
+                  "link": "link",
+                  "engineer": "engineer",
+                  "status": "status",
+                  "utilisation": "utilisation",
+                  "demand": "demand",
+                  "capacity": "capacity",
+                  "case_id": "case_id",
+                  "request_id": "request_id",
+                  "revision": "revision"
+                },
+                "output": {
+                  "committed": "saved"
+                }
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": "rerouted"
+              },
+              {
+                "op": "set",
+                "into": "link",
+                "value": "edge-b"
+              },
+              {
+                "op": "set",
+                "into": "request_id",
+                "value": "network-apply_route"
+              },
+              {
+                "op": "set",
+                "into": "revision",
+                "value": 2
+              },
+              {
+                "op": "call",
+                "target": "apply_route",
+                "contract": "network.apply_route@1",
+                "input": {
+                  "node": "node",
+                  "link": "link",
+                  "engineer": "engineer",
+                  "status": "status",
+                  "utilisation": "utilisation",
+                  "demand": "demand",
+                  "capacity": "capacity",
+                  "case_id": "case_id",
+                  "request_id": "request_id",
+                  "revision": "revision"
+                },
+                "output": {
+                  "committed": "saved"
+                }
               }
             ],
             "no": [
@@ -154,6 +301,41 @@
                 "op": "set",
                 "into": "advance",
                 "value": false
+              },
+              {
+                "op": "set",
+                "into": "status",
+                "value": "escalated"
+              },
+              {
+                "op": "set",
+                "into": "request_id",
+                "value": "network-page_lead"
+              },
+              {
+                "op": "set",
+                "into": "revision",
+                "value": 1
+              },
+              {
+                "op": "call",
+                "target": "page_lead",
+                "contract": "network.page_lead@1",
+                "input": {
+                  "node": "node",
+                  "link": "link",
+                  "engineer": "engineer",
+                  "status": "status",
+                  "utilisation": "utilisation",
+                  "demand": "demand",
+                  "capacity": "capacity",
+                  "case_id": "case_id",
+                  "request_id": "request_id",
+                  "revision": "revision"
+                },
+                "output": {
+                  "committed": "saved"
+                }
               }
             ]
           },
@@ -183,6 +365,41 @@
                     "op": "set",
                     "into": "result",
                     "value": "Recovered · 184 sessions verified on edge-b"
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": "recovered"
+                  },
+                  {
+                    "op": "set",
+                    "into": "request_id",
+                    "value": "network-verify_route"
+                  },
+                  {
+                    "op": "set",
+                    "into": "revision",
+                    "value": 3
+                  },
+                  {
+                    "op": "call",
+                    "target": "verify_route",
+                    "contract": "network.verify_route@1",
+                    "input": {
+                      "node": "node",
+                      "link": "link",
+                      "engineer": "engineer",
+                      "status": "status",
+                      "utilisation": "utilisation",
+                      "demand": "demand",
+                      "capacity": "capacity",
+                      "case_id": "case_id",
+                      "request_id": "request_id",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "committed": "saved"
+                    }
                   }
                 ],
                 "no": [
@@ -195,6 +412,46 @@
                     "op": "set",
                     "into": "advance",
                     "value": false
+                  },
+                  {
+                    "op": "set",
+                    "into": "link",
+                    "value": "edge-a"
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": "rolled_back"
+                  },
+                  {
+                    "op": "set",
+                    "into": "request_id",
+                    "value": "network-undo_route"
+                  },
+                  {
+                    "op": "set",
+                    "into": "revision",
+                    "value": 3
+                  },
+                  {
+                    "op": "call",
+                    "target": "undo_route",
+                    "contract": "network.undo_route@1",
+                    "input": {
+                      "node": "node",
+                      "link": "link",
+                      "engineer": "engineer",
+                      "status": "status",
+                      "utilisation": "utilisation",
+                      "demand": "demand",
+                      "capacity": "capacity",
+                      "case_id": "case_id",
+                      "request_id": "request_id",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "committed": "saved"
+                    }
                   }
                 ]
               }
@@ -682,6 +939,329 @@
           "priority": "priority"
         }
       }
+    },
+    "open_record": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "incident": {
+                "fields": {
+                  "capacity": "integer",
+                  "demand": "integer",
+                  "engineer": "text",
+                  "link": "text",
+                  "node": "text",
+                  "status": "text",
+                  "utilisation": "integer"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "changes": [
+            {
+              "entity": "incident",
+              "finalize": false,
+              "id": "case_id",
+              "values": {
+                "capacity": "capacity",
+                "demand": "demand",
+                "engineer": "engineer",
+                "link": "link",
+                "node": "node",
+                "status": "status",
+                "utilisation": "utilisation"
+              },
+              "when": "after_status == \"alert\" && after_link == \"edge-a\""
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:286ce27c3cf1bd28810a3a6a36a4c1ecdb45c71dcd77734ecc9f1f92ad896712"
+      ]
+    },
+    "approve_route": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "incident": {
+                "fields": {
+                  "capacity": "integer",
+                  "demand": "integer",
+                  "engineer": "text",
+                  "link": "text",
+                  "node": "text",
+                  "status": "text",
+                  "utilisation": "integer"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "changes": [
+            {
+              "entity": "incident",
+              "finalize": false,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "capacity": "capacity",
+                "demand": "demand",
+                "engineer": "engineer",
+                "link": "link",
+                "node": "node",
+                "status": "status",
+                "utilisation": "utilisation"
+              },
+              "when": "before_status == \"alert\" && after_status == \"approved\" && before_utilisation + before_demand <= before_capacity"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:c51d2caa311334e831197dd40464dac124a2ca75e31fb9d734c5a3ef97411db4"
+      ]
+    },
+    "apply_route": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "incident": {
+                "fields": {
+                  "capacity": "integer",
+                  "demand": "integer",
+                  "engineer": "text",
+                  "link": "text",
+                  "node": "text",
+                  "status": "text",
+                  "utilisation": "integer"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "changes": [
+            {
+              "entity": "incident",
+              "finalize": false,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "capacity": "capacity",
+                "demand": "demand",
+                "engineer": "engineer",
+                "link": "link",
+                "node": "node",
+                "status": "status",
+                "utilisation": "utilisation"
+              },
+              "when": "before_status == \"approved\" && after_status == \"rerouted\" && before_utilisation + before_demand <= before_capacity && before_node == after_node && after_link == \"edge-b\" && after_engineer == before_engineer"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:f5177106e8c27ffd2e7614baddf8afe2aa741baf8abd1baf4918c131b7f2e46e"
+      ]
+    },
+    "page_lead": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "incident": {
+                "fields": {
+                  "capacity": "integer",
+                  "demand": "integer",
+                  "engineer": "text",
+                  "link": "text",
+                  "node": "text",
+                  "status": "text",
+                  "utilisation": "integer"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "changes": [
+            {
+              "entity": "incident",
+              "finalize": true,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "capacity": "capacity",
+                "demand": "demand",
+                "engineer": "engineer",
+                "link": "link",
+                "node": "node",
+                "status": "status",
+                "utilisation": "utilisation"
+              },
+              "when": "before_status == \"alert\" && after_status == \"escalated\" && before_link == after_link"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:78589750b845949d63de6547e3d4bab57519ca3e7932d478957a6722f5cb0e99"
+      ]
+    },
+    "verify_route": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "incident": {
+                "fields": {
+                  "capacity": "integer",
+                  "demand": "integer",
+                  "engineer": "text",
+                  "link": "text",
+                  "node": "text",
+                  "status": "text",
+                  "utilisation": "integer"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "changes": [
+            {
+              "entity": "incident",
+              "finalize": true,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "capacity": "capacity",
+                "demand": "demand",
+                "engineer": "engineer",
+                "link": "link",
+                "node": "node",
+                "status": "status",
+                "utilisation": "utilisation"
+              },
+              "when": "before_status == \"rerouted\" && after_status == \"recovered\" && before_link == after_link"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:7412c103a686e7a20effff7a12425c92c116478cda9b137aed463d48a03551c0"
+      ]
+    },
+    "undo_route": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "incident": {
+                "fields": {
+                  "capacity": "integer",
+                  "demand": "integer",
+                  "engineer": "text",
+                  "link": "text",
+                  "node": "text",
+                  "status": "text",
+                  "utilisation": "integer"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "utilisation >= 0 && demand >= 0 && capacity > 0 && capacity <= 100 && utilisation <= 100 && demand <= 100"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "incidents",
+        "operation": {
+          "changes": [
+            {
+              "entity": "incident",
+              "finalize": true,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "capacity": "capacity",
+                "demand": "demand",
+                "engineer": "engineer",
+                "link": "link",
+                "node": "node",
+                "status": "status",
+                "utilisation": "utilisation"
+              },
+              "when": "before_status == \"rerouted\" && after_status == \"rolled_back\" && after_link == \"edge-a\""
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:b1c56549ca3ef25d00df390c2b29df6074d087305704a664c16ee3426d85a721"
+      ]
     }
   },
   "ui": {

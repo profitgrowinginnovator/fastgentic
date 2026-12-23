@@ -149,6 +149,73 @@ impl Db {
     }
 }
 #[tokio::test]
+#[ignore = "requires the WASI P3 webchat providers"]
+async fn guarded_webchat_transitions() {
+    let guest = fs::read(root().join("target/webchat-providers/sqlite.wasm")).unwrap();
+    let base = root().join(format!(
+        "target/record-qualification-{}",
+        std::process::id()
+    ));
+    fs::create_dir(&base).unwrap();
+    for (source, mut args, next) in [
+        (
+            include_str!("../../../examples/travel/records.json"),
+            json!({"original_flight":"FG101","preference":"rail","choice":"train-1840","status":"approved","reference":"","train":true,"flight":false}),
+            json!({"status":"booked","reference":"DEMO-case"}),
+        ),
+        (
+            include_str!("../../../examples/network/incidents.json"),
+            json!({"node":"leeds","engineer":"alex","link":"edge-a","status":"approved","utilisation":28,"demand":34,"capacity":80}),
+            json!({"status":"rerouted","link":"edge-b"}),
+        ),
+    ] {
+        let saved: Value = serde_json::from_str(source).unwrap();
+        let mut seed = saved.clone();
+        let first = seed["operation"]["changes"][0].as_object_mut().unwrap();
+        for key in ["when", "revision", "finalize"] {
+            first.remove(key);
+        }
+        let get = op(
+            &saved,
+            json!({"op":"get","entity":saved["operation"]["changes"][0]["entity"],
+            "projection":{"revision":"revision","status":"status"}}),
+        );
+        let migrate = op(&saved, json!({"op":"migrate","dry_run":false}));
+        let plans = [&migrate, &seed, &get, &saved];
+        let k = kernel7();
+        let scopes = register_provider(&k, false, base.clone(), &plans, guest.clone()).await;
+        let db = Db { k, scopes };
+        db.ok(&migrate, json!({})).await;
+        args["request_id"] = json!("open");
+        args["case_id"] = json!("case");
+        db.ok(&seed, args.clone()).await;
+        args["revision"] = json!(1);
+        args["request_id"] = json!("commit");
+        db.fails(&saved, args.clone()).await;
+        let read = json!({"id":"case"});
+        assert_eq!(
+            db.ok(&get, read.clone()).await,
+            json!({"status":"approved","revision":1})
+        );
+        for (key, value) in next.as_object().unwrap() {
+            args[key] = value.clone();
+        }
+        db.ok(&saved, args.clone()).await;
+        drop(db);
+        let k = kernel7();
+        let scopes =
+            register_provider(&k, false, base.clone(), &[&get, &saved], guest.clone()).await;
+        let resumed = Db { k, scopes };
+        resumed.ok(&saved, args.clone()).await;
+        args["request_id"] = json!("stale");
+        resumed.fails(&saved, args).await;
+        assert_eq!(
+            resumed.ok(&get, read).await,
+            json!({"status":next["status"],"revision":2})
+        );
+    }
+}
+#[tokio::test]
 #[ignore = "requires P3 providers"]
 async fn sqlite() {
     exercise(false).await

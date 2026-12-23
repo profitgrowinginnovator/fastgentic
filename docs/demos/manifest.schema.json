@@ -30,6 +30,25 @@
       "type": "string",
       "maxLength": 4096
     },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["server", "scope"],
+      "properties": {
+        "server": {"$ref": "#/properties/id"},
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["project", "environment", "application", "tenant"],
+          "properties": {
+            "project": {"$ref": "#/properties/id"},
+            "environment": {"const": "local"},
+            "application": {"$ref": "#/properties/id"},
+            "tenant": {"$ref": "#/properties/id"}
+          }
+        }
+      }
+    },
     "platforms": {
       "type": "array",
       "minItems": 1,

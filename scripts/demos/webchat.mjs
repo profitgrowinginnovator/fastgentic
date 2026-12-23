@@ -336,6 +336,37 @@ if (config.fixture === "portfolio") {
     history,
   );
   recipe.directories.push("project/historystate");
+  if (profile.record_migrations) {
+    const migrationGrants = deployment.identities[profile.actor].scopes;
+    const grants = new Set(
+      migrationGrants.filter((s) => s.startsWith("sql:plan:")),
+    );
+    for (const app of Object.values(apps)) {
+      for (const cap of Object.values(app.definition.capabilities)) {
+        if (cap.kind !== "fastgentic.sor@1") continue;
+        for (const grant of cap.permissions) {
+          if (grant.startsWith("sql:plan:")) grants.add(grant);
+        }
+      }
+    }
+    if (!grants.size || config.participants.includes(profile.actor))
+      throw Error(
+        "Record migration requires a separate operator with pinned plans",
+      );
+    recipe.directories.push("project/records");
+    release(
+      "project/records.release.json",
+      "publisher",
+      "development",
+      {
+        tenant: "local",
+        capability: "sql",
+        contract: "local.sql@1",
+        max_grants: ["fs:sql", ...grants].sort(),
+      },
+      history,
+    );
+  }
   for (const [id, app] of Object.entries(apps)) {
     template("project/" + id + ".wasm", app.component, "bytes");
     for (const [name, cap] of Object.entries(app.definition.capabilities)) {
