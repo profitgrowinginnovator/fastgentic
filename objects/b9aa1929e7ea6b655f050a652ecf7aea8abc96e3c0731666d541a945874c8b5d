@@ -1,0 +1,1 @@
+{"routes":{"history":{"infrastructure":true,"component":"infrastructure.wasm","release":"history.release.json","files":[{"scope":"fs:history","path":"{{session}}/init-ikMJUX/state","guest_path":"/data","read_only":true}]}},"identities":{},"trust_roots":{"development":{"public_key":"{{key:key-0:public-hex}}","revoked":false,"valid_until_unix_ms":"{{expires_unix_ms}}"}}}
