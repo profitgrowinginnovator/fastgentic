@@ -6,9 +6,24 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-const NIGHTLY: &str = "+nightly-2026-12-05-aarch64-apple-darwin";
-const NATIVE: &str = "+1.97.0-aarch64-apple-darwin";
-const SDK: &str = "wasi-sdk-34.0-arm64-macos";
+// Linux builds only the portable installer catalogue. Native demo construction
+// remains gated by mac() and uses the qualified Apple Silicon toolchain.
+const LINUX_CATALOGUE: bool = cfg!(all(target_os = "linux", target_arch = "x86_64"));
+const NIGHTLY: &str = if LINUX_CATALOGUE {
+    "+nightly-2026-12-05-x86_64-unknown-linux-gnu"
+} else {
+    "+nightly-2026-12-05-aarch64-apple-darwin"
+};
+const NATIVE: &str = if LINUX_CATALOGUE {
+    "+1.97.0-x86_64-unknown-linux-gnu"
+} else {
+    "+1.97.0-aarch64-apple-darwin"
+};
+const SDK: &str = if LINUX_CATALOGUE {
+    "wasi-sdk-34.0-x86_64-linux"
+} else {
+    "wasi-sdk-34.0-arm64-macos"
+};
 
 struct Process(Child);
 impl Drop for Process {
@@ -79,6 +94,10 @@ fn mac() -> Result<()> {
     }
     Ok(())
 }
+fn catalogue_tools() -> Result<()> {
+    if LINUX_CATALOGUE { Ok(()) } else { mac() }
+}
+
 fn tools_root() -> Result<PathBuf> {
     Ok(std::path::absolute(
         std::env::var_os("P3_DEV_ROOT")
@@ -124,13 +143,17 @@ fn tool_tree(root: &Path, dir: &Path, files: &mut BTreeMap<PathBuf, String>) -> 
     Ok(())
 }
 pub(super) fn install(tools: &Path) -> Result<()> {
-    mac()?;
+    catalogue_tools()?;
     let cancel = Cancellation::install()?;
     fs::create_dir_all(tools)?;
     if !tools.symlink_metadata()?.is_dir() {
         return Err("toolchain root must be a real directory".into());
     }
-    let artifacts = read("spikes/p3/toolchain/artifacts.json")?;
+    let artifacts = read(if LINUX_CATALOGUE {
+        "spikes/p3/toolchain/catalogue-linux.json"
+    } else {
+        "spikes/p3/toolchain/artifacts.json"
+    })?;
     for item in artifacts
         .as_array()
         .ok_or("invalid pinned toolchain inventory")?
@@ -202,23 +225,26 @@ pub(super) fn install(tools: &Path) -> Result<()> {
         600,
         &cancel,
     )?;
-    execute(
-        Command::new("cargo")
-            .arg(NIGHTLY)
-            .env("RUSTUP_HOME", tools.join("rustup"))
-            .args([
-                "install",
-                "wac-cli",
-                "--version",
-                "0.12.0",
-                "--locked",
-                "--root",
-            ])
-            .arg(tools.join("wac")),
-        "install-pinned-wac",
-        900,
-        &cancel,
-    )?;
+    // The portable catalogue strips components but does not compose a native demo.
+    if !LINUX_CATALOGUE {
+        execute(
+            Command::new("cargo")
+                .arg(NIGHTLY)
+                .env("RUSTUP_HOME", tools.join("rustup"))
+                .args([
+                    "install",
+                    "wac-cli",
+                    "--version",
+                    "0.12.0",
+                    "--locked",
+                    "--root",
+                ])
+                .arg(tools.join("wac")),
+            "install-pinned-wac",
+            900,
+            &cancel,
+        )?;
+    }
     execute(
         Command::new("cargo").args([NATIVE, "fetch", "--locked"]),
         "fetch-locked-source-dependencies",
@@ -387,11 +413,15 @@ fn artifact(tools: &Path, registry: &Path, name: &str, cancel: &Cancellation) ->
     let file = format!("{name}.wasm");
     let dest = registry.join(&file);
     execute(
-        Command::new(tools.join(TOOLS[1].1))
-            .arg("strip")
-            .arg(Path::new("target/wasm32-wasip3/debug").join(&file))
-            .arg("-o")
-            .arg(&dest),
+        Command::new(tools.join(if LINUX_CATALOGUE {
+            "wasm-tools-1.264.0-x86_64-linux/wasm-tools"
+        } else {
+            TOOLS[1].1
+        }))
+        .arg("strip")
+        .arg(Path::new("target/wasm32-wasip3/debug").join(&file))
+        .arg("-o")
+        .arg(&dest),
         "strip-real-registry-guest",
         300,
         cancel,
@@ -465,7 +495,7 @@ fn register_catalogue(tools: &Path, registry: &Path, cancel: &Cancellation) -> R
 }
 
 pub(super) fn installer_catalogue() -> Result<()> {
-    mac()?;
+    catalogue_tools()?;
     build::check_sources()?;
     let cancel = Cancellation::install()?;
     let tools = tools_root()?;
