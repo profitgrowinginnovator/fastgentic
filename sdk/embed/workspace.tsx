@@ -2,6 +2,7 @@ import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from
 import { revisionLabel, RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
+import { assignmentWait } from "./workspace-wait";
 import { AssignedInbox, type AssignmentDirectory } from "./workspace-assignments";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,6 +28,7 @@ type CaseTask = Route & {
   inlineActions?: boolean;
   restoreAssignment?: boolean;
   waitingLabel?: string;
+  waitingSubscription?: string;
   badge?: RecordBadge;
   stages?: Record<string, { title: string; detail: string }>;
   review?: ReviewBinding;
@@ -253,8 +255,7 @@ function RowActions({ client, offer, getTask, dark, report, progress }: {
           return;
         }
         if (result.status !== "completed") {
-          setNotice(result.status === "waiting" && offer.waitingLabel
-            ? offer.waitingLabel : "Open the record to check its current status.");
+          setNotice(assignmentWait(offer, result) ?? "Open the record to check its current status.");
           return;
         }
         const message = readText(offer.replyOutput)?.(JSON.parse(result.output_json ?? "{}"));
@@ -450,13 +451,14 @@ function Session({
     // Opening a delegated assignment again is a deliberate status check.
     // Keep the original execution and idempotency key, but do not cache
     // the waiting receipt after another actor can advance the execution.
-    if (offer.restoreAssignment && offer.waitingLabel && state.status === "waiting" && !view.actions.length) {
+    const waiting = !view.actions.length && assignmentWait(offer, state);
+    if (offer.restoreAssignment && waiting) {
       const read = reads.current.get(key);
       if (read) read.pending = undefined;
     }
     const stage = state.status === "waiting"
-      ? !view.actions.length && offer.waitingLabel
-        ? { title: offer.waitingLabel, detail: undefined }
+      ? waiting
+        ? { title: waiting, detail: undefined }
         : view.actions.map(a => offer.stages?.[a.id]).find(Boolean)
       : state.status === "runnable" && offer.waitingLabel
         ? { title: "Open actions to continue", detail: undefined } : undefined;

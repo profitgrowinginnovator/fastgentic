@@ -58,6 +58,22 @@ async function executionPins(expectedStatus) {
       rows.map((r) => r.actor),
       people,
     );
+    if (reviewer) {
+      const workspace = JSON.parse(
+        readFileSync(
+          new URL(
+            "../../examples/" +
+              process.env.FASTGENTIC_BROWSER_DEMO +
+              "/workspace.json",
+            import.meta.url,
+          ),
+        ),
+      );
+      assert.deepEqual(
+        workspace.assignedInbox.items.map((item) => [item.id, item.execution]),
+        rows.map((row) => [row.actor, row.id]),
+      );
+    }
     return rows.map(({ id, status, actor, digest }) => {
       assert.equal(status, expectedStatus);
       assert.ok(id && digest);

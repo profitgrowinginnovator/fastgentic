@@ -38,6 +38,7 @@
           }
         },
         "restoreAssignment": true,
+        "waitingSubscription": "review_fare",
         "waitingLabel": "£385 flight needs manager review · no ticket"
       },
       {

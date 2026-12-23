@@ -182,8 +182,9 @@ if (
     (task) =>
       (task?.rowId !== undefined &&
         (task.rowId !== task.inputOutput || task.rowId !== task.capability)) ||
-      (task?.waitingLabel !== undefined &&
-        (!task.restoreAssignment || typeof task.waitingLabel !== "string" ||
+      ((task?.waitingLabel !== undefined || task?.waitingSubscription !== undefined) &&
+        (!task.restoreAssignment || typeof task.waitingSubscription !== "string" ||
+          !key.test(task.waitingSubscription) || typeof task.waitingLabel !== "string" ||
           !task.waitingLabel.trim() || task.waitingLabel.length > 120)) ||
       (task?.restoreAssignment !== undefined &&
         (typeof task.restoreAssignment !== "boolean" || !task.inlineActions || !task.rowId || !task.badge)) ||

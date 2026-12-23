@@ -139,7 +139,8 @@ for every decision. Refreshing the list asks the gateway for current offers.
 The reviewer cannot use this view to read a passenger's execution output
 or resume a case on their behalf. A successful delivery makes the case
 runnable. The original participant can reopen the task to continue.
-Use `waitingLabel` with a restorable inline task to explain a handoff.
+Pair `waitingLabel` with `waitingSubscription` on a restorable inline task.
+The label applies only to that subscription when the execution reports no failure.
 
 This directory does not discover arbitrary new cases or confidential
 records. Those require a server-side assignment index with scoped reads.

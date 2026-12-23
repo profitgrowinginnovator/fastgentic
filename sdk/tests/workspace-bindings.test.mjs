@@ -5,6 +5,17 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { assignmentWait } from "../embed/workspace-wait.ts";
+test("A delegated wait cannot conceal an uncertain effect, retry or failure", () => {
+  const binding = { waitingSubscription: "review", waitingLabel: "Pending review" };
+  const wait = { status: "waiting", subscription: "review", failure: null };
+  assert.equal(assignmentWait(binding, wait), "Pending review");
+  for (const change of [
+    { subscription: "effects", failure: "unknown-effect" },
+    { subscription: "retry" }, { subscription: null }, { failure: "denied" },
+    { status: "runnable" }, { status: "cancelled" },
+  ]) assert.equal(assignmentWait(binding, { ...wait, ...change }), undefined);
+});
 const build = fileURLToPath(
   new URL("../embed/build-workspace.mjs", import.meta.url),
 );
