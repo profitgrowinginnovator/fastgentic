@@ -92,9 +92,14 @@ function registry(dir, base = join(lib, "registry")) {
   return dir;
 }
 function extension(reg, manifest, name, source = name) {
+  // The catalogue names declarations by kind, even when the binary has a
+  // -runtime suffix. Replace the local declaration only for the same kind.
+  const declaration = join(reg, name.replace(/-runtime$/, "") + ".extension.json");
+  if (existsSync(declaration) && read(declaration).id !== manifest.id)
+    throw new Error("Extension kind mismatch for " + name);
   const file = join(reg, name + ".wasm");
   run(tool, "strip", join(guest, source + ".wasm"), "-o", file);
-  write(join(reg, name + ".extension.json"), {
+  write(declaration, {
     ...manifest,
     runtime: { world, path: name + ".wasm", sha256: sha(readFileSync(file)) },
   });
@@ -495,7 +500,7 @@ if (variant === "demo-runtime") {
       lookup = read(example("network/dispatch.json")).capabilities.lookup;
     for (const [name, cap] of [
       ["sor", "topology"],
-      ["knowledge-runtime", "playbooks"],
+      ["knowledge", "playbooks"],
     ]) {
       const f = join(reg, name + ".extension.json"),
         s = read(f);

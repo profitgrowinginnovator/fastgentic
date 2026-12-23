@@ -53,7 +53,7 @@ for kind, name in [("fastgentic.knowledge@1","knowledge-runtime"),("travel.suppl
               "required":["kind","config"]}, input_schema={"type":"object"}, output_schema={"type":"object"},
               permissions=sorted(set(chain.from_iterable(c["permissions"] for c in caps))),
               effects="calls",execution="checkpointed",requires=[],bindings={},lowering=None,conformance=["travel"])
-    (reg/(name+".extension.json")).write_text(json.dumps(spec,indent=2))
+    (reg/(name.removesuffix("-runtime")+".extension.json")).write_text(json.dumps(spec,indent=2))
 PY
 export PATH="$dev/wac/bin:$(dirname "$tool"):$PATH"
 "$compiler" build scripts/pr15/fixtures/invoice-exception.json "$out/registry" "$out/invoice"
