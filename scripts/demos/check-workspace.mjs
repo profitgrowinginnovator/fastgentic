@@ -61,6 +61,32 @@ export function checkWorkspace(id, read = readJSON) {
       input(path),
     ]),
   );
+  if (scenario.records) {
+    const { namespace, entity } = scenario.records;
+    const plans = profile.record_migrations.filter(
+      (m) => m.namespace === namespace,
+    );
+    assert.equal(plans.length, 1, "Missing or duplicate observed namespace");
+    const [migration] = plans;
+    assert.deepEqual(migration.operation, { op: "migrate", dry_run: false });
+    assert.ok(Object.hasOwn(migration.history.at(-1).entities, entity));
+    const writes = [...apps.values()].flatMap((app) =>
+      Object.values(app.capabilities).filter(
+        (cap) =>
+          cap.kind === "fastgentic.sor@1" &&
+          cap.config.namespace === namespace &&
+          cap.config.operation.op === "transaction",
+      ),
+    );
+    assert.ok(writes.length, "No record writes for observed namespace");
+    for (const { config } of writes) {
+      assert.deepEqual(
+        config.history,
+        migration.history,
+        "Record schema differs from startup migration",
+      );
+    }
+  }
   const tasks = workspace.detail.tasks;
   const delegatedLabels = [];
   const delegatedScopes = new Set();

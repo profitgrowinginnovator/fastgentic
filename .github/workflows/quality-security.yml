@@ -142,7 +142,8 @@ jobs:
       - run: cargo test --locked -p fastgentic-distribution
       - run: cargo test --locked -p fastgentic --bin fastgentic --bin fastgentic-travel-demo
       - run: cargo test --locked -p fastgentic-ingress --features cloud-jobs
-      - run: cargo test --locked -p fastgentic-records --lib
+      - name: Check records, provider isolation and migration recovery
+        run: cargo test --locked -p fastgentic-records -p fastgentic-sqlite-provider
       - run: cargo test --locked -p fastgentic-local-infrastructure --test peer_proof --test mcp_arguments
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:

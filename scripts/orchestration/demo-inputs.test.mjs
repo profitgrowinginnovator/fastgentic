@@ -30,6 +30,16 @@ test("travel preflight rejects missing decisions, extra privileges and missing m
     "examples/travel/demo.json": manifest => delete manifest.requires,
     "examples/travel/bindings.json": ({ profile }) => delete profile.record_migrations,
   }), /Missing startup migrations/);
+  assert.throws(() => check({
+    "examples/travel/bindings.json": ({ profile }) => {
+      profile.record_migrations[0].history[0].version++;
+    },
+  }), /Record schema differs from startup migration/);
+  assert.throws(() => check({
+    "examples/travel/bindings.json": ({ profile }) => {
+      profile.record_migrations[0].namespace = "unrelated";
+    },
+  }), /Missing or duplicate observed namespace/);
 });
 
 test("each delivery downloads exactly its declared pinned models", () => {
