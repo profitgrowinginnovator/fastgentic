@@ -27,17 +27,19 @@ Use `github:OWNER/REPOSITORY@published:PATH` to follow the latest signed publica
 
 ## Sessions and operations
 
-Once a matching publication exists:
+Once the signed Review desk package is available, try the participant
+tabs, then resume a saved session. Replace `SESSION_ID` and
+`INSTALLATION_DIGEST` with values from the local lists.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/network/demo.json
-fastgentic demo run network
-fastgentic demo doctor network
-fastgentic demo versions network
-fastgentic demo sessions network
-fastgentic demo run network --version INSTALLATION_DIGEST
-fastgentic demo run network --resume SESSION_ID
-fastgentic demo credentials network SESSION_ID --show
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json
+fastgentic demo run review-desk
+fastgentic demo doctor review-desk
+fastgentic demo versions review-desk
+fastgentic demo sessions review-desk
+fastgentic demo run review-desk --version INSTALLATION_DIGEST
+fastgentic demo run review-desk --resume SESSION_ID
+fastgentic demo credentials review-desk SESSION_ID --show
 ```
 
 Each run creates a new private random session under `~/.fastgentic/demos/DEMO/sessions`. Resume pins the original installation/runtime and ports, refuses a conflicting `--version`, and fails on occupied ports without stopping another service. Ctrl-C stops only owned groups and retains the case. The model helper owns a separate loopback Ollama server and private home, not the user's server on port 11434. Factory certificates retain the existing four-hour lifetime; resume never silently renews them. Start a new session after expiry.

@@ -108,9 +108,98 @@ following SHA-256 values.
 | Network decisions | `a83c1dd91e7bcdf662d077da291bcad3022de0b7c8dc6be5fb455f9ad07a40aa` |
 | Travel decisions | `283ec4fb520764b374f67e594420d4994eab37e232c631855ca5847cd6768386` |
 
-The [manager design](../prototypes/pc16/approvals/README.md) is a
-separate synthetic prototype. The passenger branch records that manager
-review is needed and does not claim a notification has been delivered.
+The initial restart trials passed the browser assertions above, then hit
+the 900-second browser deadline during shutdown. Later runs closed the
+handoff context explicitly. The qualification client now uses one browser
+per phase with separate contexts. A run counts only after the Rust
+orchestrator sees a successful exit.
+
+## Independent local fare review
+
+On 23 December the owner approved the [manager design](../prototypes/pc16/approvals/README.md)
+and connecting it to passenger decisions. The implementation at
+`e105d781cb1a524d8666dead43df6083080abafbc77c650a83d0d697c07844d7`
+adds a local queue of signed offers. Four travellers each own a private
+copy of FG101. Only Jordan Blake receives `deliver:review_fare`. The
+manager submits a revision-bound event. A traveller resumes their own
+execution to apply the result. All booking references are simulated.
+
+The first full Travel run confirmed both outcomes after a fresh sign-in.
+The next run also kept the approving traveller signed in and attempted
+an opposite decision from an already open second manager tab. The gateway
+returned HTTP 422 for the stale reference. The provider recorded exactly
+one receipt per committed revision.
+
+| Passenger | Outcome | Final revision | Simulated reference |
+| --- | --- | ---: | --- |
+| Alex Morgan | Flight approved and booked | 4 | DEMO-FG101 |
+| Mina Lee | Train booked | 3 | DEMO-FG101 |
+| Omar Diaz | Train seat released | 3 | None |
+| Zoe Chen | Flight exception declined | 3 | None |
+
+The independent reviewer found that a generic failed wait could be
+mislabelled as an approval request, and that a pair of swapped execution
+IDs could show an incorrect owner. Revision
+`3100eabe483f852d4886a74a55d37e6e3753a5fefe671aa496f49c24659393b6`
+requires an exact subscription without failure and compares all four
+configured execution IDs to the observed owners at the restart boundary.
+The shared directory is limited to public synthetic fixture metadata.
+Dynamic, private queue discovery is still required. A missing or denied
+offer never gives the manager authority to read another person's output.
+
+The follow-up review identified stale progress after an unknown effect.
+Revision `dd2d3cb347d508915fa27b5e19af39a5972a2a2d8ead06b82d26bfd82ccff580`
+replaces the obsolete label and retains the new cursor to reject delayed
+snapshots. A strict type check caught an optional progress value. The
+corrected guard requires a matching progress revision before display.
+
+The targeted records and SQLite tests passed 15 checks. The SDK passed
+86 tests, including an unrelated invoice binding, malformed directories,
+unknown effects and delayed snapshots. Strict TypeScript checking of the workspace, Rust
+formatting and Clippy passed. The two prepared packages contain identical
+webchat JavaScript. SHA-256 values for this revision follow.
+
+| Input | SHA-256 |
+| --- | --- |
+| Both app.js files | `11604676e84f55ebed56f5c0ac537cb0f35841fae2f9868229a4a32c6e9f6600` |
+| Network decisions | `a83c1dd91e7bcdf662d077da291bcad3022de0b7c8dc6be5fb455f9ad07a40aa` |
+| Travel decisions | `36a65b1fbf0ad2e7df742d4d60cdddf074c03c78809ba6096be00a95f4f53771` |
+
+At `dd2d3cb` the reviewer verified the stale progress correction and
+accepted retaining the local fixture subject to browser checks. On the
+same implementation the browser verified 12 decisions for each app,
+including the second manager tab, both handoff outcomes, restored
+execution owners and application digests, final rows and receipt counts.
+All 12 Network and 20 Travel PNGs matched byte for byte. Axe reported
+no violations of the tested WCAG 2.0 and 2.1 A and AA rules. These are
+automated results. Human review of the integrated screens remains open.
+Both final Rust orchestrators exited zero with `passed: true`. The
+qualification logs span 7 minutes 18 seconds for Network and 12 minutes
+21 seconds for Travel, including cold start, restart, decisions and
+browser shutdown. These are local qualification times, not user latency.
+
+The local documentation check passed for 449 documents after providing
+the GitHub output and summary paths. Eight orchestration tests, migration
+inventory, native boundaries and WIT consistency passed. Gitleaks 8.30.1
+reported no findings across 4,062 files. On this Mac, detached Chrome
+reporter and updater processes inherited the Playwright test streams.
+They could delay browser shutdown even after the last assertion. During
+diagnosis two isolated reporter processes were stopped after verifying
+their socket ownership. No updater was stopped. Use Playwright's bundled
+Chromium for routine CI. The local screenshot baseline used Chrome 159.
+
+The isolated MCP supplier reference test passed research, role restrictions,
+booking, restart, replay, conflict and independent SQLite inspection.
+The first offline install was missing a locked dependency. The rerun used
+a disposable copy of the supplier, retained its lockfile and disabled
+install scripts. Integration with the webchat booking effect remains open.
+
+```sh
+(cd sdk && node_modules/.bin/tsc --noEmit --strict --skipLibCheck --module ESNext --moduleResolution Bundler --target ES2022 --jsx react-jsx embed/workspace.tsx)
+mkdir -p "$work/supplier"
+cp examples/travel/mcp/*.mjs examples/travel/mcp/package*.json "$work/supplier/"
+(cd "$work/supplier" && npm ci --prefer-offline --ignore-scripts --no-audit --no-fund && npm test)
+```
 
 ## Migration evidence and limits
 
@@ -127,7 +216,7 @@ representation and full operator migration rehearsal before retirement.
 The PC-16 owners retain the historical SQL, workers and launchers until
 each profile has parity, rollback evidence and independent review. Open
 items include event ingestion and deduplication, retrieval and real model
-evaluation, signed manager decisions across principals, supplier outage
+evaluation, dynamic private assignment discovery, supplier outage
 recovery, policy and connector parity, and recovery of pinned sessions.
 No live routing, actual purchase, paid inference, production migration or
 example publication was performed. No full-workspace or PostgreSQL parity,
