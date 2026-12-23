@@ -18,7 +18,8 @@ const out=resolve(destination);mkdirSync(out,{mode:0o700});
 const privateSources=join(dirname(out),"demo-private-sources");mkdirSync(privateSources,{recursive:true,mode:0o700});
 const run=(script,...args)=>execFileSync(process.execPath,[join(root,script),...args],{stdio:"inherit",timeout:1800000});
 for(const variant of variants)run("examples/build.mjs",variant);
-run("examples/models.mjs","manifest",...demos.map(entry => join(root,entry.manifest)));
+const local = demos.filter(entry => entry.id !== process.env.FASTGENTIC_RIG_DEMO);
+if (local.length) run("examples/models.mjs","manifest",...local.map(entry => join(root,entry.manifest)));
 const providers=join(root,"target/webchat-providers");
 const builtDigest=(name)=>createHash("sha256").update(readFileSync(join(providers,name))).digest("hex");
 if (variants.includes("webchat-providers")) {

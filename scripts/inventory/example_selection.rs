@@ -46,7 +46,12 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
         {
             return Err("invalid path");
         }
-        if path.ends_with(".md") || path.starts_with("examples/embedded-react-native/") {
+        if path.ends_with(".md")
+            || path.starts_with("examples/embedded-react-native/")
+            || path.starts_with("examples/house-buying/legacy/")
+            || path.starts_with("scripts/demos/conveyancing")
+            || path.starts_with("scripts/demos/showcase-")
+        {
             continue;
         }
         // Tagged quickstarts refer to this release commit. Deploy independently.
@@ -102,11 +107,7 @@ mod tests {
         );
         assert_eq!(
             list("examples/house-buying/signing/application.json\0"),
-            [
-                "house-buying",
-                "house-buying-assisted",
-                "house-buying-legacy"
-            ]
+            ["house-buying", "house-buying-assisted"]
         );
         assert!(list("README.md\0sdk/packages/react-native/src/view.tsx\0").is_empty());
         assert!(list("examples/embedded-react-native/App.tsx\0").is_empty());
@@ -116,11 +117,13 @@ mod tests {
         );
         assert_eq!(
             list("examples/invoice/extensions/worker.json\0"),
-            ["explorer", "house-buying-legacy", "invoice", "network"]
+            ["explorer", "invoice", "network"]
         );
-        assert_eq!(list("scripts/demos/catalog.json\0").len(), 8);
-        assert_eq!(list("Cargo.toml\0examples/invoice/demo.json\0").len(), 8);
-        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 8);
+        assert!(list("examples/house-buying/legacy/demo.json\0scripts/demos/conveyancing-full-check.mjs\0").is_empty());
+        assert!(!list("Cargo.toml\0").contains(&"house-buying-legacy".to_owned()));
+        assert_eq!(list("scripts/demos/catalog.json\0").len(), 7);
+        assert_eq!(list("Cargo.toml\0examples/invoice/demo.json\0").len(), 7);
+        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 7);
         assert_eq!(
             list("sdk/tests/house-session-fixture.cjs\0"),
             ["house-buying", "house-buying-assisted"]

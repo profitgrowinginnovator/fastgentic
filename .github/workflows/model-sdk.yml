@@ -1,21 +1,9 @@
 name: Native model SDK
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".github/workflows/model-sdk.yml"
-      - "spikes/rig-p3/**"
-      - "spikes/rig-workers/**"
-      - "scripts/evaluation/**"
-      - "crates/provider-contracts/**"
-      - "crates/local-values/**"
-      - "crates/value-secrets/**"
-      - "rust-toolchain.toml"
-      - '!**/*.md'
   push:
     branches: [main]
     paths:
-      - ".github/workflows/model-sdk.yml"
       - "spikes/rig-p3/**"
       - "spikes/rig-workers/**"
       - "scripts/evaluation/**"
@@ -35,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2025, windows-11-arm]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-26, macos-15-intel, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:

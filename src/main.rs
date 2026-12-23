@@ -44,6 +44,7 @@ enum Action {
         action: operations::values::ConfigAction,
     },
     /// Administer private plaintext values for an explicit local development scope.
+    #[command(visible_alias = "secrets")]
     Secret {
         #[command(flatten)]
         scope: operations::values::ScopeOptions,

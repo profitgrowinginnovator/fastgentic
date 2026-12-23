@@ -1,6 +1,12 @@
 name: Publish and exercise signed demos
 on:
   workflow_call:
+    secrets:
+      # Supplied by the protected release environment only.
+      MINISIGN_SECRET_KEY:
+        required: false
+      FASTGENTIC_RIG_API_KEY:
+        required: false
     inputs:
       demo:
         type: string
@@ -9,7 +15,7 @@ jobs:
   publish:
     env:
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
-    runs-on: macos-15
+    runs-on: macos-26
     environment: release
     timeout-minutes: 100
     permissions:
@@ -25,6 +31,13 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Select the operator's model deployment
+        env:
+          RIG_TARGET: ${{ inputs.demo }}
+          RIG_URL: ${{ vars.FASTGENTIC_RIG_URL }}
+          RIG_MODEL: ${{ vars.FASTGENTIC_RIG_MODEL }}
+          RIG_REQUIRE_KEY: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
+        run: bash scripts/demos/configure-rig.sh
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
@@ -60,13 +73,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: ./target/debug/fastgentic-distribution publish-demos target/demo-packages
+      - name: Bind only the configured model credential
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && env.FASTGENTIC_RIG_DEMO != ''
+        uses: ./.github/actions/rig-secret
+        id: rig
+        with:
+          key: ${{ secrets.FASTGENTIC_RIG_API_KEY }}
+          require_key: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
       - name: Free only disposable build outputs before clean-cache qualification
         run: |
           test "$GITHUB_ACTIONS" = true
           cp target/debug/fastgentic-distribution "$RUNNER_TEMP/fastgentic-distribution"
           rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
       - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
+        env:
+          FASTGENTIC_RIG_SECRET_PROJECT: ${{ steps.rig.outputs.project }}
         run: '"$RUNNER_TEMP/fastgentic-distribution" public-smoke "target/demo-packages/${FASTGENTIC_ONLY_DEMO:-travel}/bin/fastgentic" --disable-checkout'
+      - name: Discard the private development project
+        if: always() && steps.rig.outputs.project != ''
+        env:
+          PROJECT: ${{ steps.rig.outputs.project }}
+        run: |
+          [[ "$PROJECT" == "$RUNNER_TEMP"/rig.???????? ]] || exit 1
+          rm -rf -- "$PROJECT"
       - name: Verify main still matches the qualified snapshot
         env:
           GH_TOKEN: ${{ github.token }}

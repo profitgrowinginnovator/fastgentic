@@ -1,0 +1,45 @@
+name: Import scoped Rig credential
+description: Map one Actions secret to a temporary Fastgentic development project
+inputs:
+  key:
+    description: Optional API key for the approved model endpoint
+    required: false
+  require_key:
+    description: Fail if the configured secret is unavailable
+    required: false
+outputs:
+  project:
+    description: Temporary project path for the native adapter
+    value: ${{ steps.project.outputs.directory }}
+runs:
+  using: composite
+  steps:
+    - name: Prepare a private project before importing the key
+      id: project
+      shell: bash
+      env:
+        HAS_KEY: ${{ inputs.key != '' }}
+        REQUIRED: ${{ inputs.require_key }}
+      run: |
+        set -euo pipefail
+        [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == workflow_dispatch && -n "$FASTGENTIC_RIG_DEMO" ]]
+        if [[ "$HAS_KEY" != true ]]; then
+          [[ "$REQUIRED" != true ]] || { echo "::error::Rig requires a GitHub Actions API key"; exit 1; }
+          exit 0
+        fi
+        cargo build --locked -p fastgentic --bin fastgentic
+        umask 077
+        directory=$(mktemp -d "$RUNNER_TEMP/rig.XXXXXXXX")
+        echo "directory=$directory" >> "$GITHUB_OUTPUT"
+    - name: Import the mapped value without passing it as a command argument
+      if: steps.project.outputs.directory != ''
+      shell: bash
+      env:
+        FASTGENTIC_SECRET_INPUT: ${{ inputs.key }}
+        PROJECT_ROOT: ${{ steps.project.outputs.directory }}
+      run: |
+        set -euo pipefail
+        trap 'rm -rf -- "$PROJECT_ROOT"' ERR
+        target/debug/fastgentic secrets --local-development --project-root "$PROJECT_ROOT" \
+          --project "$RIG_PROJECT" --environment "$RIG_ENVIRONMENT" --application "$RIG_APPLICATION" \
+          --tenant "$RIG_TENANT" add api_key --from-github-actions

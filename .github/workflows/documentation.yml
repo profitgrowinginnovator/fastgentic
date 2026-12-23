@@ -2,6 +2,16 @@ name: Documentation and change selection
 on:
   workflow_call:
     outputs:
+      names:
+        value: ${{ jobs.docs.outputs.names }}
+      rust:
+        value: ${{ jobs.docs.outputs.rust }}
+      sdk:
+        value: ${{ jobs.docs.outputs.sdk }}
+      audit:
+        value: ${{ jobs.docs.outputs.audit }}
+      rig:
+        value: ${{ jobs.docs.outputs.rig }}
       only:
         description: Verified documentation-only diff
         value: ${{ jobs.docs.outputs.only }}
@@ -10,8 +20,13 @@ permissions:
 jobs:
   docs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 4
+    timeout-minutes: 8
     outputs:
+      names: ${{ steps.scope.outputs.names }}
+      rust: ${{ steps.scope.outputs.rust }}
+      sdk: ${{ steps.scope.outputs.sdk }}
+      audit: ${{ steps.scope.outputs.audit }}
+      rig: ${{ steps.scope.outputs.rig }}
       only: ${{ steps.scope.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -22,4 +37,23 @@ jobs:
         name: Check local links, anchors, images and changed paths
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/orchestration/documentation.mjs
+        run: |
+          node scripts/orchestration/documentation.mjs
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! grep -qx 'only=true' "$GITHUB_OUTPUT"; then
+            names=$(cargo run --quiet --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact -- --examples "$BASE")
+            echo "names=$names" >> "$GITHUB_OUTPUT"
+            echo "Independent example runs: $names" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'names=[]' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify routing and supplemental selection when changed
+        if: steps.scope.outputs.planner == 'true'
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          cargo fmt --manifest-path scripts/inventory/Cargo.toml --all --check
+          cargo clippy --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact -- -D warnings
+          cargo test --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact --test change_impact
+          if [[ -n "$PR_BASE" ]]; then
+            cargo run --locked --offline --manifest-path scripts/inventory/Cargo.toml --bin ci-impact -- "$PR_BASE" >> "$GITHUB_STEP_SUMMARY"
+          fi

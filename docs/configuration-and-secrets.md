@@ -239,3 +239,32 @@ requires new protocol/signed integration tests, lock/digest review and a version
 continuation-format decision; drain old references instead of silently decoding
 them with a new provider SDK. Existing demos, token files and active executions
 are preserved until an explicitly tested migration replaces them.
+
+## GitHub Actions secret input
+
+A reviewed workflow can map one Actions secret to the fixed step variable
+`FASTGENTIC_SECRET_INPUT`. The CLI imports that value into an explicit
+development scope. It never enumerates GitHub secrets. For example, use
+a private empty directory created under the runner temporary directory
+in a preceding step, and remove it in an unconditional cleanup step.
+
+```yaml
+- name: Import service credential
+  if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  env:
+    FASTGENTIC_SECRET_INPUT: ${{ secrets.SERVICE_TOKEN }}
+    PROJECT_ROOT: ${{ steps.private.outputs.directory }}
+  run: |
+    fastgentic secrets --local-development --project-root "$PROJECT_ROOT" \
+      --project support --environment local --application intake --tenant sandbox \
+      add service_token --from-github-actions
+```
+
+`update service_token --expected-version 1 --from-github-actions` uses
+the same version check as interactive updates. Empty or missing inputs,
+values over 4096 bytes, PR events and non-main branches fail. The CLI
+accepts push and manual dispatch. GitHub workflow permissions, branch
+protection and explicit secret mapping are the security boundary. Local
+process flags alone cannot authenticate a GitHub runner. The temporary
+store is plaintext, scoped and private. Never upload, cache or commit it.
+Production identities, signing keys and Vault remain separate.

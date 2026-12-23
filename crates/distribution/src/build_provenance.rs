@@ -112,10 +112,11 @@ pub(super) fn demo_tools(repository: &Path) -> Result<DemoTools> {
         let id = entry["id"].as_str().ok_or("invalid demo ID")?;
         let manifest: Value =
             json_file(&repository.join(manifests.get(id).ok_or("undeclared demo")?))?;
-        tools.models |= !manifest["models"]
-            .as_array()
-            .ok_or("invalid model declarations")?
-            .is_empty();
+        tools.models |= !crate::rig::selected(id)
+            && !manifest["models"]
+                .as_array()
+                .ok_or("invalid model declarations")?
+                .is_empty();
         let args = entry["builder"]["arguments"]
             .as_array()
             .ok_or("invalid builder arguments")?;

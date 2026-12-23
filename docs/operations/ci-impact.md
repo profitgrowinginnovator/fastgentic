@@ -2,10 +2,9 @@
 
 [The baseline](https://github.com/profitgrowinginnovator/fastgentic/pull/88)
 showed that the two required workflows took 815s median across 12 green
-PR heads. First measure what could safely change. The new **CI impact
-(shadow)** job tests selection and publishes a proposal in its GitHub
-step summary. It uses a hosted Linux runner, read-only contents access and
-no release artifacts, secrets, write permissions or privileged runners.
+PR heads. The Linux selection job runs the advisory planner when its
+inputs change. Routine PRs use the same job to identify required checks.
+The planner has read-only access and receives no release secrets.
 A new PR revision cancels its superseded analysis.
 
 The package impact report remains advisory. The separate documentation

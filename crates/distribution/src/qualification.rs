@@ -134,7 +134,13 @@ fn list<'a>(value: &'a Value, field: &str) -> Result<&'a Vec<Value>> {
         .as_array()
         .ok_or_else(|| format!("missing {field} in qualification input").into())
 }
-fn start(service: &Value, package: &Path, session: &Path, launch: &Path) -> Result<Worker> {
+fn start(
+    service: &Value,
+    package: &Path,
+    session: &Path,
+    launch: &Path,
+    external: bool,
+) -> Result<Worker> {
     let id = text(service, "id")?.to_owned();
     let log = session.join(format!("{id}.log"));
     let output = fs::OpenOptions::new().append(true).open(&log)?;
@@ -145,6 +151,9 @@ fn start(service: &Value, package: &Path, session: &Path, launch: &Path) -> Resu
         .stdin(Stdio::null())
         .stdout(output.try_clone()?)
         .stderr(output);
+    if external && read(package.join(text(service, "config")?))?["kind"] == "model-adapter" {
+        command.envs(crate::rig::settings());
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
@@ -284,6 +293,7 @@ fn browser(
     cancellation: &Cancellation,
 ) -> Result<()> {
     let mut command = Command::new("node");
+    command.env_remove("FASTGENTIC_RIG_SECRET_PROJECT");
     command
         .arg(root.join("scripts/demos").join(script))
         .arg(argument)
@@ -363,7 +373,12 @@ pub(super) fn qualify(
     entries.sort_by_key(|entry| entry.get("full_qualification").is_some());
     for entry in entries {
         cancellation.check("demo startup")?;
-        if let Some(required) = entry.get("qualification_min_memory_bytes") {
+        let demo = text(entry, "id")?;
+        let manifest = read(root.join(text(entry, "manifest")?))?;
+        let route = crate::rig::Route::for_demo(demo)?;
+        if let Some(route) = &route {
+            route.validate_services(&packages.join(demo), &manifest["services"])?;
+        } else if let Some(required) = entry.get("qualification_min_memory_bytes") {
             let required = required
                 .as_u64()
                 .filter(|value| *value > 0 && *value <= 128 * 1024 * 1024 * 1024)
@@ -375,8 +390,6 @@ pub(super) fn qualify(
             );
             require_memory(actual, required)?;
         }
-        let demo = text(entry, "id")?;
-        let manifest = read(root.join(text(entry, "manifest")?))?;
         let services = list(&manifest, "services")?;
         let session = tempfile::Builder::new()
             .prefix(&format!("fastgentic-{demo}-qualification-"))
@@ -426,6 +439,9 @@ pub(super) fn qualify(
         for service in services {
             cancellation.check("service startup")?;
             let id = text(service, "id")?;
+            if route.as_ref().is_some_and(|r| r.server == id) {
+                continue;
+            }
             let launch = session.join(format!("{id}-launch.json"));
             let descriptor = json!({"schema_version":1,"session":session,"assets":package,
                 "config":package.join(text(service,"config")?),"runtime":cli,"ports":ports,
@@ -445,7 +461,7 @@ pub(super) fn qualify(
                 private_json(&session.join("launch.json"), &descriptor)?;
             }
             private_file(&session.join(format!("{id}.log")))?;
-            let worker = start(service, &package, &session, &launch)?;
+            let worker = start(service, &package, &session, &launch, route.is_some())?;
             println!(
                 "{}",
                 json!({"event":"service-started","demo":demo,"service":id,"pid":worker.child.id()})
@@ -523,6 +539,7 @@ pub(super) fn qualify(
                 &package,
                 &session,
                 &session.join("website-launch.json"),
+                false,
             )?);
             ready(
                 service,
@@ -676,7 +693,7 @@ mod tests {
             let launch = session.join(format!("{id}-launch.json"));
             private_json(&launch,&json!({"schema_version":1,"session":session,"assets":package,"config":package.join(text(service,"config").unwrap()),"runtime":cli,"ports":ports,"service":id,"ready_file":session.join(format!("{id}.ready.json")),"models":manifest["models"],"ollama":ollama,"model_cache":root.join("target/pr-07/embedding-models")})).unwrap();
             private_file(&session.join(format!("{id}.log"))).unwrap();
-            workers.push(start(service, &package, &session, &launch).unwrap());
+            workers.push(start(service, &package, &session, &launch, false).unwrap());
             ready(service, &session, &ports[id], &mut workers, &cancel).unwrap();
         }
         assert_eq!(workers.len(), 2);

@@ -28,6 +28,8 @@ mod qualification;
 mod receipt_signing;
 mod receipt_verification;
 mod receipts;
+#[path = "../../../src/operations/demo/rig.rs"]
+mod rig;
 mod sdk;
 mod service_check;
 mod signing;

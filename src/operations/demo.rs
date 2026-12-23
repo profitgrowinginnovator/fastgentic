@@ -2,6 +2,7 @@
 //! No repository-controlled shell commands or archive extraction.
 mod model;
 mod protocol;
+mod rig;
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use clap::Subcommand;
@@ -219,6 +220,8 @@ struct Installation {
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Session {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rig_sha256: Option<String>,
     id: String,
     installation: String,
     commit: String,
@@ -724,12 +727,19 @@ async fn prepare_with(
             );
         }
     }
+    let route = rig::Route::for_demo(&manifest.id)?;
+    let local_models = if let Some(route) = &route {
+        model::authority(&route.url)?;
+        &[][..]
+    } else {
+        manifest.models.as_slice()
+    };
     let declared: u64 = publication
         .artifacts
         .iter()
         .map(|a| a.transport.as_ref().map_or(a.bytes, |t| t.bytes))
         .sum::<u64>()
-        .saturating_add(manifest.models.iter().map(|m| m.bytes).sum::<u64>());
+        .saturating_add(local_models.iter().map(|m| m.bytes).sum::<u64>());
     if declared > max_download_bytes {
         return Err(format!("declared download budget {declared} exceeds configured limit {max_download_bytes}; previous installation retained").into());
     }
@@ -754,7 +764,7 @@ async fn prepare_with(
         let installed: Installation =
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
         validate_tree_with(&destination, &installed, transport.key)?;
-        prepare_models(root, &manifest.models, Some(&destination.join("files"))).await?;
+        prepare_models(root, local_models, Some(&destination.join("files"))).await?;
         if !pin(&source.reference) {
             advance_sequence(&high_water, publication.sequence)?;
         }
@@ -764,7 +774,7 @@ async fn prepare_with(
         );
     }
     let total: u64 = publication.artifacts.iter().map(|a| a.bytes).sum();
-    let models: u64 = manifest.models.iter().map(|m| m.bytes).sum();
+    let models: u64 = local_models.iter().map(|m| m.bytes).sum();
     let encoded: u64 = publication
         .artifacts
         .iter()
@@ -787,7 +797,7 @@ async fn prepare_with(
         "Prepare {} at {commit}: artifacts {total} installed bytes / {encoded} transport bytes; pinned external models {models} bytes",
         manifest.id
     );
-    for model in &manifest.models {
+    for model in local_models {
         eprintln!(
             "Model {}: {} bytes, licence {}, prerequisite {}",
             model.name, model.bytes, model.licence, model.prerequisite
@@ -805,7 +815,7 @@ async fn prepare_with(
             return Err("preparation cancelled; previous install retained".into());
         }
     }
-    for model in &manifest.models {
+    for model in local_models {
         if !tokio::time::timeout(
             Duration::from_secs(10),
             Command::new("ollama")
@@ -859,7 +869,7 @@ async fn prepare_with(
             )?;
         }
     }
-    prepare_models(root, &manifest.models, Some(&temp.path().join("files"))).await?;
+    prepare_models(root, local_models, Some(&temp.path().join("files"))).await?;
     for service in &manifest.services {
         if !publication
             .artifacts
@@ -1271,6 +1281,7 @@ async fn run(
         let dir = sessions.join(&session_id);
         private_dir(&dir)?;
         let session = Session {
+            rig_sha256: None,
             id: session_id,
             installation: version,
             commit: install.commit.clone(),
@@ -1284,6 +1295,18 @@ async fn run(
         "session is already running; choose a new session",
     )?;
     let mut session = session;
+    let route = rig::Route::for_demo(name)?;
+    if let Some(route) = &route {
+        model::authority(&route.url)?;
+        route.validate_services(&tree.join("files"), &json!(install.manifest.services))?;
+    }
+    let identity = route
+        .as_ref()
+        .map(|r| hash(r.identity().to_string().as_bytes()));
+    if resume.is_some() && session.rig_sha256 != identity {
+        return Err("cannot change the model deployment of a retained session".into());
+    }
+    session.rig_sha256 = identity;
     // Some protocol listeners bind only for an individual request. Keep an
     // advisory lease while their TCP reservation is released, so another demo
     // cannot allocate the same dormant endpoint. Never stop an unrelated owner.
@@ -1335,8 +1358,13 @@ async fn run(
         install.commit
     );
     drop(private_reservations);
-    let model_cache = model_collection(root, &install.manifest.models)?;
-    let ollama = if install.manifest.models.is_empty() {
+    let models = if route.is_some() {
+        &[][..]
+    } else {
+        install.manifest.models.as_slice()
+    };
+    let model_cache = model_collection(root, models)?;
+    let ollama = if models.is_empty() {
         None
     } else {
         Some(external_ollama()?)
@@ -1345,6 +1373,9 @@ async fn run(
     let stop = tokio::signal::ctrl_c();
     tokio::pin!(stop);
     for (service, listener) in install.manifest.services.iter().zip(listeners) {
+        if route.as_ref().is_some_and(|r| r.server == service.id) {
+            continue;
+        }
         let ready = dir.join(format!("{}.ready.json", service.id));
         if ready.try_exists()? {
             fs::remove_file(&ready)?;
@@ -1391,8 +1422,12 @@ async fn run(
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log))
             .kill_on_drop(true);
-        // Each worker receives only a private launch descriptor. No shell, inherited secrets,
-        // arbitrary argv or repository lifecycle hooks are accepted.
+        if route.is_some()
+            && read(tree.join("files").join(&service.config))?["kind"] == "model-adapter"
+        {
+            command.envs(rig::settings());
+        }
+        // No credential values or arbitrary environment are forwarded.
         drop(listener);
         #[cfg(unix)]
         command.process_group(0);
@@ -1525,17 +1560,27 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
         DemoAction::Doctor { demo, version } => {
             id(demo)?;
             let (version, tree, installation) = installed(&root.join(demo), version.as_deref())?;
-            let model_status = model_collection(&root, &installation.manifest.models);
+            let route = rig::Route::for_demo(demo)?;
+            let models = if let Some(route) = &route {
+                model::authority(&route.url)?;
+                route.validate_services(
+                    &tree.join("files"),
+                    &json!(installation.manifest.services),
+                )?;
+                &[][..]
+            } else {
+                installation.manifest.models.as_slice()
+            };
+            let model_status = model_collection(&root, models);
             let model_error = model_status.as_ref().err().map(ToString::to_string);
-            let prerequisite = if installation.manifest.models.is_empty() {
+            let prerequisite = if models.is_empty() {
                 None
             } else {
                 external_ollama().ok()
             };
-            let ready = model_error.is_none()
-                && (installation.manifest.models.is_empty() || prerequisite.is_some());
+            let ready = model_error.is_none() && (models.is_empty() || prerequisite.is_some());
             Ok(
-                json!({"demo":demo,"version":version,"commit":installation.commit,"requested_ref":installation.requested_ref,"verified":model_error.is_none(),"ready":ready,"artifacts_verified":true,"installation":tree,"models":installation.manifest.models,"model_error":model_error,"ollama":prerequisite,"network":"not accessed","warmup":"unavailable; source WASM only; no untrusted precompiled modules"}),
+                json!({"demo":demo,"version":version,"commit":installation.commit,"requested_ref":installation.requested_ref,"verified":model_error.is_none(),"ready":ready,"artifacts_verified":true,"installation":tree,"models":models,"external_rig_configured":route.is_some(),"model_error":model_error,"ollama":prerequisite,"network":"not accessed","warmup":"unavailable; source WASM only; no untrusted precompiled modules"}),
             )
         }
         DemoAction::Actions { demo } => {

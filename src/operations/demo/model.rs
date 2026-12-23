@@ -41,8 +41,19 @@ pub(super) async fn serve(launch: &Launch, port: u16, settings: &str, server: &s
     }
     let program = launch.assets.join("bin/rig-adapter");
     native_executable(&program)?;
+    let deployed = if std::env::var_os("FASTGENTIC_RIG_DEMO").is_some() {
+        let route = rig::Route::load()?;
+        if route.server != server {
+            return Err("unexpected model server".into());
+        }
+        let file = tempfile::NamedTempFile::new()?;
+        serde_json::to_writer(file.as_file(), &deployment(cfg, &route)?)?;
+        Some(file)
+    } else {
+        None
+    };
     let mut child = Command::new(program)
-        .arg(path)
+        .arg(deployed.as_ref().map_or(path.as_path(), |f| f.path()))
         .env_clear()
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -80,5 +91,89 @@ pub(super) async fn serve(launch: &Launch, port: u16, settings: &str, server: &s
     tokio::select! {
         stopped=tokio::signal::ctrl_c()=>{stopped?;child.kill().await?;Ok(())},
         _=child.wait()=>Err("private model adapter exited".into()),
+    }
+}
+
+pub(super) fn authority(raw: &str) -> Result<String> {
+    let url = reqwest::Url::parse(raw).map_err(|_| "invalid Rig URL")?;
+    let host = url.host_str().ok_or("missing Rig host")?;
+    let local = host
+        .trim_matches(['[', ']'])
+        .parse::<std::net::IpAddr>()
+        .is_ok_and(|ip| ip.is_loopback());
+    if !(url.scheme() == "https"
+        || (url.scheme() == "http" && local && std::env::var_os("GITHUB_ACTIONS").is_none()))
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+        || url.query().is_some()
+    {
+        return Err(
+            "Rig requires a credential-free HTTPS endpoint or local loopback fixture".into(),
+        );
+    }
+    Ok(format!(
+        "{}://{}:{}",
+        url.scheme(),
+        host,
+        url.port_or_known_default().ok_or("invalid Rig port")?
+    ))
+}
+
+fn deployment(mut cfg: Value, route: &rig::Route) -> Result<Value> {
+    let fields = cfg.as_object_mut().ok_or("invalid adapter deployment")?;
+    for forbidden in [
+        "credential_file",
+        "local_secret_project",
+        "profile_config",
+        "endpoint_bindings",
+    ] {
+        if fields.contains_key(forbidden) {
+            return Err("conflicting provider policy".into());
+        }
+    }
+    fields.remove("endpoint_url");
+    fields.remove("allowed_authorities");
+    let profile = &mut cfg["profile"];
+    profile["provider"] = json!("openai-compatible");
+    profile["model"] = json!(route.model);
+    let mut handles = vec![];
+    if let Some(project) = &route.project {
+        use fastgentic_provider_contracts::value_secrets::RuntimeGrant;
+        let scope = serde_json::from_value::<fastgentic_provider_contracts::Scope>(
+            profile["scope"].clone(),
+        )?;
+        profile["secret_reference"] = json!({"scope":scope,"name":"api_key"});
+        handles.push("api_key");
+        let actor = cfg["actor"].as_str().ok_or("missing adapter actor")?;
+        let grant = RuntimeGrant {
+            actor: actor.into(),
+            scope: scope.clone(),
+            handles: ["api_key".to_owned()].into(),
+        };
+        fastgentic_local_values::LocalSecrets::open_development(project, scope)?
+            .resolve(&grant, actor, "api_key")?;
+        cfg["local_secret_project"] = json!(project);
+    }
+    cfg["schema_version"] = json!(2);
+    cfg["secret_handles"] = json!(handles);
+    cfg["endpoint_bindings"] = json!([{"name":cfg["profile"]["endpoint_binding"],"provider":"openai-compatible","url":route.url,
+      "allowed_authorities":[authority(&route.url)?],"secret_handles":handles,"allow_anonymous":handles.is_empty()}]);
+    Ok(cfg)
+}
+
+#[test]
+fn fixed_endpoint_policy() {
+    assert_eq!(
+        authority("https://example.org/v1").unwrap(),
+        "https://example.org:443"
+    );
+    for bad in [
+        "http://example.org",
+        "https://key@example.org",
+        "https://example.org?token=test",
+        "https://example.org/#key",
+    ] {
+        assert!(authority(bad).is_err());
     }
 }

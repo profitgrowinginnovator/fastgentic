@@ -1,8 +1,6 @@
 name: Public CLI release acceptance
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ['.github/workflows/public-cli.yml', 'scripts/pr13/documentation.py']
   push:
     branches: [main]
     paths:
@@ -10,13 +8,14 @@ on:
       - scripts/binstall/**
       - scripts/distribution/**
       - crates/release-installer/**
-      - .github/workflows/public-cli.yml
+      - scripts/pr13/acceptance.py
+      - scripts/pr13/documentation.py
       - '!**/*.md'
 permissions:
   contents: read
 jobs:
   quickstart:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 120
     env:
       FASTGENTIC_MOBILE_PLATFORM: macos-arm64
@@ -98,3 +97,24 @@ jobs:
           python3 scripts/pr14/release-consumer.py target/pr-13/fastgentic-macos-arm64.tar.gz target/pr-14/fastgentic-sdk-macos-arm64.tar.gz
           python3 scripts/check-native-boundary.py
           cargo test --locked -p fastgentic-kernel --test signed_runtime --test invoice
+  released-quickstart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the signed public release through crates.io
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo +stable install cargo-binstall --locked
+          cargo +stable binstall fastgentic --no-confirm --strategies crate-meta-data --only-signed
+      - name: Exercise the installed release in an empty directory
+        run: |
+          fastgentic doctor
+          python3 - <<'PY'
+          import pathlib, runpy, shutil, tempfile
+          quickstart = runpy.run_path("scripts/pr13/acceptance.py")["quickstart"]
+          with tempfile.TemporaryDirectory() as work:
+              quickstart(shutil.which("fastgentic"), pathlib.Path(work))
+          PY

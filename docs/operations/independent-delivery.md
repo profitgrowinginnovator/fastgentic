@@ -13,6 +13,23 @@ publication as a separate authorization.
 | New release version on main | **Publish Fastgentic** | Six signed binaries on a GitHub prerelease |
 | Stable CLI | **Promote a signed preview** | Same-head preview and complete catalogue runs, isolated production fixture, packaging and registry |
 
+## What a pull request runs
+
+Most PRs start one repository workflow. Its Linux job selects checks using
+both sides of renames. A demo JSON edit gets syntax validation and a
+credential scan, then a separate journey on main. SDK-only TypeScript
+edits get SDK tests. Changes to native inputs also start mobile testing.
+Runtime changes run Rust checks. Lock and package changes get dependency
+audits, and scheduled runs repeat full checks. Unknown inputs and invalid
+diffs select the broad path. GitHub can independently require code scanning.
+
+Run the standalone installer, native model, cache and mobile workflows
+manually to rehearse workflow edits. Six-platform model checks run on main
+for model inputs. Native installation, ingress and Windows checks run on
+a release or explicit rehearsal. The public CLI workflow checks both
+the installed release and the candidate. For an unsigned full demo
+rehearsal use **Publish Fastgentic** with only `qualify_websites` selected.
+
 ## Development builds
 
 Use **Build fastgentic-dev** on main or a reviewed `dev/` branch. Linux x86-64
@@ -67,15 +84,41 @@ gh workflow run example.yml --ref main -f demo=review-desk -f source="$REVIEWED_
 gh workflow run hosted-mobile.yml --ref "$BRANCH" -f scope=android
 ```
 
-The example command signs and publishes on success. Only the assisted and legacy property
-examples require a 16 GiB [isolated runner](release-runners.md) for individual
-qualification. The catalogue gate groups all three on that runner. A model-free
+The example command signs and publishes on success. The legacy property demo is outside active delivery. Existing signed snapshots stay intact.
+Only the locally inferred assisted property demo requires a 16 GiB [isolated runner](release-runners.md) for individual
+qualification. The catalogue gate runs the human and assisted journeys independently. A model-free
 example skips Ollama. Model downloads follow the names and digests in the
 selected manifests. Only recipes using Bun download its pinned archive. The shared
 publication job queues writes to the same signed history. A failed journey
 leaves unrelated examples free to publish. Real device tests live in
 `hosted-mobile.yml`. Shared SDK unit tests and CLI consumer checks remain
 separate from simulator and emulator jobs.
+
+## Hosted inference
+
+Set repository Actions variables `FASTGENTIC_RIG_URL` (an approved HTTPS
+OpenAI-compatible base URL including the API prefix) and `FASTGENTIC_RIG_MODEL`
+(a tool-capable model ID). For bearer authentication add the Actions secret
+`FASTGENTIC_RIG_API_KEY` and set variable `FASTGENTIC_RIG_REQUIRE_KEY=true`
+so a missing secret blocks the run. Leave the key and requirement unset
+for an anonymous endpoint. Never put credentials in the URL. Only use a
+provider approved for the synthetic documents and inference costs.
+
+On main, the assisted example reads the model scope from its reviewed
+catalogue binding. A fresh journey runs for every remote qualification.
+The adapter alone reads the private project. The job removes it after use.
+The browser, signed manifest, build and receipt never receive key material.
+The macOS ARM package still requires Apple Silicon. Local inference keeps
+the pinned model and its memory check when no hosted settings are present.
+
+For a local opt-in set `FASTGENTIC_RIG_DEMO=house-buying-assisted`,
+`FASTGENTIC_RIG_SERVER=models`, URL and model as above before preparing
+and running. For authentication set `FASTGENTIC_RIG_SECRET_PROJECT` to
+the absolute path of a private Fastgentic development project containing
+`api_key` in project `purchase`, environment `local`, application
+`firm_advice`, tenant `local`. Start a new case to change endpoints,
+model or authentication mode. Keep private projects outside the checkout.
+See [secret sources](../configuration-and-secrets.md#github-actions-secret-input).
 
 ## Native preview and stable promotion
 

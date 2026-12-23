@@ -54,7 +54,7 @@ jobs:
   installer:
     needs: [inputs, catalogue, ingress]
     timeout-minutes: 40
-    runs-on: ${{ inputs.target == 'aarch64-apple-darwin' && 'macos-15' || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.target == 'aarch64-apple-darwin' && 'macos-26' || 'ubuntu-24.04' }}
     env:
       FASTGENTIC_DEV_VERSION: 0.0.${{ github.run_number }}
       FASTGENTIC_CATALOGUE_SHA256: ${{ needs.catalogue.outputs.digest }}

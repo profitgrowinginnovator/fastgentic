@@ -2,7 +2,7 @@
 
 GitHub provisions the public CLI acceptance job on standard Apple Silicon macOS. It downloads the checksum-pinned public SDK engines, builds WASI P3 fixtures from the checkout and tests the CLI archive, web and native consumers. It needs no private fixture directory or release credentials. The SDK candidate step freezes the component identities before profile tests. The archive step compares the tested bytes against that snapshot. The existing native engine qualification and final publication gates still apply separately.
 
-Two qualification jobs need an operator-controlled Apple Silicon Mac. House buying checks for 16 GiB of physical memory. Production requires an encrypted volume, the qualified asset inventory, and the enterprise Lima VM with TLS PostgreSQL and the pinned Podman image. Keep these off shared and pull-request runners.
+Local assisted house buying needs an operator-controlled Apple Silicon Mac with 16 GiB of physical memory. The human journey and [hosted Rig option](independent-delivery.md#hosted-inference) use standard hosted Apple Silicon. Production requires an encrypted volume, the qualified asset inventory, and the enterprise Lima VM with TLS PostgreSQL and the pinned Podman image. Keep these off shared and pull-request runners.
 
 ## Start one attempt
 

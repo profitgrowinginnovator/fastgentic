@@ -28,3 +28,20 @@ its evidence. Keep the release checks at the boundary where they matter.
 See [delivery operations](../operations/independent-delivery.md) for activation,
 recovery and how to distinguish a successful dispatch from a successful release.
 There is no change to the business JSON, runtime ABI or production access.
+
+## Reviewed main and hosted model inputs
+
+A scoped Actions import reuses development secret administration and
+the native Rig adapter. Only the trusted workflow maps a value. A demo
+cannot choose an environment variable or authorize a provider. The
+operator selects the endpoint and model for one demo and server. Reuse
+of credentials follows the signed adapter scope and explicit handle.
+Session pins and qualification identities bind the endpoint, model and
+authentication mode. A hosted service can silently change weights, so
+the qualification always runs again. Local packages retain signed model
+digests. The historical property package leaves active delivery while
+its signed history and migration obligations remain intact.
+
+Keep mobile, release and model matrices out of unrelated PRs. Scope
+selection keeps the three repository-required contexts, scheduled full
+audits and release gates. A failed comparison selects broad checks.

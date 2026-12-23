@@ -111,6 +111,14 @@ pub(super) fn report_qualification(packages: &Path, demo: &str, records: &Path) 
     if !build_provenance::demos(&repository)?.contains_key(demo) {
         return Err("undeclared requested demo".into());
     }
+    // A remote endpoint can change its weights without changing the model label.
+    if crate::rig::selected(demo) {
+        println!(
+            "{}",
+            json!({"qualified":false,"reason":"external Rig requires a fresh journey"})
+        );
+        return Ok(());
+    }
     // Identity is measured from installed bytes, not a version label or cache key.
     let tools = receipts::tools(&repository, &cancel)?;
     match qualified(&repository, packages, demo, &current, &tools, &cancel) {

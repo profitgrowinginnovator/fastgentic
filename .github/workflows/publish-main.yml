@@ -24,36 +24,6 @@ on:
     paths:
       - "Cargo.toml"
       - ".github/release-retry"
-  pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
-    paths:
-      - ".github/workflows/publish-main.yml"
-      - ".github/workflows/installer-catalogue.yml"
-      - ".github/release-retry"
-      - "scripts/distribution/**"
-      - "scripts/binstall/engine-pins.json"
-      - "spikes/p3/toolchain/catalogue-linux.json"
-      - "scripts/binstall/engine-source"
-      - "crates/host/**"
-      - "crates/compiler/**"
-      - "crates/contracts/**"
-      - "rust-toolchain.toml"
-      - "scripts/pr13/release.py"
-      - "scripts/pr13/record_template.py"
-      - "examples/house-buying/buyerfunding/**"
-      - "cli/**"
-      - "src/**"
-      - "crates/release-installer/**"
-      - "crates/ingress/**"
-      - "crates/kernel/src/filesystem*"
-      - "crates/kernel/src/filesystem/**"
-      - "crates/distribution/**"
-      - "deployment/**"
-      - "Cargo.*"
-      - '!**/*.md'
-concurrency:
-  group: native-release-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -64,8 +34,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
-      windows: ${{ steps.plan.outputs.windows }}
-      ingress: ${{ steps.plan.outputs.ingress }}
       version: ${{ steps.compute.outputs.version }}
       preview_ready: ${{ steps.compute.outputs.preview_ready }}
       released: ${{ steps.published.outputs.released || 'false' }}
@@ -74,17 +42,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Select supplemental PR checks from the merge diff
-        id: plan
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          rustc --edition=2024 --test scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan-tests"
-          "$RUNNER_TEMP/plan-tests"
-          rustc --edition=2024 scripts/distribution/pr-job-plan.rs -o "$RUNNER_TEMP/plan"
-          "$RUNNER_TEMP/plan" >> "$GITHUB_OUTPUT"
-          rustc --edition=2024 --test -D warnings scripts/distribution/check-published-source.rs -o "$RUNNER_TEMP/check-published-source-tests"
-          "$RUNNER_TEMP/check-published-source-tests"
       - id: compute
         run: |
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "fastgentic") | .version')
@@ -95,16 +52,9 @@ jobs:
           preview_ready=true
           if test -f prs/PR-20-add-GitHub-Two-Command-Demos.md; then preview_ready=false; fi
           echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
-      - name: Validate source and engine pins before merge
-        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
-        run: |
-          cargo build --locked -p fastgentic-distribution
-          ./target/debug/fastgentic-distribution check-sources
-          ./target/debug/fastgentic-distribution engine-run
-          echo 'Full installer qualification runs on release pushes. Use workflow dispatch on a development branch for a pre-merge rehearsal.' >> "$GITHUB_STEP_SUMMARY"
       - name: Verify an existing immutable release without rebuilding it
         id: published
-        if: ${{ github.event_name != 'pull_request' && !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
+        if: ${{ !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.compute.outputs.version }}
@@ -135,7 +85,7 @@ jobs:
           fi
   windows-grants:
     needs: version
-    if: (github.event_name != 'pull_request' || needs.version.outputs.windows == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     strategy:
       fail-fast: false
       matrix:
@@ -162,7 +112,7 @@ jobs:
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     needs: version
-    if: (github.event_name != 'pull_request' || needs.version.outputs.ingress == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -188,14 +138,14 @@ jobs:
   installer-catalogue:
     needs: version
     if: >-
-      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
+      needs.version.outputs.released != 'true' &&
       !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     uses: ./.github/workflows/installer-catalogue.yml
   # PRs validate source pins. Only trusted release pushes and explicit
   # rehearsals assemble installers, always using ingress from this same run.
   build:
     if: >-
-      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
+      needs.version.outputs.released != 'true' &&
       !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     permissions:
       actions: read
@@ -362,6 +312,8 @@ jobs:
       contents: read
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
   demo-receipts:
     if: github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]
@@ -380,6 +332,8 @@ jobs:
       checks: read
       security-events: read
     uses: ./.github/workflows/demo-publish.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
   publication-validation:
     if: github.event_name == 'workflow_dispatch' && inputs.publication_from_run != '' && github.ref != 'refs/heads/main'
     needs: version

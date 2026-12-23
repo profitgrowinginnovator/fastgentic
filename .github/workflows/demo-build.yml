@@ -14,7 +14,7 @@ jobs:
   build:
     env:
       FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 100
     outputs:
       cache_key: ${{ steps.inputs.outputs.cache_key }}
@@ -23,6 +23,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Select the operator's model deployment
+        env:
+          RIG_TARGET: ${{ inputs.demo }}
+          RIG_URL: ${{ vars.FASTGENTIC_RIG_URL }}
+          RIG_MODEL: ${{ vars.FASTGENTIC_RIG_MODEL }}
+          RIG_REQUIRE_KEY: ${{ vars.FASTGENTIC_RIG_REQUIRE_KEY }}
+        run: bash scripts/demos/configure-rig.sh
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24

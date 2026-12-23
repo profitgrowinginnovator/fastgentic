@@ -244,9 +244,14 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
             model_root,
         )?;
     }
-    Ok(hex::encode(Sha256::digest(serde_json::to_vec(
-        &json!({"node":hash(&node)?,"ollama_files":model_files,"browser_files":files}),
-    )?)))
+    let mut identity =
+        json!({"node":hash(&node)?,"ollama_files":model_files,"browser_files":files});
+    if let Ok(name) = std::env::var("FASTGENTIC_RIG_DEMO")
+        && let Some(route) = crate::rig::Route::for_demo(&name)?
+    {
+        identity["rig"] = route.identity();
+    }
+    Ok(hex::encode(Sha256::digest(serde_json::to_vec(&identity)?)))
 }
 fn tree(
     root: &Path,

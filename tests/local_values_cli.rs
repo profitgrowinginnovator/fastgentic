@@ -408,3 +408,54 @@ fn real_terminal_hides_input_restores_echo_and_cancels_without_a_record() {
     assert_eq!(metadata["secrets"].as_array().unwrap().len(), 1);
     assert_eq!(metadata["secrets"][0]["name"], "terminal-key");
 }
+
+#[test]
+fn github_actions_import_is_scoped_redacted_and_versioned() {
+    let project = tempfile::tempdir().unwrap();
+    let sentinel = "synthetic-actions-input";
+    let invoke = |event: &str, args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_fastgentic"))
+            .args(["--json", "secrets", "--project-root"])
+            .arg(project.path())
+            .args([
+                "--local-development",
+                "--project",
+                "project",
+                "--application",
+                "demo",
+                "--tenant",
+                "firm-a",
+            ])
+            .args(args)
+            .env_remove("FASTGENTIC_ENV")
+            .env("GITHUB_ACTIONS", "true")
+            .env("GITHUB_EVENT_NAME", event)
+            .env("GITHUB_REF", "refs/heads/main")
+            .env("FASTGENTIC_SECRET_INPUT", sentinel)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        for stream in [&output.stdout, &output.stderr] {
+            assert!(!String::from_utf8_lossy(stream).contains(sentinel));
+        }
+        output.status.success()
+    };
+    let add = ["add", "service_token", "--from-github-actions"];
+    assert!(!invoke("pull_request_target", &add));
+    assert!(invoke("push", &add));
+    assert!(!invoke("push", &add));
+    let update = [
+        "update",
+        "service_token",
+        "--expected-version",
+        "1",
+        "--from-github-actions",
+    ];
+    assert!(invoke("workflow_dispatch", &update));
+    assert!(!invoke("workflow_dispatch", &update));
+    assert!(invoke("push", &["list"]));
+    assert!(!invoke(
+        "push",
+        &["add", "other", "--from-github-actions", "--stdin"]
+    ));
+}

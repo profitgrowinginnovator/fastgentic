@@ -30,12 +30,13 @@ jobs:
         env:
           DEMO: ${{ inputs.demo }}
           SOURCE: ${{ inputs.source }}
+          REMOTE_RIG: ${{ vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' }}
         run: |
           set -euo pipefail
           [[ -z "$SOURCE" || "$SOURCE" == "$GITHUB_SHA" ]]
           [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
           jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
-            .[0] | "demo=\(.id)\nisolated=\((.qualification_min_memory_bytes // 0) > 0)"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
+            .[0] | "demo=\(.id)\nisolated=\((.qualification_min_memory_bytes // 0) > 0 and (.rig == null or env.REMOTE_RIG != "true"))"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
   preflight:
     needs: select
     if: needs.select.outputs.isolated == 'true'
@@ -54,6 +55,8 @@ jobs:
     if: ${{ !cancelled() && needs.demo-build.result == 'success' }}
     needs: [select, demo-build]
     uses: ./.github/workflows/demo-qualify.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.demo == 'house-buying-assisted' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}
       isolated: ${{ needs.select.outputs.isolated == 'true' }}
@@ -81,5 +84,7 @@ jobs:
       checks: read
       security-events: read
     uses: ./.github/workflows/demo-publish.yml
+    secrets:
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.demo == 'house-buying-assisted' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}

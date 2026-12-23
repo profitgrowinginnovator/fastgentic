@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { changes, document } from "./documentation.mjs";
+import { checks, changes, document } from "./documentation.mjs";
 
 test("Markdown, screenshots and executable inputs", () => {
   for (const file of ["README.md", "examples/travel/README.md", "docs/demos/run.md", "docs/images/screen.png"]) {
@@ -42,4 +42,19 @@ test("real git diffs retain deleted code even after a rename to Markdown", t => 
   commit();
   assert(!changes(first).every(document));
   assert.deepEqual(changes(second).sort(),["code.rs","docs/code.md"]);
+});
+
+test("select relevant PR checks and fail closed on unknown comparisons", () => {
+  const selected = files => Object.entries(checks(files)).filter(([,v]) => v).map(([k])=>k);
+  assert.deepEqual(selected(["README.md"]),[]);
+  assert.deepEqual(selected(["examples/review-desk/demo.json"]),[]);
+  assert.deepEqual(selected(["sdk/packages/react-native/src/app.tsx"]),["sdk"]);
+  assert.deepEqual(selected(["src/operations/cloud.rs"]),["rust"]);
+  assert.deepEqual(selected(["src/operations/values.rs"]),["rust","rig"]);
+  assert(checks(["examples/travel/mcp/package-lock.json"]).audit);
+  assert(checks(["scripts/inventory/ci-impact.rs"]).planner);
+  assert(checks(["src/operations/demo/rig.rs"]).rig);
+  for(const files of [[],["Cargo.toml"],["unknown"],["examples/invalid\nfile.json"]]) {
+    assert(Object.values(checks(files)).every(Boolean));
+  }
 });
