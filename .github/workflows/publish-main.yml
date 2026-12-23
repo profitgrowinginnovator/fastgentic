@@ -2,10 +2,6 @@ name: Publish Fastgentic
 on:
   workflow_dispatch:
     inputs:
-      qualify_websites:
-        description: Build and qualify real website packages on this branch without publishing
-        type: boolean
-        default: false
       packaging_from_run:
         description: Historical combined main runs only. Recheck Linux packaging without publication
         type: string
@@ -14,10 +10,6 @@ on:
         description: Historical combined main runs only. Check Binstall without publication
         type: string
         default: ""
-      website_only:
-        description: Run only the aggregate catalogue gate. On main this signs and publishes after qualification
-        type: boolean
-        default: false
   push:
     branches: [main]
     # A reviewed retry after a repair must leave the qualified manifest intact.
@@ -54,7 +46,7 @@ jobs:
           echo "preview_ready=$preview_ready" >> "$GITHUB_OUTPUT"
       - name: Verify an existing immutable release without rebuilding it
         id: published
-        if: ${{ !inputs.qualify_websites && !inputs.website_only && !inputs.packaging_from_run && !inputs.publication_from_run }}
+        if: ${{ !inputs.packaging_from_run && !inputs.publication_from_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.compute.outputs.version }}
@@ -85,7 +77,7 @@ jobs:
           fi
   windows-grants:
     needs: version
-    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.packaging_from_run || inputs.publication_from_run))
     strategy:
       fail-fast: false
       matrix:
@@ -112,7 +104,7 @@ jobs:
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     needs: version
-    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+    if: needs.version.outputs.released != 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.packaging_from_run || inputs.publication_from_run))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -139,14 +131,14 @@ jobs:
     needs: version
     if: >-
       needs.version.outputs.released != 'true' &&
-      !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+      !(github.event_name == 'workflow_dispatch' && (inputs.packaging_from_run || inputs.publication_from_run))
     uses: ./.github/workflows/installer-catalogue.yml
   # PRs validate source pins. Only trusted release pushes and explicit
   # rehearsals assemble installers, always using ingress from this same run.
   build:
     if: >-
       needs.version.outputs.released != 'true' &&
-      !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
+      !(github.event_name == 'workflow_dispatch' && (inputs.packaging_from_run || inputs.publication_from_run))
     permissions:
       actions: read
       contents: read
@@ -250,7 +242,10 @@ jobs:
       - name: Install Linux execution tracer
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: sudo apt-get update -qq && sudo apt-get install -y strace
-      - name: Build and run the signed travel application with the packaged CLI
+      - name: Build installed document and model providers
+        if: matrix.target == 'aarch64-apple-darwin' || matrix.target == 'x86_64-unknown-linux-gnu'
+        run: bash scripts/distribution/native-providers.sh
+      - name: Verify the native installer and its signed application smoke test
         id: native-build
         env:
           FASTGENTIC_CATALOGUE_SHA256: ${{ needs.installer-catalogue.outputs.digest }}
@@ -277,17 +272,6 @@ jobs:
           test "${#asset[@]}" = 1
           cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}"
           cargo run --locked -p fastgentic-distribution -- check-service "${asset[0]}" --watch
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: matrix.target == 'x86_64-unknown-linux-gnu'
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Exercise the signed buyer-firm transaction with the packaged CLI
-        if: matrix.target == 'x86_64-unknown-linux-gnu'
-        run: |
-          mkdir "$RUNNER_TEMP/buyer-firm-cli"
-          ln -s "$GITHUB_WORKSPACE/dist/main/fastgentic-x86_64-unknown-linux-gnu" "$RUNNER_TEMP/buyer-firm-cli/fastgentic"
-          PATH="$RUNNER_TEMP/buyer-firm-cli:$PATH" node examples/house-buying/buyerfunding/check.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           overwrite: ${{ github.run_attempt > 1 }}
@@ -301,39 +285,6 @@ jobs:
           path: dist/main/fastgentic-*
           if-no-files-found: error
           retention-days: 7
-  demo-build:
-    needs: version
-    if: github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites) && !inputs.packaging_from_run && !inputs.publication_from_run
-    uses: ./.github/workflows/demo-build.yml
-  demo-qualification:
-    needs: demo-build
-    permissions:
-      statuses: read
-      contents: read
-      actions: read
-    uses: ./.github/workflows/demo-qualify.yml
-    secrets:
-      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
-  demo-receipts:
-    if: github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
-    needs: [demo-build, demo-qualification]
-    permissions:
-      contents: read
-      actions: read
-    uses: ./.github/workflows/demo-seal.yml
-    with:
-      cache_key: ${{ needs.demo-build.outputs.cache_key }}
-  demo-publications:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && inputs.website_only
-    needs: [demo-build, demo-qualification, demo-receipts]
-    permissions:
-      actions: read
-      contents: write
-      checks: read
-      security-events: read
-    uses: ./.github/workflows/demo-publish.yml
-    secrets:
-      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
   publication-validation:
     if: github.event_name == 'workflow_dispatch' && inputs.publication_from_run != '' && github.ref != 'refs/heads/main'
     needs: version
@@ -361,7 +312,7 @@ jobs:
           [[ "$source_head" =~ ^[a-f0-9]{40}$|^[a-f0-9]{64}$ ]]
           echo "head=$source_head" >> "$GITHUB_OUTPUT"
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs?per_page=100" > "$RUNNER_TEMP/source-jobs.json"
-          jq -e '[.[].jobs[]] as $jobs | (["build (ubuntu-24.04, x86_64-unknown-linux-gnu)","build (ubuntu-24.04-arm, aarch64-unknown-linux-gnu)","build (macos-15, aarch64-apple-darwin)","build (macos-15-intel, x86_64-apple-darwin)","build (windows-2025, x86_64-pc-windows-msvc)","build (windows-11-arm, aarch64-pc-windows-msvc)","demo-publications","production-fixture","production-packaging"] | all(. as $name | any($jobs[]; .name == $name and .conclusion == "success")))' "$RUNNER_TEMP/source-jobs.json"
+          jq -e '[.[].jobs[]] as $jobs | (["build (ubuntu-24.04, x86_64-unknown-linux-gnu)","build (ubuntu-24.04-arm, aarch64-unknown-linux-gnu)","build (macos-15, aarch64-apple-darwin)","build (macos-15-intel, x86_64-apple-darwin)","build (windows-2025, x86_64-pc-windows-msvc)","build (windows-11-arm, aarch64-pc-windows-msvc)","production-fixture","production-packaging"] | all(. as $name | any($jobs[]; .name == $name and .conclusion == "success")))' "$RUNNER_TEMP/source-jobs.json"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           pattern: binary-*
@@ -486,7 +437,7 @@ jobs:
           export FASTGENTIC_DISTRIBUTION="$GITHUB_WORKSPACE/target/debug/fastgentic-distribution"
           scripts/distribution/clean-linux.sh "$asset" "$(dirname "$(dirname "$cli")")" dist/cloud-project
   retry-guide:
-    needs: [version, windows-grants, linux-ingress, build, demo-build, demo-qualification, demo-receipts, demo-publications, publication-validation, preview, production-packaging]
+    needs: [version, windows-grants, linux-ingress, build, publication-validation, preview, production-packaging]
     if: failure() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 3

@@ -2,14 +2,14 @@
 
 What happens after you click **Approve**? Try sending an invoice to the payment queue, then follow the same idea across five people buying and selling a home.
 
-Install the CLI with [Cargo Binstall](../../README.md#install-fastgentic). The walkthrough uses the signed v0.5.2 packages for Apple Silicon macOS.
+Install the CLI with [Cargo Binstall](../../README.md#install-fastgentic). Each @published reference resolves to the latest signed example independently of the CLI version. The document and inference providers are included on Apple Silicon macOS and x86-64 Linux.
 
 ## Invoice and onboarding desk
 
 Run both commands in a private terminal.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/review-desk/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/review-desk/demo.json
 fastgentic demo run review-desk
 ```
 
@@ -28,14 +28,14 @@ fastgentic demo run review-desk
 Choose one sale. Each starts with five signed-in tabs and independent permissions. For a human review, run
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying/demo.json
 fastgentic demo run house-buying
 ```
 
 For local AI assistance install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21), then run
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying-assisted/demo.json
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/house-buying-assisted/demo.json
 fastgentic demo run house-buying-assisted
 ```
 

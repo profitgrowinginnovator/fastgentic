@@ -71,6 +71,13 @@ fn id(name: &str) -> Result<&str> {
     }
     Ok(name)
 }
+fn installed_lib() -> Result<PathBuf> {
+    Ok(std::env::current_exe()?
+        .parent()
+        .and_then(Path::parent)
+        .ok_or("missing installed runtime")?
+        .join("libexec/fastgentic"))
+}
 fn tool(lib: &Path, name: &str) -> PathBuf {
     lib.join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
 }
