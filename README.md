@@ -20,7 +20,14 @@ The price of 18 Willow Avenue drops by £10,000. The buyer reviews the new offer
 
 [Follow the five-role walkthrough](docs/demos/webchat.md) · [Buyer on a phone](docs/demos/screens/buyer-phone-dark.png) · [Seller on a phone](docs/demos/screens/seller-phone.png) · [See pending case reviews](docs/demos/screens/case-reviews.png) · [Try the same sale with two AI analysts](docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts)
 
-These are real screens from the source build with synthetic records and simulated settlement. The [published house-buying demo](#buy-or-sell-a-home) uses the earlier website and separate browser profiles.
+**Try the five-role preview with a prepared local workspace.** Follow the [setup and test guide](docs/demos/webchat.md#launch-a-prepared-five-role-preview). Select a sale in a private terminal. Each command opens five authenticated tabs with synthetic records and simulated settlement.
+
+```sh
+fastgentic demo run house-buying --local-profiles "$PROFILES"
+fastgentic demo run house-buying-assisted --local-profiles "$PROFILES"
+```
+
+Both modes use the same webchat. In assisted mode two local AI analysts can flag evidence for the conveyancers. People make the decisions. The [published demo](#buy-or-sell-a-home) still uses the earlier website and separate browser profiles.
 
 ## A look inside the review desk
 

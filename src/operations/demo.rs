@@ -38,6 +38,9 @@ pub(crate) enum DemoAction {
         /// Treat DEMO as a private local SDK profile and serve these webchat assets on loopback.
         #[arg(long, value_name = "WEB_ASSETS", conflicts_with_all = ["version", "resume"])]
         local_webchat: Option<PathBuf>,
+        /// Use a named, private factory workspace instead of the published demo registry.
+        #[arg(long, env = "FASTGENTIC_LOCAL_PROFILES", value_name = "DIR", conflicts_with_all = ["version", "resume", "local_webchat"])]
+        local_profiles: Option<PathBuf>,
     },
     /// Inspect prepared versions and prerequisite status without network access.
     Doctor {
@@ -1459,6 +1462,25 @@ async fn run(
         json!({"stopped":true,"session":session.id,"resume":format!("fastgentic demo run {name} --resume {}",session.id)}),
     )
 }
+// Explicit local mode only. Never fall back to a different installed demo if
+// the requested private workspace is missing or insecure.
+fn named_workspace(root: &Path, name: &str) -> Result<(PathBuf, PathBuf)> {
+    let mut dir = root.to_path_buf();
+    validate_private_dir(&dir)?;
+    for part in [id(name)?, "session", "workspace"] {
+        dir.push(part);
+        validate_private_dir(&dir)?;
+    }
+    let web = dir.join("web");
+    validate_private_dir(&web)?;
+    for asset in ["index.html", "app.js"] {
+        if !web.join(asset).symlink_metadata()?.is_file() {
+            return Err("expected regular webchat assets".into());
+        }
+    }
+    Ok((dir.join("project"), web))
+}
+
 pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<Value> {
     use std::io::IsTerminal;
     let show = human_output
@@ -1467,12 +1489,22 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
         && std::io::stderr().is_terminal();
     if let DemoAction::Run {
         demo,
-        local_webchat: Some(web),
+        local_webchat,
+        local_profiles,
         no_open,
         ..
     } = action
+        && (local_webchat.is_some() || local_profiles.is_some())
     {
-        let source = Path::new(demo);
+        let named;
+        let (source, web) = match (local_profiles, local_webchat) {
+            (Some(root), None) => {
+                named = named_workspace(root, demo)?;
+                (named.0.as_path(), named.1.as_path())
+            }
+            (None, Some(web)) => (Path::new(demo), web.as_path()),
+            _ => return Err("select one local workspace source".into()),
+        };
         validate_private_dir(source)?;
         if !web.join("index.html").is_file() || !web.join("app.js").is_file() {
             return Err("expected built webchat assets".into());
@@ -1506,6 +1538,7 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
             resume,
             no_open,
             local_webchat: _,
+            local_profiles: _,
         } => {
             run(
                 &root,
@@ -1708,6 +1741,38 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn named_workspaces_require_private_directories_and_regular_assets() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("profiles");
+        private_dir(&root).unwrap();
+        for name in ["../escape", "/other", ".", "a/b", "missing"] {
+            assert!(named_workspace(&root, name).is_err());
+        }
+        for name in ["team-a", "sales_desk"] {
+            let workspace = root.join(name).join("session/workspace");
+            let web = workspace.join("web");
+            private_dir(&web).unwrap();
+            for file in ["index.html", "app.js"] {
+                fs::write(web.join(file), b"test").unwrap();
+            }
+            let pair = named_workspace(&root, name).unwrap();
+            assert_eq!(pair, (workspace.join("project"), web.clone()));
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::symlink;
+                fs::remove_file(web.join("app.js")).unwrap();
+                symlink(web.join("index.html"), web.join("app.js")).unwrap();
+                assert!(named_workspace(&root, name).is_err());
+            }
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.join("team-a"), root.join("link")).unwrap();
+            assert!(named_workspace(&root, "link").is_err());
+        }
+    }
+
     #[tokio::test]
     async fn unknown_resume_does_not_create_a_broken_case_record() {
         let root = tempfile::tempdir().unwrap();

@@ -27,6 +27,25 @@ target/release/fastgentic demo run target/durable --local-webchat target/web-dur
 | --- | --- |
 | [![Compare quantities before releasing an invoice](../prototypes/pc15/screens/variance-detail-1440-light.png)](../prototypes/pc15/screens/variance-detail-1440-light.png) | [![Restored decision stages in the durable desk](../prototypes/pc15/history/history-restored-1440-dark.png)](../prototypes/pc15/history/history-restored-1440-dark.png) |
 
+## Launch a prepared five-role preview
+
+Use the locally installed 0.5.2 candidate. Prepare the [human sale](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) with `ROOT="$PROFILES/house-buying"` and the [assisted sale](../prototypes/pc17/firm-review/README.md#reproduce-locally) with `ROOT="$PROFILES/house-buying-assisted"`. Use separate receiver workspaces and free loopback ports. Keep the receivers running. The assisted sale also needs the two private adapters and local Gemma. Choose a private directory owned by your account with mode 0700 for `PROFILES`.
+
+Run one command per terminal. The CLI opens a tab for each party. Use `--no-open` to sign in manually with the codes printed in an interactive terminal. Stop a gateway with Ctrl+C. Relaunching a name continues its private sale until the signed fixture expires. Prepare fresh profiles to start over.
+
+```sh
+fastgentic demo run house-buying --local-profiles "$PROFILES"
+fastgentic demo run house-buying-assisted --local-profiles "$PROFILES"
+```
+
+You can set `FASTGENTIC_LOCAL_PROFILES` in a dedicated terminal to omit the flag. Unset it before using installed public demos. A missing local profile stops the launch. Private mode cannot select a published version or resume a registry session.
+
+Try **My matters** → **18 Willow Avenue** → **Your actions** as the buyer’s conveyancer. Review the mortgage summary. The AI finding leaves the task open until you record your decision. Check the action list again in the same case.
+
+| Human review | Assisted review |
+| --- | --- |
+| [![Review the mortgage summary](screens/manual-review-phone.png)](screens/manual-review.png) | [![Check the fee allowance](screens/firm-buyer-phone.png)](screens/firm-buyer.png) |
+
 ## One property, five people
 
 The screens below come from a local synthetic sale using the shared webchat and signed Fastgentic applications. The [published house-buying website](../../README.md#buy-or-sell-a-home) has a different interface. Use the [extended portfolio fixture](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) with a signed receiver and the generated sample files. The default 30-sale test seed omits these requests and earlier revisions. Keep real documents out of the exercise.

@@ -19,7 +19,7 @@
       "path": "crates/distribution/src/source_build.rs",
       "kind": "embedded SQL or driver",
       "prior": "c0c42db58be58fb4902f7013b1b8086879a688096a946ce00e3d467de7997226",
-      "hash": "9e0e095b1c51b0c4ece5d6412b92249ece1c2fb7f7afd5c32663ee60657900cb"
+      "hash": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51"
     },
     {
       "path": "examples/federation/human-date-check.mjs",

@@ -95,8 +95,9 @@ done
 Run `"$RIG" "$ROOT/buyer/adapter.json"` and
 `"$RIG" "$ROOT/seller/adapter.json"` in separate terminals.
 Keep ports 49521 and 49522 available on loopback. Launch
-`"$CLI" demo run "$PROJECT" --local-webchat "$WEB"` after preparing the
-private principals and invitations. Stop the gateway, receiver and both
+`"$CLI" demo run house-buying-assisted --local-profiles "$PROFILES"` with
+`ROOT="$PROFILES/house-buying-assisted"`. The factory prepares the five human
+identities and invitations. Stop the gateway, receiver and both
 adapters to finish. Use a fresh factory for a different operating mode.
 
 ## Browser verification

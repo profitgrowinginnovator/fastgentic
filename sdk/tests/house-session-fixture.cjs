@@ -215,8 +215,13 @@ for (const [name, r] of Object.entries(conf.routes)) {
   r.release = base + rel;
 }
 const validator = read(validatorPath);
-if (hash(validator) !== profile.artifact_upload.validator_sha256)
-  throw Error("Validator pin mismatch");
+const validatorDigest = hash(validator);
+if (validatorDigest !== profile.artifact_upload.validator_sha256) {
+  const platform = process.platform + "-" + process.arch;
+  if (sample?.validatorPins?.[platform] !== validatorDigest)
+    throw Error("Validator pin mismatch");
+  profile.artifact_upload.validator_sha256 = validatorDigest;
+}
 save(assets + "/bin/pmd", validator);
 fs.chmodSync(assets + "/bin/pmd", 0o700);
 put("profile.json", profile);
@@ -238,6 +243,20 @@ for (const name of [...roles, "delegate"]) {
   digests[name] = "{{bearer-sha256:" + name + "}}";
 }
 put("principal-digests.json", digests);
+if (sample) {
+  // Only the people in this synthetic sale can open a webchat tab. The
+  // delivery principal belongs to the private transport client.
+  put(
+    "principals.json",
+    Object.fromEntries(roles.map((role) => [role, digests[role]])),
+  );
+  for (const role of roles)
+    recipe.files.push({
+      path: "project/invitations/" + role,
+      source: "templates/invitations/" + role,
+      format: "text",
+    });
+}
 put("deployment.json", conf);
 for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
