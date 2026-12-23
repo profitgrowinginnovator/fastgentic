@@ -47,6 +47,7 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
             return Err("invalid path");
         }
         if path.ends_with(".md")
+            || path == "scripts/demos/check-workspace.mjs"
             || path.starts_with("examples/embedded-react-native/")
             || path.starts_with("examples/house-buying/legacy/")
             || [
@@ -138,6 +139,7 @@ mod tests {
         assert!(list("examples/house-buying/legacy/demo.json\0scripts/demos/conveyancing-full-check.mjs\0").is_empty());
         assert!(!list("Cargo.toml\0").contains(&"house-buying-legacy".to_owned()));
         assert_eq!(list("scripts/demos/catalog.json\0").len(), 5);
+        assert!(list("scripts/demos/check-workspace.mjs\0").is_empty());
         assert_eq!(
             list("Cargo.toml\0examples/review-desk/demo.json\0"),
             ["review-desk"]

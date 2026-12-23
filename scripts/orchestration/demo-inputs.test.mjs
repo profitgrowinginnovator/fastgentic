@@ -4,8 +4,33 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { declaredModels } from "../../examples/models.mjs";
+import { checkWorkspace } from "../demos/check-workspace.mjs";
 
 const demos = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
+
+test("travel preflight rejects missing decisions, extra privileges and missing migrations", () => {
+  const check = (mutations) => checkWorkspace("travel", path => {
+    const value = JSON.parse(readFileSync(path));
+    mutations[path]?.(value);
+    return value;
+  });
+  assert.equal(check({}).actors, 5);
+  assert.throws(() => check({
+    "examples/travel/decisions.json": ({ actions }) => {
+      delete actions.approve_exception;
+      delete actions.decline_exception;
+    },
+  }), /Unexpected reviewer decisions/);
+  assert.throws(() => check({
+    "examples/travel/bindings.json": ({ deployment }) => {
+      deployment.identities.jordan_blake.scopes.push("invoke:sql", "fs:sql");
+    },
+  }), /Unexpected reviewer scopes/);
+  assert.throws(() => check({
+    "examples/travel/demo.json": manifest => delete manifest.requires,
+    "examples/travel/bindings.json": ({ profile }) => delete profile.record_migrations,
+  }), /Missing startup migrations/);
+});
 
 test("each delivery downloads exactly its declared pinned models", () => {
   const selected = id => declaredModels([demos.find(row => row.id === id).manifest]);

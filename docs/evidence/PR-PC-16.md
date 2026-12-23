@@ -201,6 +201,41 @@ cp examples/travel/mcp/*.mjs examples/travel/mcp/package*.json "$work/supplier/"
 (cd "$work/supplier" && npm ci --prefer-offline --ignore-scripts --no-audit --no-fund && npm test)
 ```
 
+## 0.5.3 candidate and separate example checks
+
+The two drafts separate [runtime support](https://github.com/profitgrowinginnovator/fastgentic/pull/100)
+from the [example queues](https://github.com/profitgrowinginnovator/fastgentic/pull/101).
+The stable 0.5.2 installation cannot load the new startup migrations.
+Neither draft publishes a demo. The new Travel and Network configurations
+need a released runtime and independently signed snapshots before the
+README commands will launch them.
+
+On 23 December, the local ARM64 candidate had SHA-256
+`cc70f58ec74b195b7398eb79eedd9ea90276346840acca5e9d4b62db36e5bff9`.
+The initial private installation omitted the notices directory. After
+restoring the notices, the installed CLI and existing local engine tools
+qualified both signed workspaces. The webchat SHA-256 in both packages was
+`11604676e84f55ebed56f5c0ac537cb0f35841fae2f9868229a4a32c6e9f6600`.
+This does not qualify the release engines or the published installer.
+
+| Local signed exercise | Paths restored | Elapsed including startup and shutdown |
+| --- | ---: | ---: |
+| Network | 12 | 5 min 23 s |
+| Travel with independent manager | 12 | 5 min 21 s |
+
+Chrome for Testing headless shell produced all 32 captures at the expected
+dimensions. They differ from the full Chrome baselines. At most 0.053%
+of pixels per capture changed by more than 25 levels in any RGB channel.
+This comparison describes the differences only. The checked-in full Chrome
+baselines remain unchanged and final human review is pending.
+
+Both read-only Linux jobs passed at `0aa2929`. Independent review found
+that a preflight-only edit could dispatch every example and that missing
+manager decisions, extra SQL permissions and missing startup migrations
+could pass. Regression tests now cover these cases. All 14 Rust selector
+tests and 10 Node orchestration tests passed locally. Editing only the
+preflight selects both PR checks and zero publication jobs.
+
 ## Migration evidence and limits
 
 The [file ledger](pc16/legacy.tsv) accounts for every network and travel

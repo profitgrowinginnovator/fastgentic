@@ -14,6 +14,7 @@ test("workspace PR checks select each active demo independently", () => {
   assert.deepEqual(queue("examples/travel/webchat.json"), ["travel"]);
   assert.deepEqual(queue("examples/network/workspace.json", "examples/travel/demo.json"), ["network", "travel"]);
   assert.deepEqual(queue("sdk/embed/workspace.tsx"), ["network", "travel"]);
+  assert.deepEqual(queue("scripts/demos/check-workspace.mjs"), ["network", "travel"]);
   assert.deepEqual(queue("README.md", "docs/demos/screens/travel-queue-mobile-light.png"), []);
   assert.deepEqual(queue("examples/travel/centre/app.js", "examples/invoice/demo.json", "examples/network/profile.json"), []);
   assert.deepEqual(queue("Cargo.toml", "src/operations/demo.rs"), []);

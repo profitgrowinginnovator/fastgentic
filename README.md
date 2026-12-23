@@ -77,7 +77,9 @@ Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-Install Fastgentic once with `cargo binstall fastgentic`. Each demo has its own signed publication. Review desk and House buying need 0.5.2 or later. **Network, Travel and guided model setup need the 0.5.3 candidate** and a matching published snapshot. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux.
+Install Fastgentic once with `cargo binstall fastgentic`. Each demo has its own signed publication. Review desk and human-led House buying need 0.5.2 or later. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux.
+
+**Coming in 0.5.3** — Network, Travel and the new Assisted House buying snapshot require both a compatible CLI and a matching signed demo. This includes Assisted House buying with local Ollama.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
