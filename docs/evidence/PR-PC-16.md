@@ -240,8 +240,13 @@ preflight selects both PR checks and zero publication jobs.
 
 The [file ledger](pc16/legacy.tsv) accounts for every network and travel
 SQL file. The [packaging changes](pc16/packaging.json) are checked against
-the earlier inventory. The provider test compares the legacy device
-projection and rehearses a read-only SQLite snapshot of each synthetic
+the earlier inventory. The network test exports the single seeded device
+to a read-only snapshot, imports it, reopens the destination and replays
+the import. An altered engineer and reads under a different actor or tenant
+are rejected. The projection, single outbox event and original lookup are
+verified before retiring the temporary test databases.
+
+The Travel provider test rehearses a read-only SQLite snapshot of each synthetic
 passenger schema, explicit owner mapping, repeated import into an immutable
 archive, reference and ordered history comparison, conflict rejection and
 return to the original store. Eleven synthetic histories cover both schema

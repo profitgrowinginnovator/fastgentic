@@ -304,30 +304,59 @@ macro_rules! fixture {
 
 #[test]
 fn device_projection_matches_the_existing_lookup() {
+    use rusqlite::{OpenFlags, params};
     let old = Connection::open_in_memory().unwrap();
     old.execute_batch(fixture!("embedded-react/release/seed.sql"))
         .unwrap();
-    let previous=old.query_row(fixture!("network/read_node.sql"),["edge-a"],|r|Ok(json!({
-        "node":r.get::<_,String>(0)?,"link":r.get::<_,String>(1)?,"engineer":r.get::<_,String>(2)?
-    }))).unwrap();
+    let directory = std::env::temp_dir().join(format!("fg-devices-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let source = directory.join("original.sqlite");
+    let destination = directory.join("import.sqlite");
+    old.execute("VACUUM INTO ?1", params![source.to_str().unwrap()])
+        .unwrap();
+    let frozen = Connection::open_with_flags(&source, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    let read = |db: &Connection| {
+        db.query_row(fixture!("network/read_node.sql"), ["edge-a"], |r| {
+            Ok(json!({
+                "node": r.get::<_, String>(0)?,
+                "link": r.get::<_, String>(1)?,
+                "engineer": r.get::<_, String>(2)?
+            }))
+        })
+        .unwrap()
+    };
+    let previous = read(&frozen);
     let get: Value = serde_json::from_str(fixture!("network/records.json")).unwrap();
     let mut create = get.clone();
     create["operation"] = json!({"op":"transaction","changes":[{
        "entity":"device","id":"node","values":{"link":"link","engineer":"engineer"}
     }]});
-    let mut target = Connection::open_in_memory().unwrap();
+    let mut target = Connection::open(&destination).unwrap();
     migrate(&mut target, &get);
     let mut import = previous.clone();
     import["request_id"] = json!("baseline-node");
     run(&mut target, &create, import.clone()).unwrap();
-    run(&mut target, &create, import).unwrap();
+    drop(target);
+    let mut target = Connection::open(&destination).unwrap();
+    run(&mut target, &create, import.clone()).unwrap();
+    import["engineer"] = json!("other");
+    assert_eq!(run(&mut target, &create, import), Err(Error::Conflict));
     let key = json!({"id":"edge-a"});
-    assert_eq!(run(&mut target, &get, key.clone()).unwrap(), previous);
+    for (tenant, actor) in [("other", "owner"), ("tenant", "other")] {
+        assert_eq!(
+            apply(&mut target, &get, key.clone(), tenant, actor, &get),
+            Err(Error::Conflict)
+        );
+    }
+    assert_eq!(run(&mut target, &get, key).unwrap(), previous);
     assert_eq!(events(&target, "devices"), 1);
-    assert_eq!(
-        apply(&mut target, &get, key, "other", "owner", &get),
-        Err(Error::Conflict)
-    );
+    drop(target);
+    assert_eq!(read(&frozen), previous);
+    assert_eq!(read(&old), previous);
+    drop(frozen);
+    std::fs::remove_file(destination).unwrap();
+    std::fs::remove_file(source).unwrap();
+    std::fs::remove_dir(directory).unwrap();
 }
 
 #[test]
