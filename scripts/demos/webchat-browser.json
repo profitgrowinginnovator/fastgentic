@@ -3,6 +3,9 @@
     "records": {
       "namespace": "incidents",
       "entity": "incident",
+      "route": "optical",
+      "fields": ["id", "link"],
+      "expected": [["NOC42", "edge-a"], ["NOC42", "edge-b"], ["NOC42", "edge-a"]],
       "rows": [
         ["local", "alex_morgan", "escalated", 2, 1],
         ["local", "mina_lee", "recovered", 4, 1],
@@ -83,6 +86,9 @@
     "records": {
       "namespace": "journeys",
       "entity": "disruption",
+      "route": "journey",
+      "fields": ["id", "choice", "reference"],
+      "expected": [["FG101", "flight-1930", ""], ["FG101", "train-1840", "DEMO-FG101"], ["FG101", "train-1840", ""]],
       "rows": [
         ["local", "alex_morgan", "awaiting_manager", 2, 0],
         ["local", "mina_lee", "booked", 3, 1],
@@ -102,7 +108,7 @@
         ],
         "stage": "Check your seat",
         "outcomes": [
-          "£385 flight sent for manager review · no ticket",
+          "£385 flight needs manager review · no ticket",
           "18:40 Waverley → 21:05 King’s Cross · C14 · £145",
           "Seat released · travel desk review"
         ]

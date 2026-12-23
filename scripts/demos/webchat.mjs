@@ -321,6 +321,11 @@ if (config.fixture === "portfolio") {
   const { deployment, profile, permissions, infrastructure } = json(
     config.bindings,
   );
+  if (
+    Boolean(profile.record_migrations) !==
+    Boolean(spec.requires?.includes("record-migrations"))
+  )
+    throw Error("Manifest and workspace record migration requirements disagree");
   const history = compose(infrastructure);
   template("project/history.wasm", history, "bytes");
   release(

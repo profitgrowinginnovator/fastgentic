@@ -1,7 +1,13 @@
 // Run against a fresh, isolated installation. Never log credentials or retry an action.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, unlinkSync } from "node:fs";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +34,36 @@ assert.equal(new Set(people.map(code)).size, people.length);
 // Native package qualification creates the same private handoff directory
 // as interactive demo run. Public --no-open smoke still checks manual login.
 const handoff = join(session, "website.ready.tabs");
+const beforeRestart = process.env.FASTGENTIC_BEFORE_RESTART === "1";
+const checkpoint = join(session, "browser-checkpoint.json");
+if (beforeRestart) assert.ok(scenario?.records && existsSync(handoff));
+async function executionPins(expectedStatus) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(
+    join(session, "workspace/project/historystate/executions.sqlite"),
+    { readOnly: true },
+  );
+  try {
+    const rows = db
+      .prepare(
+        `SELECT id, status, json_extract(record, '$.actor') AS actor,
+      json_extract(record, '$.application_digest') AS digest
+      FROM executions WHERE json_extract(record, '$.route') = ? ORDER BY actor`,
+      )
+      .all(scenario.records.route);
+    assert.deepEqual(
+      rows.map((r) => r.actor),
+      people,
+    );
+    return rows.map(({ id, status, actor, digest }) => {
+      assert.equal(status, expectedStatus);
+      assert.ok(id && digest);
+      return [actor, id, digest];
+    });
+  } finally {
+    db.close();
+  }
+}
 if (existsSync(handoff)) {
   const file = join(handoff, "links.json");
   const tickets = JSON.parse(readFileSync(file, "utf8"));
@@ -70,6 +106,18 @@ if (existsSync(handoff)) {
             })
             .waitFor();
         assert.ok(!new URL(page.url()).hash);
+        if (beforeRestart) {
+          const task = scenario.tasks[0];
+          await page
+            .getByRole("button", {
+              name: "Actions for " + task.row,
+              exact: true,
+            })
+            .click();
+          await page
+            .getByRole("button", { name: task.actions[0], exact: true })
+            .waitFor();
+        }
       }),
     );
     console.log("Automatic participant tabs verified", people.length);
@@ -77,7 +125,13 @@ if (existsSync(handoff)) {
     await browser.close();
   }
 }
-if (ports.receiver) {
+if (beforeRestart) {
+  writeFileSync(checkpoint, JSON.stringify(await executionPins("Waiting")), {
+    flag: "wx",
+    mode: 0o600,
+  });
+  console.log("Opened concurrent decisions before restart", people.length);
+} else if (ports.receiver) {
   assert.deepEqual(people, [
     "buyer",
     "buyer_conveyancer",
@@ -116,6 +170,12 @@ if (ports.receiver) {
   try {
     const context = await browser.newContext();
     context.setDefaultTimeout(60000);
+    if (existsSync(checkpoint)) {
+      assert.deepEqual(
+        await executionPins("Waiting"),
+        JSON.parse(readFileSync(checkpoint, "utf8")),
+      );
+    }
     await context.addInitScript({ content: axe.source });
     for (const [path, person] of people.entries()) {
       const page = await context.newPage();
@@ -231,8 +291,17 @@ if (ports.receiver) {
     // Independent read-only observer. The signed flow alone chooses and writes outcomes.
     if (scenario.records) {
       const { DatabaseSync } = await import("node:sqlite");
-      const { namespace, entity, rows } = scenario.records;
-      for (const name of [namespace, entity])
+      if (existsSync(checkpoint)) {
+        assert.deepEqual(
+          await executionPins("Completed"),
+          JSON.parse(readFileSync(checkpoint, "utf8")),
+        );
+        console.log(
+          "Verified retained execution IDs and signed application digests after restart",
+        );
+      }
+      const { namespace, entity, rows, fields, expected } = scenario.records;
+      for (const name of [namespace, entity, ...fields])
         assert.match(name, /^[a-z][a-z0-9_]{0,19}$/);
       const prefix = "fg" + namespace.length + namespace;
       const db = new DatabaseSync(
@@ -242,6 +311,16 @@ if (ports.receiver) {
         },
       );
       try {
+        const recordFields = fields.map((name) => "c_" + name);
+        const values = db
+          .prepare(
+            `SELECT ${recordFields.join(",")} FROM ${prefix}_e_${entity} ORDER BY principal`,
+          )
+          .all();
+        assert.deepEqual(
+          values.map((row) => recordFields.map((key) => row[key])),
+          expected,
+        );
         const actual = db
           .prepare(
             `SELECT tenant, principal, c_status, c_revision, c_finalized

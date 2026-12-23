@@ -2,7 +2,10 @@
 
 **Depends on:** PC-11, PC-12, PC-13, PC-14, PC-15
 
-**Planning status:** Approved scope. Acceptance pending.
+**Planning status** — The owner approved both prototypes and implementation.
+The [local evidence](../../docs/evidence/PR-PC-16.md) and
+[21-file ledger](../../docs/evidence/pc16/legacy.tsv) track remaining gates.
+Acceptance is pending.
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 

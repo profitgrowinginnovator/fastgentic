@@ -268,7 +268,7 @@
               {
                 "op": "set",
                 "into": "result",
-                "value": "£385 flight sent for manager review · no ticket"
+                "value": "£385 flight needs manager review · no ticket"
               },
               {
                 "op": "set",

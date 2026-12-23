@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "id": "network",
+  "requires": ["record-migrations"],
   "version": "0.5.2",
   "description": "Triage four simulated incidents, check backup capacity, authorise a reroute and verify recovery in Fastgentic webchat.",
   "platforms": [

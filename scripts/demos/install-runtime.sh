@@ -14,6 +14,14 @@ if [[ ! "$version" =~ ^fastgentic\ ([0-9]+\.[0-9]+\.[0-9]+)$ ]] ||
   echo "Portable examples require stable fastgentic 0.5.2 or later." >&2
   exit 1
 fi
+manifest=$(jq -er '[.demos[] | select(.id == env.FASTGENTIC_ONLY_DEMO)] | select(length == 1) | .[0].manifest' scripts/demos/catalog.json)
+preflight=$(jq -r 'has("setup") or has("requires")' "$manifest")
+if [[ "$preflight" == true ]]; then
+  if ! XDG_CACHE_HOME="$base/cache" "$base/fastgentic" demo check-manifest "$manifest"; then
+    echo "The installed CLI cannot verify this demo's runtime requirements. Wait for a compatible signed CLI." >&2
+    exit 1
+  fi
+fi
 shopt -s nullglob
 roots=("$base"/cache/fastgentic/*/libexec/fastgentic)
 [[ ${#roots[@]} == 1 ]]

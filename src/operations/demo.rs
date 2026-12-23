@@ -22,6 +22,8 @@ const ROOT: &str = include_str!("../../scripts/binstall/release.pub");
 
 #[derive(Subcommand, Serialize)]
 pub(crate) enum DemoAction {
+    /// Check a local demo manifest against this CLI without downloading or running it.
+    CheckManifest { manifest: PathBuf },
     /// Resolve GitHub once and atomically prepare a verified snapshot.
     Prepare {
         source: String,
@@ -86,6 +88,8 @@ struct Manifest {
     publication: String,
     services: Vec<Service>,
     models: Vec<Model>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    requires: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     setup: Option<setup::ModelSetup>,
     #[serde(default)]
@@ -345,6 +349,9 @@ impl Manifest {
             return Err("unsupported demo schema".into());
         }
         id(&self.id)?;
+        if !self.requires.is_empty() && self.requires != ["record-migrations"] {
+            return Err("unsupported or duplicate demo runtime requirement".into());
+        }
         if let Some(setup) = &self.setup {
             setup.validate(self)?;
         }
@@ -1611,6 +1618,23 @@ async fn run(
         json!({"stopped":true,"session":session.id,"resume":format!("fastgentic demo run {name} --resume {}",session.id)}),
     )
 }
+fn check_manifest(path: &Path) -> Result<Value> {
+    use std::io::Read;
+    if !path.symlink_metadata()?.is_file() {
+        return Err("expected a regular demo manifest file".into());
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(path)?
+        .take(METADATA_LIMIT + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > METADATA_LIMIT {
+        return Err("demo manifest exceeds metadata limit".into());
+    }
+    let manifest: Manifest = serde_json::from_slice(&bytes)?;
+    manifest.validate()?;
+    Ok(json!({"demo":manifest.id,"compatible":true}))
+}
+
 pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<Value> {
     use std::io::IsTerminal;
     let show = human_output
@@ -1645,8 +1669,12 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
         .await?;
         return Ok(Value::Null);
     }
+    if let DemoAction::CheckManifest { manifest } = action {
+        return check_manifest(manifest);
+    }
     let root = home()?;
     match action {
+        DemoAction::CheckManifest { .. } => unreachable!(),
         DemoAction::Prepare {
             source,
             yes,
@@ -1870,6 +1898,25 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn runtime_requirements_fail_closed_before_download() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("demo.json");
+        let mut spec: Value =
+            serde_json::from_str(include_str!("../../examples/travel/demo.json")).unwrap();
+        fs::write(&path, spec.to_string()).unwrap();
+        assert_eq!(check_manifest(&path).unwrap()["compatible"], true);
+        for invalid in [
+            json!(["future"]),
+            json!(["record-migrations", "record-migrations"]),
+        ] {
+            spec["requires"] = invalid;
+            fs::write(&path, spec.to_string()).unwrap();
+            assert!(check_manifest(&path).is_err());
+        }
+        fs::write(&path, vec![b' '; METADATA_LIMIT as usize + 1]).unwrap();
+        assert!(check_manifest(&path).is_err());
+    }
     #[tokio::test]
     async fn unknown_resume_does_not_create_a_broken_case_record() {
         let root = tempfile::tempdir().unwrap();

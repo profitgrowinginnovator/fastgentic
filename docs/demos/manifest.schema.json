@@ -49,6 +49,12 @@
         }
       }
     },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 1,
+      "items": { "const": "record-migrations" }
+    },
     "platforms": {
       "type": "array",
       "minItems": 1,

@@ -22,6 +22,7 @@
     },
     {
       "id": "travel",
+      "verify_restart": true,
       "build_variants": ["webchat-providers"],
       "delivery_inputs": ["examples/travel/", "scripts/demos/webchat"],
       "manifest": "examples/travel/demo.json",
@@ -40,6 +41,7 @@
     },
     {
       "id": "network",
+      "verify_restart": true,
       "build_variants": ["webchat-providers"],
       "delivery_inputs": ["examples/network/", "scripts/demos/webchat"],
       "manifest": "examples/network/demo.json",

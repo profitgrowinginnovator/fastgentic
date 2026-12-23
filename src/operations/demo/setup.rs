@@ -85,10 +85,27 @@ pub(super) fn resolve(
         return Ok(None);
     }
     validate_private_dir(&parent)?;
-    let dir = parent.join(version);
-    if !dir.try_exists()? {
-        return Ok(None);
-    }
+    let pointer = parent.join(format!("{version}.active"));
+    let dir = if pointer.try_exists()? {
+        let meta = pointer.symlink_metadata()?;
+        if !meta.is_file() || meta.len() > 64 {
+            return Err("invalid model settings pointer".into());
+        }
+        let generation = fs::read_to_string(pointer)?;
+        if generation == "local" {
+            return Ok(None);
+        }
+        if generation.len() != 32 || !generation.bytes().all(|c| c.is_ascii_hexdigit()) {
+            return Err("invalid model settings generation".into());
+        }
+        parent.join(format!("{version}.{generation}"))
+    } else {
+        let original = parent.join(version);
+        if !original.try_exists()? {
+            return Ok(None);
+        }
+        original
+    };
     validate_private_dir(&dir)?;
     let scope = setup.scope.clone();
     let config = LocalConfiguration::open_development(&dir, scope.clone())?;
@@ -128,7 +145,7 @@ fn ask(prompt: &str) -> Result<String> {
 
 pub(super) struct Plan {
     route: Option<rig::Route>,
-    save: Option<(PathBuf, Endpoint)>,
+    save: Option<(PathBuf, Option<Endpoint>)>,
 }
 impl Plan {
     pub(super) fn hosted(&self) -> bool {
@@ -140,17 +157,43 @@ impl Plan {
         version: &str,
         interactive: bool,
     ) -> Result<Self> {
-        let route = resolve(manifest, demo, version)?;
-        let local = Self { route, save: None };
-        if local.hosted()
+        let current = resolve(manifest, demo, version);
+        if rig::selected(&manifest.id)
             || manifest.setup.is_none()
             || !interactive
             || !std::io::stdin().is_terminal()
         {
-            return Ok(local);
+            return Ok(Self {
+                route: current?,
+                save: None,
+            });
         }
-        match ask("Use local Ollama [Enter] or a hosted OpenAI-compatible model [h]?")?.as_str() {
-            "" | "local" => return Ok(local),
+        if version.len() != 64 || !pin(version) {
+            return Err("invalid demo settings identity".into());
+        }
+        let dest = demo.join("settings").join(version);
+        let prompt = match &current {
+            Ok(None) => "Use local Ollama [Enter] or a hosted OpenAI-compatible model [h]?",
+            Ok(Some(_)) => {
+                "Keep hosted settings [Enter], replace endpoint or key [h], or switch to local Ollama [l]?"
+            }
+            Err(_) => {
+                "Saved model settings are unavailable. Replace them [h], use local Ollama [l], or cancel [Enter]?"
+            }
+        };
+        match ask(prompt)?.as_str() {
+            "" => {
+                return Ok(Self {
+                    route: current?,
+                    save: None,
+                });
+            }
+            "l" | "local" => {
+                return Ok(Self {
+                    route: None,
+                    save: Some((dest, None)),
+                });
+            }
             "h" | "hosted" => {}
             _ => return Err("setup cancelled".into()),
         }
@@ -166,7 +209,6 @@ impl Plan {
                 _ => return Err("setup cancelled".into()),
             },
         };
-        let dest = demo.join("settings").join(version);
         let route = endpoint.route(
             manifest.setup.as_ref().ok_or("missing model declaration")?,
             &dest,
@@ -179,7 +221,7 @@ impl Plan {
         }
         Ok(Self {
             route: Some(route),
-            save: Some((dest, endpoint)),
+            save: Some((dest, Some(endpoint))),
         })
     }
     pub(super) async fn finish(&self, manifest: &Manifest, files: &Path) -> Result<()> {
@@ -192,6 +234,10 @@ impl Plan {
         let setup = manifest.setup.as_ref().ok_or("missing setup")?;
         let parent = dest.parent().ok_or("invalid settings path")?;
         private_dir(parent)?;
+        let pointer = dest.with_extension("active");
+        let Some(endpoint) = endpoint else {
+            return atomic(&pointer, b"local");
+        };
         let temp = tempfile::tempdir_in(parent)?;
         #[cfg(unix)]
         {
@@ -222,8 +268,11 @@ impl Plan {
             },
             Some("local"),
         )?;
-        publish_directory(temp.path(), dest)?;
-        Ok(())
+        // Commit the pointer only after the new configuration and optional key
+        // are complete. Existing processes retain their original secret path.
+        let generation = random_id()?;
+        publish_directory(temp.path(), &dest.with_extension(&generation))?;
+        atomic(&pointer, generation.as_bytes())
     }
 }
 
@@ -246,6 +295,66 @@ pub(super) fn forward(command: &mut Command, demo: &str, route: &rig::Route) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn replace_unavailable_settings_without_redirecting_the_previous_key() {
+        let root = tempfile::tempdir().unwrap();
+        let m: Manifest = serde_json::from_str(include_str!(
+            "../../../examples/house-buying-assisted/demo.json"
+        ))
+        .unwrap();
+        let version = "b".repeat(64);
+        let settings = root.path().join("settings");
+        private_dir(&settings).unwrap();
+        let dest = settings.join(&version);
+        let pointer = dest.with_extension("active");
+        atomic(&pointer, b"../other").unwrap();
+        assert!(resolve(&m, root.path(), &version).is_err());
+        atomic(&pointer, "1".repeat(32).as_bytes()).unwrap();
+        assert!(resolve(&m, root.path(), &version).is_err());
+        let files = root.path().join("files");
+        fs::create_dir_all(files.join("services")).unwrap();
+        for service in &m.services {
+            let fixture = match service.id.as_str() {
+                "models" => json!({"kind":"ollama"}),
+                "buyer-advisor" => json!({"kind":"model-adapter","server":"models"}),
+                _ => json!({"kind":"fixture"}),
+            };
+            fs::write(files.join(&service.config), fixture.to_string()).unwrap();
+        }
+        let mut previous: Option<PathBuf> = None;
+        for model in ["model-a", "model-b"] {
+            let endpoint = Endpoint {
+                url: "https://example.com/v1".into(),
+                model: model.into(),
+                authenticated: false,
+            };
+            let route = endpoint.route(m.setup.as_ref().unwrap(), &dest).unwrap();
+            let plan = Plan {
+                route: Some(route),
+                save: Some((dest.clone(), Some(endpoint))),
+            };
+            let old = fs::read(&pointer).unwrap();
+            assert!(plan.finish(&m, root.path()).await.is_err());
+            assert_eq!(fs::read(&pointer).unwrap(), old);
+            plan.finish(&m, &files).await.unwrap();
+            assert_eq!(
+                resolve(&m, root.path(), &version).unwrap().unwrap().model,
+                model
+            );
+            if let Some(path) = previous {
+                validate_private_dir(&path).unwrap();
+            }
+            previous = Some(dest.with_extension(fs::read_to_string(&pointer).unwrap()));
+        }
+        Plan {
+            route: None,
+            save: Some((dest, None)),
+        }
+        .finish(&m, &files)
+        .await
+        .unwrap();
+        assert!(resolve(&m, root.path(), &version).unwrap().is_none());
+    }
     #[test]
     fn no_prompt_or_store_on_noninteractive_prepare() {
         let root = tempfile::tempdir().unwrap();

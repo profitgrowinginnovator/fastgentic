@@ -32,4 +32,8 @@ Open **Choose a route** and compare the fare with the £250 limit. Pick the trai
 
 ![Seat confirmation in webchat](screens/travel-review-desktop-light.png)
 
-The previews are undergoing migration and recovery checks. The published catalogue can still serve earlier versions.
+These previews need a CLI with record migrations. The signed 0.5.2 preview
+predates this capability. The published catalogue can still serve earlier
+versions. Both examples use local synthetic inputs and need no API key.
+The flight choice records that approval is needed. It does not send a
+message or issue a ticket.

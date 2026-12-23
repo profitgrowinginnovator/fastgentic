@@ -103,6 +103,8 @@ fastgentic demo run house-buying
 
 Try the same five roles with two document analysts. During interactive preparation, press Enter to use [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) locally or choose **h** for an OpenAI-compatible endpoint. Enter the HTTPS URL, model and optional API key when prompted. Fastgentic keeps the key in its local secret store. Use synthetic documents you are allowed to send to that provider.
 
+Run interactive preparation again to replace a hosted endpoint or missing key with **h**, or switch to local Ollama with **l**. Local development settings and keys use private plaintext storage. Previous settings stay on disk so an active session keeps its original connection. A retained session requires its original model deployment.
+
 Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
 
 ```sh
