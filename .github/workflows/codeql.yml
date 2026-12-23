@@ -1,0 +1,72 @@
+name: CodeQL Rust cache trial
+on:
+  push:
+    branches: [ci/codeql-rust-cache]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Initialize the default Rust suite
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          languages: rust
+          build-mode: none
+          dependency-caching: false
+      - name: Select isolated Cargo output
+        id: cargo
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "CODEQL_EXTRACTOR_RUST_OPTION_CARGO_TARGET_DIR=$RUNNER_TEMP/ql-target" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/ql-target" >> "$GITHUB_ENV"
+          rustc -vV
+          echo "compiler=$(rustc -vV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore Rust analysis inputs
+        id: restore
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: codeql-trial-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cargo.outputs.compiler }}-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml', '**/rust-toolchain*', '**/.cargo/config*', '**/build.rs') }}
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            ${{ runner.temp }}/ql-target
+      - name: Run the full default suite without publishing trial results
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          category: /language:rust
+          upload: never
+          upload-database: false
+          output: ${{ runner.temp }}/results
+      - name: Measure reuse and inventory
+        env:
+          HIT: ${{ steps.restore.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test -n "$(find "$RUNNER_TEMP/ql-target" -type f -print -quit)"
+          {
+            echo "Cache hit = ${HIT:-false}"
+            du -sh "$RUNNER_TEMP/ql-target" ~/.cargo/registry/{cache,index}
+            jq -c '.runs[] | {rules:(.tool.driver.rules|length),results:(.results|length),files:(.artifacts|length)}' "$RUNNER_TEMP/results/rust.sarif"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save the trial cache
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            ${{ runner.temp }}/ql-target
