@@ -229,8 +229,13 @@ if (validatorDigest !== profile.artifact_upload.validator_sha256) {
     throw Error("Validator pin mismatch");
   profile.artifact_upload.validator_sha256 = validatorDigest;
 }
-save(assets + "/bin/pmd", validator);
-fs.chmodSync(assets + "/bin/pmd", 0o700);
+if (publish) {
+  profile.artifact_upload.validator = "{{installed-validator}}";
+  profile.artifact_upload.validator_sha256 = "{{installed-validator-sha256}}";
+} else {
+  save(assets + "/bin/pmd", validator);
+  fs.chmodSync(assets + "/bin/pmd", 0o700);
+}
 put("profile.json", profile);
 const roles = [
     "buyer",
@@ -303,7 +308,7 @@ if (sample) {
     root,
     put,
     hash,
-    validator: assets + "/bin/pmd",
+    validator: publish ? path.resolve(validatorPath) : assets + "/bin/pmd",
   });
 } else
   for (let n = 1; n <= 30; n++) {

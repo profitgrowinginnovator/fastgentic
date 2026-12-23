@@ -209,6 +209,14 @@ pub(super) async fn materialize(
     let mut replacements = BTreeMap::new();
     replacements.insert("{{session}}".into(), json!(output));
     replacements.insert("{{assets}}".into(), json!(assets));
+    let validator = tool(&installed_lib()?, "pmd");
+    if validator.is_file() {
+        replacements.insert(
+            "{{installed-validator-sha256}}".into(),
+            json!(digest(&validator)?),
+        );
+        replacements.insert("{{installed-validator}}".into(), json!(validator));
+    }
     let expires = SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)?
         .as_millis()
@@ -306,7 +314,7 @@ pub(super) async fn materialize(
         render(&mut definition, &replacements)?;
         let source = scratch.join("definition.json");
         write(&source, &definition)?;
-        let lib = assets.join("libexec/fastgentic");
+        let lib = installed_lib()?;
         let wat = scratch.join("data.wat");
         let data = scratch.join("data.wasm");
         let component = scratch.join("component.wasm");
@@ -399,7 +407,7 @@ pub(super) async fn materialize(
         let source = scratch.join("definition.json");
         // Preserve the compiler byte budget after rebinding private endpoints.
         fs::write(&source, serde_json::to_vec(&definition)?)?;
-        let lib = assets.join("libexec/fastgentic");
+        let lib = installed_lib()?;
         let mut compiler = Command::new(tool(&lib, "fastgentic-compiler"));
         compiler
             .arg("build")
@@ -490,8 +498,8 @@ pub(super) async fn materialize(
         let trust = work.join(relative(&inspection.trust)?);
         let definition = work.join(relative(&inspection.definition)?);
         let metadata = work.join(relative(&inspection.metadata)?);
-        let lib = assets.join("libexec/fastgentic");
-        let mut inspect = Command::new(assets.join("bin/fastgentic"));
+        let lib = installed_lib()?;
+        let mut inspect = Command::new(std::env::current_exe()?);
         inspect
             .arg("inspect")
             .arg(&component)
@@ -508,7 +516,7 @@ pub(super) async fn materialize(
         if definition.try_exists()? {
             fs::remove_file(&definition)?;
         }
-        let mut export = Command::new(assets.join("bin/fastgentic"));
+        let mut export = Command::new(std::env::current_exe()?);
         export
             .arg("export")
             .arg(&component)

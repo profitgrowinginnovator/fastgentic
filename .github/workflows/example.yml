@@ -21,7 +21,6 @@ jobs:
     timeout-minutes: 3
     outputs:
       demo: ${{ steps.select.outputs.demo }}
-      isolated: ${{ steps.select.outputs.isolated }}
       rig: ${{ steps.select.outputs.rig }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -31,24 +30,14 @@ jobs:
         env:
           DEMO: ${{ inputs.demo }}
           SOURCE: ${{ inputs.source }}
-          REMOTE_RIG: ${{ vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' }}
         run: |
           set -euo pipefail
           [[ -z "$SOURCE" || "$SOURCE" == "$GITHUB_SHA" ]]
           [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
           jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
-            .[0] | "demo=\(.id)\nrig=\(.rig != null)\nisolated=\((.qualification_min_memory_bytes // 0) > 0 and (.rig == null or env.REMOTE_RIG != "true"))"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
-  preflight:
-    needs: select
-    if: needs.select.outputs.isolated == 'true'
-    uses: ./.github/workflows/isolated-ready.yml
-    with:
-      role: house
+            .[0] | "demo=\(.id)\nrig=\(.rig != null)"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
   demo-build:
-    needs: [select, preflight]
-    if: >-
-      !cancelled() && needs.select.result == 'success' &&
-      (needs.select.outputs.isolated == 'false' || needs.preflight.result == 'success')
+    needs: select
     uses: ./.github/workflows/demo-build.yml
     with:
       demo: ${{ needs.select.outputs.demo }}
@@ -60,7 +49,6 @@ jobs:
       FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}
-      isolated: ${{ needs.select.outputs.isolated == 'true' }}
   demo-receipts:
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&

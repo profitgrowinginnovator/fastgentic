@@ -4,14 +4,14 @@
   "version": "0.5.2",
   "description": "Triage four simulated incidents, check backup capacity, authorise a reroute and verify recovery in Fastgentic webchat.",
   "platforms": [
-    "macos-aarch64"
+    "portable"
   ],
   "publication": "demo-publications",
   "services": [
     {
       "id": "factory",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/factory.json",
       "depends_on": [],
       "readiness_seconds": 600,
@@ -19,8 +19,8 @@
     },
     {
       "id": "website",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/website.json",
       "depends_on": [
         "factory"

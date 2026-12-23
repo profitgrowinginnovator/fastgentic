@@ -243,16 +243,6 @@ if (config.fixture === "portfolio") {
   });
   const ports = new Map([["127.0.0.1:51002", "127.0.0.1:{{port:receiver}}"]]);
   if (apps.workers) {
-    copy(provider("rig-adapter"), join(out, "bin/rig-adapter"));
-    cpSync(provider("rig-notices"), join(out, "notices/rig"), {
-      recursive: true,
-    });
-    copy(compiler, join(out, "libexec/fastgentic/fastgentic-compiler"));
-    for (const file of [
-      "wac/bin/wac",
-      "wasm-tools-1.264.0-aarch64-macos/wasm-tools",
-    ])
-      copy(join(tools, file), join(out, "libexec/fastgentic/tools", file));
     for (const [role, binding] of Object.entries(
       json(config.access).bindings,
     )) {
@@ -387,7 +377,6 @@ service("website", {
   principals: "project/principal-digests.json",
   credentials: "invitations",
 });
-copy(cli, join(out, "bin/fastgentic"));
 cpSync(resolve(lib, "../../notices"), join(out, "notices"), {
   recursive: true,
 });

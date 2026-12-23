@@ -229,11 +229,20 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
         // Ollama delegates inference to adjacent runners and dynamic libraries.
         // Hash the complete isolated pinned installation, not only its front binary.
         let model_root = ollama.parent().ok_or("missing isolated model tool root")?;
-        if !model_root.join("llama-server").is_file() {
+        let model_root = if cfg!(target_os = "linux")
+            && model_root.ends_with("bin")
+            && model_root
+                .parent()
+                .is_some_and(|dir| dir.join("lib/ollama").is_dir())
+        {
+            model_root.parent().ok_or("missing model root")?
+        } else if model_root.join("llama-server").is_file() {
+            model_root
+        } else {
             return Err(
                 "qualification requires the complete isolated pinned Ollama installation".into(),
             );
-        }
+        };
         tree(
             model_root,
             model_root,
@@ -246,6 +255,9 @@ pub(super) fn tools(repository: &Path, cancel: &Cancellation) -> Result<String> 
     }
     let mut identity =
         json!({"node":hash(&node)?,"ollama_files":model_files,"browser_files":files});
+    if let Some(path) = std::env::var_os("FASTGENTIC_BIN") {
+        identity["installed_cli"] = json!(hash(Path::new(&path))?);
+    }
     if let Ok(name) = std::env::var("FASTGENTIC_RIG_DEMO")
         && let Some(route) = crate::rig::Route::for_demo(&name)?
     {

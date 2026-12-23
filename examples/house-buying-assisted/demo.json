@@ -13,14 +13,14 @@
   "version": "0.5.2",
   "description": "Five people reviewing a property sale with two local evidence analysts. Human confirmation required.",
   "platforms": [
-    "macos-aarch64"
+    "portable"
   ],
   "publication": "demo-publications",
   "services": [
     {
       "id": "factory",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/factory.json",
       "depends_on": [],
       "readiness_seconds": 600,
@@ -28,8 +28,8 @@
     },
     {
       "id": "receiver",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/receiver.json",
       "depends_on": [
         "factory"
@@ -39,8 +39,8 @@
     },
     {
       "id": "models",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/models.json",
       "depends_on": [
         "factory"
@@ -50,8 +50,8 @@
     },
     {
       "id": "buyer-advisor",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/buyer-advisor.json",
       "depends_on": [
         "models"
@@ -61,8 +61,8 @@
     },
     {
       "id": "seller-advisor",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/seller-advisor.json",
       "depends_on": [
         "models"
@@ -72,8 +72,8 @@
     },
     {
       "id": "website",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/website.json",
       "depends_on": [
         "factory",
