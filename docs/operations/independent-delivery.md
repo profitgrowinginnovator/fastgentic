@@ -82,7 +82,7 @@ gh workflow run example.yml --ref main -f demo=review-desk -f source="$REVIEWED_
 gh workflow run hosted-mobile.yml --ref "$BRANCH" -f scope=android
 ```
 
-The example command signs and publishes on success. The legacy property, Travel and Explorer demos retain their historical snapshots outside active delivery. Each active example runs on Ubuntu with the signed stable CLI. The signed example index at `@published` resolves its own immutable commit. A release of the CLI does not advance the example index. Keep native programs in the signed installation. Package only WASM, web assets, declarations, notices and synthetic fixtures. The shared
+The example command signs and publishes on success. During the independent portable demo rollout, the legacy property, Travel and Explorer demos retain their historical snapshots outside active delivery. After the example workflow update, each active example runs on Ubuntu with the signed stable CLI. The signed example index at `@published` resolves its own immutable commit. A release of the CLI does not advance the example index. Keep native programs in the signed installation. Package only WASM, web assets, declarations, notices and synthetic fixtures. The shared
 publication job queues writes to the same signed history. A failed journey
 leaves unrelated examples free to publish. Real device tests live in
 `hosted-mobile.yml`. Shared SDK unit tests and CLI consumer checks remain

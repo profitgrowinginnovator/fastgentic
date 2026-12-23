@@ -624,6 +624,14 @@ fn bind(publication: &Publication, source: &Source, commit: &str, manifest: &[u8
     }
     Ok(())
 }
+fn check_identity(demo: &Path, version: &str, install: &Installation) -> Result<()> {
+    if demo.file_name().and_then(|n| n.to_str()) != Some(&install.manifest.id)
+        || hash(install.envelope.metadata.as_bytes()) != version
+    {
+        return Err("demo or snapshot digest does not match the requested installation".into());
+    }
+    Ok(())
+}
 fn validate_tree(tree: &Path, install: &Installation) -> Result<()> {
     validate_tree_with(tree, install, ROOT)
 }
@@ -827,6 +835,7 @@ async fn prepare_with(
     if destination.try_exists()? {
         let installed: Installation =
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
+        check_identity(&demo, &version, &installed)?;
         validate_tree_with(&destination, &installed, transport.key)?;
         prepare_models(root, local_models, Some(&destination.join("files"))).await?;
         if !pin(&source.reference) {
@@ -1023,6 +1032,7 @@ fn installed(demo: &Path, selected: Option<&str>) -> Result<(String, PathBuf, In
     let tree = demo.join("versions").join(&version);
     let installation: Installation =
         serde_json::from_slice(&fs::read(tree.join("installation.json"))?)?;
+    check_identity(demo, &version, &installation)?;
     validate_tree(&tree, &installation)?;
     Ok((version, tree, installation))
 }
@@ -1368,7 +1378,12 @@ async fn run(
     let mut session = session;
     let runtime = if install.manifest.portable() {
         let current = std::env::current_exe()?;
-        let sha = digest(&current)?;
+        let inventory = installed_lib()?
+            .parent()
+            .and_then(Path::parent)
+            .ok_or("missing runtime root")?
+            .join("inventory.json");
+        let sha = digest(inventory)?;
         if resume.is_some() && session.runtime_sha256.as_ref() != Some(&sha) {
             return Err("session was created with a different Fastgentic runtime; restore that installation to resume or start a fresh session".into());
         }
@@ -3230,6 +3245,10 @@ mod snapshot_protocol_tests {
         let installed: Installation =
             serde_json::from_slice(&fs::read(old_tree.join("installation.json")).unwrap()).unwrap();
         validate_tree_with(&old_tree, &installed, &root_key).unwrap();
+        let identity = hash(installed.envelope.metadata.as_bytes());
+        check_identity(&root.join("network"), &identity, &installed).unwrap();
+        assert!(check_identity(&root.join("another"), &identity, &installed).is_err());
+        assert!(check_identity(&root.join("network"), &"0".repeat(64), &installed).is_err());
         // Signed @published resolves independently. Branch references use the commits API.
         assert_eq!(
             requests

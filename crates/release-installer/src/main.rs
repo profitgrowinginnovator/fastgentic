@@ -119,6 +119,56 @@ fn install(bytes: &[u8], digest: &str, cache: &Path) -> io::Result<PathBuf> {
     Ok(dest.join(cli))
 }
 
+// Compiled into the signed launcher. Do not trust a replaceable cache manifest.
+fn check_files(root: &Path, pins: &str) -> io::Result<()> {
+    if pins.is_empty() {
+        return Err(invalid("missing signed file inventory"));
+    }
+    for pin in pins.split(';') {
+        let (expected, relative) = pin
+            .split_once('=')
+            .ok_or_else(|| invalid("invalid signed file inventory"))?;
+        let mut path = root.to_path_buf();
+        for part in relative.split('/') {
+            if part.is_empty() || matches!(part, "." | "..") || !portable_component(part.as_ref()) {
+                return Err(invalid("invalid installed tool path"));
+            }
+            path.push(part);
+            if path.symlink_metadata()?.file_type().is_symlink() {
+                return Err(invalid("linked installed tool"));
+            }
+        }
+        if !path.symlink_metadata()?.is_file() {
+            return Err(invalid("missing installed tool"));
+        }
+        let mut hash = Sha256::new();
+        let mut file = fs::File::open(path)?;
+        let mut buffer = [0u8; 65536];
+        loop {
+            let n = file.read(&mut buffer)?;
+            if n == 0 {
+                break;
+            }
+            hash.update(&buffer[..n]);
+        }
+        if hex::encode(hash.finalize()) != expected {
+            return Err(invalid("installed runtime differs from the signed release"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn signed_tool_pins_reject_changed_providers() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("adapter");
+    fs::write(&file, b"original").unwrap();
+    let pins = format!("{}=adapter", hex::encode(Sha256::digest(b"original")));
+    check_files(root.path(), &pins).unwrap();
+    fs::write(file, b"modified").unwrap();
+    assert!(check_files(root.path(), &pins).is_err());
+}
+
 fn start() -> io::Result<()> {
     let development = option_env!("FASTGENTIC_DEV_VERSION");
     if let Some(version) = development
@@ -140,6 +190,14 @@ fn start() -> io::Result<()> {
         } else {
             "fastgentic"
         })?,
+    )?;
+    let root = path
+        .parent()
+        .and_then(Path::parent)
+        .ok_or_else(|| invalid("missing installed tree"))?;
+    check_files(
+        root,
+        option_env!("FASTGENTIC_RUNTIME_PINS").unwrap_or_default(),
     )?;
     let mut cmd = Command::new(path);
     cmd.args(std::env::args_os().skip(1));

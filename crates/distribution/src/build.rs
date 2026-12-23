@@ -63,7 +63,13 @@ pub(super) fn rig_notices(dest: &Path) -> Result<()> {
     } else {
         MAC
     };
-    let meta: Value = serde_json::from_slice(&capture(Command::new("cargo").args([
+    let mut cargo = Command::new("cargo");
+    if let Some(root) = std::env::var_os("FASTGENTIC_PROVIDER_RUSTUP_HOME") {
+        cargo.env("RUSTUP_HOME", root);
+    } else if let Some(root) = std::env::var_os("P3_DEV_ROOT") {
+        cargo.env("RUSTUP_HOME", PathBuf::from(root).join("rustup"));
+    }
+    let meta: Value = serde_json::from_slice(&capture(cargo.args([
         "+nightly-2026-12-05",
         "metadata",
         "--offline",
@@ -541,6 +547,26 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     let release = work.join("bundle");
     let payload = assemble(target, version, &base, &pins, &tools, &release)?;
     let expected = hash(&payload)?;
+    let mut paths = vec![format!("bin/fastgentic{suffix}"), "inventory.json".into()];
+    for tool in [
+        "fastgentic-compiler",
+        "fastgentic-host",
+        "tools/wac/bin/wac",
+        "tools/wasm-tools-1.264.0-aarch64-macos/wasm-tools",
+    ] {
+        paths.push(format!("libexec/fastgentic/{tool}{suffix}"));
+    }
+    paths.push("libexec/fastgentic/local.wac".into());
+    if matches!(target, MAC | LINUX) {
+        for name in ["pmd", "rig-adapter"] {
+            paths.push(format!("libexec/fastgentic/{name}"));
+        }
+    }
+    let runtime_pins = paths
+        .iter()
+        .map(|path| Ok(format!("{}={path}", hash(&release.join(path))?)))
+        .collect::<Result<Vec<_>>>()?
+        .join(";");
     run(Command::new("cargo")
         .args([
             "build",
@@ -549,6 +575,7 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
             "-p",
             "fastgentic-release-installer",
         ])
+        .env("FASTGENTIC_RUNTIME_PINS", runtime_pins)
         .env("RELEASE_ARCHIVE", &payload)
         .env("RELEASE_SHA256", expected))?;
     let output = std::path::absolute(format!("dist/main/fastgentic-{target}{suffix}"))?;
@@ -566,11 +593,8 @@ pub(super) fn build(target: &str, version: &str) -> Result<()> {
     }
     run(Command::new(&output).arg("--version"))?;
     run(Command::new(&output).arg("doctor"))?;
-    let project = work.join("trip");
-    run(Command::new(&output)
-        .arg("init")
-        .arg(&project)
-        .args(["--example", "travel"]))?;
+    let project = work.join("starter");
+    run(Command::new(&output).arg("init").arg(&project))?;
     run(Command::new(&output)
         .args(["build", "application.json", "-o", "application.wasm"])
         .current_dir(&project))?;
