@@ -6,11 +6,23 @@ on:
       - .github/workflows/qualify-engines.yml
       - scripts/binstall/engine-source
   workflow_dispatch:
+    inputs:
+      isolated_arm:
+        description: Reserve the Apple Silicon job for an operator-approved one-use Mac
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   engines:
-    runs-on: ${{ matrix.runner }}
+    name: engines (${{ matrix.runner }}, ${{ matrix.target }})
+    # An operator still has to admit this exact job from the reviewed checkout.
+    runs-on: >-
+      ${{ startsWith(github.ref, 'refs/heads/release/') &&
+          matrix.target == 'aarch64-apple-darwin' &&
+          ((github.event_name == 'workflow_dispatch' && inputs.isolated_arm && github.run_attempt == 1) ||
+           vars.FASTGENTIC_ENGINE_ARM_RUN == format('{0}/{1}', github.run_id, github.run_attempt)) &&
+          format('fastgentic-mac-engines-{0}-{1}', github.run_id, github.run_attempt) || matrix.runner }}
     timeout-minutes: 100
     strategy:
       fail-fast: false

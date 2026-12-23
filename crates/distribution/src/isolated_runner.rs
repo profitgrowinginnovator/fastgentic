@@ -189,12 +189,14 @@ fn remove_owned_runner(id: u64, cancel: &Cancellation) -> Result<()> {
 enum MacJob {
     House,
     Installer(u64),
+    Engines(u64),
 }
 
 impl MacJob {
     fn label(self, run_id: u64) -> String {
         match self {
             Self::House => format!("fastgentic-house-{run_id}"),
+            Self::Engines(attempt) => format!("fastgentic-mac-engines-{run_id}-{attempt}"),
             Self::Installer(attempt) => format!("fastgentic-mac-build-{run_id}-{attempt}"),
         }
     }
@@ -214,7 +216,22 @@ fn admit_mac(
     let website = (event == "push" && name == "main")
         || (event == "workflow_dispatch"
             && ["main", "release/v0.3.0-pipeline-recovery"].contains(&name));
+    let workflow = if matches!(role, MacJob::Engines(_)) {
+        ".github/workflows/qualify-engines.yml"
+    } else {
+        ".github/workflows/publish-main.yml"
+    };
     let (allowed, expected) = match role {
+        MacJob::Engines(attempt) => (
+            attempt > 0
+                && matches!(event, "push" | "workflow_dispatch")
+                && name.starts_with("release/")
+                && run["id"] == run_id
+                && run["run_attempt"] == attempt
+                && run["repository"]["full_name"] == REPO
+                && matches!(run["status"].as_str(), Some("queued" | "in_progress")),
+            "engines (macos-15, aarch64-apple-darwin)",
+        ),
         MacJob::House => (website, "demo-qualification / qualify (house-buying)"),
         MacJob::Installer(attempt) => (
             attempt > 0
@@ -234,11 +251,11 @@ fn admit_mac(
         || !build_provenance::commit(head)
         || run["head_sha"] != head
         || branch["sha"] != head
-        || run["path"] != ".github/workflows/publish-main.yml"
+        || run["path"] != workflow
         || run["head_repository"]["full_name"] != REPO
         || eligible.len() != 1
         || eligible[0]["name"] != expected
-        || matches!(role, MacJob::Installer(attempt) if eligible[0]["run_attempt"]!=attempt || eligible[0]["head_sha"] != head || eligible[0]["run_id"] != run_id)
+        || matches!(role, MacJob::Installer(attempt) | MacJob::Engines(attempt) if eligible[0]["run_attempt"]!=attempt || eligible[0]["head_sha"] != head || eligible[0]["run_id"] != run_id)
     {
         return Err("isolated runner requires exactly one matching queued job on the current trusted branch/head with its run-specific label".into());
     }
@@ -276,7 +293,15 @@ fn run_once(run_id: u64, head: &str, runner: &Path, check_only: bool, role: MacJ
     let branch = run["head_branch"]
         .as_str()
         .ok_or("missing website run branch")?;
-    if !["main", "release/v0.3.0-pipeline-recovery"].contains(&branch) {
+    if matches!(role, MacJob::Engines(_)) {
+        if !branch.starts_with("release/")
+            || !branch
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_/.".contains(&b))
+        {
+            return Err("expected reviewed engine release branch".into());
+        }
+    } else if !["main", "release/v0.3.0-pipeline-recovery"].contains(&branch) {
         return Err("untrusted website runner branch".into());
     }
     let current = api(
@@ -464,10 +489,17 @@ fn run_once(run_id: u64, head: &str, runner: &Path, check_only: bool, role: MacJ
         );
     }
     // Recheck the job and commit after registering but before accepting work.
-    if matches!(role, MacJob::Installer(_)) {
+    if matches!(role, MacJob::Installer(_) | MacJob::Engines(_)) {
         let recheck = (|| -> Result<()> {
             let latest = api(&format!("{prefix}/runs/{run_id}"), false, &cancel)?;
-            let tip = api(&format!("repos/{REPO}/commits/main"), false, &cancel)?;
+            let tip = api(
+                &format!("repos/{REPO}/commits/{}", branch.replace('/', "%2F")),
+                false,
+                &cancel,
+            )?;
+            if latest["head_branch"] != branch {
+                return Err("runner branch changed".into());
+            }
             let queued = pages(
                 &format!("{prefix}/runs/{run_id}/jobs?filter=latest"),
                 "jobs",
@@ -492,9 +524,10 @@ fn run_once(run_id: u64, head: &str, runner: &Path, check_only: bool, role: MacJ
         match role {
             MacJob::House => "isolated-house-buying-qualification",
             MacJob::Installer(_) => "isolated-mac-installer",
+            MacJob::Engines(_) => "isolated-mac-engines",
         },
         match role {
-            MacJob::House => 7200,
+            MacJob::House | MacJob::Engines(_) => 7200,
             MacJob::Installer(_) => 9600,
         },
         &cancel,
@@ -812,6 +845,68 @@ mod tests {
             workflow.contains(
                 "format('fastgentic-mac-build-{0}-{1}', github.run_id, github.run_attempt)"
             )
+        );
+    }
+
+    #[test]
+    fn engine_runner_is_scoped_to_the_reviewed_release_attempt() {
+        let head = "a".repeat(64);
+        let run = json!({"id":921,"repository":{"full_name":REPO},"head_repository":{"full_name":REPO},"head_branch":"release/test","head_sha":head,"run_attempt":2,"status":"in_progress","event":"push","path":".github/workflows/qualify-engines.yml"});
+        let branch = json!({"sha":head});
+        let job = json!({"id":123,"run_id":921,"run_attempt":2,"name":"engines (macos-15, aarch64-apple-darwin)","status":"queued","labels":["fastgentic-mac-engines-921-2"],"head_sha":head});
+        let admit = |r: &Value, j: &Value| {
+            admit_mac(
+                MacJob::Engines(2),
+                r,
+                &branch,
+                std::slice::from_ref(j),
+                921,
+                &head,
+            )
+        };
+        assert_eq!(admit(&run, &job).unwrap(), 123);
+        let mut manual = run.clone();
+        manual["event"] = json!("workflow_dispatch");
+        assert_eq!(admit(&manual, &job).unwrap(), 123);
+        for (key, value) in [
+            ("head_branch", json!("main")),
+            ("head_branch", json!("pull/123")),
+            ("event", json!("pull_request")),
+            ("head_sha", json!("b".repeat(64))),
+            ("run_attempt", json!(1)),
+            ("status", json!("completed")),
+            ("path", json!(".github/workflows/publish-main.yml")),
+            ("head_repository", json!({"full_name":"someone/else"})),
+        ] {
+            let mut other = run.clone();
+            other[key] = value;
+            assert!(admit(&other, &job).is_err());
+        }
+        for (key, value) in [
+            ("labels", json!(["macos-15"])),
+            (
+                "labels",
+                json!(["fastgentic-mac-engines-921-2", "self-hosted"]),
+            ),
+            ("status", json!("in_progress")),
+            ("run_attempt", json!(1)),
+            ("run_id", json!(922)),
+            ("name", json!("build (macos-15, aarch64-apple-darwin)")),
+        ] {
+            let mut other = job.clone();
+            other[key] = value;
+            assert!(admit(&run, &other).is_err());
+        }
+        assert!(
+            admit_mac(
+                MacJob::Engines(2),
+                &run,
+                &branch,
+                &[job.clone(), job],
+                921,
+                &head
+            )
+            .is_err()
         );
     }
 

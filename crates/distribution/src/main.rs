@@ -101,6 +101,15 @@ enum Action {
         entropy_archive: PathBuf,
         output: PathBuf,
     },
+    /// Serve one isolated Apple Silicon engine build from a reviewed release branch.
+    RunIsolatedMacEngines {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        attempt: u64,
+        #[arg(long)]
+        check_only: bool,
+    },
     /// Serve one opted-in Apple Silicon installer job on the exact main push.
     RunIsolatedMacBuild {
         run_id: u64,
@@ -423,6 +432,12 @@ fn main() -> Result<()> {
             temporary_vm,
             check_only,
         ),
+        Action::RunIsolatedMacEngines {
+            run_id,
+            head,
+            attempt,
+            check_only,
+        } => isolated_runner::provision::mac_engines(run_id, &head, attempt, check_only),
         Action::RunIsolatedMacBuild {
             run_id,
             head,

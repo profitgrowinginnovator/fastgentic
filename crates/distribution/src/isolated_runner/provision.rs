@@ -114,6 +114,34 @@ fn download_runner(work: &Path, cancel: &Cancellation) -> Result<PathBuf> {
     Ok(archive)
 }
 
+pub(crate) fn mac_engines(id: u64, head: &str, expected: u64, check_only: bool) -> Result<()> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        || expected == 0
+        || !build_provenance::commit(head)
+    {
+        return Err(
+            "requires a native Apple Silicon host, exact commit and positive attempt".into(),
+        );
+    }
+    let revision = capture(Command::new("git").args(["rev-parse", "HEAD"]))?;
+    let workflow =
+        capture(Command::new("git").args(["show", "HEAD:.github/workflows/qualify-engines.yml"]))?;
+    let pin = capture(Command::new("git").args(["show", "HEAD:scripts/binstall/engine-source"]))?;
+    if std::str::from_utf8(&revision)?.trim() != head
+        || workflow != include_bytes!("../../../../.github/workflows/qualify-engines.yml")
+        || std::str::from_utf8(&pin)?.trim() != engines::source()?
+    {
+        return Err(
+            "engine runner must match the reviewed checkout, workflow and source pin".into(),
+        );
+    }
+    engines::check_sources()?;
+    let cancel = Cancellation::install()?;
+    let work = private_temp()?;
+    download_runner(work.path(), &cancel)?;
+    run_once(id, head, work.path(), check_only, MacJob::Engines(expected))
+}
+
 pub(crate) fn mac_build(id: u64, head: &str, expected: u64, check_only: bool) -> Result<()> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err("local installer builds require native Apple Silicon".into());
