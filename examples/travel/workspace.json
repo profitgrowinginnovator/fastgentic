@@ -37,7 +37,8 @@
             "detail": "23 Dec · 18:40 from Edinburgh Waverley. Coach C, aisle seat 14. Arrive at London King’s Cross at 21:05. The £145 fare is within policy."
           }
         },
-        "restoreAssignment": true
+        "restoreAssignment": true,
+        "waitingLabel": "£385 flight needs manager review · no ticket"
       },
       {
         "application": "travel",
@@ -84,5 +85,210 @@
     ],
     "recordPageSize": 2,
     "composer": false
+  },
+  "assignedInbox": {
+    "actor": "jordan_blake",
+    "title": "Travel approvals",
+    "list": {
+      "catalogue": "fastgentic.presentation@1",
+      "root": "root",
+      "elements": {
+        "root": {
+          "type": "Card",
+          "props": {
+            "title": "Fare exceptions",
+            "description": "Review fare requests above policy. Approval lets the traveller continue with a simulated reservation."
+          },
+          "children": [
+            "stats",
+            "table0"
+          ]
+        },
+        "stats": {
+          "type": "Grid",
+          "props": {
+            "columns": 2,
+            "gap": "compact"
+          },
+          "children": [
+            "metric0",
+            "metric1"
+          ]
+        },
+        "metric0": {
+          "type": "KPI",
+          "props": {
+            "label": "Awaiting review",
+            "value": "0",
+            "detail": "Departing today"
+          }
+        },
+        "metric1": {
+          "type": "KPI",
+          "props": {
+            "label": "Above policy",
+            "value": "0",
+            "detail": "Total requested above the limit"
+          }
+        },
+        "table0": {
+          "type": "RecordTable",
+          "props": {
+            "title": "Departing today",
+            "headers": [
+              "Traveller",
+              "Route",
+              "Fare",
+              "Priority"
+            ],
+            "rows": [
+              {
+                "id": "alex_morgan",
+                "cells": [
+                  "Alex Morgan",
+                  "Edinburgh → London",
+                  "£385",
+                  "Urgent"
+                ]
+              },
+              {
+                "id": "mina_lee",
+                "cells": [
+                  "Mina Lee",
+                  "Edinburgh → London",
+                  "£385",
+                  "Urgent"
+                ]
+              },
+              {
+                "id": "omar_diaz",
+                "cells": [
+                  "Omar Diaz",
+                  "Edinburgh → London",
+                  "£385",
+                  "Urgent"
+                ]
+              },
+              {
+                "id": "zoe_chen",
+                "cells": [
+                  "Zoe Chen",
+                  "Edinburgh → London",
+                  "£385",
+                  "Urgent"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "table": "table0",
+    "count": "metric0",
+    "sum": "metric1",
+    "prefix": "£",
+    "detail": {
+      "catalogue": "fastgentic.presentation@1",
+      "root": "root",
+      "elements": {
+        "root": {
+          "type": "Card",
+          "props": {
+            "title": "Alex Morgan",
+            "description": "Edinburgh → London · 19:30 flight · 23 Dec · FG101"
+          },
+          "children": [
+            "facts",
+            "summary",
+            "options"
+          ]
+        },
+        "facts": {
+          "type": "RecordDetail",
+          "props": {
+            "title": "Trip details",
+            "rows": [
+              {
+                "label": "Requested fare",
+                "value": "£385 · £135 above policy"
+              },
+              {
+                "label": "Policy limit",
+                "value": "£250 · TRAVEL-4.2"
+              },
+              {
+                "label": "Alternative",
+                "value": "£145 rail · King’s Cross at 21:05"
+              }
+            ]
+          }
+        },
+        "summary": {
+          "type": "Answer",
+          "props": {
+            "text": "The 17:15 flight was cancelled. The requested flight reaches Heathrow at 20:50. The train saves £240 and reaches central London at 21:05. Approval permits a simulated reservation when the traveller returns."
+          }
+        },
+        "options": {
+          "type": "Grid",
+          "props": {
+            "columns": 2,
+            "gap": "compact"
+          },
+          "children": [
+            "approve_exception",
+            "decline_exception"
+          ]
+        },
+        "approve_exception": {
+          "type": "ActionButton",
+          "props": {
+            "actionId": "approve_exception",
+            "emphasis": "primary",
+            "confirmation": "I approve this fare above the £250 limit"
+          },
+          "on": {
+            "press": {
+              "action": "approve_exception"
+            }
+          }
+        },
+        "decline_exception": {
+          "type": "ActionButton",
+          "props": {
+            "actionId": "decline_exception",
+            "emphasis": "secondary",
+            "confirmation": "I understand no flight will be booked"
+          },
+          "on": {
+            "press": {
+              "action": "decline_exception"
+            }
+          }
+        }
+      }
+    },
+    "items": [
+      {
+        "id": "alex_morgan",
+        "execution": "gateway-f77080ceb52ee35d198fddd40f853018f9ce6d1b58f9056ff098902dc59fce2f",
+        "amount": 135
+      },
+      {
+        "id": "mina_lee",
+        "execution": "gateway-0cce6d0625eca80cd4be2bbf187ee27a1843630e63ef68ae94a9419dd50f85e2",
+        "amount": 135
+      },
+      {
+        "id": "omar_diaz",
+        "execution": "gateway-8f77bcd5a3491fb701573fabf316b25cd99381f609406a95c4fe0592f2b27239",
+        "amount": 135
+      },
+      {
+        "id": "zoe_chen",
+        "execution": "gateway-e8d00b3f946c9f29e8c1e5139ef747f1646ad96c850d8017e50beae0eed99ae7",
+        "amount": 135
+      }
+    ]
   }
 }

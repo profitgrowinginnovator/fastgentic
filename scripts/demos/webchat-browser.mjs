@@ -26,11 +26,14 @@ const { ports } = JSON.parse(
 );
 const url = "http://127.0.0.1:" + ports.website;
 const directory = join(session, "credentials/website");
-const people = readdirSync(directory)
+const participants = readdirSync(directory)
   .filter((x) => x !== "gateway-operator")
   .sort();
+const reviewer = scenario?.reviewer;
+const people = participants.filter((person) => person !== reviewer?.actor);
+if (reviewer) assert.ok(participants.includes(reviewer.actor));
 const code = (name) => readFileSync(join(directory, name), "utf8").trim();
-assert.equal(new Set(people.map(code)).size, people.length);
+assert.equal(new Set(participants.map(code)).size, participants.length);
 // Native package qualification creates the same private handoff directory
 // as interactive demo run. Public --no-open smoke still checks manual login.
 const handoff = join(session, "website.ready.tabs");
@@ -64,12 +67,15 @@ async function executionPins(expectedStatus) {
     db.close();
   }
 }
+// Launch once per qualification phase. Each sign-in still gets an isolated
+// context and the handoff context is discarded before the manual checks.
+let handoffBrowser;
 if (existsSync(handoff)) {
   const file = join(handoff, "links.json");
   const tickets = JSON.parse(readFileSync(file, "utf8"));
   unlinkSync(file);
-  assert.deepEqual(Object.keys(tickets).sort(), people);
-  assert.equal(new Set(Object.values(tickets)).size, people.length);
+  assert.deepEqual(Object.keys(tickets).sort(), participants);
+  assert.equal(new Set(Object.values(tickets)).size, participants.length);
   const { chromium } = createRequire(
     new URL("../../sdk/package.json", import.meta.url),
   )("playwright");
@@ -80,7 +86,7 @@ if (existsSync(handoff)) {
     const context = await browser.newContext();
     context.setDefaultTimeout(180000);
     await Promise.all(
-      people.map(async (person) => {
+      participants.map(async (person) => {
         const page = await context.newPage();
         page.on("response", (response) => {
           if (!response.ok())
@@ -96,7 +102,11 @@ if (existsSync(handoff)) {
         await page.goto(url + "/#fastgentic-launch=" + ticket).catch(() => {
           throw Error("Private tab failed to open");
         });
-        if (ports.receiver)
+        if (person === reviewer?.actor)
+          await page
+            .getByText("No pending requests.", { exact: true })
+            .waitFor();
+        else if (ports.receiver)
           await page.getByText("Case overview", { exact: true }).waitFor();
         else
           await page
@@ -106,7 +116,7 @@ if (existsSync(handoff)) {
             })
             .waitFor();
         assert.ok(!new URL(page.url()).hash);
-        if (beforeRestart) {
+        if (beforeRestart && person !== reviewer?.actor) {
           const task = scenario.tasks[0];
           await page
             .getByRole("button", {
@@ -120,9 +130,11 @@ if (existsSync(handoff)) {
         }
       }),
     );
-    console.log("Automatic participant tabs verified", people.length);
+    console.log("Automatic participant tabs verified", participants.length);
+    await context.close();
+    if (scenario && !beforeRestart && !ports.receiver) handoffBrowser = browser;
   } finally {
-    await browser.close();
+    if (!handoffBrowser) await browser.close();
   }
 }
 if (beforeRestart) {
@@ -164,9 +176,11 @@ if (beforeRestart) {
   const { chromium } = createRequire(
     new URL("../../sdk/package.json", import.meta.url),
   )("playwright");
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH,
-  });
+  const browser =
+    handoffBrowser ??
+    (await chromium.launch({
+      executablePath: process.env.CHROMIUM_PATH,
+    }));
   try {
     const context = await browser.newContext();
     context.setDefaultTimeout(60000);
@@ -205,7 +219,10 @@ if (beforeRestart) {
         }
         await control.click();
       };
-      const capture = async (state) => {
+      const capture = async (state, target = page) => {
+        const page = target;
+        const button = (name) =>
+          page.getByRole("button", { name, exact: true });
         for (const [device, width, height] of [
           ["desktop", 1440, 960],
           ["mobile", 390, 844],
@@ -263,8 +280,93 @@ if (beforeRestart) {
         }
         await expand.click();
         await button(task.actions[0]).waitFor();
-        await act(task.actions[path === 0 ? 1 : 0]);
-        if (path !== 0) {
+        const decision = reviewer?.decisions[person];
+        await act(task.actions[path === 0 || decision ? 1 : 0]);
+        if (decision && index === 0) {
+          const [label, action] = decision;
+          await page
+            .getByText(reviewer.waiting, { exact: false })
+            .first()
+            .waitFor();
+          assert.equal(await button(action).count(), 0);
+          const independent = await browser.newContext();
+          try {
+            await independent.addInitScript({ content: axe.source });
+            const openInbox = async () => {
+              const tab = await independent.newPage();
+              tab.setDefaultTimeout(60000);
+              await tab.goto(url);
+              await tab
+                .getByLabel("Invite code", { exact: true })
+                .fill(code(reviewer.actor));
+              await tab
+                .getByRole("button", { name: "Open workspace", exact: true })
+                .click();
+              return tab;
+            };
+            const manager = await openInbox();
+            const control = (name) =>
+              manager.getByRole("button", { name, exact: true });
+            const open = control("Open " + label + " · " + label);
+            await open.waitFor();
+            let stale;
+            if (path === 0) {
+              await capture("queue", manager);
+              await open.click();
+              await control(action).waitFor();
+              await capture("decision", manager);
+              stale = await openInbox();
+              await stale
+                .getByRole("button", {
+                  name: "Actions for " + label,
+                  exact: true,
+                })
+                .click();
+              await stale
+                .locator("form")
+                .filter({ hasNot: stale.getByRole("button", { name: action }) })
+                .getByRole("checkbox")
+                .check();
+            } else {
+              await control("Actions for " + label).click();
+            }
+            const form = manager
+              .locator("form")
+              .filter({ has: control(action) });
+            const checkbox = form.getByRole("checkbox");
+            assert.ok(await checkbox.evaluate((c) => c.required && !c.checked));
+            await checkbox.check();
+            await control(action).click();
+            await manager
+              .getByText("Decision recorded · " + label, { exact: true })
+              .waitFor();
+            await manager
+              .getByText("No pending requests.", { exact: true })
+              .waitFor();
+            if (stale) {
+              const denied = stale.waitForResponse(
+                (response) =>
+                  new URL(response.url()).pathname === "/presentation-action",
+              );
+              await stale
+                .locator("form")
+                .filter({ has: stale.getByRole("checkbox", { checked: true }) })
+                .getByRole("button")
+                .click();
+              assert.equal((await denied).status(), 422);
+              await stale.getByText(/Decision unconfirmed/).waitFor();
+              console.log("Rejected conflicting decision from stale tab");
+            }
+            console.log("Verified independent decision", action);
+          } finally {
+            await independent.close();
+          }
+          // One traveller stays signed in and checks again, the other
+          // restores the case in a new session.
+          if (path === 0) await expand.click();
+          else await reconnect();
+          await expand.click();
+        } else if (path !== 0 && !decision) {
           await button(task.actions[2]).waitFor();
           if (index === 0 && path === 1) {
             await reconnect();
@@ -288,6 +390,7 @@ if (beforeRestart) {
       await page.close();
       console.log("Verified decisions and reconnect for participant", path + 1);
     }
+    await context.close();
     // Independent read-only observer. The signed flow alone chooses and writes outcomes.
     if (scenario.records) {
       const { DatabaseSync } = await import("node:sqlite");
@@ -364,6 +467,7 @@ if (beforeRestart) {
   } finally {
     await browser.close();
   }
+  console.log("Closed isolated browser");
 } else {
   assert.deepEqual(people, ["alex_morgan", "mina_lee"]);
   const { chromium } = createRequire(

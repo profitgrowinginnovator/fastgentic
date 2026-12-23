@@ -5,7 +5,11 @@
       "entity": "incident",
       "route": "optical",
       "fields": ["id", "link"],
-      "expected": [["NOC42", "edge-a"], ["NOC42", "edge-b"], ["NOC42", "edge-a"]],
+      "expected": [
+        ["NOC42", "edge-a"],
+        ["NOC42", "edge-b"],
+        ["NOC42", "edge-a"]
+      ],
       "rows": [
         ["local", "alex_morgan", "escalated", 2, 1],
         ["local", "mina_lee", "recovered", 4, 1],
@@ -88,14 +92,20 @@
       "entity": "disruption",
       "route": "journey",
       "fields": ["id", "choice", "reference"],
-      "expected": [["FG101", "flight-1930", ""], ["FG101", "train-1840", "DEMO-FG101"], ["FG101", "train-1840", ""]],
+      "expected": [
+        ["FG101", "flight-1930", "DEMO-FG101"],
+        ["FG101", "train-1840", "DEMO-FG101"],
+        ["FG101", "train-1840", ""],
+        ["FG101", "flight-1930", ""]
+      ],
       "rows": [
-        ["local", "alex_morgan", "awaiting_manager", 2, 0],
+        ["local", "alex_morgan", "booked", 4, 1],
         ["local", "mina_lee", "booked", 3, 1],
-        ["local", "omar_diaz", "released", 3, 1]
+        ["local", "omar_diaz", "released", 3, 1],
+        ["local", "zoe_chen", "declined", 3, 1]
       ]
     },
-    "participants": ["alex_morgan", "mina_lee", "omar_diaz"],
+    "participants": ["alex_morgan", "mina_lee", "omar_diaz", "zoe_chen"],
     "tasks": [
       {
         "row": "Choose a route",
@@ -108,9 +118,10 @@
         ],
         "stage": "Check your seat",
         "outcomes": [
-          "£385 flight needs manager review · no ticket",
+          "19:30 Edinburgh → 20:50 Heathrow · £385 · DEMO-FG101",
           "18:40 Waverley → 21:05 King’s Cross · C14 · £145",
-          "Seat released · travel desk review"
+          "Seat released · travel desk review",
+          "Fare exception declined · no ticket"
         ]
       },
       {
@@ -126,7 +137,8 @@
         "outcomes": [
           "Updates off",
           "Reminder set · 30 min before",
-          "Reminder set · 15 min before"
+          "Reminder set · 15 min before",
+          "Updates off"
         ]
       },
       {
@@ -142,10 +154,19 @@
         "outcomes": [
           "No assistance needed",
           "Desk meeting requested · time pending",
-          "Callback requested"
+          "Callback requested",
+          "No assistance needed"
         ]
       }
     ],
-    "confirm": ["Confirm £145 train"]
+    "confirm": ["Confirm £145 train"],
+    "reviewer": {
+      "actor": "jordan_blake",
+      "waiting": "£385 flight needs manager review · no ticket",
+      "decisions": {
+        "alex_morgan": ["Alex Morgan", "Approve £135 extra"],
+        "zoe_chen": ["Zoe Chen", "Decline exception"]
+      }
+    }
   }
 }

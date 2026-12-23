@@ -12,7 +12,9 @@
       "kind": "fastgentic.flow@1",
       "permissions": [
         "fs:sql",
+        "invoke:approve_air",
         "invoke:book",
+        "invoke:decline_air",
         "invoke:hold_rail",
         "invoke:open_record",
         "invoke:release_seat",
@@ -20,7 +22,9 @@
         "invoke:sql",
         "sql:plan:58063eda1b32887d460b890b0be860f08692678d48f0736aee0365b59f66270e",
         "sql:plan:67629cc474044ce18fbbd4ef5ba2cdfdbe6dd22554ae34705d8df40dbacfe700",
+        "sql:plan:6c2b7c41e15d861fae96c1d00cf9a19dc0d853319e61063362fa49e9d2fe15a0",
         "sql:plan:93c04136d09b7b1e7f52e1fa7003e452953d7649c6bbbce6058f494d31006e2b",
+        "sql:plan:bbd1e5070580e26277ae7107d87d04f54cfde2759598babe870374f7f521fba1",
         "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933",
         "sql:plan:d3e647273624d80bd3e07b188d407dc91225c8370606b604d0f3f63ce0161410"
       ],
@@ -462,6 +466,189 @@
                     "output": {
                       "committed": "saved"
                     }
+                  }
+                ]
+              }
+            ],
+            "no": []
+          },
+          {
+            "op": "human_choice",
+            "when": "requires_manager",
+            "assignee": "jordan_blake",
+            "subscription": "review_fare",
+            "choices": [
+              "approve_exception",
+              "decline_exception"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000,
+            "independent": true
+          },
+          {
+            "op": "branch",
+            "field": "requires_manager",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "approve_exception",
+                "yes": [
+                  {
+                    "op": "branch",
+                    "field": "option",
+                    "equals": "flight-1930",
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": "approved"
+                  },
+                  {
+                    "op": "set",
+                    "into": "request_id",
+                    "value": "travel-approve_air"
+                  },
+                  {
+                    "op": "set",
+                    "into": "revision",
+                    "value": 2
+                  },
+                  {
+                    "op": "call",
+                    "target": "approve_air",
+                    "contract": "travel.approve_air@1",
+                    "input": {
+                      "original_flight": "original_flight",
+                      "preference": "preference",
+                      "choice": "selection",
+                      "status": "status",
+                      "reference": "reference",
+                      "train": "train",
+                      "flight": "flight",
+                      "case_id": "case_id",
+                      "request_id": "request_id",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "committed": "saved"
+                    }
+                  },
+                  {
+                    "op": "set",
+                    "into": "booked",
+                    "value": true
+                  },
+                  {
+                    "op": "set",
+                    "into": "reference",
+                    "value": "DEMO-FG101"
+                  },
+                  {
+                    "op": "set",
+                    "into": "status",
+                    "value": "booked"
+                  },
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "19:30 Edinburgh → 20:50 Heathrow · £385 · DEMO-FG101"
+                  },
+                  {
+                    "op": "set",
+                    "into": "itinerary",
+                    "value": "19:30 Edinburgh → 20:50 Heathrow · £385 · DEMO-FG101"
+                  },
+                  {
+                    "op": "set",
+                    "into": "request_id",
+                    "value": "travel-book"
+                  },
+                  {
+                    "op": "set",
+                    "into": "revision",
+                    "value": 3
+                  },
+                  {
+                    "op": "call",
+                    "target": "book",
+                    "contract": "travel.book@1",
+                    "input": {
+                      "original_flight": "original_flight",
+                      "preference": "preference",
+                      "choice": "selection",
+                      "status": "status",
+                      "reference": "reference",
+                      "train": "train",
+                      "flight": "flight",
+                      "case_id": "case_id",
+                      "request_id": "request_id",
+                      "revision": "revision"
+                    },
+                    "output": {
+                      "committed": "saved"
+                    }
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "branch",
+                    "field": "choice",
+                    "equals": "decline_exception",
+                    "yes": [
+                      {
+                        "op": "set",
+                        "into": "status",
+                        "value": "declined"
+                      },
+                      {
+                        "op": "set",
+                        "into": "result",
+                        "value": "Fare exception declined · no ticket"
+                      },
+                      {
+                        "op": "set",
+                        "into": "request_id",
+                        "value": "travel-decline_air"
+                      },
+                      {
+                        "op": "set",
+                        "into": "revision",
+                        "value": 2
+                      },
+                      {
+                        "op": "call",
+                        "target": "decline_air",
+                        "contract": "travel.decline_air@1",
+                        "input": {
+                          "original_flight": "original_flight",
+                          "preference": "preference",
+                          "choice": "selection",
+                          "status": "status",
+                          "reference": "reference",
+                          "train": "train",
+                          "flight": "flight",
+                          "case_id": "case_id",
+                          "request_id": "request_id",
+                          "revision": "revision"
+                        },
+                        "output": {
+                          "committed": "saved"
+                        }
+                      }
+                    ],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
                   }
                 ]
               }
@@ -1008,6 +1195,114 @@
         "invoke:sql",
         "sql:plan:c795dacd432971fd09c7f22427f7495de741131efd2eadea882fd7daa161f933"
       ]
+    },
+    "approve_air": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": false,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "before_status == \"awaiting_manager\" && before_choice == \"flight-1930\" && after_choice == before_choice && after_status == \"approved\" && after_original_flight == before_original_flight && after_preference == before_preference && after_flight && after_train"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:bbd1e5070580e26277ae7107d87d04f54cfde2759598babe870374f7f521fba1"
+      ]
+    },
+    "decline_air": {
+      "config": {
+        "history": [
+          {
+            "entities": {
+              "disruption": {
+                "fields": {
+                  "choice": "text",
+                  "flight": "boolean",
+                  "original_flight": "text",
+                  "preference": "text",
+                  "reference": "text",
+                  "status": "text",
+                  "train": "boolean"
+                },
+                "indexes": [
+                  "status"
+                ],
+                "invariant": "(choice == \"\" || choice == \"train-1840\" || choice == \"flight-1930\") && ((status == \"booked\" && reference != \"\") || (status != \"booked\" && reference == \"\"))"
+              }
+            },
+            "version": 1
+          }
+        ],
+        "namespace": "journeys",
+        "operation": {
+          "changes": [
+            {
+              "entity": "disruption",
+              "finalize": true,
+              "id": "case_id",
+              "revision": "revision",
+              "values": {
+                "choice": "choice",
+                "flight": "flight",
+                "original_flight": "original_flight",
+                "preference": "preference",
+                "reference": "reference",
+                "status": "status",
+                "train": "train"
+              },
+              "when": "before_status == \"awaiting_manager\" && before_choice == \"flight-1930\" && after_choice == before_choice && after_status == \"declined\" && after_original_flight == before_original_flight && after_preference == before_preference && after_flight && after_train"
+            }
+          ],
+          "op": "transaction"
+        }
+      },
+      "kind": "fastgentic.sor@1",
+      "permissions": [
+        "fs:sql",
+        "invoke:sql",
+        "sql:plan:6c2b7c41e15d861fae96c1d00cf9a19dc0d853319e61063362fa49e9d2fe15a0"
+      ]
     }
   },
   "ui": {
@@ -1069,7 +1364,9 @@
               "journey_yes",
               "journey_no",
               "next_journey_0_yes",
-              "next_journey_0_no"
+              "next_journey_0_no",
+              "approve_exception",
+              "decline_exception"
             ]
           },
           "outcome": {
@@ -1130,6 +1427,32 @@
             "on": {
               "press": {
                 "action": "next_journey_0_no"
+              }
+            }
+          },
+          "approve_exception": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "approve_exception",
+              "emphasis": "primary",
+              "confirmation": "I approve this fare above the £250 limit"
+            },
+            "on": {
+              "press": {
+                "action": "approve_exception"
+              }
+            }
+          },
+          "decline_exception": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "decline_exception",
+              "emphasis": "secondary",
+              "confirmation": "I understand no flight will be booked"
+            },
+            "on": {
+              "press": {
+                "action": "decline_exception"
               }
             }
           }
@@ -1513,6 +1836,28 @@
         "subscription": "next_access_0",
         "payload": {
           "choice": "next_access_0_no"
+        }
+      }
+    },
+    "approve_exception": {
+      "capability": "journey",
+      "execution_event": {
+        "actor": "jordan_blake",
+        "label": "Approve £135 extra",
+        "subscription": "review_fare",
+        "payload": {
+          "choice": "approve_exception"
+        }
+      }
+    },
+    "decline_exception": {
+      "capability": "journey",
+      "execution_event": {
+        "actor": "jordan_blake",
+        "label": "Decline exception",
+        "subscription": "review_fare",
+        "payload": {
+          "choice": "decline_exception"
         }
       }
     }

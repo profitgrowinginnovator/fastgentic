@@ -49,6 +49,42 @@ test("Follow-up bindings keep the record key fixed and the webchat reusable", ()
     };
     writeFileSync(file, JSON.stringify(invoice));
     assert.ok(bundle(file).equals(bundle(house)));
+    // A different application can expose the same bounded directory with
+    // its own JSON catalogue, records and controls. It cannot set permissions.
+    const directory = {
+      actor: "budget_owner", title: "Budget review", prefix: "$",
+      table: "invoices", count: "total", sum: "amount",
+      items: [{ id: "purchase", execution: "gateway-" + "a".repeat(64), amount: 175 }],
+      list: {
+        catalogue: "fastgentic.presentation@1", root: "root",
+        elements: {
+          root: { type: "Card", props: { title: "Purchases" }, children: ["total", "amount", "invoices"] },
+          total: { type: "KPI", props: { label: "Pending", value: "0" } },
+          amount: { type: "KPI", props: { label: "To pay", value: "0" } },
+          invoices: { type: "RecordTable", props: { title: "Invoices", headers: ["Supplier", "Terms"],
+            rows: [{ id: "purchase", cells: ["Townsend", "Net 30"] }] } },
+        },
+      },
+      detail: {
+        catalogue: "fastgentic.presentation@1", root: "root",
+        elements: {
+          root: { type: "Card", props: { title: "Purchase" }, children: ["pay"] },
+          pay: { type: "ActionButton", props: { actionId: "pay", emphasis: "primary",
+            confirmation: "I checked the amount" }, on: { press: { action: "pay" } } },
+        },
+      },
+    };
+    writeFileSync(file, JSON.stringify({ ...invoice, assignedInbox: directory }));
+    assert.ok(bundle(file).equals(bundle(house)));
+    for (const invalid of [
+      { items: [] }, { actor: "wrong/user" }, { count: "invoices" }, { table: "missing" },
+      ...[{ amount: -1 }, { id: "wrong" }, { execution: "bad" }].map(change => ({
+        items: [{ ...directory.items[0], ...change }],
+      })),
+    ]) {
+      writeFileSync(file, JSON.stringify({ ...invoice, assignedInbox: { ...directory, ...invalid } }));
+      assert.throws(() => bundle(file), /Invalid assignment directory/);
+    }
     const row = { ...task, inputOutput: "part", capability: "part", rowId: "part", inlineActions: true, messageInput: undefined };
     invoice.detail.tasks = [row];
     for (const invalid of [0, 1, 2.5, 101, "4"]) {

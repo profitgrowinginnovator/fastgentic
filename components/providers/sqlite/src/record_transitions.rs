@@ -118,6 +118,74 @@ fn guarded_transitions_bind_grants_owner_revision_and_receipt() {
     }
 }
 
+#[test]
+fn over_limit_fare_requires_one_current_decision_before_booking() {
+    let app: Value =
+        serde_json::from_str(include_str!("../../../../examples/travel/decisions.json")).unwrap();
+    let plan = |id: &str| &app["capabilities"][id]["config"];
+    for approve in [true, false] {
+        let mut db = Connection::open_in_memory().unwrap();
+        migrate(&mut db, plan("open_record"));
+        let mut args = json!({
+            "case_id":"FG101", "request_id":"open", "original_flight":"FG101",
+            "preference":"rail", "choice":"", "status":"awaiting_choice", "reference":"",
+            "flight":true, "train":true
+        });
+        run(&mut db, plan("open_record"), args.clone()).unwrap();
+        args["choice"] = json!("flight-1930");
+        args["revision"] = json!(1);
+        args["request_id"] = json!("request");
+        args["status"] = json!("awaiting_manager");
+        run(&mut db, plan("request_air"), args.clone()).unwrap();
+        args["revision"] = json!(2);
+        args["status"] = json!("booked");
+        args["reference"] = json!("DEMO-FG101");
+        args["request_id"] = json!("book");
+        let mut booking = args.clone();
+        assert_eq!(
+            run(&mut db, plan("book"), args.clone()),
+            Err(Error::Conflict)
+        );
+        args["reference"] = json!("");
+        args["request_id"] = json!("decision");
+        let (first, other) = if approve {
+            ("approve_air", "decline_air")
+        } else {
+            ("decline_air", "approve_air")
+        };
+        args["status"] = json!(if approve { "approved" } else { "declined" });
+        for (tenant, actor) in [("tenant", "other"), ("other", "owner")] {
+            assert_eq!(
+                apply(
+                    &mut db,
+                    plan(first),
+                    args.clone(),
+                    tenant,
+                    actor,
+                    plan(first)
+                ),
+                Err(Error::Conflict)
+            );
+        }
+        assert_eq!(events(&db, "journeys"), 2);
+        run(&mut db, plan(first), args.clone()).unwrap();
+        run(&mut db, plan(first), args.clone()).unwrap();
+        args["request_id"] = json!("late");
+        args["status"] = json!(if approve { "declined" } else { "approved" });
+        assert_eq!(run(&mut db, plan(other), args), Err(Error::Conflict));
+        assert_eq!(events(&db, "journeys"), 3);
+        booking["revision"] = json!(3);
+        let result = run(&mut db, plan("book"), booking);
+        if approve {
+            result.unwrap();
+            assert_eq!(events(&db, "journeys"), 4);
+        } else {
+            assert_eq!(result, Err(Error::Conflict));
+            assert_eq!(events(&db, "journeys"), 3);
+        }
+    }
+}
+
 fn verify_record_calls(app: &Value, steps: &Value) {
     for step in steps.as_array().unwrap() {
         for branch in ["yes", "no", "body"] {
