@@ -122,6 +122,13 @@ See [secret sources](../configuration-and-secrets.md#github-actions-secret-input
 
 ## Native preview and stable promotion
 
+For a release retry, the marker alone starts the native preview. It does
+not dispatch seven separate example runs. Actual example edits retain
+their own selection. Run the complete catalogue once on the same main
+commit using the command below. Reuse its run ID for promotion. For a
+failed job, check the previous attempt for side effects before retrying
+that job and its dependants.
+
 The version push builds six targets and waits for CodeQL and an exact
 current head before signing the preview. The preview has no production VM
 dependency. Run the complete catalogue gate on that same main commit before
