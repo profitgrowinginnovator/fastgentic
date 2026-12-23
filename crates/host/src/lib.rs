@@ -145,6 +145,13 @@ pub enum HostOperation {
         digest: String,
         after: i64,
     },
+    /// Resolve an existing actor-scoped invocation without starting work.
+    Lookup {
+        route: String,
+        contract: String,
+        input: Vec<u8>,
+        idempotency_key: Option<String>,
+    },
     Run {
         route: String,
         contract: String,
@@ -196,7 +203,7 @@ pub enum HostOperation {
 
 fn operation_name(operation: &HostOperation) -> &'static str {
     match operation {
-        HostOperation::Run { .. } => "invoke",
+        HostOperation::Run { .. } | HostOperation::Lookup { .. } => "invoke",
         HostOperation::RecordPage { .. } => "record-page",
         HostOperation::Resume { .. } => "resume",
         HostOperation::Status { .. } => "status",
@@ -216,6 +223,7 @@ fn operation_name(operation: &HostOperation) -> &'static str {
 pub fn gateway_access(operation: &HostOperation) -> (&'static str, &str) {
     let target = match operation {
         HostOperation::Run { route, .. }
+        | HostOperation::Lookup { route, .. }
         | HostOperation::RecordPage { route, .. }
         | HostOperation::ConversationTurn { route, .. } => route.as_str(),
         _ => "execution",
@@ -232,6 +240,11 @@ pub struct ResidentHost {
     kernel: Kernel,
     revocation_file: Option<PathBuf>,
     application_registry: Option<application_registry::Registry>,
+}
+
+enum LoadMode<'a> {
+    Serve,
+    Validate { resident: Option<&'a ResidentHost> },
 }
 
 fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
@@ -274,12 +287,12 @@ impl ResidentHost {
     /// Load and verify a deployment once, retaining its Wasmtime engine and
     /// compiled components for subsequent requests.
     pub async fn load(path: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, None, false, None).await
+        Self::load_deployment(path, None, LoadMode::Serve, None).await
     }
 
     /// Load a frozen deployment copy while resolving the registry from its original directory.
     pub async fn load_relocated(path: &Path, registry_base: &Path) -> Result<Self, String> {
-        Self::load_deployment(path, Some(registry_base), false, None).await
+        Self::load_deployment(path, Some(registry_base), LoadMode::Serve, None).await
     }
 
     pub async fn load_governed(
@@ -287,13 +300,13 @@ impl ResidentHost {
         registry_base: Option<&Path>,
         access: std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>,
     ) -> Result<Self, String> {
-        Self::load_deployment(path, registry_base, false, Some(access)).await
+        Self::load_deployment(path, registry_base, LoadMode::Serve, Some(access)).await
     }
 
     async fn load_deployment(
         path: &Path,
         registry_base: Option<&Path>,
-        application_validation: bool,
+        mode: LoadMode<'_>,
         access: Option<std::sync::Arc<dyn fastgentic_kernel::access::AccessPolicy>>,
     ) -> Result<Self, String> {
         let mut deployment: Deployment =
@@ -343,11 +356,15 @@ impl ResidentHost {
         }) {
             return Err("fuel override requires a declared infrastructure route".into());
         }
-        let kernel = Kernel::with_infrastructure_fuel(
+        let kernel = Kernel::with_preparation_source(
             roots,
             limits,
             policy,
             deployment.infrastructure_fuel.clone(),
+            match mode {
+                LoadMode::Serve => None,
+                LoadMode::Validate { resident } => resident.map(|host| &host.kernel),
+            },
         )
         .map_err(|e| format!("engine initialization failed: {e}"))?;
         if deployment.authorization_required && access.is_none() {
@@ -421,7 +438,7 @@ impl ResidentHost {
                     .iter()
                     .chain(deployment.execution_stores.values())
                     .any(|config| config.route == *name);
-            if application_validation && !registry_application {
+            if matches!(mode, LoadMode::Validate { .. }) && !registry_application {
                 continue;
             }
             if route.retained.len() > 16 || (!route.retained.is_empty() && !route.files.is_empty())
@@ -472,7 +489,9 @@ impl ResidentHost {
         let application_registry = registry_directory
             .map(|directory| application_registry::Registry::new(directory, baselines));
         if let Some(registry) = &application_registry {
-            registry.refresh(&kernel, !application_validation).await?;
+            registry
+                .refresh(&kernel, matches!(mode, LoadMode::Serve))
+                .await?;
         }
         Ok(Self {
             verifier: None,
@@ -489,7 +508,25 @@ impl ResidentHost {
         expected_revision: u64,
         candidate: &[u8],
     ) -> Result<u64, String> {
-        let validator = Self::load_deployment(deployment, None, true, None).await?;
+        Self::validate_application_index_with_source(deployment, expected_revision, candidate, None)
+            .await
+    }
+
+    /// Watch mode can lend verified code to the isolated validator. It must
+    /// never validate by mutating the resident registry before disk commit.
+    pub async fn validate_application_index_with_source(
+        deployment: &Path,
+        expected_revision: u64,
+        candidate: &[u8],
+        source: Option<&Self>,
+    ) -> Result<u64, String> {
+        let validator = Self::load_deployment(
+            deployment,
+            None,
+            LoadMode::Validate { resident: source },
+            None,
+        )
+        .await?;
         let registry = validator
             .application_registry
             .as_ref()
@@ -660,6 +697,44 @@ impl ResidentHost {
             },
             expiry,
         ))
+    }
+
+    /// Advance due timers in a single operator-owned execution store. The
+    /// caller cannot choose the tenant, supply a clock, or run awakened work.
+    pub async fn wake_due_timers(&self) -> Result<(), String> {
+        if !self.deployment.execution_stores.is_empty() {
+            return Err("timer wake requires one dedicated store".into());
+        }
+        let config = self
+            .deployment
+            .execution_store
+            .as_ref()
+            .ok_or("missing execution store")?;
+        let service = self
+            .deployment
+            .identities
+            .get(&config.identity)
+            .ok_or("missing store principal")?;
+        let (binding, expiry) = self.store_binding(config, &service.tenant).await?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|_| "invalid clock")?
+            .as_millis()
+            .try_into()
+            .map_err(|_| "invalid time")?;
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(30);
+        let response = tokio::time::timeout_at(
+            expiry.map_or(deadline, |e| e.min(deadline)),
+            self.kernel
+                .store_request(&binding, &Request::WakeTimers { now }),
+        )
+        .await
+        .map_err(|_| "timer wake expired")?
+        .map_err(|_| "timer wake rejected")?;
+        if !matches!(response, Response::Ids(_)) {
+            return Err("unexpected timer response".into());
+        }
+        Ok(())
     }
 
     /// Probe each configured store through the same signed resident provider as execution.
@@ -950,6 +1025,7 @@ impl ResidentHost {
                 .await
                 .map_err(|e| format!("store activation failed {e:?}"))?;
             let worker = worker_id();
+            let lookup = matches!(&operation, HostOperation::Lookup { .. });
             let result = match operation {
                 HostOperation::ExecutionTransitions {
                     execution,
@@ -1320,7 +1396,13 @@ impl ResidentHost {
                         .map_err(|e| format!("record page unavailable {e:?}"))?;
                     return execution_receipt(&authorized);
                 }
-                HostOperation::Run {
+                HostOperation::Lookup {
+                    route,
+                    contract,
+                    input,
+                    idempotency_key,
+                }
+                | HostOperation::Run {
                     route,
                     contract,
                     input,
@@ -1333,13 +1415,17 @@ impl ResidentHost {
                         String::from_utf8(bounded_input(input, 12_000).map_err(|e| e.to_string())?)
                             .map_err(|_| "invalid input")?;
                     let keyed = idempotency_key.is_some();
+                    if lookup && !keyed {
+                        return Err("missing lookup key".into());
+                    }
                     let execution = if let Some(key) = idempotency_key {
                         let id = idempotent_id(&principal, &route, &contract, &key);
-                        match self
-                            .kernel
-                            .store_request(&binding, &Request::Get { id: id.clone() })
-                            .await
-                        {
+                        let request = if lookup {
+                            Request::Find { id: id.clone() }
+                        } else {
+                            Request::Get { id: id.clone() }
+                        };
+                        match self.kernel.store_request(&binding, &request).await {
                             Ok(Response::Execution(record)) => {
                                 if record.actor != principal.actor
                                     || record.route != route
@@ -1357,7 +1443,11 @@ impl ResidentHost {
                                     })?;
                                 return execution_receipt(&record);
                             }
-                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable) => {}
+                            Ok(Response::Missing { .. }) if lookup => {
+                                return Ok(b"null".to_vec());
+                            }
+                            Err(fastgentic_kernel::contracts::ErrorCode::Unavailable)
+                                if !lookup => {}
                             Err(error) => {
                                 return Err(format!("idempotency lookup failed {error:?}"));
                             }

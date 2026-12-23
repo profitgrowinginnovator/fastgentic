@@ -16,7 +16,7 @@ AGENTS.md and nested instructions; DESIGN/IMPLEMENTATION/ORCHESTRATION; RD-2 and
 
 ## Implementation scope
 
-- Reconcile every row in the [backlog map](../BACKLOG.md), including pending RD-2 reviews. Record PR #79 separately from the pinned baseline. Inspect PR #75 before writing benchmark code. Reuse its signed runtime harness where qualified and run a quiet baseline on a declared machine with the [approved PC-14 budgets](../PRs/PC-14-performance.md). Save raw samples, workload, cache state and host, renderer and application digests before optimisation.
+- Reconcile every row in the [backlog map](../BACKLOG.md), including pending RD-2 reviews. Record PR #79 separately from the pinned baseline. Inspect PR #75 before writing benchmark code. Reuse its signed runtime harness where qualified and run a quiet baseline on a declared machine with the [approved PC-14 budgets](PC-14-performance.md). Save raw samples, workload, cache state and host, renderer and application digests before optimisation.
 - Record clean HEAD, releases, branch/worktree and dirty work, platform component/contract inventory and dependency/licence inventory.
 - Map archived requirements to PC owners by owning files, contract versions, gates and status. Inventory every executable example, frontend, prepared profile, launcher, binary, script, fixture, docs link and generated artifact. Classify production, generic reusable, migration-only, test-only or retired.
 - Establish exact-head review, nonoverlapping worktrees, evidence locations, approved command/time budget, and baseline cold/warm latency and deploy size with hardware and configuration. Identify current gaps without rebuilding existing signed components.

@@ -49,7 +49,31 @@ test("Follow-up bindings keep the record key fixed and the webchat reusable", ()
     };
     writeFileSync(file, JSON.stringify(invoice));
     assert.ok(bundle(file).equals(bundle(house)));
+    const row = { ...task, inputOutput: "part", capability: "part", rowId: "part", inlineActions: true, messageInput: undefined };
+    invoice.detail.tasks = [row];
+    for (const invalid of [0, 1, 2.5, 101, "4"]) {
+      invoice.detail.recordPageSize = invalid;
+      writeFileSync(file, JSON.stringify(invoice));
+      assert.throws(() => bundle(file), /Invalid case task bindings/);
+    }
+    invoice.detail.recordPageSize = 2;
+    writeFileSync(file, JSON.stringify(invoice));
+    assert.ok(bundle(file).equals(bundle(house)));
+    for (const mismatch of [{inputOutput: "other"}, {capability: "other"}]) {
+      invoice.detail.tasks = [{ ...row, ...mismatch }];
+      writeFileSync(file, JSON.stringify(invoice));
+      assert.throws(() => bundle(file), /Invalid case task bindings/);
+    }
+    invoice.detail.tasks = [row, { ...row, inputOutput: "other" }];
+    writeFileSync(file, JSON.stringify(invoice));
+    assert.throws(() => bundle(file), /Invalid case task bindings/);
     for (const invalid of [
+      { rowId: "bad.name" },
+      { rowId: "part", badge: { column: 1, value: "ready", tone: "invalid" } },
+      { rowId: "part", badge: { column: 99, value: "ready", tone: "success" } },
+      { rowId: "part", inlineActions: true },
+      { rowId: "part", messageInput: undefined, inlineActions: 1 },
+      { messageInput: undefined, inlineActions: true },
       { messageInput: "id" },
       { messageInput: "a.b" },
       { messageInput: undefined },
@@ -60,6 +84,36 @@ test("Follow-up bindings keep the record key fixed and the webchat reusable", ()
       writeFileSync(file, JSON.stringify(invoice));
       assert.throws(() => bundle(file), /Invalid case task bindings/);
     }
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("deployment OIDC settings are public, HTTPS only and separate from the app", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "client-settings-"));
+  try {
+    const config = join(tmp, "auth.json");
+    const bundle = (settings) => {
+      writeFileSync(config, JSON.stringify(settings));
+      execFileSync(process.execPath, [build, house, tmp, "--oidc", config], {stdio:"pipe"});
+    };
+    const client = { issuer: "https://identity.example", clientId: "workspace" };
+    bundle(client);
+    const js = readFileSync(join(tmp,"app.js"));
+    const html = readFileSync(join(tmp,"index.html"), "utf8");
+    assert.ok(html.includes('"mode":"oidc"'));
+    for (const invalid of [
+      { issuer: "http://identity.example" },
+      { issuer: "https://name@identity.example" },
+      { issuer: "https://identity.example/?test" },
+      { clientSecret: "forbidden" },
+      { callback: "https://other.example" },
+      { clientId: "" },
+      { scopes: ["a b"] },
+    ]) assert.throws(() => bundle({...client, ...invalid}), /Invalid public OIDC settings/);
+    execFileSync(process.execPath, [build, house, tmp], {stdio:"pipe"});
+    assert.ok(js.equals(readFileSync(join(tmp,"app.js"))));
+    assert.ok(!readFileSync(join(tmp,"index.html"),"utf8").includes(client.issuer));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

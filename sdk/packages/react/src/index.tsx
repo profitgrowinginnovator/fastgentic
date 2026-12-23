@@ -125,7 +125,8 @@ export {
   milestoneSummarySchema,
   processTimelineSchema,
 } from "./timeline.js";
-export { FastgenticRecordTable, recordTableSchema } from "./table.js";
+export type { RecordRowNavigation, RecordBadge } from "./table.js";
+export { RecordPagingContext, type RecordPage, FastgenticRecordTable, recordTableSchema } from "./table.js";
 export {
   FastgenticDocumentComparison,
   FastgenticDocumentVersionHistory,
@@ -179,3 +180,5 @@ export { FastgenticWebchat, type FastgenticWebchatProps } from "./webchat.js";
 export {FastgenticOperations} from "./operations.js";
 export { FastgenticWorkInbox } from "./work-inbox.js";
 export {FastgenticSchedules} from "./schedules.js";
+
+export { actionSectionSchema, type ActionSectionOptions } from "./action-section.js";

@@ -14,6 +14,8 @@ export function FastgenticWorkInbox({ client, queues, theme }: Props) {
   const [error, setError] = useState(false);
   const [refresh, reload] = useState(0);
   const lifetime = useRef<AbortController | undefined>(undefined);
+  const background = useRef<AbortController | undefined>(undefined);
+  const submitting = useRef(false);
   const identity = JSON.stringify(queues);
   useEffect(() => {
     const controller = new AbortController();
@@ -35,6 +37,34 @@ export function FastgenticWorkInbox({ client, queues, theme }: Props) {
       });
     return () => controller.abort();
   }, [client, identity, refresh]);
+  // Re-read the current page on return. Never replace an open decision form,
+  // retry a submission or let an older background read undo an action.
+  useEffect(() => {
+    if (error || !screen || screen.page.task !== null) return;
+    const refreshPage = () => {
+      if (document.hidden || submitting.current || background.current) return;
+      const controller = new AbortController();
+      background.current = controller;
+      void client.workScreen(queues, screen.page, undefined, controller.signal)
+        .then((next) => {
+          if (!controller.signal.aborted) setScreen(next);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setError(true);
+        })
+        .finally(() => {
+          if (background.current === controller) background.current = undefined;
+        });
+    };
+    window.addEventListener("focus", refreshPage);
+    document.addEventListener("visibilitychange", refreshPage);
+    return () => {
+      window.removeEventListener("focus", refreshPage);
+      document.removeEventListener("visibilitychange", refreshPage);
+      background.current?.abort();
+      background.current = undefined;
+    };
+  }, [client, identity, screen, error]);
   if (error)
     return (
       <section role="alert">
@@ -54,7 +84,9 @@ export function FastgenticWorkInbox({ client, queues, theme }: Props) {
         actions={screen.actions}
         onAction={async (reference, text) => {
           const signal = lifetime.current?.signal;
-          if (!signal || signal.aborted) return;
+          if (!signal || signal.aborted || submitting.current) return;
+          submitting.current = true;
+          background.current?.abort();
           try {
             const next = await client.workScreen(
               queues,
@@ -65,6 +97,8 @@ export function FastgenticWorkInbox({ client, queues, theme }: Props) {
             if (!signal.aborted) setScreen(next);
           } catch {
             if (!signal.aborted) setError(true);
+          } finally {
+            submitting.current = false;
           }
         }}
       />

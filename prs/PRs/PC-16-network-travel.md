@@ -6,6 +6,23 @@
 
 **Shared gates:** [Delivery contract](../DELIVERY-CONTRACT.md), [technology decisions](../TECHNOLOGY-DECISIONS.md), [migration matrix](../MIGRATION-MATRIX.md). Dependencies require accepted exact-head evidence, not merely merged code.
 
+## Mandatory legacy conversion
+
+On 22 December 2026 the owner transferred all 20 travel and one network SQL files
+from PC-15 with their embedded, dynamic, installer, federation and
+packaging callers, wherever located. Use the [baseline ledger](../../docs/evidence/pc07/legacy.tsv)
+and [migration matrix](../MIGRATION-MATRIX.md). These checks block acceptance.
+
+- [ ] Trace every caller and newly discovered path. Replace bespoke queries
+  and schemas with shared record plans or reusable capabilities. Record
+  evidence and disposition by file. Prove guarded travel transitions in a single transaction and network projection parity.
+- [ ] Verify tenant isolation, explicit historical ownership and grants.
+  Denied or conflicting writes must leave records and events unchanged.
+- [ ] Rehearse backup, read-only export, scoped import, replay and rollback.
+  Compare rows, references and event history, verify pinned sessions resume
+  and retain signed releases and operator bindings. Retire old paths only
+  after independently reviewed behavior, data and recovery parity.
+
 ## Objective
 
 Convert realistic network operations and travel disruption to declarative event-driven applications.

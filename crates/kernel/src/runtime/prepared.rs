@@ -1,11 +1,12 @@
 //! Engine-local code only. A plan must never contain a principal, grants,
 //! transport, files, a Store or an instance. The linker obtains these from
-//! the fresh State at invocation. Dropping the Kernel invalidates all plans.
+//! the fresh State at invocation. The last engine owner drops the cache.
 use super::{Kernel, State, validate_application};
 use crate::artifact::{self, LoadError};
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 use tokio::sync::{Mutex, Semaphore};
 use wasmtime::component::{Component, InstancePre};
+use wasmtime::{Config, Engine};
 
 pub(super) type Plan = Arc<InstancePre<State>>;
 const MAX_PLANS: usize = 8;
@@ -45,16 +46,29 @@ impl Plans {
 }
 
 pub(super) struct CodeCache {
+    pub(super) engine: Engine,
+    // The only variable engine setting. Match every future setting here too.
+    pub(super) reservation: u64,
     plans: Mutex<Plans>,
     compiler: Arc<Semaphore>,
 }
 
-impl Default for CodeCache {
-    fn default() -> Self {
-        Self {
+impl CodeCache {
+    pub(super) fn new(reservation: u64) -> wasmtime::Result<Self> {
+        let mut config = Config::new();
+        config
+            .memory_reservation(reservation)
+            .memory_reservation_for_growth(0)
+            .wasm_threads(false)
+            .wasm_component_model_async(true)
+            .wasm_component_model_threading(true)
+            .consume_fuel(true);
+        Ok(Self {
+            engine: Engine::new(&config)?,
+            reservation,
             plans: Mutex::default(),
             compiler: Arc::new(Semaphore::new(1)),
-        }
+        })
     }
 }
 
@@ -141,7 +155,7 @@ impl Kernel {
         }
         self.stage("cache-miss", start);
         let compile = std::time::Instant::now();
-        let engine = self.0.engine.clone();
+        let engine = self.0.compiled.engine.clone();
         let len = bytes.len();
         // Hold capacity even if the async waiter is cancelled during compilation.
         let (plan, _permit) = tokio::task::spawn_blocking(move || {
@@ -231,7 +245,7 @@ mod tests {
                 let start = Instant::now();
                 entry.plan = if rebuild {
                     Arc::new(
-                        Kernel::linker(&kernel.0.engine)
+                        Kernel::linker(&kernel.0.compiled.engine)
                             .unwrap()
                             .instantiate_pre(original.component())
                             .unwrap(),

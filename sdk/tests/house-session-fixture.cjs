@@ -1,5 +1,5 @@
-// Synthetic fixture for the native workspace factory. No process orchestration,
-// installed state, session credentials or existing business databases.
+// Synthetic inputs for the native workspace factory. The optional portfolio
+// compiles sample documents in the new fixture directory before startup.
 const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto"),
@@ -18,6 +18,9 @@ const [
   receiverKey,
   endpoint,
   clearance,
+  variant,
+  workerWasm,
+  adapterWasm,
 ] = process.argv.slice(2);
 if (!Number.isInteger(+port) || +port < 1024 || +port > 65534)
   throw Error("Expected a local browser test port");
@@ -68,6 +71,25 @@ const {
   profile,
   providers,
 } = require("./fixtures/house-review/bindings.json");
+const assisted = variant === "--firm-review";
+if (assisted && (!workerWasm || !adapterWasm))
+  throw Error("Missing worker or adapter");
+if (
+  !assisted &&
+  (workerWasm || adapterWasm || (variant && variant !== "--portfolio"))
+)
+  throw Error("Unknown synthetic fixture");
+const sample = variant
+  ? require("./fixtures/house-review/portfolio.json")
+  : undefined;
+if (sample) {
+  Object.assign(conf.routes, sample.routes);
+  Object.assign(profile.public, sample.profile);
+  Object.assign(profile.artifact_upload, sample.upload);
+  providers.sql.max_grants.push(...sample.sql);
+  for (const [actor, scopes] of Object.entries(sample.grants))
+    conf.identities[actor].scopes.push(...scopes);
+}
 const expiry = "{{expires_unix_ms}}",
   base = "{{session}}/project/";
 if (endpoint) {
@@ -116,6 +138,33 @@ const installed = new Set(),
     app: require(src + name + "/application.json"),
     wasm,
   }));
+// Only the synthetic factory uses these review bindings. No worker invitations
+// or public worker endpoints. Both adapters need separate, fresh local secrets.
+const adapterRoutes = new Set();
+if (assisted) {
+  const dir = path.resolve(__dirname, "../../docs/prototypes/pc17/firm-review");
+  const { actors, models, routes, bindings } = require(
+    path.join(dir, "access.json"),
+  );
+  const overlay = require(path.join(dir, "overlay.json"));
+  Object.assign(apps[0].app.capabilities, overlay.capabilities);
+  apps.push({ app: require(path.join(dir, "workers.json")), wasm: workerWasm });
+  Object.assign(conf.routes, routes);
+  Object.assign(providers, models);
+  for (const [actor, scopes] of Object.entries(actors))
+    conf.identities[actor].scopes.push(...scopes);
+  if (
+    hash(read(adapterWasm)) !==
+    "99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336"
+  )
+    throw Error("Adapter pin mismatch");
+  for (const [name, binding] of Object.entries(bindings)) {
+    adapterRoutes.add(name);
+    recipe.secrets.push(name);
+    put(name + "/token", "{{secret:" + name + "}}", "text");
+    put(name + "/config.json", binding);
+  }
+}
 for (const [name, r] of Object.entries(conf.routes)) {
   const provider = providers[name];
   const binding = apps.find(({ app }) => Object.hasOwn(app.capabilities, name));
@@ -125,13 +174,15 @@ for (const [name, r] of Object.entries(conf.routes)) {
     max_grants: binding.app.capabilities[name].permissions.toSorted(),
   };
   const component = read(
-    provider
-      ? name.endsWith("_attest") ||
-        name === "check_receipt" ||
-        name === "send_pair"
-        ? attestation
-        : sqlite
-      : binding.wasm,
+    adapterRoutes.has(name)
+      ? adapterWasm
+      : provider
+        ? name.endsWith("_attest") ||
+          name === "check_receipt" ||
+          name === "send_pair"
+          ? attestation
+          : sqlite
+        : binding.wasm,
   );
   const digest = hash(component),
     file = "wasm/" + digest + ".wasm";
@@ -218,25 +269,35 @@ for (const name of [
   "clearance/schema",
 ])
   db.exec(read(src + name + ".sql").toString());
-for (let n = 1; n <= 30; n++) {
-  const key = "CASE-" + String(n).padStart(2, "0");
-  db.prepare("INSERT INTO sale VALUES(?,?,?,?)").run(
-    key,
-    "Synthetic " + n,
-    n === 1 ? "18 Willow Avenue" : n + " Sample Street",
-    n === 1 ? 63500000 : 62500000,
-  );
-  for (const role of roles) {
-    if (n > 1 && ["buyer", "seller"].includes(role)) continue;
-    db.prepare(
-      "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES('local',?,?)",
-    ).run(role, key);
-    if (["buyer", "seller"].includes(role))
+if (sample) {
+  require("./house-portfolio-fixture.cjs")({
+    sample,
+    db,
+    root,
+    put,
+    hash,
+    validator: assets + "/bin/pmd",
+  });
+} else
+  for (let n = 1; n <= 30; n++) {
+    const key = "CASE-" + String(n).padStart(2, "0");
+    db.prepare("INSERT INTO sale VALUES(?,?,?,?)").run(
+      key,
+      "Synthetic " + n,
+      n === 1 ? "18 Willow Avenue" : n + " Sample Street",
+      n === 1 ? 63500000 : 62500000,
+    );
+    for (const role of roles) {
+      if (n > 1 && ["buyer", "seller"].includes(role)) continue;
       db.prepare(
-        "INSERT INTO matter_workspace_entry VALUES('local',?,?,?)",
-      ).run(role, key, role);
+        "INSERT INTO matter_assignment(tenant,actor,case_id) VALUES('local',?,?)",
+      ).run(role, key);
+      if (["buyer", "seller"].includes(role))
+        db.prepare(
+          "INSERT INTO matter_workspace_entry VALUES('local',?,?,?)",
+        ).run(role, key, role);
+    }
   }
-}
 // Test assets are short-lived. Use one deadline for the seed, both signers
 // and receiver. Rebuild the fixture if it expires, never renew stored approvals.
 const assignmentDeadline = Date.now() + recipe.validity_seconds * 1000;

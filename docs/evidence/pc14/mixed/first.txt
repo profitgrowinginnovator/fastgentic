@@ -1,0 +1,40 @@
+
+running 1 test
+test mixed_tenants_during_signed_waits ... trial=0 round=0 pair_us=6331
+trial=0 round=1 pair_us=30910
+trial=0 round=2 pair_us=7247
+trial=0 round=3 pair_us=5953
+trial=0 round=4 pair_us=9069
+trial=0 round=5 pair_us=7533
+trial=0 cancel_us=501 elapsed_us=10011710 plans=1 bytes=4220614
+trial=1 round=0 pair_us=6471
+trial=1 round=1 pair_us=15289
+trial=1 round=2 pair_us=12346
+trial=1 round=3 pair_us=6205
+trial=1 round=4 pair_us=10294
+trial=1 round=5 pair_us=6773
+trial=1 cancel_us=399 elapsed_us=10014550 plans=1 bytes=4220614
+trial=2 round=0 pair_us=10000
+trial=2 round=1 pair_us=8325
+trial=2 round=2 pair_us=18107
+trial=2 round=3 pair_us=7604
+trial=2 round=4 pair_us=6109
+trial=2 round=5 pair_us=5613
+trial=2 cancel_us=153 elapsed_us=10013689 plans=1 bytes=4220614
+trial=3 round=0 pair_us=6136
+trial=3 round=1 pair_us=15984
+trial=3 round=2 pair_us=8688
+trial=3 round=3 pair_us=6277
+trial=3 round=4 pair_us=9768
+trial=3 round=5 pair_us=7555
+trial=3 cancel_us=188 elapsed_us=10008113 plans=1 bytes=4220614
+trial=4 round=0 pair_us=7064
+trial=4 round=1 pair_us=8286
+trial=4 round=2 pair_us=8103
+trial=4 round=3 pair_us=6869
+trial=4 round=4 pair_us=5893
+trial=4 round=5 pair_us=5280
+trial=4 cancel_us=143 elapsed_us=10009199 plans=1 bytes=4220614
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 59.65s

@@ -8,6 +8,32 @@ Fastgentic runs that whole process. You describe the work, the people, the data 
 
 [Try a demo](#try-a-demo) · [Build your first application](#build-your-first-application) · [Explore the JSON](docs/application-blueprint.md) · [Read the architecture](ARCHITECTURE.md)
 
+## One property, five people
+
+The price of 18 Willow Avenue drops by £10,000. The buyer reviews the new offer, uploads evidence and waits for the seller. When both agree, the buyer’s conveyancer gets the contract. The seller’s conveyancer compares the very same revision before countersigning. The estate agent can release the keys after completion.
+
+[![Buyer reviewing the revised £625,000 offer and an outstanding contribution statement](docs/demos/screens/buyer.png)](docs/demos/webchat.md#one-property-five-people)
+
+| Choose an assigned sale | Check the revision before signing |
+| --- | --- |
+| [![Buyer’s conveyancer sees the signing request below the matter summary](docs/demos/screens/signature.png)](docs/demos/screens/signature.png) | [![Seller’s conveyancer can inspect the revision and countersign](docs/demos/screens/countersign-dark.png)](docs/demos/screens/countersign-dark.png) |
+
+[Follow the five-role walkthrough](docs/demos/webchat.md) · [Buyer on a phone](docs/demos/screens/buyer-phone-dark.png) · [Seller on a phone](docs/demos/screens/seller-phone.png) · [See pending case reviews](docs/demos/screens/case-reviews.png) · [Try the same sale with two AI analysts](docs/demos/webchat.md#try-the-same-sale-with-two-ai-analysts)
+
+These are real screens from the source build with synthetic records and simulated settlement. The [published house-buying demo](#buy-or-sell-a-home) uses the earlier website and separate browser profiles.
+
+## A look inside the review desk
+
+Open a flagged invoice, compare the purchase order with the delivery record and decide whether to release it. In customer onboarding, see which evidence is missing and what the customer needs to do next.
+
+[![Fastgentic invoice and onboarding review desk with amounts, priorities and row actions](docs/prototypes/pc15/screens/desk-1440-light.png)](docs/prototypes/pc15/README.md)
+
+| Investigate a price difference | Check company ownership |
+| --- | --- |
+| [![Invoice evidence and available actions](docs/prototypes/pc15/screens/variance-detail-1440-light.png)](docs/prototypes/pc15/screens/variance-detail-1440-light.png) | [![Customer ownership evidence in webchat](docs/prototypes/pc15/screens/ownership-detail-1440-light.png)](docs/prototypes/pc15/screens/ownership-detail-1440-light.png) |
+
+[Try the review desk](#sign-in-to-a-local-webchat) · [See mobile onboarding](docs/prototypes/pc15/screens/consent-detail-390-dark.png) · [Explore shared claims](docs/prototypes/pc15/team.md)
+
 ## What will you build?
 
 | You decide | Fastgentic handles | Explore |
@@ -52,7 +78,25 @@ The CLI ships for macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared
 
 ## Try a demo
 
-Pick one pair of commands. The first fetches a verified snapshot. The second starts a private session and opens the website. No checkout or frontend build is needed. All scenarios use sample data. If a website asks you to sign in, [retrieve the session credentials in a private terminal](docs/demos/getting-started.md#open-your-first-website).
+**Have five minutes?** Start with [Network Desk](#explore-a-network). It needs no model download. To work through a decision with the new webchat, see the [source walkthrough](docs/demos/webchat.md) for invoices, onboarding and conveyancing.
+
+For a published website, pick one pair of commands. The first fetches a verified snapshot. The second starts a private session and opens the website. No checkout or frontend build is needed. All scenarios use sample data. If a website asks you to sign in, [retrieve the session credentials in a private terminal](docs/demos/getting-started.md#open-your-first-website).
+
+### Sign in to a local webchat
+
+Run a current webchat demo with `fastgentic demo run DEMO` in a private terminal. The launcher asks your browser to open one signed-in tab per verified participant and prints a labelled **Invite code** for each. It uses a one-time launch ticket for each tab. Your browser decides whether to open tabs or windows.
+
+To open the demo yourself, add `--no-open`. Visit the printed loopback URL, paste a participant's code into **Invite code** and select **Open workspace**. Use this fallback after a page reload or if the one-minute launch link expires. Keep the terminal open. No file upload or email service is needed.
+
+For the [invoice and onboarding review desk](docs/prototypes/pc15/README.md), first build the private SDK profile and web assets described in the [durable setup guide](docs/prototypes/pc15/durable.md) through the web build. Then run the current CLI from the repository root.
+
+```sh
+target/release/fastgentic demo run target/durable --local-webchat target/web-durable
+```
+
+Try **Release to payment queue** on Northbank Print to schedule a payment, or **Record consent** on Noor Hamid to continue to identity and address checks. **Back to list** keeps your place and shows the latest stage. In the [durable review profile](docs/prototypes/pc15/durable.md), sign back in with the same invite code to continue after a restart.
+
+Treat every code as private. Redirecting input or output, `--json` and `--quiet` suppress codes and automatic sign-in. Only use trusted local web assets with synthetic accounts. See the [multi-user setup and browser checks](docs/prototypes/pc15/team.md). The five published snapshots below keep their original sign-in methods. Organisational deployments use [SSO](docs/operations/oidc.md).
 
 ### Explore a network
 
@@ -63,6 +107,8 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples
 fastgentic demo run network
 ```
 
+[![Trace a device in Network Desk](docs/evidence/pr20-add/network-desk.png)](docs/evidence/pr20-add/network-desk.png)
+
 ### Buy or sell a home
 
 Negotiate a £625,000 sale, request a missing document and review a contract as a buyer, seller, estate agent or conveyancer. Completion and registration are simulated. Use separate browser profiles for each participant. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first and use Chromium for signing. Allow 16 GB of RAM and 8 GB of free space, including about 3.4 GB for models. [House Buying walkthrough](examples/house-buying/README.md)
@@ -71,6 +117,8 @@ Negotiate a £625,000 sale, request a missing document and review a contract as 
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/house-buying/demo.json
 fastgentic demo run house-buying
 ```
+
+[![Property sale in the published website](docs/evidence/pr20-add/house-buying-sale.png)](docs/evidence/pr20-add/house-buying-sale.png)
 
 To sign in as the buyer, find the session ID and use it in the second command in a private terminal. Keep credentials out of screenshots.
 
@@ -90,6 +138,8 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples
 fastgentic demo run travel
 ```
 
+[![Check the result of the travel policy decision](docs/evidence/pr20-add/travel-policy-completed.png)](docs/evidence/pr20-add/travel-policy-completed.png)
+
 ### Validate an invoice
 
 Change the approval input and see how the signed validator responds. This demo checks a supplied approval flag and moves no money. [Invoice walkthrough](examples/invoice/README.md)
@@ -99,6 +149,8 @@ fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples
 fastgentic demo run invoice
 ```
 
+[![Inspect the signed invoice validation result](docs/evidence/pr20-add/invoice-validation.png)](docs/evidence/pr20-add/invoice-validation.png)
+
 ### Follow an execution
 
 Open a read-only timeline of signed invoice and network operations. Inspect which step ran, which component answered and what the system saved. [Explorer walkthrough](examples/explorer/README.md)
@@ -107,6 +159,8 @@ Open a read-only timeline of signed invoice and network operations. Inspect whic
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/explorer/demo.json
 fastgentic demo run explorer
 ```
+
+[![Follow an execution in the read-only explorer](docs/evidence/pr20-add/execution-explorer.png)](docs/evidence/pr20-add/execution-explorer.png)
 
 ### Come back to your work
 

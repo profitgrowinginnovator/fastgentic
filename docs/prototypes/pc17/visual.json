@@ -1,0 +1,338 @@
+[
+  {
+    "file": "digital-files-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-inline-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-purchase-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-next-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-handoff-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-files-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-inline-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-purchase-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-next-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-handoff-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-files-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-inline-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-purchase-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-next-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-controls-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-handoff-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-files-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-inline-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-purchase-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-next-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-controls-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-handoff-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-files-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-inline-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-purchase-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-files-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-inline-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "digital-purchase-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-files-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-inline-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-purchase-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-next-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-handoff-1440-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-files-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-inline-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-purchase-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-next-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-handoff-1440-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-files-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-inline-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-purchase-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-next-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-controls-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-handoff-390-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-files-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-inline-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-purchase-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-next-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-controls-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-handoff-390-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-files-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-inline-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-purchase-320-light",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-files-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-inline-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  },
+  {
+    "file": "human-purchase-320-dark",
+    "overflow": false,
+    "violations": [],
+    "stable": true
+  }
+]

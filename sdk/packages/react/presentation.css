@@ -300,7 +300,7 @@
 .fg-action-field input { width: 100%; font-weight: 400; }
 
 
-.fg-presentation :is(button[data-emphasis], .fg-action-disclosure, .fg-confirmation) +
+.fg-presentation :is(button[data-emphasis], .fg-action-disclosure, .fg-confirmation):not(.fg-grid > *, .fg-row-decisions > *) +
   :is(button[data-emphasis], .fg-action-disclosure, .fg-confirmation) {
   margin-inline-start: 0.65rem;
 }
@@ -355,3 +355,291 @@
 .fg-action-disclosure fieldset { display: grid; gap: 1rem; min-width: 0; border: 0; padding: 1rem 0; }
 .fg-action-disclosure fieldset label { display: grid; gap: 0.5rem; }
 .fg-action-disclosure fieldset :is(textarea,select) { width: 100%; font: inherit; padding: 0.625rem; border-radius: 0.5rem; border: 1px solid var(--fg-border); background: var(--fg-panel); color: var(--fg-text); }
+
+/* One keyboard stop per openable record, with a full-row pointer target. */
+.fg-presentation .record-table { container-type: inline-size; }
+.fg-presentation tr[data-openable] { position: relative; }
+.fg-presentation .record-table button.fg-open-record {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 1.75rem;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+.fg-open-record::after { content: ""; position: absolute; inset: 0; }
+.fg-presentation tr[data-openable]:is(:hover, :focus-within) { background: var(--fg-subtle); }
+.fg-presentation tr[data-openable] td:last-child { padding-inline-end: 2rem; }
+.fg-presentation tr[data-openable] td:last-child::after {
+  content: "›"; position: absolute; inset-inline-end: 0.75rem; top: 50%;
+  transform: translateY(-50%); color: var(--fg-accent); pointer-events: none;
+}
+@container (max-width: 38rem) {
+  .fg-presentation table[data-navigable] thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .fg-presentation table[data-navigable] tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-bottom: 1px solid var(--fg-border);
+    padding-block: 0.6rem;
+    padding-inline-end: 1.25rem;
+  }
+  .fg-presentation table[data-navigable] tbody td {
+    border: 0;
+    overflow-wrap: anywhere;
+    padding: 0.1rem 0.25rem;
+  }
+  .fg-presentation table[data-navigable] td:nth-child(n+3) { font-size: 0.875rem; }
+  .fg-presentation table[data-navigable] td:nth-child(n+3)::before {
+    content: attr(data-column) "  "; color: var(--fg-muted); padding-inline-end: 0.3rem;
+  }
+}
+.fg-presentation tr[data-openable] td.fg-row-menu { padding-inline-end: 0.5rem; }
+.fg-presentation tr[data-openable] td.fg-row-menu::after { content: none; }
+.fg-presentation .fg-row-menu button { position: relative; padding: 0.4rem 0.7rem; font-size: 0.875rem; }
+.fg-presentation .fg-row-menu button[aria-expanded=true] { background: var(--fg-accent); color: var(--fg-action-text); }
+.fg-presentation .fg-row-options .fg-presentation { background: transparent; }
+@container (max-width: 38rem) {
+  .fg-presentation table[data-navigable] td.fg-row-menu::before,
+  .fg-presentation table[data-navigable] .fg-row-options td::before { content: none; }
+  .fg-presentation table[data-navigable] .fg-row-options { padding-inline: 0; }
+}
+
+/* Navigable tables and their surrounding catalogue components. */
+.fg-presentation .fg-card:has(> .record-table table[data-navigable]) {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+.fg-presentation .fg-card:has(> .record-table table[data-navigable]) > h2 {
+  font-size: 0.91rem; font-weight: 550; color: var(--fg-muted); letter-spacing: normal;
+}
+.fg-presentation .fg-card:has(> .record-table table[data-navigable]) > p {
+  font-size: 0.875rem; margin-block: 0.25rem 1.1rem;
+}
+.fg-presentation .fg-metric {
+  border-radius: 0.8rem;
+  border: 1px solid var(--fg-border);
+  background: var(--fg-panel);
+  box-shadow: 0 2px 4px #17243a05;
+  padding: 1rem 1.25rem;
+}
+.fg-presentation .fg-metric dt { color: var(--fg-muted); font-size: 0.875rem; font-weight: 550; }
+.fg-presentation .fg-metric dd { font-size: clamp(1.35rem,3.3cqw,1.85rem); margin-block: 0.25rem; letter-spacing: -0.035em; }
+.fg-presentation .fg-metric p { font-size: 0.835rem; }
+.fg-presentation .record-table:has(table[data-navigable]) {
+  border-radius: 0.9rem;
+  background: var(--fg-panel);
+  border: 1px solid var(--fg-border);
+  box-shadow: 0 2px 4px #17243a05;
+}
+.fg-presentation table[data-navigable] { font-size: 0.9rem; }
+.fg-presentation table[data-navigable] caption {
+  font-size: 1.04rem;
+  letter-spacing: -0.015em;
+  padding: 1rem 1.25rem;
+}
+.fg-presentation table[data-navigable] th {
+  background: color-mix(in srgb, var(--fg-text) 3%, var(--fg-panel));
+  font-size: 0.795rem;
+  font-weight: 600;
+  border-radius: 0;
+  border-top: 1px solid var(--fg-border);
+}
+.fg-presentation table[data-navigable] :is(td, th) { padding-inline: 1.25rem; }
+.fg-presentation table[data-navigable] td { padding-block: 0.55rem; }
+.fg-presentation table[data-navigable] td:nth-child(2) { font-weight: 550; }
+.fg-presentation .record-table button.fg-open-record {
+  text-decoration: none; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.fg-presentation .record-table tr:hover .fg-open-record { text-decoration: underline; }
+.fg-presentation :is(.record-table,.fg-card) .fg-badge {
+  font-size: 0.79rem;
+  font-weight: 550;
+  background: color-mix(in srgb, currentColor 9%, var(--fg-panel));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.65rem;
+}
+.fg-presentation :is(.record-table,.fg-card) .fg-badge::before {
+  content: ""; width: 0.4rem; height: 0.4rem; flex: none; border-radius: 50%; background: currentColor;
+}
+.fg-presentation table[data-navigable] .fg-row-menu button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem;
+  min-height: 2.25rem; font-size: 0.82rem; font-weight: 550;
+  white-space: nowrap; min-inline-size: max-content;
+  padding: 0.4rem 0.75rem;
+}
+.fg-presentation table[data-navigable] .fg-row-menu button:not([aria-expanded=true]) {
+  background: var(--fg-panel); color: var(--fg-text);
+}
+.fg-presentation .fg-row-menu button[aria-expanded=true] svg { transform: rotate(180deg); }
+.fg-presentation .fg-table-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.83rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-muted);
+  background: color-mix(in srgb, var(--fg-text) 1.5%, var(--fg-panel));
+}
+.fg-table-pages > span { margin-inline-end: auto; white-space: nowrap; }
+.fg-table-pages strong { color: var(--fg-text); font-weight: 600; }
+.fg-table-pages label, .fg-page-buttons { display: flex; align-items: center; gap: 0.5rem; }
+.fg-presentation .fg-table-pages select {
+  cursor: pointer; padding: 0.25rem 0.5rem; min-height: 2.125rem; min-width: 3.25rem;
+  font-weight: 550; border-radius: 0.5rem;
+}
+.fg-page-buttons { gap: 0.25rem; }
+.fg-presentation .fg-page-buttons button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 2.125rem;
+  min-height: 2.125rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--fg-text);
+  font-weight: 550;
+}
+.fg-presentation .fg-page-buttons button:disabled { opacity: 0.35; }
+.fg-presentation .fg-page-buttons button:enabled:hover { background: var(--fg-subtle); }
+.fg-presentation .fg-page-buttons button[aria-current=page]:enabled {
+  background: var(--fg-accent); color: var(--fg-action-text); border-color: var(--fg-accent);
+}
+@container (max-width: 32rem) {
+  .fg-presentation .fg-table-pages { column-gap: 0.5rem; }
+  .fg-page-buttons { width: 100%; justify-content: center; gap: 0.5rem; }
+  .fg-presentation .fg-page-buttons button { width: 2.6rem; min-height: 2.6rem; }
+  .fg-presentation .fg-table-pages select { min-height: 2.5rem; }
+}
+@container (min-width: 48rem) {
+  .fg-presentation table[data-navigable] :is(th,td):first-child { width: 16%; }
+  .fg-presentation table[data-navigable] :is(th,td):nth-child(2) { width: 27%; }
+  .fg-presentation table[data-navigable] :is(th,td):nth-child(3) { width: 16%; }
+  .fg-presentation table[data-navigable] :is(th,td.fg-row-menu):last-child { text-align: end; padding-inline-end: 1.25rem; }
+  .fg-presentation .fg-grid .fg-metric {
+    display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 0.35rem;
+  }
+  .fg-presentation .fg-grid .fg-metric p { margin-block-end: 0.35rem; text-align: end; }
+}
+@container (max-width: 38rem) {
+  .fg-presentation table[data-navigable] caption { padding: 0.95rem; border-bottom: 1px solid var(--fg-border); }
+  .fg-presentation table[data-navigable] tbody tr { padding: 0.7rem 0.85rem; }
+  .fg-presentation table[data-navigable] tbody tr td { padding: 0.1rem 0; }
+  .fg-presentation table[data-navigable] .fg-row-menu { position: absolute; inset: 0.65rem 0.75rem auto auto; }
+  .fg-presentation table[data-navigable] tbody tr td:has(.fg-badge)::before { content: none; }
+  .fg-presentation table[data-navigable] .fg-row-menu button { min-height: 2.5rem; }
+  .fg-presentation table[data-navigable] tbody tr td:first-child { padding-inline-end: 6.25rem; }
+  .fg-presentation table[data-navigable] tbody tr.fg-row-options td { padding-inline: 0; }
+  .fg-presentation .fg-table-pages { padding-inline: 0.8rem; }
+  .fg-presentation .fg-grid:has(> .fg-metric) { gap: 0.55rem; }
+  .fg-presentation .fg-metric { padding: 0.75rem 0.95rem; }
+}
+
+.fg-presentation table[data-navigable] tr:has(+ .fg-row-options),
+.fg-presentation table[data-navigable] tr.fg-row-options {
+  background: color-mix(in srgb, var(--fg-accent) 5%, var(--fg-panel));
+  box-shadow: inset 3px 0 var(--fg-accent);
+}
+.fg-presentation table[data-navigable] tr:has(+ .fg-row-options) td { border-bottom: 0; }
+.fg-presentation table[data-navigable] tbody tr.fg-row-options,
+.fg-presentation table[data-navigable] tbody tr.fg-row-options td { padding: 0; }
+.fg-action-panel { padding: 0.35rem 1.25rem 1rem; }
+.fg-action-panel p[role=status] { margin: 0; font-size: 0.9rem; }
+.fg-decision-receipt { display: flex; gap: 0.6rem; align-items: center; font-weight: 550; }
+.fg-decision-receipt svg { flex: none; color: var(--fg-success); }
+.fg-presentation .fg-grid:has(> :is(button[data-emphasis],.fg-confirmation,.fg-action-disclosure)):not(:has(> :not(button,.fg-confirmation,.fg-action-disclosure))) {
+  padding-block: 1rem;
+  border-block: 1px solid var(--fg-border);
+  margin-block: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+.fg-row-decisions {
+  display: flex; justify-content: end; align-items: center; flex-wrap: wrap; gap: 0.65rem;
+  font-size: 0.9rem;
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) > :is(button[data-emphasis],.fg-confirmation,.fg-action-disclosure) {
+  margin-inline: 0;
+  min-width: 0;
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) > .fg-confirmation:has(> label input[type=checkbox]):not(:has(section,.fg-action-field)) {
+  display: flex; flex-wrap: wrap; flex: 1 1 auto; align-items: center; justify-content: space-between;
+}
+.fg-confirmation input[type=checkbox] { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
+.fg-confirmation label:has(input[type=checkbox]) { cursor: pointer; gap: 0.65rem; font-size: 0.9rem; line-height: 1.4; }
+.fg-presentation :is(.fg-row-decisions,.fg-grid) button[data-emphasis] {
+  min-height: 2.5rem; font-size: 0.89rem; font-weight: 600; padding-inline: 0.95rem;
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) button[data-emphasis=secondary] {
+  background: var(--fg-panel); color: var(--fg-text);
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) button[data-emphasis=primary]:enabled:hover {
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--fg-accent) 25%, transparent);
+  filter: brightness(1.07);
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) > .fg-action-disclosure {
+  flex: 1 1 17rem;
+  align-self: start;
+  background: var(--fg-panel);
+  border: 1px solid var(--fg-border);
+  border-radius: 0.65rem;
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) > .fg-action-disclosure > summary {
+  width: auto; justify-content: space-between; padding-inline: 0.95rem; color: var(--fg-text);
+}
+.fg-presentation :is(.fg-row-decisions,.fg-grid) > .fg-action-disclosure:is([open],:hover) > summary { color: var(--fg-accent); }
+.fg-presentation :is(.fg-row-decisions,.fg-grid) > .fg-action-disclosure > .fg-confirmation {
+  border: none; border-top: 1px solid var(--fg-border); background: transparent; border-radius: 0; gap: 0.9rem;
+}
+@container (max-width: 38rem) {
+  .fg-action-panel { padding: 0.2rem 0.85rem 0.95rem; }
+  .fg-presentation :is(.fg-row-decisions,.fg-grid) > :is(.fg-action-disclosure,.fg-confirmation,button[data-emphasis]) { flex-basis: 100%; }
+  .fg-presentation :is(.fg-row-decisions,.fg-grid) button[data-emphasis] { width: 100%; min-height: 2.75rem; }
+  .fg-confirmation label:has(input[type=checkbox]) { margin-block: 0.25rem; }
+}
+.fg-presentation .fg-card > output {
+  display: block;
+  max-width: 75ch;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+}
+.fg-presentation .fg-card > .fg-record-detail { margin-block-start: 1.35rem; }
+.fg-presentation .fg-card .fg-record-detail > :is(h2,h3) { font-size: 1.02rem; }
+.fg-presentation .fg-card > .fg-metric {
+  background: var(--fg-wash);
+  border: 0;
+}
+.fg-presentation .fg-card > .fg-metric dl {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.fg-presentation .fg-card > .fg-metric dd { margin: 0; }
+.fg-presentation .fg-card > .fg-record-detail dl > div {
+  grid-template-columns: minmax(6rem, 1fr) minmax(0,1.2fr);
+  gap: 1rem;
+}
+.fg-presentation .fg-card > .fg-record-detail dd { text-align: end; }
+@container (min-width: 44rem) {
+  .fg-presentation .fg-card:not(:has(.record-table)):has(> .fg-record-detail) {
+    padding: 1.65rem 1.85rem;
+    margin-inline: auto;
+    max-width: 51rem;
+  }
+  .fg-presentation .fg-card:has(> .fg-record-detail) > h2 { font-size: 1.55rem; }
+  .fg-presentation .fg-card:has(> .fg-record-detail) > p { margin: 0 0 0.25rem; }
+}

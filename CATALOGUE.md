@@ -46,3 +46,7 @@ access. See [human work](HUMAN_WORK.md#authoring-a-shared-queue).
 ### Schedules
 
 Enable `schedules` on `FastgenticWebchat` to display a schedule board beside the assistant, or use `FastgenticSchedules` on its own. Both use the same SDK and stylesheet. The trusted workspace profile selects chart and records sections in display order. The run chart counts UTC days and separates completed, waiting and failed deliveries. The list exposes authorised controls, next run, history and failure detail. Cancellation requires confirmation. The board cannot edit the signed target, change grants or approve a human task. See the [workspace profile](crates/events/README.md#workspace-profile).
+
+### Webchat actions after a summary
+
+[ActionSection@1](sdk/embed/README.md#actions-beneath-a-summary) composes TaskActions@1 and FileUpload@1 in the authenticated web workspace. A completed, revision-matched presentation supplies up to twelve task offers and one optional requested upload. The shared webchat binds commands to the active read. Historical presentations and generated content cannot issue workspace commands. The profile is optional. Clients without this workspace feature retain their existing task bindings.

@@ -1,15 +1,19 @@
-import { RevisionReview, type ReviewBinding } from "./workspace-revision";
+import { receiveCallback, signIn, type LoginSession, type WorkspaceAccess } from "./workspace-auth";
+import { revisionLabel, RevisionReview, type ReviewBinding } from "./workspace-revision";
 import { usePublication } from "./workspace-artifacts";
 import { workspaceRead } from "./workspace-read";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { FastgenticClient } from "@fastgentic/client";
-import { FastgenticWebchat, type PresentationSource } from "@fastgentic/react";
+import { FastgenticClient, FastgenticError } from "@fastgentic/client";
+import { updateSignedPresentation, RecordPagingContext, type RecordPage, FastgenticWebchat, FastgenticWorkInbox, FastgenticSignedPresentation, type PresentationSource, type RecordBadge, type ActionSectionOptions } from "@fastgentic/react";
 import "@fastgentic/react/presentation.css";
 import "@fastgentic/react/webchat.css";
 import "./workspace.css";
 import {
   DocumentPanel,
+  caseDocumentOffers,
+  documentInput,
+  type DocumentPage,
   type DocumentRevision,
   type DocumentRoute,
   type DocumentTask,
@@ -18,6 +22,11 @@ import {
 type Route = { application: string; capability: string };
 type CaseTask = Route & {
   inputOutput: string;
+  rowId?: string;
+  inlineActions?: boolean;
+  restoreAssignment?: boolean;
+  badge?: RecordBadge;
+  stages?: Record<string, { title: string; detail: string }>;
   review?: ReviewBinding;
   label: string;
   summaryOutput?: string;
@@ -25,16 +34,21 @@ type CaseTask = Route & {
   replyOutput?: string;
   source?: Route;
 };
-type TaskOffer = CaseTask & {
+type TaskOffer = Omit<CaseTask, "inputOutput"> & {
+  inputOutput?: string;
   summary?: string;
   input: Record<string, string | number | boolean>;
 };
 type Workspace = {
   schedules?: boolean;
   workQueues?: string[];
+  inboxOnly?: boolean;
   name: string;
   list: Route & { key: string; label: string; status: string };
   detail: Route & {
+    composer?: boolean;
+    afterSummary?: ActionSectionOptions["spec"];
+    recordPageSize?: number;
     input: string;
     submissionRequestOutput?: string;
     task?: CaseTask;
@@ -59,6 +73,13 @@ const bindings = document.getElementById("workspace-bindings")?.textContent;
 if (!bindings) throw Error("Workspace bindings are missing");
 const workspace: Workspace = JSON.parse(bindings);
 const endpoint = window.location.origin;
+const access: WorkspaceAccess = JSON.parse(document.getElementById("workspace-auth")!.textContent!);
+const local = access.mode === "local" && ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+
+function Brand() {
+  const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')!;
+  return <div className="live-brand"><img alt="" src={icon.href} />Fastgentic</div>;
+}
 const caseTasks =
   workspace.detail.tasks ??
   (workspace.detail.task ? [workspace.detail.task] : []);
@@ -69,6 +90,7 @@ const documentTasks =
 
 type Row = { key: string; label: string; status: string };
 type Thread = {
+  revision: number;
   id: string;
   title: string;
   alias: string;
@@ -78,6 +100,7 @@ type Thread = {
   submissionRequest?: string;
   offers?: TaskOffer[];
   missingOffers?: boolean;
+  documentPage?: DocumentPage;
 };
 
 function records(values: unknown): { rows: Row[]; next: number | null } {
@@ -111,12 +134,14 @@ function records(values: unknown): { rows: Row[]; next: number | null } {
   };
 }
 
-function clientFor(invitation: string) {
+function localToken(invitation: string) {
   let token: { value: string; expiry: number } | undefined;
-  const getAccessToken = async () => {
-    if (token && Date.now() < token.expiry) return token.value;
+  let pending: Promise<string> | undefined;
+  async function refresh() {
     const response = await fetch("/local-access-token", {
       method: "POST",
+      credentials: "omit",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
         Authorization: "Bearer " + invitation,
@@ -131,34 +156,137 @@ function clientFor(invitation: string) {
       !Number.isFinite(data.expires_in)
     )
       throw Error("Invalid session response");
+    if (data.renewal !== undefined) {
+      if (typeof data.renewal !== "string" || !/^[a-f0-9]{64}$/.test(data.renewal))
+        throw Error("Invalid workspace renewal");
+      invitation = data.renewal;
+    }
     token = {
       value: data.access_token,
       expiry: Date.now() + Math.max(0, data.expires_in - 3) * 1000,
     };
     return token.value;
-  };
-  return {
-    client: new FastgenticClient({
-      endpoint,
-      allowLocalHttp: true,
-      getAccessToken,
-    }),
-    getAccessToken,
+  }
+  return async () => {
+    if (token && Date.now() < token.expiry) return token.value;
+    pending ??= refresh().finally(() => { pending = undefined; });
+    return pending;
   };
 }
 
+type RowView = Awaited<ReturnType<FastgenticClient["presentation"]>>;
+
+// A row is a way into the existing task, never a source of permissions.
+// Only a deliberate expansion starts work. Never replay an uncertain action.
+function matchesTask(view: RowView, offer: TaskOffer) {
+  const spec = updateSignedPresentation(view.spec, view.patches);
+  const root = spec?.elements[spec.root];
+  return root?.type === "Card" && root.props.title === offer.label;
+}
+
+type TaskState = NonNullable<Awaited<ReturnType<FastgenticClient["executionState"]>>["snapshot"]>;
+type Progress = { revision: number; title: string; detail?: string; complete: boolean };
+
+function RowActions({ client, offer, getTask, dark, report, progress }: {
+  report: (result: TaskState, view: RowView) => void;
+  progress?: Progress;
+  client: FastgenticClient;
+  offer: TaskOffer;
+  getTask: () => Promise<Thread>;
+  dark: boolean;
+}) {
+  const [request] = useState(() => getTask);
+  const [ready, setReady] = useState<{ task: Thread; view: RowView }>();
+  const [notice, setNotice] = useState("");
+  const [complete, setComplete] = useState(false);
+  const [controller] = useState(() => new AbortController());
+  const signal = controller.signal;
+  useEffect(() => {
+    void request().then(async (task) => {
+      const view = await client.presentation(task.id, signal);
+      if (view.applicationDigest !== task.applicationDigest || !matchesTask(view, offer)) throw Error();
+      // A previous submission may have committed just before a disconnect.
+      // Read the authoritative snapshot, never replay that submission.
+      const state = await client.executionState(task.id, null, signal);
+      if (!state.snapshot || state.applicationDigest !== task.applicationDigest ||
+          state.snapshot.revision !== view.revision) throw Error();
+      if (!signal.aborted) {
+        report(state.snapshot, view);
+        setReady({ task, view });
+      }
+    }).catch(() => {
+      if (!signal.aborted) setNotice("Actions unavailable. Open the record to check its status.");
+    });
+    return () => controller.abort();
+  }, [client, request, controller, signal]);
+  if (notice) return <p className="fg-decision-receipt" role="status">
+    {complete && <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+      <circle cx="10" cy="10" r="8.5" /><path d="m6 10 3 3 5-6"/>
+    </svg>}
+    {notice}
+  </p>;
+  if (!ready) return <p role="status">Checking available actions…</p>;
+  const { task, view } = ready;
+  if (!view.actions.length) return <p role="status">No active actions. Open the record for details.</p>;
+  return <>
+  {progress?.detail && progress.revision === view.revision && <section role="status" className="fg-task-stage">
+    <strong>{progress.title}</strong><p>{progress.detail}</p>
+  </section>}
+  <FastgenticSignedPresentation controlsOnly theme={dark ? "dark" : "light"}
+    spec={view.spec} patches={view.patches} actions={view.actions}
+    onAction={async (reference, text) => {
+      try {
+        let result = await client.performPresentationAction(task.id, reference, signal, text);
+        for (let step = 0; step < 8 && result.status === "runnable"; step++)
+          result = await client.resume(task.id, signal, result.revision);
+        if (signal.aborted) return;
+        const next = await client.presentation(task.id, signal);
+        if (signal.aborted) return;
+        if (result.execution !== task.id || next.revision !== result.revision ||
+            next.applicationDigest !== task.applicationDigest || !matchesTask(next, offer)) throw Error();
+        report(result, next);
+        if (result.status === "waiting" && next.actions.length) {
+          setReady({ task, view: next });
+          return;
+        }
+        if (result.status !== "completed") {
+          setNotice("Open the record to check its current status.");
+          return;
+        }
+        const message = readText(offer.replyOutput)?.(JSON.parse(result.output_json ?? "{}"));
+        setComplete(true);
+        setNotice(message ? "Complete · " + message : "Complete");
+      } catch {
+        if (!signal.aborted) setNotice("Decision could not be confirmed. Check the record before retrying.");
+      }
+    }}
+  /></>;
+}
+
 function Session({
-  invitation,
+  session: login,
   onExit,
 }: {
-  invitation: string;
+  session: LoginSession | ReturnType<typeof localToken>;
   onExit: () => void;
 }) {
-  const { client, getAccessToken } = useMemo(
-    () => clientFor(invitation),
-    [invitation],
-  );
+  const [key] = useState(() => crypto.randomUUID());
+  const getAccessToken = useMemo(() =>
+    typeof login === "function" ? login : login.getAccessToken,
+    [login]);
+  const client = useMemo(() =>
+    new FastgenticClient({ endpoint, allowLocalHttp: local, getAccessToken }),
+    [getAccessToken]);
   const [identity, setIdentity] = useState("");
+  useEffect(() => {
+    const original = window.document.title;
+    if (local && identity) window.document.title = identity.replaceAll("_", " ") + " · " + workspace.name;
+    return () => { window.document.title = original; };
+  }, [identity]);
+  const paging = useMemo(() => ({
+    initialSize: workspace.detail.recordPageSize,
+    positions: new Map<string, RecordPage>(),
+  }), [identity]);
   const [singleTitle, setSingleTitle] = useState("");
   const [dark, setDark] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
@@ -169,6 +297,9 @@ function Session({
   const [selected, setSelected] = useState<Row>();
   const [document, setDocument] = useState<DocumentRevision>();
   const [task, setTask] = useState<DocumentTask>();
+  const [actionCursors, setActionCursors] = useState<number[]>([]);
+  const [actionOffset, setActionOffset] = useState(0);
+  const actionCursor = actionCursors.at(-1) ?? 0;
   const [caseTask, setCaseTask] = useState<TaskOffer>();
   const [confirmed, setConfirmed] = useState<TaskOffer>();
   const reviewing = !!caseTask?.review && confirmed !== caseTask;
@@ -193,7 +324,10 @@ function Session({
         );
         if (!signal.aborted) setPage(records(result));
       } else {
-        const actor = await client.identity(signal);
+        // Native ingress verifies the bearer on each invocation and has no /whoami route.
+        const actor = local ? await client.identity(signal) : "Organisation_account";
+        if (workspace.inboxOnly && (!workspace.entry || !workspace.workQueues?.length))
+          throw Error("Missing inbox configuration");
         if (workspace.entry) {
           const entry = await workspaceRead(
             client,
@@ -208,6 +342,8 @@ function Session({
             throw Error("Workspace unavailable");
           const record = JSON.parse(entry.output_json);
           const layout = record?.[workspace.entry.layout];
+          if (workspace.inboxOnly && layout !== "single")
+            throw Error("A work inbox requires a single workspace");
           if (layout === "single") {
             const title = record[workspace.entry.title];
             const [row] = records({ rows: [record], next: null }).rows;
@@ -216,7 +352,7 @@ function Session({
             if (!signal.aborted) {
               setIdentity(actor);
               setSingleTitle(title);
-              setSelected(row);
+              if (!workspace.inboxOnly) setSelected(row);
             }
             return;
           }
@@ -241,8 +377,12 @@ function Session({
           setDigest(presentation.applicationDigest);
         }
       }
-    })().catch(() => {
-      if (!signal.aborted) setPageError("Could not load assigned matters.");
+    })().catch((error) => {
+      if (signal.aborted) return;
+      setQueueOpen(true);
+      setPageError(error instanceof FastgenticError && [401, 403].includes(error.status ?? 0)
+        ? "Access denied. Sign out and check your account."
+        : "Could not load assigned matters.");
     });
     return () => controller.abort();
   }, [client, cursor, retry]);
@@ -276,16 +416,97 @@ function Session({
             document?.revision,
           ]));
   const thread = threadKey ? threads[threadKey] : undefined;
+  const reads = useRef(new Map<string, {
+    idempotencyKey: string;
+    execution?: string;
+    pending?: Promise<Thread>;
+  }>());
+  const session = useMemo(() => new AbortController(), [client]);
+  useEffect(() => () => session.abort(), [session]);
+  const [progress, setProgress] = useState<Record<string, Progress>>({});
+  useEffect(() => {
+    // A cached thread must not outlive the progress and execution handles
+    // it represents. Returning to a matter will re-read its assignments.
+    reads.current.clear();
+    setProgress({});
+    if (caseTasks.some(task => task.restoreAssignment)) setThreads({});
+  }, [overviewKey]);
+
+  function updateProgress(key: string, offer: TaskOffer, state: TaskState, view: RowView) {
+    if (reads.current.get(key)?.execution !== state.execution ||
+        state.revision !== view.revision || !matchesTask(view, offer)) return;
+    const complete = state.status === "completed";
+    const stage = state.status === "waiting"
+      ? view.actions.map(a => offer.stages?.[a.id]).find(Boolean) : undefined;
+    if (!complete && !stage) return;
+    const title = complete
+      ? readText(offer.replyOutput)?.(JSON.parse(state.output_json ?? "{}")) || "Complete"
+      : stage!.title;
+    setProgress(current => (current[key]?.revision ?? -1) >= state.revision ? current : {
+      ...current, [key]: { revision: state.revision, title, detail: stage?.detail, complete },
+    });
+  }
+
+  // Details and inline controls share a single issuance. A deliberate retry
+  // reuses the same key, even if the original receipt never reached the client.
+  const loadRow = useCallback((key: string, offer: TaskOffer) => {
+    let state = reads.current.get(key);
+    if (!state) {
+      state = { idempotencyKey: crypto.randomUUID() };
+      reads.current.set(key, state);
+    }
+    const attempt = state;
+    const { signal } = session;
+    attempt.pending ??= (async () => {
+      let result = await workspaceRead(client, {
+        application: offer.application, capability: offer.capability,
+        input: offer.input, idempotencyKey: attempt.idempotencyKey,
+      }, signal);
+      if (attempt.execution && attempt.execution !== result.execution) throw Error();
+      attempt.execution = result.execution;
+      for (let step = 0; step < 8 && result.status === "runnable"; step++) {
+        result = await client.resume(result.execution, signal, result.revision);
+        if (result.execution !== attempt.execution) throw Error();
+      }
+      if (result.status !== "waiting" && result.status !== "completed") throw Error();
+      const view = await client.presentation(result.execution, signal);
+      if (offer.inlineActions && !matchesTask(view, offer)) throw Error();
+      return {
+        id: result.execution, revision: result.revision, applicationDigest: view.applicationDigest,
+        alias: offer.application + "." + offer.capability, title: offer.label,
+      };
+    })().catch(error => {
+      attempt.pending = undefined;
+      throw error;
+    });
+    return attempt.pending;
+  }, [client, session]);
+  const toolbarTasks = thread?.offers?.filter((offer) => !offer.rowId);
+  const rowNavigation = new Map<string, { label: string; open: () => void; actions?: ReactNode; badge?: RecordBadge }>();
+  if (!document && !taskOpen) {
+    for (const offer of thread?.offers ?? []) {
+      if (!offer.rowId || !selected) continue;
+      const key = JSON.stringify([selected.key, offer.application, offer.capability, offer.input]);
+      const getTask = () => loadRow(key, offer);
+      rowNavigation.set(offer.rowId, {
+        label: offer.label,
+        badge: offer.badge && { ...offer.badge, progress: progress[key]?.title },
+        open: () => setCaseTask(offer),
+        actions: offer.inlineActions && !offer.review && !offer.messageInput
+          ? progress[key]?.complete
+            ? <p className="fg-decision-receipt" role="status">Complete · {progress[key].title}</p>
+            : <RowActions client={client} offer={offer} getTask={getTask} dark={dark}
+                progress={progress[key]} report={(state, view) => updateProgress(key, offer, state, view)} />
+          : undefined,
+      });
+    }
+  }
   const input = useMemo(() => {
     if (!selected) return undefined;
     if (caseTaskInput) return caseTaskInput;
     const binding = workspace.documents?.document;
     if (document && binding)
-      return {
-        [binding.parentInput]: selected.key,
-        [binding.keyInput]: document.document_id,
-        [binding.revisionInput]: document.revision,
-      };
+      return documentInput(binding, selected.key, document);
     return { [workspace.detail.input]: selected.key };
   }, [selected, document, caseTaskInput]);
   useEffect(() => {
@@ -294,6 +515,11 @@ function Session({
     const { signal } = controller;
     setMatterError("");
     void (async () => {
+      if (caseTask?.rowId && caseTask.inlineActions) {
+        const opened = await loadRow(threadKey, caseTask);
+        if (!signal.aborted) setThreads(current => ({...current, [threadKey]: opened}));
+        return;
+      }
       let result = await workspaceRead(
         client,
         { application: route.application, capability: route.capability, input },
@@ -427,11 +653,40 @@ function Session({
           if(typeof received!=="boolean")throw Error("Invalid document status");
           offers.push({ ...binding, input: payload, summary, review:review&&received?{...review,upload:false}:review });
         }
+      let documentPage: DocumentPage | undefined;
+      if (!taskOpen && !document && workspace.documents?.document.taskPlacement === "case") {
+        try {
+          const result = await caseDocumentOffers(client, workspace.documents, selected.key, actionCursor, signal);
+          if (signal.aborted) return;
+          documentPage = result.page;
+          offers.push(...result.offers);
+          missingOffers ||= result.missing;
+        } catch {
+          if (signal.aborted) return;
+          missingOffers = true;
+        }
+      }
+      // Lookups are read-only. A list render must never start, advance, or
+      // replay a business operation. Only a deliberate open invokes a task.
+      for (const offer of offers) {
+        if (!offer.restoreAssignment || !offer.rowId) continue;
+        const saved = await client.lookupAssignment(offer, signal);
+        if (signal.aborted) return;
+        if (!saved) continue;
+        const key = JSON.stringify([selected.key, offer.application, offer.capability, offer.input]);
+        const view = await client.presentation(saved.execution, signal);
+        if (signal.aborted) return;
+        if (!matchesTask(view, offer) || saved.revision !== view.revision)
+          throw Error("Assignment changed during restore");
+        reads.current.set(key, { idempotencyKey: crypto.randomUUID(), execution: saved.execution });
+        updateProgress(key, offer, saved, view);
+      }
       if (!signal.aborted)
         setThreads((current) => ({
           ...current,
           [threadKey]: {
             id: result.execution,
+            revision: result.revision,
             title: document
               ? `${document.title} · Revision ${document.revision}`
               : selected.label,
@@ -443,9 +698,10 @@ function Session({
                 ? submissionRequest
                 : undefined,
             offers,
+            documentPage,
             missingOffers,
             availableTasks:
-              !taskOpen && document && fields
+              !taskOpen && document && fields && documentBinding?.taskPlacement !== "case"
                 ? documentTasks.filter(
                     ({ availableOutput }) => fields[availableOutput] === true,
                   )
@@ -463,6 +719,7 @@ function Session({
     return () => controller.abort();
   }, [
     client,
+    actionCursor,
     selected,
     threadKey,
     input,
@@ -472,10 +729,62 @@ function Session({
     retry,
     taskOpen,
     reviewing,
+    loadRow,
     documentBinding,
     task,
     caseTask,
   ]);
+
+  const invalidateOverview = useCallback((key: string | undefined) => {
+    if (!key) return;
+    setThreads(current => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  }, []);
+  const refreshOverview = useCallback(
+    () => invalidateOverview(overviewKey),
+    [invalidateOverview, overviewKey],
+  );
+  const section = workspace.detail.afterSummary;
+  // Keep each action section bounded, even when a revision offers several tasks.
+  const offset = actionOffset < (toolbarTasks?.length ?? 0) ? actionOffset : 0;
+  const nextCursor = thread?.documentPage?.next;
+  const changeActionPage = (cursors: number[]) => {
+    setActionCursors(cursors);
+    setActionOffset(0);
+    refreshOverview();
+  };
+  const afterSummary: ActionSectionOptions | undefined =
+    section && thread && !taskOpen && (!document || thread.availableTasks?.length)
+      ? {
+          spec: section,
+          revision: thread.revision,
+          missing: thread.missingOffers,
+          refresh: document ? undefined : refreshOverview,
+          previous: document ? undefined : offset
+            ? () => setActionOffset(offset - 12)
+            : actionCursors.length ? () => changeActionPage(actionCursors.slice(0, -1)) : undefined,
+          next: document ? undefined : (toolbarTasks?.length ?? 0) > offset + 12
+            ? () => setActionOffset(offset + 12)
+            : nextCursor ? () => changeActionPage([...actionCursors, nextCursor]) : undefined,
+          offers: document
+            ? (thread.availableTasks ?? []).map(item => ({
+                label: item.label,
+                open: () => setTask(item),
+              }))
+            : (toolbarTasks ?? []).slice(offset, offset + 12).map(item => ({
+                label: item.label,
+                title: item.review && selected
+                  ? revisionLabel(item.input[item.review.subjectInput], selected.key)
+                  : undefined,
+                summary: item.summary,
+                open: () => setCaseTask(item),
+              })),
+        }
+      : undefined;
 
   const publication = usePublication(
     client,
@@ -487,6 +796,11 @@ function Session({
 
   function leaveCaseTask() {
     if (!caseTask) return;
+    if (caseTask.inlineActions) {
+      setCaseTask(undefined);
+      return;
+    }
+    if (threadKey) reads.current.delete(threadKey);
     setThreads((current) => {
       const next = { ...current };
       if (overviewKey) delete next[overviewKey];
@@ -556,7 +870,9 @@ function Session({
   return (
     <div className="live-shell" data-theme={dark ? "dark" : "light"}>
       <header className="live-header">
-        <h1>{singleTitle || workspace.name}</h1>
+        <Brand />
+        <div className="live-section">{singleTitle && !rowNavigation.size && !caseTask ? singleTitle : workspace.name}</div>
+        <span className="live-avatar" aria-hidden="true">{identity.split("_").map(part => part[0]).join("").slice(0,2)}</span>
         <span className="live-identity">{identity.replaceAll("_", " ")}</span>
         <button
           type="button"
@@ -588,7 +904,7 @@ function Session({
         </button>
         <button
           onClick={() => {
-            void client.logout().catch(() => {});
+            if (local) void client.logout().catch(() => {});
             onExit();
           }}
         >
@@ -640,6 +956,10 @@ function Session({
                           setTask(undefined);
                           leaveCaseTask();
                           setDocument(undefined);
+                          if (section)
+                            invalidateOverview(JSON.stringify([row.key, undefined, undefined]));
+                          setActionOffset(0);
+                          setActionCursors([]);
                           setSelected(row);
                           setQueueOpen(false);
                         }}
@@ -683,6 +1003,7 @@ function Session({
         <div className="live-case">
           {workspace.documents &&
             !caseTask?.review &&
+            !(caseTask && !caseTask.inputOutput) &&
             selected &&
             threads[JSON.stringify([selected.key, undefined, undefined])] && (
               <DocumentPanel
@@ -690,6 +1011,7 @@ function Session({
                 client={client}
                 route={workspace.documents}
                 caseId={selected.key}
+                initialPage={!actionCursor && overviewKey ? threads[overviewKey]?.documentPage : undefined}
                 selected={document}
                 onOpen={(revision) => {
                   const key = JSON.stringify([
@@ -707,13 +1029,14 @@ function Session({
                   setDocument(revision);
                 }}
                 onOverview={() => {
+                  if (section) refreshOverview();
                   setTask(undefined);
                   leaveCaseTask();
                   setDocument(undefined);
                 }}
               />
             )}
-          {thread?.missingOffers && (
+          {thread?.missingOffers && !afterSummary && (
             <div className="live-documents live-task-actions" role="status">
               Some tasks could not be checked.
               <button
@@ -730,19 +1053,19 @@ function Session({
               </button>
             </div>
           )}
-          {!document && (caseTask || !!thread?.offers?.length) && (
+          {!document && (caseTask || (!afterSummary && !!toolbarTasks?.length)) && (
             <div className="live-documents live-task-actions">
               {caseTask ? (
                 <>
                   {caseTask.summary && !caseTask.review && (
                     <strong>{caseTask.summary}</strong>
                   )}
-                  <button type="button" onClick={leaveCaseTask}>
-                    Back to case
+                  <button type="button" aria-label={caseTask.rowId ? "Back to list" : "Back to case"} autoFocus={!!caseTask.rowId} onClick={leaveCaseTask}>
+                    {caseTask.rowId ? "Back to list" : "Back to case"}
                   </button>
                 </>
               ) : (
-                thread?.offers?.map((offer) => (
+                toolbarTasks?.map((offer) => (
                   <button
                     key={offer.inputOutput}
                     type="button"
@@ -755,7 +1078,7 @@ function Session({
             </div>
           )}
           {document &&
-            (taskOpen || (thread?.availableTasks?.length ?? 0) > 0) && (
+            (taskOpen || (!afterSummary && (thread?.availableTasks?.length ?? 0) > 0)) && (
               <div className="live-documents live-task-actions">
                 {taskOpen ? (
                   <button
@@ -795,7 +1118,9 @@ function Session({
               </button>
             </p>
           )}
-          {reviewing && caseTask?.review && selected ? (
+          {workspace.inboxOnly && workspace.workQueues && singleTitle ? (
+            <FastgenticWorkInbox client={client} queues={workspace.workQueues} theme={dark ? "dark" : "light"} />
+          ) : reviewing && caseTask?.review && selected ? (
             <RevisionReview
               key={threadKey}
               client={client}
@@ -805,14 +1130,21 @@ function Session({
               onReady={() => setConfirmed(caseTask)}
             />
           ) : thread && input ? (
+            <RecordPagingContext.Provider value={paging}>
             <FastgenticWebchat
               endpoint={endpoint}
-              allowLocalHttp
+              allowLocalHttp={local}
               getAccessToken={getAccessToken}
-              sessionKey={identity}
+              sessionKey={key}
               schedules={workspace.schedules === true}
               workQueues={workspace.workQueues}
               thread={thread}
+              rowNavigation={rowNavigation}
+              onTaskState={caseTask?.inlineActions && threadKey
+                ? (state, view) => updateProgress(threadKey, caseTask, state, view) : undefined}
+              taskStage={threadKey && progress[threadKey]?.detail
+                ? {title: progress[threadKey].title, detail: progress[threadKey].detail!, revision: progress[threadKey].revision} : undefined}
+              afterSummary={afterSummary}
               layout="compact"
               encodeTurn={({ text }) =>
                 caseTask?.messageInput
@@ -822,7 +1154,7 @@ function Session({
               readMessage={readText(caseTask?.messageInput)}
               readReply={readText(caseTask?.replyOutput)}
               presentationSources={taskOpen ? undefined : sources}
-              actionsOnly={taskOpen && !caseTask?.messageInput}
+              actionsOnly={taskOpen ? !caseTask?.messageInput : !document && workspace.detail.composer === false}
               advanceAfterAction={taskOpen}
               advanceAfterTurn={!!caseTask?.messageInput}
               documentSubmission={
@@ -835,6 +1167,7 @@ function Session({
               }
               theme={dark ? "dark" : "light"}
             />
+            </RecordPagingContext.Provider>
           ) : (
             <section className="live-empty">
               {matterError ? (
@@ -859,56 +1192,119 @@ function Session({
   );
 }
 
+// Clear the single-use fragment before the first React render. The invitation
+// itself never leaves the local launcher during automatic opening.
+function consumeLaunch() {
+  if (!local || !location.hash.startsWith("#fastgentic-launch=")) return;
+  const key = location.hash.slice("#fastgentic-launch=".length);
+  history.replaceState(null, "", location.pathname + location.search);
+  if (!/^[a-f0-9]{64}$/.test(key)) return;
+  const token = localToken(key);
+  return token().then(() => token, () => undefined);
+}
+let startup = consumeLaunch();
+
 function App() {
-  const [invitation, setInvitation] = useState("");
+  const [session, setSession] = useState<LoginSession | ReturnType<typeof localToken>>();
+  const [busy, setBusy] = useState(Boolean(startup));
   const [problem, setProblem] = useState("");
-  if (invitation)
-    return <Session invitation={invitation} onExit={() => setInvitation("")} />;
+  useEffect(() => {
+    if (!startup) return;
+    let active = true;
+    void startup.then(token => {
+      if (!active) return;
+      startup = undefined;
+      if (token) setSession(() => token);
+      else setProblem("This launch link expired. Enter the invite code from your terminal.");
+      setBusy(false);
+    });
+    return () => { active = false; };
+  }, []);
+  if (session) return <Session session={session} onExit={async () => {
+    setSession(undefined);
+    setProblem("");
+    if (typeof session === "function") return;
+    setBusy(true);
+    const ok = await session.logout().catch(() => false);
+    setProblem(ok
+      ? "Signed out of Fastgentic. On shared devices, also sign out of your identity provider."
+      : "Signed out locally. Provider revocation could not be confirmed. Sign out with your provider.");
+    setBusy(false);
+  }} />;
+  if (access.mode === "oidc") return (
+    <main className="live-sign-in">
+      <Brand />
+      <h1>{workspace.name}</h1>
+      <p>Use your organisation’s sign-in method to open this workspace.</p>
+      <button type="button" disabled={busy} onClick={async () => {
+        setBusy(true);
+        setProblem("");
+        try {
+          setSession(await signIn(access));
+        } catch {
+          setProblem("Sign-in did not finish. Allow the sign-in window and try again.");
+        } finally {
+          setBusy(false);
+        }
+      }}>{busy ? "Please wait…" : "Continue with SSO"}</button>
+      {problem && <p role="status">{problem}</p>}
+    </main>
+  );
+  if (!local) return <main className="live-sign-in"><Brand />
+    <p role="alert">Sign-in is unavailable. Contact your workspace administrator.</p>
+  </main>;
   return (
     <main className="live-sign-in">
+      <Brand />
       <h1>{workspace.name}</h1>
+      <p id="invite-help">Paste the invite code from your terminal to open this local workspace.</p>
       <form
         onSubmit={async (event) => {
           event.preventDefault();
-          const fields = new FormData(event.currentTarget);
-          const file = fields.get("file");
-          const code = String(fields.get("invitation") ?? "").trim();
-          if (file instanceof File && file.name) {
-            if (code) {
-              setProblem("Use either an invitation file or a code.");
-              return;
-            }
-            try {
-              if (file.size > 66) throw Error();
-              const value = (await file.text()).trim();
-              if (!/^[a-f0-9]{64}$/i.test(value)) throw Error();
-              setInvitation(value);
-            } catch {
-              setProblem("Choose a valid invitation file from your organiser.");
-            }
-          } else if (code) {
-            setInvitation(code);
-          } else {
-            setProblem("Choose your invitation file or enter a code.");
+          if (busy) return;
+          const form = event.currentTarget;
+          const code = String(new FormData(form).get("invitation") ?? "").trim();
+          if (!/^[a-f0-9]{64}$/i.test(code)) {
+            setProblem("Paste the full invite code from your terminal.");
+            return;
+          }
+          setBusy(true);
+          setProblem("");
+          try {
+            const getToken = localToken(code);
+            await getToken();
+            form.reset();
+            setSession(() => getToken);
+          } catch {
+            setProblem("Couldn’t sign in. Check the code and that your demo is running.");
+          } finally {
+            setBusy(false);
           }
         }}
       >
         <label>
-          Invitation file
-          <input type="file" name="file" />
+          Invite code
+          <input
+            name="invitation"
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Paste invite code"
+            readOnly={busy}
+            aria-invalid={!!problem}
+            aria-describedby={problem ? "invite-error" : "invite-help"}
+            onChange={() => setProblem("")}
+          />
         </label>
-        <details>
-          <summary>Use an invitation code instead</summary>
-          <label>
-            Workspace invitation
-            <input name="invitation" type="password" autoComplete="off" />
-          </label>
-        </details>
-        {problem && <p role="alert">{problem}</p>}
-        <button type="submit">Open workspace</button>
+        {problem && <p id="invite-error" role="alert">{problem}</p>}
+        <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Open workspace"}</button>
       </form>
     </main>
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+if (access.mode === "oidc" && receiveCallback()) {
+  document.getElementById("root")!.textContent = "Return to the workspace to finish signing in.";
+} else {
+  createRoot(document.getElementById("root")!).render(<App />);
+}

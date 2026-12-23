@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized] target(s) in 2.33s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_kernel-ce4477608ac9ff11)
+
+running 1 test
+test runtime::prepared::tests::eviction_respects_recency_and_source_budget_without_invalidating_pins ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
+

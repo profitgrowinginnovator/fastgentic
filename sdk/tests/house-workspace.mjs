@@ -31,21 +31,13 @@ try {
     page.on("pageerror", (e) => errors.push(e.message));
     page.setDefaultTimeout(200000);
     await page.goto(url);
-    const upload = page.getByLabel("Invitation file", { exact: true });
+    const field = page.getByLabel("Invite code", { exact: true });
     if (role === "buyer") {
-      await upload.setInputFiles({
-        name: "invalid",
-        mimeType: "text/plain",
-        buffer: Buffer.alloc(67),
-      });
+      await field.fill("x".repeat(67));
       await page.getByRole("button", { name: "Open workspace" }).click();
       await page.getByRole("alert").waitFor();
     }
-    await upload.setInputFiles({
-      name: "invitation",
-      mimeType: "text/plain",
-      buffer: Buffer.from(invitations[role]),
-    });
+    await field.fill(invitations[role]);
     await page.getByRole("button", { name: "Open workspace" }).click();
     const progress = page.getByRole("region", {
       name: "Sale progress",

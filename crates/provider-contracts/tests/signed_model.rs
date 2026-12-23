@@ -229,6 +229,7 @@ async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
         path
     };
     let credential = b"fixture-only-native-model-credential";
+    let replacement = b"fixture-only-rotated-model-credential";
     let administered = administer_secret(
         private.path(),
         &["add", "model-key", "--stdin"],
@@ -301,14 +302,28 @@ async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
                 .unwrap()
                 .to_ascii_lowercase();
             assert!(headers.starts_with("post /v1/chat/completions http/1.1"));
-            if streamed || configured && scenario >= 1 {
-                assert!(!headers.contains("authorization:"));
-            } else {
+            let mut authorization = headers
+                .lines()
+                .filter(|line| line.starts_with("authorization:"));
+            if !(streamed || configured && scenario >= 1) {
+                let expected: &[u8] = if scenario == 0 {
+                    credential
+                } else {
+                    replacement
+                };
+                let bearer = format!(
+                    "authorization: bearer {}",
+                    std::str::from_utf8(expected).unwrap()
+                );
                 assert!(
-                    headers
-                        .contains("authorization: bearer fixture-only-native-model-credential\r\n")
+                    authorization.next() == Some(bearer.as_str()),
+                    "wrong credential version"
                 );
             }
+            assert!(
+                authorization.next().is_none(),
+                "unexpected authorization header"
+            );
             let length: usize = headers
                 .lines()
                 .find_map(|line| line.strip_prefix("content-length: "))
@@ -857,9 +872,16 @@ async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
     let restored = administer_secret(
         private.path(),
         &["update", "model-key", "--expected-version", "2", "--stdin"],
-        Some(credential),
+        Some(replacement),
     );
     assert!(restored.status.success());
+    for output in [&restored.stdout, &restored.stderr] {
+        assert!(
+            !output
+                .windows(replacement.len())
+                .any(|bytes| bytes == replacement)
+        );
+    }
     if configured {
         let mut profile = original_profile.clone();
         profile["model"] = "updated-model".into();
@@ -970,19 +992,19 @@ async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
     for file in std::fs::read_dir(state.path()).unwrap() {
         let path = file.unwrap().path();
         if path.is_file() {
-            assert!(
-                !std::fs::read(path)
-                    .unwrap()
-                    .windows(credential.len())
-                    .any(|bytes| bytes == credential)
-            );
+            let data = std::fs::read(path).unwrap();
+            for secret in [credential.as_slice(), replacement.as_slice()] {
+                assert!(!data.windows(secret.len()).any(|bytes| bytes == secret));
+            }
         }
     }
-    assert!(
-        !ready
-            .to_string()
-            .contains(std::str::from_utf8(credential).unwrap())
-    );
+    for secret in [credential.as_slice(), replacement.as_slice()] {
+        assert!(
+            !ready
+                .to_string()
+                .contains(std::str::from_utf8(secret).unwrap())
+        );
+    }
     adapter.0.kill().unwrap();
     adapter.0.wait().unwrap();
     let mut diagnostics = Vec::new();
@@ -993,11 +1015,13 @@ async fn exercise_model(configured: bool, structured: bool, streamed: bool) {
         .unwrap()
         .read_to_end(&mut diagnostics)
         .unwrap();
-    assert!(
-        !diagnostics
-            .windows(credential.len())
-            .any(|bytes| bytes == credential)
-    );
+    for secret in [credential.as_slice(), replacement.as_slice()] {
+        assert!(
+            !diagnostics
+                .windows(secret.len())
+                .any(|bytes| bytes == secret)
+        );
+    }
     if configured {
         let rejected = std::process::Command::new(&adapter_executable)
             .arg(&deployment)

@@ -12,7 +12,7 @@ Use the [backlog map](BACKLOG.md) for ownership. Keep the immediate release repa
 | examples/network | one network app + realistic test MCP provider | PC-16 | Topology, case/alert event, permissioned playbooks, evidence, agent triage, deterministic check, engineer assignment, external tool, escalation and signed resume; retire active protocol/website variants |
 | examples/travel (centre, approval, MCP, suppliers) | one travel app + test supplier | PC-16 | Flight-cancel event; alternatives, policy, actual retrieval, price, manager approval/rejection, booking/outage/recovery, idempotency; retire centre server, app.js/css, native domain worker, per-step subprocess/SQL polling |
 | Home-buying workspace evidence review | assigned matter and revision determine immutable sources in the shared collection | PC-10 | [Signed browser and access checks](../docs/evidence/PR-PC-10.md#live-workspace-qualification). Retain old data for pinned executions and the separate buyerfirmadvice client until PC-17 parity. |
-| examples/house-buying (all coordinator, portfolio, signing, clearance, research, funding, sellerfirm, portal, transport and legacy worker) | one logical sale workspace, signed application set for independent firms | PC-17 | Full fresh sale, new offer, renegotiation, funding/gift, private legal RAG, tracked DOCX/PMD, independent signatures, A2A, open enquiries, conflicting dates, legal authority, fraud hold, simulated completion/registration, recovery and migration; retire legacy portal and relays only after all gates |
+| examples/house-buying (all coordinator, portfolio, signing, clearance, research, funding, sellerfirm, portal, transport and legacy worker) | one shared webchat with [human and digital-worker policies](PRs/PC-17-house-buying.md), signed application set for independent firms | PC-17 | Full fresh sale, new offer, renegotiation, funding/gift, private legal RAG, tracked DOCX/PMD, independent signatures, A2A, open enquiries, conflicting dates, legal authority, fraud hold, simulated completion/registration, recovery and migration; retire legacy portal and relays only after all gates |
 | examples/federation | generic A2A/delivery tests and reusable independent organisational onboarding/authority | PC-12 / PC-17 | Distinct identities and scoped events/resources, duplicate/revoked/unknown recovery; no app-specific production relay |
 | examples/scenarios | [Shared Rig evaluation plans and signed driver](../scripts/evaluation/README.md) for sale and discount. Retain protocol drivers for real service behavior | PC-11 / PC-17 | Preserve meaningful negative/branch tests (including withdrawal, SLA and untrusted documents), no recording mistaken for live |
 | examples/explorer | Operations Centre, generic signed observer queries | PC-19 | Same host/renderer, role-separated live graphs/metrics/audit, operator denial and approved controls; remove bespoke explorer adapter / dependence on prepared house worker |
@@ -85,8 +85,13 @@ reuse. See [qualification](../docs/evidence/PR-PC-07.md).
 
 The owner transferred all legacy SQL migration, parity checks and retirement
 from [PC-07](done/PC-07-system-of-record.md) to [PC-15](PRs/PC-15-small-examples.md)
-on 20 December 2026. PC-16 and PC-17 retain integrated travel and house-sale
-qualification respectively. PC-17 coordinates packaging cutover.
+on 20 December 2026. On 22 December the owner reassigned the 140 home-buying
+statements and callers to [PC-17](PRs/PC-17-house-buying.md#mandatory-legacy-conversion)
+and the 20 travel statements, one network statement and their callers to
+[PC-16](PRs/PC-16-network-travel.md#mandatory-legacy-conversion). The six other
+files and shared caller inventory remain in PC-15. Each domain retains
+all conversion, parity, recovery and retirement requirements, including
+paths in shared packaging and federation. PC-17 coordinates sales cutover.
 Before removing each file, trace dynamic installation, verify old-session
 resume, rehearse a read-only export and scoped import, compare reference
 and event history, and verify recovery. Shared sales need authorized
@@ -128,3 +133,37 @@ PC-15 retains `scripts/invoice_eval.py` for the model probe in `scripts/probe-in
 ### PC-12 interfaces and recovery
 
 Keep the embedded examples as independent packaging clients and the federation clients as interoperability fixtures. The [receiver rehearsal](../docs/evidence/PR-PC-12.md#independent-acceptance) recovered both original acknowledgements after a restart. Keep generic receiver supervision for durable delivery. PC-17 owns replacing sale-specific wiring after the five-role sale passes with the shared contracts. The shared SDK and renderer own schedule controls and signed tasks.
+
+### PC-13 installation status
+
+The invoice starter now derives its initial SQLite schema from the project
+record definition and declared starter rows. The installer catalogue uses
+the same source registration as the source builder. The older signed
+tool seed still supplies local infrastructure and native tools. Its
+registry is no longer an installer input. Keep travel and buyer funding
+on their existing prepared schemas until PC-16 and PC-17 respectively prove
+data and behavior parity. The remaining installed-profile and policy
+qualification belongs to PC-13. See [the evidence](../docs/evidence/PR-PC-13.md).
+
+The six-target installer rehearsal at `42b5647` and the Apple Silicon
+timer recovery test passed. Retain the prepared paths above. Verify
+production secret rotation, operator policy rollout and the packaged
+Rig adapter before retiring their existing installation paths.
+
+[Local provider qualification](../docs/evidence/PR-PC-13.md#installed-adapter-and-secret-changes)
+now covers signed OCI delivery of the optional Apple Silicon Rig adapter,
+running adapter rotation with synthetic HTTP, disposable Vault with signed
+SQLite and ingress startup across operator selections. Keep optional
+provider configuration external. The deployment operator still needs to
+demonstrate the supported private profile with persistent external state.
+
+### PC-14 preparation reuse
+
+Watch validation can share the resident engine and its bounded index of
+verified code. The independent registry, signature checks and standalone
+activation remain necessary. No released artifact or migration path is
+removed. [PC-14 local timings](../docs/evidence/PR-PC-14.md#local-decision) were repeated after PC-13 acceptance. PC-17 retains integrated performance qualification.
+
+## Installer lifecycle handoff
+
+[PC-13](done/PC-13-lifecycle.md) owns the verified local and installer lifecycle. [PC-20](PRs/PC-20-cutover.md#mandatory-private-deployment-exercise) owns live operator verification before production. Retain previous releases and operator policy state through recovery.

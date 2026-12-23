@@ -1,4 +1,5 @@
 //! Operator-signed Cedar profiles. This crate is outside the native kernel and guest ABI.
+mod floor;
 use cedar_policy::{
     Authorizer, Context, Decision, Entities, EntityUid, PolicySet, Request, Schema, ValidationMode,
     Validator,

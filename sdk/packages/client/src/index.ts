@@ -284,6 +284,22 @@ export class FastgenticClient {
       idempotencyKey,
     );
   }
+  /** Read an existing assignment for this principal. Never starts or resumes work. */
+  async lookupAssignment(
+    request: { application: string; capability: string; input: unknown },
+    signal?: AbortSignal,
+  ): Promise<Execution | null> {
+    for (const name of [request.application, request.capability])
+      if (!/^[a-z][a-z0-9_-]{0,63}$/.test(name))
+        throw new FastgenticError("Invalid public capability name");
+    const saved = await this.postJson(
+      "assignment/" + request.application + "." + request.capability,
+      request.input,
+      signal,
+    );
+    return saved === null ? null : executionResult(saved);
+  }
+
   /** Store a small attachment through an explicitly authorized artifact capability. */
   async putAttachment(
     source: { application: string; capability: string },

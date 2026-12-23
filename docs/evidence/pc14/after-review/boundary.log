@@ -1,0 +1,11 @@
+cargo fmt --all --check passed
+Constitution and local links passed for 12 documents.
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.023s
+
+OK

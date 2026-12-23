@@ -697,3 +697,49 @@ fn simulate_cli_validates_trust_and_never_dispatches() {
     config["minimum_revision"] = json!(1);
     assert!(!run(&config).status.success());
 }
+
+#[test]
+fn installed_operator_floor_survives_restarts_and_rejects_replacement() {
+    let owner = key();
+    let directory = tempfile::tempdir().unwrap();
+    let dir = directory.path();
+    let first = profile();
+    let mut next = first.clone();
+    next["revision"] = json!(2);
+    let config = |k: &SigningKey, d: &Value| json!({"public_key":public(k),"minimum_revision":1,"envelope":signed(k,d)});
+    let load = |k: &SigningKey, d: &Value| serde_json::from_value::<Profile>(config(k, d)).unwrap();
+    assert!(load(&owner, &first).open_pinned(dir).is_err());
+    let source = dir.join("candidate.json");
+    fs::write(&source, bytes(&config(&owner, &first))).unwrap();
+    let install = std::process::Command::new(env!("CARGO_BIN_EXE_fastgentic-policy"))
+        .arg("install-floor")
+        .arg(&source)
+        .arg(dir)
+        .arg("0")
+        .output()
+        .unwrap();
+    assert!(install.status.success());
+    assert!(load(&owner, &first).open_pinned(dir).is_ok());
+    assert!(load(&owner, &next).open_pinned(dir).is_err());
+    assert!(load(&key(), &next).install_floor(dir, 1).is_err());
+    assert!(load(&owner, &next).install_floor(dir, 0).is_err());
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(dir.join("install.lock"))
+        .unwrap();
+    lock.try_lock().unwrap();
+    assert!(load(&owner, &next).install_floor(dir, 1).is_err());
+    drop(lock);
+    fs::write(dir.join("install.partial"), b"interrupted").unwrap();
+    assert!(load(&owner, &first).open_pinned(dir).is_ok());
+    assert_eq!(load(&owner, &next).install_floor(dir, 1).unwrap(), 2);
+    assert!(load(&owner, &first).open_pinned(dir).is_err());
+    assert!(load(&owner, &first).install_floor(dir, 2).is_err());
+    assert!(load(&owner, &next).open_pinned(dir).is_ok());
+    next["expires"] = json!(now() + 7200);
+    assert!(load(&owner, &next).open_pinned(dir).is_err());
+    fs::write(dir.join("current.json"), b"corrupt").unwrap();
+    assert!(load(&owner, &first).install_floor(dir, 0).is_err());
+    assert!(load(&owner, &next).open_pinned(dir).is_err());
+}

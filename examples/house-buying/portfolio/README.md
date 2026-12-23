@@ -42,11 +42,7 @@ participant invitation, exchanges it for a scoped session, and does
 not persist the invitation. Package fresh compatible releases with the
 same route aliases to keep the browser bundle unchanged.
 
-The browser starts with 25 assigned records. Each selected matter
-opens a durable case conversation with the signed summary, accepted
-offer and milestone status. Sending a message in this slice refreshes
-the case record. It does not run free-text business commands. Task, upload and external-interface flows are still separate from this
-signed workspace.
+A buyer or seller can open a single property. Professional users can choose from up to 25 assigned records per page. On the overview, **Your actions** shows the signed tasks available to that participant. **Refresh case** checks for the other party’s response. Opening a task keeps the comparison and confirmation steps separate. [Follow one sale in five roles](../../../docs/demos/webchat.md#one-property-five-people).
 
 ## Published document revisions
 
@@ -131,8 +127,18 @@ verify the entry and case-read rules against the SQLite schema.
 Apply `document-reviews.sql` after the document membership and asset
 migrations. Provision a task in `matter_document_review` for the owner
 of an active revision grant. The signed document result exposes task
-availability, and the shared workspace opens the signed review
-execution when the user chooses **Open review task**.
+availability. Both workspaces use `documents.document.taskPlacement` set to
+`"case"`. The shared workspace lists reviews and approvals for the signed-in
+participant in **Your actions** below the case summary. Choose **Review
+document** to start the signed flow for that exact revision. The document
+viewer only opens evidence. Returning to the case refreshes the offers.
+
+The placement requires an after-summary action section and configured
+document tasks. Each page reuses the authorised document list and checks
+metadata for at most eight revisions. No file, model or decision is requested
+by those checks. Use **Next actions** for later pages. Failed checks show
+a retry notice. Omitting the placement retains document-level controls for
+older configurations.
 
 Expose only `matter_portfolio.review` for this workflow. Bind the two
 internal review capabilities and their named SQL statements through the
@@ -150,8 +156,7 @@ Apply `document-submissions.sql` after `membership.sql` and before
 activating the signed portfolio with the submission output. Link an open
 request to an existing matter assignment. The signed detail capability
 returns the first open request without a recorded submission for that
-principal. The shared composer then offers PMD selection and explicit
-submission. The SDK compares the receipt to the digest and size of the
+principal. Choose a PMD in **Your actions** and select **Upload document**. The SDK compares the receipt to the digest and size of the
 selected bytes.
 
 Configure the local SDK profile through
@@ -203,14 +208,11 @@ signature and exchange authority follow their own workflows.
 
 ### Participant sign-in
 
-The shared workspace accepts a private invitation file from the native
-workspace service. Choose the file for your own identity in the session's
-credentials directory and select **Open workspace**. Use separate browser
-contexts to check each perspective. Only the participant invitation is
-needed. The operator file and any signing keys stay private. The file
-picker reads the invitation locally and exchanges the code at the existing
-gateway. The gateway still checks the configured principal digests. The
-code entry option remains available for other invitation formats.
+Paste your participant code into **Invite code** and select **Open workspace**.
+Use a separate browser profile for each participant. For multiple roles,
+retrieve your own invitation from the session organiser. The gateway
+checks its digest before exchanging it for a session. Never paste an
+operator token or a signing key.
 
 This applies to a provisioned workspace. The legacy full-sale package
 cannot be substituted for this profile. It still owns the unported

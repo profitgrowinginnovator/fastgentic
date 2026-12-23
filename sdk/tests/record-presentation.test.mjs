@@ -545,3 +545,49 @@ test("network incident audit enforces ordered revisions and status codes", async
   assert.match(status("active"), /Under investigation/);
   assert.match(status("unknown"), /Unknown status/);
 });
+
+test("only a unique signed row with an offered task can open a record", async () => {
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const table = (id) => ({
+    type: "RecordTable",
+    props: {
+      title: "Parts",
+      headers: ["Code"],
+      rows: [{ id, cells: ["F-18"] }],
+    },
+  });
+  const spec = {
+    catalogue: "fastgentic.presentation@1",
+    root: "root",
+    elements: {
+      root: { type: "Stack", props: {}, children: ["a","b"] },
+      a: table("available"),
+      b: table("restricted"),
+    },
+  };
+  const render = (rowNavigation) =>
+    renderToStaticMarkup(React.createElement(FastgenticSignedPresentation, { spec, rowNavigation }));
+  const offers = new Map([["available", { label: "Bracket", open: assert.fail }]]);
+  assert.doesNotMatch(render(), /fg-open-record/);
+  assert.equal(render(offers).match(/fg-open-record/g)?.length, 1);
+  spec.elements.b = table("available");
+  assert.doesNotMatch(render(offers), /fg-open-record/);
+});
+
+test("inline controls require a matching signed record label", async () => {
+  const { FastgenticSignedPresentation } = await import("@fastgentic/react");
+  const spec = {
+    catalogue: "fastgentic.presentation@1", root: "table",
+    elements: { table: {
+      type: "RecordTable",
+      props: { title: "Parts", headers: ["Code", "Part"],
+        rows: [{id: "part", cells: ["F-18", "Bracket"]}] },
+    }},
+  };
+  const render = (label) => renderToStaticMarkup(React.createElement(
+    FastgenticSignedPresentation,
+    {spec, rowNavigation: new Map([["part", {label, open: assert.fail, actions: "Inspect"}]])},
+  ));
+  assert.doesNotMatch(render("Flange"), /fg-open-record|Actions for/);
+  assert.match(render("Bracket"), /Actions for Bracket/);
+});

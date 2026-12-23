@@ -1,0 +1,23 @@
+{"event":"application-registry-activated","revision":1,"routes":1}
+{"revision":2,"elapsed_ms":2331}
+{"event":"application-registry-activated","revision":2,"routes":1}
+watch: source unavailable, keeping current release
+{"event":"application-registry-activated","revision":3,"routes":1}
+       41.08 real        34.13 user         1.04 sys
+           306823168  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              206967  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  45  messages sent
+                  43  messages received
+                  15  signals received
+                 378  voluntary context switches
+               56811  involuntary context switches
+           450620082  instructions retired
+           298999809  cycles elapsed
+             2654496  peak memory footprint

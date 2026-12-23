@@ -1,0 +1,566 @@
+{
+  "schema": 1,
+  "harness_version": "0.1.0",
+  "generated_unix_ms": 1797268866633,
+  "git_head": "0eec1dedbff1e4677243adc18c9520b674bc757dabc926c40ce53d78930ef64a",
+  "environment": {
+    "os": "macos",
+    "architecture": "aarch64",
+    "cpu": "unavailable",
+    "memory_bytes": null,
+    "rustc": "rustc 1.97.0 (2d8144b78 2026-07-07)",
+    "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+    "process_id": 26381,
+    "process_count": 1,
+    "process_topology": "pid=26381; process-group unavailable",
+    "runtime": "Wasmtime via fastgentic-kernel when a fixture is supplied"
+  },
+  "configuration": {
+    "iterations": 15,
+    "warmup": 3,
+    "concurrency": [
+      1,
+      4,
+      16
+    ],
+    "quiet_session_required": true,
+    "cache_state": "reported per mode; OS page cache is not forcibly evicted"
+  },
+  "fixture": {
+    "supplied": false,
+    "signed": false,
+    "kind": "fixed control definition only",
+    "component_sha256": null,
+    "component_bytes": null,
+    "release_bytes": null,
+    "input_bytes": null,
+    "expected_output_bytes": null,
+    "route": null,
+    "tenant": null,
+    "source": null,
+    "note": "No signed fixture supplied; runtime operations are reported unsupported."
+  },
+  "modes": [
+    {
+      "name": "clean_disk_cache_process_cold",
+      "status": "unsupported",
+      "operations": [
+        "cold_registration_and_first_invocation"
+      ],
+      "note": "The harness cannot evict the OS page cache. An operator-controlled quiet session must verify this mode; a fresh process alone is not disk-cold evidence."
+    },
+    {
+      "name": "new_process_verified_compatible_persistent_cache",
+      "status": "unsupported",
+      "operations": [],
+      "note": "No compatible persistent cache is exposed by the current checkout."
+    },
+    {
+      "name": "already_running_host_empty_component_state",
+      "status": "unsupported",
+      "operations": [
+        "engine_creation",
+        "cold_registration_and_first_invocation"
+      ],
+      "note": "Measures a new Kernel in this benchmark process; it is not a separately launched gateway."
+    },
+    {
+      "name": "warmed_running_host",
+      "status": "unsupported",
+      "operations": [
+        "warm_repeated_invocation",
+        "parallel_invocation"
+      ],
+      "note": "Uses one registered Kernel and invokes the supplied signed component repeatedly."
+    },
+    {
+      "name": "restart_resume",
+      "status": "unsupported",
+      "operations": [
+        "restart_resume"
+      ],
+      "note": "No durable deployment fixture was supplied."
+    }
+  ],
+  "operations": [
+    {
+      "name": "json_validate_and_canonical_export",
+      "category": "compiler",
+      "status": "measured",
+      "boundary": "canonical JSON parser",
+      "workload": "104 bytes from fixed control definition",
+      "samples": 15,
+      "requests": 15,
+      "errors": 0,
+      "throughput_requests_per_second": 6636.436958936825,
+      "stats": {
+        "unit": "nanoseconds",
+        "min": 40834,
+        "p50": 45000,
+        "p95": 191750,
+        "p99": 1407542,
+        "max": 1407542,
+        "mean": 150683.26666666666,
+        "stdev": 338368.0579533607,
+        "ci95": 171237.8635033432
+      },
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": true,
+        "passed": 15,
+        "failed": 0,
+        "note": "successful completion or valid compiler/artifact result"
+      },
+      "note": "real compiler JSON parser; this is not JSON-to-WASM compilation"
+    },
+    {
+      "name": "signed_artifact_size",
+      "category": "artifact",
+      "status": "unsupported",
+      "boundary": "signed application",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "signature_verification",
+      "category": "signed-runtime",
+      "status": "unsupported",
+      "boundary": "fixture component",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "engine_creation",
+      "category": "signed-runtime",
+      "status": "unsupported",
+      "boundary": "fixture component",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "cold_registration_and_first_invocation",
+      "category": "signed-runtime",
+      "status": "unsupported",
+      "boundary": "fixture component",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "cached_route_registration",
+      "category": "signed-runtime",
+      "status": "unsupported",
+      "boundary": "fixture component",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "warm_repeated_invocation",
+      "category": "signed-runtime",
+      "status": "unsupported",
+      "boundary": "fixture component",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "parallel_invocation",
+      "category": "signed-runtime",
+      "status": "unsupported",
+      "boundary": "fixture component",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a real signed fixture directory"
+    },
+    {
+      "name": "json_to_wasm_build",
+      "category": "compiler",
+      "status": "unsupported",
+      "boundary": "compile",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires --definition and --registry plus the pinned WAC and wasm-tools binaries"
+    },
+    {
+      "name": "host_process_start_to_ready",
+      "category": "host",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "the current checkout has no host fixture command or deployment profile supplied"
+    },
+    {
+      "name": "persistent_cache_new_process",
+      "category": "cache",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "the current kernel cache is process-local and exposes no compatible persistent-cache artifact"
+    },
+    {
+      "name": "restart_resume",
+      "category": "durability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires an execution-store provider fixture and a signed durable deployment"
+    },
+    {
+      "name": "deterministic_flow_execution",
+      "category": "capability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a signed flow application fixture"
+    },
+    {
+      "name": "human_task_create_complete_resume",
+      "category": "capability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a signed workforce and execution-store deployment"
+    },
+    {
+      "name": "system_of_record_create_read_query_update",
+      "category": "capability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a signed SoR application and provider fixture"
+    },
+    {
+      "name": "rag_ingestion_and_retrieval",
+      "category": "capability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a signed knowledge application and fixed local index fixture"
+    },
+    {
+      "name": "agent_dispatch_deterministic_stub",
+      "category": "capability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a signed agent application and provider contract fixture"
+    },
+    {
+      "name": "agent_dispatch_live_provider",
+      "category": "capability",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "live provider latency is intentionally not invoked by this local harness"
+    },
+    {
+      "name": "mcp_local_protocol_fixture",
+      "category": "protocol",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires an actual local MCP deployment fixture"
+    },
+    {
+      "name": "a2a_request_and_status",
+      "category": "protocol",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires an actual authenticated A2A deployment fixture"
+    },
+    {
+      "name": "cli_http_sdk_call_overhead",
+      "category": "adapter",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "requires a separately prepared gateway and independent client fixture"
+    },
+    {
+      "name": "instrumentation_overhead_disabled_vs_enabled",
+      "category": "instrumentation",
+      "status": "unsupported",
+      "boundary": "external integration",
+      "workload": "not run",
+      "samples": 0,
+      "requests": 0,
+      "errors": 0,
+      "throughput_requests_per_second": null,
+      "stats": null,
+      "value_bytes": null,
+      "rss_bytes": null,
+      "correctness": {
+        "checked": false,
+        "passed": 0,
+        "failed": 0,
+        "note": "not applicable without the required supported fixture"
+      },
+      "note": "no benchmark instrumentation switch is exposed by the current runtime"
+    }
+  ],
+  "artifacts": [],
+  "limitations": [
+    "Timing values are platform observations, not universal hard gates.",
+    "External model/provider latency is not included in local runtime timings.",
+    "A clean disk/cache state requires an operator-controlled quiet session and is not claimed by this process.",
+    "Synthetic fixture identities must not be presented as production release evidence."
+  ]
+}

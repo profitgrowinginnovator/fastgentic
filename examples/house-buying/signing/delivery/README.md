@@ -151,3 +151,37 @@ node sdk/tests/house-sale-audit.mjs "$ROOT" "$RECEIVER"
 
 Never restart a partially completed clearance sequence without reconciling
 the decision history. The browser test expects a fresh pair of deliveries.
+
+## Reproduce the webchat portfolio
+
+The default fixture above keeps the original 30-sale qualification seed. For the [illustrated walkthrough](../../../../docs/demos/webchat.md), use a **fresh** private factory and receiver. Keep the same build, PMD digest pin, validation and asset requirements. Substitute this command for the fixture invocation in Local qualification.
+
+```sh
+node sdk/tests/house-session-fixture.cjs "$ROOT" "$PORTFOLIO" "$SIGNING" "$SQLITE" "$ATTESTATION" "$PMD" "$WEB" "$CLI" 61165 "$DELIVERY" "$RECEIVER/receiver-key" 127.0.0.1:61167 "$CLEARANCE" --portfolio
+```
+
+Start the factory and stop it after readiness as above. In this variant the data comes from [portfolio.json](../../../../sdk/tests/fixtures/house-review/portfolio.json). The synthetic fixture renders the supplied Markdown into PMD, PDF and page assets and populates a new test database only. Real access still requires the signed routes, assignments and document grants. Verify this seed with the following command.
+
+```sh
+node sdk/tests/house-session-assignments.mjs "$ROOT" --portfolio
+```
+
+For a manual browser exercise, use the receiver setup above, including its transport binding. Use the interactive launcher below **instead of** the browser service and automated price decisions. Run once in a private terminal. It selects exactly the five human identities for the launcher. The separate delivery principal stays out of the invitation list.
+
+```sh
+set -eu
+umask 077
+PROJECT="$ROOT/session/workspace/project"
+test ! -e "$PROJECT/principals.json"
+mkdir -m 700 "$PROJECT/invitations"
+jq 'del(.delegate)' "$PROJECT/principal-digests.json" > "$PROJECT/principals.json"
+for role in buyer seller buyer_conveyancer seller_conveyancer estate_agent; do
+  install -m 600 "$ROOT/session/workspace/invitations/$role" "$PROJECT/invitations/$role"
+done
+chmod 700 "$PROJECT"
+"$CLI" demo run "$PROJECT" --local-webchat "$WEB"
+```
+
+Use `$ROOT/samples/Buyer-contribution.pmd` and `$ROOT/samples/Seller-fixtures.pmd` for the customer submissions. The exact reviewed revisions are [reviewed.docx](../../buyerlegal/documents/reviewed.docx) and [reviewed.pmd](../documents/reviewed.pmd). Do not upload real documents. After completing the steps and stopping the services, use `node sdk/tests/house-sale-audit.mjs "$ROOT" "$RECEIVER" --portfolio`. This checks the four completion events on the active sale separately from the historical records.
+
+For a disposable recovery test with the browser service running at the address in `$ROOT/url`, use `node sdk/tests/house-upload-recovery.mjs "$ROOT"`. It consumes the buyer’s request, deliberately loses the response and verifies a fresh read without a second write. Start another private fixture before repeating the manual exercise.

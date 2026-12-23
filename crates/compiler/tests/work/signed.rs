@@ -5,10 +5,10 @@ fn directory(base: &Path, policy: &Policy, subject: &str, filename: &str, previe
     let dir = base.join("people");
     fs::create_dir_all(&dir).unwrap();
     let sql = format!(
-        "{}\nINSERT INTO worker VALUES('acme','bob','office',2,1),('acme','carol','office',2,1);
- INSERT INTO qualification SELECT tenant,actor,'GB','{}' FROM worker;
- INSERT INTO worker_role SELECT tenant,actor,'{}' FROM worker;
- INSERT INTO clearance SELECT tenant,actor,'{subject}' FROM worker;
+        "{}\nINSERT OR IGNORE INTO worker VALUES('acme','bob','office',2,1),('acme','carol','office',2,1),('acme','dani','office',2,1),('acme','erin','office',2,1),('acme','fran','office',2,1);
+ INSERT OR IGNORE INTO qualification SELECT tenant,actor,'GB','{}' FROM worker;
+ INSERT OR IGNORE INTO worker_role SELECT tenant,actor,'{}' FROM worker;
+ INSERT OR IGNORE INTO clearance SELECT tenant,actor,'{subject}' FROM worker;
  INSERT INTO work_evidence VALUES('acme','{subject}','{}','{filename}','{preview}',1);",
         include_str!("../../../../components/providers/sqlite/workforce/schema.sql"),
         policy.skill,
@@ -80,6 +80,105 @@ async fn wake(k: &Kernel, b: &ExecutionStoreBinding, e: &Execution, p: &Principa
 #[tokio::test]
 #[ignore = "requires P3 work guests, compiler tools, SQLite CLI and pinned router"]
 async fn signed_work() {
+    exercise(
+        &[
+            ("sale", include_str!("sale.json")),
+            ("discount", include_str!("discount.json")),
+        ],
+        false,
+        None,
+    )
+    .await;
+}
+#[tokio::test]
+#[ignore = "requires pinned installed router, P3 release guests, compiler tools and SQLite CLI"]
+async fn signed_review_queues() {
+    review_cases(None).await;
+}
+
+// Test-only provisioning. The signed flows create the actual pending tasks.
+#[tokio::test]
+#[ignore = "requires an unused private test directory and the signed queue prerequisites"]
+async fn browser_queue_fixture() {
+    let root = std::path::PathBuf::from(env::var_os("BROWSER_QUEUE_FIXTURE").unwrap());
+    fs::create_dir(&root).unwrap();
+    review_cases(Some(&root)).await;
+}
+// A separate kernel process must consume the browser's actual decisions after restart.
+#[tokio::test]
+#[ignore = "requires the completed browser queue fixture"]
+async fn resume_browser_queue() {
+    let root = PathBuf::from(env::var_os("BROWSER_QUEUE_FIXTURE").unwrap());
+    let provider = fs::read(root_dir_provider()).unwrap();
+    assert_eq!(
+        digest(&provider),
+        "36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb"
+    );
+    for (id, decision) in [("invoice", "approve"), ("onboarding", "reject")] {
+        let base = root.join(id);
+        let definition = fs::read(base.join("app.json")).unwrap();
+        let source: Value = serde_json::from_slice(&definition).unwrap();
+        let grants: Vec<String> =
+            serde_json::from_value(source["capabilities"]["review"]["permissions"].clone())
+                .unwrap();
+        let product = Product {
+            component: fs::read(base.join("app/application.wasm")).unwrap(),
+            definition,
+            lock: serde_json::from_slice(
+                &fs::read(base.join("app/application.lock.json")).unwrap(),
+            )
+            .unwrap(),
+            capability: "review".into(),
+            permissions: grants.iter().cloned().collect(),
+        };
+        let (k, b) = boot_using(&base, &provider).await;
+        register(
+            &k,
+            "workforce",
+            &provider,
+            &grants,
+            Some(&root.join("people")),
+        )
+        .await;
+        install(&k, "review", &product).await;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as u64;
+        k.store_request(&b, &Request::WakeTimers { now })
+            .await
+            .unwrap();
+        let result = drive_work(&k, &b, &actor("review", &grants), id).await;
+        assert_eq!(result.application_digest, digest(&product.component));
+        let response = output(result);
+        assert_eq!(response["decision"], decision);
+        assert_eq!(response["released"], decision == "approve");
+        println!("{id} {response}");
+    }
+}
+fn root_dir_provider() -> PathBuf {
+    root()
+        .join(env::var("WORK_BUILD").unwrap())
+        .join("wasm32-wasip3/release/sqlite-provider.wasm")
+}
+async fn review_cases(shared: Option<&std::path::Path>) {
+    exercise(
+        &[
+            (
+                "invoice",
+                include_str!("../../../../examples/invoice/review.json"),
+            ),
+            (
+                "onboarding",
+                include_str!("../../../../examples/onboarding/review.json"),
+            ),
+        ],
+        true,
+        shared,
+    )
+    .await;
+}
+async fn exercise(cases: &[(&str, &str)], installed: bool, shared: Option<&std::path::Path>) {
     let build_dir = env::var("WORK_BUILD").unwrap();
     let provider = fs::read(
         root()
@@ -88,10 +187,14 @@ async fn signed_work() {
     )
     .unwrap();
     println!("workforce {}", digest(&provider));
-    for (id, fixture) in [
-        ("sale", include_str!("sale.json")),
-        ("discount", include_str!("discount.json")),
-    ] {
+    if installed {
+        assert_eq!(
+            digest(&provider),
+            "36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb"
+        );
+    }
+    for &(id, fixture) in cases {
+        let approve = matches!(id, "sale" | "invoice");
         let mut def: Value = serde_json::from_str(fixture).unwrap();
         let cap = &mut def["capabilities"]["review"];
         let policy: Policy =
@@ -103,7 +206,9 @@ async fn signed_work() {
         ];
         let reviewer = vec!["fs:workforce".to_owned(), format!("workforce:review:{id}")];
         cap["permissions"] = json!(grants);
-        let base = root().join(format!("target/work-proof-{id}-{}", std::process::id()));
+        let base = shared.map(|d| d.join(id)).unwrap_or_else(|| {
+            root().join(format!("target/work-proof-{id}-{}", std::process::id()))
+        });
         fs::create_dir(&base).unwrap();
         let (subject, filename, preview, amount) = if id == "sale" {
             (
@@ -111,6 +216,20 @@ async fn signed_work() {
                 "Sale contract · v4",
                 "Clause 7 · Completion is due by 14:00 on 12 February. The buyer must transfer the balance to the seller’s conveyancer on completion.",
                 625000,
+            )
+        } else if id == "invoice" {
+            (
+                "Northbank Print",
+                "Order 7184",
+                "Delivery confirmed. Order 7184 matches the invoice for GBP 820.00.",
+                82000,
+            )
+        } else if id == "onboarding" {
+            (
+                "Noor Hamid",
+                "Address check",
+                "The address on the statement differs from the application.",
+                2,
             )
         } else {
             (
@@ -120,17 +239,32 @@ async fn signed_work() {
                 15,
             )
         };
-        directory(&base, &policy, subject, filename, preview);
-        registry_for(&base, &build_dir, Some(json!(grants)));
+        let storage = shared.unwrap_or(&base);
+        directory(storage, &policy, subject, filename, preview);
+        if installed {
+            registry_from(
+                &base,
+                &build_dir,
+                Some(json!(grants)),
+                include_str!("../../../../docs/evidence/pc14/portable-inputs.sha256"),
+                "./registry/",
+            );
+        } else {
+            registry_for(&base, &build_dir, Some(json!(grants)));
+        }
         let product = build(&base, "app", &def).await.unwrap();
         let setup = || async {
-            let (k, b) = boot(&base).await;
+            let (k, b) = if installed {
+                boot_using(&base, &provider).await
+            } else {
+                boot(&base).await
+            };
             register(
                 &k,
                 "workforce",
                 &provider,
                 &[grants.clone(), reviewer.clone()].concat(),
-                Some(&base.join("people")),
+                Some(&storage.join("people")),
             )
             .await;
             install(&k, "review", &product).await;
@@ -142,6 +276,9 @@ async fn signed_work() {
         k.start_execution(&b,&parent,id.into(),"review".into(),contract("review"),json!({"subject":subject,"document":digest(preview.as_bytes()),"effect":digest(id.as_bytes()),(field):amount}).to_string(),"policy@1".into()).await.unwrap();
         let pending = drive_work(&k, &b, &parent, id).await;
         assert_eq!(pending.status, Status::Waiting, "{pending:?}");
+        if shared.is_some() {
+            continue;
+        }
         let mut pending = wake(&k, &b, &pending, &parent).await;
         assert_eq!(pending.status, Status::Waiting, "{pending:?}");
         drop(k);
@@ -150,7 +287,7 @@ async fn signed_work() {
             let mut request = json!({"work":"screen","queues":[id],"history":false,"page":0});
             for (stage, label) in [
                 ("inbox", "Open & claim"),
-                ("detail", if id == "sale" { "Approve" } else { "Reject" }),
+                ("detail", if approve { "Approve" } else { "Reject" }),
                 ("receipt", ""),
             ] {
                 let response = worker(&k, who, &reviewer, request.clone()).await;
@@ -191,6 +328,7 @@ async fn signed_work() {
         assert_eq!(pending.application_digest, digest(&product.component));
         let out = output(pending);
         println!("{id} {out}");
-        assert_eq!(out["released"], id == "sale");
+        assert_eq!(out["released"], approve);
+        assert_eq!(out["decision"], if approve { "approve" } else { "reject" });
     }
 }

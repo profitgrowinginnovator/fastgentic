@@ -1,8 +1,8 @@
-// Local protocol fixture. No application UI or external identity accounts.
+// Local protocol fixture with the shared workspace. No external identity accounts.
 import { chromium } from "playwright";
 import { build } from "esbuild";
 import { Provider } from "oidc-provider";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -43,13 +43,30 @@ try {
       write: false,
     })
   ).outputFiles[0].text;
-  let handler;
+  let handler, invoked = false, localExchange = false;
+  const web = join(dir, "workspace");
   server = createServer(
     {
       key: readFileSync(join(dir, "key")),
       cert: readFileSync(join(dir, "cert")),
     },
     (req, res) => {
+      if (req.url === "/" || req.url.startsWith("/?") || req.url === "/app.js") {
+        const script = req.url === "/app.js";
+        res.writeHead(200, { "Content-Type": script ? "text/javascript" : "text/html", "Cache-Control": "no-store" });
+        res.end(readFileSync(join(web, script ? "app.js" : "index.html")));
+        return;
+      }
+      if (req.url === "/local-access-token") localExchange = true;
+      if (req.url.startsWith("/invoke/")) {
+        // This issuer fixture has no deployment grants. Verify client integration
+        // and denial handling, never substitute a successful business response.
+        invoked = req.method === "POST" && !!req.headers["idempotency-key"] &&
+          /^Bearer [^ ]+$/.test(req.headers.authorization ?? "");
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end("{}");
+        return;
+      }
       if (req.url === "/test" || req.url.startsWith("/callback?")) {
         res.writeHead(200, { "Content-Type": "text/html" });
         res.end("<!doctype html><title>OIDC qualification</title>");
@@ -62,6 +79,13 @@ try {
   await once(server, "listening");
   const issuer = "https://127.0.0.1:" + server.address().port;
   const callback = issuer + "/callback";
+  const publicClient = join(dir, "public-client.json");
+  writeFileSync(publicClient, JSON.stringify({issuer, clientId: "sdk"}));
+  execFileSync(process.execPath, [
+    new URL("../embed/build-workspace.mjs", import.meta.url).pathname,
+    process.env.WORKSPACE_BINDINGS ?? new URL("../../examples/house-buying/portfolio/workspace.json", import.meta.url).pathname,
+    web, "--oidc", publicClient,
+  ]);
   const key = generateKeyPairSync("rsa", {
     modulusLength: 2048,
   }).privateKey.export({ format: "jwk" });
@@ -71,7 +95,7 @@ try {
       {
         client_id: "sdk",
         grant_types: ["authorization_code", "refresh_token"],
-        redirect_uris: [callback],
+        redirect_uris: [callback, issuer + "/"],
         response_types: ["code"],
         token_endpoint_auth_method: "none",
       },
@@ -165,6 +189,41 @@ try {
     revoked: true,
     denied: true,
   });
+  await context.clearCookies();
+  const workspace = await context.newPage();
+  workspace.setDefaultTimeout(15000);
+  await workspace.goto(issuer + "/");
+  const sso = workspace.getByRole("button", { name: "Continue with SSO" });
+  await sso.waitFor();
+  assert.equal(await workspace.locator('input[name="invitation"],input[type="file"]').count(), 0);
+  if (process.env.WORKSPACE_SHOTS) {
+    mkdirSync(process.env.WORKSPACE_SHOTS, { recursive: true });
+    for (const width of [1440,390]) for (const colorScheme of ["light","dark"]) {
+      await workspace.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await workspace.emulateMedia({ colorScheme });
+      await workspace.screenshot({ path: join(process.env.WORKSPACE_SHOTS, `sso-${width}-${colorScheme}.png`) });
+    }
+  }
+  const cancel = workspace.waitForEvent("popup");
+  await sso.click();
+  const cancelled = await cancel;
+  await cancelled.close();
+  await workspace.getByText(/Sign-in did not finish/).waitFor();
+  const opened = workspace.waitForEvent("popup");
+  await sso.click();
+  const loginPage = await opened;
+  await loginPage.locator("input[name=login]").fill("synthetic");
+  await loginPage.locator("input[name=password]").fill(randomUUID());
+  await loginPage.locator("button[type=submit]").click();
+  await loginPage.getByRole("button", { name: "Continue" }).click();
+  await workspace.getByText(/Access denied/).waitFor();
+  assert.ok(invoked);
+  assert.equal(localExchange, false);
+  await workspace.getByRole("button", { name: "Sign out" }).click();
+  await sso.waitFor();
+  await workspace.getByText(/Signed out of Fastgentic/).waitFor();
+  assert.equal(await workspace.evaluate(() => localStorage.length + sessionStorage.length), 0);
+  console.log("Shared workspace passed OIDC cancellation, sign-in, denied access without local fallback and logout");
   console.log(
     "OIDC SDK passed PKCE, callback single use, refresh, revocation and sign-out",
   );

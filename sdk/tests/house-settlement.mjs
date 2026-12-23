@@ -54,11 +54,7 @@ try {
       page.on("pageerror", (e) => errors.push(e.message));
       page.setDefaultTimeout(60000);
       await page.goto(url);
-      await page.getByLabel("Invitation file", { exact: true }).setInputFiles({
-        name: "invitation",
-        mimeType: "text/plain",
-        buffer: Buffer.from(invitations[actor]),
-      });
+      await page.getByLabel("Invite code", { exact: true }).fill(invitations[actor]);
       const button = (name) => page.getByRole("button", { name, exact: true });
       await button("Open workspace").click();
       await page.getByText("Case overview", { exact: true }).waitFor();
@@ -113,11 +109,7 @@ try {
     page.setDefaultTimeout(60000);
     try {
       await page.goto(url);
-      await page.getByLabel("Invitation file", { exact: true }).setInputFiles({
-        name: "invitation",
-        mimeType: "text/plain",
-        buffer: Buffer.from(invitations[role]),
-      });
+      await page.getByLabel("Invite code", { exact: true }).fill(invitations[role]);
       const button = (name) => page.getByRole("button", { name, exact: true });
       await button("Open workspace").click();
       const summary = "Revised offer · £620,000.00 · Revision 2";

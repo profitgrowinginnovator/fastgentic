@@ -1,0 +1,209 @@
+# PC-17 · Human and digital conveyancing review
+
+22 December 2026 · Prototype only · Base `85d560e` on the PC-15 design branch
+
+The owner requested a paired webchat prototype and a brief update. The
+[design guide](../prototypes/pc17/README.md) explains the journeys. No
+design approval, product acceptance, deployment, publication or retirement
+is recorded. Further implementation awaits owner review of the two designs.
+
+## Closeout assessment of the preceding work
+
+| Work | Verified scope | Why formal acceptance remains open |
+| --- | --- | --- |
+| PC-13 · `b83f070` | Local checks, independent review and [six platform installer jobs](https://github.com/profitgrowinginnovator/fastgentic/actions/runs/51021574723) for 0.5.1 qualification | Owner kept live qualification blocked. An authorised operator must still install, roll out policy, exercise revocation and roll back with a real external store and workload identity. |
+| PC-14 · `84831f9` | Reviewed local sample across five projects. Warm CLI p95 86.28 ms passed. Cached edit p95 5.342 s exceeded 5 s. | Meet the edit goal, compare equivalent browser and container workloads, verify longer retention and rerun against accepted PC-13. |
+| PC-15 · `85d560e` | Reviewed shared webchat, local invitation and signed invoice and onboarding transitions. | Verify server-backed queues and paging, durable handoffs, application and embedded-client migration, recovery, rollback and final review against accepted dependencies. |
+
+This closes the review of the available evidence. It leaves each active
+brief in place. There is no PC-16 dependency. The new preview does not
+change acceptance of any predecessor.
+
+## What ran
+
+Two isolated SDK profiles served exactly the same JavaScript and CSS.
+The only application inputs are the seven JSON files in the two prototype
+directories. Both use the same generic records flow, execution store,
+presentation catalogue and SDK gateway. Digital cases also call the signed
+`fastgentic.worker@1` capability through a WASI P3 model adapter and the
+local Rig process. A successful worker turn has a 12-token output ceiling,
+no tools and no permission to sign, transfer or change a record. Each
+question is fixed in the synthetic flow. The text is compared internally
+and never bound to the display. No inference was claimed for human cases.
+
+See the [reproduction instructions](../prototypes/pc17/qualification.md)
+for commands, isolated development grants, manual walkthroughs and checks.
+Local tooling used Fastgentic 0.5.1, Node 24.18.0, Playwright 1.61.0,
+Chromium 159.0.8154.6, axe-core 4.11.0 and Ollama with Gemma 3.
+The profile uses the locally installed model tag. Pin the model digest,
+provider and inference settings before relying on reproducible evaluations.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Shared app.js | `d5481363a6ba1fbee86ad5b538f3a5b46035a5d015972b4c2c5779dc77609356` |
+| Shared app.css | `6f6c0d031822c105b6c3740527f480831184122cabcb25846af442f09feee377` |
+| Human review | `426aa4a308f936857e06db5d469992109377bd65329543520126636eec49f1a2` |
+| Human sale | `735fe59dc2da77c77cd74a266dbc28a8dfe2d5fedaa28b18d54b371d6e5085b6` |
+| Digital review | `25dba09a4f40fa509252c820b01710e77c45c5eddf46e2ebe9e7cdf375a027f1` |
+| Digital sale | `7aa0d03a77b247e21d979b796eef6eb7a136881f89cbd579b02c6973e4c9f24c` |
+| Worker | `9a4c32b67d6c0c24a20910ef911f6d2fae51611a01b3e6788ac227f64cf0149f` |
+| Model adapter | `99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336` |
+| History store | `82137d6e97e774198fc1b61eed883cb38bbe0513a7ee7a794c95178847bfa314` |
+
+## Rebuild and checks
+
+Rebuilding with fresh development keys and profiles reproduced all seven
+WASM binaries and both sets of index.html, app.js and app.css byte for byte.
+The signed release envelopes and local credentials are per installation.
+The [browser evidence](../prototypes/pc17/browser.json) and
+[visual evidence](../prototypes/pc17/visual.json) contain no invitations.
+
+- `cargo fmt --all --check` passed.
+- `cargo clippy --locked --offline -p fastgentic -p fastgentic-contracts -p fastgentic-distribution -p fastgentic-release-installer -p fastgentic-ingress --features fastgentic-ingress/cloud-jobs --all-targets -- -D warnings` passed in 6m 06s.
+- `cd sdk && npm ci --offline --no-audit --no-fund && npm test` passed
+  all 77 tests.
+- `CARGO_NET_OFFLINE=true python3 scripts/check-native-boundary.py`
+  passed the native allowlists and WIT checks.
+- `python3 scripts/audit-source.py` found no secrets with Gitleaks 8.30.1
+  on the initial source set. The final review files are checked separately.
+
+## Browser findings and corrections
+
+- All 16 browser paths passed. Each file exercised the first secondary
+  action and the full primary sequence in both modes. Each test reopened
+  the record, checked the outcome, checked that the first action was gone
+  and returned to the list. The action and navigation portion took 1.301
+  to 5.646 seconds per path. These are functional checks, not benchmarks.
+- 56 same-state screenshot pairs matched at 1440, 390 and 320 pixels
+  in light and dark. No horizontal overflow or automated WCAG 2.0/2.1
+  A/AA violations were detected in those states. The bundle also contains
+  eight outcome views. Pixel stability is not a historical baseline.
+- Early flow definitions failed sandbox lowering. Initialising both sides
+  and reducing the decision tree let the signed definitions compile.
+  The first model generated an invented financial claim during a private
+  test. That version was stopped. A bounded check then caught unexpected
+  text and returned a manual review outcome. The smaller model was
+  inconsistent. The final Gemma questions returned the expected labels
+  in twelve direct checks and the signed browser flows. Exact text matching
+  is intentionally conservative. A changed line ending can cause a referral.
+- The first consent test expected a disabled button. The shared webchat
+  uses required HTML validation. The corrected test submitted the unchecked
+  form, verified the missing value and then exercised the checked action.
+
+## Remaining work and rollback
+
+The two designs change by JSON alone and reuse PC-15 components. The
+gateway discovers the signed exports. A private development registry and
+explicit model grants are still needed. The mode is selected by profile.
+This is a single-actor rehearsal from offer acceptance, with signed facts
+and simulated receipts. It lacks the five-role purchase, independent
+firm workers, cited DOCX and PMD review, exchange authority, registration,
+durable queues, revocation, replay, failure recovery, performance and
+migration proof. A referral ends the exercise. There is no staffed queue.
+The global completion label describes the request, which can be confusing
+on a held file. Verify a clearer distinction in shared webchat with PC-15.
+
+Add typed worker outcomes, grounding, timeout handling and a durable manual
+review continuation before production use. Prove them on another app.
+No old code or data was removed. Stop the local listeners and adapter to
+withdraw the previews. The previous profiles and signed releases remain
+independent. No dependency gate is unlocked. Human design review,
+independent exact-revision review and full qualification remain open.
+
+## Shared actions and five-role rehearsal, 22 December 2026
+
+The [walkthrough](../demos/webchat.md) uses the shared JSON-render webchat. The role-specific controls are built from the authenticated detail read, document grants and task offers. The workspace configuration supplies labels. File selection, task opening and confirmation remain separate. No application-specific renderer, service or CSS was added.
+
+The combined branch was based on a374ab7 plus the PC-17 design material and three CI drafts. The Fastgentic CLI and signed synthetic WASI P3 applications came from the existing local rehearsal. The new SDK was built with Node 24.18.0 and TypeScript 5.9.3. Both the portfolio and test workspace produced JavaScript SHA-256 237da9810dcf90d927f294614c88f2b68d9e38f8996f4f207de2f42c80dd5338 and CSS SHA-256 d6a0146170edd577498a89c56bb8e5169aa4c304ff8874175b9308201f1af617. A separate invoice binding exercised the same bundle in the SDK tests.
+
+The local Chromium run used 13 synthetic sales, nine assigned to each professional, with the complete signing path on CASE-01. Five authenticated pages shared a browser context. The test checked invalid file rejection, removal and tab return, two submissions, both price decisions, DOCX comparison and signatures, the estate agent's review, then the PMD signatures using house-signing.mjs in resume mode. The house-clearance.mjs test exercised all nine subsequent decisions. [Browser scans](pc17/accessibility.json) and [clearance scans](pc17/clearance-a11y.json) reported zero violations for the selected WCAG A and AA rules in 26 states. The first run left a separate review waiting. It was completed through the SDK. The fresh run explicitly recorded that review through webchat.
+
+The [audit](pc17/portfolio-audit.log) verified both deliveries and the journal. The test adjusted the fixture row count to 13 and scoped completion and registration counts to CASE-01 because other sales already had completion history. The total depends on reads, inspections and refreshes. It is not a performance benchmark. The rehearsal used a locally built PMD validator from the pinned source, synthetic assignments and a separately provisioned receiver. It does not qualify the published installer, the digital worker journey, migration or integrated benchmarks.
+
+### Review corrections
+
+After review of 2b30e25, the webchat preserves the visible name of a selected file and blocks resubmission after an uncertain response. A fresh authorised read decides whether to show the request again. The details pane includes the current task offers and pending upload. The optional [portfolio fixture](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) now provides the illustrated assignments, documents and upload requests. The original 30-sale seed remains the default.
+
+The updated SDK built with JavaScript SHA-256 a361a2ae33e1bd3d0526a2e1ac3a416b70000d5e354a5f6726ffd1b30c8f846b for the digital, human portfolio and browser test configurations. The CSS digest was unchanged. All 80 SDK tests and the strict workspace type check passed. On a fresh extended seed the assignment check passed. The disposable browser test house-upload-recovery.mjs lost one accepted response and verified that the next read removed the request without replay. The local fixture copy explicitly pinned the locally built PMD validator. The repository retains the distribution pin. The final sale audit with --portfolio passed on the previous completed store. The entire sale has not been replayed after these review changes.
+
+A separate signed digital exercise used the local Rig adapter with Gemma 3 and reached the Willow Avenue exchange consent step in 10.54 seconds after selecting Run checks. The first launch found an existing owner of the model binding. A fresh isolated profile with its own binding directory and store resolved that conflict. This is a single observation of a four-file exercise, outside the integrated benchmark. See the [result](../demos/screens/digital-after.png).
+
+On return from a document or selection in the queue, workspaces with the
+new action section now read the selected matter again. A fresh local
+Chromium run of `sdk/tests/house-upload-recovery.mjs` confirmed one buyer
+submission despite a dropped response and a fresh seller read after
+**Back to case** without a duplicate upload prompt. The two builds
+produced the same JS digest
+`93fc96d88dfb4136af967cac71e6886d4304b029b1995f6a1f0bc067a13e961f`.
+All 80 SDK tests and the workspace TypeScript check passed. The broader
+sale rehearsal above used the earlier build.
+
+### Five-role assisted document review
+
+[Local reproduction and limits](../prototypes/pc17/firm-review/README.md).
+The optimised 0.5.1 qualification host built from the kernel at 9e6e73d
+with Rust 1.97.0. The signed-runtime suite passed nine tests, including
+identity and guest limits. Kernel Clippy, formatting and native and WIT
+boundaries passed. The permission change and ADR received independent
+local review. The wider identity limit changes admission, as described in
+[ADR 0065](../adr/0065-principal-scope-projection.md).
+
+In a fresh local factory, the first entry took 10,394 ms. The Chromium run of
+`sdk/tests/house-firm-review.mjs` opened five roles in one profile. The three
+work lists each had nine matters. The buyer's mortgage review reached the
+fee finding in 939 ms and the seller's fixture review reached the exclusion
+finding in 924 ms. These are individual observations with local Gemma,
+including UI time, outside performance qualification. The execution store
+showed one model receipt and one analyst receipt per firm. Both decisions
+stayed open until the browser test clicked the human action. Both records
+then showed reviewed and the webchat showed Complete. The rehearsal used
+the separately built local PMD test validator noted above.
+
+Earlier attempts failed on identity capacity, missing plan grants, too many
+steps before the decision, missing action bindings and stale receipt text.
+The shared review spans two private grant sets. The runtime correctly
+redacts its output. The card uses authorised status and the test checks the
+underlying record separately. The debug host timed out during startup.
+No failed model invocation was retried in place.
+
+| Local artifact | SHA-256 |
+| --- | --- |
+| Optimised CLI | `f591156003c94dfeb83c0bc05cdb05ea4db69e0a716baeadd3fb40dafb38561a` |
+| Portfolio | `7a44f1c3a4eda2e41859fa470f0cdcd602124e398459b44f36b3f1fc615e6711` |
+| Analyst application | `1439e5f706175a5e934e63e3427fef050b93b0c45f9629bdff9f0cd84f4423ec` |
+
+This uses the same webchat digest as the navigation correction. No frontend
+or gateway fork, new production launcher or SQL was introduced. No legacy
+path was retired. Real delegated queue work, new evidence retrieval,
+exception routing, full digital settlement parity, accessibility and
+regression gates, integrated performance and owner acceptance remain open.
+
+### Reviews on the case, 22 December 2026
+
+The owner confirmed that document actions belong below the case summary.
+The existing approved action section now accepts offers for the listed
+revisions. Both home-sale configurations opt in. Opening a file only
+displays the evidence. The signed review flow still checks the actor,
+assignment and revision. No runtime, SQL or application-specific frontend
+was added. Other workspaces keep the earlier placement by default.
+The current list requires one metadata call per revision, up to eight on
+a page. A future bulk availability read could reduce that cost.
+
+The signed human and assisted fixtures passed the five-role Chromium
+exercise in `sdk/tests/house-firm-review.mjs`, with `--manual` on the human
+run. Both private reviews disappeared on return only after confirmation.
+The final assisted build reached the fee and fixtures findings in 912
+and 954 ms on this machine. These observations include local inference
+and are outside performance qualification. Isolated test adapters used
+ports 49621 and 49622 with corresponding local signed grants. The local
+PMD validator exception above still applies. Earlier test runs used a
+preliminary build before the accessible task labels were refined.
+
+The final browser JS SHA-256 was
+`4fb47cde3da3f51e91caecb6429205a4a0bbcd16e034fe18a1204a67b2b05406`.
+All 84 SDK tests, strict workspace type checking and the existing upload
+recovery test passed. A synthetic invoice test exercised the same discovery
+code with different route names, revision inputs and permission flags.
+Axe reported zero violations across both firm case lists at 320, 390 and
+1440 pixels in both themes. These checks do not qualify autonomous queue
+pickup, visual regression or the outstanding release gates.

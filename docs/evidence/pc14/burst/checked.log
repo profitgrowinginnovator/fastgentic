@@ -1,0 +1,33 @@
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+    Checking fastgentic-policy v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/policy)
+    Checking fastgentic-host v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/host)
+    Checking fastgentic-events v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/events)
+    Checking fastgentic v0.5.1 (/private/tmp/fastgentic-pc14-6edae1b)
+    Finished `dev` profile [unoptimized] target(s) in 18.09s
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+   Compiling fastgentic-policy v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/policy)
+   Compiling fastgentic-host v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/host)
+   Compiling fastgentic-events v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/events)
+   Compiling fastgentic v0.5.1 (/private/tmp/fastgentic-pc14-6edae1b)
+    Finished `test` profile [unoptimized] target(s) in 43.10s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-6e37d84d5ef2cf18)
+
+running 5 tests
+test operations::local::watch::benchmark::signed_watch_admission ... ignored, requires create_offline_cli_fixture_and_export_definition and quiet timing host
+test operations::local::watch::tests::approval_history_rejects_mismatched_revisions_and_replaced_objects ... ok
+test operations::local::watch::tests::rejected_and_cancelled_candidates_release_only_their_own_objects ... ok
+test operations::local::watch::tests::rollback_retains_new_objects_and_moves_every_route ... ok
+test operations::local::watch::tests::tracks_included_sources_without_leaving_the_project ... ok
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 39 filtered out; finished in 0.38s
+
+Constitution and local links passed for 12 documents.
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.006s
+
+OK

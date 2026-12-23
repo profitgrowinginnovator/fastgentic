@@ -3,10 +3,15 @@ name = "fastgentic-inventory"
 version = "0.1.0"
 edition = "2024"
 publish = false
+default-run = "fastgentic-inventory"
 
 [[bin]]
 name = "fastgentic-inventory"
 path = "main.rs"
+
+[[bin]]
+name = "ci-impact"
+path = "ci-impact.rs"
 
 [dependencies]
 serde_json = "=1.0.157"

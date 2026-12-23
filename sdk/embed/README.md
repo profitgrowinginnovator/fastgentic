@@ -54,3 +54,97 @@ browser submits a reference and any requested form input, then replaces the
 screen with the response. Reload after a disconnect reads current state.
 It never resubmits a decision automatically. See the
 [operator prerequisites](../../HUMAN_WORK.md#authoring-a-shared-queue).
+
+## Shared workspace sign-in
+
+Build the shared workspace with the usual bindings. The default development
+profile asks for an **Invite code** on loopback. Paste the code printed by
+`fastgentic demo run` in a private terminal, then select **Open workspace**.
+The workspace exchanges the code for a session in memory. No file picker
+or email service is involved. With several identities, obtain only the
+participant code assigned to you. A digest alone cannot recover a code.
+
+For an existing private, single-participant SDK profile, use
+`fastgentic demo run PROFILE --local-webchat WEB_ASSETS`. The profile
+contains the signed workspace deployment, `principals.json` and a private
+`invitation` containing the matching 64 hex characters. Keep these outside
+the public web directory. Use trusted local assets. This command reuses
+the SDK loopback server and chooses a free port. It does not install a
+published snapshot. The ordinary `sdk serve` command remains silent about
+the invitation.
+
+For organisational sign-in, use a public client file outside the application
+definition. For example, use the following shape with operator-provided values.
+
+```json
+{"issuer":"https://identity.example","clientId":"workspace","scopes":["profile"]}
+```
+
+```sh
+node embed/build-workspace.mjs workspace.json output --oidc public-client.json
+```
+
+Serve the output at the HTTPS root on the gateway origin. Register that
+exact origin with a trailing slash for the browser redirect. Exclude the
+callback query from access logs. Permit the authorisation popup and allow
+the workspace origin at the trusted issuer. Use the public code client,
+gateway audience, immutable subject mappings and scoped deployment grants
+in [native gateway sign-in](../../docs/operations/oidc.md). Never add
+a client secret to this public file. Application bindings cannot select
+an issuer. The JavaScript is identical for local and federated builds.
+
+The provider controls authentication methods including passkeys and email
+codes. The browser uses the shared OIDC SDK, keeps the session in memory
+and reports unconfirmed revocation. Provider logout is separate. The local
+SDK server accepts synthetic sessions only. An OIDC deployment uses the
+native gateway and has no fallback to invitations. The browser fixture
+exercises login and denied access, with no deployment grants. Successful
+federated business access still requires an integrated deployment test.
+
+## Record tables
+
+A workspace can offer up to 12 configured tasks. For a navigable table the
+signed row ID, task rowId, inputOutput and capability must agree. Duplicate
+row IDs remain read-only. Use inlineActions only for decision tasks with
+no separate document review or message input. The configured label must
+match a signed cell and the task's signed Card title. These are consistency
+checks for fixed offers. A live queue still needs a signed record and
+assignment reference with current revision checks.
+The panel requests the task's signed presentation on demand. Its actions
+remain subject to current gateway grants and revision checks. A badge
+requires an exact signed cell value and a configured column and tone.
+detail.recordPageSize selects 2–100 rows per page for navigable tables.
+Pagination is local to the supplied rows. Independent positions last for
+the session and are bounded to 16 table snapshots. This does not implement
+streaming, sorting, filtering or server-side paging.
+
+For a multi-step inline task, optional `stages` maps an issued action ID to
+a short `title` and a `detail` hint. Use at most one hint per active decision.
+These hints are workspace copy. They cannot grant access, supply verified
+evidence or determine an outcome. The signed flow declares each wait and
+the server issues the permitted actions. Both detail and inline controls
+follow the same execution. On reopen the panel checks the active revision
+before showing the next stage. On completion the configured `replyOutput`
+supplies the row label. The browser retains references within one workspace
+session. A persistent cross-session inbox requires a live assignment and
+record revision binding.
+
+## Actions beneath a summary
+
+Add `detail.afterSummary` to a workspace to place current tasks immediately after its signed presentation. For example, an invoice workspace with a configured review task can use this section.
+
+```json
+{
+  "component": "ActionSection@1",
+  "title": "Invoice actions",
+  "refresh": "Refresh invoice",
+  "empty": "No approval is due.",
+  "refreshOnReturn": true
+}
+```
+
+The workspace binds the current read revision to offers from `detail.tasks`. Opening an offer starts its existing review or confirmation. The presentation cannot create an offer. History and mismatched revisions never receive the current controls. Optional refresh on tab return repeats an idle read, preserving open forms, drafts and selected files. Leave the section out for toolbar actions or inline record tables.
+
+When `submissionRequestOutput` is configured, supply `upload` in the section. See the [complete JSON example](../../examples/house-buying/portfolio/workspace.json). A request maps to a descriptive label, never a grant. The current submission route accepts a nonempty PMD up to 256 KiB. Selecting a file leaves it local until the user submits it. Webchat checks the returned size and digest. A signed review of an assigned revision keeps its own exact-file checks.
+
+Build the SDK before running `embed/build-workspace.mjs`. The builder rejects unsupported section versions, unknown controls, duplicate request labels for the same identifier, and configurations that mix this section with inline row actions or inbox-only mode.

@@ -99,7 +99,6 @@ impl exports::fastgentic::runtime::application::Guest for Application {
                     other => other,
                 }
             }
-            #[cfg(feature = "delegation")]
             Some("scopes") => StepResult::Completed(serde_json::to_vec(&context.scopes).unwrap()),
             Some("provider-contract") => {
                 let route = value["route"].as_str().unwrap();

@@ -8,7 +8,7 @@ use ed25519_dalek::{Signature, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -26,7 +26,7 @@ pub(crate) enum DemoAction {
         #[arg(long, default_value_t=LIMIT)]
         max_download_bytes: u64,
     },
-    /// Launch an installed snapshot without accessing GitHub.
+    /// Launch an installed demo or a private local webchat profile.
     Run {
         demo: String,
         #[arg(long)]
@@ -35,6 +35,9 @@ pub(crate) enum DemoAction {
         resume: Option<String>,
         #[arg(long)]
         no_open: bool,
+        /// Treat DEMO as a private local SDK profile and serve these webchat assets on loopback.
+        #[arg(long, value_name = "WEB_ASSETS", conflicts_with_all = ["version", "resume"])]
+        local_webchat: Option<PathBuf>,
     },
     /// Inspect prepared versions and prerequisite status without network access.
     Doctor {
@@ -457,7 +460,7 @@ pub(super) fn private_dir(p: &Path) -> Result<()> {
     }
     validate_private_dir(p)
 }
-fn validate_private_dir(p: &Path) -> Result<()> {
+pub(super) fn validate_private_dir(p: &Path) -> Result<()> {
     if !p.symlink_metadata()?.is_dir() {
         return Err("demo storage must be a real directory".into());
     }
@@ -471,7 +474,7 @@ fn validate_private_dir(p: &Path) -> Result<()> {
     }
     Ok(())
 }
-fn atomic(p: &Path, data: &[u8]) -> Result<()> {
+pub(super) fn atomic(p: &Path, data: &[u8]) -> Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(p.parent().ok_or("invalid pointer")?)?;
     tmp.write_all(data)?;
     tmp.as_file().sync_all()?;
@@ -997,12 +1000,238 @@ fn reserve_loopback(leases: &Path, requested: u16) -> Result<(std::net::TcpListe
     }
     Err("unable to allocate an unleased loopback port; existing services were not stopped".into())
 }
+
+fn participant(actor: &str) -> bool {
+    id(actor).is_ok()
+        && !matches!(
+            actor.to_ascii_lowercase().as_str(),
+            "operator" | "gateway-operator" | "gateway_operator"
+        )
+}
+
+pub(super) fn is_demo_participant(name: &str, profile: &Value, identities: &Value) -> bool {
+    let Some(default) = profile["actor"].as_str() else {
+        return false;
+    };
+    let Some(subject) = identities[name]["actor"].as_str() else {
+        return false;
+    };
+    participant(name)
+        && participant(subject)
+        && name != default
+        && subject != default
+        && identities[default]["actor"]
+            .as_str()
+            .is_some_and(|operator| operator != subject)
+}
+
+fn workspace_metadata(root: &Path, path: &Path, max: u64) -> Option<Value> {
+    let meta = path.symlink_metadata().ok()?;
+    if !meta.is_file()
+        || meta.len() > max
+        || !path
+            .canonicalize()
+            .ok()?
+            .starts_with(root.canonicalize().ok()?)
+    {
+        return None;
+    }
+    read(path).ok()
+}
+
+fn installed_participants(dir: &Path, service: &str, config: &Path) -> Option<Vec<Participant>> {
+    let NativeConfig::WorkspaceHttp {
+        profile,
+        principals: Some(file),
+        ..
+    } = serde_json::from_slice(&fs::read(config).ok()?).ok()?
+    else {
+        return None;
+    };
+    let workspace = dir.join("workspace");
+    let path = workspace.join(safe_path(&file).ok()?);
+    let values = workspace_metadata(&workspace, &path, 8192)?;
+    let entries = values.as_object()?;
+    if entries.is_empty() || entries.len() > 32 {
+        return None;
+    }
+
+    let source = workspace.join(safe_path(&profile).ok()?);
+    let profile = workspace_metadata(&workspace, &source.join("profile.json"), METADATA_LIMIT)?;
+    let deployment = safe_path(profile["workspace_deployment"].as_str()?).ok()?;
+    let binding = workspace_metadata(&workspace, &source.join(deployment), METADATA_LIMIT)?;
+    let credentials = dir.join("credentials");
+    validate_private_dir(&credentials).ok()?;
+    let roles = credentials.join(id(service).ok()?);
+    validate_private_dir(&roles).ok()?;
+    Some(participants(
+        &profile,
+        &binding["identities"],
+        &roles,
+        false,
+        entries.iter().map(|(actor, digest)| {
+            (
+                actor.clone(),
+                digest.as_str().unwrap_or_default().to_string(),
+            )
+        }),
+    ))
+}
+
+fn checked_invite(path: &Path, digest: &str) -> Option<String> {
+    let meta = path.symlink_metadata().ok()?;
+    if !meta.is_file() || meta.len() != 64 {
+        return None;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if meta.mode() & 0o077 != 0 || meta.uid() != rustix::process::getuid().as_raw() {
+            return None;
+        }
+    }
+    let code = fs::read_to_string(path).ok()?;
+    if code.len() != 64
+        || !code.bytes().all(|b| b.is_ascii_hexdigit())
+        || hash(format!("Bearer {code}").as_bytes()) != digest
+    {
+        return None;
+    }
+    Some(code)
+}
+
+pub(super) struct Participant {
+    pub(super) name: String,
+    code: String,
+}
+
+pub(super) fn participants(
+    profile: &Value,
+    identities: &Value,
+    root: &Path,
+    local: bool,
+    entries: impl Iterator<Item = (String, String)>,
+) -> Vec<Participant> {
+    if validate_private_dir(root).is_err() {
+        return vec![];
+    }
+    let mut seen = BTreeSet::new();
+    let mut mapped = BTreeSet::new();
+    let mut people = Vec::new();
+    for (name, digest) in entries {
+        if !is_demo_participant(&name, profile, identities)
+            || !mapped.insert(
+                identities[&name]["actor"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
+            || !seen.insert(digest.clone())
+            || people.len() >= 32
+        {
+            return vec![];
+        }
+        let code = if local {
+            let folder = root.join("invitations");
+            validate_private_dir(&folder)
+                .ok()
+                .and_then(|_| checked_invite(&folder.join(&name), &digest))
+                .or_else(|| checked_invite(&root.join("invitation"), &digest))
+        } else {
+            checked_invite(&root.join(&name), &digest)
+        };
+        let Some(code) = code else { return vec![] };
+        people.push(Participant { name, code });
+    }
+    people.sort_by(|a, b| a.name.cmp(&b.name));
+    people
+}
+
+pub(super) async fn open_participants(
+    url: &str,
+    people: &[Participant],
+    tickets: &BTreeMap<String, String>,
+    no_open: bool,
+) {
+    for person in people {
+        eprintln!("{} · Invite code: {}", person.name, person.code);
+    }
+    if no_open {
+        return;
+    }
+    if people.is_empty()
+        || !people.iter().all(|p| {
+            tickets
+                .get(&p.name)
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        })
+    {
+        open_browser(url, false).await;
+        return;
+    }
+    for person in people {
+        let ticket = &tickets[&person.name];
+        if open_handoff(url, ticket).await.is_err() {
+            eprintln!(
+                "Could not open {}. Open the local URL and use the displayed code.",
+                person.name
+            );
+        }
+    }
+}
+
+async fn open_handoff(url: &str, ticket: &str) -> Result<()> {
+    // No bearer material in process arguments. The OS opens a private
+    // temporary redirect document. The fragment stays off the HTTP wire.
+    let mut file = tempfile::Builder::new().suffix(".html").tempfile()?;
+    use std::io::Write;
+    write!(
+        file,
+        "<meta name=referrer content=no-referrer><meta http-equiv=refresh content=\"0;url={url}/#fastgentic-launch={ticket}\">"
+    )?;
+    file.flush()?;
+    let path = file.into_temp_path();
+    let file_url = reqwest::Url::from_file_path(&path).map_err(|_| "invalid local launch path")?;
+    if !open_browser(file_url.as_str(), false).await {
+        return Err("browser unavailable".into());
+    }
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        drop(path);
+    });
+    Ok(())
+}
+
+pub(super) async fn open_browser(url: &str, no_open: bool) -> bool {
+    if no_open {
+        return false;
+    }
+    #[cfg(target_os = "macos")]
+    let mut opener = Command::new("/usr/bin/open");
+    #[cfg(target_os = "windows")]
+    let mut opener = Command::new("explorer.exe");
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let mut opener = Command::new("xdg-open");
+    tokio::time::timeout(
+        Duration::from_secs(5),
+        opener
+            .arg(url)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .status(),
+    )
+    .await
+    .is_ok_and(|out| out.is_ok_and(|s| s.success()))
+}
 async fn run(
     root: &Path,
     name: &str,
     version: Option<&str>,
     resume: Option<&str>,
     no_open: bool,
+    show: bool,
 ) -> Result<Value> {
     id(name)?;
     let demo = root.join(name);
@@ -1115,6 +1344,23 @@ async fn run(
         if ready.try_exists()? {
             fs::remove_file(&ready)?;
         }
+        // Old pinned service binaries ignore this optional private handoff directory.
+        // Its existence never grants a role. The child revalidates the actual files.
+        let tabs = ready.with_extension("tabs");
+        if tabs.try_exists()? {
+            validate_private_dir(&tabs)?;
+            let stale = tabs.join("links.json");
+            if stale.try_exists()? {
+                fs::remove_file(stale)?;
+            }
+            fs::remove_dir(&tabs)?;
+        }
+        let handoff = if service.frontend && show && !no_open {
+            private_dir(&tabs)?;
+            Some(tabs)
+        } else {
+            None
+        };
         let config = dir.join(format!("{}.launch.json", service.id));
         atomic(
             &config,
@@ -1183,19 +1429,24 @@ async fn run(
         if service.frontend {
             let url = format!("http://127.0.0.1:{}", session.ports[&service.id]);
             eprintln!("{url}");
-            if !no_open {
-                #[cfg(target_os = "macos")]
-                {
-                    let _ = Command::new("/usr/bin/open")
-                        .arg(&url)
-                        .stdin(Stdio::null())
-                        .stdout(Stdio::null())
-                        .stderr(Stdio::null())
-                        .kill_on_drop(true)
-                        .status()
-                        .await;
+            if show {
+                let config = tree.join("files").join(&service.config);
+                if let Some(people) = installed_participants(&dir, &service.id, &config) {
+                    let links = handoff
+                        .as_ref()
+                        .and_then(|folder| {
+                            let file = folder.join("links.json");
+                            let value = workspace_metadata(folder, &file, 8192)?;
+                            let _ = fs::remove_file(file);
+                            let _ = fs::remove_dir(folder);
+                            serde_json::from_value(value).ok()
+                        })
+                        .unwrap_or_default();
+                    open_participants(&url, &people, &links, no_open).await;
+                    continue;
                 }
             }
+            open_browser(&url, no_open).await;
         }
     }
     loop {
@@ -1208,7 +1459,40 @@ async fn run(
         json!({"stopped":true,"session":session.id,"resume":format!("fastgentic demo run {name} --resume {}",session.id)}),
     )
 }
-pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
+pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<Value> {
+    use std::io::IsTerminal;
+    let show = human_output
+        && std::io::stdin().is_terminal()
+        && std::io::stdout().is_terminal()
+        && std::io::stderr().is_terminal();
+    if let DemoAction::Run {
+        demo,
+        local_webchat: Some(web),
+        no_open,
+        ..
+    } = action
+    {
+        let source = Path::new(demo);
+        validate_private_dir(source)?;
+        if !web.join("index.html").is_file() || !web.join("app.js").is_file() {
+            return Err("expected built webchat assets".into());
+        }
+        let private = tempfile::tempdir()?;
+        super::sdk_server::serve(
+            source,
+            0,
+            &private.path().join("operator"),
+            Some(web),
+            None,
+            Some(&source.join("principals.json")),
+            super::sdk_server::Startup::LocalDemo {
+                show,
+                no_open: *no_open,
+            },
+        )
+        .await?;
+        return Ok(Value::Null);
+    }
     let root = home()?;
     match action {
         DemoAction::Prepare {
@@ -1221,7 +1505,18 @@ pub(super) async fn operate(action: &DemoAction) -> Result<Value> {
             version,
             resume,
             no_open,
-        } => run(&root, demo, version.as_deref(), resume.as_deref(), *no_open).await,
+            local_webchat: _,
+        } => {
+            run(
+                &root,
+                demo,
+                version.as_deref(),
+                resume.as_deref(),
+                *no_open,
+                show,
+            )
+            .await
+        }
         DemoAction::Doctor { demo, version } => {
             id(demo)?;
             let (version, tree, installation) = installed(&root.join(demo), version.as_deref())?;
@@ -1418,12 +1713,92 @@ mod tests {
         let root = tempfile::tempdir().unwrap();
         let unknown = "0".repeat(32);
         assert!(
-            run(root.path(), "network", None, Some(&unknown), true)
+            run(root.path(), "network", None, Some(&unknown), true, false)
                 .await
                 .is_err()
         );
         assert!(!root.path().join("network/sessions").join(unknown).exists());
     }
+    #[test]
+    fn webchat_invites_require_distinct_matching_private_participants() {
+        for actor in [
+            "operator",
+            "gateway-operator",
+            "GATEWAY_OPERATOR",
+            "Operator",
+            "../name",
+        ] {
+            assert!(!participant(actor));
+        }
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let workspace = dir.join("workspace");
+        private_dir(&workspace).unwrap();
+        let config = dir.join("service.json");
+        write(&config,&json!({"kind":"workspace-http","profile":"profile","web":"web","libexec":"runtime","principals":"principals.json","credentials":"participants"})).unwrap();
+        let participant = dir.join("credentials").join("desk");
+        private_dir(&participant).unwrap();
+        let code = "a".repeat(64);
+        let digest = hash(format!("Bearer {code}").as_bytes());
+        let principals = workspace.join("principals.json");
+        write(&principals, &json!({"alex":digest})).unwrap();
+        let profile = workspace.join("profile");
+        private_dir(&profile).unwrap();
+        write(
+            profile.join("profile.json"),
+            &json!({"actor":"owner","workspace_deployment":"deployment.json"}),
+        )
+        .unwrap();
+        for subject in ["operator", "gateway-operator", "owner", "service"] {
+            write(
+                profile.join("deployment.json"),
+                &json!({"identities":{"owner":{"actor":"service"},"alex":{"actor":subject}}}),
+            )
+            .unwrap();
+            assert!(installed_participants(dir, "desk", &config).is_none_or(|p| p.is_empty()));
+        }
+        write(
+            profile.join("deployment.json"),
+            &json!({"identities":{"owner":{"actor":"service"},"alex":{"actor":"alex"}}}),
+        )
+        .unwrap();
+        let path = participant.join("alex");
+        let expected = digest.clone();
+        assert_eq!(path, participant.join("alex"));
+        assert!(checked_invite(&path, &expected).is_none());
+        atomic(&path, code.as_bytes()).unwrap();
+        assert_eq!(
+            installed_participants(dir, "desk", &config).unwrap()[0].name,
+            "alex"
+        );
+        assert_eq!(
+            checked_invite(&path, &expected).as_deref(),
+            Some(code.as_str())
+        );
+        assert!(checked_invite(&path, &hash(code.as_bytes())).is_none());
+        atomic(&path, "z".repeat(64).as_bytes()).unwrap();
+        assert!(checked_invite(&path, &expected).is_none());
+        for entries in [
+            json!({"alex":digest,"robin":digest}),
+            json!({"gateway-operator":digest}),
+            json!({"operator":digest}),
+            json!({"../alex":digest}),
+        ] {
+            write(&principals, &entries).unwrap();
+            assert!(installed_participants(dir, "desk", &config).is_none_or(|p| p.is_empty()));
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{PermissionsExt, symlink};
+            atomic(&path, code.as_bytes()).unwrap();
+            let link = participant.join("link");
+            symlink(&path, &link).unwrap();
+            assert!(checked_invite(&link, &digest).is_none());
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+            assert!(checked_invite(&path, &digest).is_none());
+        }
+    }
+
     #[test]
     fn source_refs_are_immutable_and_safe() {
         assert_eq!(
@@ -1717,7 +2092,10 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 Some(&web),
                 None,
                 principals.as_deref(),
-                false,
+                super::sdk_server::Startup::InstalledDemo {
+                    credentials: public.clone(),
+                    tabs: launch.ready_file.with_extension("tabs"),
+                },
             );
             let ready = async {
                 let client = reqwest::Client::builder()
@@ -1784,7 +2162,7 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
                 Some(&web),
                 Some(&state),
                 None,
-                false,
+                super::sdk_server::Startup::Standalone,
             );
             let ready = async {
                 let client = reqwest::Client::builder()

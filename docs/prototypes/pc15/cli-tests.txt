@@ -1,0 +1,23 @@
+   Compiling fastgentic v0.5.1 (/private/tmp/fastgentic-pc15-webchat)
+    Finished `test` profile [unoptimized] target(s) in 13.35s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-6e37d84d5ef2cf18)
+
+running 16 tests
+test operations::demo::protocol::tests::requires_exact_listener_authority_and_store ... ok
+test operations::demo::recovery_tests::interrupted_download_resumes_and_corruption_never_activates ... ok
+test operations::demo::recovery_tests::manifests_reject_unknown_execution_and_cyclic_services ... ok
+test operations::demo::recovery_tests::private_storage_rejects_symlinks_and_shared_directories ... ok
+test operations::demo::recovery_tests::snapshot_binding_rejects_commit_and_manifest_mismatch ... ok
+test operations::demo::snapshot_protocol_tests::authenticated_model_metadata_and_replaced_shared_objects_repair_stale_hardlinks ... ok
+test operations::demo::snapshot_protocol_tests::dormant_protocol_ports_remain_leased_until_the_owning_session_stops ... ok
+test operations::demo::snapshot_protocol_tests::github_snapshot_cache_real_source_update_and_failed_upgrade_are_atomic ... ok
+test operations::demo::snapshot_protocol_tests::gzip_bombs_corruption_and_native_shell_substitution_preserve_previous_bytes ... ok
+test operations::demo::tests::signature_authenticates_exact_commit_and_inventory ... ok
+test operations::demo::tests::source_refs_are_immutable_and_safe ... ok
+test operations::demo::tests::traversal_and_symlink_artifacts_are_rejected ... ok
+test operations::demo::tests::unknown_resume_does_not_create_a_broken_case_record ... ok
+test operations::demo::tests::webchat_invite_requires_one_matching_private_participant ... ok
+test operations::demo_factory::tests::factory_rejects_path_aliases_and_escape ... ok
+test operations::demo_factory::tests::fresh_sessions_generate_distinct_secrets_and_resume_never_resets_state ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.39s

@@ -1,4 +1,5 @@
 //! Authenticated loopback transport for a packaged SDK profile.
+mod launch;
 mod parent;
 mod schedules;
 use super::*;
@@ -111,6 +112,7 @@ fn bind_scopes(list: &mut Value, token_scope: &str, listener: &str) -> Result<()
     Ok(())
 }
 struct Session {
+    renewal: Option<[u8; 32]>,
     actor: String,
     expires: std::time::Instant,
     revoked: AtomicBool,
@@ -380,6 +382,48 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
     serde_json::from_str(result["output_json"].as_str()?).ok()
 }
 
+// The deployment opts a route into one execution per actor and immutable
+// assignment. Aliases share the same route. Host authorization, canonical
+// input comparison and current release checks apply to both paths.
+fn validate_assignments(profile: &Value) -> Result<()> {
+    let Some(bindings) = profile.get("assignment_keys") else {
+        return Ok(());
+    };
+    let map = bindings.as_object().ok_or("invalid assignment bindings")?;
+    let public = profile["public"]
+        .as_object()
+        .ok_or("missing public routes")?;
+    if map.is_empty() || map.len() > 128 || profile.get("workspace_deployment").is_none() {
+        return Err("invalid assignment bindings".into());
+    }
+    for (route, field) in map {
+        id(route)?;
+        id(field.as_str().ok_or("invalid assignment key")?)?;
+        if !public
+            .values()
+            .any(|binding| binding[0].as_str() == Some(route))
+        {
+            return Err("unknown assignment route".into());
+        }
+    }
+    Ok(())
+}
+
+fn assignment_key(profile: &Value, route: &str, data: &Value) -> Result<Option<String>> {
+    let Some(field) = profile["assignment_keys"].get(route) else {
+        return Ok(None);
+    };
+    let field = field.as_str().ok_or("invalid assignment field")?;
+    let value = data[field]
+        .as_str()
+        .filter(|s| !s.trim().is_empty() && s.len() <= 256 && !s.chars().any(char::is_control))
+        .ok_or("invalid assignment reference")?;
+    Ok(Some(format!(
+        "assignment-{}",
+        hex::encode(Sha256::digest(value.as_bytes()))
+    )))
+}
+
 // The packaged adapter and workspace share exclusive state and SQL mounts.
 // Keep one owner and reject conflicting policies before signing any route.
 fn streaming_workspace(profile: &Value) -> Result<Value> {
@@ -421,6 +465,7 @@ struct Server {
     token: String,
     workspace_identities: Value,
     registry_base: Option<PathBuf>,
+    launches: launch::Launches,
     credentials: Credentials,
     sessions: std::cell::RefCell<std::collections::HashMap<[u8; 32], Arc<Session>>>,
     authority: String,
@@ -438,6 +483,7 @@ impl Server {
     ) -> Result<Self> {
         let source = source.canonicalize()?;
         let profile = read(source.join("profile.json"))?;
+        validate_assignments(&profile)?;
         let artifact_root = if let Some(config) = profile.get("artifact_read") {
             let folder = relative(&source, string(config, "directory")?)?.canonicalize()?;
             if folder == source || !folder.starts_with(&source) || !folder.is_dir() {
@@ -631,6 +677,7 @@ impl Server {
             web: web.unwrap_or(&source).canonicalize()?,
             artifact_root,
             artifact_upload,
+            launches: Default::default(),
             credentials: credentials(principal_digests, &workspace, string(&profile, "actor")?)?,
             profile,
             guest,
@@ -1058,6 +1105,7 @@ impl Server {
             ) && self.profile.get("workforce_review").is_some())
             || path
                 .strip_prefix("/invoke/")
+                .or_else(|| path.strip_prefix("/assignment/"))
                 .or_else(|| path.strip_prefix("/record-page/"))
                 .is_some_and(|alias| self.profile["public"].get(alias).is_some());
         if req.method() != "POST"
@@ -1098,7 +1146,14 @@ impl Server {
         )
         .into();
         let default_actor = string(&self.profile, "actor")?;
-        let actor = if expected.as_slice() == received {
+        let launch = if path == "/local-access-token" {
+            self.launches.actor(&received)
+        } else {
+            None
+        };
+        let actor = if let Some(actor) = launch.as_ref() {
+            actor.clone()
+        } else if expected.as_slice() == received {
             default_actor.to_owned()
         } else if path == "/local-access-token"
             && let Some(actor) = self.credentials.get(&received)
@@ -1187,6 +1242,9 @@ impl Server {
             if path == "/logout" {
                 if let Some(session) = self.sessions.borrow_mut().remove(&received) {
                     session.revoked.store(true, Ordering::Release);
+                    if let Some(hash) = session.renewal {
+                        self.launches.revoke(&hash);
+                    }
                 }
                 return Ok(reply(200, json!({})));
             }
@@ -1202,18 +1260,31 @@ impl Server {
             if sessions.len() >= 64 {
                 return Ok(reply(429, json!({})));
             }
+            let renewal = if launch.is_some() {
+                let Some(key) = self.launches.exchange(&received, &actor)? else {
+                    return Ok(reply(401, json!({})));
+                };
+                Some(key)
+            } else {
+                None
+            };
             let mut bytes = [0; 32];
             getrandom::fill(&mut bytes)?;
             let token = hex::encode(bytes);
             sessions.insert(
                 Sha256::digest(format!("Bearer {token}")).into(),
                 Arc::new(Session {
+                    renewal: renewal.as_deref().map(launch::digest),
                     actor,
                     expires: now + Duration::from_secs(20),
                     revoked: AtomicBool::new(false),
                 }),
             );
-            return Ok(reply(200, json!({"access_token":token,"expires_in":20})));
+            let mut response = json!({"access_token":token,"expires_in":20});
+            if let Some(key) = renewal {
+                response["renewal"] = json!(key);
+            }
+            return Ok(reply(200, response));
         }
         if wants_journal {
             let Ok(query) = serde_json::from_value(data) else {
@@ -1446,22 +1517,40 @@ impl Server {
                     after,
                 },
             )
-        } else if let Some(alias) = path.strip_prefix("/invoke/") {
-            let route = &self.profile["public"][alias];
-            if !self.permits_public(actor, route) {
+        } else if let Some(alias) = path
+            .strip_prefix("/invoke/")
+            .or_else(|| path.strip_prefix("/assignment/"))
+        {
+            let binding = &self.profile["public"][alias];
+            if !self.permits_public(actor, binding) {
                 return Ok(reply(403, json!({})));
             }
-            required_scope = route[2].as_str();
-            (
-                "workspace",
-                &self.workspace_host,
+            required_scope = binding[2].as_str();
+            let route = binding[0].as_str().ok_or("missing route")?.to_owned();
+            let contract = binding[1].as_str().ok_or("missing contract")?.to_owned();
+            let Ok(assignment) = assignment_key(&self.profile, &route, &data) else {
+                return Ok(reply(400, json!({})));
+            };
+            let input = json_file_bytes(&data)?;
+            let operation = if path.starts_with("/assignment/") {
+                if assignment.is_none() {
+                    return Ok(reply(403, json!({})));
+                }
+                HostOperation::Lookup {
+                    route,
+                    contract,
+                    input,
+                    idempotency_key: assignment,
+                }
+            } else {
                 HostOperation::Run {
-                    route: route[0].as_str().ok_or("missing route")?.into(),
-                    contract: route[1].as_str().ok_or("missing contract")?.into(),
-                    input: json_file_bytes(&data)?,
-                    idempotency_key,
-                },
-            )
+                    route,
+                    contract,
+                    input,
+                    idempotency_key: assignment.or(idempotency_key),
+                }
+            };
+            ("workspace", &self.workspace_host, operation)
         } else {
             let identifier = if matches!(
                 path.as_str(),
@@ -1768,14 +1857,21 @@ async fn shutdown_waits_for_detached_handlers_after_disconnect() {
     assert!(futures_util::poll!(&mut drain).is_ready());
 }
 
-pub(crate) async fn serve(
+pub(super) enum Startup {
+    Standalone,
+    Parent,
+    LocalDemo { show: bool, no_open: bool },
+    InstalledDemo { credentials: PathBuf, tabs: PathBuf },
+}
+
+pub(super) async fn serve(
     source: &Path,
     port: u16,
     token_file: &Path,
     web: Option<&Path>,
     state: Option<&Path>,
     principal_digests: Option<&Path>,
-    parent_stdio: bool,
+    startup: Startup,
 ) -> Result<()> {
     let l = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let authority = l.local_addr()?.to_string();
@@ -1821,10 +1917,48 @@ pub(crate) async fn serve(
                 .map_err(|_| "scheduler workspace startup timed out")?
                 .map_err(|_| "scheduler workspace initialization failed")?;
             }
-            if parent_stdio {
+            if matches!(startup, Startup::Parent) {
                 parent::start(server.clone())?;
             }
             println!("http://{authority}");
+            let participants = |root: &Path, local: bool| {
+                super::demo::participants(
+                    &server.profile,
+                    &server.workspace_identities,
+                    root,
+                    local,
+                    server
+                        .credentials
+                        .iter()
+                        .map(|(digest, name)| (name.clone(), hex::encode(digest))),
+                )
+            };
+            match startup {
+                Startup::LocalDemo { show, no_open } => {
+                    let people = if show {
+                        participants(source, true)
+                    } else {
+                        vec![]
+                    };
+                    let links = if no_open {
+                        Default::default()
+                    } else {
+                        server.launches.create(&people)?
+                    };
+                    let url = format!("http://{authority}");
+                    tokio::task::spawn_local(async move {
+                        super::demo::open_participants(&url, &people, &links, no_open).await;
+                    });
+                }
+                Startup::InstalledDemo { credentials, tabs }
+                    if super::demo::validate_private_dir(&tabs).is_ok() =>
+                {
+                    let people = participants(&credentials, false);
+                    let links = server.launches.create(&people)?;
+                    super::demo::atomic(&tabs.join("links.json"), &serde_json::to_vec(&links)?)?;
+                }
+                _ => {}
+            }
             // Build the resident workspace independently of any one HTTP
             // request. A slow cold load must survive client timeouts, without
             // starting a business operation or extending its deadline.
@@ -2031,5 +2165,38 @@ mod inspection_tests {
         ] {
             assert!(redacted_effect_page(&page).is_none());
         }
+    }
+}
+
+#[cfg(test)]
+mod assignment_tests {
+    use super::*;
+    #[test]
+    fn assignments_are_opt_in_and_bound_to_an_immutable_reference() {
+        let mut profile = json!({"workspace_deployment":"workspace.json","public":{"app.read":["read","app.read@1"]}});
+        let data = json!({"record":"007","revision":1});
+        assert!(assignment_key(&profile, "read", &data).unwrap().is_none());
+        profile["assignment_keys"] = json!({"read":"record"});
+        validate_assignments(&profile).unwrap();
+        let key = assignment_key(&profile, "read", &data).unwrap().unwrap();
+        assert_eq!(
+            Some(key.clone()),
+            assignment_key(&profile, "read", &json!({"record":"007","revision":2})).unwrap()
+        );
+        assert_ne!(
+            Some(key),
+            assignment_key(&profile, "read", &json!({"record":"008"})).unwrap()
+        );
+        for bad in [
+            json!(null),
+            json!(""),
+            json!(true),
+            json!(1),
+            json!("x".repeat(257)),
+        ] {
+            assert!(assignment_key(&profile, "read", &json!({"record":bad})).is_err());
+        }
+        profile["assignment_keys"] = json!({"missing":"field"});
+        assert!(validate_assignments(&profile).is_err());
     }
 }

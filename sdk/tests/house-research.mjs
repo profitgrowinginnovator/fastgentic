@@ -28,11 +28,7 @@ try {
     });
     try {
       await page.goto(url);
-      await page.getByLabel("Invitation file", { exact: true }).setInputFiles({
-        name: "invitation",
-        mimeType: "text/plain",
-        buffer: Buffer.from(tokens[role]),
-      });
+      await page.getByLabel("Invite code", { exact: true }).fill(tokens[role]);
       await button("Open workspace").click();
       await page.getByText("Case overview", { exact: true }).waitFor();
       await page.waitForLoadState("networkidle");

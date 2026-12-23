@@ -1,0 +1,191 @@
+{
+  "name": "Practice workspace",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "invoice",
+        "capability": "match",
+        "inputOutput": "match",
+        "label": "Northbank Print",
+        "rowId": "match",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Matched · due 29 Dec",
+          "tone": "success"
+        },
+        "stages": {
+          "next_match_0_yes": {
+            "title": "Payment scheduling",
+            "detail": "Receipt confirmed. Check the 29 December batch for £3,456 to the supplier account ending 3186."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "invoice",
+        "capability": "variance",
+        "inputOutput": "variance",
+        "label": "Ashdown Logistics",
+        "rowId": "variance",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Above tolerance",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_variance_0_yes": {
+            "title": "Credit note review",
+            "detail": "Credit note CN-7716 is for £456 including VAT. The revised total is £9,120. Check the reference against INV 7716."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "invoice",
+        "capability": "duplicate",
+        "inputOutput": "duplicate",
+        "label": "Kestrel Office",
+        "rowId": "duplicate",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Possible duplicate",
+          "tone": "danger"
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "invoice",
+        "capability": "bank",
+        "inputOutput": "bank",
+        "label": "Fenland Electrical",
+        "rowId": "bank",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Bank details changed",
+          "tone": "danger"
+        },
+        "stages": {
+          "next_bank_0_yes": {
+            "title": "Callback review",
+            "detail": "The supplier’s listed contact confirmed the account ending 2401 was not authorised. The original account remains on file."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "onboarding",
+        "capability": "consent",
+        "inputOutput": "consent",
+        "label": "Noor Hamid",
+        "rowId": "consent",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Consent needed",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_consent_0_yes": {
+            "title": "Identity check",
+            "detail": "Consent recorded. The name and date of birth on Noor’s sample passport match the application. The document expires in 2032."
+          },
+          "next_consent_1_yes": {
+            "title": "Address check",
+            "detail": "Identity confirmed. The November statement shows the same Leeds address as the application. Check the address before handover."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "onboarding",
+        "capability": "address",
+        "inputOutput": "address",
+        "label": "Maya Bennett",
+        "rowId": "address",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Proof expired",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_address_0_yes": {
+            "title": "Address check",
+            "detail": "The new statement is dated 14 December. It shows the York address on Maya’s application."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "onboarding",
+        "capability": "ownership",
+        "inputOutput": "ownership",
+        "label": "Wren Marine Ltd",
+        "rowId": "ownership",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Ownership unclear",
+          "tone": "danger"
+        },
+        "stages": {
+          "next_ownership_0_yes": {
+            "title": "Ownership review",
+            "detail": "The updated register lists a 70% holding and a second 30% holding. Confirm that both owners are declared before screening."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "onboarding",
+        "capability": "finish",
+        "inputOutput": "finish",
+        "label": "Elliot Shaw",
+        "rowId": "finish",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Ready for review",
+          "tone": "success"
+        },
+        "stages": {
+          "next_finish_0_yes": {
+            "title": "Account setup",
+            "detail": "Evidence accepted. Check the handover for Elliot Shaw before sending the practice case to account services."
+          }
+        },
+        "restoreAssignment": true
+      }
+    ],
+    "recordPageSize": 2,
+    "composer": false
+  }
+}

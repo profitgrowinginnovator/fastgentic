@@ -120,6 +120,10 @@ pub enum Request {
     Get {
         id: String,
     },
+    /// Optional read. Missing records and failed storage operations are distinct.
+    Find {
+        id: String,
+    },
     Claim {
         id: String,
         revision: u64,
@@ -261,6 +265,7 @@ pub struct ConversationTurn {
 pub enum Response {
     Health(#[serde(deserialize_with = "crate::health::decode")] crate::health::StoreHealth),
     Execution(Box<Execution>),
+    Missing { id: String, tenant: String },
     Effect(Effect),
     PendingEffects(Vec<PendingEffect>),
     Ids(Vec<String>),
@@ -274,6 +279,13 @@ impl Response {
     /// Validate the operation and record identity before native lifecycle code consumes a reply.
     pub fn answers(&self, request: &Request, tenant: &str) -> bool {
         match (request, self) {
+            (
+                Request::Find { id },
+                Self::Missing {
+                    id: absent,
+                    tenant: scope,
+                },
+            ) => id == absent && tenant == scope,
             (Request::Health, Self::Health(_))
             | (Request::WakeTimers { .. } | Request::Ready { .. }, Self::Ids(_))
             | (Request::EffectIntent { .. }, Self::Effect(_))
@@ -333,6 +345,7 @@ impl Response {
                     | Request::CancelOwned { id, .. }
                     | Request::Reconcile { id, .. }
                     | Request::Cancel { id }
+                    | Request::Find { id }
                     | Request::Get { id } => id,
                     Request::Deliver { event } => &event.execution,
                     _ => return false,
@@ -343,5 +356,29 @@ impl Response {
             }
             _ => false,
         }
+    }
+}
+
+#[cfg(test)]
+mod optional_reads {
+    use super::*;
+    #[test]
+    fn missing_requires_optional_read_for_same_tenant_and_reference() {
+        let r = Response::Missing {
+            id: "record".into(),
+            tenant: "one".into(),
+        };
+        let find = Request::Find {
+            id: "record".into(),
+        };
+        assert!(r.answers(&find, "one"));
+        assert!(!r.answers(&find, "two"));
+        assert!(!r.answers(&Request::Find { id: "other".into() }, "one"));
+        assert!(!r.answers(
+            &Request::Get {
+                id: "record".into()
+            },
+            "one"
+        ));
     }
 }

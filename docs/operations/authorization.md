@@ -63,6 +63,21 @@ or `agent` matching the verified kind. A delegated agent names a human in
    Roll back by signing the last known good rules at a higher revision after
    reconciling revocations. Obtain new approvals. Retain the execution database.
 
+## Pin a policy across restarts
+
+This candidate feature applies to native ingress. The operator owns a durable directory outside the application image. Use a separate directory per deployment and grant replicas read-only access. The writer needs exclusive control and a filesystem supporting advisory locks and atomic rename. Treat the directory, the orchestrator settings and the startup environment as trusted operator inputs.
+
+Verify the signing public key independently before selecting the first profile. From a trusted operator host with the matching policy tool, run the following commands using the real absolute directory.
+
+```sh
+install -d -m 0700 /var/lib/fastgentic/policy
+fastgentic-policy install-floor authorization.json /var/lib/fastgentic/policy 0
+```
+
+Configure `FASTGENTIC_POLICY_FLOOR` on the ingress service to point at that directory or its external read-only mount. Startup checks the exact signing key, signed document digest and revision against the stored selection. Missing, corrupted, older, changed and unapproved newer profiles prevent startup. Setting the variable also requires an inventoried authorization profile. Existing deployments without this variable retain package-only checking.
+
+For an upgrade from revision 1, first verify the replacement and drain the existing replicas. Run `fastgentic-policy install-floor next-authorization.json /var/lib/fastgentic/policy 1` and start the new image with its matching signed profile. The last argument is the expected current revision. Confirm the printed revision and check health before restoring traffic. A stale writer fails. If interrupted, inspect `current.json` before retrying. A leftover `install.partial` is ignored. Restore the last rules by signing them at a higher revision. Preserve the floor when restoring application backups. Never reset it to recover an old image. Changes take effect at startup and do not revoke already-running replicas.
+
 ## Choose resources
 
 | Operation | Target and binding |

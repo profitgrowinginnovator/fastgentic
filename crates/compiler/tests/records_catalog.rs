@@ -51,17 +51,26 @@ fn kernel7() -> Kernel {
     .unwrap()
 }
 async fn provider(k: &Kernel, pg: bool, path: PathBuf, plans: &[&Value]) -> Vec<String> {
+    let bytes = fs::read(if pg {
+        root().join("target/pr-10/postgres/fastgentic-postgres-provider.wasm")
+    } else {
+        root().join("target/build7/wasm32-wasip3/release/sqlite-provider.wasm")
+    })
+    .unwrap();
+    register_provider(k, pg, path, plans, bytes).await
+}
+async fn register_provider(
+    k: &Kernel,
+    pg: bool,
+    path: PathBuf,
+    plans: &[&Value],
+    bytes: Vec<u8>,
+) -> Vec<String> {
     let name = if pg {
         "fastgentic-postgres-provider"
     } else {
         "sqlite-provider"
     };
-    let bytes = fs::read(if pg {
-        root().join("target/pr-10/postgres/fastgentic-postgres-provider.wasm")
-    } else {
-        root().join(format!("target/build7/wasm32-wasip3/release/{name}.wasm"))
-    })
-    .unwrap();
     let mut scopes: Vec<_> = plans.iter().map(|p| grant(p)).collect();
     scopes.push("fs:sql".into());
     let transport = if pg {
@@ -330,10 +339,34 @@ async fn exercise(pg: bool) {
 #[tokio::test]
 #[ignore = "requires WASI P3 registry, compiler tools and providers"]
 async fn waiting_invoice() {
+    invoice_upgrade(false).await;
+}
+#[tokio::test]
+#[ignore = "requires installed registry, compiler tools and audited P3 guests"]
+async fn installed_waiting_invoice() {
+    invoice_upgrade(true).await;
+}
+async fn invoice_upgrade(installed: bool) {
+    let build = if installed {
+        "target/pc15-guests"
+    } else {
+        "target/build7"
+    };
+    let (pins, prefix) = if installed {
+        (
+            include_str!("../../../docs/evidence/pc14/portable-inputs.sha256"),
+            "./registry/",
+        )
+    } else {
+        (include_str!("../../events/tests/registry.sha256"), "")
+    };
     use fastgentic_compiler::{Tools, compile};
     use fastgentic_contracts::execution::Status;
     use fastgentic_kernel::ExecutionStoreBinding;
-    let base = root().join(format!("target/invoice-plan-{}", std::process::id()));
+    let base = root().join(format!(
+        "target/invoice-plan-{installed}-{}",
+        std::process::id()
+    ));
     let registry = base.join("registry");
     fs::create_dir_all(&registry).unwrap();
     let seed = PathBuf::from(env::var_os("REGISTRY").unwrap());
@@ -345,9 +378,8 @@ async fn waiting_invoice() {
     ] {
         let bytes = fs::read(seed.join(file)).unwrap();
         assert!(
-            include_str!("../../events/tests/registry.sha256")
-                .lines()
-                .any(|l| l == format!("{}  {file}", digest(&bytes)))
+            pins.lines()
+                .any(|l| l == format!("{}  {prefix}{file}", digest(&bytes)))
         );
         fs::write(registry.join(file), bytes).unwrap();
     }
@@ -373,11 +405,7 @@ async fn waiting_invoice() {
             assert!(
                 std::process::Command::new(Tools::qualified().wasm_tools)
                     .arg("strip")
-                    .arg(
-                        root()
-                            .join("target/build7/wasm32-wasip3/release")
-                            .join(name)
-                    )
+                    .arg(root().join(build).join("wasm32-wasip3/release").join(name))
                     .arg("-o")
                     .arg(&file)
                     .status()
@@ -410,13 +438,25 @@ async fn waiting_invoice() {
         &upgrade,
         json!({"op":"get","entity":"invoice","projection":{"amount":"total","memo":"memo","locked":"finalized"}}),
     );
-    let scopes = provider(
-        &k,
-        false,
-        base.join("sql"),
-        &[&save, &supplier, &get, &migrate, &upgrade],
-    )
-    .await;
+    let (path, expected) = if installed {
+        (
+            "target/pc15-guests/wasm32-wasip3/release/sqlite-provider.wasm",
+            "36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb",
+        )
+    } else {
+        (
+            "target/wasm32-wasip3/debug/sqlite-provider.wasm",
+            "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e",
+        )
+    };
+    let store = fs::read(root().join(path)).unwrap();
+    assert_eq!(digest(&store), expected);
+    let plans = &[&save, &supplier, &get, &migrate, &upgrade];
+    let scopes = if installed {
+        register_provider(&k, false, base.join("sql"), plans, store.clone()).await
+    } else {
+        provider(&k, false, base.join("sql"), plans).await
+    };
     let db = Db { k, scopes };
     db.ok(&migrate, json!({})).await;
     db.ok(
@@ -432,11 +472,6 @@ async fn waiting_invoice() {
         contract: "fastgentic.execution-store@1".into(),
         principal: actor("execution-store", &grants),
     };
-    let store = fs::read(root().join("target/wasm32-wasip3/debug/sqlite-provider.wasm")).unwrap();
-    assert_eq!(
-        digest(&store),
-        "beef7c5110c2a1c653b1f7558a047b7388a7981aba2dcb98141db81af001b80e"
-    );
     register_contract(
         &db.k,
         "execution-store",

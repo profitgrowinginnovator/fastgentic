@@ -1,0 +1,576 @@
+[
+  {
+    "name": "desk-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "desk-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "paging-Accounts",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "paging-Customer",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "match-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "match-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "match-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-inline-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "duplicate-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "duplicate-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-actions",
+    "width": 0,
+    "same": false,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-check",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-1440-light",
+    "width": 0,
+    "same": false,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-inline-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-actions",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-follow",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-receipt",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "match-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "variance-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "duplicate-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "bank-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "consent-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "address-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1440-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1440-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1024-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-1024-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-390-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-390-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-320-light",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail-320-dark",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "ownership-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  },
+  {
+    "name": "finish-detail",
+    "width": 0,
+    "same": true,
+    "check": true,
+    "issues": []
+  }
+]

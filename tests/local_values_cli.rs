@@ -72,6 +72,28 @@ fn separate_cli_processes_keep_secrets_out_of_output_and_enforce_atomic_versions
         Some("never replace an existing secret"),
     );
     assert!(!duplicate.status.success());
+    let scope = Scope {
+        project: "project".into(),
+        environment: "local".into(),
+        application: "demo".into(),
+        tenant: "firm-a".into(),
+    };
+    let grant = RuntimeGrant {
+        actor: "worker".into(),
+        scope: scope.clone(),
+        handles: ["model-key".into()].into(),
+    };
+    let store =
+        fastgentic_local_values::LocalSecrets::open_development(project.path(), scope).unwrap();
+    // Keep the same reader open across competing updates, removal and restoration.
+    assert!(
+        store
+            .resolve(&grant, "worker", "model-key")
+            .unwrap()
+            .into_inner()
+            == secret.strip_suffix('\n').unwrap(),
+        "the reader must see the original value before rotation"
+    );
     let first = command(
         project.path(),
         &["update", "model-key", "--expected-version", "1", "--stdin"],
@@ -89,19 +111,6 @@ fn separate_cli_processes_keep_secrets_out_of_output_and_enforce_atomic_versions
         second.status.success(),
         "exactly one same-version update must win"
     );
-    let scope = Scope {
-        project: "project".into(),
-        environment: "local".into(),
-        application: "demo".into(),
-        tenant: "firm-a".into(),
-    };
-    let grant = RuntimeGrant {
-        actor: "worker".into(),
-        scope: scope.clone(),
-        handles: ["model-key".into()].into(),
-    };
-    let store =
-        fastgentic_local_values::LocalSecrets::open_development(project.path(), scope).unwrap();
     let actual = store
         .resolve(&grant, "worker", "model-key")
         .unwrap()

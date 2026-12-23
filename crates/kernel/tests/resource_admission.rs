@@ -139,3 +139,118 @@ async fn configured_fifty_store_limit_enforces_backpressure_then_recovers() {
         );
     }
 }
+
+/// Measure warm identity calls while two signed guests hold real P3 timer waits.
+/// This exercises store isolation, not the durable workflow scheduler.
+#[tokio::test]
+#[ignore = "requires the signed P3 fixture and a quiet minute"]
+async fn mixed_tenants_during_signed_waits() {
+    use fastgentic_kernel::resources::ResourcePolicy;
+    use std::time::Instant;
+    let kernel = Kernel::with_policy(
+        roots(),
+        Limits {
+            timeout: Duration::from_secs(30),
+            ..Default::default()
+        },
+        ResourcePolicy::local(8 << 20, 4),
+    )
+    .unwrap();
+    let bytes = fixture();
+    for (route, tenant) in [("echo", "acme"), ("foreign", "other")] {
+        kernel
+            .register(route.into(), bytes.clone(), release(&bytes, tenant))
+            .await
+            .unwrap();
+    }
+    let initial = kernel.preparation_stats().await;
+    let run = async |tenant: &str, route: &str, id: String, probe: &str, token| {
+        let mut actor = principal(tenant);
+        actor.actor = id.clone();
+        kernel
+            .invoke(
+                actor,
+                route.into(),
+                "example.echo@1".into(),
+                id,
+                serde_json::to_vec(&serde_json::json!({"test": probe})).unwrap(),
+                token,
+            )
+            .await
+    };
+    let trials = std::env::var("FASTGENTIC_WAIT_TRIALS")
+        .map(|n| n.parse::<usize>().expect("integer wait trial count"))
+        .unwrap_or(5);
+    assert!((5..=360).contains(&trials));
+    for trial in 0..trials {
+        let start = Instant::now();
+        let stop = CancellationToken::new();
+        let timer = run(
+            "acme",
+            "echo",
+            format!("timer-{trial}"),
+            "wait",
+            Default::default(),
+        );
+        let cancelled = run(
+            "other",
+            "foreign",
+            format!("cancel-{trial}"),
+            "wait",
+            stop.clone(),
+        );
+        tokio::pin!(timer, cancelled);
+        let load = async {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            for round in 0..6 {
+                let pair = Instant::now();
+                let left = format!("alice-{trial}-{round}");
+                let right = format!("bob-{trial}-{round}");
+                let (a, b) = tokio::join!(
+                    run("acme", "echo", left.clone(), "identity", Default::default()),
+                    run(
+                        "other",
+                        "foreign",
+                        right.clone(),
+                        "identity",
+                        Default::default()
+                    )
+                );
+                assert_eq!(
+                    completed(a),
+                    serde_json::json!({"tenant":"acme","actor":left})
+                );
+                assert_eq!(
+                    completed(b),
+                    serde_json::json!({"tenant":"other","actor":right})
+                );
+                println!(
+                    "trial={trial} round={round} pair_us={}",
+                    pair.elapsed().as_micros()
+                );
+                tokio::time::sleep(Duration::from_millis(600)).await;
+            }
+        };
+        tokio::select! {
+            v=&mut timer=>panic!("timer finished during load {v:?}"),
+            v=&mut cancelled=>panic!("cancel target finished during load {v:?}"),
+            _=load=>{}
+        }
+        let stopping = Instant::now();
+        stop.cancel();
+        failed(cancelled.await, ErrorCode::Cancelled);
+        let cancel_us = stopping.elapsed().as_micros();
+        assert_eq!(completed(timer.await), serde_json::Value::Null);
+        assert!(start.elapsed() >= Duration::from_secs(10));
+        let stats = kernel.preparation_stats().await;
+        assert_eq!(stats.plans, initial.plans);
+        assert_eq!(stats.source_bytes, initial.source_bytes);
+        assert_eq!(stats.compilations, initial.compilations);
+        println!(
+            "trial={trial} cancel_us={cancel_us} elapsed_us={} plans={} bytes={}",
+            start.elapsed().as_micros(),
+            stats.plans,
+            stats.source_bytes
+        );
+    }
+}

@@ -1,0 +1,83 @@
+{"event":"application-registry-activated","revision":1,"routes":1}
+{"revision":2,"elapsed_ms":2209}
+{"event":"application-registry-activated","revision":2,"routes":1}
+{"revision":3,"elapsed_ms":27}
+{"event":"application-registry-activated","revision":3,"routes":1}
+{"revision":4,"elapsed_ms":33}
+{"event":"application-registry-activated","revision":4,"routes":1}
+{"revision":5,"elapsed_ms":39}
+{"event":"application-registry-activated","revision":5,"routes":1}
+{"revision":6,"elapsed_ms":41}
+{"event":"application-registry-activated","revision":6,"routes":1}
+{"revision":7,"elapsed_ms":33}
+{"event":"application-registry-activated","revision":7,"routes":1}
+{"revision":8,"elapsed_ms":45}
+{"event":"application-registry-activated","revision":8,"routes":1}
+{"revision":9,"elapsed_ms":38}
+{"event":"application-registry-activated","revision":9,"routes":1}
+{"revision":10,"elapsed_ms":39}
+{"event":"application-registry-activated","revision":10,"routes":1}
+{"revision":11,"elapsed_ms":37}
+{"event":"application-registry-activated","revision":11,"routes":1}
+{"revision":12,"elapsed_ms":74}
+{"event":"application-registry-activated","revision":12,"routes":1}
+{"revision":13,"elapsed_ms":40}
+{"event":"application-registry-activated","revision":13,"routes":1}
+{"revision":14,"elapsed_ms":42}
+{"event":"application-registry-activated","revision":14,"routes":1}
+{"revision":15,"elapsed_ms":33}
+{"event":"application-registry-activated","revision":15,"routes":1}
+{"revision":16,"elapsed_ms":40}
+{"event":"application-registry-activated","revision":16,"routes":1}
+{"revision":17,"elapsed_ms":36}
+{"event":"application-registry-activated","revision":17,"routes":1}
+{"revision":18,"elapsed_ms":38}
+{"event":"application-registry-activated","revision":18,"routes":1}
+{"revision":19,"elapsed_ms":59}
+{"event":"application-registry-activated","revision":19,"routes":1}
+{"revision":20,"elapsed_ms":102}
+{"event":"application-registry-activated","revision":20,"routes":1}
+{"revision":21,"elapsed_ms":66}
+{"event":"application-registry-activated","revision":21,"routes":1}
+{"revision":22,"elapsed_ms":82}
+{"event":"application-registry-activated","revision":22,"routes":1}
+{"revision":23,"elapsed_ms":54}
+{"event":"application-registry-activated","revision":23,"routes":1}
+{"revision":24,"elapsed_ms":56}
+{"event":"application-registry-activated","revision":24,"routes":1}
+{"revision":25,"elapsed_ms":48}
+{"event":"application-registry-activated","revision":25,"routes":1}
+{"revision":26,"elapsed_ms":53}
+{"event":"application-registry-activated","revision":26,"routes":1}
+{"revision":27,"elapsed_ms":36}
+{"event":"application-registry-activated","revision":27,"routes":1}
+{"revision":28,"elapsed_ms":43}
+{"event":"application-registry-activated","revision":28,"routes":1}
+{"revision":29,"elapsed_ms":36}
+{"event":"application-registry-activated","revision":29,"routes":1}
+{"revision":30,"elapsed_ms":36}
+{"event":"application-registry-activated","revision":30,"routes":1}
+{"revision":31,"elapsed_ms":24}
+{"event":"application-registry-activated","revision":31,"routes":1}
+{"revision":32,"elapsed_ms":42}
+{"event":"application-registry-activated","revision":32,"routes":1}
+watch: source unavailable, keeping current release
+{"event":"application-registry-activated","revision":33,"routes":1}
+      268.38 real       205.15 user        20.20 sys
+           310673408  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2828575  page reclaims
+                6343  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                5787  messages sent
+                5782  messages received
+                  45  signals received
+                4116  voluntary context switches
+              757566  involuntary context switches
+         11251538983  instructions retired
+         11423703079  cycles elapsed
+             2752800  peak memory footprint

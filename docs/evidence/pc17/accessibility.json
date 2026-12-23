@@ -1,0 +1,19 @@
+{
+  "buyer": [],
+  "buyer-phone": [],
+  "buyer-phone-dark": [],
+  "buyer-dark": [],
+  "seller": [],
+  "seller-phone": [],
+  "agent": [],
+  "signature": [],
+  "signature-phone": [],
+  "countersign": [],
+  "countersign-dark": [],
+  "document": [],
+  "pmd-author-comparison": [],
+  "pmd-author-confirmation": [],
+  "pmd-peer-comparison": [],
+  "pmd-comparison-mobile-dark": [],
+  "pmd-peer-confirmation": []
+}

@@ -1,0 +1,29 @@
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/kernel)
+    Checking fastgentic-policy v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/policy)
+    Checking fastgentic-compiler v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/compiler)
+    Checking fastgentic-host v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/host)
+    Checking fastgentic-events v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/events)
+    Checking fastgentic v0.5.1 (/private/tmp/fastgentic-pc15-webchat)
+    Finished `dev` profile [unoptimized] target(s) in 18.01s
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/kernel)
+   Compiling fastgentic-host v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/host)
+   Compiling fastgentic-policy v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/policy)
+   Compiling fastgentic-events v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/events)
+   Compiling fastgentic v0.5.1 (/private/tmp/fastgentic-pc15-webchat)
+    Finished `test` profile [unoptimized] target(s) in 31.28s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-6e37d84d5ef2cf18)
+running 1 test
+test operations::sdk_server::assignment_tests::assignments_are_opt_in_and_bound_to_an_immutable_reference ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.00s
+    Finished `test` profile [unoptimized] target(s) in 3.17s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-6e37d84d5ef2cf18)
+running 8 tests
+test operations::local::watch::benchmark::signed_watch_admission ... ignored, requires create_offline_cli_fixture_and_export_definition and quiet timing host
+test operations::local::watch::reuse::tests::history_is_bounded_and_custom_builds_are_excluded ... ok
+test operations::local::watch::reuse::tests::only_an_exact_single_file_can_be_reused ... ok
+test operations::local::watch::tests::approval_history_rejects_mismatched_revisions_and_replaced_objects ... ok
+test operations::local::watch::tests::rejected_and_cancelled_candidates_release_only_their_own_objects ... ok
+test operations::local::watch::tests::retained_no_op_keeps_the_revision_only_when_all_routes_match ... ok
+test operations::local::watch::tests::rollback_retains_new_objects_and_moves_every_route ... ok
+test operations::local::watch::tests::tracks_included_sources_without_leaving_the_project ... ok
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 41 filtered out; finished in 0.66s

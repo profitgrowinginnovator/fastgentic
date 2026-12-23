@@ -7,6 +7,8 @@ For a prepared website, follow the [demo setup](getting-started.md).
 
 The five prepared websites are qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
 
+For the latest source experience, [try the webchat walkthrough](webchat.md). It shows the shared action section, scoped uploads, signatures and the invoice and onboarding desk.
+
 ## Author a consumer
 
 Start with [manifest.template.json](manifest.template.json), the [schema](manifest.schema.json) and [README template](README.template.md). Add ordinary authenticated artifacts, a publisher recipe and a row in `scripts/demos/catalog.json`. The catalog drives building, browser qualification and signing; private sources live outside the cached public package tree. Network Desk uses the native SDK HTTP worker; House Buying and the read-only explorer use a standalone domain executable; travel uses an ordinary Rust executable. None requires a demo-specific CLI or kernel branch.
@@ -53,6 +55,8 @@ Each run creates a new private random session under `~/.fastgentic/demos/DEMO/se
 Repeat prepare rehashes cached artifacts/models and repairs corrupt model objects. A changed snapshot stages a separate installation and atomically changes that demo's active pointer only after verification. Failed/offline/rate-limited updates retain the previous pointer; simultaneous preparation reports an active lock and can be retried. The conservative disk check budgets cache, decoded staging, model bytes and 256 MiB overhead. Multiple sessions can require additional disk/RAM; no automatic garbage collection deletes retained versions or cases.
 
 Use `--no-open` to print the URL without launching a browser. Manual use requires no Playwright/Chromium. Native prepared autoplay is not implemented; the separately qualified source autoplay uses Node/Playwright and remains linked from each source README. A brief tour is not the complete approximately 50-minute conveyancing journey.
+
+For the shared local webchat, **Invite code** is printed after a single-participant workspace becomes ready in an interactive terminal. Paste the code into the field and select **Open workspace**. Only the participant code that matches the configured bearer digest is eligible. Multiple roles, redirected streams, `--json` and `--quiet` suppress automatic display. Keep terminal scrollback private. See the [local setup](../../sdk/embed/README.md#shared-workspace-sign-in) for working with a private SDK profile.
 
 For retained conveyancing sessions, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication. Operator/gateway bearer tokens are ephemeral and are reissued after restart; retrieve the current operator credential again while the session is running. Durable participant signing identities, role grants, case state and artifact pins are retained.
 

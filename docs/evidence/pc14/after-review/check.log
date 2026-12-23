@@ -1,0 +1,52 @@
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+    Finished `dev` profile [unoptimized] target(s) in 3.64s
+    Finished `test` profile [unoptimized] target(s) in 2.04s
+     Running tests/resource_admission.rs (target/debug/deps/resource_admission-a922066677553de1)
+
+running 4 tests
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+test mixed_tenants_during_signed_waits ... ignored, requires the signed P3 fixture and a quiet minute
+test trusted_resource_partitions_and_cancellation ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 167.62s
+
+     Running tests/signed_runtime.rs (target/debug/deps/signed_runtime-a780c329db5b2300)
+
+running 7 tests
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test isolated_validation_shares_only_compatible_verified_code ... ok
+test prepared_code_is_shared_but_identity_and_admission_are_not ... ok
+test revocation_during_preparation_preserves_the_active_route ... ok
+test signatures_and_tampering_fail_closed ... ok
+test signed_component_identity_and_boundaries ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 104.87s
+
+   Compiling fastgentic v0.5.1 (/private/tmp/fastgentic-pc14-6edae1b)
+    Finished `test` profile [unoptimized] target(s) in 18.22s
+     Running unittests src/main.rs (target/debug/deps/fastgentic-6e37d84d5ef2cf18)
+
+running 8 tests
+test operations::local::watch::benchmark::signed_watch_admission ... ignored, requires create_offline_cli_fixture_and_export_definition and quiet timing host
+test operations::local::watch::reuse::tests::history_is_bounded_and_custom_builds_are_excluded ... ok
+test operations::local::watch::reuse::tests::only_an_exact_single_file_can_be_reused ... ok
+test operations::local::watch::tests::approval_history_rejects_mismatched_revisions_and_replaced_objects ... ok
+test operations::local::watch::tests::rejected_and_cancelled_candidates_release_only_their_own_objects ... ok
+test operations::local::watch::tests::retained_no_op_keeps_the_revision_only_when_all_routes_match ... ok
+test operations::local::watch::tests::rollback_retains_new_objects_and_moves_every_route ... ok
+test operations::local::watch::tests::tracks_included_sources_without_leaving_the_project ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 39 filtered out; finished in 1.01s
+
+    Finished `test` profile [unoptimized] target(s) in 6.80s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_compiler-07f026c4ef9bcb4d)
+
+running 2 tests
+test json::tests::preserve_numbers_and_reject_ambiguity ... ok
+test sandbox::tests::validation_still_requires_the_typed_application_interface ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+    Finished `dev` profile [unoptimized] target(s) in 5.00s

@@ -81,7 +81,7 @@
         "application": "document_signing",
         "capability": "sign_revision",
         "inputOutput": "sign_task",
-        "label": "Review signature",
+        "label": "Review and sign",
         "summaryOutput": "summary",
         "source": {
           "application": "document_signing",
@@ -101,7 +101,7 @@
         "application": "document_signing",
         "capability": "countersign_revision",
         "inputOutput": "counter_task",
-        "label": "Review countersignature",
+        "label": "Review and countersign",
         "summaryOutput": "summary",
         "source": {
           "application": "document_signing",
@@ -117,7 +117,36 @@
           "receivedOutput": "imported"
         }
       }
-    ]
+    ],
+    "composer": false,
+    "afterSummary": {
+      "component": "ActionSection@1",
+      "title": "Your actions",
+      "empty": "You’re up to date. No action is needed from you right now.",
+      "refresh": "Refresh case",
+      "upload": {
+        "control": {
+          "component": "FileUpload@1",
+          "label": "Select a PMD document up to 256 KB",
+          "extensions": [
+            ".pmd"
+          ],
+          "maxBytes": 262144
+        },
+        "submit": "Upload document",
+        "requests": [
+          {
+            "id": "Contribution-statement",
+            "title": "Your contribution statement"
+          },
+          {
+            "id": "Fixtures-confirmation",
+            "title": "Your fixtures confirmation"
+          }
+        ]
+      },
+      "refreshOnReturn": true
+    }
   },
   "documents": {
     "application": "matter_portfolio",
@@ -130,6 +159,7 @@
       "keyInput": "document_id",
       "revisionInput": "revision",
       "textOutput": "body",
+      "taskPlacement": "case",
       "delivery": {
         "pageCountOutput": "page_count",
         "formatInput": "format",
@@ -140,13 +170,13 @@
           "application": "matter_portfolio",
           "capability": "review",
           "availableOutput": "review_due",
-          "label": "Open review task"
+          "label": "Review document"
         },
         {
           "application": "matter_portfolio",
           "capability": "approval",
           "availableOutput": "approval_due",
-          "label": "Open approval task"
+          "label": "Check approval"
         }
       ]
     },

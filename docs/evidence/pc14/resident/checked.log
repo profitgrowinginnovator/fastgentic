@@ -1,0 +1,46 @@
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+    Finished `dev` profile [unoptimized] target(s) in 14.72s
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+    Finished `test` profile [unoptimized] target(s) in 26.84s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_kernel-ce4477608ac9ff11)
+
+running 1 test
+test artifact::tests::resident_release_requires_verified_bytes_and_current_trust ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.01s
+
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+    Finished `test` profile [unoptimized] target(s) in 31.36s
+     Running tests/resource_admission.rs (target/debug/deps/resource_admission-a922066677553de1)
+
+running 4 tests
+test configured_fifty_store_limit_enforces_backpressure_then_recovers ... ok
+test failed_preflight_preserves_working_route_and_reservation ... ok
+test mixed_tenants_during_signed_waits ... ignored, requires the signed P3 fixture and a quiet minute
+test trusted_resource_partitions_and_cancellation ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 305.89s
+
+     Running tests/signed_runtime.rs (target/debug/deps/signed_runtime-a780c329db5b2300)
+
+running 7 tests
+test bounded_reentrancy_fuel_memory_timeout_and_cancel ... ok
+test create_offline_cli_fixture_and_export_definition ... ok
+test isolated_validation_shares_only_compatible_verified_code ... ok
+test prepared_code_is_shared_but_identity_and_admission_are_not ... ok
+test revocation_during_preparation_preserves_the_active_route ... ok
+test signatures_and_tampering_fail_closed ... ok
+test signed_component_identity_and_boundaries ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.67s
+
+Constitution and local links passed for 12 documents.
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.006s
+
+OK

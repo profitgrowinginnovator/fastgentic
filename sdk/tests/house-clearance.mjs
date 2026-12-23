@@ -1,3 +1,4 @@
+import { offeredAction } from "./house-actions.mjs";
 // Continue an isolated factory session after both real browser deliveries.
 // Only signed presentation actions can change the sale. Never retry a mutation.
 import assert from "node:assert/strict";
@@ -39,15 +40,9 @@ try {
     page.setDefaultTimeout(90000);
     try {
       await page.goto(url);
-      await page
-        .getByLabel("Invitation file", { exact: true })
-        .setInputFiles({
-          name: "invitation",
-          mimeType: "text/plain",
-          buffer: readFileSync(
-            join(root, "session/workspace/invitations", role),
-          ),
-        });
+      await page.getByLabel("Invite code", { exact: true }).fill(
+        readFileSync(join(root, "session/workspace/invitations", role), "utf8").trim(),
+      );
       await button("Open workspace").click();
       await page.getByText("Case overview", { exact: true }).waitFor();
       await page.waitForLoadState("networkidle");
@@ -56,7 +51,7 @@ try {
           .getByRole("complementary", { name: "Assigned matters" })
           .getByRole("button", { name: /18 Willow Avenue/ })
           .click();
-      const task = button("Review · " + label);
+      const task = await offeredAction(page, "Review · " + label);
       await task.click({ timeout: 30000 });
       await button(label).waitFor();
       if (mobile)

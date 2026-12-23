@@ -1,3 +1,4 @@
+import {ActionSection, type ActionSectionOptions} from "./action-section.js";
 import {FastgenticSchedules} from "./schedules.js";
 import { FastgenticWorkInbox } from "./work-inbox.js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,13 @@ export type FastgenticWebchatProps = Pick<ClientOptions, "endpoint" | "getAccess
   encodeTurn: (message: Message) => unknown;
   /** Observe the structured task without fetching messages or composing turns. */
   actionsOnly?: boolean;
+  /** Read-only workspace offers. Opening a task still requires an explicit choice. */
+  afterSummary?: ActionSectionOptions;
+  /** Bounded task offers from the active workspace read, never from a historical message. */
+  rowNavigation?: import("./table.js").RecordRowNavigation;
+  /** Only report the current, revision-matched execution and its issued actions. */
+  onTaskState?: (state: Execution, view: Presentation) => void;
+  taskStage?: { title: string; detail: string; revision: number };
   readMessage?: (input: unknown) => string | undefined;
   readReply?: (output: unknown) => string | undefined;
   /** Resolve authorized data slots for the current execution and revision. */
@@ -51,12 +59,12 @@ function textMessage(raw: string | null, decode?: FastgenticWebchatProps["readMe
 
 export function FastgenticWebchat(props: FastgenticWebchatProps) {
   return <WebchatSession key={JSON.stringify([props.endpoint, props.sessionKey, props.thread.id,
-    props.thread.alias, props.thread.applicationDigest, props.actionsOnly])} {...props} />;
+    props.thread.alias, props.thread.applicationDigest, props.actionsOnly, props.documentSubmission?.caseId, props.documentSubmission?.requestId])} {...props} />;
 }
 
 function WebchatSession({
   endpoint, getAccessToken, allowLocalHttp, fetch, thread, encodeTurn, readMessage, readReply, attachment, presentationSources, advanceAfterAction, advanceAfterTurn, documentSubmission,
-  schedules, workQueues, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
+  schedules, workQueues, rowNavigation, onTaskState, taskStage, afterSummary, actionsOnly = false, layout = "full", theme = "system", accent = "indigo",
 }: FastgenticWebchatProps) {
   const token = useRef(getAccessToken);
   token.current = getAccessToken;
@@ -73,10 +81,12 @@ function WebchatSession({
   const page = history?.after === after ? history.page : undefined;
   const [previous, setPrevious] = useState<(string | null)[]>([]);
   const [selected, setSelected] = useState(thread.id);
-  const submission = selected === thread.id ? documentSubmission : undefined;
+  const request = selected === thread.id ? documentSubmission : undefined;
+  const submission = afterSummary?.spec.upload ? undefined : request;
   const [draft, setDraft] = useState("");
   const [attached, setAttached] = useState<Message["attachment"]>();
   const [submissionFile, setSubmissionFile] = useState<File>();
+  const [submissionError, setSubmissionError] = useState("");
   const [submittedName, setSubmittedName] = useState("");
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
@@ -242,18 +252,26 @@ function WebchatSession({
   }
 
   async function submitDocument() {
-    if (!submission || !submissionFile || !lifetime || activeCommand.current) return;
+    if (!request || submittedName || submissionError || !submissionFile || !lifetime || lifetime.signal.aborted || activeCommand.current) return;
+    setSubmissionError("");
     activeCommand.current = true;
     setUploading(true);
     setMessageError("");
     try {
-      await client.submitArtifact(submission, submissionFile, lifetime.signal);
+      await client.submitArtifact(request, submissionFile, lifetime.signal);
       if (!lifetime.signal.aborted) {
         setSubmittedName(submissionFile.name);
         setSubmissionFile(undefined);
       }
     } catch {
-      if (!lifetime.signal.aborted) setMessageError("The document could not be submitted. Check the file and try again.");
+      if (!lifetime.signal.aborted) {
+        if (afterSummary?.spec.upload) {
+          // The server might already have accepted the file. A new read must
+          // confirm that the request is still open before another submission.
+          setSubmissionFile(undefined);
+          setSubmissionError("Submission could not be confirmed. Refresh to check whether the document is still requested.");
+        } else setMessageError("The document could not be submitted. Check the file and try again.");
+      }
     } finally {
       activeCommand.current = false;
       if (!lifetime.signal.aborted) setUploading(false);
@@ -272,6 +290,28 @@ function WebchatSession({
   const previousTurns = !disconnected && earlier && earlier.page === page && earlier.selected === selected
     ? earlier.turns : [];
   const actions = state && presentation?.revision === state.revision ? presentation.actions : [];
+  const report = useRef(onTaskState);
+  report.current = onTaskState;
+  useEffect(() => {
+    if (state && presentation && state.execution === thread.id &&
+        presentation.applicationDigest === thread.applicationDigest &&
+        presentation.revision === state.revision) report.current?.(state, presentation);
+  }, [state, presentation, thread.id, thread.applicationDigest]);
+  // Never expose an earlier turn's actions or replace a draft on tab return.
+  const section = selected === thread.id && hasPresentation &&
+    state?.status === "completed" && state.execution === thread.id &&
+    presentation.revision === state.revision && presentation.applicationDigest === thread.applicationDigest &&
+    afterSummary?.revision === state.revision ? afterSummary : undefined;
+  const busy = uploading || sending || !!pending || !!draft || !!attached;
+  const refreshOverview = section?.refresh;
+  useEffect(() => {
+    if (!refreshOverview || !section?.spec.refreshOnReturn || busy || submissionFile) return;
+    const visible = () => {
+      if (!document.hidden && !activeCommand.current) refreshOverview();
+    };
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
+  }, [refreshOverview, section?.spec.refreshOnReturn, busy, submissionFile]);
   const canCancel = !!state && !terminal(state.status);
 
   async function manage(command: "cancel" | "resume") {
@@ -297,6 +337,14 @@ function WebchatSession({
     }
   }
 
+  const taskLabels = [
+    ...actions.map(action => action.label),
+    ...(section?.offers.map(offer => {
+      const subject = offer.title ?? offer.summary;
+      return subject ? offer.label + " · " + subject : offer.label;
+    }) ?? []),
+  ];
+  if (section?.spec.upload && request && !submittedName) taskLabels.push(section.spec.upload.submit);
   const chat = <div className="fg-webchat" data-theme={theme} data-accent={accent}>
     <div className="workspace" data-compact={layout === "compact"}>
       <aside className="rail" data-open={historyOpen} aria-label="Conversation history">
@@ -323,13 +371,13 @@ function WebchatSession({
       </aside>
       <section className="chat" aria-label={thread.title}>
         <header className="thread-header">
-          <button className="mobile-toggle" type="button" aria-expanded={historyOpen} onClick={() => {
+          <button className="mobile-toggle" type="button" aria-label="History" aria-expanded={historyOpen} onClick={() => {
             setHistoryOpen(!historyOpen); setDetailsOpen(false);
-          }}>History</button>
+          }}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2"/></svg><span>History</span></button>
           <div className="thread-name"><h1>{thread.title}</h1></div>
-          <button className="mobile-toggle" type="button" aria-expanded={detailsOpen} onClick={() => {
+          <button className="mobile-toggle" type="button" aria-label="Details" aria-expanded={detailsOpen} onClick={() => {
             setDetailsOpen(!detailsOpen); setHistoryOpen(false);
-          }}>Details</button>
+          }}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16"/></svg><span>Details</span></button>
         </header>
         <div className="transcript" role="region" aria-label="Conversation messages" tabIndex={0}>
           <div className="conversation-body">
@@ -342,7 +390,11 @@ function WebchatSession({
               <div className="bubble">{input}{attachmentName && <span className="file-chip">{attachmentName}</span>}</div>
             </div>}
             <div className="turn assistant-turn">
+              {taskStage && state?.status === "waiting" && taskStage.revision === state.revision &&
+                presentation?.revision === state.revision && selected === thread.id &&
+                <section role="status" className="fg-task-stage"><strong>{taskStage.title}</strong><p>{taskStage.detail}</p></section>}
               {hasPresentation && <FastgenticSignedPresentation theme={theme} accent={accent}
+                rowNavigation={selected === thread.id && state?.execution === thread.id ? rowNavigation : undefined}
                 spec={presentation.spec} patches={presentation.patches} actions={actions}
                 sources={state ? presentationSources?.(state.execution, state.revision, state.output_json) : undefined}
                 conversation={{ client, id: thread.id, applicationDigest: thread.applicationDigest, sessionGeneration: thread.id }}
@@ -359,10 +411,17 @@ function WebchatSession({
                     if (!lifetime.signal.aborted) refresh();
                   }
                 }} />}
+              {section && <ActionSection {...section} busy={busy}
+                upload={request && section.spec.upload ? {
+                  requestId: request.requestId, selected: submissionFile?.name,
+                  receipt: submittedName, error: submissionError,
+                  select: setSubmissionFile,
+                  submit: () => void submitDocument(),
+                } : undefined} />}
               {!hasPresentation && output && <p>{output}</p>}
               {!hasPresentation && !output && state && terminal(state.status) && <p>No displayable reply is available.</p>}
             </div>
-            <p role="status">{disconnected ? "Connection interrupted." : state ? statusLabels[state.status] : "Connecting…"}</p>
+            {!section && <p role="status">{disconnected ? "Connection interrupted." : state ? statusLabels[state.status] : "Connecting…"}</p>}
             {disconnected && <button className="secondary" type="button" onClick={refresh}>Reconnect</button>}
           </div>
         </div>
@@ -384,7 +443,7 @@ function WebchatSession({
               }} />}
               {attached && <div className="attachment-preview"><span>{attached.name}</span>
                 <button type="button" disabled={!!pending} onClick={() => setAttached(undefined)}>Remove file</button></div>}
-              {submittedName && <p role="status" className="connection-notice">Document submitted: {submittedName}</p>}
+              {!afterSummary?.spec.upload && submittedName && <p role="status" className="connection-notice">Document submitted: {submittedName}</p>}
               {submissionFile && submission && <div className="attachment-preview submission-preview">
                 <span>{submissionFile.name}</span>
                 <button type="button" disabled={uploading} onClick={() => setSubmissionFile(undefined)}>Remove file</button>
@@ -415,7 +474,8 @@ function WebchatSession({
       <aside className="context" data-open={detailsOpen} aria-label="Workspace details">
         <h2>Workspace details</h2>
         <section className="context-section"><h3>Active tasks</h3>
-          {actions.length ? <ul>{actions.map(action => <li key={action.id}>{action.label}</li>)}</ul> : <p>No active tasks.</p>}
+          {taskLabels.length ? <ul>{taskLabels.map((label, i) => <li key={i}>{label}</li>)}</ul>
+            : <p>{section?.missing ? "Some tasks could not be checked." : section?.previous || section?.next ? "No tasks on this page." : "No active tasks."}</p>}
         </section>
         <section className="context-section"><h3>Sources</h3>
           {presentation?.citations.length ? <ul>{presentation.citations.map(source =>

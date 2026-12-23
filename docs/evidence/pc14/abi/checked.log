@@ -1,0 +1,201 @@
+    Checking hashbrown v0.17.2
+   Compiling indexmap v2.14.2
+   Compiling anyhow v1.0.105
+    Checking wasmtime-internal-core v51.0.2
+    Checking cranelift-bitset v0.138.2
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+    Checking cranelift-entity v0.138.2
+    Checking gimli v0.33.0
+    Checking cranelift-bforest v0.138.2
+   Compiling wasmparser v0.263.0
+    Checking regalloc2 v0.15.4
+    Checking pulley-interpreter v51.0.2
+    Checking cranelift-codegen v0.138.2
+    Checking object v0.40.0
+   Compiling wasm-encoder v0.263.0
+   Compiling serde_json v1.0.157
+    Checking wasmtime-environ v51.0.2
+   Compiling wasm-metadata v0.263.0
+   Compiling wit-parser v0.263.0
+    Checking num-integer v0.1.47
+   Compiling wasmparser v0.264.0
+   Compiling wit-component v0.263.0
+    Checking parking_lot_core v0.9.12
+    Checking lock_api v0.4.14
+   Compiling zerocopy v0.8.66
+    Checking cranelift-native v0.138.2
+    Checking parking_lot v0.12.5
+   Compiling wasmtime-internal-wit-bindgen v51.0.2
+    Checking wasmtime-internal-unwinder v51.0.2
+    Checking num-bigint v0.4.8
+    Checking cranelift-frontend v0.138.2
+   Compiling ahash v0.8.16
+   Compiling prettyplease v0.3.0
+   Compiling wasmtime-internal-component-macro v51.0.2
+    Checking wasmtime-internal-cranelift v51.0.2
+    Checking num-rational v0.4.2
+    Checking wasmtime-internal-fiber v51.0.2
+   Compiling wit-parser v0.264.0
+   Compiling wasm-encoder v0.264.0
+    Checking num-iter v0.1.46
+    Checking num-complex v0.4.6
+    Checking wasmtime-internal-jit-icache-coherence v51.0.2
+    Checking wasmtime v51.0.2
+    Checking num v0.4.3
+   Compiling wasm-metadata v0.264.0
+    Checking form_urlencoded v1.2.3
+    Checking borrow-or-share v0.2.4
+   Compiling jsonschema-value v0.65.0
+   Compiling wit-bindgen-rust v0.64.0
+    Checking h2 v0.4.21
+    Checking fluent-uri v0.4.1
+    Checking regex-automata v0.4.19
+    Checking url v2.5.9
+   Compiling wit-component v0.264.0
+    Checking fraction v0.17.0
+    Checking wasmtime-wasi-io v51.0.2
+   Compiling wit-bindgen-core v0.64.0
+    Checking bit-vec v0.10.2
+    Checking byteorder v1.5.0
+   Compiling unicode-general-category v1.1.0
+    Checking bytecount v0.6.9
+    Checking micromap v0.3.0
+    Checking bit-vec v0.8.0
+    Checking bit-set v0.8.0
+    Checking referencing v0.65.0
+    Checking murmur3 v0.4.1
+    Checking hyper v1.13.0
+    Checking bit-set v0.11.1
+    Checking wasmtime-wasi v51.0.2
+   Compiling strum_macros v0.28.0
+   Compiling macro-string v0.3.0
+    Checking minimal-lexical v0.2.1
+    Checking outref v0.5.2
+    Checking lazy_static v1.5.1
+    Checking uuid v1.29.3
+   Compiling rust_decimal v1.43.0
+   Compiling wit-bindgen v0.64.0
+    Checking vsimd v0.8.0
+    Checking uuid-simd v0.8.0
+    Checking antlr4rust v0.6.0
+    Checking nom v7.1.3
+   Compiling wit-bindgen-rust-macro v0.64.0
+    Checking strum v0.28.0
+    Checking wasmtime-wasi-http v51.0.2
+    Checking jsonschema-graph v0.65.0
+    Checking fancy-regex v0.20.2
+    Checking regex v1.13.2
+    Checking jsonschema-regex v0.65.0
+    Checking fastgentic-contracts v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/contracts)
+    Checking email_address v0.2.10
+   Compiling fastgentic-records v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/components/capabilities/records)
+    Checking data-encoding v2.11.1
+    Checking arrayvec v0.7.9
+   Compiling pastey v0.2.3
+    Checking deranged v0.5.9
+    Checking time v0.3.55
+    Checking cel v0.16.1
+    Checking jsonschema v0.65.0
+    Checking fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+    Checking fastgentic-compiler v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/compiler)
+    Finished `dev` profile [unoptimized] target(s) in 2m 18s
+   Compiling hashbrown v0.17.2
+   Compiling wasmtime-internal-core v51.0.2
+   Compiling indexmap v2.14.2
+   Compiling cranelift-bitset v0.138.2
+   Compiling cranelift-entity v0.138.2
+   Compiling gimli v0.33.0
+   Compiling cranelift-bforest v0.138.2
+   Compiling num-traits v0.2.19
+   Compiling regalloc2 v0.15.4
+   Compiling pulley-interpreter v51.0.2
+   Compiling cranelift-codegen v0.138.2
+   Compiling object v0.40.0
+   Compiling wasmtime-environ v51.0.2
+   Compiling num-integer v0.1.47
+   Compiling serde_json v1.0.157
+   Compiling parking_lot_core v0.9.12
+   Compiling cranelift-native v0.138.2
+   Compiling parking_lot v0.12.5
+   Compiling wasmtime-internal-unwinder v51.0.2
+   Compiling num-bigint v0.4.8
+   Compiling cranelift-frontend v0.138.2
+   Compiling wasmtime-internal-cranelift v51.0.2
+   Compiling num-rational v0.4.2
+   Compiling wasmtime-internal-fiber v51.0.2
+   Compiling zerocopy v0.8.66
+   Compiling num-iter v0.1.46
+   Compiling num-complex v0.4.6
+   Compiling wasmtime-internal-jit-icache-coherence v51.0.2
+   Compiling wasmtime v51.0.2
+   Compiling num v0.4.3
+   Compiling ahash v0.8.16
+   Compiling form_urlencoded v1.2.3
+   Compiling byteorder v1.5.0
+   Compiling borrow-or-share v0.2.4
+   Compiling bit-vec v0.10.2
+   Compiling bit-set v0.11.1
+   Compiling fluent-uri v0.4.1
+   Compiling h2 v0.4.21
+   Compiling murmur3 v0.4.1
+   Compiling regex-automata v0.4.19
+   Compiling url v2.5.9
+   Compiling fraction v0.17.0
+   Compiling wasmtime-wasi-io v51.0.2
+   Compiling bit-vec v0.8.0
+   Compiling bytecount v0.6.9
+   Compiling micromap v0.3.0
+   Compiling minimal-lexical v0.2.1
+   Compiling lazy_static v1.5.1
+   Compiling uuid v1.29.3
+   Compiling antlr4rust v0.6.0
+   Compiling nom v7.1.3
+   Compiling referencing v0.65.0
+   Compiling jsonschema-value v0.65.0
+   Compiling bit-set v0.8.0
+   Compiling hyper v1.13.0
+   Compiling wasmtime-wasi v51.0.2
+   Compiling arrayvec v0.7.9
+   Compiling outref v0.5.2
+   Compiling deranged v0.5.9
+   Compiling vsimd v0.8.0
+   Compiling fastgentic-records v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/components/capabilities/records)
+   Compiling cel v0.16.1
+   Compiling time v0.3.55
+   Compiling uuid-simd v0.8.0
+   Compiling rust_decimal v1.43.0
+   Compiling strum v0.28.0
+   Compiling wasmtime-wasi-http v51.0.2
+   Compiling wit-bindgen v0.64.0
+   Compiling unicode-general-category v1.1.0
+   Compiling fancy-regex v0.20.2
+   Compiling jsonschema-graph v0.65.0
+   Compiling regex v1.13.2
+   Compiling jsonschema-regex v0.65.0
+   Compiling fastgentic-contracts v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/contracts)
+   Compiling email_address v0.2.10
+   Compiling data-encoding v2.11.1
+   Compiling jsonschema v0.65.0
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/kernel)
+   Compiling wasmparser v0.264.0
+   Compiling fastgentic-compiler v0.1.0 (/private/tmp/fastgentic-pc14-6edae1b/crates/compiler)
+    Finished `test` profile [unoptimized] target(s) in 2m 24s
+     Running unittests src/lib.rs (target/debug/deps/fastgentic_compiler-07f026c4ef9bcb4d)
+
+running 2 tests
+test json::tests::preserve_numbers_and_reject_ambiguity ... ok
+test sandbox::tests::validation_still_requires_the_typed_application_interface ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+Constitution and local links passed for 12 documents.
+fastgentic-kernel: direct allowlist and 170 resolved native packages match
+fastgentic-host: direct allowlist and 171 resolved native packages match
+Native component boundary checks passed
+Vendored WIT package copies match their canonical contracts
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.006s
+
+OK

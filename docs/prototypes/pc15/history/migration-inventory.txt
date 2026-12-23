@@ -1,0 +1,11 @@
+Tracked ledger rows 300 standalone SQL 167 changed files 24
+PC-15 6 SQL files
+  examples/embedded-react/release/seed.sql
+  examples/invoice/statements/add_supplier.sql
+  examples/invoice/statements/create_invoice.sql
+  examples/invoice/statements/create_supplier.sql
+  examples/invoice/statements/find_invoice.sql
+  examples/invoice/statements/save_invoice.sql
+PC-16 21 SQL files
+PC-17 140 SQL files
+59 additional paths require caller review

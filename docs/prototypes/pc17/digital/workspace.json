@@ -1,0 +1,121 @@
+{
+  "name": "Home moves",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "sale",
+        "capability": "willow",
+        "inputOutput": "willow",
+        "label": "Maya & Leo",
+        "rowId": "willow",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Buyer instruction",
+          "tone": "success"
+        },
+        "stages": {
+          "willow_0_yes": {
+            "title": "Buyer instruction",
+            "detail": "Buyer · Allow the local worker to compare the two title references and the flow to reconcile the purchase funds."
+          },
+          "willow_1_yes": {
+            "title": "Exchange consent",
+            "detail": "Buyer · The worker matched both titles to AV 18420. The mortgage and savings cover £485,000. Confirm 15 January to rehearse exchange and key release."
+          }
+        }
+      },
+      {
+        "application": "sale",
+        "capability": "mill",
+        "inputOutput": "mill",
+        "label": "Aisha Khan",
+        "rowId": "mill",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Funding check",
+          "tone": "warning"
+        },
+        "stages": {
+          "mill_0_yes": {
+            "title": "Funding check",
+            "detail": "Buyer · Permit the funding flow to count verified funds only. Missing evidence must stop exchange."
+          },
+          "mill_1_yes": {
+            "title": "Gift evidence",
+            "detail": "Buyer · The worker flagged the missing declaration. Verified funds fall £20,000 short. Choose how to follow up privately."
+          }
+        }
+      },
+      {
+        "application": "sale",
+        "capability": "orchard",
+        "inputOutput": "orchard",
+        "label": "Jacob Ellis",
+        "rowId": "orchard",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Title check",
+          "tone": "danger"
+        },
+        "stages": {
+          "orchard_0_yes": {
+            "title": "Title check",
+            "detail": "Buyer · Permit comparison of the seller’s draft with the register before any further work."
+          },
+          "orchard_1_yes": {
+            "title": "Title discrepancy",
+            "detail": "Reviewer · The worker found bay 6 in the draft and bay 9 in the register. The title is on hold. Choose who will check the original plan."
+          }
+        }
+      },
+      {
+        "application": "sale",
+        "capability": "quay",
+        "inputOutput": "quay",
+        "label": "Owen Price",
+        "rowId": "quay",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "Date conflict",
+          "tone": "neutral"
+        },
+        "stages": {
+          "quay_0_yes": {
+            "title": "Date conflict",
+            "detail": "Buyer · The seller proposed 19 February. Allow the scheduling flow to check it against the mortgage expiry."
+          },
+          "quay_1_yes": {
+            "title": "Buyer decision",
+            "detail": "Buyer · The worker checked the proposed date. Your mortgage offer covers 19 February. Only you can accept the change."
+          }
+        }
+      }
+    ],
+    "recordPageSize": 4,
+    "composer": false
+  }
+}

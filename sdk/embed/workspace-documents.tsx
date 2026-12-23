@@ -30,6 +30,7 @@ export type DocumentRoute = {
       availableOutput: string;
     };
     tasks?: DocumentTask[];
+    taskPlacement?: "case";
     delivery?: {
       pageCountOutput: string;
       formatInput: string;
@@ -73,10 +74,102 @@ function decode(output: string, after: number, route: DocumentRoute) {
   return { rows: rows as DocumentRevision[], next };
 }
 
+export type DocumentPage = ReturnType<typeof decode>;
+
+async function readPage(
+  client: FastgenticClient,
+  route: DocumentRoute,
+  caseId: string,
+  after: number,
+  signal: AbortSignal,
+) {
+  const receipt = await workspaceRead(
+    client,
+    {
+      application: route.application,
+      capability: route.capability,
+      input: { [route.parentInput]: caseId, [route.cursorInput]: after },
+    },
+    signal,
+  );
+  if (receipt.status !== "completed" || !receipt.output_json)
+    throw Error("Documents unavailable");
+  return decode(receipt.output_json, after, route);
+}
+
+export function documentInput(
+  binding: DocumentRoute["document"],
+  caseId: string,
+  row: DocumentRevision,
+) {
+  return {
+    [binding.parentInput]: caseId,
+    [binding.keyInput]: row.document_id,
+    [binding.revisionInput]: row.revision,
+  };
+}
+
+// Only the authorised list and revision metadata are read here. The task
+// route runs on explicit selection and rechecks the current revision.
+export async function caseDocumentOffers(
+  client: FastgenticClient,
+  route: DocumentRoute,
+  caseId: string,
+  after: number,
+  signal: AbortSignal,
+) {
+  const binding = route.document;
+  const page = await readPage(client, route, caseId, after, signal);
+  const offers = [];
+  let missing = false;
+  const seen = new Set<string>();
+  for (const row of page.rows) {
+    signal.throwIfAborted();
+    const key = JSON.stringify([row.document_id, row.revision]);
+    if (!row.document_id || !row.title.trim() || seen.has(key)) {
+      missing = true;
+      continue;
+    }
+    seen.add(key);
+    const input = documentInput(binding, caseId, row);
+    try {
+      const result = await workspaceRead(
+        client,
+        {
+          application: binding.application,
+          capability: binding.capability,
+          input,
+        },
+        signal,
+      );
+      if (result.status !== "completed" || !result.output_json) throw Error();
+      const fields = JSON.parse(result.output_json);
+      for (const task of binding.tasks ?? []) {
+        if (typeof fields?.[task.availableOutput] !== "boolean") {
+          missing = true;
+        } else if (fields[task.availableOutput]) {
+          offers.push({
+            application: task.application,
+            capability: task.capability,
+            label: task.label,
+            input,
+            summary: row.title + " · Revision " + row.revision,
+          });
+        }
+      }
+    } catch {
+      signal.throwIfAborted();
+      missing = true;
+    }
+  }
+  return { page, offers, missing };
+}
+
 export function DocumentPanel({
   client,
   route,
   caseId,
+  initialPage,
   onOpen,
   onOverview,
   selected,
@@ -84,6 +177,7 @@ export function DocumentPanel({
   client: FastgenticClient;
   route: DocumentRoute;
   caseId: string;
+  initialPage?: DocumentPage;
   onOpen: (document: DocumentRevision) => void;
   onOverview: () => void;
   selected?: DocumentRevision;
@@ -97,26 +191,19 @@ export function DocumentPanel({
     const controller = new AbortController();
     setPage(undefined);
     setError(false);
-    void workspaceRead(
-      client,
-      {
-        application: route.application,
-        capability: route.capability,
-        input: { [route.parentInput]: caseId, [route.cursorInput]: after },
-      },
-      controller.signal,
-    )
-      .then((receipt) => {
-        if (receipt.status !== "completed" || !receipt.output_json)
-          throw Error("Documents unavailable");
-        if (!controller.signal.aborted)
-          setPage(decode(receipt.output_json, after, route));
+    if (after === 0 && initialPage) {
+      setPage(initialPage);
+      return;
+    }
+    void readPage(client, route, caseId, after, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setPage(result);
       })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, [client, route, caseId, after, retry]);
+  }, [client, route, caseId, after, retry, initialPage]);
 
   return (
     <section className="live-documents" aria-label="Case documents">

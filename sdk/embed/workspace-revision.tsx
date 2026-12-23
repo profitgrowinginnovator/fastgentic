@@ -75,6 +75,11 @@ function parse(raw: unknown, resource: string) {
     }
   } catch {}
 }
+export function revisionLabel(raw: unknown, resource: string) {
+  const subject = parse(raw, resource);
+  return subject && [subject.purpose, subject.format.toUpperCase(), "Revision " + subject.revision].join(" · ");
+}
+
 export function RevisionReview({
   client,
   raw,

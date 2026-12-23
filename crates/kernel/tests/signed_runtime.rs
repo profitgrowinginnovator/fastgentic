@@ -352,3 +352,115 @@ async fn revocation_during_preparation_preserves_the_active_route() {
         serde_json::json!({"actor":"alice","tenant":"acme"})
     );
 }
+
+#[tokio::test]
+async fn isolated_validation_shares_only_compatible_verified_code() {
+    use fastgentic_kernel::resources::ResourcePolicy;
+    let resident = Kernel::new(roots(), Limits::default()).unwrap();
+    let validator = |limits: Limits| {
+        let policy = ResourcePolicy::local(limits.memory, limits.calls);
+        Kernel::with_preparation_source(
+            roots(),
+            limits,
+            policy,
+            Default::default(),
+            Some(&resident),
+        )
+        .unwrap()
+    };
+    let candidate = validator(Limits::default());
+    let bytes = fixture();
+    let signed = release(&bytes, "acme");
+    let admit = |kernel: Kernel| {
+        let bytes = bytes.clone();
+        let signed = signed.clone();
+        async move { kernel.register("echo".into(), bytes, signed).await }
+    };
+    admit(candidate.clone()).await.unwrap();
+    assert!(matches!(
+        invoke(&resident, "{}").await,
+        StepResult::Failed(_)
+    ));
+    assert_eq!(resident.preparation_stats().await.compilations, 1);
+    let incompatible = validator(Limits {
+        memory: 16 << 20,
+        ..Default::default()
+    });
+    assert_eq!(incompatible.preparation_stats().await.plans, 0);
+
+    let mut corrupt = bytes.clone();
+    corrupt[12] ^= 1;
+    assert!(matches!(
+        resident
+            .register("echo".into(), corrupt, signed.clone())
+            .await,
+        Err(artifact::LoadError::Digest)
+    ));
+    candidate.revoke_key("synthetic-test-only").await;
+    assert!(matches!(
+        admit(candidate.clone()).await,
+        Err(artifact::LoadError::Signature)
+    ));
+    assert!(matches!(
+        invoke(&candidate, "{}").await,
+        StepResult::Failed(_)
+    ));
+    assert_eq!(resident.preparation_stats().await.hits, 0);
+
+    admit(resident.clone()).await.unwrap();
+    assert_eq!(
+        completed(invoke(&resident, r#"{"test":"identity"}"#).await),
+        serde_json::json!({"actor":"alice","tenant":"acme"})
+    );
+    let stats = resident.preparation_stats().await;
+    assert_eq!((stats.hits, stats.compilations), (1, 1));
+}
+
+#[tokio::test]
+async fn broad_principals_only_pass_signed_grants_to_guests() {
+    let kernel = kernel(Limits::default()).await;
+    let run = |user| {
+        kernel.invoke(
+            user,
+            "echo".into(),
+            "example.echo@1".into(),
+            "scope-projection".into(),
+            br#"{"test":"scopes"}"#.to_vec(),
+            CancellationToken::new(),
+        )
+    };
+    let mut user = principal("acme");
+    user.scopes.remove("invoke:foreign");
+    for count in [64, 65, 128] {
+        while user.scopes.len() < count {
+            user.scopes.insert(format!("other:{}", user.scopes.len()));
+        }
+        assert_eq!(
+            completed(run(user.clone()).await),
+            serde_json::json!(["invoke:echo", "invoke:missing"])
+        );
+    }
+    user.scopes.insert("extra".into());
+    failed(run(user.clone()).await, ErrorCode::Denied);
+    user.scopes.remove("invoke:echo");
+    failed(run(user).await, ErrorCode::Denied);
+}
+
+#[test]
+fn signed_manifest_still_limits_guest_grants() {
+    use ed25519_dalek::Signer;
+    let bytes = fixture();
+    let mut signed: SignedRelease = serde_json::from_slice(&release(&bytes, "acme")).unwrap();
+    let mut manifest: artifact::Manifest = serde_json::from_str(&signed.manifest).unwrap();
+    for count in [64, 65] {
+        manifest.max_grants = (0..count).map(|n| format!("grant:{n}")).collect();
+        signed.manifest = serde_json::to_string(&manifest).unwrap();
+        signed.signature = hex::encode(key().sign(signed.manifest.as_bytes()).to_bytes());
+        let result = artifact::verify(&bytes, &serde_json::to_vec(&signed).unwrap(), &roots(), 1);
+        if count == 64 {
+            assert!(result.is_ok());
+        } else {
+            assert!(matches!(result, Err(artifact::LoadError::Manifest)));
+        }
+    }
+}

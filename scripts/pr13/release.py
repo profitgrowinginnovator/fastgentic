@@ -98,6 +98,9 @@ for path, name in (
 ):
     copy(path, lib / "sdk" / name)
 for example in ("onboarding", "invoice"):
+    statements = ROOT / "examples" / example / "statements"
+    if statements.is_dir():
+        shutil.copytree(statements, lib / "examples" / example / "statements")
     for name in ("application.json", "input.json", "example.json"):
         source = ROOT / "examples" / example / name
         if source.is_file():

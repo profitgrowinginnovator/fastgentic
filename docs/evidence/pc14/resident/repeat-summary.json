@@ -1,0 +1,74 @@
+{
+  "init_ms": {
+    "n": 1,
+    "p50": 9.899334,
+    "p95": 9.899334,
+    "p99": 9.899334,
+    "mean": 9.899334,
+    "sample_sd": null,
+    "normal_95_mean_half_width": null
+  },
+  "validation_ms": {
+    "n": 1,
+    "p50": 4504.249042,
+    "p95": 4504.249042,
+    "p99": 4504.249042,
+    "mean": 4504.249042,
+    "sample_sd": null,
+    "normal_95_mean_half_width": null
+  },
+  "build_ms": {
+    "n": 1,
+    "p50": 3506.594709,
+    "p95": 3506.594709,
+    "p99": 3506.594709,
+    "mean": 3506.594709,
+    "sample_sd": null,
+    "normal_95_mean_half_width": null
+  },
+  "ready_ms": {
+    "n": 1,
+    "p50": 6789.330292,
+    "p95": 6789.330292,
+    "p99": 6789.330292,
+    "mean": 6789.330292,
+    "sample_sd": null,
+    "normal_95_mean_half_width": null
+  },
+  "first_response_ms": {
+    "n": 1,
+    "p50": 6837.012,
+    "p95": 6837.012,
+    "p99": 6837.012,
+    "mean": 6837.012,
+    "sample_sd": null,
+    "normal_95_mean_half_width": null
+  },
+  "warm_call_ms": {
+    "n": 30,
+    "p50": 50.908292,
+    "p95": 87.121917,
+    "p99": 107.225125,
+    "mean": 54.803831900000006,
+    "sample_sd": 12.508605704043184,
+    "normal_95_mean_half_width": 4.476147064600932
+  },
+  "cached_edit_ms": {
+    "n": 30,
+    "p50": 4591.506625,
+    "p95": 5539.966917,
+    "p99": 5573.537583,
+    "mean": 4690.612154133333,
+    "sample_sd": 367.34537826660556,
+    "normal_95_mean_half_width": 131.45285538030006
+  },
+  "new_edit_ms": {
+    "n": 1,
+    "p50": 7421.306417,
+    "p95": 7421.306417,
+    "p99": 7421.306417,
+    "mean": 7421.306417,
+    "sample_sd": null,
+    "normal_95_mean_half_width": null
+  }
+}

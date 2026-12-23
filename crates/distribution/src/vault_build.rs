@@ -131,6 +131,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 hex = "0.4"
 zeroize = "=1.9.2"
+sha2 = "=0.11.3"
 "#,
         )?;
     }
@@ -138,7 +139,7 @@ zeroize = "=1.9.2"
         "components/fixtures/kernel/build.rs",
         output.join("build.rs"),
     )?;
-    // Match the existing isolated lock, including its qualified base64 0.22.1.
+    // The identity lock uses base64 0.23.1. Vault and envelope-key retain 0.22.1.
     let mut manifest = r#"[package]
 name = "fastgentic-vault-provider"
 version = "0.1.0"
@@ -162,6 +163,7 @@ getrandom = { path = "getrandom-0.2.17" }
     if identity {
         manifest = manifest
             .replace("fastgentic-vault-provider", "fastgentic-identity-provider")
+            .replace("=0.22.1", "=0.23.1")
             .replace("hex = \"0.4\"\n", "");
     }
     if envelope {

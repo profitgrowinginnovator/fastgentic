@@ -1,0 +1,22 @@
+   Compiling fastgentic-kernel v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/kernel)
+   Compiling fastgentic-compiler v0.1.0 (/private/tmp/fastgentic-pc15-webchat/crates/compiler)
+    Finished `release` profile [optimized] target(s) in 1m 29s
+     Running tests/flow_rules.rs (target/release/deps/flow_rules-159dda9d85df564a)
+running 1 test
+test work::signed_review_queues ... workforce 36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb
+flow-runtime.wasm cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3
+validate-records.wasm 5f7b739b7d557c79d76394ca720483bdbf7d22cf71888ac24060669a2be7f897
+app 5f7ccaf11ffc6d7e586fa77eb5042eba7b6fcf83962d141b33edd5b1b82416b6 2.781308875s
+invoice {"decision":"approve","released":true}
+flow-runtime.wasm cfa62bd2ce2f1d376ae4b998005fc7f592f3919cd4c5a2861693531d0bcadae3
+validate-records.wasm 5f7b739b7d557c79d76394ca720483bdbf7d22cf71888ac24060669a2be7f897
+app ebd017c98147a6b0b56404fc802af05ae3045baf26d9110e6bf5285366902281 3.462909125s
+onboarding {"decision":"reject","released":false}
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 60.08s
+     Running tests/records_catalog.rs (target/release/deps/records_catalog-1c787afc513a2614)
+running 1 test
+test installed_waiting_invoice ... invoice pin=bd92047c77d22df6a12d32d9ef938f69aab851e4e6cdbbb0d0fe89376b2444e0
+sqlite-provider 36f39a2468fb0df78d5f1ee52169540003496984813c911f27c47461f95b41bb
+ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.21s
