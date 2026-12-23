@@ -30,7 +30,7 @@ jobs:
       actions: read
     # The full legal/model journey requires 16 GB; standard hosted ARM Macs have
     # only 7 GB. The adequate native runner has only this run-specific label.
-    runs-on: ${{ (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying')) && needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
+    runs-on: ${{ (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying')) && (needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'ubuntu-24.04') || 'macos-15' }}
     timeout-minutes: 100
     strategy:
       fail-fast: false
@@ -94,8 +94,10 @@ jobs:
         run: |
           npm ci --prefix sdk
           npm run build --prefix sdk
-          npm ci --prefix examples/federation
-          npm ci --prefix examples/travel/mcp
+          if ! jq -e '.demos[]|select(.id==env.FASTGENTIC_ONLY_DEMO and .builder.script=="scripts/demos/webchat.mjs")' scripts/demos/catalog.json >/dev/null; then
+            npm ci --prefix examples/federation
+            npm ci --prefix examples/travel/mcp
+          fi
           npm exec --prefix sdk -- playwright install chromium
       - name: Verify an existing signed journey against actual source, tools and bytes
         id: prior
@@ -106,7 +108,9 @@ jobs:
           echo "qualified=$qualified" >> "$GITHUB_OUTPUT"
       - name: Fetch and verify actual qualified model contents for a fresh journey
         if: steps.prior.outputs.qualified != 'true'
-        run: node examples/models.mjs both
+        run: |
+          manifest=$(jq -er --arg id "${{ matrix.demo }}" '.demos[]|select(.id==$id)|.manifest' scripts/demos/catalog.json)
+          if jq -e '(.models | length) > 0' "$manifest" >/dev/null; then node examples/models.mjs both; fi
       - name: Run the real journey and owned native process cleanup
         if: steps.prior.outputs.qualified != 'true'
         run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records

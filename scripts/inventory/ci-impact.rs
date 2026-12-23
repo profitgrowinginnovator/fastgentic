@@ -158,8 +158,7 @@ impl Impact {
         {
             return self.full("ambiguous path");
         }
-        if (path.ends_with(".md")
-            && (!path.contains('/') || path.starts_with("docs/") || path.starts_with("prs/")))
+        if path.ends_with(".md")
             || (path.starts_with("docs/")
                 && [".png", ".webp", ".jpg", ".jpeg"]
                     .iter()

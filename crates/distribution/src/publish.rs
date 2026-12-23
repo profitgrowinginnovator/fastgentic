@@ -366,7 +366,7 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             format!("Fastgentic {version}")
         };
         let notes = if preview {
-            "Six signed native installers passed platform acceptance. Follow README.md to open the review desk or the human and AI-assisted five-person property sales; their browser journeys are currently qualified on Apple Silicon macOS. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
+            "Six signed native installers passed platform acceptance. Demo packages qualify independently. Check each demo run before using its pinned README commands. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
         } else {
             "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64."
         };
@@ -416,6 +416,13 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
         return Ok(());
     }
     // This command is the stable publication path, gated by production qualification.
+    // The stable tag is the last effect. If promotion is interrupted, verify
+    // the immutable registry checksum before resuming the GitHub transition.
+    if !registry_contains(version, &source_crate)? {
+        run(Command::new("cargo")
+            .args(["publish", "--manifest-path"])
+            .arg(manifest))?;
+    }
     // A prior preview of these exact verified bytes may now be promoted.
     if existing.is_some_and(|release| release["prerelease"] == true) {
         run(Command::new("gh").args([
@@ -428,18 +435,26 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             "--latest",
         ]))?;
     }
-    if registry_contains(version, &source_crate)? {
-        Ok(())
-    } else {
-        run(Command::new("cargo")
-            .args(["publish", "--manifest-path"])
-            .arg(manifest))
+    Ok(())
+}
+
+pub(super) fn dev_published(number: u64) -> Result<bool> {
+    let version = format!("0.0.{number}");
+    let file =
+        Path::new("dist/dev/crate/target/package").join(format!("fastgentic-dev-{version}.crate"));
+    if number == 0 || !file.is_file() {
+        return Err("expected a verified development crate".into());
     }
+    matches_registry("fastgentic-dev", &version, &file)
 }
 
 // Public metadata only: no token is sent. crates.io requires an identifiable
 // client even when Cargo itself already has valid publishing credentials.
 fn registry_contains(version: &str, source_crate: &Path) -> Result<bool> {
+    matches_registry("fastgentic", version, source_crate)
+}
+
+fn matches_registry(package: &str, version: &str, source_crate: &Path) -> Result<bool> {
     let temp = tempfile::tempdir()?;
     let info = temp.path().join("registry.json");
     let status = String::from_utf8(capture(
@@ -462,7 +477,7 @@ fn registry_contains(version: &str, source_crate: &Path) -> Result<bool> {
             ])
             .arg(&info)
             .arg(format!(
-                "https://crates.io/api/v1/crates/fastgentic/{version}"
+                "https://crates.io/api/v1/crates/{package}/{version}"
             )),
     )?)?;
     match status.as_str() {

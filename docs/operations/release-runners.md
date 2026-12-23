@@ -6,7 +6,7 @@ Two qualification jobs need an operator-controlled Apple Silicon Mac. House buyi
 
 ## Start one attempt
 
-Use a trusted build of the distribution executable on the isolated Mac. Authenticate gh for the repository with permission to read runs, set commit statuses and manage runners. Verify the main push and full commit ID independently. Set FASTGENTIC_QUALIFIED_ASSETS and LIMA_HOME to the provisioned directories or pass --assets and --lima-home. Never give the process a personal workstation directory as a runner workspace.
+Use a trusted build of the distribution executable on the isolated Mac. Authenticate gh for the repository with permission to read runs, set commit statuses and manage runners. Verify the main workflow dispatch, run ID and full commit ID independently. Use the example or whole-catalogue run for house buying and the separate promotion run for production. Only production needs the following variables. Set FASTGENTIC_QUALIFIED_ASSETS and LIMA_HOME to the provisioned directories or pass --assets and --lima-home. Never give the process a personal workstation directory as a runner workspace.
 
 ```sh
 cargo build --locked -p fastgentic-distribution
@@ -14,7 +14,7 @@ target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA" --c
 target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA"
 ```
 
-For a disposable fixture, install native Apple Silicon Lima and supply the qualified assets directory containing `qualification.json`. Use the following rehearsal on an active main push.
+For a disposable fixture, install native Apple Silicon Lima and supply the qualified assets directory containing `qualification.json`. Use the following rehearsal on an active production promotion.
 
 ```sh
 target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA" \
@@ -23,13 +23,25 @@ target/debug/fastgentic-distribution provision-release "$RUN_ID" "$HEAD_SHA" \
 
 This checks encrypted storage and requires at least 16 GiB free on the volume containing `/private/tmp` before booting a VM with a 12 GiB virtual disk. The command uses the pinned Debian definition with no host mounts, provisions PostgreSQL with TLS and Podman, checks the pinned image, then stops and deletes its own VM. It leaves existing Lima homes alone. The rehearsal neither registers runners nor posts readiness. If cleanup fails, inspect the reported private directory before retrying.
 
-For an authorized release omit `--check-only` and start at the beginning of the main run so the VM is ready before the readiness deadline. This creates a fresh VM and keeps it for the attempt. Use either `--temporary-vm` or `--lima-home`. A failed production preflight still allows an eligible house runner to start.
+For authorized production qualification omit `--check-only`. Use either
+`--temporary-vm` or a prepared `--lima-home`. Prefer the prepared VM when
+cold startup could exceed the five-minute readiness window.
 
-No persistent agent is installed. The preflight validates available roles and the runner archive. It returns nonzero for partial readiness. Running without `--check-only` advertises each available role through a commit status scoped to this run and attempt. It waits for the exact jobs, prepares a new private directory per job, and runs the existing single-use launchers sequentially. Both jobs use run-specific labels without default runner labels. Each launcher still checks GitHub admission independently. Readiness cannot sign or approve a release. Successful completion of both qualification jobs can allow the existing main publication workflow to continue, so only start the command for an authorized release.
+Start provisioning when the corresponding run starts. The Mac reports only
+the role required by that run. A standalone property run checks readiness
+before its build. The full catalogue checks again before assigning the house
+journeys. The status is specific to the run, attempt, commit and role. The
+launcher independently verifies the queued job and its label, then serves
+one job in a fresh private directory. Keep the process running through
+completion. The runner receives no signing keys. No persistent agent is
+installed.
 
-The hosted readiness jobs allow five minutes for the Mac to report. If a prerequisite is missing, correct it, choose **Re-run failed jobs** and start the command for the new attempt. If the machine stops after reporting readiness, restart the command against the same active attempt after checking job results, outstanding effects and runner registrations. Do not replay uncertain effects. Do not rerun successful publication work. A failed or cancelled attempt can leave a stale runner registration. Verify the runner ID and ownership before removing it. A new main commit invalidates the old authorization.
-
-The standalone website workflow does not authorize main publication. Only the trusted Publish Fastgentic workflow on main can use automated provisioning. Workflow definitions are pinned when a run starts. Older queued runs retain their original labels and prerequisites.
+If readiness expires, inspect job effects and registrations before retrying
+the affected job. Each new attempt requires a fresh status and authorization.
+Verify the identity and ownership of any stale registration before removing
+it. A new main commit invalidates the old authorization. Runs started before
+the [delivery split](independent-delivery.md) retain their original workflow
+and require the provisioner from their reviewed revision.
 
 ## Apple Silicon installer fallback
 

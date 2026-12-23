@@ -7,15 +7,15 @@ on:
         type: boolean
         default: false
       packaging_from_run:
-        description: Recheck only Linux packaging against a previous successful main production fixture; never publishes
+        description: Historical combined main runs only. Recheck Linux packaging without publication
         type: string
         default: ""
       publication_from_run:
-        description: Validate signing and Binstall only against a completed qualified main run; never publishes
+        description: Historical combined main runs only. Check Binstall without publication
         type: string
         default: ""
       website_only:
-        description: Development branches only; skip installer jobs during website or packaging qualification
+        description: Run only the aggregate catalogue gate. On main this signs and publishes after qualification
         type: boolean
         default: false
   push:
@@ -50,6 +50,7 @@ on:
       - "crates/distribution/**"
       - "deployment/**"
       - "Cargo.*"
+      - '!**/*.md'
 concurrency:
   group: native-release-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -134,7 +135,7 @@ jobs:
           fi
   windows-grants:
     needs: version
-    if: (github.event_name != 'pull_request' || needs.version.outputs.windows == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: (github.event_name != 'pull_request' || needs.version.outputs.windows == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     strategy:
       fail-fast: false
       matrix:
@@ -161,7 +162,7 @@ jobs:
           ./scripts/distribution/test-windows-accounts.ps1 "$env:RUNNER_TEMP/fg-ownership-tests.exe"
   linux-ingress:
     needs: version
-    if: (github.event_name != 'pull_request' || needs.version.outputs.ingress == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+    if: (github.event_name != 'pull_request' || needs.version.outputs.ingress == 'true') && needs.version.outputs.released != 'true' && (github.event_name == 'push' || !github.event.pull_request.draft) && !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -187,15 +188,15 @@ jobs:
   installer-catalogue:
     needs: version
     if: >-
-      (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.version.outputs.released != 'true' &&
-      !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
+      !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     uses: ./.github/workflows/installer-catalogue.yml
   # PRs validate source pins. Only trusted release pushes and explicit
   # rehearsals assemble installers, always using ingress from this same run.
   build:
     if: >-
       github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
-      !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
+      !(github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites || inputs.packaging_from_run || inputs.publication_from_run))
     permissions:
       actions: read
       contents: read
@@ -352,7 +353,7 @@ jobs:
           retention-days: 7
   demo-build:
     needs: version
-    if: ${{ needs.version.outputs.released != 'true' && !inputs.packaging_from_run && !inputs.publication_from_run && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && (inputs.qualify_websites || inputs.website_only))) }}
+    if: github.event_name == 'workflow_dispatch' && (inputs.website_only || inputs.qualify_websites) && !inputs.packaging_from_run && !inputs.publication_from_run
     uses: ./.github/workflows/demo-build.yml
   demo-qualification:
     needs: demo-build
@@ -362,7 +363,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/demo-qualify.yml
   demo-receipts:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
+    if: github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]
     permissions:
       contents: read
@@ -371,8 +372,8 @@ jobs:
     with:
       cache_key: ${{ needs.demo-build.outputs.cache_key }}
   demo-publications:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build.result == 'success'
-    needs: [build, demo-build, demo-qualification, demo-receipts]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && inputs.website_only
+    needs: [demo-build, demo-qualification, demo-receipts]
     permissions:
       actions: read
       contents: write
@@ -439,15 +440,17 @@ jobs:
         run: ./target/debug/fastgentic-distribution publish ${{ needs.version.outputs.version }} --prepare-only
   preview:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.version.outputs.preview_ready == 'true' && needs.version.outputs.released != 'true'
-    needs: [version, windows-grants, build, demo-publications]
+    needs: [version, windows-grants, build]
     concurrency:
       group: cli-publication-${{ needs.version.outputs.version }}
       cancel-in-progress: false
     runs-on: ubuntu-24.04
     environment: release
-    timeout-minutes: 15
+    timeout-minutes: 35
     permissions:
       contents: write
+      checks: read
+      security-events: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -460,6 +463,12 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y minisign
       - name: Compile the native signing command without release credentials
         run: cargo build --locked -p fastgentic-distribution
+      - name: Require successful CodeQL and the exact main head before preview signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./target/debug/fastgentic-distribution wait-codeql
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Sign and verify the six native preview assets
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
@@ -539,10 +548,9 @@ jobs:
             echo '## Resume this run'
             echo "Commit \`$GITHUB_SHA\` · attempt $GITHUB_RUN_ATTEMPT"
             echo
-            echo 'For a transient failure, choose **Re-run failed jobs** or use the command for one job below. Dependent jobs also run.'
+            echo 'For a transient failure, select the affected job below. Dependent jobs also run.'
             echo 'Check external effects and publication state before retrying. A code fix needs a new commit. Isolated jobs need a fresh single-use runner.'
             echo
-            echo "\`gh run rerun $GITHUB_RUN_ID --failed --repo $GITHUB_REPOSITORY\`"
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" |

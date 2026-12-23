@@ -23,7 +23,6 @@ jobs:
           context="fastgentic/ready/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT/$ROLE"
           echo "Waiting for the trusted Mac. Start fastgentic-distribution provision-release $GITHUB_RUN_ID $GITHUB_SHA"
           tries=30
-          if [[ "$ROLE" == production ]]; then tries=5; fi
           for ((attempt=1; attempt<=tries; attempt++)); do
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" |
               jq -r --arg context "$context" 'first(.[] | select(.context == $context) | .state) // "absent"')

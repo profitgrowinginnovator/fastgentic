@@ -11,7 +11,7 @@ The [source-checkout approval demo](approval/README.md) adds an A2A client, dura
 
 ## Run locally
 
-Use a CLI release that lists `--example` under `fastgentic init --help`. The [installer and prerequisites](../../README.md#install-and-run-locally) apply. Everything below runs offline with the bundled registry and compiler. No model, airline credentials or GCP project is required.
+Use a CLI release that lists `--example` under `fastgentic init --help`. The [installer and prerequisites](../../README.md#install-fastgentic) apply. Everything below runs offline with the bundled registry and compiler. No model, airline credentials or GCP project is required.
 
 ```sh
 fastgentic init trip --example travel

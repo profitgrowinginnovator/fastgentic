@@ -11,6 +11,7 @@ on:
       - "crates/local-values/**"
       - "crates/value-secrets/**"
       - "rust-toolchain.toml"
+      - '!**/*.md'
   push:
     branches: [main]
     paths:
@@ -22,6 +23,7 @@ on:
       - "crates/local-values/**"
       - "crates/value-secrets/**"
       - "rust-toolchain.toml"
+      - '!**/*.md'
 permissions:
   contents: read
 concurrency:

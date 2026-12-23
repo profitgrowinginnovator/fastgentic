@@ -280,6 +280,10 @@ enum Action {
         target: String,
         version: String,
     },
+    /// Compare the verified development package to the immutable registry entry.
+    DevPublished {
+        number: u64,
+    },
     /// Prepare a separately signed, single-target development installer crate.
     PackageDev {
         target: String,
@@ -558,6 +562,10 @@ fn main() -> Result<()> {
         Action::Build { target, version } => {
             supported_version(&version)?;
             build::build(&target, &version)
+        }
+        Action::DevPublished { number } => {
+            println!("{}", publish::dev_published(number)?);
+            Ok(())
         }
         Action::PackageDev {
             target,

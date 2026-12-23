@@ -46,9 +46,15 @@ pub(super) fn affected(diff: &str) -> Result<Set, &'static str> {
         {
             return Err("invalid path");
         }
-        // A versioned release already owns the complete signed catalogue.
+        if path.ends_with(".md") {
+            continue;
+        }
+        // Tagged quickstarts refer to this release commit. Deploy independently.
         if matches!(path, "Cargo.toml" | ".github/release-retry") {
-            return Ok(Set::new());
+            selected = all.clone();
+        }
+        if matches!(path, "examples/travel/runtime.mjs" | "examples/build.mjs") {
+            selected = all.clone();
         }
         let mut matched = false;
         for &(name, prefix) in &inputs {
@@ -104,7 +110,12 @@ mod tests {
         );
         assert!(list("README.md\0sdk/packages/react-native/src/view.tsx\0").is_empty());
         assert_eq!(list("scripts/demos/catalog.json\0").len(), 8);
-        assert!(list("Cargo.toml\0examples/invoice/demo.json\0").is_empty());
+        assert_eq!(list("Cargo.toml\0examples/invoice/demo.json\0").len(), 8);
+        assert_eq!(list("examples/travel/runtime.mjs\0").len(), 8);
+        assert_eq!(
+            list("sdk/tests/house-session-fixture.cjs\0"),
+            ["house-buying", "house-buying-assisted"]
+        );
         assert!(affected("bad").is_err());
         assert!(affected("../not-a-path\0").is_err());
     }

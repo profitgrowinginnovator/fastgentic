@@ -12,6 +12,7 @@ on:
       - scripts/distribution/**
       - crates/release-installer/**
       - .github/workflows/released-quickstart.yml
+      - '!**/*.md'
   workflow_dispatch:
 permissions:
   contents: read

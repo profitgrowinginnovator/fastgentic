@@ -36,19 +36,31 @@ jobs:
           [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
           jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
             .[0] | "demo=\(.id)\nisolated=\((.qualification_min_memory_bytes // 0) > 0)"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
-  demo-build:
+  preflight:
     needs: select
+    if: needs.select.outputs.isolated == 'true'
+    uses: ./.github/workflows/isolated-ready.yml
+    with:
+      role: house
+  demo-build:
+    needs: [select, preflight]
+    if: >-
+      !cancelled() && needs.select.result == 'success' &&
+      (needs.select.outputs.isolated == 'false' || needs.preflight.result == 'success')
     uses: ./.github/workflows/demo-build.yml
     with:
       demo: ${{ needs.select.outputs.demo }}
   demo-qualification:
+    if: ${{ !cancelled() && needs.demo-build.result == 'success' }}
     needs: [select, demo-build]
     uses: ./.github/workflows/demo-qualify.yml
     with:
       demo: ${{ needs.select.outputs.demo }}
       isolated: ${{ needs.select.outputs.isolated == 'true' }}
   demo-receipts:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [select, demo-build, demo-qualification]
     permissions:
       contents: read
@@ -58,7 +70,10 @@ jobs:
       demo: ${{ needs.select.outputs.demo }}
       cache_key: ${{ needs.demo-build.outputs.cache_key }}
   demo-publications:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success' &&
+      needs.demo-receipts.result == 'success'
     needs: [select, demo-build, demo-qualification, demo-receipts]
     permissions:
       actions: read

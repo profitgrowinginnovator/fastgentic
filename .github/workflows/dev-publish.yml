@@ -41,6 +41,12 @@ jobs:
             .event == "workflow_dispatch" and .path == ".github/workflows/dev-build.yml" and
             (.head_branch == "main" or (.head_branch|startswith("dev/"))) and .head_sha == env.HEAD_SHA and
             .conclusion == "success" and .run_number > 0' "$RUNNER_TEMP/source.json"
+          for recipe in dev-build.yml installer-catalogue.yml; do
+            path="$repo/contents/.github/workflows/$recipe"
+            trusted=$(gh api "$path?ref=$GITHUB_SHA" --jq .sha)
+            [[ "$trusted" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+            test "$trusted" = "$(gh api "$path?ref=$HEAD_SHA" --jq .sha)"
+          done
           number=$(jq -er .run_number "$RUNNER_TEMP/source.json")
           gh api "$repo/actions/runs/$SOURCE/jobs?filter=latest&per_page=100" |
             jq -e '[.jobs[]|select(.name=="installer" and .conclusion=="success")]|length==1'
@@ -88,22 +94,40 @@ jobs:
           target=${files[0]#dist/dev/fastgentic-dev-}
           target/debug/fastgentic-distribution package-dev "$target" "$NUMBER" "$HEAD_SHA" dist/dev
       - name: Verify the standalone Cargo package
-        run: cargo publish --dry-run --manifest-path dist/dev/crate/Cargo.toml
+        id: registry
+        run: |
+          CARGO_TARGET_DIR="$PWD/dist/dev/crate/target" cargo package --manifest-path dist/dev/crate/Cargo.toml
+          published=$(target/debug/fastgentic-distribution dev-published "$NUMBER")
+          echo "published=$published" >> "$GITHUB_OUTPUT"
       - name: Create an immutable development prerelease and compare public bytes
         env:
           GH_TOKEN: ${{ github.token }}
+          DEV_PUBLIC_KEY: ${{ vars.DEV_MINISIGN_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           tag="dev-v0.0.$NUMBER"
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          gh release create "$tag" dist/dev/fastgentic-dev-* --target "$HEAD_SHA" --prerelease --latest=false \
-            --title "fastgentic-dev 0.0.$NUMBER" --notes-file dist/dev/crate/README.md
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases"
+          count=$(jq -r --arg tag "$tag" '[.[][]|select(.tag_name==$tag)]|length' "$RUNNER_TEMP/releases")
+          if [[ "$count" == 0 ]]; then
+            gh release create "$tag" dist/dev/fastgentic-dev-* --target "$HEAD_SHA" --prerelease --latest=false \
+              --title "fastgentic-dev 0.0.$NUMBER" --notes-file dist/dev/crate/README.md
+          else
+            jq -e --arg tag "$tag" '[.[][] | select(.tag_name==$tag)] |
+              length==1 and .[0].target_commitish==env.HEAD_SHA and .[0].prerelease and
+              .[0].draft==false and (.[0].assets|length)==2' "$RUNNER_TEMP/releases"
+          fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$HEAD_SHA"
           gh release download "$tag" --dir "$RUNNER_TEMP/verify"
-          for f in dist/dev/fastgentic-dev-*; do cmp "$f" "$RUNNER_TEMP/verify/${f##*/}"; done
+          asset=$(jq -er 'to_entries | select(length==1) | .[0].key' dist/dev/crate/src/assets.json)
+          file="fastgentic-dev-$asset"
+          cmp "dist/dev/$file" "$RUNNER_TEMP/verify/$file"
+          minisign -V -P "$DEV_PUBLIC_KEY" -m "$RUNNER_TEMP/verify/$file" -x "$RUNNER_TEMP/verify/$file.sig"
       - id: auth
+        if: steps.registry.outputs.published == 'false'
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
       - name: Publish only the generated development crate
+        if: steps.registry.outputs.published == 'false'
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: cargo publish --manifest-path dist/dev/crate/Cargo.toml

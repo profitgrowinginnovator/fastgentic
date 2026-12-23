@@ -6,7 +6,7 @@ on:
       target:
         description: Native development installer
         type: choice
-        options: [aarch64-apple-darwin, x86_64-unknown-linux-gnu]
+        options: [x86_64-unknown-linux-gnu, aarch64-apple-darwin]
         required: true
 permissions:
   contents: read

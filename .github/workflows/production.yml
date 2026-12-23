@@ -2,6 +2,10 @@ name: Promote a signed preview
 on:
   workflow_dispatch:
     inputs:
+      catalogue_run:
+        description: Successful manual whole-catalogue gate on the same main commit
+        required: true
+        type: string
       preview_run:
         description: Successful Publish Fastgentic main push run ID for the current commit
         required: true
@@ -34,9 +38,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE: ${{ inputs.preview_run }}
+          CATALOGUE: ${{ inputs.catalogue_run }}
         run: |
           set -euo pipefail
           [[ "$SOURCE" =~ ^[1-9][0-9]*$ ]]
+          [[ "$CATALOGUE" =~ ^[1-9][0-9]*$ ]]
           repo="repos/$GITHUB_REPOSITORY"
           test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
           gh api "$repo/actions/runs/$SOURCE" | jq -e '
@@ -45,8 +51,15 @@ jobs:
             .path == ".github/workflows/publish-main.yml" and .conclusion == "success"'
           gh api --paginate --slurp "$repo/actions/runs/$SOURCE/jobs?filter=latest&per_page=100" |
             jq -e '[.[].jobs[] | select(.conclusion == "success") | .name] as $jobs |
-              (["preview","demo-publications / publish","demo-receipts / seal","windows-grants (windows-2025)","windows-grants (windows-11-arm)"] - $jobs == []) and
+              (["preview","windows-grants (windows-2025)","windows-grants (windows-11-arm)"] - $jobs == []) and
               ([$jobs[]|select(startswith("build ("))]|unique|length == 6)'
+          gh api "$repo/actions/runs/$CATALOGUE" | jq -e '
+            .repository.full_name==env.GITHUB_REPOSITORY and .head_repository.full_name==env.GITHUB_REPOSITORY and
+            .head_sha==env.GITHUB_SHA and .head_branch=="main" and .event=="workflow_dispatch" and
+            .path==".github/workflows/publish-main.yml" and .conclusion=="success"'
+          gh api --paginate --slurp "$repo/actions/runs/$CATALOGUE/jobs?filter=latest&per_page=100" |
+            jq -e '[.[].jobs[] | select(.conclusion=="success") | .name] as $passed |
+              ["demo-build / build","demo-receipts / seal","demo-publications / publish"] - $passed == []'
           version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[]|select(.name=="fastgentic")|.version')
           [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
           test "$(gh api "$repo/commits/v$version" --jq .sha)" = "$GITHUB_SHA"

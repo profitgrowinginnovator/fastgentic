@@ -89,7 +89,7 @@ const documents = new Set([
 ]);
 if (process.argv.includes("--documentation")) {
   for (const file of execFileSync("git", ["ls-files", "-z", "--", "*.md"], {cwd: root, encoding: "utf8"}).split("\0")) {
-    if (file && (!file.includes("/") || file.startsWith("docs/") || file.startsWith("prs/"))) documents.add(file);
+    if (file) documents.add(file);
   }
 }
 for (const file of documents) {

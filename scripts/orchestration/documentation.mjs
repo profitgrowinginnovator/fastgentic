@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 
 export function document(path) {
   if (!path || /[\x00-\x1f\x7f\\]/.test(path) || path.split("/").some(s => !s || s === "." || s === "..")) return false;
-  return /^(?:[^/]+|(?:docs|prs)\/.+)\.md$/.test(path) ||
+  return /\.md$/.test(path) ||
     /^docs\/.+\.(?:png|webp|jpg|jpeg)$/.test(path);
 }
 
@@ -28,6 +28,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const only = files.length > 0 && files.every(document);
   const docs = files.filter(document).length;
   if (docs || !files.length) {
+    execFileSync(process.execPath, ["scripts/orchestration/readme.mjs"], {stdio:"inherit"});
     execFileSync(process.execPath, ["scripts/orchestration/check-constitution.mjs", "--documentation"], {stdio:"inherit"});
   }
   appendFileSync(process.env.GITHUB_OUTPUT, "only=" + only + "\n");
