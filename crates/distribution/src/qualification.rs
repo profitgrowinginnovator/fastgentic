@@ -135,6 +135,7 @@ fn list<'a>(value: &'a Value, field: &str) -> Result<&'a Vec<Value>> {
         .ok_or_else(|| format!("missing {field} in qualification input").into())
 }
 fn start(
+    cli: &Path,
     service: &Value,
     package: &Path,
     session: &Path,
@@ -144,7 +145,14 @@ fn start(
     let id = text(service, "id")?.to_owned();
     let log = session.join(format!("{id}.log"));
     let output = fs::OpenOptions::new().append(true).open(&log)?;
-    let mut command = Command::new(package.join(text(service, "artifact")?));
+    let executable = if service["kind"] == "installed" && service["artifact"] == "fastgentic" {
+        cli.to_owned()
+    } else if service["kind"] == "native-worker" {
+        package.join(text(service, "artifact")?)
+    } else {
+        return Err("unsupported service capability".into());
+    };
+    let mut command = Command::new(executable);
     command
         .args([std::ffi::OsStr::new("demo-service"), launch.as_os_str()])
         .env_clear()
@@ -334,7 +342,10 @@ pub(super) fn qualify(
     let root = std::env::current_dir()?.canonicalize()?;
     let packages = packages.canonicalize()?;
     let receipt_inputs = if receipt_directory.is_some() {
-        if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        if !cfg!(any(
+            all(target_os = "macos", target_arch = "aarch64"),
+            all(target_os = "linux", target_arch = "x86_64")
+        )) {
             return Err(
                 "website qualification receipts are not yet qualified on this native platform"
                     .into(),
@@ -345,11 +356,7 @@ pub(super) fn qualify(
         None
     };
     let cli = cli
-        .unwrap_or(
-            &packages
-                .join(build_provenance::selected().unwrap_or("travel"))
-                .join("bin/fastgentic"),
-        )
+        .ok_or("provide the installed Fastgentic executable with --cli")?
         .canonicalize()?;
     let ollama = if build_provenance::demo_tools(&root)?.models {
         Some(
@@ -461,7 +468,7 @@ pub(super) fn qualify(
                 private_json(&session.join("launch.json"), &descriptor)?;
             }
             private_file(&session.join(format!("{id}.log")))?;
-            let worker = start(service, &package, &session, &launch, route.is_some())?;
+            let worker = start(&cli, service, &package, &session, &launch, route.is_some())?;
             println!(
                 "{}",
                 json!({"event":"service-started","demo":demo,"service":id,"pid":worker.child.id()})
@@ -502,6 +509,7 @@ pub(super) fn qualify(
             }
             let service = services.last().ok_or("missing website declaration")?;
             workers.push(start(
+                &cli,
                 service,
                 &package,
                 &session,
@@ -567,6 +575,18 @@ pub(super) fn require_memory(actual: u64, required: u64) -> Result<()> {
     Ok(())
 }
 pub(super) fn host_memory(cancel: &Cancellation) -> Result<u64> {
+    if cfg!(target_os = "linux") {
+        cancel.check("identify-native-host-memory")?;
+        let info = fs::read_to_string("/proc/meminfo")?;
+        let memory = info
+            .lines()
+            .find_map(|l| l.strip_prefix("MemTotal:"))
+            .and_then(|s| s.trim().strip_suffix(" kB"))
+            .and_then(|s| s.parse::<u64>().ok())
+            .and_then(|n| n.checked_mul(1024))
+            .ok_or("invalid Linux memory information")?;
+        return Ok(memory);
+    }
     if !cfg!(target_os = "macos") {
         return Err(
             "physical-memory qualification is not implemented for this publisher platform".into(),
@@ -660,7 +680,7 @@ mod tests {
             let launch = session.join(format!("{id}-launch.json"));
             private_json(&launch,&json!({"schema_version":1,"session":session,"assets":package,"config":package.join(text(service,"config").unwrap()),"runtime":cli,"ports":ports,"service":id,"ready_file":session.join(format!("{id}.ready.json")),"models":manifest["models"],"ollama":ollama,"model_cache":root.join("target/pr-07/embedding-models")})).unwrap();
             private_file(&session.join(format!("{id}.log"))).unwrap();
-            workers.push(start(service, &package, &session, &launch, false).unwrap());
+            workers.push(start(&cli, service, &package, &session, &launch, false).unwrap());
             ready(service, &session, &ports[id], &mut workers, &cancel).unwrap();
         }
         assert_eq!(workers.len(), 2);

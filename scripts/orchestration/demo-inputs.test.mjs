@@ -9,12 +9,12 @@ const demos = JSON.parse(readFileSync("scripts/demos/catalog.json")).demos;
 
 test("each delivery downloads exactly its declared pinned models", () => {
   const selected = id => declaredModels([demos.find(row => row.id === id).manifest]);
-  assert.deepEqual(selected("travel"), ["all-minilm/22m"]);
+  assert.equal(demos.some(({id}) => ["travel", "explorer"].includes(id)), false);
   assert.deepEqual(selected("house-buying-assisted"), ["gemma3/latest"]);
   assert.deepEqual(selected("house-buying"), []);
   assert.deepEqual(selected("review-desk"), []);
   assert.deepEqual(declaredModels(demos.map(row => row.manifest)).sort(),
-    ["all-minilm/22m", "gemma3/latest"]);
+    ["gemma3/latest"]);
 });
 
 test("missing declarations and unexpected model digests fail before network access", t => {

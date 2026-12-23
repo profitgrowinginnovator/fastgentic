@@ -550,12 +550,6 @@ fn separate(a: &Value, b: &Value) -> Result<bool> {
 }
 
 pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return Err(
-            "public website acceptance is currently qualified only on native Apple Silicon macOS"
-                .into(),
-        );
-    }
     let root = std::env::current_dir()?.canonicalize()?;
     let expected = std::env::var("GITHUB_SHA")
         .map_err(|_| "public acceptance requires an exact GITHUB_SHA")?;
@@ -572,7 +566,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public catalog")?;
-    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 7 } else { 1 } {
+    if catalog["schema_version"] != 1 || entries.len() != if aggregate { 5 } else { 1 } {
         return Err("unexpected public demo catalog".into());
     }
     let home = tempfile::Builder::new()
@@ -689,12 +683,12 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 house = Some((child, entry, session, record));
                 continue;
             }
-            if aggregate && demo == "travel" {
+            if aggregate && demo == "network" {
                 let (peer, peer_entry, peer_session, peer_record) = house
                     .take()
-                    .ok_or("House Buying must be active before Travel")?;
+                    .ok_or("House Buying must be active before Network")?;
                 if !context.alive(peer)? || !separate(&peer_record, &record)? {
-                    return Err("concurrent House Buying/Travel lost native isolation".into());
+                    return Err("concurrent House Buying/Network lost native isolation".into());
                 }
                 context.stop(peer)?;
                 let (restarted, retained, restored) =
@@ -708,7 +702,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 context.stop(restarted)?;
                 println!(
                     "{}",
-                    json!({"demo":"house-buying","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
+                    json!({"demo":"house-buying","passed":true,"concurrent_with_network":true,"original_pin_resume":true})
                 );
             }
             context.stop(child)?;

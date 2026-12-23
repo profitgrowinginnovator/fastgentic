@@ -17,7 +17,7 @@ await sdk("esbuild").build({entryPoints:[join(root,"examples/invoice/approval.js
 copyFileSync(join(root,"examples/invoice/approval.html"),join(workspace,"web/index.html"));
 mkdirSync(join(workspace,"credentials"),{mode:0o700});writeFileSync(join(workspace,"principal-digests.json"),"{}",{mode:0o600});
 execFileSync(process.execPath,[join(root,"scripts/demos/export-factory.mjs"),input,out],{stdio:"inherit",timeout:600000});
-mkdirSync(join(out,"bin"));mkdirSync(join(out,"services"));copyFileSync(resolve(cli),join(out,"bin/fastgentic"));
+mkdirSync(join(out,"services"));
 writeFileSync(join(out,"services/factory.json"),JSON.stringify({kind:"workspace-factory",recipe:"factory.json"}));
 writeFileSync(join(out,"services/website.json"),JSON.stringify({kind:"workspace-http",profile:"invoice",web:"invoice/web",libexec:"libexec/fastgentic",credentials:"invoice/credentials"}));
 cpSync(join(resolve(release(),"../.."),"notices"),join(out,"notices"),{recursive:true});npmNotices(out);copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));

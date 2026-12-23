@@ -4,14 +4,14 @@
   "version": "0.1.0",
   "description": "Existing invoice validation browser. A signed validator checks a caller-supplied approval flag; this is not independent human workforce or payment approval.",
   "platforms": [
-    "macos-aarch64"
+    "portable"
   ],
   "publication": "demo-publications",
   "services": [
     {
       "id": "factory",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/factory.json",
       "depends_on": [],
       "readiness_seconds": 600,
@@ -19,8 +19,8 @@
     },
     {
       "id": "website",
-      "kind": "native-worker",
-      "artifact": "bin/fastgentic",
+      "kind": "installed",
+      "artifact": "fastgentic",
       "config": "services/website.json",
       "depends_on": [
         "factory"
