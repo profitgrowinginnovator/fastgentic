@@ -30,3 +30,22 @@ No persistent agent is installed. The preflight validates available roles and th
 The hosted readiness jobs allow five minutes for the Mac to report. If a prerequisite is missing, correct it, choose **Re-run failed jobs** and start the command for the new attempt. If the machine stops after reporting readiness, restart the command against the same active attempt after checking job results, outstanding effects and runner registrations. Do not replay uncertain effects. Do not rerun successful publication work. A failed or cancelled attempt can leave a stale runner registration. Verify the runner ID and ownership before removing it. A new main commit invalidates the old authorization.
 
 The standalone website workflow does not authorize main publication. Only the trusted Publish Fastgentic workflow on main can use automated provisioning. Workflow definitions are pinned when a run starts. Older queued runs retain their original labels and prerequisites.
+
+## Apple Silicon installer fallback
+
+Use this only on an approved, isolated Apple Silicon Mac with 16 GiB of RAM, an awake host, the pinned native Rust toolchain and sufficient free disk. Use a dedicated account without personal data. Keep the runner off untrusted networks and never give it signing keys. A temporary home and a single-job label govern scheduling. They do not sandbox the host. Follow [GitHub's runner security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+When GitHub cannot allocate a hosted Mac for the Apple Silicon installer, identify the failed **Publish Fastgentic** main push. Verify that the installer did not upload a binary and there are no uncertain publication effects. Coordinate with the house and production operators so no other runner is registered at pickup.
+
+1. Verify the main SHA, run ID and next attempt. Set the repository Actions variable `FASTGENTIC_MAC_ARM_RUN` to the exact pair `RUN_ID/ATTEMPT`, for example `123456/2`. Use a fresh value for each retry.
+2. Rerun only the failed Apple Silicon installer job. Confirm that the queued job requests the single label `fastgentic-mac-build-RUN_ID-ATTEMPT`. A queued hosted job cannot change labels in place. If the label is absent, leave the runner offline.
+3. Use a trusted build of the distribution command. Check admission, then serve one approved job.
+
+```sh
+target/debug/fastgentic-distribution run-isolated-mac-build "$RUN_ID" "$HEAD_SHA" --attempt "$ATTEMPT" --check-only
+caffeinate -i target/debug/fastgentic-distribution run-isolated-mac-build "$RUN_ID" "$HEAD_SHA" --attempt "$ATTEMPT"
+```
+
+4. Remove the variable and confirm the ephemeral registration is gone. Verify the job, engine receipt and binary artifact in that same run. On interruption verify both registration and upload state before retrying. A changed SHA, run or attempt requires fresh verification.
+
+This role builds and tests the installer from the reviewed source using the same pinned engines, catalogue digest and ingress artifact as the hosted job. It skips shared Rust compilation caches. GitHub receives the unsigned installer and its evidence via the normal workflow upload. The protected hosted signing and publication jobs remain separate. The role cannot supply an engine pin, run a pull request, sign a release or substitute a file from a developer checkout.

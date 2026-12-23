@@ -88,6 +88,56 @@ fn production(
     Ok((assets, lima))
 }
 
+fn download_runner(work: &Path, cancel: &Cancellation) -> Result<PathBuf> {
+    let archive = work.join("runner.tar.gz");
+    source_build::execute(
+        Command::new("curl")
+            .args([
+                "--proto",
+                "=https",
+                "--proto-redir",
+                "=https",
+                "-fsSL",
+                "--retry",
+                "2",
+                "-o",
+            ])
+            .arg(&archive)
+            .arg(ARCHIVE),
+        "fetch-runner",
+        240,
+        cancel,
+    )?;
+    if hash(&archive)? != ARCHIVE_SHA {
+        return Err("GitHub runner archive digest mismatch".into());
+    }
+    Ok(archive)
+}
+
+pub(crate) fn mac_build(id: u64, head: &str, expected: u64, check_only: bool) -> Result<()> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Err("local installer builds require native Apple Silicon".into());
+    }
+    let cancel = Cancellation::install()?;
+    let run = api(&format!("repos/{REPO}/actions/runs/{id}"), false, &cancel)?;
+    let current = api(&format!("repos/{REPO}/commits/main"), false, &cancel)?;
+    if attempt(&run, &current, head)? != expected
+        || run["event"] != "push"
+        || run["status"] == "completed"
+    {
+        return Err("requires an active main push at the exact approved attempt".into());
+    }
+    let work = private_temp()?;
+    download_runner(work.path(), &cancel)?;
+    run_once(
+        id,
+        head,
+        work.path(),
+        check_only,
+        MacJob::Installer(expected),
+    )
+}
+
 pub(crate) fn watch(
     id: u64,
     head: &str,
@@ -142,28 +192,7 @@ pub(crate) fn watch(
     if house.is_err() && !ready {
         return Err("no eligible isolated runner".into());
     }
-    let archive = work.path().join("runner.tar.gz");
-    source_build::execute(
-        Command::new("curl")
-            .args([
-                "--proto",
-                "=https",
-                "--proto-redir",
-                "=https",
-                "-fsSL",
-                "--retry",
-                "2",
-                "-o",
-            ])
-            .arg(&archive)
-            .arg(ARCHIVE),
-        "fetch-runner",
-        240,
-        &cancel,
-    )?;
-    if hash(&archive)? != ARCHIVE_SHA {
-        return Err("GitHub runner archive digest mismatch".into());
-    }
+    let archive = download_runner(work.path(), &cancel)?;
     println!(
         "{}",
         json!({"run":id,"attempt":initial,"house":house.is_ok(),"production":ready,"registered":false})

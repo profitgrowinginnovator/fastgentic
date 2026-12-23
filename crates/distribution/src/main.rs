@@ -85,6 +85,15 @@ enum Action {
         entropy_archive: PathBuf,
         output: PathBuf,
     },
+    /// Serve one opted-in Apple Silicon installer job on the exact main push.
+    RunIsolatedMacBuild {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        attempt: u64,
+        #[arg(long)]
+        check_only: bool,
+    },
     /// Admit one adequate-memory native website job with a run-specific label.
     RunIsolatedWebsiteGate {
         run_id: u64,
@@ -394,6 +403,12 @@ fn main() -> Result<()> {
             temporary_vm,
             check_only,
         ),
+        Action::RunIsolatedMacBuild {
+            run_id,
+            head,
+            attempt,
+            check_only,
+        } => isolated_runner::provision::mac_build(run_id, &head, attempt, check_only),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,

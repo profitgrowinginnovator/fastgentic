@@ -55,12 +55,12 @@ fn admit(run: &Value, main: &Value, jobs: &[Value], head: &str) -> Result<Option
         .as_u64()
         .map(|id| format!("fastgentic-release-{id}"));
     let matches =
-        |job: &&Value| eligible(job) || label.as_ref().is_some_and(|l| website_job(job, l));
+        |job: &&Value| eligible(job) || label.as_ref().is_some_and(|l| isolated_job(job, l));
     let mut candidates = jobs.iter().filter(matches);
     let job = candidates
         .next()
         .ok_or("missing queued production fixture")?;
-    let dedicated = label.clone().filter(|l| website_job(job, l));
+    let dedicated = label.clone().filter(|l| isolated_job(job, l));
     if !build_provenance::commit(head)
         || run["head_sha"] != head
         || main["sha"] != head
@@ -113,7 +113,9 @@ fn readiness(run_id: u64, head: &str, cancel: &Cancellation) -> Result<Option<St
                     cancel,
                 )?
                 .iter()
-                .any(|job| eligible(job) || dedicated.as_ref().is_some_and(|l| website_job(job, l)))
+                .any(|job| {
+                    eligible(job) || dedicated.as_ref().is_some_and(|l| isolated_job(job, l))
+                })
             {
                 return Err("another queued job can consume this ephemeral runner".into());
             }
@@ -160,7 +162,7 @@ fn private_directory(path: &Path) -> Result<PathBuf> {
     Ok(path.canonicalize()?)
 }
 
-fn website_job(job: &Value, label: &str) -> bool {
+fn isolated_job(job: &Value, label: &str) -> bool {
     job["status"] == "queued"
         && job["labels"]
             .as_array()
@@ -183,22 +185,50 @@ fn remove_owned_runner(id: u64, cancel: &Cancellation) -> Result<()> {
         cancel,
     )
 }
-fn admit_website(
+#[derive(Clone, Copy)]
+enum MacJob {
+    House,
+    Installer(u64),
+}
+
+impl MacJob {
+    fn label(self, run_id: u64) -> String {
+        match self {
+            Self::House => format!("fastgentic-house-{run_id}"),
+            Self::Installer(attempt) => format!("fastgentic-mac-build-{run_id}-{attempt}"),
+        }
+    }
+}
+
+fn admit_mac(
+    role: MacJob,
     run: &Value,
     branch: &Value,
     jobs: &[Value],
     run_id: u64,
     head: &str,
 ) -> Result<u64> {
-    let label = format!("fastgentic-house-{run_id}");
+    let label = role.label(run_id);
     let event = run["event"].as_str().unwrap_or("");
     let name = run["head_branch"].as_str().unwrap_or("");
-    let allowed = (event == "push" && name == "main")
+    let website = (event == "push" && name == "main")
         || (event == "workflow_dispatch"
             && ["main", "release/v0.3.0-pipeline-recovery"].contains(&name));
+    let (allowed, expected) = match role {
+        MacJob::House => (website, "demo-qualification / qualify (house-buying)"),
+        MacJob::Installer(attempt) => (
+            attempt > 0
+                && event == "push"
+                && name == "main"
+                && run["id"] == run_id
+                && run["run_attempt"] == attempt
+                && run["repository"]["full_name"] == REPO,
+            "build (macos-15, aarch64-apple-darwin)",
+        ),
+    };
     let eligible = jobs
         .iter()
-        .filter(|job| website_job(job, &label))
+        .filter(|job| isolated_job(job, &label))
         .collect::<Vec<_>>();
     if !allowed
         || !build_provenance::commit(head)
@@ -207,9 +237,10 @@ fn admit_website(
         || run["path"] != ".github/workflows/publish-main.yml"
         || run["head_repository"]["full_name"] != REPO
         || eligible.len() != 1
-        || eligible[0]["name"] != "demo-qualification / qualify (house-buying)"
+        || eligible[0]["name"] != expected
+        || matches!(role, MacJob::Installer(attempt) if eligible[0]["run_attempt"]!=attempt || eligible[0]["head_sha"] != head || eligible[0]["run_id"] != run_id)
     {
-        return Err("website runner requires exactly one queued House Buying job on the current trusted branch/head with its run-specific label".into());
+        return Err("isolated runner requires exactly one matching queued job on the current trusted branch/head with its run-specific label".into());
     }
     eligible[0]["id"]
         .as_u64()
@@ -219,6 +250,10 @@ fn admit_website(
 /// An independent role from the production runner. It registers without default
 /// labels, so neither generic self-hosted nor production/legacy jobs can use it.
 pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bool) -> Result<()> {
+    run_once(run_id, head, runner, check_only, MacJob::House)
+}
+
+fn run_once(run_id: u64, head: &str, runner: &Path, check_only: bool, role: MacJob) -> Result<()> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err("the website runner needs native Apple Silicon macOS".into());
     }
@@ -254,8 +289,8 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
         "jobs",
         &cancel,
     )?;
-    let job_id = admit_website(&run, &current, &jobs, run_id, head)?;
-    let label = format!("fastgentic-house-{run_id}");
+    let job_id = admit_mac(role, &run, &current, &jobs, run_id, head)?;
+    let label = role.label(run_id);
     if !pages(&format!("{prefix}/runners?"), "runners", &cancel)?.is_empty() {
         return Err("another registered runner prevents isolated website admission".into());
     }
@@ -275,7 +310,7 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
                     &cancel,
                 )?
                 .iter()
-                .any(|job| website_job(job, &label))
+                .any(|job| isolated_job(job, &label))
             {
                 return Err("another job can consume the website runner label".into());
             }
@@ -372,7 +407,7 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
         .as_str()
         .filter(|value| !value.is_empty())
         .ok_or("missing website registration token")?;
-    let name = format!("fastgentic-house-{run_id}");
+    let name = label.clone();
     let configuration = private_file(&runner.join("configuration.log"), false)?;
     let configured = source_build::execute(
         command("./config.sh")
@@ -428,18 +463,46 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
                 .into(),
         );
     }
+    // Recheck the job and commit after registering but before accepting work.
+    if matches!(role, MacJob::Installer(_)) {
+        let recheck = (|| -> Result<()> {
+            let latest = api(&format!("{prefix}/runs/{run_id}"), false, &cancel)?;
+            let tip = api(&format!("repos/{REPO}/commits/main"), false, &cancel)?;
+            let queued = pages(
+                &format!("{prefix}/runs/{run_id}/jobs?filter=latest"),
+                "jobs",
+                &cancel,
+            )?;
+            if admit_mac(role, &latest, &tip, &queued, run_id, head)? != job_id {
+                return Err("installer job changed".into());
+            }
+            Ok(())
+        })();
+        if let Err(error) = recheck {
+            remove_owned_runner(id, &cleanup)?;
+            return Err(error);
+        }
+    }
     let log = private_file(&runner.join("execution.log"), false)?;
     let result = source_build::execute(
         command("./run.sh")
             .arg("--once")
             .stdout(log.try_clone()?)
             .stderr(log),
-        "isolated-house-buying-qualification",
-        7200,
+        match role {
+            MacJob::House => "isolated-house-buying-qualification",
+            MacJob::Installer(_) => "isolated-mac-installer",
+        },
+        match role {
+            MacJob::House => 7200,
+            MacJob::Installer(_) => 9600,
+        },
         &cancel,
     );
     if result.is_err() {
-        let _ = api(&format!("{prefix}/runs/{run_id}/cancel"), true, &cleanup);
+        if matches!(role, MacJob::House) {
+            let _ = api(&format!("{prefix}/runs/{run_id}/cancel"), true, &cleanup);
+        }
         let removed = remove_owned_runner(id, &cleanup).is_ok();
         println!(
             "{}",
@@ -459,8 +522,12 @@ pub(super) fn run_website(run_id: u64, head: &str, runner: &Path, check_only: bo
         "{}",
         json!({"stage":"website-runner-exited","run_id":run_id,"job_id":job_id,"head":head,"github_status":outcome["status"],"github_conclusion":outcome["conclusion"],"installed_memory_bytes":memory})
     );
-    if outcome["status"] != "completed" || outcome["conclusion"] != "success" {
-        return Err("the actual GitHub website job did not succeed".into());
+    if outcome["status"] != "completed"
+        || outcome["conclusion"] != "success"
+        || outcome["runner_id"] != id
+        || outcome["head_sha"] != head
+    {
+        return Err("the expected isolated GitHub job did not succeed on this runner".into());
     }
     Ok(())
 }
@@ -672,6 +739,83 @@ pub(super) fn run(
 mod tests {
     use super::*;
     #[test]
+    fn local_installer_requires_the_approved_push_job_attempt_and_no_other_labels() {
+        let head = "b".repeat(64);
+        let run = json!({"id":921,"head_sha":head,"head_branch":"main","run_attempt":3,"event":"push","path":".github/workflows/publish-main.yml","head_repository":{"full_name":REPO},"repository":{"full_name":REPO}});
+        let branch = json!({"sha":head});
+        let job = json!({"id":137,"run_id":921,"head_sha":head,"run_attempt":3,"name":"build (macos-15, aarch64-apple-darwin)","status":"queued","labels":["fastgentic-mac-build-921-3"]});
+        let accept = |r: &Value, j: &Value| {
+            admit_mac(
+                MacJob::Installer(3),
+                r,
+                &branch,
+                std::slice::from_ref(j),
+                921,
+                &head,
+            )
+        };
+        assert_eq!(accept(&run, &job).unwrap(), 137);
+        for (key, value) in [
+            ("event", json!("pull_request")),
+            ("event", json!("workflow_dispatch")),
+            ("head_branch", json!("fork")),
+            ("head_sha", json!("c".repeat(64))),
+            ("run_attempt", json!(2)),
+            ("id", json!(922)),
+            ("head_repository", json!({"full_name":"other/repo"})),
+            ("path", json!("other.yml")),
+        ] {
+            let mut wrong = run.clone();
+            wrong[key] = value;
+            assert!(accept(&wrong, &job).is_err(), "{key}");
+        }
+        for (key, value) in [
+            ("status", json!("in_progress")),
+            ("name", json!("preview")),
+            ("labels", json!(["fastgentic-house-921"])),
+            (
+                "labels",
+                json!(["fastgentic-mac-build-921-3", "self-hosted"]),
+            ),
+            ("head_sha", json!("c".repeat(64))),
+            ("run_attempt", json!(2)),
+            ("run_id", json!(922)),
+        ] {
+            let mut wrong = job.clone();
+            wrong[key] = value;
+            assert!(accept(&run, &wrong).is_err(), "{key}");
+        }
+        assert!(
+            admit_mac(
+                MacJob::House,
+                &run,
+                &branch,
+                std::slice::from_ref(&job),
+                921,
+                &head
+            )
+            .is_err()
+        );
+        assert!(
+            admit_mac(
+                MacJob::Installer(3),
+                &run,
+                &branch,
+                &[job.clone(), job],
+                921,
+                &head
+            )
+            .is_err()
+        );
+        let workflow = include_str!("../../../.github/workflows/publish-main.yml");
+        assert!(
+            workflow.contains(
+                "format('fastgentic-mac-build-{0}-{1}', github.run_id, github.run_attempt)"
+            )
+        );
+    }
+
+    #[test]
     fn website_admission_is_exact_head_job_and_unique_label_without_production_labels() {
         let head = "a".repeat(64);
         let run_id = 921;
@@ -679,7 +823,15 @@ mod tests {
         let branch = json!({"sha":head});
         let job = json!({"id":123,"name":"demo-qualification / qualify (house-buying)","status":"queued","labels":["fastgentic-house-921"]});
         assert_eq!(
-            admit_website(&run, &branch, std::slice::from_ref(&job), run_id, &head).unwrap(),
+            admit_mac(
+                MacJob::House,
+                &run,
+                &branch,
+                std::slice::from_ref(&job),
+                run_id,
+                &head
+            )
+            .unwrap(),
             123
         );
         assert!(
@@ -694,16 +846,37 @@ mod tests {
         ] {
             let mut other = job.clone();
             other["labels"] = labels;
-            assert!(!website_job(&other, "fastgentic-house-921"));
+            assert!(!isolated_job(&other, "fastgentic-house-921"));
         }
         let mut other = run.clone();
         other["event"] = json!("pull_request");
-        assert!(admit_website(&other, &branch, std::slice::from_ref(&job), run_id, &head).is_err());
+        assert!(
+            admit_mac(
+                MacJob::House,
+                &other,
+                &branch,
+                std::slice::from_ref(&job),
+                run_id,
+                &head
+            )
+            .is_err()
+        );
         other = run.clone();
         other["head_repository"]["full_name"] = json!("another/repository");
-        assert!(admit_website(&other, &branch, std::slice::from_ref(&job), run_id, &head).is_err());
         assert!(
-            admit_website(
+            admit_mac(
+                MacJob::House,
+                &other,
+                &branch,
+                std::slice::from_ref(&job),
+                run_id,
+                &head
+            )
+            .is_err()
+        );
+        assert!(
+            admit_mac(
+                MacJob::House,
                 &run,
                 &json!({"sha":"b".repeat(64)}),
                 std::slice::from_ref(&job),
@@ -712,10 +885,20 @@ mod tests {
             )
             .is_err()
         );
-        assert!(admit_website(&run, &branch, &[job.clone(), job.clone()], run_id, &head).is_err());
+        assert!(
+            admit_mac(
+                MacJob::House,
+                &run,
+                &branch,
+                &[job.clone(), job.clone()],
+                run_id,
+                &head
+            )
+            .is_err()
+        );
         let mut wrong = job;
         wrong["name"] = json!("other-job");
-        assert!(admit_website(&run, &branch, &[wrong], run_id, &head).is_err());
+        assert!(admit_mac(MacJob::House, &run, &branch, &[wrong], run_id, &head).is_err());
     }
     #[test]
     fn runner_admission_requires_unique_exact_main_production_job() {

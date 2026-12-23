@@ -241,7 +241,13 @@ jobs:
           - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
           - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
           - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
-    runs-on: ${{ matrix.runner }}
+    # Only this main push and attempt can opt in. Keep the job name and uploads.
+    name: build (${{ matrix.runner }}, ${{ matrix.target }})
+    runs-on: >-
+      ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          matrix.target == 'aarch64-apple-darwin' &&
+          vars.FASTGENTIC_MAC_ARM_RUN == format('{0}/{1}', github.run_id, github.run_attempt) &&
+          format('fastgentic-mac-build-{0}-{1}', github.run_id, github.run_attempt) || matrix.runner }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -281,6 +287,7 @@ jobs:
       # installer still executes the native checks below against its current inputs.
       - name: Restore native Rust compilation outputs
         id: native-rust-cache
+        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
