@@ -1,0 +1,250 @@
+{
+  "deployment": {
+    "identities": {
+      "operator": {
+        "actor": "operator",
+        "tenant": "local",
+        "scopes": []
+      },
+      "alex_morgan": {
+        "actor": "alex_morgan",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:detail",
+          "invoke:optical",
+          "invoke:latency",
+          "invoke:power",
+          "invoke:flap",
+          "conversation:detail",
+          "deliver:decide_optical",
+          "deliver:next_optical_0",
+          "deliver:decide_latency",
+          "deliver:next_latency_0",
+          "deliver:decide_power",
+          "deliver:next_power_0",
+          "deliver:decide_flap",
+          "deliver:next_flap_0"
+        ]
+      },
+      "store": {
+        "actor": "store",
+        "tenant": "local",
+        "scopes": [
+          "invoke:execution-store",
+          "execution-store.manage",
+          "fs:state"
+        ]
+      },
+      "mina_lee": {
+        "actor": "mina_lee",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:detail",
+          "invoke:optical",
+          "invoke:latency",
+          "invoke:power",
+          "invoke:flap",
+          "conversation:detail",
+          "deliver:decide_optical",
+          "deliver:next_optical_0",
+          "deliver:decide_latency",
+          "deliver:next_latency_0",
+          "deliver:decide_power",
+          "deliver:next_power_0",
+          "deliver:decide_flap",
+          "deliver:next_flap_0"
+        ]
+      },
+      "omar_diaz": {
+        "actor": "omar_diaz",
+        "tenant": "local",
+        "scopes": [
+          "invoke:entry",
+          "invoke:detail",
+          "invoke:optical",
+          "invoke:latency",
+          "invoke:power",
+          "invoke:flap",
+          "conversation:detail",
+          "deliver:decide_optical",
+          "deliver:next_optical_0",
+          "deliver:decide_latency",
+          "deliver:next_latency_0",
+          "deliver:decide_power",
+          "deliver:next_power_0",
+          "deliver:decide_flap",
+          "deliver:next_flap_0"
+        ]
+      }
+    },
+    "routes": {
+      "execution-store": {
+        "component": "{{session}}/project/history.wasm",
+        "release": "{{session}}/project/history.release.json",
+        "infrastructure": true,
+        "files": [
+          {
+            "scope": "fs:state",
+            "path": "{{session}}/project/historystate",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      },
+      "entry": {
+        "component": "{{session}}/project/review.wasm",
+        "release": "{{session}}/project/entry.signed.json"
+      },
+      "detail": {
+        "component": "{{session}}/project/review.wasm",
+        "release": "{{session}}/project/detail.signed.json"
+      },
+      "optical": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/optical.signed.json"
+      },
+      "latency": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/latency.signed.json"
+      },
+      "power": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/power.signed.json"
+      },
+      "flap": {
+        "component": "{{session}}/project/network.wasm",
+        "release": "{{session}}/project/flap.signed.json"
+      }
+    },
+    "trust_roots": {
+      "development": {
+        "public_key": "{{key:publisher:public-hex}}",
+        "valid_until_unix_ms": "{{expires_unix_ms}}",
+        "revoked": false
+      }
+    },
+    "resource_policy": {
+      "host": {
+        "stores": 12,
+        "memory_bytes": 1207959552,
+        "table_elements": 1536000
+      },
+      "application": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 134217728,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 8,
+          "memory_bytes": 1073741824,
+          "table_elements": 1024000
+        },
+        "tenant_reservations": {
+          "synthetic": {
+            "stores": 2,
+            "memory_bytes": 268435456,
+            "table_elements": 256000
+          }
+        }
+      },
+      "infrastructure": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 33554432,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 4,
+          "memory_bytes": 134217728,
+          "table_elements": 512000
+        }
+      },
+      "infrastructure_routes": [
+        "execution-store",
+        "queue",
+        "artifacts",
+        "secrets",
+        "sql",
+        "http"
+      ]
+    },
+    "execution_limits": {
+      "deadline_ms": 60000,
+      "fuel": 200000000,
+      "dispatch_depth": 8
+    },
+    "execution_store": {
+      "identity": "store",
+      "route": "execution-store",
+      "contract": "local.execution-store@1",
+      "policy_ref": "local"
+    }
+  },
+  "profile": {
+    "assignment_keys": {
+      "optical": "case_id",
+      "latency": "case_id",
+      "power": "case_id",
+      "flap": "case_id"
+    },
+    "actor": "operator",
+    "workspace_deployment": "deployment.json",
+    "public": {
+      "review.entry": [
+        "entry",
+        "review.entry@1"
+      ],
+      "review.detail": [
+        "detail",
+        "review.detail@1"
+      ],
+      "network.optical": [
+        "optical",
+        "network.optical@1"
+      ],
+      "network.latency": [
+        "latency",
+        "network.latency@1"
+      ],
+      "network.power": [
+        "power",
+        "network.power@1"
+      ],
+      "network.flap": [
+        "flap",
+        "network.flap@1"
+      ]
+    }
+  },
+  "permissions": [
+    "execution-store.manage",
+    "fs:state"
+  ],
+  "infrastructure": {
+    "adapters": [
+      "http@1"
+    ],
+    "profile": "local",
+    "providers": {
+      "artifacts": "filesystem@1",
+      "execution-store": "sqlite@1",
+      "queue": "filesystem@1",
+      "secrets": "filesystem@1",
+      "sql": "sqlite@1"
+    },
+    "schema_version": "1"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "build_variants": ["travel", "explorer", "network", "webchat-providers", "demo-runtime"],
+  "build_variants": ["explorer", "network", "webchat-providers", "demo-runtime"],
   "demos": [
     {
       "id": "house-buying",
@@ -22,35 +22,39 @@
     },
     {
       "id": "travel",
-      "build_variants": ["travel", "demo-runtime"],
-      "delivery_inputs": ["examples/travel/", "scripts/demos/travel"],
+      "build_variants": ["webchat-providers"],
+      "delivery_inputs": ["examples/travel/", "scripts/demos/webchat"],
       "manifest": "examples/travel/demo.json",
       "builder": {
-        "script": "scripts/demos/travel-source-package.mjs",
+        "script": "scripts/demos/webchat.mjs",
         "arguments": [
           "$source",
           "$output",
           "$cli",
-          "$worker"
+          "$manifest"
         ]
       },
-      "browser": "travel-native-browser.mjs",
-      "extra_browsers": []
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
     },
     {
       "id": "network",
-      "build_variants": ["network"],
-      "delivery_inputs": ["examples/network/", "examples/onboarding/", "examples/invoice/extensions/", "examples/embedded-react/release/", "examples/federation/", "scripts/demos/network"],
+      "build_variants": ["webchat-providers"],
+      "delivery_inputs": ["examples/network/", "scripts/demos/webchat"],
       "manifest": "examples/network/demo.json",
       "builder": {
-        "script": "scripts/demos/network.mjs",
+        "script": "scripts/demos/webchat.mjs",
         "arguments": [
+          "$source",
           "$output",
-          "$cli"
+          "$cli",
+          "$manifest"
         ]
       },
-      "browser": "network-browser-check.mjs",
-      "extra_browsers": []
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
     },
     {
       "id": "explorer",
@@ -120,7 +124,10 @@
       },
       "browser": "webchat-browser.mjs",
       "extra_browsers": [],
-      "rig": {"server":"models","access":"docs/prototypes/pc17/firm-review/access.json"},
+      "rig": {
+        "server": "models",
+        "access": "docs/prototypes/pc17/firm-review/access.json"
+      },
       "qualification_min_memory_bytes": 17179869184,
       "verify_handoff": true
     }

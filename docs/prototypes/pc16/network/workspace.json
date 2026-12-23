@@ -1,0 +1,109 @@
+{
+  "name": "Network operations",
+  "entry": {
+    "application": "review",
+    "capability": "entry",
+    "layout": "layout",
+    "title": "title"
+  },
+  "list": {
+    "application": "review",
+    "capability": "list",
+    "key": "case_id",
+    "label": "label",
+    "status": "status"
+  },
+  "detail": {
+    "application": "review",
+    "capability": "detail",
+    "input": "case_id",
+    "tasks": [
+      {
+        "application": "network",
+        "capability": "optical",
+        "inputOutput": "optical",
+        "label": "Optical link down",
+        "rowId": "optical",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "P1 · Outage",
+          "tone": "danger"
+        },
+        "stages": {
+          "next_optical_0_yes": {
+            "title": "Verify recovery",
+            "detail": "14:47 · Field report FT-71 confirms the patch lead was replaced. Optical power is −17 dBm. All 184 sessions are on edge-b with no loss for five minutes."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "network",
+        "capability": "latency",
+        "inputOutput": "latency",
+        "label": "Voice delay",
+        "rowId": "latency",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "P2 · Degraded",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_latency_0_yes": {
+            "title": "Check call quality",
+            "detail": "14:31 · Delay is back to 37 ms with zero loss. The transfer has resumed at a lower rate."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "network",
+        "capability": "power",
+        "inputOutput": "power",
+        "label": "UPS on battery",
+        "rowId": "power",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "P2 · At risk",
+          "tone": "warning"
+        },
+        "stages": {
+          "next_power_0_yes": {
+            "title": "Check supply",
+            "detail": "14:32 · Facilities restored mains power and confirmed both feeds healthy. Battery is charging."
+          }
+        },
+        "restoreAssignment": true
+      },
+      {
+        "application": "network",
+        "capability": "flap",
+        "inputOutput": "flap",
+        "label": "Port flapping",
+        "rowId": "flap",
+        "inlineActions": true,
+        "replyOutput": "result",
+        "badge": {
+          "column": 3,
+          "value": "P3 · Intermittent",
+          "tone": "neutral"
+        },
+        "stages": {
+          "next_flap_0_yes": {
+            "title": "Check reset count",
+            "detail": "14:48 · Technician reseated the cable. No new resets for 15 minutes."
+          }
+        },
+        "restoreAssignment": true
+      }
+    ],
+    "recordPageSize": 3,
+    "composer": false
+  }
+}

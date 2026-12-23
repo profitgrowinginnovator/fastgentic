@@ -1,6 +1,15 @@
 {
   "schema_version": 1,
   "id": "house-buying-assisted",
+  "setup": {
+    "server": "models",
+    "scope": {
+      "project": "purchase",
+      "environment": "local",
+      "application": "firm_advice",
+      "tenant": "local"
+    }
+  },
   "version": "0.5.2",
   "description": "Five people reviewing a property sale with two local evidence analysts. Human confirmation required.",
   "platforms": [

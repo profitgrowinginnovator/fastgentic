@@ -467,12 +467,6 @@ impl Context {
                                 session.join(format!("{id}-launch.json")),
                             )?;
                         }
-                        if demo == "network" {
-                            fs::copy(
-                                session.join("website.launch.json"),
-                                session.join("launch.json"),
-                            )?;
-                        }
                         return Ok((index, session.clone(), record));
                     }
                 }
@@ -489,6 +483,7 @@ impl Context {
         source_build::execute(
             Command::new(&self.node)
                 .env_remove("FASTGENTIC_RIG_SECRET_PROJECT")
+                .env("FASTGENTIC_BROWSER_DEMO", field(entry, "id")?)
                 .arg(self.tooling.join("scripts/demos").join(driver))
                 .arg(session)
                 .current_dir(&self.tooling),
@@ -620,6 +615,13 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             root.join("scripts/demos").join(driver),
             tooling.join("scripts/demos").join(driver),
         )?;
+        let fixture = Path::new(driver).with_extension("json");
+        if root.join("scripts/demos").join(&fixture).is_file() {
+            copy(
+                root.join("scripts/demos").join(&fixture),
+                tooling.join("scripts/demos").join(&fixture),
+            )?;
+        }
     }
     let native_path =
         std::env::join_paths([binary.as_path(), Path::new("/usr/bin"), Path::new("/bin")])?;

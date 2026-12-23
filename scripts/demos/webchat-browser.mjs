@@ -8,6 +8,13 @@ import { fileURLToPath } from "node:url";
 import { checkEntry } from "../../sdk/tests/house-warmup.mjs";
 
 const session = process.argv[2];
+const scenarios = JSON.parse(
+  readFileSync(new URL("./webchat-browser.json", import.meta.url)),
+);
+const scenario = scenarios[process.env.FASTGENTIC_BROWSER_DEMO];
+const entryButton = scenario
+  ? "Actions for " + scenario.tasks[0].row
+  : "Actions for Northbank Print";
 const { ports } = JSON.parse(
   readFileSync(join(session, "website-launch.json"), "utf8"),
 );
@@ -58,7 +65,7 @@ if (existsSync(handoff)) {
         else
           await page
             .getByRole("button", {
-              name: "Actions for Northbank Print",
+              name: entryButton,
               exact: true,
             })
             .waitFor();
@@ -93,6 +100,116 @@ if (ports.receiver) {
     ],
     { stdio: "inherit", timeout: 600000 },
   );
+} else if (scenario) {
+  // Independent test expectations, never loaded by the webchat or gateway.
+  assert.deepEqual(people, scenario.participants);
+  const { chromium } = createRequire(
+    new URL("../../sdk/package.json", import.meta.url),
+  )("playwright");
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
+  try {
+    const context = await browser.newContext();
+    context.setDefaultTimeout(60000);
+    for (const [path, person] of people.entries()) {
+      const page = await context.newPage();
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const visible = (name) =>
+        page.getByText(name, { exact: true }).first().waitFor();
+      const login = async () => {
+        await page.goto(url);
+        await page
+          .getByLabel("Invite code", { exact: true })
+          .fill(code(person));
+        await button("Open workspace").click();
+        await button(entryButton).waitFor();
+      };
+      const reconnect = async () => {
+        await button("Sign out").click();
+        await page.getByLabel("Invite code", { exact: true }).waitFor();
+        await login();
+      };
+      const act = async (name) => {
+        const control = button(name);
+        await control.waitFor();
+        if (scenario.confirm.includes(name)) {
+          const checkbox = page.getByRole("checkbox");
+          assert.ok(await checkbox.evaluate((c) => c.required && !c.checked));
+          await checkbox.check();
+        }
+        await control.click();
+      };
+      const capture = async (state) => {
+        for (const [device, width, height] of [
+          ["desktop", 1440, 960],
+          ["mobile", 390, 844],
+        ]) {
+          await page.setViewportSize({ width, height });
+          for (const theme of ["light", "dark"]) {
+            const toggle = button("Switch to " + theme + " mode");
+            if (await toggle.count()) await toggle.click();
+            await page.mouse.move(0, 0);
+            await page.evaluate(() => document.fonts.ready);
+            assert.ok(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+              ),
+            );
+            await page.screenshot({
+              path: join(session, [state, device, theme].join("-") + ".png"),
+              animations: "disabled",
+            });
+          }
+        }
+        await button("Switch to light mode").click();
+        await page.setViewportSize({ width: 1440, height: 960 });
+      };
+      if (path === 2) await page.setViewportSize({ width: 390, height: 844 });
+      await login();
+      if (path === 0) await capture("home");
+      for (const [index, task] of scenario.tasks.entries()) {
+        if (task.nextPage) await button("Next").click();
+        const expand = button("Actions for " + task.row);
+        if (index === 0 && path === 0) {
+          await button("Open " + task.label + " · " + task.row).click();
+          await button(task.actions[0]).waitFor();
+          await capture("detail");
+          await button("Back to list").click();
+        }
+        await expand.click();
+        await button(task.actions[0]).waitFor();
+        await act(task.actions[path === 0 ? 1 : 0]);
+        if (path !== 0) {
+          await button(task.actions[2]).waitFor();
+          if (index === 0 && path === 1) {
+            await reconnect();
+            await visible(task.stage);
+            await expand.click();
+            await button(task.actions[2]).waitFor();
+            await capture("review");
+          }
+          await act(task.actions[path === 1 ? 2 : 3]);
+        }
+        await page
+          .getByText(task.outcomes[path], { exact: false })
+          .first()
+          .waitFor();
+      }
+      await reconnect();
+      await page
+        .getByText(scenario.tasks[0].outcomes[path], { exact: false })
+        .first()
+        .waitFor();
+      await page.close();
+    }
+    console.log(
+      "Verified isolated paths and restored decisions",
+      people.length * scenario.tasks.length,
+    );
+  } finally {
+    await browser.close();
+  }
 } else {
   assert.deepEqual(people, ["alex_morgan", "mina_lee"]);
   const { chromium } = createRequire(

@@ -1,0 +1,239 @@
+{
+  "schema_version": "1.0",
+  "application_id": "review",
+  "version": "1.0.0",
+  "exports": {
+    "entry": {},
+    "detail": {}
+  },
+  "capabilities": {
+    "entry": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "layout": "text",
+          "title": "text",
+          "case_id": "text"
+        },
+        "inputs": [],
+        "steps": [
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "case_id": {
+                "kind": "cel",
+                "source": "\"NOC42\""
+              },
+              "layout": {
+                "kind": "cel",
+                "source": "\"single\""
+              },
+              "title": {
+                "kind": "cel",
+                "source": "\"Network operations\""
+              }
+            }
+          }
+        ],
+        "outputs": {
+          "layout": "layout",
+          "label": "title",
+          "title": "title",
+          "case_id": "case_id",
+          "status": "layout"
+        }
+      }
+    },
+    "detail": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "optical": "text",
+          "latency": "text",
+          "power": "text",
+          "flap": "text"
+        },
+        "inputs": [
+          "case_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "NOC42",
+            "yes": [
+              {
+                "op": "set",
+                "into": "optical",
+                "value": "{\"case_id\":\"NOC42\",\"event_id\":\"INC-1042\"}"
+              },
+              {
+                "op": "set",
+                "into": "latency",
+                "value": "{\"case_id\":\"NOC42\",\"event_id\":\"INC-1043\"}"
+              },
+              {
+                "op": "set",
+                "into": "power",
+                "value": "{\"case_id\":\"NOC42\",\"event_id\":\"INC-1044\"}"
+              },
+              {
+                "op": "set",
+                "into": "flap",
+                "value": "{\"case_id\":\"NOC42\",\"event_id\":\"INC-1045\"}"
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "optical",
+                "value": ""
+              },
+              {
+                "op": "set",
+                "into": "latency",
+                "value": ""
+              },
+              {
+                "op": "set",
+                "into": "power",
+                "value": ""
+              },
+              {
+                "op": "set",
+                "into": "flap",
+                "value": ""
+              },
+              {
+                "op": "reject"
+              }
+            ]
+          }
+        ],
+        "outputs": {
+          "optical": "optical",
+          "latency": "latency",
+          "power": "power",
+          "flap": "flap"
+        }
+      }
+    }
+  },
+  "ui": {
+    "detail": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Northern region",
+              "description": "14:20 GMT  ·  Shift handover  ·  Simulated incidents. No live equipment is connected."
+            },
+            "children": [
+              "stats",
+              "table0"
+            ]
+          },
+          "stats": {
+            "type": "Grid",
+            "props": {
+              "columns": 3,
+              "gap": "compact"
+            },
+            "children": [
+              "metric0",
+              "metric1",
+              "metric2"
+            ]
+          },
+          "metric0": {
+            "type": "KPI",
+            "props": {
+              "label": "At detection",
+              "value": "184 sessions",
+              "detail": "Leeds · primary link down"
+            }
+          },
+          "metric1": {
+            "type": "KPI",
+            "props": {
+              "label": "Backup capacity",
+              "value": "38% free",
+              "detail": "After the proposed reroute"
+            }
+          },
+          "metric2": {
+            "type": "KPI",
+            "props": {
+              "label": "Field response",
+              "value": "14:45",
+              "detail": "Earliest arrival in Leeds"
+            }
+          },
+          "table0": {
+            "type": "RecordTable",
+            "props": {
+              "title": "Incident queue",
+              "headers": [
+                "Site",
+                "Signal",
+                "Impact",
+                "Status"
+              ],
+              "rows": [
+                {
+                  "id": "optical",
+                  "cells": [
+                    "Leeds",
+                    "Optical link down",
+                    "184 sessions",
+                    "P1 · Outage"
+                  ]
+                },
+                {
+                  "id": "latency",
+                  "cells": [
+                    "York",
+                    "Voice delay",
+                    "42 calls",
+                    "P2 · Degraded"
+                  ]
+                },
+                {
+                  "id": "power",
+                  "cells": [
+                    "Hull",
+                    "UPS on battery",
+                    "1 cabinet",
+                    "P2 · At risk"
+                  ]
+                },
+                {
+                  "id": "flap",
+                  "cells": [
+                    "Durham",
+                    "Port flapping",
+                    "6 handsets",
+                    "P3 · Intermittent"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "text_bindings": []
+    }
+  },
+  "conversations": {
+    "detail": {
+      "scope": "conversation:detail"
+    }
+  }
+}

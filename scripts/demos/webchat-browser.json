@@ -1,0 +1,127 @@
+{
+  "network": {
+    "participants": ["alex_morgan", "mina_lee", "omar_diaz"],
+    "tasks": [
+      {
+        "row": "Optical link down",
+        "label": "Leeds",
+        "actions": [
+          "Reroute to edge-b",
+          "Call field lead",
+          "Verify recovery",
+          "Roll back"
+        ],
+        "stage": "Verify recovery",
+        "outcomes": [
+          "Field lead paged · no route change",
+          "Recovered · 184 sessions verified on edge-b",
+          "Reroute reversed · field lead paged"
+        ]
+      },
+      {
+        "row": "Voice delay",
+        "label": "York",
+        "actions": [
+          "Pause transfer",
+          "Page voice team",
+          "Confirm recovery",
+          "Escalate delay"
+        ],
+        "stage": "Check call quality",
+        "outcomes": [
+          "Voice team paged",
+          "Recovered · delay 37 ms",
+          "Voice engineer requested"
+        ]
+      },
+      {
+        "row": "UPS on battery",
+        "label": "Hull",
+        "actions": [
+          "Request check",
+          "Call duty lead",
+          "Close incident",
+          "Keep on watch"
+        ],
+        "stage": "Check supply",
+        "outcomes": [
+          "Duty lead paged",
+          "Resolved · both feeds restored",
+          "Under observation · recheck in 15 min"
+        ]
+      },
+      {
+        "nextPage": true,
+        "row": "Port flapping",
+        "label": "Durham",
+        "actions": [
+          "Send technician",
+          "Defer to night shift",
+          "Confirm stable",
+          "Request replacement"
+        ],
+        "stage": "Check reset count",
+        "outcomes": [
+          "Handover recorded",
+          "Stable · no resets",
+          "Replacement requested"
+        ]
+      }
+    ],
+    "confirm": ["Reroute to edge-b", "Verify recovery", "Pause transfer"]
+  },
+  "travel": {
+    "participants": ["alex_morgan", "mina_lee", "omar_diaz"],
+    "tasks": [
+      {
+        "row": "Choose a route",
+        "label": "Choose a route",
+        "actions": [
+          "Choose train",
+          "Request flight",
+          "Confirm £145 train",
+          "Release seat"
+        ],
+        "stage": "Check your seat",
+        "outcomes": [
+          "£385 flight sent for manager review · no ticket",
+          "18:40 Waverley → 21:05 King’s Cross · C14 · £145",
+          "Seat released · travel desk review"
+        ]
+      },
+      {
+        "row": "Journey alerts",
+        "label": "Journey alerts",
+        "actions": [
+          "Set reminder",
+          "Skip updates",
+          "Use 30 minutes",
+          "Use 15 minutes"
+        ],
+        "stage": "Pick a reminder",
+        "outcomes": [
+          "Updates off",
+          "Reminder set · 30 min before",
+          "Reminder set · 15 min before"
+        ]
+      },
+      {
+        "row": "Extra assistance",
+        "label": "Extra assistance",
+        "actions": [
+          "Request help",
+          "No help needed",
+          "Meet at desk",
+          "Ask for a call"
+        ],
+        "stage": "Where should we meet?",
+        "outcomes": [
+          "No assistance needed",
+          "Desk meeting requested · time pending",
+          "Callback requested"
+        ]
+      }
+    ],
+    "confirm": ["Confirm £145 train"]
+  }
+}

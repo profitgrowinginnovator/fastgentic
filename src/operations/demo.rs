@@ -3,6 +3,7 @@
 mod model;
 mod protocol;
 mod rig;
+mod setup;
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use clap::Subcommand;
@@ -84,6 +85,8 @@ struct Manifest {
     publication: String,
     services: Vec<Service>,
     models: Vec<Model>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    setup: Option<setup::ModelSetup>,
     #[serde(default)]
     private_ports: Vec<String>,
     #[serde(default)]
@@ -328,6 +331,9 @@ impl Manifest {
             return Err("unsupported demo schema".into());
         }
         id(&self.id)?;
+        if let Some(setup) = &self.setup {
+            setup.validate(self)?;
+        }
         if matches!(self.id.to_ascii_lowercase().as_str(), "objects" | "models") {
             return Err("demo ID conflicts with a reserved cache namespace".into());
         }
@@ -644,6 +650,7 @@ async fn prepare(
     root: &Path,
     source_text: &str,
     yes: bool,
+    interactive: bool,
     max_download_bytes: u64,
 ) -> Result<Value> {
     prepare_with(
@@ -652,6 +659,7 @@ async fn prepare(
         yes,
         max_download_bytes,
         &SnapshotTransport {
+            interactive,
             client: client()?,
             api: "https://api.github.com",
             raw: "https://raw.githubusercontent.com",
@@ -663,6 +671,7 @@ async fn prepare(
 // Only the native entrypoint above selects production transports/trust. No manifest,
 // user flag or environment variable may override these roots.
 struct SnapshotTransport<'a> {
+    interactive: bool,
     client: reqwest::Client,
     api: &'a str,
     raw: &'a str,
@@ -727,9 +736,22 @@ async fn prepare_with(
             );
         }
     }
-    let route = rig::Route::for_demo(&manifest.id)?;
-    let local_models = if let Some(route) = &route {
-        model::authority(&route.url)?;
+    let demo = root.join(&manifest.id);
+    private_dir(&demo)?;
+    let _lock = lock_file(
+        &demo.join("prepare.lock"),
+        "another prepare is active for this demo; retry",
+    )?;
+    let version = hash(envelope.metadata.as_bytes());
+    let high_water = demo.join("sequence");
+    if !pin(&source.reference)
+        && high_water.try_exists()?
+        && fs::read_to_string(&high_water)?.parse::<u64>()? > publication.sequence
+    {
+        return Err("signed publication rollback detected; explicitly select a pinned commit to use an old version".into());
+    }
+    let plan = setup::Plan::choose(&manifest, &demo, &version, transport.interactive && !yes)?;
+    let local_models = if plan.hosted() {
         &[][..]
     } else {
         manifest.models.as_slice()
@@ -743,28 +765,15 @@ async fn prepare_with(
     if declared > max_download_bytes {
         return Err(format!("declared download budget {declared} exceeds configured limit {max_download_bytes}; previous installation retained").into());
     }
-    let demo = root.join(&manifest.id);
-    private_dir(&demo)?;
-    let _lock = lock_file(
-        &demo.join("prepare.lock"),
-        "another prepare is active for this demo; retry",
-    )?;
     let versions = demo.join("versions");
     private_dir(&versions)?;
-    let version = hash(envelope.metadata.as_bytes());
     let destination = versions.join(&version);
-    let high_water = demo.join("sequence");
-    if !pin(&source.reference)
-        && high_water.try_exists()?
-        && fs::read_to_string(&high_water)?.parse::<u64>()? > publication.sequence
-    {
-        return Err("signed publication rollback detected; explicitly select a pinned commit to use an old version".into());
-    }
     if destination.try_exists()? {
         let installed: Installation =
             serde_json::from_slice(&fs::read(destination.join("installation.json"))?)?;
         validate_tree_with(&destination, &installed, transport.key)?;
         prepare_models(root, local_models, Some(&destination.join("files"))).await?;
+        plan.finish(&manifest, &destination.join("files")).await?;
         if !pin(&source.reference) {
             advance_sequence(&high_water, publication.sequence)?;
         }
@@ -919,6 +928,8 @@ async fn prepare_with(
         &serde_json::to_value(&install)?,
     )?;
     validate_tree_with(temp.path(), &install, transport.key)?;
+    plan.finish(&install.manifest, &temp.path().join("files"))
+        .await?;
     publish_directory(temp.path(), &destination)?;
     if !pin(&install.requested_ref) {
         advance_sequence(&high_water, install.publication.sequence)?;
@@ -1295,7 +1306,7 @@ async fn run(
         "session is already running; choose a new session",
     )?;
     let mut session = session;
-    let route = rig::Route::for_demo(name)?;
+    let route = setup::resolve(&install.manifest, &demo, &session.installation)?;
     if let Some(route) = &route {
         model::authority(&route.url)?;
         route.validate_services(&tree.join("files"), &json!(install.manifest.services))?;
@@ -1422,10 +1433,10 @@ async fn run(
             .stdout(Stdio::from(log.try_clone()?))
             .stderr(Stdio::from(log))
             .kill_on_drop(true);
-        if route.is_some()
+        if let Some(route) = &route
             && read(tree.join("files").join(&service.config))?["kind"] == "model-adapter"
         {
-            command.envs(rig::settings());
+            setup::forward(&mut command, name, route);
         }
         // No credential values or arbitrary environment are forwarded.
         drop(listener);
@@ -1539,7 +1550,7 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
             source,
             yes,
             max_download_bytes,
-        } => prepare(&root, source, *yes, *max_download_bytes).await,
+        } => prepare(&root, source, *yes, show, *max_download_bytes).await,
         DemoAction::Run {
             demo,
             version,
@@ -1560,7 +1571,7 @@ pub(super) async fn operate(action: &DemoAction, human_output: bool) -> Result<V
         DemoAction::Doctor { demo, version } => {
             id(demo)?;
             let (version, tree, installation) = installed(&root.join(demo), version.as_deref())?;
-            let route = rig::Route::for_demo(demo)?;
+            let route = setup::resolve(&installation.manifest, &root.join(demo), &version)?;
             let models = if let Some(route) = &route {
                 model::authority(&route.url)?;
                 route.validate_services(
@@ -2864,6 +2875,12 @@ mod snapshot_protocol_tests {
             // This protocol fixture never runs native bytes. Exercise the current
             // test host without changing the real demo's qualified platforms.
             spec["platforms"] = json!([platform()]);
+            // Keep this single-service snapshot independent of the live demo topology.
+            spec["services"] = json!([{
+                "id": "website", "kind": "native-worker", "artifact": "bin/fastgentic",
+                "config": "services/network.json", "depends_on": [],
+                "readiness_seconds": 120, "frontend": true
+            }]);
             let manifest_bytes = serde_json::to_vec(&spec).unwrap();
             let manifest = manifest_bytes.as_slice();
             let native: &[u8] = match std::env::consts::OS {
@@ -2987,6 +3004,7 @@ mod snapshot_protocol_tests {
             }
         });
         let transport = SnapshotTransport {
+            interactive: false,
             client: reqwest::Client::builder().no_proxy().build().unwrap(),
             api: &base,
             raw: &base,

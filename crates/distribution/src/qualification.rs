@@ -287,6 +287,7 @@ fn ready(
 }
 fn browser(
     root: &Path,
+    demo: &str,
     script: &str,
     argument: &Path,
     seconds: u64,
@@ -294,6 +295,7 @@ fn browser(
 ) -> Result<()> {
     let mut command = Command::new("node");
     command.env_remove("FASTGENTIC_RIG_SECRET_PROJECT");
+    command.env("FASTGENTIC_BROWSER_DEMO", demo);
     command
         .arg(root.join("scripts/demos").join(script))
         .arg(argument)
@@ -457,9 +459,6 @@ pub(super) fn qualify(
                 }
                 dir.create(session.join(format!("{id}.ready.tabs")))?;
             }
-            if demo == "network" {
-                private_json(&session.join("launch.json"), &descriptor)?;
-            }
             private_file(&session.join(format!("{id}.log")))?;
             let worker = start(service, &package, &session, &launch, route.is_some())?;
             println!(
@@ -469,11 +468,19 @@ pub(super) fn qualify(
             workers.push(worker);
             ready(service, &session, &ports[id], &mut workers, &cancellation)?;
         }
-        browser(&root, text(entry, "browser")?, &session, 900, &cancellation)?;
+        browser(
+            &root,
+            demo,
+            text(entry, "browser")?,
+            &session,
+            900,
+            &cancellation,
+        )?;
         if let Some(extra) = entry["extra_browsers"].as_array() {
             for script in extra {
                 browser(
                     &root,
+                    demo,
                     script.as_str().ok_or("invalid browser script")?,
                     &session,
                     3600,
@@ -491,6 +498,7 @@ pub(super) fn qualify(
             drop(website);
             browser(
                 &root,
+                demo,
                 full,
                 &session.join("website-launch.json"),
                 3900,

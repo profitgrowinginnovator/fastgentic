@@ -1,0 +1,14 @@
+{
+  "fixture": "workspace",
+  "workspace": "examples/travel/workspace.json",
+  "applications": {
+    "travel": "examples/travel/decisions.json",
+    "review": "examples/travel/review.json"
+  },
+  "bindings": "examples/travel/bindings.json",
+  "participants": [
+    "alex_morgan",
+    "mina_lee",
+    "omar_diaz"
+  ]
+}

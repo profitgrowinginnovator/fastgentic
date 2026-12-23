@@ -1,0 +1,1016 @@
+{
+  "schema_version": "1.0",
+  "application_id": "travel",
+  "version": "1.0.0",
+  "exports": {
+    "journey": {},
+    "updates": {},
+    "access": {}
+  },
+  "capabilities": {
+    "journey": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean",
+          "event_id": "text",
+          "fare": "integer",
+          "ceiling": "integer",
+          "requires_manager": "boolean",
+          "option": "text",
+          "booked": "boolean",
+          "itinerary": "text"
+        },
+        "inputs": [
+          "case_id",
+          "event_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "event_id",
+                "equals": "FG101-journey",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "ceiling": {
+                "kind": "cel",
+                "source": "250"
+              },
+              "booked": {
+                "kind": "cel",
+                "source": "false"
+              },
+              "itinerary": {
+                "kind": "cel",
+                "source": "\"\""
+              }
+            }
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_journey",
+            "choices": [
+              "journey_yes",
+              "journey_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "fare": {
+                "kind": "cel",
+                "source": "choice == \"journey_yes\" ? 145 : 385"
+              },
+              "option": {
+                "kind": "cel",
+                "source": "choice == \"journey_yes\" ? \"train-1840\" : \"flight-1930\""
+              }
+            }
+          },
+          {
+            "op": "rules",
+            "version": 1,
+            "bindings": {
+              "requires_manager": {
+                "kind": "cel",
+                "source": "fare > ceiling"
+              }
+            }
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "journey_yes",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "requires_manager",
+                "equals": false,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Train seat held"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "branch",
+                "field": "requires_manager",
+                "equals": true,
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              },
+              {
+                "op": "set",
+                "into": "result",
+                "value": "£385 flight sent for manager review · no ticket"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_journey_0",
+            "choices": [
+              "next_journey_0_yes",
+              "next_journey_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_journey_0_yes",
+                "yes": [
+                  {
+                    "op": "branch",
+                    "field": "requires_manager",
+                    "equals": false,
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "branch",
+                    "field": "option",
+                    "equals": "train-1840",
+                    "yes": [],
+                    "no": [
+                      {
+                        "op": "reject"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "set",
+                    "into": "booked",
+                    "value": true
+                  },
+                  {
+                    "op": "set",
+                    "into": "itinerary",
+                    "value": "18:40 Waverley → 21:05 King’s Cross · C14 · £145"
+                  },
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "18:40 Waverley → 21:05 King’s Cross · C14 · £145"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Seat released · travel desk review"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "event_id": "event_id",
+          "fare": "fare",
+          "requires_manager": "requires_manager",
+          "option": "option",
+          "booked": "booked",
+          "itinerary": "itinerary"
+        }
+      }
+    },
+    "updates": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean",
+          "event_id": "text"
+        },
+        "inputs": [
+          "case_id",
+          "event_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "event_id",
+                "equals": "FG101-updates",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_updates",
+            "choices": [
+              "updates_yes",
+              "updates_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "updates_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Choose a reminder"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Updates off"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_updates_0",
+            "choices": [
+              "next_updates_0_yes",
+              "next_updates_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_updates_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Reminder set · 30 min before"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Reminder set · 15 min before"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "event_id": "event_id"
+        }
+      }
+    },
+    "access": {
+      "kind": "fastgentic.flow@1",
+      "permissions": [],
+      "config": {
+        "fields": {
+          "case_id": "text",
+          "choice": "text",
+          "result": "text",
+          "advance": "boolean",
+          "event_id": "text"
+        },
+        "inputs": [
+          "case_id",
+          "event_id"
+        ],
+        "steps": [
+          {
+            "op": "branch",
+            "field": "case_id",
+            "equals": "FG101",
+            "yes": [
+              {
+                "op": "branch",
+                "field": "event_id",
+                "equals": "FG101-access",
+                "yes": [],
+                "no": [
+                  {
+                    "op": "reject"
+                  }
+                ]
+              }
+            ],
+            "no": [
+              {
+                "op": "reject"
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "assignee": "$actor",
+            "subscription": "decide_access",
+            "choices": [
+              "access_yes",
+              "access_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "choice",
+            "equals": "access_yes",
+            "yes": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "Help requested"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": true
+              }
+            ],
+            "no": [
+              {
+                "op": "set",
+                "into": "result",
+                "value": "No assistance needed"
+              },
+              {
+                "op": "set",
+                "into": "advance",
+                "value": false
+              }
+            ]
+          },
+          {
+            "op": "human_choice",
+            "when": "advance",
+            "assignee": "$actor",
+            "subscription": "next_access_0",
+            "choices": [
+              "next_access_0_yes",
+              "next_access_0_no"
+            ],
+            "into": "choice",
+            "timeout_ms": 3600000
+          },
+          {
+            "op": "branch",
+            "field": "advance",
+            "equals": true,
+            "yes": [
+              {
+                "op": "branch",
+                "field": "choice",
+                "equals": "next_access_0_yes",
+                "yes": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Desk meeting requested · time pending"
+                  }
+                ],
+                "no": [
+                  {
+                    "op": "set",
+                    "into": "result",
+                    "value": "Callback requested"
+                  },
+                  {
+                    "op": "set",
+                    "into": "advance",
+                    "value": false
+                  }
+                ]
+              }
+            ],
+            "no": []
+          }
+        ],
+        "outputs": {
+          "result": "result",
+          "event_id": "event_id"
+        }
+      }
+    }
+  },
+  "ui": {
+    "journey": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Choose a route",
+              "description": "Edinburgh to London   ·   23 December   ·   FG101"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Trip details",
+              "rows": [
+                {
+                  "label": "Train · £145",
+                  "value": "18:40 Waverley → 21:05 King’s Cross"
+                },
+                {
+                  "label": "Flight · £385",
+                  "value": "19:30 Edinburgh → 20:50 Heathrow"
+                },
+                {
+                  "label": "Your preference",
+                  "value": "Aisle seat · cabin bag only"
+                },
+                {
+                  "label": "Company limit",
+                  "value": "£250 · TRAVEL-4.2"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "The train saves £240 and arrives in central London. The flight lands 15 minutes earlier and needs approval for the extra £135."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "journey_yes",
+              "journey_no",
+              "next_journey_0_yes",
+              "next_journey_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "journey_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "journey_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "journey_yes"
+              }
+            }
+          },
+          "journey_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "journey_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "journey_no"
+              }
+            }
+          },
+          "next_journey_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_journey_0_yes",
+              "emphasis": "primary",
+              "confirmation": "I checked the date, station and fare"
+            },
+            "on": {
+              "press": {
+                "action": "next_journey_0_yes"
+              }
+            }
+          },
+          "next_journey_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_journey_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_journey_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "updates": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Journey alerts",
+              "description": "Trip FG101   ·   Service messages"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Trip details",
+              "rows": [
+                {
+                  "label": "Channel",
+                  "value": "This webchat"
+                },
+                {
+                  "label": "Updates",
+                  "value": "Delays and departure changes"
+                },
+                {
+                  "label": "Duration",
+                  "value": "Until arrival tonight"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "Choose whether you want to see a sample departure reminder in this chat. No messages leave the demo."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "updates_yes",
+              "updates_no",
+              "next_updates_0_yes",
+              "next_updates_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "updates_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "updates_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "updates_yes"
+              }
+            }
+          },
+          "updates_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "updates_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "updates_no"
+              }
+            }
+          },
+          "next_updates_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_updates_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_updates_0_yes"
+              }
+            }
+          },
+          "next_updates_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_updates_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_updates_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    },
+    "access": {
+      "spec": {
+        "catalogue": "fastgentic.presentation@1",
+        "root": "root",
+        "elements": {
+          "root": {
+            "type": "Card",
+            "props": {
+              "title": "Extra assistance",
+              "description": "Trip FG101   ·   Passenger assistance"
+            },
+            "children": [
+              "facts",
+              "summary",
+              "options",
+              "outcome"
+            ]
+          },
+          "facts": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Trip details",
+              "rows": [
+                {
+                  "label": "Meeting place",
+                  "value": "Information desk"
+                },
+                {
+                  "label": "Service",
+                  "value": "Step-free route to departure"
+                },
+                {
+                  "label": "Cost",
+                  "value": "Included"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "Answer",
+            "props": {
+              "text": "A member of the travel team can meet you at the information desk. The team needs your final itinerary before confirming a meeting time."
+            }
+          },
+          "options": {
+            "type": "Grid",
+            "props": {
+              "columns": 2,
+              "gap": "compact"
+            },
+            "children": [
+              "access_yes",
+              "access_no",
+              "next_access_0_yes",
+              "next_access_0_no"
+            ]
+          },
+          "outcome": {
+            "type": "RecordDetail",
+            "props": {
+              "title": "Outcome",
+              "rows": [
+                {
+                  "label": "Decision",
+                  "value": "In progress"
+                }
+              ]
+            }
+          },
+          "access_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "access_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "access_yes"
+              }
+            }
+          },
+          "access_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "access_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "access_no"
+              }
+            }
+          },
+          "next_access_0_yes": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_access_0_yes",
+              "emphasis": "primary"
+            },
+            "on": {
+              "press": {
+                "action": "next_access_0_yes"
+              }
+            }
+          },
+          "next_access_0_no": {
+            "type": "ActionButton",
+            "props": {
+              "actionId": "next_access_0_no",
+              "emphasis": "secondary"
+            },
+            "on": {
+              "press": {
+                "action": "next_access_0_no"
+              }
+            }
+          }
+        }
+      },
+      "text_bindings": [
+        {
+          "target": "/elements/outcome/props/rows/0/value",
+          "output": "result"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "journey_yes": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Choose train",
+        "subscription": "decide_journey",
+        "payload": {
+          "choice": "journey_yes"
+        }
+      }
+    },
+    "journey_no": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Request flight",
+        "subscription": "decide_journey",
+        "payload": {
+          "choice": "journey_no"
+        }
+      }
+    },
+    "next_journey_0_yes": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Confirm £145 train",
+        "subscription": "next_journey_0",
+        "payload": {
+          "choice": "next_journey_0_yes"
+        }
+      }
+    },
+    "next_journey_0_no": {
+      "capability": "journey",
+      "execution_event": {
+        "label": "Release seat",
+        "subscription": "next_journey_0",
+        "payload": {
+          "choice": "next_journey_0_no"
+        }
+      }
+    },
+    "updates_yes": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Set reminder",
+        "subscription": "decide_updates",
+        "payload": {
+          "choice": "updates_yes"
+        }
+      }
+    },
+    "updates_no": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Skip updates",
+        "subscription": "decide_updates",
+        "payload": {
+          "choice": "updates_no"
+        }
+      }
+    },
+    "next_updates_0_yes": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Use 30 minutes",
+        "subscription": "next_updates_0",
+        "payload": {
+          "choice": "next_updates_0_yes"
+        }
+      }
+    },
+    "next_updates_0_no": {
+      "capability": "updates",
+      "execution_event": {
+        "label": "Use 15 minutes",
+        "subscription": "next_updates_0",
+        "payload": {
+          "choice": "next_updates_0_no"
+        }
+      }
+    },
+    "access_yes": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Request help",
+        "subscription": "decide_access",
+        "payload": {
+          "choice": "access_yes"
+        }
+      }
+    },
+    "access_no": {
+      "capability": "access",
+      "execution_event": {
+        "label": "No help needed",
+        "subscription": "decide_access",
+        "payload": {
+          "choice": "access_no"
+        }
+      }
+    },
+    "next_access_0_yes": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Meet at desk",
+        "subscription": "next_access_0",
+        "payload": {
+          "choice": "next_access_0_yes"
+        }
+      }
+    },
+    "next_access_0_no": {
+      "capability": "access",
+      "execution_event": {
+        "label": "Ask for a call",
+        "subscription": "next_access_0",
+        "payload": {
+          "choice": "next_access_0_no"
+        }
+      }
+    }
+  }
+}
