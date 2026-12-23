@@ -7,7 +7,7 @@
       "path": "crates/distribution/src/build.rs",
       "kind": "embedded SQL or driver",
       "prior": "c528c26b5c14040af76b6d5b28c3a8f08e9cee1ea72282fd7d12895a6f7353de",
-      "hash": "4846d2df30a5862b3a04859ba7832dd495e7152113cfca04b84d40bc77ce6cf8"
+      "hash": "e3819c16f236be79350f8f7aef9f1b1378f3e1cb93ea5c9dd634bdd502ce3dad"
     },
     {
       "path": "crates/distribution/src/production_image.rs",
@@ -22,6 +22,12 @@
       "hash": "1e22fe4798bde2266f3512dc94d13fab7ad33a5a6469a29c4bfd1764c11aca51"
     },
     {
+      "path": "examples/federation/acknowledge-readiness.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "9b2d8f6afba5b984cb1b01c1d7f8233a8462cd137747cd845d1dd0c7ac8560be",
+      "hash": "0b8de57b2935da4adfbf6abe5a9a934e9884d53cf62e1b496ea78474b838125e"
+    },
+    {
       "path": "examples/federation/human-date-check.mjs",
       "kind": "embedded SQL or driver",
       "prior": "ec8d76daba166210651bf093eef17c80f39138d6911aa1da5b1ea1a6010c891c",
@@ -34,10 +40,22 @@
       "hash": "3239e07455b652737aa8fe9958b41fbeae2282e6b8160bccc386e4ee339ee831"
     },
     {
+      "path": "examples/federation/price-delivery.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "c220d12a58f402fda6dba49d49bd6665422e1716e7eed2668e0719c517d3cd6a",
+      "hash": "c65f0eec7b95f7a5af0943d7af74754ff29d57f4a51906154cc7a7e8c6cbe1ff"
+    },
+    {
+      "path": "examples/federation/send-day.mjs",
+      "kind": "embedded SQL or driver",
+      "prior": "2c3698a96ceda15431220b9f094393bd97f7529b61f00334c4e9fae4adaa829b",
+      "hash": "8a7039b6a8bf572c3b01a0e07001d33915cf110c16007a9d4988ab7c39ce8092"
+    },
+    {
       "path": "examples/federation/verified-milestone.mjs",
       "kind": "embedded SQL or driver",
       "prior": "f861e85c4959e5520aef31e075e07a61e1aaeb2d2a6807a5375aed5f02e423ec",
-      "hash": "858de08228e0fa5778912d97cd62b8a5ff81ceca6b75406bc6c6db81848f2e37"
+      "hash": "5f695bf9491895049d5899d99cd42d757cdd514242ec370348d5e34d127f5d93"
     },
     {
       "path": "examples/house-buying/coordinator/readiness-authority.mjs",
@@ -145,7 +163,7 @@
       "path": "examples/house-buying/transport.mjs",
       "kind": "embedded SQL or driver",
       "prior": "0f80182f7135dfd9b6902225d2e27b412c1dbff0338272e872a137e36409f3d1",
-      "hash": "8f4977b85052c28fb336cae6c5337fc6669027bb0d77c452c18d1455c3e80da6"
+      "hash": "edcfd1d9f25723037540e793760c113400444748c02441214a479a77b273c811"
     }
   ],
   "additionalCandidates": [
