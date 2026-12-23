@@ -930,18 +930,12 @@ mod tests {
     fn resumed_readiness_requires_fresh_owned_service_files() {
         let session = tempfile::tempdir().unwrap();
         let services = vec![json!({"id":"website"})];
-        let launched = SystemTime::now();
-        assert!(!ready(session.path(), &services, launched).unwrap());
-        fs::write(session.path().join("website.ready.json"), b"{}").unwrap();
+        assert!(!ready(session.path(), &services, SystemTime::now()).unwrap());
+        let path = session.path().join("website.ready.json");
+        fs::write(&path, b"{}").unwrap();
+        let launched = fs::metadata(path).unwrap().modified().unwrap();
         assert!(ready(session.path(), &services, launched).unwrap());
-        assert!(
-            !ready(
-                session.path(),
-                &services,
-                SystemTime::now() + Duration::from_secs(1)
-            )
-            .unwrap()
-        );
+        assert!(!ready(session.path(), &services, launched + Duration::from_secs(1)).unwrap());
         assert!(ready(session.path(), &[json!({"id":"../outside"})], launched).is_err());
     }
     #[test]
