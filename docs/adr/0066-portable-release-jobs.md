@@ -13,3 +13,7 @@ The default Apple Silicon installer uses GitHub capacity. An operator can reserv
 A one-use registration is a scheduling control. The operator must provide a trusted isolated machine. The operator and the machine are trusted for build integrity. A compromised builder could affect the resulting installer. Keep credentials off the machine and release only through protected jobs. The local fallback is opt-in and should stay disabled until a reviewed main run proves admission, native tests, upload, cleanup and downstream verification. Removing the per-attempt selection restores hosted routing on the next attempt. Never replay a publication with an unknown outcome.
 
 See the [operator procedure](../operations/release-runners.md#apple-silicon-installer-fallback).
+
+## Signing evidence on Linux
+
+The protected Ubuntu signer handles data only. The workflow explicitly sets the expected demo target to `macos-aarch64` for receipt signing and package inspection. The signed build stamp, checked-in manifest, qualification record and actual bytes must agree. The target comes from the workflow and cannot be inferred from untrusted input. Native build, cache eligibility, live browser tests, demo publication and public smoke checks continue to use the executing machine's platform. A Linux verification step makes no claim about native Linux demo support.

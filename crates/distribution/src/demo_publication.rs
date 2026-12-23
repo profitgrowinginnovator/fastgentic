@@ -473,9 +473,9 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn inspect_packages(packages: &Path) -> Result<()> {
+pub(super) fn inspect_packages(packages: &Path, target: &str) -> Result<()> {
     let catalog = read("scripts/demos/catalog.json")?;
-    inspect_catalog(packages, &catalog)
+    inspect_catalog(packages, &catalog, target)
 }
 
 pub(super) fn artifact_identity(package: &Path, cancel: &Cancellation) -> Result<String> {
@@ -489,7 +489,7 @@ pub(super) fn artifact_identity(package: &Path, cancel: &Cancellation) -> Result
     }
     Ok(hex::encode(Sha256::digest(serde_json::to_vec(&inventory)?)))
 }
-fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
+fn inspect_catalog(packages: &Path, catalog: &Value, target: &str) -> Result<()> {
     let cancel = Cancellation::install()?;
     let packages = packages.canonicalize()?;
     let entries = catalog["demos"]
@@ -536,7 +536,7 @@ fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
                     .as_str()
                     .is_some_and(build_provenance::digest) => {}
         Some(2) => {
-            let stamp = build_provenance::BuildStamp::load(&packages)?;
+            let stamp = build_provenance::BuildStamp::load_for(&packages, target)?;
             let names: BTreeSet<_> = entries
                 .iter()
                 .filter_map(|entry| entry["id"].as_str())
@@ -571,7 +571,7 @@ fn inspect_catalog(packages: &Path, catalog: &Value) -> Result<()> {
             return Err("invalid public qualification receipt collection".into());
         }
         for (name, envelope) in &sealed.receipts {
-            if receipts::authenticate(envelope)?.demo != *name {
+            if receipts::authenticate_for(envelope, target)?.demo != *name {
                 return Err("qualification receipt names another public package".into());
             }
         }
@@ -656,9 +656,11 @@ mod tests {
             &json!({"schema_version":1,"source_inputs_sha256":"a".repeat(64)}),
         )
         .unwrap();
-        inspect_catalog(temporary.path(), &catalog).unwrap();
+        inspect_catalog(temporary.path(), &catalog, &build_provenance::platform()).unwrap();
         fs::create_dir(temporary.path().join("private-factory")).unwrap();
-        assert!(inspect_catalog(temporary.path(), &catalog).is_err());
+        assert!(
+            inspect_catalog(temporary.path(), &catalog, &build_provenance::platform()).is_err()
+        );
         fs::remove_dir(temporary.path().join("private-factory")).unwrap();
         let first = catalog["demos"][0]["id"].as_str().unwrap();
         fs::write(
@@ -666,7 +668,9 @@ mod tests {
             b"MINISIGN_SECRET_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         )
         .unwrap();
-        assert!(inspect_catalog(temporary.path(), &catalog).is_err());
+        assert!(
+            inspect_catalog(temporary.path(), &catalog, &build_provenance::platform()).is_err()
+        );
     }
     #[test]
     #[cfg(unix)]

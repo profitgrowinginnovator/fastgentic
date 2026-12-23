@@ -395,7 +395,7 @@ jobs:
   demo-receipts:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 20
     permissions:
@@ -419,13 +419,13 @@ jobs:
         run: |
           tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
           cargo build --locked -p fastgentic-distribution
-          brew install minisign
+          sudo apt-get update -qq && sudo apt-get install -y minisign
       - name: Seal actual complete journeys while preserving reused proof timestamps
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution sign-demo-receipts target/demo-packages target/demo-qualification-records
+        run: ./target/debug/fastgentic-distribution sign-demo-receipts --target macos-aarch64 target/demo-packages target/demo-qualification-records
       - name: Verify only public metadata and package bytes enter the reusable cache
-        run: ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
+        run: ./target/debug/fastgentic-distribution inspect-demo-packages --target macos-aarch64 target/demo-packages
       - name: Preserve signed runtime and qualification products before publishing
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:

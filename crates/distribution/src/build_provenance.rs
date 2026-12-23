@@ -102,12 +102,15 @@ fn write_json(path: &Path, value: &impl Serialize, replace: bool) -> Result<()> 
 }
 impl BuildStamp {
     pub(super) fn load(packages: &Path) -> Result<Self> {
+        Self::load_for(packages, &platform())
+    }
+    pub(super) fn load_for(packages: &Path, target: &str) -> Result<Self> {
         let stamp: Self = json_file(&packages.join("SOURCE-INPUTS.json"))?;
         if stamp.schema_version != 2
             || !commit(&stamp.build_commit)
             || !digest(&stamp.source_inputs_sha256)
             || !digest(&stamp.build_inputs_sha256)
-            || stamp.platform != platform()
+            || stamp.platform != target
             || stamp.artifacts.is_empty()
             || stamp.artifacts.len() > 64
             || stamp.artifacts.values().any(|value| !digest(value))
@@ -279,7 +282,7 @@ mod tests {
         .unwrap();
         write(
             repository.join("examples/demo.json"),
-            &json!({"schema_version":1,"id":"fixture","platforms":[platform()]}),
+            &json!({"schema_version":1,"id":"fixture","platforms":[platform(),"macos-aarch64"]}),
         )
         .unwrap();
         fs::write(packages.join("fixture/runtime"), b"runtime bytes").unwrap();
@@ -342,7 +345,7 @@ mod tests {
                 &public,
             )?;
             let record: Record = serde_json::from_str(&envelope.metadata)?;
-            record.shape()?;
+            record.shape(&platform())?;
             Ok(record)
         };
         let records = temporary.path().join("records");
@@ -363,10 +366,71 @@ mod tests {
                 STANDARD.encode(packet)
             ))
         };
+        // Exercise foreign receipts on the Ubuntu signer. An Apple build cannot
+        // enter the native cache, and both the stamp and record must match.
+        let apple = "macos-aarch64";
+        if platform() != apple {
+            let source = packages.join("SOURCE-INPUTS.json");
+            let mut remote = stamp.clone();
+            remote.platform = apple.into();
+            replace_json(&source, &remote).unwrap();
+            assert!(BuildStamp::load(&packages).is_err());
+            let seal = || {
+                receipt_signing::seal_at(
+                    &repository,
+                    receipt_signing::Bundle {
+                        packages: &packages,
+                        records: &records,
+                        target: apple,
+                    },
+                    &inputs,
+                    &cancel,
+                    sign,
+                    |envelope| {
+                        signing::verify_with_public(
+                            envelope.metadata.as_bytes(),
+                            &envelope.signature,
+                            &public,
+                        )?;
+                        let rec: Record = serde_json::from_str(&envelope.metadata)?;
+                        rec.shape(apple)?;
+                        Ok(rec)
+                    },
+                )
+            };
+            assert!(seal().is_err(), "native record with a foreign build");
+            let mut other = record.clone();
+            other.platform = apple.into();
+            assert!(other.live(completed).is_err());
+            replace_json(
+                &candidate,
+                &receipts::Candidate::Fresh {
+                    record: Box::new(other),
+                },
+            )
+            .unwrap();
+            seal().unwrap();
+            let foreign: Sealed = json_file(&packages.join("QUALIFIED.json")).unwrap();
+            let verified: Record =
+                serde_json::from_str(&foreign.receipts["fixture"].metadata).unwrap();
+            assert_eq!(verified.platform, apple);
+            replace_json(&source, &stamp).unwrap();
+            assert!(seal().is_err(), "foreign seal with a native build");
+            replace_json(
+                &candidate,
+                &receipts::Candidate::Fresh {
+                    record: Box::new(record.clone()),
+                },
+            )
+            .unwrap();
+        }
         receipt_signing::seal_at(
             &repository,
-            &packages,
-            &records,
+            receipt_signing::Bundle {
+                packages: &packages,
+                records: &records,
+                target: &platform(),
+            },
             &inputs,
             &cancel,
             sign,
@@ -385,8 +449,11 @@ mod tests {
         .unwrap();
         receipt_signing::seal_at(
             &repository,
-            &packages,
-            &records,
+            receipt_signing::Bundle {
+                packages: &packages,
+                records: &records,
+                target: &platform(),
+            },
             &inputs,
             &cancel,
             |_| Err("reused receipts must never be signed again".into()),
@@ -408,8 +475,11 @@ mod tests {
         assert!(
             receipt_signing::seal_at(
                 &repository,
-                &packages,
-                &records,
+                receipt_signing::Bundle {
+                    packages: &packages,
+                    records: &records,
+                    target: &platform()
+                },
                 &inputs,
                 &cancel,
                 |_| Err("failed journey must not reach signer".into()),

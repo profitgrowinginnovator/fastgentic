@@ -49,3 +49,9 @@ caffeinate -i target/debug/fastgentic-distribution run-isolated-mac-build "$RUN_
 4. Remove the variable and confirm the ephemeral registration is gone. Verify the job, engine receipt and binary artifact in that same run. On interruption verify both registration and upload state before retrying. A changed SHA, run or attempt requires fresh verification.
 
 This role builds and tests the installer from the reviewed source using the same pinned engines, catalogue digest and ingress artifact as the hosted job. It skips shared Rust compilation caches. GitHub receives the unsigned installer and its evidence via the normal workflow upload. The protected hosted signing and publication jobs remain separate. The role cannot supply an engine pin, run a pull request, sign a release or substitute a file from a developer checkout.
+
+## Jobs that run on Ubuntu
+
+The installer catalogue uses a checksum-pinned WASI SDK and wasm-tools on Ubuntu x86_64. Only the two verified download archives are cached. Pull request checks can build a catalogue but each release regenerates its own copy. Ubuntu also seals and inspects the demo records using the Apple Silicon target declared in the workflow. An invalid target, mismatched record, missing demo, expired qualification or changed runtime stops signing.
+
+The demo factory and browser journeys still execute Apple Silicon products. The public acceptance job launches the packaged CLI on a Mac. The iOS simulator requires Xcode. The Intel and Apple Silicon native builds remain independent, as do the Windows and Linux native targets.

@@ -50,6 +50,22 @@ const TOOLS: [(&str, &str); 2] = [
     ("wasm-tools", "wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
 ];
 
+// Only offline inspection and signing may target a different platform.
+// The builder, live qualification, cache reader and publisher stay native.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum DemoTarget {
+    Native,
+    MacosAarch64,
+}
+impl DemoTarget {
+    fn platform(self) -> String {
+        match self {
+            Self::Native => build_provenance::platform(),
+            Self::MacosAarch64 => "macos-aarch64".to_owned(),
+        }
+    }
+}
+
 #[derive(Parser)]
 struct Cli {
     #[command(subcommand)]
@@ -149,6 +165,8 @@ enum Action {
     },
     /// Sign only complete real qualification records using the existing release root.
     SignDemoReceipts {
+        #[arg(long, value_enum, default_value = "native")]
+        target: DemoTarget,
         packages: PathBuf,
         records: PathBuf,
     },
@@ -160,6 +178,8 @@ enum Action {
     },
     /// Check public demo packages for private material before any artifact upload.
     InspectDemoPackages {
+        #[arg(long, value_enum, default_value = "native")]
+        target: DemoTarget,
         packages: PathBuf,
     },
     /// Exercise actual public GitHub demos in an isolated native-only home.
@@ -438,14 +458,18 @@ fn main() -> Result<()> {
             demo,
             records,
         } => receipt_verification::report_qualification(&packages, &demo, &records),
-        Action::SignDemoReceipts { packages, records } => {
-            receipt_signing::sign(&packages, &records)
-        }
+        Action::SignDemoReceipts {
+            packages,
+            records,
+            target,
+        } => receipt_signing::sign(&packages, &records, &target.platform()),
         Action::RecordDemoBuild {
             packages,
             expected_inputs,
         } => build_provenance::record(&packages, expected_inputs.as_deref()),
-        Action::InspectDemoPackages { packages } => demo_publication::inspect_packages(&packages),
+        Action::InspectDemoPackages { packages, target } => {
+            demo_publication::inspect_packages(&packages, &target.platform())
+        }
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         Action::PublicSmoke {
             cli,

@@ -51,12 +51,12 @@ pub(super) fn now() -> Result<u64> {
     Ok(SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs())
 }
 impl Record {
-    pub(super) fn shape(&self) -> Result<()> {
+    pub(super) fn shape(&self, target: &str) -> Result<()> {
         if self.repository != REPO
             || self.schema_version != 1
             || self.kind != KIND
             || !self.passed
-            || self.platform != build_provenance::platform()
+            || self.platform != target
             || self.demo.is_empty()
             || self.demo.len() > 64
             || !self
@@ -83,7 +83,10 @@ impl Record {
         Ok(())
     }
     pub(super) fn live(&self, current: u64) -> Result<()> {
-        self.shape()?;
+        self.live_for(current, &build_provenance::platform())
+    }
+    pub(super) fn live_for(&self, current: u64, target: &str) -> Result<()> {
+        self.shape(target)?;
         if self.completed_unix > current.saturating_add(300) || self.expires_unix <= current {
             return Err("qualification receipt is expired or from a future clock".into());
         }
@@ -102,7 +105,7 @@ impl Record {
         self.bind_original_qualification(repository, current)
     }
     pub(super) fn bind_runtime(&self, repository: &Path, stamp: &BuildStamp) -> Result<()> {
-        self.shape()?;
+        self.shape(&stamp.platform)?;
         let catalog = build_provenance::demos(repository)?;
         let manifest = catalog
             .get(&self.demo)
@@ -143,10 +146,13 @@ impl Record {
     }
 }
 pub(super) fn authenticate(envelope: &Envelope) -> Result<Record> {
+    authenticate_for(envelope, &build_provenance::platform())
+}
+pub(super) fn authenticate_for(envelope: &Envelope, target: &str) -> Result<Record> {
     signing::verify_metadata(envelope.metadata.as_bytes(), &envelope.signature)?;
     let record: Record = serde_json::from_str(&envelope.metadata)
         .map_err(|_| "invalid signed qualification record")?;
-    record.shape()?;
+    record.shape(target)?;
     Ok(record)
 }
 
