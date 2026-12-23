@@ -382,6 +382,67 @@ fn completed_output(bytes: &[u8]) -> Option<Value> {
     serde_json::from_str(result["output_json"].as_str()?).ok()
 }
 
+fn demo_migrations(profile: &Value) -> Result<Vec<(&Value, u64)>> {
+    let Some(value) = profile.get("record_migrations") else {
+        return Ok(Vec::new());
+    };
+    let plans = value
+        .as_array()
+        .filter(|v| (1..=8).contains(&v.len()))
+        .ok_or("invalid demo record migrations")?;
+    let mut validated = Vec::with_capacity(plans.len());
+    let mut namespaces = std::collections::BTreeSet::new();
+    for plan in plans {
+        if !namespaces.insert(string(plan, "namespace")?) {
+            return Err("duplicate record migration namespace".into());
+        }
+        if plan["operation"] != json!({"op":"migrate","dry_run":false}) {
+            return Err("only record schema migrations are permitted at startup".into());
+        }
+        let version = plan["history"]
+            .as_array()
+            .filter(|h| (1..=8).contains(&h.len()))
+            .and_then(|h| h.last())
+            .and_then(|s| s["version"].as_u64())
+            .filter(|v| (1..=8).contains(v))
+            .ok_or("invalid demo record history")?;
+        validated.push((plan, version));
+    }
+    Ok(validated)
+}
+
+// Only the operator of a signed, local demo can initialize record namespaces.
+// The provider independently verifies the whole history and exact plan grant.
+async fn initialize_demo_records(server: &Server) -> Result<()> {
+    let plans = demo_migrations(&server.profile)?;
+    if plans.is_empty() {
+        return Ok(());
+    }
+    let actor = string(&server.profile, "actor")?;
+    let host = server
+        .resident_host("workspace", &server.workspace_host)
+        .await?;
+    for (plan, version) in plans {
+        let request = HostOperation::Run {
+            route: "sql".into(),
+            contract: "local.sql@1".into(),
+            input: json_file_bytes(&json!({"records":plan,"arguments":{}}))?,
+            idempotency_key: None,
+        };
+        let output = host
+            .dispatch_provider(actor, request, "fs:sql")
+            .await
+            .map_err(|_| "demo record migration denied or failed")?;
+        // Direct provider dispatch returns the payload bytes, without a durable execution receipt.
+        if serde_json::from_slice::<Value>(&output).ok()
+            != Some(json!({"version":version,"pending":0}))
+        {
+            return Err("demo record migration did not commit the expected version".into());
+        }
+    }
+    Ok(())
+}
+
 // The deployment opts a route into one execution per actor and immutable
 // assignment. Aliases share the same route. Host authorization, canonical
 // input comparison and current release checks apply to both paths.
@@ -1923,6 +1984,11 @@ pub(super) async fn serve(
                 .map_err(|_| "workspace startup timed out")?
                 .map_err(|_| "workspace initialization failed")?;
             }
+            if interactive {
+                tokio::time::timeout(Duration::from_secs(120), initialize_demo_records(&server))
+                    .await
+                    .map_err(|_| "demo record migration timed out")??;
+            }
             if matches!(startup, Startup::Parent) {
                 parent::start(server.clone())?;
             }
@@ -2033,6 +2099,27 @@ pub(super) async fn serve(
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
+
+    #[test]
+    fn demo_startup_accepts_only_bounded_unique_schema_migrations() {
+        assert!(demo_migrations(&json!({})).unwrap().is_empty());
+        let plan = json!({"namespace":"files","history":[{"version":1}],
+            "operation":{"op":"migrate","dry_run":false}});
+        let profile = json!({"record_migrations":[plan]});
+        assert_eq!(demo_migrations(&profile).unwrap()[0].1, 1);
+        for invalid in [json!([]), json!([plan, plan]), json!(vec![plan.clone(); 9])] {
+            assert!(demo_migrations(&json!({"record_migrations":invalid})).is_err());
+        }
+        for op in [
+            json!({"op":"transaction","changes":[]}),
+            json!({"op":"migrate","dry_run":true}),
+            json!({"op":"migrate","dry_run":false,"sql":"unexpected"}),
+        ] {
+            let mut bad = profile.clone();
+            bad["record_migrations"][0]["operation"] = op;
+            assert!(demo_migrations(&bad).is_err());
+        }
+    }
 
     #[test]
     fn streaming_requires_identical_policy_and_shared_routes() {

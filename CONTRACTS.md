@@ -169,6 +169,13 @@ entity names to new-field → prior-field mappings of the same type.
 | list | Supply offset (0–1000000), equality filter arguments and optional literal search text. Sort by a declared field and break ties by ID. Return up to 25 projected rows and a more flag. Freeze writes during paged export to avoid offset drift. |
 | report | Filter as for list and select one integer amount field. Return count and total with checked database range. |
 
+A transaction change may include a boolean CEL `when` expression in its
+signed plan. It can read `record_id`, `before_<field>` on update or delete,
+and `after_<field>` on create or update. An unknown field or non-boolean
+expression invalidates the plan. A false guard conflicts and rolls back the
+entire transaction including its receipt. See the
+[transition decision](docs/adr/0069-guarded-record-transitions.md).
+
 Use list/get as typed export and transaction as validated import. Review
 the proposal from the following authoring command before adding the plan
 grant to the extension, application call chain, identity and provider.
