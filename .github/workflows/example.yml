@@ -22,6 +22,7 @@ jobs:
     outputs:
       demo: ${{ steps.select.outputs.demo }}
       isolated: ${{ steps.select.outputs.isolated }}
+      rig: ${{ steps.select.outputs.rig }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,7 +37,7 @@ jobs:
           [[ -z "$SOURCE" || "$SOURCE" == "$GITHUB_SHA" ]]
           [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
           jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
-            .[0] | "demo=\(.id)\nisolated=\((.qualification_min_memory_bytes // 0) > 0 and (.rig == null or env.REMOTE_RIG != "true"))"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
+            .[0] | "demo=\(.id)\nrig=\(.rig != null)\nisolated=\((.qualification_min_memory_bytes // 0) > 0 and (.rig == null or env.REMOTE_RIG != "true"))"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
   preflight:
     needs: select
     if: needs.select.outputs.isolated == 'true'
@@ -56,7 +57,7 @@ jobs:
     needs: [select, demo-build]
     uses: ./.github/workflows/demo-qualify.yml
     secrets:
-      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.demo == 'house-buying-assisted' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}
       isolated: ${{ needs.select.outputs.isolated == 'true' }}
@@ -85,6 +86,6 @@ jobs:
       security-events: read
     uses: ./.github/workflows/demo-publish.yml
     secrets:
-      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.demo == 'house-buying-assisted' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
+      FASTGENTIC_RIG_API_KEY: ${{ github.ref == 'refs/heads/main' && vars.FASTGENTIC_RIG_URL != '' && vars.FASTGENTIC_RIG_MODEL != '' && needs.select.outputs.rig == 'true' && secrets.FASTGENTIC_RIG_API_KEY || '' }}
     with:
       demo: ${{ needs.select.outputs.demo }}

@@ -214,9 +214,10 @@ fn isolated_example(run: &Value) -> bool {
         && run["repository"]["full_name"] == REPO
         && run["head_repository"]["full_name"] == REPO
 }
+const AGGREGATE_MODEL_JOB: &str = "demo-qualification / qualify (house-buying-assisted)";
 fn house_job(run: &Value, job: &Value) -> bool {
     if !isolated_example(run) {
-        return job["name"] == "demo-qualification / qualify (house-buying)";
+        return job["name"] == AGGREGATE_MODEL_JOB;
     }
     let Some(name) = job["name"].as_str() else {
         return false;
@@ -271,7 +272,7 @@ fn admit_mac(
                 && matches!(run["status"].as_str(), Some("queued" | "in_progress")),
             "engines (macos-15, aarch64-apple-darwin)",
         ),
-        MacJob::House => (website, "demo-qualification / qualify (house-buying)"),
+        MacJob::House => (website, AGGREGATE_MODEL_JOB),
         MacJob::Installer(attempt) => (
             attempt > 0
                 && event == "push"
@@ -959,7 +960,7 @@ mod tests {
         let run_id = 921;
         let run = json!({"head_sha":head,"head_branch":"release/v0.3.0-pipeline-recovery","event":"workflow_dispatch","path":".github/workflows/publish-main.yml","head_repository":{"full_name":REPO}});
         let branch = json!({"sha":head});
-        let job = json!({"id":123,"name":"demo-qualification / qualify (house-buying)","status":"queued","labels":["fastgentic-house-921"]});
+        let job = json!({"id":123,"name":"demo-qualification / qualify (house-buying-assisted)","status":"queued","labels":["fastgentic-house-921"]});
         assert_eq!(
             admit_mac(
                 MacJob::House,
@@ -1035,6 +1036,18 @@ mod tests {
             .is_err()
         );
         let mut wrong = job;
+        wrong["name"] = json!("demo-qualification / qualify (house-buying)");
+        assert!(
+            admit_mac(
+                MacJob::House,
+                &run,
+                &branch,
+                std::slice::from_ref(&wrong),
+                run_id,
+                &head
+            )
+            .is_err()
+        );
         wrong["name"] = json!("other-job");
         assert!(admit_mac(MacJob::House, &run, &branch, &[wrong], run_id, &head).is_err());
     }

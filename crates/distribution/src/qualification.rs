@@ -481,39 +481,6 @@ pub(super) fn qualify(
                 )?;
             }
         }
-        if demo == "house-buying-legacy" {
-            let started = Instant::now();
-            loop {
-                cancellation.check("approved enquiry carrier")?;
-                let audit = session.join("workspace/transport-audit.jsonl");
-                let events = if audit.try_exists()? {
-                    fs::read_to_string(audit)?
-                } else {
-                    String::new()
-                };
-                let mut receipt = false;
-                for line in events.lines() {
-                    let event: Value = serde_json::from_str(line)?;
-                    receipt |= event["kind"] == "enquiry" && event["phase"] == "receipt";
-                }
-                if receipt {
-                    break;
-                }
-                if workers
-                    .iter_mut()
-                    .any(|w| w.child.try_wait().map_or(true, |s| s.is_some()))
-                {
-                    return Err(StageError::Exited("approved enquiry carrier".into()).into());
-                }
-                if started.elapsed() >= Duration::from_secs(300) {
-                    return Err(StageError::Timeout(
-                        "approved enquiry signed cross-firm receipt".into(),
-                    )
-                    .into());
-                }
-                thread::sleep(Duration::from_millis(500));
-            }
-        }
         if let Some(full) = entry["full_qualification"].as_str() {
             let website = workers
                 .pop()
