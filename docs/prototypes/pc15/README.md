@@ -54,10 +54,6 @@ The browser checks cover all 16 initial choices, eight follow-up decisions, cont
 
 ## Local runtime
 
-Prepare the [durable test profile](durable.md) first. Start one copy from the repository root with a private profile, the current webchat assets and the current CLI. Keep the terminal open and use the URL it prints. Stop with Ctrl+C before restarting.
-
-```sh
-target/release/fastgentic demo run target/durable --local-webchat target/web-durable
-```
+[Start the review desk](../../demos/webchat.md#invoice-and-onboarding-desk) with the installed CLI. The [durable test profile](durable.md) records the earlier engineering exercise.
 
 [Build and validation notes](qualification.md) record the local inputs and digests. The operator profile, state and signing keys stay outside these files. After temporary files expire, the JSON and review evidence remain available.

@@ -1,6 +1,12 @@
 # Demo availability
 
-[Run any of the five published websites](../../README.md#try-a-demo) on Apple Silicon macOS with the signed v0.3.1 CLI. Choose Network, House Buying, Travel, Invoice or Explorer. The CLI verifies the publication for your platform during preparation.
+[Start a signed webchat](getting-started.md) on Apple Silicon macOS with the 0.5.2 preview. Check [GitHub Releases](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.2) for publication. See the [browser walkthrough](webchat.md) for the case actions.
+
+| Demo | Who signs in | What to try |
+| --- | --- | --- |
+| `review-desk` | Two reviewers | Release an invoice to payment scheduling and record customer consent. |
+| `house-buying` | Buyer, seller, both conveyancers and estate agent | Review the same sale with different document permissions. |
+| `house-buying-assisted` | The same five people | Request a local model finding. A person still confirms each review. |
 
 ## Source inventory and historical qualification notes
 
@@ -8,7 +14,7 @@ The table tracks the development of each source variant. Pending checks refer to
 
 | Demo or variant | Existing experience | Packaging status / concrete work |
 |---|---|---|
-| House Buying signed workspace | Shared webchat for case progress, assigned matters, DOCX and PMD review, revised prices, private funding review and simulated settlement | Current local demo. The native factory was tested with five human roles and a separate delivery delegate. Opted-in countersignatures delivered signed proofs to a separate local receiver. The new browser session recovered four interrupted streams and continued from real DOCX and PMD receipts to simulated registration. It uses synthetic settlement terms and a prepared test profile. The revised offer survived gateway restart and both parties accepted it in the same sale. A follow-up run passed DOCX and PMD delivery using the independent native protocol receiver without assisted recovery. Funding and research were tested separately. Full migration remains in [PC-17](../../prs/PRs/PC-17-house-buying.md). |
+| House Buying signed workspace | Shared webchat for case progress, assigned matters, DOCX and PMD review, revised prices, private funding review and simulated settlement | Historical source qualification. The native factory was tested with five human roles and a separate delivery delegate. Opted-in countersignatures delivered signed proofs to a separate local receiver. The new browser session recovered four interrupted streams and continued from real DOCX and PMD receipts to simulated registration. It uses synthetic settlement terms and a prepared test profile. The revised offer survived gateway restart and both parties accepted it in the same sale. A follow-up run passed DOCX and PMD delivery using the independent native protocol receiver without assisted recovery. Funding and research were tested separately. Full migration remains in [PC-17](../../prs/PRs/PC-17-house-buying.md). |
 | House Buying legacy recovery and qualification | Existing portal sessions, shared Explorer worker and compatibility tests | New manual source sessions retired. Preserve signed installations for resume. The installed package still participates in release isolation checks. See [RD-14](../../prs/archived/PR-RD-14.md). |
 | Travel Operations Centre | Existing browser case creation, alternatives, traveller/manager/specialist decisions, durable execution and supplier ledger | `examples/travel/demo.json` added. Ordinary Rust centre/suppliers and native dynamic session/model provisioning implemented. Browser flight selection, traveller denial, manager approval, SQLite booking and retained task/case/revision after centre restart passed. Public prepare/run and update/resume matrix remain pending. Source mode uses deterministic local ranking and real embedding retrieval; suppliers are simulated. |
 | Travel approval console | CLI human approval and independently scoped identities | CLI-only source workflow; no separate website. Shares real travel WASM. Requires an ordinary signed action adapter and explicit human role/input handling before packaging; generic JSON actions now exist. |

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "local_development": true,
+  "profile": {
+    "schema_version": 1,
+    "name": "assistant",
+    "provider": "ollama",
+    "model": "gemma3:latest",
+    "endpoint_binding": "approved",
+    "capabilities": [
+      "tools",
+      "continuations"
+    ],
+    "max_output_tokens": 128,
+    "timeout_ms": 45000
+  },
+  "capabilities": [
+    "tools",
+    "continuations"
+  ],
+  "secret_handles": [],
+  "endpoint_url": "http://127.0.0.1:{{port:models}}",
+  "allowed_authorities": [
+    "http://127.0.0.1:{{port:models}}"
+  ],
+  "tool_definitions": {
+    "classify": {
+      "description": "Classify a support request",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

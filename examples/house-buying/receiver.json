@@ -1,0 +1,154 @@
+{
+  "deployment": {
+    "routes": {
+      "receive": {
+        "infrastructure": true,
+        "component": "{{session}}/receiver/receive.wasm",
+        "release": "{{session}}/receiver/receive.json",
+        "files": [
+          {
+            "scope": "fs:identity",
+            "path": "{{session}}/receiver/identity",
+            "guest_path": "/identity",
+            "read_only": true
+          },
+          {
+            "scope": "fs:inbox",
+            "path": "{{session}}/receiver/inbox",
+            "guest_path": "/inbox",
+            "read_only": false
+          }
+        ]
+      },
+      "a2a": {
+        "infrastructure": true,
+        "component": "{{session}}/receiver/a2a.wasm",
+        "release": "{{session}}/receiver/a2a.json",
+        "files": []
+      },
+      "state": {
+        "infrastructure": true,
+        "component": "{{session}}/receiver/state.wasm",
+        "release": "{{session}}/receiver/state.json",
+        "files": [
+          {
+            "scope": "fs:state",
+            "path": "{{session}}/receiver/state",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      }
+    },
+    "identities": {
+      "sender": {
+        "tenant": "coordinator",
+        "actor": "seller_conveyancer",
+        "scopes": [
+          "invoke:a2a",
+          "protocol:supervise",
+          "tcp:listen:127.0.0.1:{{port:receiver}}",
+          "http:token-sha256:{{sha256:wire}}",
+          "delegate:receive",
+          "invoke:receive",
+          "a2a:signer:{{key:transport:public-hex}}",
+          "fs:identity",
+          "fs:inbox",
+          "receive:revision"
+        ]
+      },
+      "store": {
+        "actor": "store",
+        "tenant": "coordinator",
+        "scopes": [
+          "invoke:state",
+          "execution-store.manage",
+          "fs:state"
+        ]
+      }
+    },
+    "trust_roots": {
+      "receiver": {
+        "public_key": "{{key:coordinator:public-hex}}",
+        "valid_until_unix_ms": "{{expires_unix_ms}}",
+        "revoked": false
+      }
+    },
+    "execution_store": {
+      "route": "state",
+      "identity": "store",
+      "policy_ref": "local",
+      "contract": "local.execution-store@1"
+    },
+    "execution_limits": {
+      "deadline_ms": 60000,
+      "fuel": 200000000,
+      "dispatch_depth": 8
+    }
+  },
+  "releases": {
+    "receive": {
+      "schema": 1,
+      "abi": "fastgentic:runtime/application@0.1.0",
+      "tenant": "coordinator",
+      "capability": "receive",
+      "contract": "local.receive@1",
+      "max_grants": [
+        "fs:identity",
+        "fs:inbox",
+        "receive:revision"
+      ]
+    },
+    "a2a": {
+      "schema": 1,
+      "abi": "fastgentic:runtime/application@0.1.0",
+      "tenant": "coordinator",
+      "capability": "a2a",
+      "contract": "adapter.a2a@1",
+      "max_grants": [
+        "a2a:signer:{{key:transport:public-hex}}",
+        "delegate:receive",
+        "fs:identity",
+        "fs:inbox",
+        "http:token-sha256:{{sha256:wire}}",
+        "invoke:receive",
+        "protocol:supervise",
+        "receive:revision",
+        "tcp:listen:127.0.0.1:{{port:receiver}}"
+      ]
+    },
+    "state": {
+      "schema": 1,
+      "abi": "fastgentic:runtime/application@0.1.0",
+      "tenant": "coordinator",
+      "capability": "execution-store",
+      "contract": "local.execution-store@1",
+      "max_grants": [
+        "execution-store.manage",
+        "fs:state"
+      ]
+    }
+  },
+  "protocol": {
+    "schema_version": "1",
+    "profile": "local",
+    "adapters": [
+      "a2a@1"
+    ],
+    "providers": {},
+    "bindings": {
+      "a2a": {
+        "target": "receive",
+        "contract": "local.receive@1",
+        "message_id_field": "task",
+        "structured": {
+          "signed": true,
+          "peer": "seller_conveyancer",
+          "schema": "artifact.delivery@1",
+          "resource": "CASE-01",
+          "resource_field": "resource"
+        }
+      }
+    }
+  }
+}

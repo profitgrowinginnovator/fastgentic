@@ -4,6 +4,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto"),
   { DatabaseSync } = require("node:sqlite");
+const publish = process.argv[2] === "--public-templates";
+if (publish) process.argv.splice(2, 1);
 const [
   target,
   portfolio,
@@ -155,7 +157,9 @@ if (assisted) {
     conf.identities[actor].scopes.push(...scopes);
   if (
     hash(read(adapterWasm)) !==
-    "99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336"
+    (publish
+      ? process.env.FASTGENTIC_BUILT_MODEL_SHA256
+      : "99ebf7e04b56666195a3f36e746ec55d629a2c7c1f40750f6d059b31701fe336")
   )
     throw Error("Adapter pin mismatch");
   for (const [name, binding] of Object.entries(bindings)) {
@@ -215,8 +219,16 @@ for (const [name, r] of Object.entries(conf.routes)) {
   r.release = base + rel;
 }
 const validator = read(validatorPath);
-if (hash(validator) !== profile.artifact_upload.validator_sha256)
-  throw Error("Validator pin mismatch");
+const validatorDigest = hash(validator);
+if (validatorDigest !== profile.artifact_upload.validator_sha256) {
+  const platform = process.platform + "-" + process.arch;
+  if (
+    sample?.validatorPins?.[platform] !== validatorDigest &&
+    !(publish && process.env.FASTGENTIC_BUILT_PMD_SHA256 === validatorDigest)
+  )
+    throw Error("Validator pin mismatch");
+  profile.artifact_upload.validator_sha256 = validatorDigest;
+}
 save(assets + "/bin/pmd", validator);
 fs.chmodSync(assets + "/bin/pmd", 0o700);
 put("profile.json", profile);
@@ -237,7 +249,22 @@ for (const name of [...roles, "delegate"]) {
   );
   digests[name] = "{{bearer-sha256:" + name + "}}";
 }
+if (publish) delete digests.delegate;
 put("principal-digests.json", digests);
+if (sample && !publish) {
+  // Only the people in this synthetic sale can open a webchat tab. The
+  // delivery principal belongs to the private transport client.
+  put(
+    "principals.json",
+    Object.fromEntries(roles.map((role) => [role, digests[role]])),
+  );
+  for (const role of roles)
+    recipe.files.push({
+      path: "project/invitations/" + role,
+      source: "templates/invitations/" + role,
+      format: "text",
+    });
+}
 put("deployment.json", conf);
 for (const f of ["app.js", "index.html"])
   put("web/" + f, read(path.join(web, f)), "bytes");
@@ -300,10 +327,13 @@ if (sample) {
   }
 // Test assets are short-lived. Use one deadline for the seed, both signers
 // and receiver. Rebuild the fixture if it expires, never renew stored approvals.
-const assignmentDeadline = Date.now() + recipe.validity_seconds * 1000;
+const assignmentDeadline = publish
+  ? expiry
+  : Date.now() + recipe.validity_seconds * 1000;
 db.exec(
   "INSERT INTO offer(case_id,revision,price_pence,status) VALUES('CASE-01',2,62500000,'proposed')",
 );
+if (publish) db.exec("SAVEPOINT enrol");
 const subjects = [];
 for (const format of ["docx", "pmd"]) {
   const s = {
@@ -350,7 +380,7 @@ for (const format of ["docx", "pmd"]) {
     s.format,
     s.original,
     s.reviewed,
-    a.expires_ms,
+    publish ? 0 : a.expires_ms,
   );
   if (endpoint)
     db.prepare("INSERT INTO signature_dispatch VALUES(?)").run(s.task);
@@ -359,6 +389,26 @@ for (const format of ["docx", "pmd"]) {
 db.exec(
   read(path.join(__dirname, "fixtures/house-review/plan.sql")).toString(),
 );
+if (publish) {
+  // Save only synthetic rows. Private enrollment starts on run, never during the build.
+  recipe.initial_rows = [
+    "signature_assignment",
+    "signature_dispatch",
+    "participant",
+    "settlement",
+    "clearance_plan",
+  ].map((table) => ({
+    table,
+    database: "project/sql/business.sqlite",
+    rows: db
+      .prepare("SELECT * FROM " + table)
+      .all()
+      .map((row) =>
+        table === "signature_assignment" ? { ...row, expires_ms: expiry } : row,
+      ),
+  }));
+  db.exec("ROLLBACK TO enrol; RELEASE enrol; VACUUM");
+}
 db.close();
 recipe.files.push({
   source: "seed.sqlite",
@@ -372,12 +422,12 @@ for (const p of [
   "enrolment/assignments.json",
 ])
   put(p, subjects);
-const receiver = read(receiverKey);
-if (!/^[a-f0-9]{64}$/.test(receiver.toString()))
+const receiver = publish ? "{{key:recipient:public-hex}}" : read(receiverKey);
+if (!publish && !/^[a-f0-9]{64}$/.test(receiver.toString()))
   throw Error("Expected enrolled receiver public key");
-put("enrolment/receiver-key", receiver, "bytes");
+put("enrolment/receiver-key", receiver, publish ? "text" : "bytes");
 if (endpoint) {
-  put("dispatch/receiver-key", receiver, "bytes");
+  put("dispatch/receiver-key", receiver, publish ? "text" : "bytes");
   put("dispatch/assignments.json", subjects);
 }
 save(assets + "/recipe.json", recipe);

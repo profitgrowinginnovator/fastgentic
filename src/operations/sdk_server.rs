@@ -1903,19 +1903,25 @@ pub(super) async fn serve(
     let local = tokio::task::LocalSet::new();
     local
         .run_until(async {
-            // Never advertise a healthy endpoint with a configured but dormant scheduler.
-            if server
-                .schedules
-                .as_ref()
-                .is_some_and(|board| board.runs_locally())
+            // Resolve the deployment before issuing one-use launch tickets. Concurrent
+            // tabs must not spend their admission or sign-in deadlines on a cold load.
+            let interactive = matches!(
+                startup,
+                Startup::InstalledDemo { .. } | Startup::LocalDemo { .. }
+            ) && server.profile.get("workspace_deployment").is_some();
+            if interactive
+                || server
+                    .schedules
+                    .as_ref()
+                    .is_some_and(|board| board.runs_locally())
             {
                 tokio::time::timeout(
                     Duration::from_secs(600),
                     server.resident_host("workspace", &server.workspace_host),
                 )
                 .await
-                .map_err(|_| "scheduler workspace startup timed out")?
-                .map_err(|_| "scheduler workspace initialization failed")?;
+                .map_err(|_| "workspace startup timed out")?
+                .map_err(|_| "workspace initialization failed")?;
             }
             if matches!(startup, Startup::Parent) {
                 parent::start(server.clone())?;

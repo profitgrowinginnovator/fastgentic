@@ -116,6 +116,13 @@ jobs:
         if: steps.cached-build.outputs.valid != 'true'
         run: |
           cargo build --release --locked -p fastgentic --bin fastgentic-travel-demo
+          RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 fetch --locked --target aarch64-apple-darwin --manifest-path spikes/rig-workers/Cargo.toml
+          RUSTUP_HOME="$P3_DEV_ROOT/rustup" cargo +nightly-2026-12-05 build --release --locked --manifest-path spikes/rig-workers/Cargo.toml --bin rig-adapter --features http-tls
+          ./target/debug/fastgentic-distribution rig-notices target/webchat-providers/rig-notices
+          mkdir -p target/webchat-providers
+          cp spikes/rig-workers/target/release/rig-adapter target/webchat-providers/
+          cargo install --locked --git https://github.com/portable-markdown/pmd-rs.git --rev ef8fe5f44ce301546aeb056d36811d461955a784 --root "$RUNNER_TEMP/pmd" pmd-cli
+          cp "$RUNNER_TEMP/pmd/bin/pmd" target/webchat-providers/
           npm ci --prefix sdk
           npm run build --prefix sdk
           npm ci --prefix examples/federation

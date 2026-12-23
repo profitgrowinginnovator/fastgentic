@@ -166,21 +166,9 @@ Start the factory and stop it after readiness as above. In this variant the data
 node sdk/tests/house-session-assignments.mjs "$ROOT" --portfolio
 ```
 
-For a manual browser exercise, use the receiver setup above, including its transport binding. Use the interactive launcher below **instead of** the browser service and automated price decisions. Run once in a private terminal. It selects exactly the five human identities for the launcher. The separate delivery principal stays out of the invitation list.
+For a manual browser exercise, [run the five-role sale](../../../../docs/demos/webchat.md#launch-a-five-role-sale). The five invitations belong to people. The delivery principal stays private.
 
-```sh
-set -eu
-umask 077
-PROJECT="$ROOT/session/workspace/project"
-test ! -e "$PROJECT/principals.json"
-mkdir -m 700 "$PROJECT/invitations"
-jq 'del(.delegate)' "$PROJECT/principal-digests.json" > "$PROJECT/principals.json"
-for role in buyer seller buyer_conveyancer seller_conveyancer estate_agent; do
-  install -m 600 "$ROOT/session/workspace/invitations/$role" "$PROJECT/invitations/$role"
-done
-chmod 700 "$PROJECT"
-"$CLI" demo run "$PROJECT" --local-webchat "$WEB"
-```
+The Apple Silicon fixture recognises the release build of `pmd-cli` from the pinned PMD source `ef8fe5f44ce301546aeb056d36811d461955a784`. The factory checks the digest before producing a profile. Use the installer’s WAC 0.12.0 and wasm-tools 1.264.0 for the receiver.
 
 Use `$ROOT/samples/Buyer-contribution.pmd` and `$ROOT/samples/Seller-fixtures.pmd` for the customer submissions. The exact reviewed revisions are [reviewed.docx](../../buyerlegal/documents/reviewed.docx) and [reviewed.pmd](../documents/reviewed.pmd). Do not upload real documents. After completing the steps and stopping the services, use `node sdk/tests/house-sale-audit.mjs "$ROOT" "$RECEIVER" --portfolio`. This checks the four completion events on the active sale separately from the historical records.
 

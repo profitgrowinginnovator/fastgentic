@@ -1,0 +1,289 @@
+{
+  "deployment": {
+    "identities": {
+      "operator": {
+        "actor": "operator",
+        "tenant": "local",
+        "scopes": []
+      },
+      "alex_morgan": {
+        "actor": "alex_morgan",
+        "tenant": "local",
+        "scopes": [
+          "invoke:address",
+          "invoke:bank",
+          "invoke:consent",
+          "invoke:detail",
+          "invoke:duplicate",
+          "invoke:entry",
+          "invoke:finish",
+          "invoke:match",
+          "invoke:ownership",
+          "invoke:variance",
+          "conversation:detail",
+          "deliver:decide_address",
+          "deliver:decide_bank",
+          "deliver:decide_consent",
+          "deliver:decide_duplicate",
+          "deliver:decide_finish",
+          "deliver:decide_match",
+          "deliver:decide_ownership",
+          "deliver:decide_variance",
+          "deliver:next_address_0",
+          "deliver:next_bank_0",
+          "deliver:next_consent_0",
+          "deliver:next_consent_1",
+          "deliver:next_finish_0",
+          "deliver:next_match_0",
+          "deliver:next_ownership_0",
+          "deliver:next_variance_0"
+        ]
+      },
+      "store": {
+        "actor": "store",
+        "tenant": "local",
+        "scopes": [
+          "invoke:execution-store",
+          "execution-store.manage",
+          "fs:state"
+        ]
+      },
+      "mina_lee": {
+        "actor": "mina_lee",
+        "tenant": "local",
+        "scopes": [
+          "invoke:address",
+          "invoke:bank",
+          "invoke:consent",
+          "invoke:detail",
+          "invoke:duplicate",
+          "invoke:entry",
+          "invoke:finish",
+          "invoke:match",
+          "invoke:ownership",
+          "invoke:variance",
+          "conversation:detail",
+          "deliver:decide_address",
+          "deliver:decide_bank",
+          "deliver:decide_consent",
+          "deliver:decide_duplicate",
+          "deliver:decide_finish",
+          "deliver:decide_match",
+          "deliver:decide_ownership",
+          "deliver:decide_variance",
+          "deliver:next_address_0",
+          "deliver:next_bank_0",
+          "deliver:next_consent_0",
+          "deliver:next_consent_1",
+          "deliver:next_finish_0",
+          "deliver:next_match_0",
+          "deliver:next_ownership_0",
+          "deliver:next_variance_0"
+        ]
+      }
+    },
+    "routes": {
+      "detail": {
+        "component": "{{session}}/project/review.wasm",
+        "release": "{{session}}/project/detail.signed.json"
+      },
+      "entry": {
+        "component": "{{session}}/project/review.wasm",
+        "release": "{{session}}/project/entry.signed.json"
+      },
+      "bank": {
+        "component": "{{session}}/project/invoice.wasm",
+        "release": "{{session}}/project/bank.signed.json"
+      },
+      "duplicate": {
+        "component": "{{session}}/project/invoice.wasm",
+        "release": "{{session}}/project/duplicate.signed.json"
+      },
+      "match": {
+        "component": "{{session}}/project/invoice.wasm",
+        "release": "{{session}}/project/match.signed.json"
+      },
+      "variance": {
+        "component": "{{session}}/project/invoice.wasm",
+        "release": "{{session}}/project/variance.signed.json"
+      },
+      "address": {
+        "component": "{{session}}/project/onboarding.wasm",
+        "release": "{{session}}/project/address.signed.json"
+      },
+      "consent": {
+        "component": "{{session}}/project/onboarding.wasm",
+        "release": "{{session}}/project/consent.signed.json"
+      },
+      "finish": {
+        "component": "{{session}}/project/onboarding.wasm",
+        "release": "{{session}}/project/finish.signed.json"
+      },
+      "ownership": {
+        "component": "{{session}}/project/onboarding.wasm",
+        "release": "{{session}}/project/ownership.signed.json"
+      },
+      "execution-store": {
+        "component": "{{session}}/project/history.wasm",
+        "release": "{{session}}/project/history.release.json",
+        "infrastructure": true,
+        "files": [
+          {
+            "scope": "fs:state",
+            "path": "{{session}}/project/historystate",
+            "guest_path": "/data",
+            "read_only": false
+          }
+        ]
+      }
+    },
+    "trust_roots": {
+      "development": {
+        "public_key": "{{key:publisher:public-hex}}",
+        "valid_until_unix_ms": "{{expires_unix_ms}}",
+        "revoked": false
+      }
+    },
+    "resource_policy": {
+      "host": {
+        "stores": 12,
+        "memory_bytes": 1207959552,
+        "table_elements": 1536000
+      },
+      "application": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 134217728,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 8,
+          "memory_bytes": 1073741824,
+          "table_elements": 1024000
+        },
+        "tenant_reservations": {
+          "synthetic": {
+            "stores": 2,
+            "memory_bytes": 268435456,
+            "table_elements": 256000
+          }
+        }
+      },
+      "infrastructure": {
+        "store": {
+          "memories": 128,
+          "tables": 256,
+          "instances": 512,
+          "memory_bytes": 8388608,
+          "total_memory_bytes": 33554432,
+          "table_elements": 10000,
+          "total_table_elements": 128000,
+          "component_instances": 512
+        },
+        "budget": {
+          "stores": 4,
+          "memory_bytes": 134217728,
+          "table_elements": 512000
+        }
+      },
+      "infrastructure_routes": [
+        "execution-store",
+        "queue",
+        "artifacts",
+        "secrets",
+        "sql",
+        "http"
+      ]
+    },
+    "execution_limits": {
+      "deadline_ms": 60000,
+      "fuel": 200000000,
+      "dispatch_depth": 8
+    },
+    "execution_store": {
+      "identity": "store",
+      "route": "execution-store",
+      "contract": "local.execution-store@1",
+      "policy_ref": "local"
+    }
+  },
+  "profile": {
+    "assignment_keys": {
+      "match": "case_id",
+      "variance": "case_id",
+      "duplicate": "case_id",
+      "bank": "case_id",
+      "consent": "case_id",
+      "address": "case_id",
+      "ownership": "case_id",
+      "finish": "case_id"
+    },
+    "actor": "operator",
+    "workspace_deployment": "deployment.json",
+    "public": {
+      "review.detail": [
+        "detail",
+        "review.detail@1"
+      ],
+      "review.entry": [
+        "entry",
+        "review.entry@1"
+      ],
+      "invoice.bank": [
+        "bank",
+        "invoice.bank@1"
+      ],
+      "invoice.duplicate": [
+        "duplicate",
+        "invoice.duplicate@1"
+      ],
+      "invoice.match": [
+        "match",
+        "invoice.match@1"
+      ],
+      "invoice.variance": [
+        "variance",
+        "invoice.variance@1"
+      ],
+      "onboarding.address": [
+        "address",
+        "onboarding.address@1"
+      ],
+      "onboarding.consent": [
+        "consent",
+        "onboarding.consent@1"
+      ],
+      "onboarding.finish": [
+        "finish",
+        "onboarding.finish@1"
+      ],
+      "onboarding.ownership": [
+        "ownership",
+        "onboarding.ownership@1"
+      ]
+    }
+  },
+  "permissions": [
+    "execution-store.manage",
+    "fs:state"
+  ],
+  "infrastructure": {
+    "adapters": [
+      "http@1"
+    ],
+    "profile": "local",
+    "providers": {
+      "artifacts": "filesystem@1",
+      "execution-store": "sqlite@1",
+      "queue": "filesystem@1",
+      "secrets": "filesystem@1",
+      "sql": "sqlite@1"
+    },
+    "schema_version": "1"
+  }
+}

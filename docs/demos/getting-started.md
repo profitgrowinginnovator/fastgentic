@@ -1,71 +1,68 @@
-# Start a Fastgentic demo
+# Open a Fastgentic webchat
 
-For the new webchat, see [one sale in five sessions and the invoice review desk](webchat.md). The commands on this page launch published website snapshots. For a small JSON application that builds
-and runs without a model or website download, use the [offline application
-tutorial](../tutorials/deterministic-flow.md) first.
+Use Apple Silicon macOS and a Chromium browser for signing. Try the [illustrated walkthrough](webchat.md) as you go. Use only the supplied practice data.
 
-The prepared websites run on Apple Silicon macOS. Use a Chromium-based browser for document signing. The CLI itself has native installers for macOS, Windows and GNU/Linux on x86-64 and ARM64.
+## Install Fastgentic
 
-## Install or update the CLI
-
-With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, run
+With [Cargo Binstall](https://github.com/cargo-bins/cargo-binstall#installation) installed, use the tagged manifest for the **0.5.2 preview**. Binstall checks the signature before installing the native binary.
 
 ```sh
-cargo binstall fastgentic
+preview=$(mktemp -d)
+curl -fsSL https://raw.githubusercontent.com/profitgrowinginnovator/fastgentic/v0.5.2/scripts/binstall/preview.toml -o "$preview/Cargo.toml" &&
+  cargo binstall --only-signed --strategies crate-meta-data --bin fastgentic --manifest-path "$preview/Cargo.toml" fastgentic &&
+  fastgentic --version
 ```
 
-Run the same command again to get the latest version.
+Check that the output says `fastgentic 0.5.2`. For the stable crates.io channel use `cargo binstall fastgentic`. That version can lag behind the preview.
 
-## Open your first website
+The CLI supports macOS, Windows and GNU/Linux on x86-64 and ARM64. The prepared webchat demos target Apple Silicon macOS.
 
-Network Desk needs no model download:
+## Try a demo
+
+These commands require Fastgentic 0.5.2 and the matching signed demo packages. Check the [release page](https://github.com/profitgrowinginnovator/fastgentic/releases/tag/v0.5.2) for availability.
+
+Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
+
+### Invoice and onboarding
+
+Start here for a quick tour without a model download. Open Northbank Print and choose **Release to payment queue**. Then record Noor Hamid’s consent and follow the next identity check.
 
 ```sh
-fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.3.1:examples/network/demo.json
-fastgentic demo run network
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/review-desk/demo.json
+fastgentic demo run review-desk
 ```
 
-[![Network Desk with a device investigation](../evidence/pr20-add/network-desk.png)](../evidence/pr20-add/network-desk.png)
+### House buying
 
-Keep that terminal running. The launcher opens the browser when the backend is ready and prints the local URL. In another private terminal, find the session and retrieve its access token:
+Negotiate the offer on **18 Willow Avenue** in the buyer and seller tabs. Open **My matters** as either conveyancer or the estate agent. Follow **Your actions** under the summary to review evidence, countersign and hand over the keys. [Walk through the sale](webchat.md#one-property-five-people).
 
 ```sh
-fastgentic demo sessions network
-fastgentic demo credentials network SESSION_ID --show
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying/demo.json
+fastgentic demo run house-buying
 ```
 
-Replace `SESSION_ID` with the listed session, then enter the token in the website. Try looking up a network device and following its connections. [Network walkthrough](../../examples/network/README.md).
+### House buying with AI-assisted review
 
-## Add local AI
-
-For [Travel](../../examples/travel/centre/README.md) and [House Buying](../../examples/house-buying/README.md), install [Ollama 0.40.21](https://github.com/ollama/ollama/releases/tag/v0.40.21) on PATH. The launcher starts its own local model server; you do not need to start one yourself.
-
-Preparation shows the download sizes and model licences before asking for consent. House Buying needs about 3.4 GB of model content, 16 GB RAM and at least 8 GB free disk. Travel needs about 46 MB of embeddings, reused when already present. Runtime and website downloads are additional. Models are pinned to exact content; changing an upstream tag does not silently change your demo.
-
-The [README](../../README.md#try-a-demo) has the exact prepare/run pair for all five websites. House Buying uses separate browser profiles and role credentials; start with `fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show` for the buyer.
-
-## Stop, resume and update
-
-Press Ctrl-C to stop the session's services and keep its case. Resume the same case with:
+Try the same five roles with two local analysts. Install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21) first. Open the mortgage summary as the buyer’s conveyancer or the fixtures list as the seller’s conveyancer. Check the finding against the document before recording your decision.
 
 ```sh
-fastgentic demo sessions DEMO
-fastgentic demo run DEMO --resume SESSION_ID
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying-assisted/demo.json
+fastgentic demo run house-buying-assisted
 ```
 
-Resume uses the original application/runtime pins and ports. Retrieve current access credentials after a restart. Synthetic signing certificates last four hours and are not silently renewed.
+### Signing in
 
-To try a newer published release, update the tag in your `prepare` command. The next ordinary `run` creates a fresh case. Existing sessions keep their original versions. [Versions, offline use, signing and cleanup](README.md).
+If a browser tab fails to open, use the printed local address and enter that participant’s **Invite code**. Add `--no-open` to launch manually. Keep codes private. Redirected output, `--json` and `--quiet` suppress codes and automatic sign-in.
 
-## Published snapshots
+### Come back to your work
 
-The quickstarts select `v0.3.1`, which has signed demo publications. A moving
-branch such as `main` can point to a newer maintenance commit before its demo
-artifacts have been published. If preparation reports `artifacts not yet
-available`, select the published release tag used above. Your previous prepared
-installation is retained. After preparation succeeds, use `fastgentic demo run`
-with the demo name as usual.
+Press Ctrl-C to stop the services. To reopen the same case, use the session ID shown by the first command.
 
-## Build from source
+```sh
+fastgentic demo sessions house-buying
+fastgentic demo run house-buying --resume SESSION_ID
+```
 
-Contributors and users of the optional full browser autoplay can follow the [House Buying source-development guide](source-development.md). Its Node/Playwright build and automation dependencies are separate from normal prepared-demo use.
+Replace `house-buying` with any demo name. A fresh run creates a separate case. A resumed case keeps its original runtime and application. Practice credentials expire after 58 minutes and 20 seconds for a sale and four hours for the desk. Start a fresh session after expiry.
+
+If preparation reports an unavailable snapshot, check that the release and its signed demo packages are published. If the CLI is older than 0.5.2, check the version available through Cargo Binstall before retrying.

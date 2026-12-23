@@ -72,7 +72,7 @@ retain their own triggers and merge checks.
 ### Installer catalogue
 
 The installer workflow builds the flow, record, worker, knowledge and parallel components
-once per installer run, in parallel with Linux ingress. The Apple Silicon job
+once per installer run, in parallel with Linux ingress. The Ubuntu x86_64 job
 verifies the pinned P3 tools, compiles locked source and strips the components.
 Each native packaging job downloads that run's catalogue and checks the
 SHA-256 inventory against the separate job output. The signed seed supplies
@@ -80,7 +80,7 @@ the native tools and local infrastructure. The router and record validator
 come from the same source build as the components. The catalogue carries no private records, model
 weights or provider credentials.
 
-For a maintainer rehearsal on Apple Silicon, use a clean checkout with
+For a maintainer rehearsal on Ubuntu x86_64 or Apple Silicon, use a clean checkout with
 the qualified engine inventory. After provisioning the pinned P3 tools, run
 `fastgentic-distribution installer-catalogue` from the repository root.
 Retain the last output line as `FASTGENTIC_CATALOGUE_SHA256` and transfer
@@ -93,3 +93,18 @@ The ordinary installer check exercises the packaged host. The watch check
 also builds the worker and knowledge templates and tests an edit and rollback.
 The operator must still arrange authorized model and knowledge services to
 run those integrations.
+
+## When GitHub cannot provide Apple Silicon
+
+Check the job annotation, runner name and step list. If GitHub never assigned a runner, the ARM job produced no output. A cancelled job in an active matrix can only be retried after the run ends. Check for successful artifacts before retrying. An old run keeps its original workflow.
+
+On a reviewed `release/` branch with the fallback workflow, set the repository variable `FASTGENTIC_ENGINE_ARM_RUN` to `RUN_ID/NEXT_ATTEMPT` and retry only the cancelled Apple Silicon job. Remove the variable after scheduling. This keeps the other five results in the same run. For a fresh six-platform run, dispatch **Qualify native engines** on that release branch with **isolated_arm** selected. The dispatch option applies only to attempt one.
+
+Use a trusted isolated Apple Silicon Mac with at least 16 GiB, no signing or production credentials and a separate approval for this job. Verify the pinned engine commit, workflow, current release branch tip, run ID and actual attempt. Build the distribution tool from that reviewed revision. Check admission before registering.
+
+```sh
+target/debug/fastgentic-distribution run-isolated-mac-engines "$RUN_ID" "$HEAD_SHA" --attempt "$ATTEMPT" --check-only
+target/debug/fastgentic-distribution run-isolated-mac-engines "$RUN_ID" "$HEAD_SHA" --attempt "$ATTEMPT"
+```
+
+The temporary runner accepts one job with a unique run and attempt label. Verify its removal and the GitHub job identity after execution. The same native checkout, host check, locked build, executable tests and artifact upload apply. The workflow cannot sign a release. Never combine engine pairs from different runs. A failed or interrupted registration requires checking the runner and artifact state before another attempt.

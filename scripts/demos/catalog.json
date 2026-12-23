@@ -10,12 +10,13 @@
     "federation",
     "explorer",
     "network",
+    "webchat-providers",
     "demo-runtime"
   ],
   "demos": [
     {
-      "id": "house-buying",
-      "manifest": "examples/house-buying/demo.json",
+      "id": "house-buying-legacy",
+      "manifest": "examples/house-buying/legacy/demo.json",
       "builder": {
         "script": "scripts/demos/conveyancing-source.mjs",
         "arguments": [
@@ -91,6 +92,55 @@
       },
       "browser": "invoice-native-browser.mjs",
       "extra_browsers": []
+    },
+    {
+      "id": "review-desk",
+      "manifest": "examples/review-desk/demo.json",
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$manifest"
+        ]
+      },
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
+    },
+    {
+      "id": "house-buying",
+      "manifest": "examples/house-buying/demo.json",
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$manifest"
+        ]
+      },
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "verify_handoff": true
+    },
+    {
+      "id": "house-buying-assisted",
+      "manifest": "examples/house-buying-assisted/demo.json",
+      "builder": {
+        "script": "scripts/demos/webchat.mjs",
+        "arguments": [
+          "$source",
+          "$output",
+          "$cli",
+          "$manifest"
+        ]
+      },
+      "browser": "webchat-browser.mjs",
+      "extra_browsers": [],
+      "qualification_min_memory_bytes": 17179869184,
+      "verify_handoff": true
     }
   ]
 }

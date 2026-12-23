@@ -1,0 +1,21 @@
+{
+  "fixture": "portfolio",
+  "workspace": "sdk/tests/fixtures/house-review/workspace.json",
+  "applications": {
+    "portfolio": "examples/house-buying/portfolio/application.json",
+    "signing": "examples/house-buying/signing/application.json",
+    "delivery": "examples/house-buying/signing/delivery/application.json",
+    "clearance": "examples/house-buying/clearance/application.json",
+    "workers": "docs/prototypes/pc17/firm-review/workers.json"
+  },
+  "samples": [
+    "examples/house-buying/signing/documents/reviewed.pmd",
+    "examples/house-buying/buyerlegal/documents/reviewed.docx"
+  ],
+  "receiver": "examples/house-buying/receiver.json",
+  "overlays": {
+    "portfolio": "docs/prototypes/pc17/firm-review/overlay.json"
+  },
+  "access": "docs/prototypes/pc17/firm-review/access.json",
+  "adapter": "examples/house-buying-assisted/adapter.json"
+}

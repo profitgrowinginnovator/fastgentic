@@ -31,6 +31,7 @@ on:
       - ".github/release-retry"
       - "scripts/distribution/**"
       - "scripts/binstall/engine-pins.json"
+      - "spikes/p3/toolchain/catalogue-linux.json"
       - "scripts/binstall/engine-source"
       - "crates/host/**"
       - "crates/compiler/**"
@@ -185,9 +186,11 @@ jobs:
   installer-catalogue:
     needs: version
     if: >-
-      github.event_name != 'pull_request' && needs.version.outputs.released != 'true' &&
+      (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.version.outputs.released != 'true' &&
       !(github.event_name == 'workflow_dispatch' && inputs.website_only && github.ref != 'refs/heads/main')
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
+    env:
+      P3_DEV_ROOT: ${{ github.workspace }}/target/catalogue-tools
     timeout-minutes: 40
     outputs:
       digest: ${{ steps.catalogue.outputs.digest }}
@@ -198,20 +201,22 @@ jobs:
           persist-credentials: false
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: /private/tmp/fastgentic-p3-qualification
-          key: demos-p3-rust-v1-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/artifacts.json') }}
+          path: |
+            target/catalogue-tools/*.tar.gz
+          key: catalogue-archives-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'crates/distribution/src/source_build.rs', 'spikes/p3/toolchain/catalogue-linux.json') }}
       - name: Verify toolchain and build P3 catalogue once for all installers
         id: catalogue
         run: |
           set -euo pipefail
           cargo build --locked -p fastgentic-distribution
-          target/debug/fastgentic-distribution install-p3 /private/tmp/fastgentic-p3-qualification
+          target/debug/fastgentic-distribution install-p3 "$P3_DEV_ROOT"
           target/debug/fastgentic-distribution installer-catalogue | tee "$RUNNER_TEMP/catalogue.log"
           digest=$(tail -1 "$RUNNER_TEMP/catalogue.log")
           [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          overwrite: ${{ github.run_attempt > 1 }}
           name: installer-catalogue
           path: target/installer-catalogue
           retention-days: 7
@@ -236,7 +241,13 @@ jobs:
           - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
           - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
           - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
-    runs-on: ${{ matrix.runner }}
+    # Only this main push and attempt can opt in. Keep the job name and uploads.
+    name: build (${{ matrix.runner }}, ${{ matrix.target }})
+    runs-on: >-
+      ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          matrix.target == 'aarch64-apple-darwin' &&
+          vars.FASTGENTIC_MAC_ARM_RUN == format('{0}/{1}', github.run_id, github.run_attempt) &&
+          format('fastgentic-mac-build-{0}-{1}', github.run_id, github.run_attempt) || matrix.runner }}
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -276,6 +287,7 @@ jobs:
       # installer still executes the native checks below against its current inputs.
       - name: Restore native Rust compilation outputs
         id: native-rust-cache
+        if: runner.environment == 'github-hosted'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -383,7 +395,7 @@ jobs:
   demo-receipts:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
     needs: [demo-build, demo-qualification]
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 20
     permissions:
@@ -407,13 +419,13 @@ jobs:
         run: |
           tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
           cargo build --locked -p fastgentic-distribution
-          brew install minisign
+          sudo apt-get update -qq && sudo apt-get install -y minisign
       - name: Seal actual complete journeys while preserving reused proof timestamps
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
-        run: ./target/debug/fastgentic-distribution sign-demo-receipts target/demo-packages target/demo-qualification-records
+        run: ./target/debug/fastgentic-distribution sign-demo-receipts --target macos-aarch64 target/demo-packages target/demo-qualification-records
       - name: Verify only public metadata and package bytes enter the reusable cache
-        run: ./target/debug/fastgentic-distribution inspect-demo-packages target/demo-packages
+        run: ./target/debug/fastgentic-distribution inspect-demo-packages --target macos-aarch64 target/demo-packages
       - name: Preserve signed runtime and qualification products before publishing
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
@@ -479,6 +491,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./target/debug/fastgentic-distribution wait-codeql
+      - name: Require the reviewed revision to still be main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Sign and append only public immutable demo artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -491,6 +507,10 @@ jobs:
           rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
       - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
         run: '"$RUNNER_TEMP/fastgentic-distribution" public-smoke target/demo-packages/travel/bin/fastgentic --disable-checkout'
+      - name: Verify main still matches the qualified snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
   publication-validation:
     if: github.event_name == 'workflow_dispatch' && inputs.publication_from_run != '' && github.ref != 'refs/heads/main'
     needs: version

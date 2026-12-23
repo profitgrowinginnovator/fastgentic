@@ -70,11 +70,7 @@ cd ../..
 "$F" sdk serve target/steps --port 49416 --token-file target/operator --web-assets target/step-web --principal-digests target/steps/principals.json
 ```
 
-The review session used the history-enabled SDK server above. To use the current local launcher instead, stop that process before starting a new one with the following command. Use the printed URL in the tests and paste the printed invite code into the webchat. Keep the profile private and give the launcher only trusted local web assets. The launcher does not grant additional permissions.
-
-```sh
-target/release/fastgentic demo run target/steps --local-webchat target/step-web
-```
+The review session used the history-enabled SDK server above. For the current packaged demo, follow the [review desk walkthrough](../../demos/webchat.md#invoice-and-onboarding-desk).
 
 ## Browser checks
 

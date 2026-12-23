@@ -371,7 +371,8 @@ pub(super) fn qualify(
         let session = tempfile::Builder::new()
             .prefix(&format!("fastgentic-{demo}-qualification-"))
             .tempdir()?
-            .keep();
+            .keep()
+            .canonicalize()?;
         println!(
             "{}",
             json!({"event":"qualification-started","demo":demo,"private_evidence":session})
@@ -421,6 +422,15 @@ pub(super) fn qualify(
                 "service":id,"ready_file":session.join(format!("{id}.ready.json")),"models":manifest["models"],
                 "ollama":ollama,"model_cache":root.join("target/pr-07/embedding-models")});
             private_json(&launch, &descriptor)?;
+            if service["frontend"] == true && entry["verify_handoff"] == true {
+                let mut dir = fs::DirBuilder::new();
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::DirBuilderExt;
+                    dir.mode(0o700);
+                }
+                dir.create(session.join(format!("{id}.ready.tabs")))?;
+            }
             if demo == "network" {
                 private_json(&session.join("launch.json"), &descriptor)?;
             }
@@ -445,7 +455,7 @@ pub(super) fn qualify(
                 )?;
             }
         }
-        if demo == "house-buying" {
+        if demo == "house-buying-legacy" {
             let started = Instant::now();
             loop {
                 cancellation.check("approved enquiry carrier")?;
@@ -617,7 +627,7 @@ mod tests {
         .canonicalize()
         .unwrap();
         let cli = package.join("bin/fastgentic").canonicalize().unwrap();
-        let manifest = read(root.join("examples/house-buying/demo.json")).unwrap();
+        let manifest = read(root.join("examples/house-buying/legacy/demo.json")).unwrap();
         let services = list(&manifest, "services").unwrap();
         let session = tempfile::Builder::new()
             .prefix("fastgentic-owned-advice-regression-")

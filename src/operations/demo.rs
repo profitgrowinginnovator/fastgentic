@@ -1,5 +1,6 @@
 //! Immutable GitHub snapshots, authenticated publications and isolated native demo sessions.
 //! No repository-controlled shell commands or archive extraction.
+mod model;
 mod protocol;
 use super::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -1926,6 +1927,10 @@ struct Launch {
 #[serde(tag = "kind", rename_all = "kebab-case", deny_unknown_fields)]
 enum NativeConfig {
     ProtocolReceiver(protocol::Receiver),
+    ModelAdapter {
+        settings: String,
+        server: String,
+    },
     Ollama {
         models: Vec<String>,
     },
@@ -1961,6 +1966,9 @@ pub(super) async fn service(descriptor: &Path) -> Result<()> {
         .get(&launch.service)
         .ok_or("missing allocated service port")?;
     match config {
+        NativeConfig::ModelAdapter { settings, server } => {
+            model::serve(&launch, port, &settings, &server).await
+        }
         NativeConfig::ProtocolReceiver(receiver) => protocol::serve(&launch, port, receiver).await,
         NativeConfig::Ollama { models } => {
             if models.is_empty()

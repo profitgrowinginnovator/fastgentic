@@ -1,4 +1,5 @@
 // Publisher-only orchestration. Consumers are declared in catalog.json.
+import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {mkdirSync,readFileSync} from "node:fs";
 import {resolve,join,dirname} from "node:path";
@@ -12,11 +13,15 @@ const privateSources=join(dirname(out),"demo-private-sources");mkdirSync(private
 const run=(script,...args)=>execFileSync(process.execPath,[join(root,script),...args],{stdio:"inherit",timeout:1800000});
 for(const variant of catalog.build_variants)run("examples/build.mjs",variant);
 run("examples/models.mjs","both");
+const providers=join(root,"target/webchat-providers");
+const builtDigest=(name)=>createHash("sha256").update(readFileSync(join(providers,name))).digest("hex");
+process.env.FASTGENTIC_BUILT_MODEL_SHA256=builtDigest("model.wasm");
+process.env.FASTGENTIC_BUILT_PMD_SHA256=builtDigest("pmd");
 process.env.FASTGENTIC_DEMO_SESSION_MS="14400000";
 const ids=new Set();
 for(const demo of catalog.demos){
  if(!/^[a-z][a-z0-9-]{0,63}$/.test(demo.id) || ids.has(demo.id) || !/^scripts\/demos\/[a-z0-9-]+\.mjs$/.test(demo.builder.script))throw Error("Invalid publisher catalog entry");ids.add(demo.id);
- const values={"$output":join(out,demo.id),"$source":join(privateSources,demo.id),"$cli":resolve(cli),"$worker":resolve(worker),"$bun":resolve(bun),"$bun_license":resolve(notices)};
+ const values={"$manifest":demo.manifest,"$output":join(out,demo.id),"$source":join(privateSources,demo.id),"$cli":resolve(cli),"$worker":resolve(worker),"$bun":resolve(bun),"$bun_license":resolve(notices)};
  run(demo.builder.script,...demo.builder.arguments.map(value=>{if(!(value in values))throw Error("Unknown publisher placeholder");return values[value];}));
 }
 console.log(JSON.stringify({packages:[...ids],output:out,private_source_directories:privateSources}));

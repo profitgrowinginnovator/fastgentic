@@ -3,17 +3,26 @@ use super::*;
 use crate::{
     build_provenance::{self, BuildStamp},
     qualification::cancellation::Cancellation,
-    receipts::{Candidate, Envelope, Sealed, authenticate, now},
+    receipts::{Candidate, Envelope, Sealed, authenticate_for, now},
 };
-pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
+pub(super) struct Bundle<'a> {
+    pub packages: &'a Path,
+    pub records: &'a Path,
+    pub target: &'a str,
+}
+
+pub(super) fn sign(packages: &Path, records: &Path, target: &str) -> Result<()> {
     let repository = std::env::current_dir()?.canonicalize()?;
     let packages = packages.canonicalize()?;
     let current = fingerprints::identities(&repository)?;
     let cancel = Cancellation::install()?;
     seal_at(
         &repository,
-        &packages,
-        records,
+        Bundle {
+            packages: &packages,
+            records,
+            target,
+        },
         &current,
         &cancel,
         |metadata| {
@@ -24,7 +33,7 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
             signing::metadata(&message, &signature)?;
             Ok(fs::read_to_string(signature)?)
         },
-        authenticate,
+        |envelope| authenticate_for(envelope, target),
     )?;
     println!(
         "{}",
@@ -34,18 +43,29 @@ pub(super) fn sign(packages: &Path, records: &Path) -> Result<()> {
 }
 pub(super) fn seal_at(
     repository: &Path,
-    packages: &Path,
-    records: &Path,
+    bundle: Bundle<'_>,
     current: &Value,
     cancel: &Cancellation,
     sign: impl Fn(&str) -> Result<String>,
     authenticate: impl Fn(&Envelope) -> Result<crate::receipts::Record>,
 ) -> Result<()> {
-    let stamp = BuildStamp::load(packages)?;
+    let Bundle {
+        packages,
+        records,
+        target,
+    } = bundle;
+    let stamp = BuildStamp::load_for(packages, target)?;
     stamp.verify_origin(repository, current)?;
     stamp.verify_bytes(repository, packages, cancel)?;
     let mut sealed = BTreeMap::new();
-    for name in build_provenance::demos(repository)?.keys() {
+    for (name, manifest) in &build_provenance::demos(repository)? {
+        let spec = read(repository.join(manifest))?;
+        if !spec["platforms"]
+            .as_array()
+            .is_some_and(|values| values.iter().any(|value| value == target))
+        {
+            return Err("demo does not declare the requested signing target".into());
+        }
         let candidate: Candidate =
             build_provenance::json_file(&records.join(format!("{name}.json")))?;
         let envelope = match candidate {
@@ -53,7 +73,7 @@ pub(super) fn seal_at(
                 if record.demo != *name || record.qualification_commit != current["commit"] {
                     return Err("fresh qualification is not from this exact workflow source".into());
                 }
-                record.live(now()?)?;
+                record.live_for(now()?, target)?;
                 record.bind(repository, &stamp, current)?;
                 let metadata = serde_json::to_string(&record)?;
                 let signature = sign(&metadata)?;
@@ -67,7 +87,7 @@ pub(super) fn seal_at(
                 if record.demo != *name {
                     return Err("reused qualification names another demo".into());
                 }
-                record.live(now()?)?;
+                record.live_for(now()?, target)?;
                 record.bind(repository, &stamp, current)?;
                 envelope
             }

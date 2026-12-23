@@ -50,6 +50,22 @@ const TOOLS: [(&str, &str); 2] = [
     ("wasm-tools", "wasm-tools-1.264.0-aarch64-macos/wasm-tools"),
 ];
 
+// Only offline inspection and signing may target a different platform.
+// The builder, live qualification, cache reader and publisher stay native.
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum DemoTarget {
+    Native,
+    MacosAarch64,
+}
+impl DemoTarget {
+    fn platform(self) -> String {
+        match self {
+            Self::Native => build_provenance::platform(),
+            Self::MacosAarch64 => "macos-aarch64".to_owned(),
+        }
+    }
+}
+
 #[derive(Parser)]
 struct Cli {
     #[command(subcommand)]
@@ -61,6 +77,10 @@ enum Action {
     CheckSources,
     /// Build portable P3 registry extensions once for all native installers.
     InstallerCatalogue,
+    /// Collect dependency notices for the locked native model adapter.
+    RigNotices {
+        output: PathBuf,
+    },
     /// Emit the reviewed run ID for downloading pinned engine artifacts.
     EngineRun,
     /// Print proposed pins for independent review. Never modifies the checkout.
@@ -84,6 +104,24 @@ enum Action {
     BuildEnvelopeKey {
         entropy_archive: PathBuf,
         output: PathBuf,
+    },
+    /// Serve one isolated Apple Silicon engine build from a reviewed release branch.
+    RunIsolatedMacEngines {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        attempt: u64,
+        #[arg(long)]
+        check_only: bool,
+    },
+    /// Serve one opted-in Apple Silicon installer job on the exact main push.
+    RunIsolatedMacBuild {
+        run_id: u64,
+        head: String,
+        #[arg(long)]
+        attempt: u64,
+        #[arg(long)]
+        check_only: bool,
     },
     /// Admit one adequate-memory native website job with a run-specific label.
     RunIsolatedWebsiteGate {
@@ -140,6 +178,8 @@ enum Action {
     },
     /// Sign only complete real qualification records using the existing release root.
     SignDemoReceipts {
+        #[arg(long, value_enum, default_value = "native")]
+        target: DemoTarget,
         packages: PathBuf,
         records: PathBuf,
     },
@@ -151,6 +191,8 @@ enum Action {
     },
     /// Check public demo packages for private material before any artifact upload.
     InspectDemoPackages {
+        #[arg(long, value_enum, default_value = "native")]
+        target: DemoTarget,
         packages: PathBuf,
     },
     /// Exercise actual public GitHub demos in an isolated native-only home.
@@ -366,6 +408,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Action::CheckSources => build::check_sources(),
+        Action::RigNotices { output } => build::rig_notices(&output),
         Action::InstallerCatalogue => source_build::installer_catalogue(),
         Action::BuildIdentity {
             entropy_archive,
@@ -394,6 +437,18 @@ fn main() -> Result<()> {
             temporary_vm,
             check_only,
         ),
+        Action::RunIsolatedMacEngines {
+            run_id,
+            head,
+            attempt,
+            check_only,
+        } => isolated_runner::provision::mac_engines(run_id, &head, attempt, check_only),
+        Action::RunIsolatedMacBuild {
+            run_id,
+            head,
+            attempt,
+            check_only,
+        } => isolated_runner::provision::mac_build(run_id, &head, attempt, check_only),
         Action::RunIsolatedWebsiteGate {
             run_id,
             head,
@@ -423,14 +478,18 @@ fn main() -> Result<()> {
             demo,
             records,
         } => receipt_verification::report_qualification(&packages, &demo, &records),
-        Action::SignDemoReceipts { packages, records } => {
-            receipt_signing::sign(&packages, &records)
-        }
+        Action::SignDemoReceipts {
+            packages,
+            records,
+            target,
+        } => receipt_signing::sign(&packages, &records, &target.platform()),
         Action::RecordDemoBuild {
             packages,
             expected_inputs,
         } => build_provenance::record(&packages, expected_inputs.as_deref()),
-        Action::InspectDemoPackages { packages } => demo_publication::inspect_packages(&packages),
+        Action::InspectDemoPackages { packages, target } => {
+            demo_publication::inspect_packages(&packages, &target.platform())
+        }
         #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
         Action::PublicSmoke {
             cli,

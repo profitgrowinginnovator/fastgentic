@@ -8,11 +8,7 @@ Use the [team workspace](team-workspace.json) to review the same two tasks in mu
 
 ## Try it
 
-After preparing the signed test fixture below, run the current local CLI from the checkout.
-
-```sh
-target/release/fastgentic demo run target/team-demo/workspace/profile --local-webchat target/web-team
-```
+For the packaged two-person demo, [open the review desk](../../demos/webchat.md#invoice-and-onboarding-desk). The steps below describe the separate team qualification fixture.
 
 1. Open Northbank Print in one tab with **Open & claim**. Switch to another tab. The inbox refreshes on return. If two people submit the same offer, only the winner can decide. The other can reload to see the current assignment.
 2. Compare the invoice with order 7184 and choose **Approve**. In a second tab open Noor Hamid, expand **Reject**, supply the reason and submit.

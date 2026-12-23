@@ -1,4 +1,7 @@
 {
+  "validatorPins": {
+    "darwin-arm64": "f2259423dc40044c118b64b7d7506b265f5bbdc12b1efd0eb38d9ea56c959c62"
+  },
   "routes": {
     "review": {
       "files": [],

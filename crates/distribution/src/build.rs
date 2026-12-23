@@ -54,6 +54,33 @@ pub(super) fn notices(dest: &Path, triple: &str) -> Result<()> {
         "--filter-platform",
         triple,
     ]))?)?;
+    write_notices(dest, &meta)
+}
+
+pub(super) fn rig_notices(dest: &Path) -> Result<()> {
+    let rustup =
+        PathBuf::from(std::env::var_os("P3_DEV_ROOT").ok_or("missing isolated toolchain")?)
+            .join("rustup");
+    let meta: Value = serde_json::from_slice(&capture(
+        Command::new("cargo").env("RUSTUP_HOME", rustup).args([
+            "+nightly-2026-12-05",
+            "metadata",
+            "--offline",
+            "--locked",
+            "--format-version",
+            "1",
+            "--filter-platform",
+            "aarch64-apple-darwin",
+            "--manifest-path",
+            "spikes/rig-workers/Cargo.toml",
+            "--features",
+            "http-tls",
+        ]),
+    )?)?;
+    write_notices(dest, &meta)
+}
+
+fn write_notices(dest: &Path, meta: &Value) -> Result<()> {
     let mut packages = BTreeMap::new();
     let mut todo = Vec::new();
     for p in meta["packages"].as_array().ok_or("missing packages")? {
@@ -62,6 +89,7 @@ pub(super) fn notices(dest: &Path, triple: &str) -> Result<()> {
             p["name"].as_str(),
             Some(
                 "fastgentic"
+                    | "fastgentic-rig-p3-probe"
                     | "fastgentic-host"
                     | "fastgentic-compiler"
                     | "fastgentic-local-infrastructure"
@@ -75,6 +103,9 @@ pub(super) fn notices(dest: &Path, triple: &str) -> Result<()> {
             todo.push(id);
         }
         packages.insert(id, p);
+    }
+    if todo.is_empty() {
+        return Err("no matching notice roots".into());
     }
     let mut deps = BTreeMap::new();
     for n in meta["resolve"]["nodes"]

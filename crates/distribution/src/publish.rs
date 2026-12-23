@@ -292,6 +292,18 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
     inspect_source_crate(&source_crate, version)?;
     binstall_test(dist, &manifest)?;
     binstall_test(dist, Path::new("Cargo.toml"))?;
+    // Exercise the standalone, tagged manifest exactly as documented for previews.
+    let preview_dir = tempfile::tempdir()?;
+    let preview_manifest = preview_dir.path().join("Cargo.toml");
+    let standalone = fs::read_to_string("scripts/binstall/preview.toml")?;
+    if !standalone
+        .lines()
+        .any(|line| line == format!("version = \"{version}\""))
+    {
+        return Err("the preview Binstall manifest must match the release version".into());
+    }
+    fs::write(&preview_manifest, standalone)?;
+    binstall_test(dist, &preview_manifest)?;
     if prepare_only {
         if std::env::var("FASTGENTIC_VERIFY_PUBLISHED_REGISTRY").as_deref() == Ok("1")
             && !registry_contains(version, &source_crate)?
@@ -328,7 +340,7 @@ pub(super) fn publish(version: &str, prepare_only: bool, preview: bool) -> Resul
             format!("Fastgentic {version}")
         };
         let notes = if preview {
-            "Six signed native installers passed platform acceptance. Explore the House Buying website and the other prepared demos using README.md; their browser journeys are currently qualified on Apple Silicon macOS. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
+            "Six signed native installers passed platform acceptance. Follow README.md to open the review desk or the human and AI-assisted five-person property sales; their browser journeys are currently qualified on Apple Silicon macOS. CLI and deployment runtime paths use Rust. Stable promotion requires isolated PostgreSQL/image and production-packaging qualification. This preview does not publish a crates.io package or claim live cloud qualification."
         } else {
             "Signed binaries for macOS, Windows and Linux on x86-64 and ARM64."
         };

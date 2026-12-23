@@ -5,9 +5,9 @@ separates the offline signed Travel flow from the prepared websites and
 the source-checkout workflows for models, retrieval, human work and records.
 For a prepared website, follow the [demo setup](getting-started.md).
 
-The five prepared websites are qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
+The five earlier websites were qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
 
-For the latest source experience, [try the webchat walkthrough](webchat.md). It shows the shared action section, scoped uploads, signatures and the invoice and onboarding desk.
+For the new prepared demos, [try the webchat walkthrough](webchat.md). It shows the shared action section, scoped uploads, signatures and the invoice and onboarding desk.
 
 ## Author a consumer
 
@@ -23,7 +23,7 @@ Publish model metadata as exact Ollama manifest SHA-256, total manifest/config/l
 
 ## Publication and trust
 
-The public CLI release version comes from the root `Cargo.toml` package version and its matching `Cargo.lock` entry. For every deployment of new functionality, increment the patch number: `0.3.0` → `0.3.1` → `0.3.2`, and so on. Update the lockfile and versioned installation metadata (`native-cli.Cargo.toml`) together. The executable, GitHub release and crates.io package must use that same version; publish through the required qualification gates so `cargo binstall fastgentic` discovers each new functionality release. A GitHub-only preview does not satisfy crates.io publication. Report any blocked Cargo publication explicitly without weakening its gates. Commits do not automatically increment the version. Packaging refuses a requested version that differs from the checked-in CLI, and existing published versions/tags cannot be reused for different functionality. Demo publication sequences remain independent of CLI semantic versions.
+The public CLI release version comes from the root `Cargo.toml` package version and its matching `Cargo.lock` entry. For every deployment of new functionality, increment the patch number: `0.3.0` → `0.3.1` → `0.3.2`, and so on. Update the lockfile and versioned Binstall preview manifest (`scripts/binstall/preview.toml`) together. The executable, GitHub release and crates.io package must use that same version; publish through the required qualification gates so `cargo binstall fastgentic` discovers each new functionality release. A GitHub-only preview does not satisfy crates.io publication. Report any blocked Cargo publication explicitly without weakening its gates. Commits do not automatically increment the version. Packaging refuses a requested version that differs from the checked-in CLI, and existing published versions/tags cannot be reused for different functionality. Demo publication sequences remain independent of CLI semantic versions.
 
 Sources are `github:OWNER/REPOSITORY@REF:PATH` or `https://github.com/OWNER/REPOSITORY/blob/REF/PATH`. Use `github:` for slash-containing refs. A branch/tag resolves once through GitHub's bounded commits API. All subsequent source reads use that immutable 40- or 64-digit SHA. Run, doctor, versions and sessions do not fetch GitHub. Offline operation means selecting an already prepared installation, not claiming that an offline prepare checked a branch.
 
@@ -56,20 +56,26 @@ Repeat prepare rehashes cached artifacts/models and repairs corrupt model object
 
 Use `--no-open` to print the URL without launching a browser. Manual use requires no Playwright/Chromium. Native prepared autoplay is not implemented; the separately qualified source autoplay uses Node/Playwright and remains linked from each source README. A brief tour is not the complete approximately 50-minute conveyancing journey.
 
-For the shared local webchat, **Invite code** is printed after a single-participant workspace becomes ready in an interactive terminal. Paste the code into the field and select **Open workspace**. Only the participant code that matches the configured bearer digest is eligible. Multiple roles, redirected streams, `--json` and `--quiet` suppress automatic display. Keep terminal scrollback private. See the [local setup](../../sdk/embed/README.md#shared-workspace-sign-in) for working with a private SDK profile.
+The shared webchat opens a signed-in tab for every verified participant in a private interactive terminal. Each tab consumes its own one-use ticket. Use the **Invite code** printed for that person if a tab fails to open. Redirected streams, `--json` and `--quiet` suppress both the codes and automatic sign-in. Keep scrollback private. See [how to find the practice documents](webchat.md#one-property-five-people).
 
-For retained conveyancing sessions, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials house-buying SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication. Operator/gateway bearer tokens are ephemeral and are reissued after restart; retrieve the current operator credential again while the session is running. Durable participant signing identities, role grants, case state and artifact pins are retained.
+### Retained portal sessions
+
+The following instructions apply only to the earlier portal, now packaged as `house-buying-legacy`. For a session created before the rename, keep its original demo name and installation when resuming it. The new five-role webchats put decisions under **Your actions**.
+
+For retained conveyancing sessions, use independent browser profiles. Read credentials only in a private terminal, for example `fastgentic demo credentials house-buying-legacy SESSION_ID --role sale/buyer --show`. Other audiences include `sale/seller`, `sale/buyer_firm`, `sale/seller_firm`, `sale/estate_agent`, `legal/reviewer`, `legal/peer`, and `explorer/operator`. `--show` refuses redirected output. Never put credentials in URLs, shared logs or long-lived browser storage. Travel's existing browser identity selector is explicitly simulated, not participant authentication. Operator/gateway bearer tokens are ephemeral and are reissued after restart; retrieve the current operator credential again while the session is running. Durable participant signing identities, role grants, case state and artifact pins are retained.
 
 `doctor` reports the verified installation path. Synthetic upload documents are under `files/samples/contract` and `files/samples/case` in the conveyancing installation. Client signing keys remain in the private session's `workspace/sale/credentials/ROLE.pk8`, never in published artifacts. Use the original signing form, then import its downloaded JSON through the declared action:
 
 ```sh
-fastgentic demo actions house-buying
-fastgentic demo action house-buying SESSION_ID import-instruction --input buyer-instruction.json
-fastgentic demo action house-buying SESSION_ID lawyer-request --input request.json --output pinned-request.json
-fastgentic demo action house-buying SESSION_ID import-legal-authority --input buyer-exchange-authority.json
+fastgentic demo actions house-buying-legacy
+fastgentic demo action house-buying-legacy SESSION_ID import-instruction --input buyer-instruction.json
+fastgentic demo action house-buying-legacy SESSION_ID lawyer-request --input request.json --output pinned-request.json
+fastgentic demo action house-buying-legacy SESSION_ID import-legal-authority --input buyer-exchange-authority.json
 ```
 
 `request.json` names a role and accepted revision, for example `{"role":"buyer","revision":1}`. A pinned request is unsigned: the client must inspect and sign it in the original portal with their own key. Importing a file never creates approval. The existing carrier delivers only verified completed human operations and records receipts in the private session.
+
+### Recovery
 
 A corrupt or incomplete existing version is refused rather than overwritten. Restore that original version directory from a known-good backup; `doctor` reports its location. Repeating `prepare` does not repair an existing corrupt immutable tree. If the entire directory is missing, preparing its pinned source commit restores the same installation only while the original signed publication is still available. A refreshed publication can have a different installation ID even when its artifact bytes are unchanged; retain the original installation/metadata with resumable cases instead of substituting that newer ID.
 

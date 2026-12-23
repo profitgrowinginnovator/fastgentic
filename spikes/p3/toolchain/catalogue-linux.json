@@ -1,0 +1,14 @@
+[
+  {
+    "name": "wasi-sdk-34.0-x86_64-linux.tar.gz",
+    "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz",
+    "sha256": "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4",
+    "asset_id": 528366474
+  },
+  {
+    "name": "wasm-tools-1.264.0-x86_64-linux.tar.gz",
+    "url": "https://github.com/bytecodealliance/wasm-tools/releases/download/v1.264.0/wasm-tools-1.264.0-x86_64-linux.tar.gz",
+    "sha256": "cd8f0476b2cf39b5ea938b1617cfd26b288323049ba623db111b49da718fd4a1",
+    "asset_id": 823973448
+  }
+]
