@@ -19,6 +19,13 @@ const SOURCE: &[&str] = &[
     "scripts",
     "spikes",
     "deployment",
+    "docs/prototypes/pc17/firm-review/access.json",
+    "docs/prototypes/pc17/firm-review/workers.json",
+    "docs/prototypes/pc17/firm-review/overlay.json",
+    "docs/prototypes/pc15/onboarding.json",
+    "docs/prototypes/pc15/invoice.json",
+    "docs/prototypes/pc15/review.json",
+    "docs/prototypes/pc15/workspace.json",
 ];
 const PUBLISHER_ONLY: &[&str] = &[
     "scripts/demos/publication.mjs",

@@ -563,13 +563,14 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
     let entries = catalog["demos"]
         .as_array()
         .ok_or("missing public catalog")?;
-    if catalog["schema_version"] != 1 || entries.len() != 5 {
+    if catalog["schema_version"] != 1 || entries.len() != 8 {
         return Err("unexpected public demo catalog".into());
     }
     let home = tempfile::Builder::new()
         .prefix("fastgentic-public-native-home-")
         .tempdir()?
-        .keep();
+        .keep()
+        .canonicalize()?;
     let tooling = tempfile::Builder::new()
         .prefix("fastgentic-public-browser-tools-")
         .tempdir()?
@@ -590,10 +591,20 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
         )?;
     }
     fs::write(tooling.join("sdk/package.json"), b"{}")?;
+    for script in ["house-firm-review.mjs", "house-warmup.mjs"] {
+        copy(
+            root.join("sdk/tests").join(script),
+            tooling.join("sdk/tests").join(script),
+        )?;
+    }
+    let mut copied = BTreeSet::new();
     for entry in entries {
         let driver = field(entry, "browser")?;
         if driver.contains(['/', '\\']) {
             return Err("unsafe browser tooling path".into());
+        }
+        if !copied.insert(driver) {
+            continue;
         }
         copy(
             root.join("scripts/demos").join(driver),
@@ -620,7 +631,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             context.cancel.check("public snapshot prepare")?;
             let demo = field(entry, "id")?;
             let manifest = field(entry, "manifest")?;
-            let source = format!("github:{REPO}@main:{manifest}");
+            let source = format!("github:{REPO}@{expected}:{manifest}");
             let mut prepared = None;
             for attempt in 0..4 {
                 match context.cli(&["prepare", &source, "--yes"]) {
@@ -642,9 +653,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
             }
             let prepared = prepared.ok_or("public snapshot was never prepared")?;
             if prepared["commit"] != expected {
-                return Err(
-                    "main advanced during public qualification; publish the newer snapshot".into(),
-                );
+                return Err("prepared snapshot differs from the reviewed source commit".into());
             }
             let repeated = context.cli(&["prepare", &source, "--yes"])?;
             if repeated["cache"] != "verified" || repeated["version"] != prepared["version"] {
@@ -666,7 +675,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 context.stop(other)?;
                 first_network = Some((entry, session.clone(), record.clone()));
             }
-            if demo == "house-buying" {
+            if demo == "house-buying-legacy" {
                 house = Some((child, entry, session, record));
                 continue;
             }
@@ -686,7 +695,7 @@ pub(super) fn qualify(candidate: &Path, disable_checkout: bool) -> Result<()> {
                 context.stop(restarted)?;
                 println!(
                     "{}",
-                    json!({"demo":"house-buying","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
+                    json!({"demo":"house-buying-legacy","passed":true,"concurrent_with_travel":true,"original_pin_resume":true})
                 );
             }
             context.stop(child)?;

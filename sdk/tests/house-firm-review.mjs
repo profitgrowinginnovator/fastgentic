@@ -9,7 +9,11 @@ const [root, url, out, mode] = process.argv.slice(2);
 const manual = mode === "--manual";
 assert.equal(new URL(url).hostname, "127.0.0.1");
 mkdirSync(out, { recursive: true, mode: 0o700 });
-const project = join(root, "session/workspace/project");
+const prepared = process.argv[6] === "--prepared";
+const project = join(
+  root,
+  prepared ? "workspace/project" : "session/workspace/project",
+);
 const read = (file) => JSON.parse(readFileSync(join(project, file), "utf8"));
 const { identities } = read("deployment.json");
 const { public: published } = read("profile.json");
@@ -66,7 +70,11 @@ try {
       .getByLabel("Invite code", { exact: true })
       .fill(
         readFileSync(
-          join(root, "session/workspace/invitations", name),
+          join(
+            root,
+            prepared ? "credentials/website" : "session/workspace/invitations",
+            name,
+          ),
           "utf8",
         ).trim(),
       );

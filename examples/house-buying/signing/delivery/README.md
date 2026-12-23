@@ -166,11 +166,7 @@ Start the factory and stop it after readiness as above. In this variant the data
 node sdk/tests/house-session-assignments.mjs "$ROOT" --portfolio
 ```
 
-For a manual browser exercise, use the receiver setup above, including its transport binding. Keep the receiver running. The portfolio factory now creates the five local webchat invitations and their matching principal digests in the project. The delivery principal stays private. Use the installed CLI in a private terminal instead of the browser service and automated price decisions. For a fixture at `$PROFILES/house-buying` run
-
-```sh
-"$CLI" demo run house-buying --local-profiles "$PROFILES"
-```
+For a manual browser exercise, [run the five-role sale](../../../../docs/demos/webchat.md#launch-a-five-role-sale). The five invitations belong to people. The delivery principal stays private.
 
 The Apple Silicon fixture recognises the release build of `pmd-cli` from the pinned PMD source `ef8fe5f44ce301546aeb056d36811d461955a784`. The factory checks the digest before producing a profile. Use the installer’s WAC 0.12.0 and wasm-tools 1.264.0 for the receiver.
 

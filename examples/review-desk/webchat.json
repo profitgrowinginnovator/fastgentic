@@ -1,0 +1,14 @@
+{
+  "fixture": "workspace",
+  "workspace": "docs/prototypes/pc15/workspace.json",
+  "applications": {
+    "invoice": "docs/prototypes/pc15/invoice.json",
+    "onboarding": "docs/prototypes/pc15/onboarding.json",
+    "review": "docs/prototypes/pc15/review.json"
+  },
+  "bindings": "examples/review-desk/bindings.json",
+  "participants": [
+    "alex_morgan",
+    "mina_lee"
+  ]
+}

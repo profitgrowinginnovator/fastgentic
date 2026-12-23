@@ -1,5 +1,6 @@
 //! Declarative private session materialization from an authenticated artifact tree.
 //! Public templates contain no private keys or credentials. Durable state is never reset.
+mod seed;
 use super::*;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,6 +16,8 @@ struct Recipe {
     #[serde(default)]
     directories: Vec<String>,
     signatures: Vec<Envelope>,
+    #[serde(default)]
+    initial_rows: Vec<seed::Batch>,
     #[serde(default)]
     compositions: Vec<Composition>,
     #[serde(default)]
@@ -65,6 +68,7 @@ struct KeyOutput {
 enum KeyFormat {
     Pkcs8Der,
     Pkcs8Pem,
+    RawSeed,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -161,6 +165,7 @@ pub(super) async fn materialize(
     let recipe: Recipe = serde_json::from_slice(&bytes)?;
     if recipe.schema_version != 1
         || !(600..=14400).contains(&recipe.validity_seconds)
+        || recipe.initial_rows.len() > 32
         || recipe.keys.len() > 128
         || recipe.secrets.len() > 256
         || recipe.files.len() > 4096
@@ -244,6 +249,7 @@ pub(super) async fn materialize(
             let path = work.join(relative(&output.path)?);
             parent(&path)?;
             match output.format {
+                KeyFormat::RawSeed => fs::write(&path, signing.as_bytes())?,
                 KeyFormat::Pkcs8Der | KeyFormat::Pkcs8Pem => {
                     // Browser WebCrypto accepts RFC 8410's PKCS#8 v0 encoding;
                     // omit the optional public-key field (v1 OneAsymmetricKey).
@@ -253,6 +259,7 @@ pub(super) async fn materialize(
                         KeyFormat::Pkcs8Der => {
                             fs::write(&path, encoded.to_pkcs8_der()?.as_bytes())?
                         }
+                        KeyFormat::RawSeed => unreachable!(),
                         KeyFormat::Pkcs8Pem => {
                             fs::write(&path, encoded.to_pkcs8_pem(Default::default())?.as_bytes())?
                         }
@@ -393,7 +400,8 @@ pub(super) async fn materialize(
         let mut definition = read(assets.join(relative(&application.definition)?))?;
         render(&mut definition, &replacements)?;
         let source = scratch.join("definition.json");
-        write(&source, &definition)?;
+        // Preserve the compiler byte budget after rebinding private endpoints.
+        fs::write(&source, serde_json::to_vec(&definition)?)?;
         let lib = assets.join("libexec/fastgentic");
         let mut compiler = Command::new(tool(&lib, "fastgentic-compiler"));
         compiler
@@ -418,7 +426,11 @@ pub(super) async fn materialize(
         }
         compositions.push(json!({"source_component_sha256":application.id,"definition_sha256":digest(&source)?,"application_sha256":sha,"outputs":application.outputs,"registered_guests":"authenticated prebuilt WASM; compiler digest checks retained"}));
     }
+    let mut seeds = BTreeSet::new();
     for file in recipe.files {
+        if matches!(file.format, Format::Bytes) && file.path.ends_with(".sqlite") {
+            seeds.insert(file.path.clone());
+        }
         if !outputs.insert(file.path.clone()) {
             return Err("duplicate session output".into());
         }
@@ -451,6 +463,12 @@ pub(super) async fn materialize(
             use std::os::unix::fs::PermissionsExt;
             fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
         }
+    }
+    for batch in recipe.initial_rows {
+        if !seeds.contains(&batch.database) {
+            return Err("unregistered demo seed database".into());
+        }
+        seed::insert(work, batch, u64::try_from(expires)?)?;
     }
     for envelope in recipe.signatures {
         let path = work.join(relative(&envelope.path)?);

@@ -26,6 +26,6 @@ writeFileSync(join(out,"notices/bun/RELINK.md"),`The worker embeds Bun 1.4.5 and
 copyFileSync(join(root,"scripts/demos/toolchain.json"),join(out,"notices/demo-toolchain.json"));copyFileSync(join(root,"LICENSE"),join(out,"LICENSE"));
 cpSync(join(root,"examples/house-buying/buyerlegal/documents"),join(out,"samples/contract"),{recursive:true});
 cpSync(join(root,"examples/house-buying/knowledge/documents"),join(out,"samples/case"),{recursive:true});
-modelMetadata(out,"examples/house-buying/demo.json");
+modelMetadata(out,"examples/house-buying/legacy/demo.json");
 npmNotices(out);
 console.log(JSON.stringify({output:out,manual_requires_node:false,manual_requires_python:false,embedded_javascript_runtime:"Bun 1.4.5; signed worker artifact",generic_platform:"Rust"}));

@@ -64,14 +64,7 @@ The workspace exchanges the code for a session in memory. No file picker
 or email service is involved. With several identities, obtain only the
 participant code assigned to you. A digest alone cannot recover a code.
 
-For an existing private, single-participant SDK profile, use
-`fastgentic demo run PROFILE --local-webchat WEB_ASSETS`. The profile
-contains the signed workspace deployment, `principals.json` and a private
-`invitation` containing the matching 64 hex characters. Keep these outside
-the public web directory. Use trusted local assets. This command reuses
-the SDK loopback server and chooses a free port. It does not install a
-published snapshot. The ordinary `sdk serve` command remains silent about
-the invitation.
+For a prepared demo, follow the [webchat walkthrough](../../docs/demos/webchat.md). Keep private invitations and principal digests outside the public web directory.
 
 For organisational sign-in, use a public client file outside the application
 definition. For example, use the following shape with operator-provided values.

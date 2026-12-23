@@ -2,19 +2,15 @@
 
 What happens after you click **Approve**? Try sending an invoice to the payment queue, then follow the same idea across five people buying and selling a home.
 
-| What you want to try | Where to start |
-| --- | --- |
-| Launch a website with the installed CLI | [Five published demos and their commands](../../README.md#try-a-demo) |
-| Review invoices and onboard customers from a source checkout | [Build a practice desk](../prototypes/pc15/durable.md#reproduce-the-local-exercise) |
-| Claim a shared task with two people | [Prepare the team inbox](../prototypes/pc15/team.md#try-it) |
-| Exercise the five-party handoff | [Set up the signed test environment](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) |
+Install the CLI with [Cargo Binstall](../../README.md#install-fastgentic). The walkthrough uses the signed v0.5.2 packages for Apple Silicon macOS.
 
 ## Invoice and onboarding desk
 
-Use a private terminal in the repository root. After preparing the [durable profile](../prototypes/pc15/durable.md#reproduce-the-local-exercise) through its web build, run the following command instead of starting a separate SDK server.
+Run both commands in a private terminal.
 
 ```sh
-target/release/fastgentic demo run target/durable --local-webchat target/web-durable
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/review-desk/demo.json
+fastgentic demo run review-desk
 ```
 
 [![Choose an invoice or customer and act from the review desk](../prototypes/pc15/screens/desk-1440-light.png)](../prototypes/pc15/screens/desk-1440-light.png)
@@ -27,18 +23,21 @@ target/release/fastgentic demo run target/durable --local-webchat target/web-dur
 | --- | --- |
 | [![Compare quantities before releasing an invoice](../prototypes/pc15/screens/variance-detail-1440-light.png)](../prototypes/pc15/screens/variance-detail-1440-light.png) | [![Restored decision stages in the durable desk](../prototypes/pc15/history/history-restored-1440-dark.png)](../prototypes/pc15/history/history-restored-1440-dark.png) |
 
-## Launch a prepared five-role preview
+## Launch a five-role sale
 
-Use the locally installed 0.5.2 candidate. Prepare the [human sale](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) with `ROOT="$PROFILES/house-buying"` and the [assisted sale](../prototypes/pc17/firm-review/README.md#reproduce-locally) with `ROOT="$PROFILES/house-buying-assisted"`. Use separate receiver workspaces and free loopback ports. Keep the receivers running. The assisted sale also needs the two private adapters and local Gemma. Choose a private directory owned by your account with mode 0700 for `PROFILES`.
-
-Run one command per terminal. The CLI opens a tab for each party. Use `--no-open` to sign in manually with the codes printed in an interactive terminal. Stop a gateway with Ctrl+C. Relaunching a name continues its private sale until the signed fixture expires. Prepare fresh profiles to start over.
+Choose one sale. Each starts with five signed-in tabs and independent permissions. For a human review, run
 
 ```sh
-fastgentic demo run house-buying --local-profiles "$PROFILES"
-fastgentic demo run house-buying-assisted --local-profiles "$PROFILES"
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying/demo.json
+fastgentic demo run house-buying
 ```
 
-You can set `FASTGENTIC_LOCAL_PROFILES` in a dedicated terminal to omit the flag. Unset it before using installed public demos. A missing local profile stops the launch. Private mode cannot select a published version or resume a registry session.
+For local AI assistance install [Ollama](https://github.com/ollama/ollama/releases/tag/v0.40.21), then run
+
+```sh
+fastgentic demo prepare github:profitgrowinginnovator/fastgentic@v0.5.2:examples/house-buying-assisted/demo.json
+fastgentic demo run house-buying-assisted
+```
 
 Try **My matters** → **18 Willow Avenue** → **Your actions** as the buyer’s conveyancer. Review the mortgage summary. The AI finding leaves the task open until you record your decision. Check the action list again in the same case.
 
@@ -48,7 +47,7 @@ Try **My matters** → **18 Willow Avenue** → **Your actions** as the buyer’
 
 ## One property, five people
 
-The screens below come from a local synthetic sale using the shared webchat and signed Fastgentic applications. The [published house-buying website](../../README.md#buy-or-sell-a-home) has a different interface. Use the [extended portfolio fixture](../../examples/house-buying/signing/delivery/README.md#reproduce-the-webchat-portfolio) with a signed receiver and the generated sample files. The default 30-sale test seed omits these requests and earlier revisions. Keep real documents out of the exercise.
+Use only the synthetic documents provided with this sale. Settlement and registration are simulated.
 
 Start with [18 Willow Avenue](screens/buyer.png). Both customers see their own case. The two conveyancers and the estate agent choose an assigned sale in **My matters**. Try an earlier revision in **Case documents** and compare what each person can see.
 
@@ -102,26 +101,16 @@ confirms the review for this revision. Choose **Back to case** and the completed
 decisions. Try **Memorandum of sale** revision 2 with either firm, then
 choose **Review document** beside **Roof survey extract** to compare a manual review.
 
-[Prepare the local five-role prototype](../prototypes/pc17/firm-review/README.md)
+[Run the assisted sale](#launch-a-five-role-sale)
 · [Buyer’s firm on a phone](screens/firm-buyer-phone.png)
 · [Seller’s firm on a phone](screens/firm-seller-phone.png)
 
-This source prototype uses two firm-scoped analysts on demand. They read
+The assisted sale uses two firm-scoped analysts on demand. They read
 signed excerpts from selected synthetic revisions. Autonomous queue pickup
 and analysis of new uploads are still in development.
 
-## Give a digital worker one check
+## Sign in manually or return later
 
-Open the [digital practice workspace](../prototypes/pc17/qualification.md) and select **18 Willow Avenue**. Choose **Run checks**. The local worker compares the title references. The signed flow checks funding and waits for the buyer to agree or defer. Next, try **6 Mill Lane** to see what happens when proof of a gift is missing.
-
-| Authorise the check | Decide after the result |
-| --- | --- |
-| [![Buyer instruction before a digital check](screens/digital-before.png)](screens/digital-before.png) | [![Exchange consent remains with the buyer after the worker reports](screens/digital-after.png)](screens/digital-after.png) |
-
-This separate exercise uses four synthetic files and one practice identity. Willow Avenue has a different price here. It demonstrates local inference and human consent. Independent digital firms operating on the five-person sale are still in development.
-
-## Sign in to a prepared local workspace
-
-The source CLI opens a tab or window for each verified participant when run in a private interactive terminal with the local webchat profile. Each tab uses its own one-time ticket. Keep the terminal open. To sign in manually, add `--no-open`, open the printed address, and paste the matching **Invite code** into a new tab. No email service or invitation file is required. Keep codes out of screenshots and logs.
+Keep the terminal open while you work. Each tab uses a separate one-time sign-in ticket. If a tab fails to open, visit the printed address in a new tab and enter the matching **Invite code**. To open tabs yourself, add `--no-open`. Keep codes out of screenshots and logs. [Resume a session](../../README.md#come-back-to-your-work) to see your previous decisions.
 
 To change the layout, compare the [workspace JSON](../../examples/house-buying/portfolio/workspace.json) with the [shared section contract](../../sdk/embed/README.md#actions-beneath-a-summary). Changing a label never grants access to a task.

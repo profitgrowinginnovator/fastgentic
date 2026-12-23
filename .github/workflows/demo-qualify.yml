@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        demo: [travel, network, explorer, invoice, house-buying]
+        demo: [travel, network, explorer, invoice, review-desk, house-buying]
     steps:
       - name: Block house qualification on an inadequate host
         if: matrix.demo == 'house-buying' && needs.house-readiness.result != 'success'
@@ -100,11 +100,25 @@ jobs:
       - name: Run the real journey and owned native process cleanup
         if: steps.prior.outputs.qualified != 'true'
         run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
+      - name: Qualify additional property journeys on the same isolated Mac
+        if: matrix.demo == 'house-buying'
+        run: |
+          set -euo pipefail
+          for demo in house-buying-assisted house-buying-legacy; do
+            ./target/debug/fastgentic-distribution check-demo-qualification target/demo-packages "$demo" target/demo-qualification-records > "$RUNNER_TEMP/$demo.jsonl"
+            qualified=$(jq -r 'select(has("qualified")) | .qualified' "$RUNNER_TEMP/$demo.jsonl")
+            case "$qualified" in
+              true) continue ;;
+              false) node examples/models.mjs both ;;
+              *) exit 1 ;;
+            esac
+            ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo "$demo" --receipt-directory target/demo-qualification-records
+          done
       - name: Preserve only public qualification metadata, never private cases
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           overwrite: ${{ github.run_attempt > 1 }}
           name: demo-receipt-${{ matrix.demo }}
-          path: target/demo-qualification-records/${{ matrix.demo }}.json
+          path: target/demo-qualification-records/*.json
           if-no-files-found: error
           retention-days: 7

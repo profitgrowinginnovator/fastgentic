@@ -5,9 +5,9 @@ separates the offline signed Travel flow from the prepared websites and
 the source-checkout workflows for models, retrieval, human work and records.
 For a prepared website, follow the [demo setup](getting-started.md).
 
-The five prepared websites are qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
+The five earlier websites were qualified on Apple Silicon macOS through public GitHub preparation, real browser actions and pinned resume. Other website platforms remain unqualified. See the [inventory](status.md) and [actual qualification evidence](../evidence/pr20-add/README.md). A committed manifest alone does not establish a published or qualified website.
 
-For the latest source experience, [try the webchat walkthrough](webchat.md). It shows the shared action section, scoped uploads, signatures and the invoice and onboarding desk.
+For the new prepared demos, [try the webchat walkthrough](webchat.md). It shows the shared action section, scoped uploads, signatures and the invoice and onboarding desk.
 
 ## Author a consumer
 

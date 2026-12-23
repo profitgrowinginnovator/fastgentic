@@ -94,11 +94,7 @@ done
 
 Run `"$RIG" "$ROOT/buyer/adapter.json"` and
 `"$RIG" "$ROOT/seller/adapter.json"` in separate terminals.
-Keep ports 49521 and 49522 available on loopback. Launch
-`"$CLI" demo run house-buying-assisted --local-profiles "$PROFILES"` with
-`ROOT="$PROFILES/house-buying-assisted"`. The factory prepares the five human
-identities and invitations. Stop the gateway, receiver and both
-adapters to finish. Use a fresh factory for a different operating mode.
+Keep ports 49521 and 49522 available on loopback for the separate test fixture. Stop both adapters after verification. For the packaged experience, [run the assisted sale](../../../demos/webchat.md#launch-a-five-role-sale).
 
 ## Browser verification
 

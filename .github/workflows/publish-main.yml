@@ -491,6 +491,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./target/debug/fastgentic-distribution wait-codeql
+      - name: Require the reviewed revision to still be main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
       - name: Sign and append only public immutable demo artifacts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -503,6 +507,10 @@ jobs:
           rm -rf target/debug target/release/deps target/release/build target/release/incremental target/wasm32-wasip3 target/pr-07/embedding-models
       - name: Qualify actual GitHub prepare and run from a fresh native-only terminal
         run: '"$RUNNER_TEMP/fastgentic-distribution" public-smoke target/demo-packages/travel/bin/fastgentic --disable-checkout'
+      - name: Verify main still matches the qualified snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
   publication-validation:
     if: github.event_name == 'workflow_dispatch' && inputs.publication_from_run != '' && github.ref != 'refs/heads/main'
     needs: version

@@ -22,6 +22,7 @@ import { join, resolve, dirname } from "node:path";
 import { root, assets, release, read, write, sha } from "./travel/runtime.mjs";
 const variant = process.argv[2];
 const allowed = [
+  "webchat-providers",
   "demo-runtime",
   "explorer",
   "advisory",
@@ -175,7 +176,31 @@ function invoiceRegistry() {
     extension(reg7, spec, name + "-runtime");
   }
 }
-if (variant === "demo-runtime") {
+if (variant === "webchat-providers") {
+  // Build the private session providers from locked sources. Use the same P3
+  // toolchain and stripping/validation rules as the other prepared packages.
+  const dir = join(assets, "webchat-providers");
+  mkdirSync(dir, { recursive: true });
+  // Keep the compiler's existing validation fuel budget. Use optimized
+  // catalogue guests for the larger signing and review flows.
+  cargo("--release", "-p", "fastgentic-records", "-p", "fastgentic-router", "-p", "fastgentic-ai-capabilities");
+  cargo("--release", "-p", "fastgentic-model-adapter-provider");
+  cargo("--release", "--manifest-path", "components/providers/attestation/Cargo.toml");
+  cargo("--release", "-p", "fastgentic-local-infrastructure", "-p",
+    "fastgentic-sqlite-provider", "--features",
+    "fastgentic-local-infrastructure/protocol-adapters,fastgentic-sqlite-provider/execution-history");
+  for (const [name, file] of [
+    ...["capability-router", "validate-records", "flow-runtime", "sor-runtime", "worker-runtime"].map(name => [name, name]),
+    ["local", "local-infrastructure"],
+    ["sqlite", "sqlite-provider"],
+    ["attestation", "fastgentic-attestation-provider"],
+    ["model", "fastgentic-model-adapter-provider"],
+  ]) {
+    const output = join(dir, name + ".wasm");
+    run(tool, "strip", join(cargoDir, "wasm32-wasip3/release", file + ".wasm"), "-o", output);
+    run(tool, "validate", "--features", "all", output);
+  }
+} else if (variant === "demo-runtime") {
   const dir=join(assets,"demo-providers");mkdirSync(dir,{recursive:true});
   buildInfra(["invoice-ai","protocol-adapters","workforce"],["audited-workforce","execution-history"]);
   // The session factory composes these inputs again with a private definition.
