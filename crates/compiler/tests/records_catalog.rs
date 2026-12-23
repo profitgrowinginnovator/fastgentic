@@ -159,12 +159,12 @@ async fn guarded_webchat_transitions() {
     fs::create_dir(&base).unwrap();
     for (source, mut args, next) in [
         (
-            include_str!("../../../examples/travel/records.json"),
+            include_str!("records/journey-guard.json"),
             json!({"original_flight":"FG101","preference":"rail","choice":"train-1840","status":"approved","reference":"","train":true,"flight":false}),
             json!({"status":"booked","reference":"DEMO-case"}),
         ),
         (
-            include_str!("../../../examples/network/incidents.json"),
+            include_str!("records/incident-guard.json"),
             json!({"node":"leeds","engineer":"alex","link":"edge-a","status":"approved","utilisation":28,"demand":34,"capacity":80}),
             json!({"status":"rerouted","link":"edge-b"}),
         ),
