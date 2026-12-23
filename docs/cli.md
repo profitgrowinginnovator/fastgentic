@@ -11,7 +11,7 @@ Usage: fastgentic [OPTIONS] <COMMAND>
 
 Commands:
   config                 Manage non-secret scoped development configuration and inspect its source
-  secret                 Administer private plaintext values for an explicit local development scope
+  secret                 Administer private plaintext values for an explicit local development scope [alias: secrets]
   demo                   Prepare and supervise immutable, publisher-authenticated local demos
   catalogue              List declared registry capabilities and available JSON schemas
   init                   Create a project. Example: fastgentic init hello

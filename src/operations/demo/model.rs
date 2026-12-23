@@ -39,7 +39,7 @@ pub(super) async fn serve(launch: &Launch, port: u16, settings: &str, server: &s
             return Err("adapter path escaped its private workspace".into());
         }
     }
-    let program = launch.assets.join("bin/rig-adapter");
+    let program = tool(&installed_lib()?, "rig-adapter");
     native_executable(&program)?;
     let deployed = if std::env::var_os("FASTGENTIC_RIG_DEMO").is_some() {
         let route = rig::Route::load()?;
