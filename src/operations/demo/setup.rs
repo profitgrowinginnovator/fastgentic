@@ -365,6 +365,82 @@ mod tests {
         assert!(resolve(&m, root.path(), &version).unwrap().is_none());
     }
     #[test]
+    fn an_authenticated_replacement_cannot_reuse_an_earlier_key() {
+        use fastgentic_provider_contracts::value_secrets::{AdminGrant, AdminOperation};
+
+        let root = tempfile::tempdir().unwrap();
+        let manifest = configured_manifest();
+        let setup = manifest.setup.as_ref().unwrap();
+        let settings = root.path().join("settings");
+        private_dir(&settings).unwrap();
+        let version = "c".repeat(64);
+        let pointer = settings.join(format!("{version}.active"));
+        let mut projects = Vec::new();
+        for (generation, host, value) in [
+            ("1", "first.example.com", "fixture-one"),
+            ("2", "second.example.com", "fixture-two"),
+        ] {
+            let generation = generation.repeat(32);
+            let dir = settings.join(format!("{version}.{generation}"));
+            private_dir(&dir).unwrap();
+            let endpoint = Endpoint {
+                url: format!("https://{host}/v1"),
+                model: "fixture".into(),
+                authenticated: true,
+            };
+            values::configuration(
+                &ScopeOptions::local_demo(&dir, &setup.scope).unwrap(),
+                ConfigLayer::TenantApplication,
+                &ConfigAction::Add {
+                    key: KEY.into(),
+                    value_json: serde_json::to_string(&endpoint).unwrap(),
+                },
+                Some("local"),
+            )
+            .unwrap();
+            let project = endpoint.route(setup, &dir).unwrap().project.unwrap();
+            private_dir(&project).unwrap();
+            let store = LocalSecrets::open_development(&project, setup.scope.clone()).unwrap();
+            atomic(&pointer, generation.as_bytes()).unwrap();
+            assert!(resolve(&manifest, root.path(), &version).is_err());
+            let grant = AdminGrant {
+                actor: "local-operator".into(),
+                scope: setup.scope.clone(),
+                names: ["api_key".into()].into(),
+                operations: [AdminOperation::Add].into(),
+            };
+            store
+                .mutate(
+                    &grant,
+                    "local-operator",
+                    "api_key",
+                    AdminOperation::Add,
+                    None,
+                    Some(value.into()),
+                )
+                .unwrap();
+            let current = resolve(&manifest, root.path(), &version).unwrap().unwrap();
+            assert_eq!(current.project.as_deref(), Some(project.as_path()));
+            projects.push((project, value));
+        }
+        let grant = RuntimeGrant {
+            scope: setup.scope.clone(),
+            actor: "demo".into(),
+            handles: ["api_key".into()].into(),
+        };
+        for (project, value) in projects {
+            let store = LocalSecrets::open_development(&project, setup.scope.clone()).unwrap();
+            assert!(
+                store
+                    .resolve(&grant, "demo", "api_key")
+                    .unwrap()
+                    .into_inner()
+                    == value
+            );
+        }
+    }
+
+    #[test]
     fn no_prompt_or_store_on_noninteractive_prepare() {
         let root = tempfile::tempdir().unwrap();
         let m = configured_manifest();

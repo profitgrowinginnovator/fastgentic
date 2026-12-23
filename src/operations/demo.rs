@@ -344,6 +344,13 @@ impl Manifest {
             platform()
         }
     }
+    fn validate_for_host(&self) -> Result<()> {
+        self.validate()?;
+        if !self.portable() && !self.platforms.contains(&platform()) {
+            return Err(format!("demo is not qualified for {}", platform()).into());
+        }
+        Ok(())
+    }
     fn validate(&self) -> Result<()> {
         if self.schema_version != 1 {
             return Err("unsupported demo schema".into());
@@ -778,10 +785,7 @@ async fn prepare_with(
     let raw = format!("{}/{}/{commit}", transport.raw, source.repository);
     let manifest_bytes = bytes(client, &format!("{raw}/{}", source.path), METADATA_LIMIT).await?;
     let manifest: Manifest = serde_json::from_slice(&manifest_bytes)?;
-    manifest.validate()?;
-    if !manifest.portable() && !manifest.platforms.contains(&platform()) {
-        return Err(format!("demo is not qualified for {}", platform()).into());
-    }
+    manifest.validate_for_host()?;
     let metadata_url = format!(
         "{}/{}/demo-publications/{commit}/{}/{}.json",
         transport.raw,
@@ -1631,7 +1635,7 @@ fn check_manifest(path: &Path) -> Result<Value> {
         return Err("demo manifest exceeds metadata limit".into());
     }
     let manifest: Manifest = serde_json::from_slice(&bytes)?;
-    manifest.validate()?;
+    manifest.validate_for_host()?;
     Ok(json!({"demo":manifest.id,"compatible":true}))
 }
 
@@ -1905,6 +1909,19 @@ mod tests {
         let mut spec: Value =
             serde_json::from_str(include_str!("../../docs/demos/manifest.template.json")).unwrap();
         spec["requires"] = json!(["record-migrations"]);
+        spec["platforms"] = json!([if platform() == "macos-aarch64" {
+            "linux-x86_64"
+        } else {
+            "macos-aarch64"
+        }]);
+        fs::write(&path, spec.to_string()).unwrap();
+        assert!(
+            check_manifest(&path)
+                .unwrap_err()
+                .to_string()
+                .contains("not qualified")
+        );
+        spec["platforms"] = json!([platform()]);
         fs::write(&path, spec.to_string()).unwrap();
         assert_eq!(check_manifest(&path).unwrap()["compatible"], true);
         for invalid in [
