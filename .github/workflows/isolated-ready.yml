@@ -22,14 +22,16 @@ jobs:
           case "$ROLE" in house|production) ;; *) exit 2 ;; esac
           context="fastgentic/ready/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT/$ROLE"
           echo "Waiting for the trusted Mac. Start fastgentic-distribution provision-release $GITHUB_RUN_ID $GITHUB_SHA"
-          for attempt in {1..30}; do
+          tries=30
+          if [[ "$ROLE" == production ]]; then tries=5; fi
+          for ((attempt=1; attempt<=tries; attempt++)); do
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" |
               jq -r --arg context "$context" 'first(.[] | select(.context == $context) | .state) // "absent"')
             case "$state" in
               success) exit 0 ;;
               error|failure) break ;;
             esac
-            sleep 10
+            if ((attempt < tries)); then sleep 10; fi
           done
           echo "::error::No verified $ROLE runner preflight for this attempt. Check docs/operations/release-runners.md and rerun failed jobs with the provisioner active."
           exit 1

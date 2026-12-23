@@ -68,6 +68,9 @@ impl DemoTarget {
 
 #[derive(Parser)]
 struct Cli {
+    /// Limit packaging and verification to one declared example. Omit for release qualification.
+    #[arg(long, env = "FASTGENTIC_ONLY_DEMO")]
+    only_demo: Option<String>,
     #[command(subcommand)]
     action: Action,
 }
@@ -277,6 +280,13 @@ enum Action {
         target: String,
         version: String,
     },
+    /// Prepare a separately signed, single-target development installer crate.
+    PackageDev {
+        target: String,
+        number: u64,
+        commit: String,
+        directory: PathBuf,
+    },
     Publish {
         version: String,
         #[arg(long)]
@@ -395,7 +405,17 @@ fn validate_series(floor: &str, version: &str) -> Result<()> {
     Ok(())
 }
 fn main() -> Result<()> {
-    match Cli::parse().action {
+    let cli = Cli::parse();
+    if let Some(id) = cli.only_demo.filter(|id| !id.is_empty()) {
+        if std::env::var_os("GITHUB_ACTIONS").is_some()
+            && std::env::var("GITHUB_WORKFLOW_REF")?
+                != format!("{REPO}/.github/workflows/example.yml@refs/heads/main")
+        {
+            return Err("single-example scope is forbidden in aggregate release workflows".into());
+        }
+        build_provenance::select(&id)?;
+    }
+    match cli.action {
         Action::ProposeEnginePins { run, directory } => {
             engines::check_sources()?;
             let proposal = engines::propose(run, &directory)?;
@@ -539,6 +559,12 @@ fn main() -> Result<()> {
             supported_version(&version)?;
             build::build(&target, &version)
         }
+        Action::PackageDev {
+            target,
+            number,
+            commit,
+            directory,
+        } => publish::development(&target, number, &commit, &directory),
         Action::Publish {
             version,
             prepare_only,

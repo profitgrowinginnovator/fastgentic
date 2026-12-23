@@ -29,8 +29,40 @@ pub(super) fn commit(value: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
+// Set once at command admission, before starting any workers. Every reader,
+// including receipt verification and publication, uses the same scope.
+static ONLY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+pub(super) fn select(id: &str) -> Result<()> {
+    if !demos(Path::new("."))?.contains_key(id) {
+        return Err("unknown example".into());
+    }
+    ONLY.set(id.into())
+        .map_err(|_| "example selection already fixed".into())
+}
+pub(super) fn selected() -> Option<&'static str> {
+    ONLY.get().map(String::as_str)
+}
+fn scoped(mut catalog: Value, only: Option<&str>) -> Result<Value> {
+    if let Some(id) = only {
+        let entries = catalog["demos"]
+            .as_array_mut()
+            .ok_or("missing demo catalog")?;
+        entries.retain(|entry| entry["id"].as_str() == Some(id));
+        if entries.len() != 1 {
+            return Err("unknown or duplicate example".into());
+        }
+    }
+    Ok(catalog)
+}
+pub(super) fn catalog(repository: &Path) -> Result<Value> {
+    scoped(
+        read(repository.join("scripts/demos/catalog.json"))?,
+        selected(),
+    )
+}
 pub(super) fn demos(repository: &Path) -> Result<BTreeMap<String, String>> {
-    let catalog = read(repository.join("scripts/demos/catalog.json"))?;
+    let catalog = catalog(repository)?;
     let entries = catalog["demos"].as_array().ok_or("missing demo catalog")?;
     if catalog["schema_version"] != 1 || entries.is_empty() || entries.len() > 64 {
         return Err("invalid demo catalog".into());
@@ -614,4 +646,16 @@ mod tests {
                 .is_err()
         );
     }
+}
+
+#[test]
+fn single_selection_requires_one_exact_entry_and_leaves_default_complete() {
+    let full = json!({"demos":[{"id":"one"},{"id":"two"}]});
+    assert_eq!(scoped(full.clone(), None).unwrap(), full);
+    assert_eq!(
+        scoped(full.clone(), Some("two")).unwrap()["demos"],
+        json!([{"id":"two"}])
+    );
+    assert!(scoped(full, Some("../two")).is_err());
+    assert!(scoped(json!({"demos":[{"id":"two"},{"id":"two"}]}), Some("two")).is_err());
 }

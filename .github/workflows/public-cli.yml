@@ -2,9 +2,15 @@ name: Public CLI release acceptance
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['.github/workflows/public-cli.yml']
+    paths: ['.github/workflows/public-cli.yml', 'scripts/pr13/documentation.py']
   push:
     branches: [main]
+    paths:
+      - Cargo.toml
+      - scripts/binstall/**
+      - scripts/distribution/**
+      - crates/release-installer/**
+      - .github/workflows/public-cli.yml
 permissions:
   contents: read
 jobs:

@@ -14,9 +14,17 @@ on:
       - 'scripts/pr14/hosted/**'
       - 'scripts/pr14/recovery-regression.py'
       - 'scripts/pr14/demo.py'
-      - 'sdk/**'
+      - 'sdk/packages/react-native/**'
+      - 'sdk/packages/client/**'
+      - 'sdk/package*.json'
+      - 'sdk/tsconfig.base.json'
+      - 'sdk/babel.config.js'
+      - 'sdk/metro.config.cjs'
+      - 'sdk/tests/*native*'
+      - 'sdk/prototypes/rd9/fixtures/**'
       - 'src/operations/sdk.rs'
       - 'examples/embedded-react-native/**'
+      - '!**/*.md'
 permissions:
   contents: read
 jobs:
@@ -97,7 +105,7 @@ jobs:
       matrix: ${{ fromJSON(needs.preflight.outputs.matrix) }}
     concurrency:
       group: hosted-native-${{ github.ref }}-${{ matrix.platform }}
-      cancel-in-progress: false
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.runner }}
     env:
       MOBILE_SCOPE: ${{ inputs.scope || 'full' }}

@@ -63,19 +63,7 @@ for page in pages:
         if not (page.parent / link.split("#")[0]).exists():
             raise ValueError(f"{page}: missing {link}")
 readme = (root / "README.md").read_text()
-install = readme.split("## Install Fastgentic\n", 1)[1].split("\n## ", 1)[0]
-if re.findall(r"```sh\n(.*?)\n```", install, re.S) != ["cargo binstall fastgentic"]:
-    raise ValueError("Keep the README install and upgrade command unpinned")
-
-# Keep every published website discoverable as a matching prepare/run pair.
-demos = {path.parent.name for path in root.glob("examples/*/demo.json")}
-pairs = re.findall(
-    r"```sh\nfastgentic demo prepare github:profitgrowinginnovator/fastgentic@"
-    r"v[0-9]+\.[0-9]+\.[0-9]+:examples/([a-z-]+)/demo.json\nfastgentic demo run \1\n```",
-    readme,
-)
-if sorted(pairs) != sorted(demos):
-    raise ValueError(f"README demo pairs {pairs} differ from manifests {sorted(demos)}")
+subprocess.run(["node", "scripts/orchestration/readme.mjs"], cwd=root, check=True, timeout=15)
 
 
 def contains_excerpt(value, excerpt):

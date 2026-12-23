@@ -2,7 +2,7 @@
 
 **Status:** Accepted locally. **Dependencies:** RD-3, RD-4.
 
-Live Cloud Run registry and application-data migration qualification are tracked in [RD-15](../PR-RD-15.md). See the [local acceptance evidence](../../docs/evidence/PR-RD-6.md).
+Live Cloud Run registry and application-data migration qualification are tracked in [RD-15](../archived/PR-RD-15.md). See the [local acceptance evidence](../../docs/evidence/PR-RD-6.md).
 
 ## Intent
 

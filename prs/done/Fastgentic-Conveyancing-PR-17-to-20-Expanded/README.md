@@ -1,4 +1,4 @@
-> Archived design/reference pack for completed PR-17–20. Its standalone frontend is a historical prototype, not the qualified runtime-backed showcase. Use [the live showcase](../../../examples/showcase/README.md) and [PR-20 evidence](../../../docs/evidence/PR-20.md).
+> Archived design/reference pack for completed PR-17–20. Its standalone frontend is a historical prototype, not the qualified runtime-backed showcase. Use [the live showcase](https://github.com/profitgrowinginnovator/fastgentic/blob/fd539a8c770294a0e0e0300a2f29cc4ac2c2144c7e4a32f9d90f338ec5c8ad3f/examples/showcase/README.md) and [PR-20 evidence](../../../docs/evidence/PR-20.md).
 
 # Fastgentic property transaction — PRs and reference implementation
 

@@ -1,0 +1,25 @@
+name: Documentation and change selection
+on:
+  workflow_call:
+    outputs:
+      only:
+        description: Verified documentation-only diff
+        value: ${{ jobs.docs.outputs.only }}
+permissions:
+  contents: read
+jobs:
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    outputs:
+      only: ${{ steps.scope.outputs.only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        name: Check local links, anchors, images and changed paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/orchestration/documentation.mjs

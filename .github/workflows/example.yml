@@ -1,0 +1,70 @@
+name: Deliver one example
+run-name: ${{ inputs.demo }} at ${{ github.sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      demo:
+        description: Exact entry in scripts/demos/catalog.json
+        required: true
+        type: string
+      source:
+        description: Expected main commit (set by the change selector)
+        type: string
+permissions:
+  contents: read
+  actions: read
+  statuses: read
+jobs:
+  select:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      demo: ${{ steps.select.outputs.demo }}
+      isolated: ${{ steps.select.outputs.isolated }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: select
+        env:
+          DEMO: ${{ inputs.demo }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          set -euo pipefail
+          [[ -z "$SOURCE" || "$SOURCE" == "$GITHUB_SHA" ]]
+          [[ "$DEMO" =~ ^[a-z][a-z0-9-]{0,63}$ ]]
+          jq -er '[.demos[] | select(.id==env.DEMO)] | select(length==1) |
+            .[0] | "demo=\(.id)\nisolated=\((.qualification_min_memory_bytes // 0) > 0)"' scripts/demos/catalog.json >> "$GITHUB_OUTPUT"
+  demo-build:
+    needs: select
+    uses: ./.github/workflows/demo-build.yml
+    with:
+      demo: ${{ needs.select.outputs.demo }}
+  demo-qualification:
+    needs: [select, demo-build]
+    uses: ./.github/workflows/demo-qualify.yml
+    with:
+      demo: ${{ needs.select.outputs.demo }}
+      isolated: ${{ needs.select.outputs.isolated == 'true' }}
+  demo-receipts:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.demo-build.result == 'success' && needs.demo-qualification.result == 'success'
+    needs: [select, demo-build, demo-qualification]
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/demo-seal.yml
+    with:
+      demo: ${{ needs.select.outputs.demo }}
+      cache_key: ${{ needs.demo-build.outputs.cache_key }}
+  demo-publications:
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: [select, demo-build, demo-qualification, demo-receipts]
+    permissions:
+      actions: read
+      contents: write
+      checks: read
+      security-events: read
+    uses: ./.github/workflows/demo-publish.yml
+    with:
+      demo: ${{ needs.select.outputs.demo }}

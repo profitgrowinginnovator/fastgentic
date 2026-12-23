@@ -1,0 +1,59 @@
+name: Sign qualified demo receipts
+on:
+  workflow_call:
+    inputs:
+      demo:
+        type: string
+        default: ''
+      cache_key:
+        required: true
+        type: string
+jobs:
+  seal:
+    env:
+      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: prepared-website-packages
+          path: ${{ runner.temp }}/prepared
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: demo-receipt-*
+          path: target/demo-qualification-records
+          merge-multiple: true
+      - name: Restore public products and compile the signer without credentials
+        run: |
+          tar -xzf "$RUNNER_TEMP/prepared/demo-packages.tar.gz" -C target
+          cargo build --locked -p fastgentic-distribution
+          sudo apt-get update -qq && sudo apt-get install -y minisign
+      - name: Seal actual complete journeys while preserving reused proof timestamps
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: ./target/debug/fastgentic-distribution sign-demo-receipts --target macos-aarch64 target/demo-packages target/demo-qualification-records
+      - name: Verify only public metadata and package bytes enter the reusable cache
+        run: ./target/debug/fastgentic-distribution inspect-demo-packages --target macos-aarch64 target/demo-packages
+      - name: Preserve signed runtime and qualification products before publishing
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: target/demo-packages
+          key: ${{ inputs.cache_key }}
+      - name: Archive the signed qualification bundle for this workflow run
+        run: tar -czf "$RUNNER_TEMP/qualified-demo-packages.tar.gz" -C target demo-packages demo-inputs.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          overwrite: ${{ github.run_attempt > 1 }}
+          name: qualified-website-packages
+          path: ${{ runner.temp }}/qualified-demo-packages.tar.gz
+          if-no-files-found: error
+          retention-days: 7

@@ -11,9 +11,52 @@ concurrency:
 permissions:
   contents: read
 jobs:
+  scope:
+    uses: ./.github/workflows/documentation.yml
+  examples:
+    needs: scope
+    if: github.event_name == 'push' && needs.scope.outputs.only != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.plan.outputs.names }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: plan
+        env:
+          BASE: ${{ github.event.before }}
+        run: |
+          names=$(cargo run --quiet --locked --manifest-path scripts/inventory/Cargo.toml --bin ci-impact -- --examples "$BASE")
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+          echo "Independent example runs: $names" >> "$GITHUB_STEP_SUMMARY"
+  dispatch:
+    needs: examples
+    if: needs.examples.outputs.names != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: ${{ fromJSON(needs.examples.outputs.names) }}
+    permissions:
+      actions: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Start an independent deployment from this main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEMO: ${{ matrix.demo }}
+        run: gh workflow run example.yml --repo "$GITHUB_REPOSITORY" --ref main -f demo="$DEMO" -f source="$GITHUB_SHA"
+  impact:
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.only != 'true'
+    uses: ./.github/workflows/change-impact.yml
   # Compare metadata only. Never download or execute PR artifacts on main.
   previous:
-    if: github.event_name == 'push'
+    needs: scope
+    if: github.event_name == 'push' && needs.scope.outputs.only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -50,8 +93,8 @@ jobs:
           echo "Rust and CLI quality passed for tree $tree in PR run $run." >> "$GITHUB_STEP_SUMMARY"
           echo 'tested=true' >> "$GITHUB_OUTPUT"
   quality:
-    needs: previous
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
+    needs: [previous, scope]
+    if: ${{ !cancelled() && needs.scope.outputs.only != 'true' && (github.event_name != 'push' || needs.previous.outputs.tested != 'true') }}
     name: Rust and CLI quality
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -116,30 +159,74 @@ jobs:
           retention-days: 7
           overwrite: ${{ github.run_attempt > 1 }}
   security:
+    needs: scope
+    if: always()
     name: Security audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Require a valid selection before accepting any skipped checks
+        env:
+          STATE: ${{ needs.scope.result }}
+          ONLY: ${{ needs.scope.outputs.only }}
+        run: |
+          test "$STATE" = success
+          [[ "$ONLY" == true || "$ONLY" == false ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: needs.scope.outputs.only != 'true'
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Scan Git history for credentials
+        if: needs.scope.outputs.only != 'true'
         run: |
           curl --fail --silent --show-error --location --output "$RUNNER_TEMP/gitleaks.tgz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tgz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --log-opts="HEAD" --redact=100 .
       - run: cargo install cargo-audit --locked --version 0.22.2
+        if: needs.scope.outputs.only != 'true'
       - run: cargo audit --file Cargo.lock
+        if: needs.scope.outputs.only != 'true'
       - run: cargo audit --file spikes/rig-p3/Cargo.lock
+        if: needs.scope.outputs.only != 'true'
       - run: cargo audit --file spikes/rig-workers/Cargo.lock
+        if: needs.scope.outputs.only != 'true'
       - run: cargo audit --file spikes/pc01/Cargo.lock
+        if: needs.scope.outputs.only != 'true'
       - run: cargo audit --file spikes/pc01-rig/Cargo.lock
+        if: needs.scope.outputs.only != 'true'
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: needs.scope.outputs.only != 'true'
         with:
           node-version: 24
           package-manager-cache: false
       - run: npm audit --prefix sdk --audit-level=high
+        if: needs.scope.outputs.only != 'true'
       - run: npm audit --prefix examples/travel/mcp --audit-level=high
+        if: needs.scope.outputs.only != 'true'
       - run: npm audit --prefix examples/federation --audit-level=high
+        if: needs.scope.outputs.only != 'true'
+  packages:
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.only != 'true'
+    name: SDK quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: sdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node tests/build-examples.mjs
+      - run: python3 tests/pack.py
+      - run: node tests/bundle-native.cjs

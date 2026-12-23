@@ -1,0 +1,109 @@
+name: Publish fastgentic-dev
+run-name: Development installer from run ${{ inputs.build_run }} at ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Build fastgentic-dev run ID
+        required: true
+        type: string
+      commit:
+        description: Reviewed full source SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: fastgentic-dev-publication
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      number: ${{ steps.check.outputs.number }}
+      artifact: ${{ steps.check.outputs.artifact }}
+    steps:
+      - name: Admit one successful development artifact from the exact source
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.build_run }}
+          HEAD_SHA: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE" =~ ^[1-9][0-9]*$ && "$HEAD_SHA" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          gh api "$repo/actions/runs/$SOURCE" > "$RUNNER_TEMP/source.json"
+          jq -e '.repository.full_name == env.GITHUB_REPOSITORY and .head_repository.full_name == env.GITHUB_REPOSITORY and
+            .event == "workflow_dispatch" and .path == ".github/workflows/dev-build.yml" and
+            (.head_branch == "main" or (.head_branch|startswith("dev/"))) and .head_sha == env.HEAD_SHA and
+            .conclusion == "success" and .run_number > 0' "$RUNNER_TEMP/source.json"
+          number=$(jq -er .run_number "$RUNNER_TEMP/source.json")
+          gh api "$repo/actions/runs/$SOURCE/jobs?filter=latest&per_page=100" |
+            jq -e '[.jobs[]|select(.name=="installer" and .conclusion=="success")]|length==1'
+          artifact=$(gh api "$repo/actions/runs/$SOURCE/artifacts?name=development-installer" |
+            jq -er 'select(.total_count==1 and .artifacts[0].expired==false)|.artifacts[0].id')
+          [[ "$artifact" =~ ^[1-9][0-9]*$ ]]
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+          echo "Development version 0.0.$number from $HEAD_SHA, artifact $artifact" >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: development
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    timeout-minutes: 15
+    env:
+      NUMBER: ${{ needs.verify.outputs.number }}
+      HEAD_SHA: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile the publisher from trusted main
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y minisign
+          cargo build --locked -p fastgentic-distribution
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.build_run }}
+          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          merge-multiple: true
+          path: dist/dev
+      - name: Sign opaque bytes with the development identity only
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.DEV_MINISIGN_SECRET_KEY }}
+          DEV_PUBLIC_KEY: ${{ vars.DEV_MINISIGN_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          files=(dist/dev/fastgentic-dev-*)
+          test "${#files[@]}" = 1
+          target=${files[0]#dist/dev/fastgentic-dev-}
+          target/debug/fastgentic-distribution package-dev "$target" "$NUMBER" "$HEAD_SHA" dist/dev
+      - name: Verify the standalone Cargo package
+        run: cargo publish --dry-run --manifest-path dist/dev/crate/Cargo.toml
+      - name: Create an immutable development prerelease and compare public bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="dev-v0.0.$NUMBER"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$tag" dist/dev/fastgentic-dev-* --target "$HEAD_SHA" --prerelease --latest=false \
+            --title "fastgentic-dev 0.0.$NUMBER" --notes-file dist/dev/crate/README.md
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$HEAD_SHA"
+          gh release download "$tag" --dir "$RUNNER_TEMP/verify"
+          for f in dist/dev/fastgentic-dev-*; do cmp "$f" "$RUNNER_TEMP/verify/${f##*/}"; done
+      - id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9
+      - name: Publish only the generated development crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --manifest-path dist/dev/crate/Cargo.toml

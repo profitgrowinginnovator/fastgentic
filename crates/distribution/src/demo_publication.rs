@@ -241,7 +241,7 @@ fn snapshot(
     }
     let stamp = read(stamp_path)?;
     let provenance=match stamp["schema_version"].as_u64() {
-        Some(1) if stamp["source_inputs_sha256"]==source=>None,
+        Some(1) if build_provenance::selected().is_none() && stamp["source_inputs_sha256"]==source=>None,
         Some(2)=>{
             let current=fingerprints::identities(root)?;
             let build=receipt_verification::verify_build(root,packages,&current,cancel)?;
@@ -250,7 +250,7 @@ fn snapshot(
         }
         _=>return Err("public packages differ from this source snapshot; rebuild rather than restamp old bytes".into()),
     };
-    let catalog = read(root.join("scripts/demos/catalog.json"))?;
+    let catalog = build_provenance::catalog(root)?;
     if catalog["schema_version"] != 1 {
         return Err("unsupported public demo catalog".into());
     }
@@ -474,7 +474,7 @@ pub(super) fn publish(packages: &Path) -> Result<()> {
 }
 
 pub(super) fn inspect_packages(packages: &Path, target: &str) -> Result<()> {
-    let catalog = read("scripts/demos/catalog.json")?;
+    let catalog = build_provenance::catalog(Path::new("."))?;
     inspect_catalog(packages, &catalog, target)
 }
 

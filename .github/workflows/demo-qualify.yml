@@ -1,18 +1,28 @@
 name: Qualify prepared website artifacts
 on:
   workflow_call:
+    inputs:
+      demo:
+        type: string
+        default: ''
+      isolated:
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
   statuses: read
 jobs:
   house-readiness:
+    if: inputs.demo == '' || inputs.isolated
     permissions:
       statuses: read
     uses: ./.github/workflows/isolated-ready.yml
     with:
       role: house
   qualify:
+    env:
+      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     needs: house-readiness
     if: ${{ !cancelled() }}
     permissions:
@@ -20,15 +30,15 @@ jobs:
       actions: read
     # The full legal/model journey requires 16 GB; standard hosted ARM Macs have
     # only 7 GB. The adequate native runner has only this run-specific label.
-    runs-on: ${{ matrix.demo == 'house-buying' && needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
+    runs-on: ${{ (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying')) && needs.house-readiness.result == 'success' && format('fastgentic-house-{0}', github.run_id) || 'macos-15' }}
     timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
-        demo: [travel, network, explorer, invoice, review-desk, house-buying]
+        demo: ${{ fromJSON(inputs.demo != '' && format('[{0}]', toJSON(inputs.demo)) || '["travel","network","explorer","invoice","review-desk","house-buying"]') }}
     steps:
       - name: Block house qualification on an inadequate host
-        if: matrix.demo == 'house-buying' && needs.house-readiness.result != 'success'
+        if: (inputs.isolated || (inputs.demo == '' && matrix.demo == 'house-buying')) && needs.house-readiness.result != 'success'
         run: |
           echo "::error::The trusted 16 GiB Mac is unavailable. See the house-readiness job."
           exit 1
@@ -101,7 +111,7 @@ jobs:
         if: steps.prior.outputs.qualified != 'true'
         run: ./target/debug/fastgentic-distribution qualify-demos target/demo-packages --demo ${{ matrix.demo }} --receipt-directory target/demo-qualification-records
       - name: Qualify additional property journeys on the same isolated Mac
-        if: matrix.demo == 'house-buying'
+        if: inputs.demo == '' && matrix.demo == 'house-buying'
         run: |
           set -euo pipefail
           for demo in house-buying-assisted house-buying-legacy; do

@@ -5,7 +5,7 @@ records and neighbouring briefs preserve historical scope and evidence.
 
 PR-00 through PR-20 have recorded acceptance gates in [completed milestones](../done/).
 
-The [House Buying website](../../README.md#buy-a-house) replaces the archived pack's historical standalone prototype.
+The [House Buying website](../../README.md#house-buying) replaces the archived pack's historical standalone prototype.
 
 PR-20 addendum 3 is complete for the documented local-development scope; its
 [brief](../done/PR-20-add-3-Config-Local-Secrets.md) and

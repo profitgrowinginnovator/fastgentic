@@ -442,7 +442,11 @@ fn home() -> Result<PathBuf> {
     let root = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .ok_or("cannot locate private user home")?;
-    let parent = PathBuf::from(root).join(".fastgentic");
+    let parent = PathBuf::from(root).join(if option_env!("FASTGENTIC_DEV_VERSION").is_some() {
+        ".fastgentic-dev"
+    } else {
+        ".fastgentic"
+    });
     private_dir(&parent)?;
     let root = parent.join("demos");
     private_dir(&root)?;

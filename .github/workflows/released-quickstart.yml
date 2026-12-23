@@ -6,6 +6,12 @@ on:
       - 'scripts/pr13/acceptance.py'
   push:
     branches: [main]
+    paths:
+      - Cargo.toml
+      - scripts/binstall/**
+      - scripts/distribution/**
+      - crates/release-installer/**
+      - .github/workflows/released-quickstart.yml
   workflow_dispatch:
 permissions:
   contents: read

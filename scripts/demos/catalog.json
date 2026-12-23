@@ -16,6 +16,7 @@
   "demos": [
     {
       "id": "house-buying-legacy",
+      "delivery_inputs": ["examples/house-buying/", "examples/explorer/", "examples/federation/", "scripts/demos/conveyancing", "scripts/demos/showcase-", "examples/invoice/"],
       "manifest": "examples/house-buying/legacy/demo.json",
       "builder": {
         "script": "scripts/demos/conveyancing-source.mjs",
@@ -37,6 +38,7 @@
     },
     {
       "id": "travel",
+      "delivery_inputs": ["examples/travel/", "scripts/demos/travel"],
       "manifest": "examples/travel/demo.json",
       "builder": {
         "script": "scripts/demos/travel-source-package.mjs",
@@ -52,6 +54,7 @@
     },
     {
       "id": "network",
+      "delivery_inputs": ["examples/network/", "examples/onboarding/", "examples/embedded-react/release/", "examples/federation/", "scripts/demos/network"],
       "manifest": "examples/network/demo.json",
       "builder": {
         "script": "scripts/demos/network.mjs",
@@ -65,6 +68,7 @@
     },
     {
       "id": "explorer",
+      "delivery_inputs": ["examples/explorer/", "examples/invoice/", "examples/federation/", "scripts/demos/explorer"],
       "manifest": "examples/explorer/demo.json",
       "builder": {
         "script": "scripts/demos/explorer.mjs",
@@ -81,6 +85,7 @@
     },
     {
       "id": "invoice",
+      "delivery_inputs": ["examples/invoice/", "examples/explorer/fixture.mjs", "scripts/demos/invoice"],
       "manifest": "examples/invoice/demo.json",
       "builder": {
         "script": "scripts/demos/invoice.mjs",
@@ -95,7 +100,9 @@
     },
     {
       "id": "review-desk",
+      "delivery_inputs": ["examples/review-desk/", "docs/prototypes/pc15/", "scripts/demos/webchat"],
       "manifest": "examples/review-desk/demo.json",
+      "build_variants": ["webchat-providers"],
       "builder": {
         "script": "scripts/demos/webchat.mjs",
         "arguments": [
@@ -111,7 +118,9 @@
     },
     {
       "id": "house-buying",
+      "delivery_inputs": ["examples/house-buying/demo.json", "examples/house-buying/webchat.json", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "scripts/demos/webchat"],
       "manifest": "examples/house-buying/demo.json",
+      "build_variants": ["webchat-providers"],
       "builder": {
         "script": "scripts/demos/webchat.mjs",
         "arguments": [
@@ -127,7 +136,9 @@
     },
     {
       "id": "house-buying-assisted",
+      "delivery_inputs": ["examples/house-buying-assisted/", "examples/house-buying/portfolio/", "examples/house-buying/signing/", "examples/house-buying/clearance/", "examples/house-buying/receiver.json", "examples/house-buying/buyerlegal/documents/", "sdk/tests/fixtures/house-review/", "docs/prototypes/pc17/firm-review/", "scripts/demos/webchat", "sdk/tests/house-"],
       "manifest": "examples/house-buying-assisted/demo.json",
+      "build_variants": ["webchat-providers"],
       "builder": {
         "script": "scripts/demos/webchat.mjs",
         "arguments": [

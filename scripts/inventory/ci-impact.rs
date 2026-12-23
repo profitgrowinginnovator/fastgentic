@@ -1,6 +1,7 @@
 //! Read-only PR impact report. No privileges, package scripts or artifact reuse.
 #[path = "../distribution/pr_checks.rs"]
 mod checks;
+mod example_selection;
 
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -157,10 +158,13 @@ impl Impact {
         {
             return self.full("ambiguous path");
         }
-        if path.starts_with("docs/demos/") || path == "README.md" {
-            return self.full("executable documentation");
-        }
-        if path.ends_with(".md") && (path.starts_with("docs/") || path.starts_with("prs/")) {
+        if (path.ends_with(".md")
+            && (!path.contains('/') || path.starts_with("docs/") || path.starts_with("prs/")))
+            || (path.starts_with("docs/")
+                && [".png", ".webp", ".jpg", ".jpeg"]
+                    .iter()
+                    .any(|suffix| path.ends_with(suffix)))
+        {
             return;
         }
         if path.ends_with("Cargo.toml")
@@ -185,7 +189,7 @@ impl Impact {
             return self.full("SDK security boundary");
         }
         if path.starts_with("sdk/gallery/") {
-            self.add("gallery", &["frontend", "sdk", "mobile"]);
+            self.add("gallery", &["frontend", "sdk"]);
         } else if path.starts_with("sdk/") {
             // Rust embeds presentation.css in the local component. The CLI
             // consumes the packaged SDK, including files copied by distribution.
@@ -364,11 +368,26 @@ impl Impact {
 
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if let [flag, base] = args.as_slice()
+        && flag == "--examples"
+    {
+        let result = checks::changed(base)
+            .ok_or("incomplete comparison")
+            .and_then(|diff| example_selection::affected(&diff));
+        match result {
+            Ok(ids) => println!("{}", serde_json::to_string(&ids).expect("serialize names")),
+            Err(message) => {
+                eprintln!("Example selection failed: {message}");
+                std::process::exit(1)
+            }
+        }
+        return;
+    }
     let (base, json) = match args.as_slice() {
         [base] => (base, false),
         [flag, base] if flag == "--json" => (base, true),
         _ => {
-            eprintln!("usage: ci-impact [--json] BASE_COMMIT_SHA");
+            eprintln!("usage: ci-impact [--json|--examples] BASE_COMMIT_SHA");
             std::process::exit(2);
         }
     };
@@ -432,7 +451,7 @@ mod tests {
         let graph = workspace();
         for (path, expected) in [
             ("docs/operations/notes.md", &["security", "contracts"][..]),
-            ("sdk/gallery/gallery.css", &["frontend", "sdk", "mobile"]),
+            ("sdk/gallery/gallery.css", &["frontend", "sdk"]),
             (
                 "sdk/packages/client/src/index.ts",
                 &["frontend", "sdk", "mobile", "rust", "demos", "installers"],
@@ -587,7 +606,6 @@ mod tests {
             "scripts/distribution/pr_checks.rs",
             "docs/demos/manifest.template.json",
             "docs/evidence/input.json",
-            "README.md",
             ".github/workflows/quality-security.yml",
             ".github/release-retry",
             "wit/component.wit",

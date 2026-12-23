@@ -335,14 +335,18 @@ pub(super) fn qualify(
         None
     };
     let cli = cli
-        .unwrap_or(&packages.join("travel/bin/fastgentic"))
+        .unwrap_or(
+            &packages
+                .join(build_provenance::selected().unwrap_or("travel"))
+                .join("bin/fastgentic"),
+        )
         .canonicalize()?;
     let ollama = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
         .map(|path| path.join(format!("ollama{}", std::env::consts::EXE_SUFFIX)))
         .find(|path| path.is_file())
         .ok_or("install pinned Ollama before publisher qualification")?
         .canonicalize()?;
-    let catalog = read(root.join("scripts/demos/catalog.json"))?;
+    let catalog = build_provenance::catalog(&root)?;
     let mut entries: Vec<_> = list(&catalog, "demos")?
         .iter()
         .filter(|entry| selected.is_none_or(|id| entry["id"] == id))

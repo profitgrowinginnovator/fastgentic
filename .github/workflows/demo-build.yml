@@ -1,6 +1,10 @@
 name: Build prepared website artifacts
 on:
   workflow_call:
+    inputs:
+      demo:
+        type: string
+        default: ''
     outputs:
       cache_key:
         value: ${{ jobs.build.outputs.cache_key }}
@@ -8,6 +12,8 @@ permissions:
   contents: read
 jobs:
   build:
+    env:
+      FASTGENTIC_ONLY_DEMO: ${{ inputs.demo }}
     runs-on: macos-15
     timeout-minutes: 100
     outputs:
@@ -52,14 +58,14 @@ jobs:
           qualification=$(jq -er .qualification_inputs_sha256 target/demo-inputs.json)
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "qualification=$qualification" >> "$GITHUB_OUTPUT"
-          echo "cache_key=public-demos-v2-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+          echo "cache_key=public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-$build-$qualification-${{ github.run_id }}-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: target/demo-packages
           key: ${{ steps.inputs.outputs.cache_key }}
           restore-keys: |
-            public-demos-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
-            public-demos-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
+            public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-${{ steps.inputs.outputs.qualification }}-
+            public-demos-v3-${{ inputs.demo || 'aggregate' }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.build }}-
       - name: Verify signed build origin and all actual cached runtime bytes
         id: cached-build
         run: |
