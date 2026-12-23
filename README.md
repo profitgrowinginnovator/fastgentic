@@ -77,7 +77,7 @@ Fastgentic supports macOS, Windows and GNU/Linux on x86-64 and ARM64.
 
 ## Try a demo
 
-The portable demos require Fastgentic 0.5.2 or later and the first successful publication of each example. Each example publishes independently. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux. Preparation checks its signed snapshot and uses your installed Fastgentic runtime.
+Install Fastgentic once with `cargo binstall fastgentic`. Each demo has its own signed publication. Review desk and House buying need 0.5.2 or later. **Network, Travel and guided model setup need the 0.5.3 candidate** and a matching published snapshot. House buying uses the document validator and model adapter available on Apple Silicon macOS and x86-64 Linux.
 
 Pick a demo and run its two commands in a private terminal. `prepare` downloads and verifies the package. `run` starts a private case and opens a signed-in browser tab for each participant. Keep the terminal open. Each tab has its own permissions, even in the same browser.
 
@@ -114,7 +114,7 @@ fastgentic demo run house-buying-assisted
 
 ### Network operations and travel preview
 
-Trace a failing fibre link or find a new route after a cancellation. Both previews run in the same Fastgentic webchat. The scenarios use simulated providers. These redesigned versions are still in qualification.
+Restore a fibre link in Leeds or help four travellers get home after a cancelled flight. Both previews use Fastgentic webchat with simulated providers. Neither needs an API key.
 
 | Network operations | My journey |
 | --- | --- |
@@ -122,12 +122,26 @@ Trace a failing fibre link or find a new route after a cancellation. Both previe
 
 [Explore the decisions, review screens and mobile layouts](docs/demos/network-travel.md).
 
-Once these versions are published, use the following commands. Until then the published reference can return an earlier demo or report that the snapshot is unavailable.
+**Availability.** The redesigned workspaces are in review. Wait for the 0.5.3 release and each demo’s publication before running these commands. An earlier snapshot may still appear at `@published`.
+
+#### Network operations
+
+Three operator tabs open. In Leeds, check the spare capacity and choose **Reroute to edge-b**. Verify the recovery in one session and roll back in another. The third operator can escalate to the field lead. Each session has its own incident history.
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/network/demo.json
 fastgentic demo run network
 ```
+
+#### Travel and fare approvals
+
+Five tabs open for four passengers and a manager. In Alex’s tab, request the £385 flight. In Jordan’s **Travel approvals** inbox, refresh the requests and open Alex’s row. Approve the £135 exception, then reopen Alex’s route actions to see the simulated booking. Try declining Zoe’s request or choosing the £145 train for Mina.
+
+| Review the queue | Compare the fare and decide |
+| --- | --- |
+| [![Jordan’s approval queue](docs/demos/screens/travel-queue-desktop-light.png)](docs/demos/screens/travel-queue-desktop-light.png) | [![Fare, policy limit and alternative](docs/demos/screens/travel-decision-desktop-light.png)](docs/demos/screens/travel-decision-desktop-light.png) |
+
+[See the phone layout](docs/demos/screens/travel-decision-mobile-dark.png) · [Follow the handoff step by step](docs/demos/network-travel.md#ask-for-a-fare-exception)
 
 ```sh
 fastgentic demo prepare github:profitgrowinginnovator/fastgentic@published:examples/travel/demo.json

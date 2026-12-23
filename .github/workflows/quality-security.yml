@@ -13,6 +13,24 @@ permissions:
 jobs:
   scope:
     uses: ./.github/workflows/documentation.yml
+  workspace:
+    name: Example / ${{ matrix.demo }}
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.workspaces != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: ${{ fromJSON(needs.scope.outputs.workspaces) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check installed services, role separation and signed application bindings
+        env:
+          DEMO: ${{ matrix.demo }}
+        run: node scripts/demos/check-workspace.mjs "$DEMO"
   dispatch:
     needs: scope
     if: github.event_name == 'push' && needs.scope.outputs.names != '[]'
